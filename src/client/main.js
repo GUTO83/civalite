@@ -77,17 +77,41 @@ let pollTimer = null, gameView = null;
 
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
 
-function whoList(game) {
-  const box = el("div", { className: "who" });
+// Platserna i ett spel, i ordning. Den som skapade spelet har plats 1.
+// mySeat: min plats (där väljer jag civilisation i en lista). onJoin: knapp på första lediga plats.
+function seatList(game, { mySeat = null, onCiv = null, onJoin = null } = {}) {
+  const list = el("ol", { className: "seats" });
+  const firstFree = [...Array(game.settings.players).keys()].find(s => !game.players.some(p => p.seat === s));
   for (let seat = 0; seat < game.settings.players; seat++) {
     const p = game.players.find(x => x.seat === seat);
     const dot = el("i");
-    dot.style.background = p ? p.color : "transparent";
-    dot.style.border = "1px solid rgba(255,255,255,.6)";
-    const label = !p ? "Ledig plats" : p.civ ? `${p.name} · ${civName(p.civ)}` : `${p.name} · väljer civilisation…`;
-    box.append(el("span", { className: p ? "" : "open" }, dot, label));
+    if (p) dot.style.background = p.color;
+    const who = el("span", { className: "name" }, dot,
+      el("b", { textContent: p ? p.name : "Ledig plats" }),
+      ...(p && seat === game.hostSeat ? [el("small", { textContent: "värd" })] : []),
+      ...(p && seat === mySeat ? [el("small", { textContent: "du" })] : []));
+    let civ;
+    if (p && seat === mySeat && onCiv) {
+      // Min plats: välj civilisation; de som andra har valt går inte att välja
+      civ = el("select", { ariaLabel: "Välj civilisation" });
+      civ.append(el("option", { value: "", textContent: "Välj civilisation…", disabled: true, selected: !p.civ }));
+      for (const [id, c] of Object.entries(CIVS)) {
+        const taker = game.players.find(x => x.civ === id && x.seat !== seat);
+        civ.append(el("option", { value: id, selected: p.civ === id, disabled: !!taker,
+          textContent: taker ? `${c.name} (${taker.name})` : c.name }));
+      }
+      civ.addEventListener("change", () => { civ.disabled = true; onCiv(civ.value); });
+    } else if (p) {
+      civ = el("span", { className: p.civ ? "civ" : "civ muted", textContent: p.civ ? civName(p.civ) : "väljer civilisation…" });
+    } else if (onJoin && seat === firstFree) {
+      civ = el("button", { type: "button", className: "primary", textContent: "Ta platsen" });
+      civ.addEventListener("click", () => { civ.disabled = true; onJoin(); });
+    } else {
+      civ = el("span", { className: "civ muted", textContent: "" });
+    }
+    list.append(el("li", { className: p ? "" : "open" }, el("span", { className: "num", textContent: seat + 1 }), who, civ));
   }
-  return box;
+  return list;
 }
 
 function showPanel(...kids) {
@@ -101,24 +125,24 @@ function showJoinOffer(game) {
   $("gameLoading").hidden = false;
   $("gameLoading").textContent = "";
   $("turnChip").replaceChildren(`Spel ${game.code}`);
-  const free = game.players.length < game.settings.players;
-  const kids = [el("h3", { textContent: `Spel ${game.code}` }), whoList(game)];
-  if (game.status === "lobby" && free) {
-    const btn = el("button", { type: "button", className: "primary", textContent: "Gå med i spelet" });
-    btn.addEventListener("click", async () => {
-      btn.disabled = true;
-      try { await call("join_game", { code: game.code }); openGame(game.code); }
-      catch (err) { btn.disabled = false; showPanel(...kids, el("div", { className: "error", textContent: err.message })); }
-    });
-    kids.push(btn);
-  } else {
-    kids.push(el("p", { textContent: game.status === "lobby" ? "Spelet är fullt." : "Spelet har redan börjat, så det går inte att gå med." }));
-  }
+  const open = game.status === "lobby" && game.players.length < game.settings.players;
+  const kids = [el("h3", { textContent: `Spel ${game.code}` })];
+  const join = async () => {
+    try { await call("join_game", { code: game.code }); openGame(game.code); }
+    catch (err) { showJoinOffer(game); $("gamePanel").append(el("div", { className: "error", textContent: err.message })); }
+  };
+  kids.push(seatList(game, { onJoin: open ? join : null }));
+  kids.push(el("p", { textContent: open ? "Ta en ledig plats för att gå med. Sedan väljer du civilisation."
+    : game.status === "lobby" ? "Spelet är fullt." : "Spelet har redan börjat, så det går inte att gå med." }));
   showPanel(...kids);
 }
 
 function showLobby(game, seat) {
-  if (game.status !== "lobby") { showPanel(); return; }
+  if (game.status !== "lobby") { showLobby.last = null; showPanel(); return; }
+  // Rita bara om när något ändrats, så att en öppen lista inte stängs när sidan uppdateras
+  const stamp = JSON.stringify([game.code, seat, game.players]);
+  if (stamp === showLobby.last && !$("gamePanel").hidden) return;
+  showLobby.last = stamp;
   const isHost = seat === game.hostSeat;
   const joined = game.players.length, total = game.settings.players;
   const host = game.players.find(p => p.seat === game.hostSeat);
@@ -129,33 +153,19 @@ function showLobby(game, seat) {
     try { await navigator.clipboard.writeText(link); copy.textContent = "Länken är kopierad"; }
     catch { copy.textContent = link; }
   });
-  // Välj civilisation: tagna av andra går inte att välja
-  const me = game.players.find(p => p.seat === seat);
-  const civs = el("div", { className: "civs", role: "group", ariaLabel: "Välj civilisation" });
-  for (const [id, civ] of Object.entries(CIVS)) {
-    const taker = game.players.find(p => p.civ === id && p.seat !== seat);
-    const b = el("button", { type: "button", className: me?.civ === id ? "on" : "", disabled: !!taker,
-      textContent: civ.name, title: taker ? `Vald av ${taker.name}` : "" });
-    b.setAttribute("aria-pressed", String(me?.civ === id));
-    b.addEventListener("click", async () => {
-      if (me?.civ === id) return;
-      for (const x of civs.children) x.disabled = true;
-      try { await call("choose_civ", { code: game.code, civ: id }); }
-      catch (err) { flash(err.message); }
-      openGame(game.code, { quiet: true });
-    });
-    civs.append(b);
-  }
   const allChosen = game.players.every(p => p.civ);
+  const chooseCiv = async civ => {
+    try { await call("choose_civ", { code: game.code, civ }); }
+    catch (err) { flash(err.message); }
+    showLobby.last = null;   // rita om även om inget ändrades, så att listan går att använda igen
+    openGame(game.code, { quiet: true });
+  };
 
   const kids = [
     el("h3", { textContent: "Lobby" }),
+    el("div", { className: "coderow" }, el("div", { className: "code", textContent: game.code }), copy),
     el("p", { textContent: `${joined} av ${total} platser fyllda. Ge koden eller länken till de andra spelarna.` }),
-    el("div", { className: "code", textContent: game.code }),
-    whoList(game),
-    copy,
-    el("div", { className: "label", textContent: me?.civ ? `Din civilisation: ${civName(me.civ)}` : "Välj din civilisation" }),
-    civs,
+    seatList(game, { mySeat: seat, onCiv: chooseCiv }),
   ];
   if (isHost) {
     const start = el("button", { type: "button", className: "primary", textContent: "Börja spela", disabled: joined < 2 || !allChosen });

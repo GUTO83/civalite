@@ -57,17 +57,27 @@
   .gamepanel h3 { margin: 0; font: 400 22px/1.1 Marcellus, Georgia, serif; color: #fff; }
   .gamepanel p { margin: 0; color: var(--muted); font-size: 14px; }
   .gamepanel .code { font: 600 30px/1 ui-monospace, Menlo, monospace; letter-spacing: .2em; color: var(--gold); }
-  .gamepanel .who { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 14px; color: var(--ink); }
-  .gamepanel .who span { display: flex; align-items: center; gap: 6px; }
-  .gamepanel .who i { width: 10px; height: 10px; border-radius: 50%; }
-  .gamepanel .who .open { color: var(--muted); }
+  .gamepanel .coderow { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .gamepanel .coderow button { min-height: 40px; }
+  .seats { list-style: none; margin: 4px 0; padding: 0; display: grid; gap: 6px; }
+  .seats li { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 48px;
+    padding: 6px 8px 6px 10px; border: 1px solid var(--line); border-radius: 10px; background: rgba(8, 18, 28, .35); }
+  .seats li.open { border-style: dashed; background: transparent; }
+  .seats .num { font: 600 14px/1 ui-monospace, Menlo, monospace; color: var(--muted); }
+  .seats .name { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 15px; color: var(--ink); }
+  .seats .name b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .seats li.open .name b { font-weight: 400; color: var(--muted); }
+  .seats .name i { flex: none; width: 12px; height: 12px; border-radius: 50%; border: 1px solid rgba(255,255,255,.6); }
+  .seats .name small { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--gold); border: 1px solid rgba(241,193,91,.5); border-radius: 6px; padding: 1px 5px; }
+  .seats .civ { font-size: 14px; color: var(--ink); }
+  .seats .muted { color: var(--muted); font-style: italic; }
+  .seats select { min-height: 40px; max-width: 170px; padding: 0 10px; font: inherit; font-size: 14px; color: #fff;
+    background: rgba(8, 18, 28, .7); border: 1px solid rgba(241, 193, 91, .7); border-radius: 8px; }
+  .seats select:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  .seats button { min-height: 40px; padding: 0 14px; }
   .gamepanel button.primary { color: #1d1a12; background: var(--gold); border: 0; }
   .gamepanel button.primary:disabled { opacity: .45; cursor: not-allowed; }
   .gamepanel .label { font-size: 14px; font-weight: 600; color: var(--ink); margin-top: 4px; }
-  .civs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
-  .gamepanel .civs button { min-height: 44px; color: var(--ink); border-color: var(--line); }
-  .gamepanel .civs button.on { background: var(--gold); color: #1d1a12; border-color: var(--gold); }
-  .gamepanel .civs button:disabled { opacity: .4; cursor: not-allowed; text-decoration: line-through; }
   .gamepanel { max-height: calc(100vh - 80px); overflow-y: auto; }
 
   /* Under spelet: vald enhet, Avsluta tur, meddelanden */
