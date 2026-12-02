@@ -229,8 +229,8 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1 } = {}) {
     const y = LAND_TOP;
 
     // Flod: från en punkt nära mitten (lite förskjuten, så att floden slingrar sig) ut till varje
-    // kant den går mot. Två riktningar blir en sammanhängande S-formad kurva; vid källan smalnar
-    // floden av, och där flera flöden möts binder en rund pöl ihop dem.
+    // kant den går mot. Två riktningar blir en sammanhängande S-formad kurva; källan är en rund
+    // prick som floden rinner ut ur, och där flera flöden möts binder en rund pöl ihop dem.
     // kullens vridning bestäms här, så att floden kan följa kullens yta
     const hillRy = look.decor === "hills" ? rng() * Math.PI * 2 : 0;
     const hc = Math.cos(hillRy), hs = Math.sin(hillRy);
@@ -252,11 +252,14 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1 } = {}) {
         const k1 = 0.2 + rng() * 0.08, k2 = 0.22 + rng() * 0.1;
         const pts = [];
         for (let s = 0; s <= 10; s++) pts.push(bezier(mid, [mid[0] + t[0] * k1, mid[1] + t[1] * k1], [ex + inward[0] * k2, ez + inward[1] * k2], [ex, ez], s / 10));
-        const source = ends.length === 1;
-        addRibbon(x, z, pts, s => (source ? RIVER_W * (0.45 + 0.55 * s) : RIVER_W), surf);
+        addRibbon(x, z, pts, () => RIVER_W, surf);
         riverPts.push(...pts);
       });
-      if (ends.length !== 2) riverPools.push({ m: matrix(x + mid[0], RIVER_Y - 0.01 + surf(mid[0], mid[1]), z + mid[1], RIVER_W * (ends.length === 1 ? 0.24 : 0.55), 0.02, RIVER_W * (ends.length === 1 ? 0.24 : 0.55)) });
+      // källan är en rund prick som floden rinner ut ur; där flera flöden möts en pöl som binder ihop
+      if (ends.length !== 2) {
+        const pr = RIVER_W * (ends.length === 1 ? 0.8 : 0.55);
+        riverPools.push({ m: matrix(x + mid[0], RIVER_Y - 0.01 + surf(mid[0], mid[1]), z + mid[1], pr, 0.02, pr) });
+      }
     }
 
     if (look.decor === "grass") {

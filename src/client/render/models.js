@@ -141,8 +141,6 @@ const BUILDERS = {
   settler(color) {
     const g = new THREE.Group();
     g.add(part(box(0.2, 0.08, 0.3), WOOD, 0.04, 0.17, -0.02));                         // vagnens flak
-    const canopy = new THREE.CylinderGeometry(0.1, 0.1, 0.28, 6, 1, false, 0, Math.PI);
-    g.add(part(canopy, CLOTH, 0.04, 0.21, -0.02, Math.PI / 2, 0, Math.PI / 2));        // kapell
     for (const [wx, wz] of [[-0.07, 0.08], [0.15, 0.08], [-0.07, -0.12], [0.15, -0.12]])
       g.add(part(cyl(0.055, 0.055, 0.025, 8), DARK, wx, 0.11, wz, 0, 0, Math.PI / 2));   // hjul
     g.add(part(box(0.2, 0.025, 0.03), color, 0.04, 0.215, 0.135));                     // färgad list

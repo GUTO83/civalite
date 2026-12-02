@@ -61,8 +61,8 @@ Läs detta först. Strukturen och hur man lägger till terräng står i README.m
 - Uppspelning av andras drag (det man kunde se) när ens tur börjar, med Hoppa över och
   "▶ Förra rundan".
 - Kameran: dra, nyp, W/A/S/D; går runt jorden sömlöst. Rutinfo vid tryck på en ruta.
-- Markerad pjäs (Gustafs önskemål): pjäsen själv lyser upp och en pulserande guldring ligger runt
-  dess fot (`highlightPiece`); rutan ramas inte in. Sexkantsramen används bara för rutinfo.
+- Markerad pjäs (Gustafs önskemål): en pulserande guldring ligger runt pjäsens fot (`highlightPiece`),
+  inget sken på pjäsen; rutan ramas inte in. Sexkantsramen används bara för rutinfo.
 - Spelvyn: ingen inforuta överst (bara bakåtpilen). Uppe till höger en rund knapp med timglas som
   avslutar turen; när det inte är ens tur visas en klocka i den spelarens färg med "Väntar på" och
   namnet under. Versionsnumret står i mitten överst i spelvyn.
@@ -134,7 +134,8 @@ Läs detta först. Strukturen och hur man lägger till terräng står i README.m
   ett mörkt lager). Andras pjäser och boningar syns bara inom sikt (playerView).
 - Utseende: kullar är en ljus grå, stenig lågpolygonkupol över hela rutan med små mörka stenar (som
   i Fields of Fallda; `hillHeight` i render/terrain.js),
-  floder slingrande band (Bezierkurvor som går vinkelrätt in i rutornas kanter, följer kullar).
+  floder slingrande band (Bezierkurvor som går vinkelrätt in i rutornas kanter, följer kullar) som
+  börjar i en rund källa (prick).
 - Fields of Fallda (ett tidigare spel) används inte som stridssystem; strid blir Civ-lik med HP.
 
 ## Nästa steg (föreslagna, i ordning)

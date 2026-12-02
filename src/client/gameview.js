@@ -230,31 +230,20 @@ function drawUnits(hidden = null, hiddenCities = null) {
   shown.pieces = pieces;
 }
 
-// Markerad pjäs: pjäsen lyser upp (ett varmt sken på dess material) och en pulserande guldring
-// ligger på marken runt dess fot. Ringen sitter på modellen, så den följer med när pjäsen går.
-const litMats = new Map();   // pjäsens material -> upplyst kopia
-const litMaterial = m => {
-  if (!litMats.has(m)) { const c = m.clone(); c.emissive = new THREE.Color(0xffd36b); c.emissiveIntensity = 0.32; litMats.set(m, c); }
-  return litMats.get(m);
-};
+// Markerad pjäs: en pulserande guldring ligger på marken runt dess fot. Ringen sitter på
+// modellen, så den följer med när pjäsen går.
 const footRingGeo = new THREE.RingGeometry(0.31, 0.39, 40).rotateX(-Math.PI / 2);
 const footRingMat = new THREE.MeshBasicMaterial({ color: 0xffd36b, transparent: true, opacity: 0.85, depthWrite: false,
   polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
 function highlightPiece(unitId) {
-  if (shown.lit) {
-    for (const [mesh, orig] of shown.lit.meshes) mesh.material = orig;
-    shown.lit.ring.removeFromParent();
-    shown.lit = null;
-  }
+  if (shown.lit) { shown.lit.ring.removeFromParent(); shown.lit = null; }
   const model = unitId == null ? null : shown.pieces?.children.find(m => m.userData.unitId === unitId && m.userData.type);
   if (!model) return;
-  const meshes = [];
-  model.traverse(o => { if (o.isMesh && o.material?.isMeshStandardMaterial) { meshes.push([o, o.material]); o.material = litMaterial(o.material); } });
   const ring = new THREE.Mesh(footRingGeo, footRingMat);
   ring.position.y = 0.012;
   ring.renderOrder = 3;
   model.add(ring);
-  shown.lit = { meshes, ring };
+  shown.lit = { ring };
 }
 
 function drawSelection() {
@@ -271,7 +260,7 @@ function drawSelection() {
     ring.visible = true;
     marks.add(ring);
   }
-  highlightPiece(unit?.id);   // den markerade pjäsen lyser, i stället för att rutan ramas in
+  highlightPiece(unit?.id);   // ring runt den markerade pjäsens fot, i stället för att rutan ramas in
   if (unit) {
     if (myTurn()) {
       shown.reach = reachableTiles({ map: pv.map, units: pv.units, cities: pv.cities }, unit);
