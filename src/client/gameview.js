@@ -9,6 +9,7 @@ import { reachableTiles, movesLeft, maxMoves, UNIT_TYPES, tileYields, tileMoveCo
   foundCityProblem, cityYields, cityTerritory, citySize, CITY_NAME_MAX, BUILDABLE, buildTurnsLeft, speedFactor } from "../shared/game.js";
 import { DIRS, toWorld } from "../shared/hex.js";
 import { terrainInfo, FEATURES } from "../shared/terrain.js";
+import { resourceInfo, resourceYieldText } from "../shared/resources.js";
 import { gridOf } from "../shared/grid.js";
 import { civName } from "../shared/civs.js";
 
@@ -396,6 +397,8 @@ function showTileInfo(panel, i) {
   kids.push(title);
   const y = tileYields(pv.map, i);
   kids.push(line(`${y.food} mat · ${y.production} produktion`));
+  const res = resourceInfo(pv.map.resources?.[i]);
+  if (res) kids.push(line(`Resurs: ${res.name} (${resourceYieldText(pv.map.resources[i])}, räknas inte till boningar än)`));
   const cost = tileMoveCost(pv.map, i);
   kids.push(line(cost == null ? "Går inte att gå på" : `Rörelse ${cost}`));
   if (terrainInfo(t).freshWater) kids.push(line("Ger färskvatten åt rutorna runt omkring", "hint"));

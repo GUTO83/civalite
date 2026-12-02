@@ -14,6 +14,7 @@ src/shared/             regler och kartgenerator – körs både i webbläsaren 
   grid.js               kartans rutnät: grannar, avstånd, läge; rektangel som går runt öster–väster
   rng.js                seedad slump och brus
   terrain.js            terrängtyperna: rörelse, avkastning, var de hamnar på kartan, utseende
+  resources.js          resurserna: vilken terräng de ligger på, hur vanliga, vad de ger, utseende
   mapgen.js             kartgenerator: former, storlekar, floder, startplatser
   game.js               spelets tillstånd och regler: skapa/starta parti, synlighet, förflyttning, boningar, produktion, turer
   civs.js               civilisationer (Sverige, England, Ryssland, Rom)
@@ -57,6 +58,25 @@ precis som floder.
 Floder är ett tillägg ovanpå terrängen (`FEATURES.river` i samma fil): extra mat, extra
 rörelsekostnad, färskvatten och försvar, samt hur många och hur långa de blir.
 Ändringar i `src/shared` läggs upp på servern automatiskt när de pushas till main.
+
+## Lägga till eller justera en resurs
+
+Allt om resurserna står i `src/shared/resources.js`, en rad per resurs, till exempel:
+
+```js
+gold: {
+  name: "Guld",
+  place: { terrains: ["hill"], chance: 0.05 },   // 5 % av kullarna
+  yields: { production: 2 },                      // räknas till boningar senare
+  look: { model: "stones", color: 0xe8c547 },     // lånar stenformen i guldfärg
+},
+```
+
+`place.terrains` är terrängtyperna i `terrain.js` som resursen kan ligga på, `chance` hur stor
+andel av de rutorna som får den, och `coast: true` begränsar vattenresurser till rutor intill
+land. En ruta har högst en resurs; resurserna prövas uppifrån och ned. Formerna (`look.model`)
+finns i `src/client/render/resources.js`: `sheaf`, `deer`, `stones`, `fish`. Nya resurser
+hamnar på kartor som skapas efter ändringen.
 
 ## Köra lokalt
 

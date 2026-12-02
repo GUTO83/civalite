@@ -1,10 +1,12 @@
-// Kartan i 3D: sexkantiga brickor, träd, kullar och berg i lågpolygonstil.
+// Kartan i 3D: sexkantiga brickor, träd, kullar, berg och resurser i lågpolygonstil.
 // Allt av samma sort ritas med instansering, så att även stora kartor går snabbt.
 import * as THREE from "three";
 import { toWorld, DIRS } from "../../shared/hex.js";
 import { gridOf } from "../../shared/grid.js";
 import { makeRng } from "../../shared/rng.js";
 import { terrainInfo, isSea, FEATURES } from "../../shared/terrain.js";
+import { resourceInfo } from "../../shared/resources.js";
+import { makeResourceModel } from "./resources.js";
 
 const SQ3 = Math.sqrt(3);
 export const LAND_TOP = 0.3;
@@ -229,6 +231,18 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1 } = {}) {
     instanced(GEO.prism, MAT.cloud, clouds, { cast: false, receive: true }),
     instanced(GEO.puff, MAT.cloud, puffs, { cast: false, receive: true }),
   );
+
+  // Resurser: en liten modell uppe till vänster på rutan (mitten är för pjäserna)
+  for (const [k, r] of Object.entries(map.resources ?? {})) {
+    const i = Number(k), t = map.terrain[i];
+    if (t == null || !isShown(i)) continue;
+    const model = makeResourceModel(resourceInfo(r)?.look);
+    if (!model) continue;
+    const { q, r: row } = grid.coord(i);
+    const { x, z } = grid.pos(q, row);
+    model.position.set(x - 0.42, isSea(t) ? 0.13 : standHeight(t), z - 0.3);
+    group.add(model);
+  }
 
   // Tunna rutnätslinjer på land, så att rutorna går att räkna
   const lines = [];

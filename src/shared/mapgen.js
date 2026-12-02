@@ -1,15 +1,17 @@
 // Kartgenerator. Deterministisk: samma seed, form och storlek ger alltid samma karta,
 // i webbläsaren och på servern.
 //
-// Karta: { mapVersion, shape, size, width, height, wrapX, seed, terrain, rivers }
+// Karta: { mapVersion, shape, size, width, height, wrapX, seed, terrain, rivers, resources }
 //   width, height: rutor i sidled och höjdled; wrapX: kartan går runt öster–väster (grid.js)
 //   terrain: terrängnamn per ruta, i rutnätets ordning (rad för rad)
 //   rivers:  { rutindex: [riktning, …] } – rutor med flod och åt vilka grannar (index i DIRS)
 //            floden fortsätter: till flodrutorna före och efter, och ut i havet vid mynningen
+//   resources: { rutindex: resurs } – resurser (resources.js), högst en per ruta
 
 import { gridOf } from "./grid.js";
 import { makeRng, makeNoise, fbm } from "./rng.js";
 import { TERRAIN, FEATURES, SEA, BLOCKER, isPassable, isSea, terrainInfo } from "./terrain.js";
+import { RESOURCES } from "./resources.js";
 
 export const MAP_VERSION = 3;   // 2: floder, 3: rektangel som går runt öster–väster
 // Terrängtyperna finns i terrain.js
@@ -59,9 +61,10 @@ export function generateMap({ seed, shape = "pangea", size = "medium" }) {
     const made = tryGenerate(s, grid, shapeDef);
     if (made) {
       const rivers = makeRivers(s, grid, made.terrain, made.elev);
+      const resources = placeResources(s, grid, made.terrain);
       return {
         mapVersion: MAP_VERSION, shape, size, width: grid.width, height: grid.height, wrapX: true,
-        seed: s, terrain: made.terrain, rivers,
+        seed: s, terrain: made.terrain, rivers, resources,
       };
     }
   }
@@ -210,6 +213,22 @@ function makeLakes(seed, grid, terrain, elevShare) {
 // annan flod rinner de ihop med den.
 // Hur många och hur långa styrs av FEATURES.river i terrain.js. Egen slump, så att
 // terrängen blir densamma som utan floder.
+// Strör ut resurserna enligt resources.js. Egen slump (från kartans seed), så att resten av
+// kartan blir densamma som innan resurser fanns.
+function placeResources(seed, grid, terrain) {
+  const rng = makeRng((seed ^ 0x7e5a11d) >>> 0);
+  const nearLand = i => grid.neighbors(i).some(({ j }) => j !== undefined && !isSea(terrain[j]));
+  const out = {};
+  for (let i = 0; i < grid.count; i++) {
+    for (const [id, r] of Object.entries(RESOURCES)) {
+      const { terrains = [], chance = 0, coast = false } = r.place ?? {};
+      if (!terrains.includes(terrain[i]) || (coast && !nearLand(i))) continue;
+      if (rng() < chance) { out[i] = id; break; }
+    }
+  }
+  return out;
+}
+
 function makeRivers(seed, grid, terrain, elev) {
   const rule = FEATURES.river?.place;
   if (!rule) return {};

@@ -297,6 +297,7 @@ export function playerView(state, seat) {
       ...shape,
       terrain: state.map.terrain.map((t, i) => (explored.has(i) ? t : null)),
       rivers: Object.fromEntries(Object.entries(state.map.rivers ?? {}).filter(([i]) => explored.has(Number(i)))),
+      resources: Object.fromEntries(Object.entries(state.map.resources ?? {}).filter(([i]) => explored.has(Number(i)))),
     },
     decoSalt: state.decoSalt,
     civs: state.civs,
