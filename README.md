@@ -24,7 +24,7 @@ src/client/             webbläsaren
   api.js                anrop till servern (anonym inloggning via Supabase)
   newgame.js            valen för nytt spel
   gameview.js           spelvyn
-  render/               3D: scen, terräng och moln, modeller för enheter och städer
+  render/               3D: scen, terräng och outforskade rutor, modeller för enheter och städer
 supabase/functions/game/ servern (Edge Function): partier, lobby, förflyttning, boningar, produktion och turbyte
 ```
 

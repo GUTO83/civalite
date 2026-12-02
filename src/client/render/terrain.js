@@ -70,7 +70,6 @@ const GEO = {
   mound: (() => { const g = new THREE.IcosahedronGeometry(1, 1); g.translate(0, -0.25, 0); return g; })(),
   rock: new THREE.DodecahedronGeometry(0.07, 0),
   peak: (() => { const g = new THREE.ConeGeometry(1, 1, 5); g.translate(0, 0.5, 0); return g; })(),
-  puff: new THREE.IcosahedronGeometry(1, 0),
   riverPool: new THREE.CylinderGeometry(1, 1, 1, 10),
 };
 
@@ -85,8 +84,8 @@ const MAT = {
   rock: mat(0x9a968c),
   river: mat(FEATURES.river?.look?.color ?? 0x4fa3c7, { roughness: 0.35, metalness: 0.05 }),
   peak: mat(0xffffff),
-  // molnen lyser lite av sig själva, så att kanterna inte blir mörka som klippor
-  cloud: mat(0xffffff, { roughness: 1, emissive: 0x6f767c }),
+  // det outforskade lyser lite av sig självt, så att sidorna inte blir mörka som klippor
+  cloud: mat(0xffffff, { roughness: 1, emissive: 0x5e5444 }),
 };
 export const CLOUD_TOP = 0.62;
 const CLOUD_MARGIN = 8;   // så många rutor utanför kartan som också täcks av moln
@@ -143,7 +142,7 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1 } = {}) {
   const touchesLand = i => grid.neighbors(i).some(({ j }) => j !== undefined && isLand(j));
 
   const tiles = [], tufts = [], flowers = [], trunks = [], pinesLow = [], pinesHigh = [], crowns = [], mounds = [], rocks = [], peaks = [], hills = [];
-  const clouds = [], puffs = [], riverPools = [];
+  const clouds = [], riverPools = [];
   const riverRibbon = [];   // trianglar (x, y, z) för alla floders vattenband, ritas som en enda mesh
   // Floden på en ruta: mjuka kurvor från en punkt nära mitten ut till mitten av kanten mot varje
   // riktning den går. Kurvan går in vinkelrätt mot kanten, så att den möter grannrutans flod jämnt.
@@ -172,13 +171,9 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1 } = {}) {
     }
   };
   const isShown = i => !revealed || revealed.has(i);
+  // Outforskat: en upphöjd beige sexkant (lite olika nyanser, så att rutorna går att skilja åt)
   const addCloud = (x, z) => {
-    clouds.push({ m: matrix(x, -0.3, z, 1, CLOUD_TOP + 0.3, 1), c: pick([0xe9eef2, 0xe2e8ed, 0xeef2f5]) });
-    // tussar som sticker ut över kanten och bryter de raka linjerna
-    for (const [dx, dz] of spots(3, 0, 0.9)) {
-      const r = 0.34 + rng() * 0.26;
-      puffs.push({ m: matrix(x + dx, CLOUD_TOP - 0.05, z + dz, r, r * 0.5, r, rng() * 6), c: pick([0xf6f8fa, 0xeef2f5, 0xe8edf1]) });
-    }
+    clouds.push({ m: matrix(x, -0.3, z, 1, CLOUD_TOP + 0.3, 1), c: pick([0xe3d5b4, 0xdccdab, 0xe8dbbd]) });
   };
 
   // Slumpar punkter i en ring runt mitten, så att pjäser i mitten syns
@@ -315,7 +310,6 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1 } = {}) {
     riverMesh(riverRibbon),
     instanced(GEO.riverPool, MAT.river, riverPools, { cast: false, receive: true }),
     instanced(GEO.prism, MAT.cloud, clouds, { cast: false, receive: true }),
-    instanced(GEO.puff, MAT.cloud, puffs, { cast: false, receive: true }),
   );
 
   // Resurser: en liten modell uppe till vänster på rutan (mitten är för pjäserna)
