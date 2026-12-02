@@ -54,6 +54,8 @@ export function showGame(data, { keepCamera = false } = {}) {
     view.scene.add(terrain.group);
     view.fitToMap(terrain.extent);
     view.controls.maxDistance = 18;   // inte så långt ut att molnens kant syns
+    const grid = gridOf(pv.map);
+    view.setWrap(grid.wrapWidth ? { width: grid.wrapWidth, halfZ: grid.half.z } : null);
     shown = { ...(shown ?? {}), terrain, exploredKey };
   }
   if (shown.code !== game.code) selectedId = null;
@@ -178,8 +180,17 @@ function setupPicking() {
     const r = canvas.getBoundingClientRect();
     pointer.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     ray.setFromCamera(pointer, view.camera);
-    const unitHit = shown.pieces ? ray.intersectObjects(shown.pieces.children, true)[0] : null;
-    const tileHit = ray.intersectObject(shown.terrain.pickMesh)[0];
+    // Runt jorden syns kartan även ett varv åt sidan: pröva klicket mot varje kopia och ta
+    // det som ligger närmast kameran
+    const origin = ray.ray.origin.clone();
+    let unitHit = null, tileHit = null;
+    for (const off of view.wrapWidth ? [0, view.wrapWidth, -view.wrapWidth] : [0]) {
+      ray.ray.origin.set(origin.x + off, origin.y, origin.z);
+      const u = shown.pieces ? ray.intersectObjects(shown.pieces.children, true)[0] : null;
+      const t = ray.intersectObject(shown.terrain.pickMesh)[0];
+      if (u && (!unitHit || u.distance < unitHit.distance)) unitHit = u;
+      if (t && (!tileHit || t.distance < tileHit.distance)) tileHit = t;
+    }
     let tile = tileHit ? shown.terrain.tileAt(tileHit.instanceId) : null;
     if (unitHit) {
       const u = shown.data.view.units.find(x => x.id === unitHit.object.userData.unitId);
@@ -249,10 +260,19 @@ function glide(model, a, b, ms, token, { hop = 0, follow = true } = {}) {
   });
 }
 
+// Runt jorden: flytta punkten ett varv åt sidan om det gör den närmare x (så att en enhet
+// som går över kartans kant tar det korta steget, inte hela vägen tillbaka över kartan)
+function nearX(p, x) {
+  const w = view.wrapWidth;
+  if (w) while (Math.abs(p.x - x) > w / 2) p.x += p.x > x ? -w : w;
+  return p;
+}
+
 // Ett steg till en grannruta: vänd sig dit och hoppa fram
 const STEP_MS = 300, STEP_HOP = 0.22;
 function stepTo(model, to, token, follow) {
   const from = model.position.clone();
+  to = nearX(to.clone(), from.x);
   model.rotation.y = Math.atan2(-(to.x - from.x), -(to.z - from.z));
   return glide(model, from, to, STEP_MS, token, { hop: STEP_HOP, follow });
 }
@@ -311,6 +331,7 @@ async function playReplay() {
       if (!step) { model.visible = false; prev = null; await sleep(250, token); continue; }   // utom synhåll
       const to = at(step);
       if (!prev) {
+        nearX(to, view.controls.target.x);   // den kopia av rutan som ligger närmast kameran
         model.position.copy(to);
         model.visible = true;
         await glide({ position: new THREE.Vector3() }, view.controls.target.clone(), to, 500, token);   // kameran dit
@@ -353,3 +374,6 @@ export function _screenPos(q, r) {
   const rect = view.renderer.domElement.getBoundingClientRect();
   return { x: rect.left + (v.x + 1) / 2 * rect.width, y: rect.top + (1 - v.y) / 2 * rect.height };
 }
+
+// För tester: scenen (kamera och kontroller)
+export const _view = () => view;

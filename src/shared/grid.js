@@ -68,14 +68,18 @@ function rectGrid(width, height, wrapX) {
     },
     // Halva kartans bredd och höjd i världen
     half: { x: SQ3 * width / 2, z: 1.5 * height / 2 },
-    // Rutor utanför kartan, ut till `margin` rutor (för molnen runt den)
+    // Rutor utanför kartan, ut till `margin` rutor (för molnen runt den). Går kartan runt
+    // finns bara norr och söder om den; öster och väster om kanten fortsätter kartan.
     outside(margin) {
       const out = [];
+      const [c0, c1] = wrapX ? [0, width] : [-margin, width + margin];
       for (let row = -margin; row < height + margin; row++)
-        for (let col = -margin; col < width + margin; col++)
+        for (let col = c0; col < c1; col++)
           if (row < 0 || row >= height || col < 0 || col >= width) out.push(toAxial(col, row));
       return out;
     },
+    // Ett varv runt jorden i världen (0 om kartan inte går runt)
+    wrapWidth: wrapX ? SQ3 * width : 0,
   });
 }
 
@@ -93,5 +97,6 @@ function hexGrid(radius) {
     edgeDist: i => radius - hexDist(hexes[i], center),
     half: { x: SQ3 * radius + 1, z: SQ3 * radius + 1 },
     outside: margin => hexesInRadius(radius + margin).filter(h => !idx.has(key(h.q, h.r))),
+    wrapWidth: 0,
   });
 }

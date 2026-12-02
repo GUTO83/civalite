@@ -59,12 +59,17 @@ export function createScene(container) {
   seaFloor.position.y = -0.3;
   scene.add(seaFloor);
 
-  // Kameran stannar över kartan
-  let bounds = 12;
+  // Kameran stannar över kartan. På en karta som går runt (setWrap) får den gå hur långt som
+  // helst öster–väster; bara norr–söder har en kant.
+  let bounds = 12, wrap = null;
   const clampTarget = () => {
     const t = controls.target;
-    const d = Math.hypot(t.x, t.z);
-    if (d > bounds) { t.x *= bounds / d; t.z *= bounds / d; }
+    if (wrap) {
+      t.z = Math.max(-wrap.halfZ, Math.min(wrap.halfZ, t.z));
+    } else {
+      const d = Math.hypot(t.x, t.z);
+      if (d > bounds) { t.x *= bounds / d; t.z *= bounds / d; }
+    }
     t.y = 0.3;
   };
   controls.addEventListener("change", clampTarget);
@@ -81,6 +86,9 @@ export function createScene(container) {
     Object.assign(sc, { left: -e, right: e, top: e, bottom: -e, near: 0.5, far: e * 4 });
     sc.updateProjectionMatrix();
   }
+
+  // Karta som går runt öster–väster: { width (ett varv i världen), halfZ }, eller null
+  function setWrap(w) { wrap = w; }
 
   function lookAt(x, z, distance = 15) {
     // smala skärmar (mobil på höjden) behöver backa längre för att se lika mycket i sidled
@@ -137,15 +145,56 @@ export function createScene(container) {
   new ResizeObserver(resize).observe(container);
   resize();
 
+  // Runt jorden: när blicken passerar kartans kant hoppar kameran ett varv, så att den alltid
+  // står över kartan. Nära kanten ritas världen en gång till bredvid (kameran flyttas ett varv
+  // och scenen ritas igen ovanpå), så att det ser ut som en sammanhängande jordglob.
+  function wrapCamera() {
+    const half = wrap.width / 2;
+    const shift = controls.target.x > half ? -wrap.width : controls.target.x < -half ? wrap.width : 0;
+    if (!shift) return;
+    controls.target.x += shift;
+    camera.position.x += shift;
+  }
+  function renderWrapped() {
+    const half = wrap.width / 2, tx = controls.target.x;
+    // ungefär hur långt åt sidan kameran ser, med marginal
+    const reach = camera.position.distanceTo(controls.target) * Math.max(1, camera.aspect) * 1.1 + 3;
+    renderer.autoClear = false;
+    renderer.shadowMap.autoUpdate = false;
+    renderer.shadowMap.needsUpdate = true;
+    renderer.clear();
+    renderer.render(scene, camera);
+    // en bakgrundsfärg får three.js att rensa bilden vid varje ritning, så den tas bort under
+    // de extra ritningarna
+    const bg = scene.background;
+    scene.background = null;
+    for (const off of [wrap.width, -wrap.width]) {
+      if (off > 0 ? tx - reach > -half + 1 : tx + reach < half - 1) continue;
+      camera.position.x += off;
+      camera.updateMatrixWorld();
+      renderer.render(scene, camera);
+      camera.position.x -= off;
+      camera.updateMatrixWorld();
+    }
+    scene.background = bg;
+  }
+
   const clock = new THREE.Clock();
   renderer.setAnimationLoop(() => {
     const dt = clock.getDelta();
     time.value += dt;
     keyPan(dt);
+    if (wrap) wrapCamera();
     controls.update();
     for (const f of frameHooks) f(dt, time.value);
-    renderer.render(scene, camera);
+    if (wrap) renderWrapped();
+    else {
+      renderer.autoClear = true;
+      renderer.shadowMap.autoUpdate = true;
+      renderer.render(scene, camera);
+    }
   });
 
-  return { THREE, renderer, scene, camera, controls, fitToMap, lookAt, panTo, onFrame: f => frameHooks.push(f) };
+  return { THREE, renderer, scene, camera, controls, fitToMap, setWrap, lookAt, panTo, onFrame: f => frameHooks.push(f),
+    get wrapWidth() { return wrap?.width ?? 0; } };
 }
