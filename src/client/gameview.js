@@ -234,17 +234,16 @@ function drawSelection() {
 
 function drawHud() {
   const { game, seat, view: pv } = shown.data;
-  const dot = document.createElement("i");
-  dot.style.background = PLAYER_COLORS[seat];
-  let whose = "";
-  if (game.status === "active") {
-    const current = game.players.find(p => p.seat === game.currentSeat);
-    whose = myTurn() ? " · Din tur" : ` · Väntar på ${current?.name ?? "Spelare " + (game.currentSeat + 1)}`;
-  }
-  const civ = pv.civs?.[seat] ? `${civName(pv.civs[seat])} · ` : "";
-  $("turnChip").replaceChildren(dot, `${civ}Spel ${game.code} · Runda ${pv.turn}${whose}`);
 
-  $("endTurn").hidden = !myTurn() || !!replaying;
+  // Turknappen: timglas på ens egen tur, annars en klocka och vem man väntar på
+  $("turnBox").hidden = game.status !== "active" || !!replaying;
+  $("endTurn").hidden = !myTurn();
+  $("endTurn").classList.remove("busy");
+  $("waiting").hidden = myTurn();
+  if (!myTurn()) {
+    $("waitName").textContent = playerLabel(game.currentSeat);
+    $("waiting").style.setProperty("--who", PLAYER_COLORS[game.currentSeat]);
+  }
   $("replayBar").hidden = !replaying;
   $("replayAgain").hidden = !myTurn() || !!replaying || !shown.data.replay?.length;
   const unit = replaying ? null : pv.units.find(u => u.id === selectedId);

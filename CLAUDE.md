@@ -59,6 +59,9 @@ Läs detta först. Strukturen och hur man lägger till terräng står i README.m
 - Uppspelning av andras drag (det man kunde se) när ens tur börjar, med Hoppa över och
   "▶ Förra rundan".
 - Kameran: dra, nyp, W/A/S/D; går runt jorden sömlöst. Rutinfo vid tryck på en ruta.
+- Spelvyn: ingen inforuta överst (bara bakåtpilen). Uppe till höger en rund knapp med timglas som
+  avslutar turen; när det inte är ens tur visas en klocka i den spelarens färg med "Väntar på" och
+  namnet under. Versionsnumret står i mitten överst i spelvyn.
 - Boning: nybyggaren anlägger den på sin ruta (behöver förflyttning kvar) och försvinner. Minst två
   rutor till närmaste boning (`CITY_MIN_DIST`). Brukar sin ruta + rutorna runt (`CITY_WORK_RADIUS`)
   och lägger mat/produktion i sitt förråd när ägaren avslutar turen; andra ser inte förrådet.

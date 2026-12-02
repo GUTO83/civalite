@@ -133,7 +133,6 @@ function showPanel(...kids) {
 
 // Den som öppnar en länk till ett spel hen inte är med i
 function showJoinOffer(game) {
-  $("turnChip").replaceChildren(`Spel ${game.code}`);
   const open = game.status === "lobby" && game.players.length < game.settings.players;
   const kids = [el("h3", { textContent: `Spel ${game.code}` })];
   const join = async () => {
@@ -148,7 +147,6 @@ function showJoinOffer(game) {
 
 function showLobby(game, seat) {
   if (game.status !== "lobby") { showLobby.last = null; showPanel(); return; }
-  $("turnChip").replaceChildren(`Spel ${game.code} · Lobby`);
   // Rita bara om när något ändrats, så att en öppen lista inte stängs när sidan uppdateras
   const stamp = JSON.stringify([game.code, seat, game.players]);
   if (stamp === showLobby.last && !$("gamePanel").hidden) return;
@@ -312,7 +310,11 @@ $("startGame").addEventListener("click", async () => {
     btn.textContent = "Starta spelet";
   }
 });
-$("endTurn").addEventListener("click", () => play("end_turn", {}));
+$("endTurn").addEventListener("click", () => {
+  if (busy) return;
+  $("endTurn").classList.add("busy");   // timglaset vänder sig tills servern svarat
+  play("end_turn", {});
+});
 $("joinForm").addEventListener("submit", async e => {
   e.preventDefault();
   const code = $("joinCode").value.trim().toUpperCase();
