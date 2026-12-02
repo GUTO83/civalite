@@ -4,7 +4,6 @@ import { MAP_SHAPES, MAP_SIZES, PLAYER_COUNTS } from "../shared/mapgen.js";
 
 const SHAPE_TEXT = { pangea: ["Pangea", "En enda stor kontinent"] };
 const SIZE_TEXT = { small: "Liten", medium: "Mellan", large: "Stor" };
-const tileCount = r => 3 * r * (r + 1) + 1;
 
 const $ = id => document.getElementById(id);
 
@@ -13,7 +12,8 @@ export const settings = { shape: "pangea", size: "medium", players: 2 };
 
 function notes() {
   $("shapeText").textContent = SHAPE_TEXT[settings.shape]?.[1] ?? "";
-  $("sizeText").textContent = `${tileCount(MAP_SIZES[settings.size].radius)} rutor`;
+  const { width, height } = MAP_SIZES[settings.size];
+  $("sizeText").textContent = `${width} × ${height} rutor, runt jorden öster–väster`;
   $("playersText").textContent = `${settings.players} spelare turas om`;
 }
 

@@ -11,9 +11,10 @@ Spelet: https://guto83.github.io/civalite/
 index.html              sidan (startsida, nytt spel, spelvy)
 src/shared/             regler och kartgenerator – körs både i webbläsaren och på servern
   hex.js                hexmatematik (axiella koordinater)
+  grid.js               kartans rutnät: grannar, avstånd, läge; rektangel som går runt öster–väster
   rng.js                seedad slump och brus
   terrain.js            terrängtyperna: rörelse, avkastning, var de hamnar på kartan, utseende
-  mapgen.js             kartgenerator: former, storlekar, startplatser
+  mapgen.js             kartgenerator: former, storlekar, floder, startplatser
   game.js               spelets tillstånd och regler: skapa/starta parti, synlighet, förflyttning, turer
   civs.js               civilisationer (Sverige, England, Ryssland, Rom)
 src/client/             webbläsaren

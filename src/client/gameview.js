@@ -6,11 +6,13 @@ import { createScene } from "./render/scene.js";
 import { buildTerrain, makeSelectionRing, standHeight, LAND_TOP } from "./render/terrain.js";
 import { makeUnit, PLAYER_COLORS } from "./render/models.js";
 import { reachableTiles, movesLeft, maxMoves, UNIT_TYPES } from "../shared/game.js";
-import { indexMap } from "../shared/mapgen.js";
-import { key, toWorld } from "../shared/hex.js";
+import { gridOf } from "../shared/grid.js";
 import { civName } from "../shared/civs.js";
 
 const $ = id => document.getElementById(id);
+// Rutans index och läge i världen, via kartans rutnät (grid.js)
+const tileIndex = (q, r) => shown.grid.index(q, r);
+const tilePos = (q, r) => shown.grid.pos(q, r);
 let view = null, shown = null, actions = null;
 let selectedId = null;
 
@@ -57,7 +59,7 @@ export function showGame(data, { keepCamera = false } = {}) {
   if (shown.code !== game.code) selectedId = null;
   shown.code = game.code;
   shown.data = data;
-  shown.idx = indexMap(pv.map.radius);
+  shown.grid = gridOf(pv.map);
 
   drawUnits();
   if (selectedId && !pv.units.some(u => u.id === selectedId && u.owner === seat)) selectedId = null;
@@ -65,7 +67,7 @@ export function showGame(data, { keepCamera = false } = {}) {
 
   if (!keepCamera || fresh) {
     const mine = pv.units.find(u => u.owner === seat && u.type === "settler") ?? pv.units.find(u => u.owner === seat);
-    if (mine) { const p = toWorld(mine.q, mine.r); view.lookAt(p.x, p.z, 9); }
+    if (mine) { const p = tilePos(mine.q, mine.r); view.lookAt(p.x, p.z, 9); }
   }
   drawHud();
 
@@ -87,14 +89,14 @@ function drawUnits(hidden = null) {
   // på en ruta kan det stå en militär och en civil enhet: ställ dem bredvid varandra
   const byTile = new Map();
   for (const u of pv.units) {
-    if (hidden?.has(u.id)) continue; const k = key(u.q, u.r); byTile.set(k, [...(byTile.get(k) ?? []), u]); }
+    if (hidden?.has(u.id)) continue; const k = tileIndex(u.q, u.r); byTile.set(k, [...(byTile.get(k) ?? []), u]); }
   for (const [, list] of byTile) {
     list.forEach((u, n) => {
       const model = makeUnit(u.type, PLAYER_COLORS[u.owner]);
-      const { x, z } = toWorld(u.q, u.r);
+      const { x, z } = tilePos(u.q, u.r);
       const shared = list.length > 1;
       const dx = shared ? (n === 0 ? -0.34 : 0.34) : 0;
-      model.position.set(x + dx, standHeight(pv.map.terrain[shown.idx.get(key(u.q, u.r))]), z + (shared ? 0.1 : 0));
+      model.position.set(x + dx, standHeight(pv.map.terrain[tileIndex(u.q, u.r)]), z + (shared ? 0.1 : 0));
       if (shared) model.scale.multiplyScalar(0.8);
       model.rotation.y = Math.PI + (u.id % 5 - 2) * 0.15;   // mot kameran, lite olika
       model.traverse(o => { o.userData.unitId = u.id; });
@@ -113,14 +115,14 @@ function drawSelection() {
   const unit = pv.units.find(u => u.id === selectedId);
   if (unit) {
     const ring = makeSelectionRing();
-    const { x, z } = toWorld(unit.q, unit.r);
+    const { x, z } = tilePos(unit.q, unit.r);
     ring.position.set(x, LAND_TOP + 0.02, z);
     ring.visible = true;
     marks.add(ring);
     if (myTurn()) {
       shown.reach = reachableTiles({ map: pv.map, units: pv.units }, unit);
       for (const t of shown.reach.values()) {
-        const p = toWorld(t.q, t.r);
+        const p = tilePos(t.q, t.r);
         for (const [geo, mat] of [[reachFillGeo, reachFillMat], [reachEdgeGeo, reachEdgeMat]]) {
           const m = new THREE.Mesh(geo, mat);
           m.position.set(p.x, LAND_TOP + 0.012, p.z);
@@ -181,7 +183,7 @@ function setupPicking() {
     let tile = tileHit ? shown.terrain.tileAt(tileHit.instanceId) : null;
     if (unitHit) {
       const u = shown.data.view.units.find(x => x.id === unitHit.object.userData.unitId);
-      if (u) tile = { q: u.q, r: u.r, index: shown.idx.get(key(u.q, u.r)) };
+      if (u) tile = { q: u.q, r: u.r, index: tileIndex(u.q, u.r) };
     }
     onTile(tile);
   });
@@ -257,8 +259,8 @@ function stepTo(model, to, token, follow) {
 
 // Rutans mitt, i den höjd en enhet står
 function standPoint([q, r]) {
-  const { x, z } = toWorld(q, r);
-  return new THREE.Vector3(x, standHeight(shown.data.view.map.terrain[shown.idx.get(key(q, r))] ?? "field"), z);
+  const { x, z } = tilePos(q, r);
+  return new THREE.Vector3(x, standHeight(shown.data.view.map.terrain[tileIndex(q, r)] ?? "field"), z);
 }
 
 // Egen enhet går vägen den valt, medan servern tar emot draget. Svaret från servern
@@ -346,7 +348,7 @@ addEventListener("hashchange", () => { if (replaying) stopReplay(); });
 
 // För tester: var på skärmen en ruta syns
 export function _screenPos(q, r) {
-  const { x, z } = toWorld(q, r);
+  const { x, z } = tilePos(q, r);
   const v = new THREE.Vector3(x, LAND_TOP, z).project(view.camera);
   const rect = view.renderer.domElement.getBoundingClientRect();
   return { x: rect.left + (v.x + 1) / 2 * rect.width, y: rect.top + (1 - v.y) / 2 * rect.height };

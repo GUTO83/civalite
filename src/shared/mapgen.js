@@ -1,25 +1,27 @@
 // Kartgenerator. Deterministisk: samma seed, form och storlek ger alltid samma karta,
 // i webbläsaren och på servern.
 //
-// Karta: { mapVersion, shape, size, radius, seed, terrain, rivers }
-//   terrain: terrängnamn per ruta, i hexesInRadius(radius)-ordning
+// Karta: { mapVersion, shape, size, width, height, wrapX, seed, terrain, rivers }
+//   width, height: rutor i sidled och höjdled; wrapX: kartan går runt öster–väster (grid.js)
+//   terrain: terrängnamn per ruta, i rutnätets ordning (rad för rad)
 //   rivers:  { rutindex: [riktning, …] } – rutor med flod och åt vilka grannar (index i DIRS)
 //            floden fortsätter: till flodrutorna före och efter, och ut i havet vid mynningen
 
-import { hexesInRadius, hexDist, neighborCoords, key, toWorld, DIRS } from "./hex.js";
+import { gridOf } from "./grid.js";
 import { makeRng, makeNoise, fbm } from "./rng.js";
 import { TERRAIN, FEATURES, SEA, BLOCKER, isPassable, isSea, terrainInfo } from "./terrain.js";
 
-export const MAP_VERSION = 2;   // 2: floder
+export const MAP_VERSION = 3;   // 2: floder, 3: rektangel som går runt öster–väster
 // Terrängtyperna finns i terrain.js
 export const TERRAINS = Object.keys(TERRAIN);
 export { isPassable };
 
-// Storlekar: radie i rutor från mitten
+// Storlekar: bredd och höjd i rutor. Kartan går runt öster–väster; norr och söder tar slut.
+// startSpread: hur långt isär spelarna minst börjar (i rutor, för två spelare)
 export const MAP_SIZES = {
-  small: { radius: 7 },    // 169 rutor
-  medium: { radius: 9 },   // 271 rutor
-  large: { radius: 11 },   // 397 rutor
+  small: { width: 18, height: 12, startSpread: 7 },    // 216 rutor
+  medium: { width: 24, height: 15, startSpread: 9 },   // 360 rutor
+  large: { width: 30, height: 18, startSpread: 11 },   // 540 rutor
 };
 
 // Hur många spelare ett parti kan ha
@@ -31,15 +33,18 @@ export const MAP_SHAPES = {
   pangea: {
     // En stor kontinent: höjden sjunker mot kanten, och allt land utanför den största
     // landmassan blir hav.
-    elevation(rng, radius) {
+    // elevation(rng, grid) ger en funktion: rutindex -> höjd
+    elevation(rng, grid) {
       const noise = makeNoise(rng);
-      return h => {
-        const { x, z } = toWorld(h.q, h.r);
-        const d = hexDist(h, { q: 0, r: 0 }) / radius;
+      return i => {
+        const { q, r } = grid.coord(i);
+        const { x, z } = grid.pos(q, r);
+        // avstånd från mitten, 1 vid kartans kant (en ellips som följer kartans form)
+        const d = Math.hypot(x / grid.half.x, z / grid.half.z);
         return fbm(noise, x * 0.16 + 3.7, z * 0.16 + 1.3) - Math.pow(d, 2.6) * 0.62;
       };
     },
-    waterShare: 0.32,
+    waterShare: 0.5,
     singleLandmass: true,
   },
 };
@@ -50,20 +55,17 @@ export function generateMap({ seed, shape = "pangea", size = "medium" }) {
   if (!sizeDef) throw new Error("Okänd kartstorlek: " + size);
   for (let attempt = 0; attempt < 60; attempt++) {
     const s = ((seed >>> 0) + attempt * 7919) >>> 0;
-    const made = tryGenerate(s, sizeDef.radius, shapeDef);
+    const grid = gridOf({ width: sizeDef.width, height: sizeDef.height, wrapX: true });
+    const made = tryGenerate(s, grid, shapeDef);
     if (made) {
-      const rivers = makeRivers(s, sizeDef.radius, made.terrain, made.elev);
-      return { mapVersion: MAP_VERSION, shape, size, radius: sizeDef.radius, seed: s, terrain: made.terrain, rivers };
+      const rivers = makeRivers(s, grid, made.terrain, made.elev);
+      return {
+        mapVersion: MAP_VERSION, shape, size, width: grid.width, height: grid.height, wrapX: true,
+        seed: s, terrain: made.terrain, rivers,
+      };
     }
   }
   throw new Error("Kunde inte skapa en karta");
-}
-
-// Uppslag från koordinat till index i terrain-listan
-export function indexMap(radius) {
-  const m = new Map();
-  hexesInRadius(radius).forEach((h, i) => m.set(key(h.q, h.r), i));
-  return m;
 }
 
 // Landtyper i den ordning de prövas när kartan skapas
@@ -72,45 +74,42 @@ const LAND_TYPES = Object.keys(TERRAIN).filter(t => !TERRAIN[t].sea);
 const quantile = (sorted, p) => sorted[Math.min(sorted.length - 1, Math.max(0, Math.floor(p * sorted.length)))];
 
 // Sammanhängande områden av rutor som uppfyller `ok`. Ger komponent-id per ruta och storlekar.
-function components(hexes, idx, ok) {
-  const comp = new Array(hexes.length).fill(-1), sizes = [];
-  hexes.forEach((h, i) => {
-    if (comp[i] !== -1 || !ok(i)) return;
+function components(grid, ok) {
+  const comp = new Array(grid.count).fill(-1), sizes = [];
+  for (let i = 0; i < grid.count; i++) {
+    if (comp[i] !== -1 || !ok(i)) continue;
     const id = sizes.length, stack = [i];
     comp[i] = id;
     let n = 0;
     while (stack.length) {
       const c = stack.pop(); n++;
-      for (const nb of neighborCoords(hexes[c].q, hexes[c].r)) {
-        const j = idx.get(key(nb.q, nb.r));
+      for (const { j } of grid.neighbors(c)) {
         if (j !== undefined && comp[j] === -1 && ok(j)) { comp[j] = id; stack.push(j); }
       }
     }
     sizes.push(n);
-  });
+  }
   const main = sizes.length ? sizes.indexOf(Math.max(...sizes)) : -1;
   return { comp, sizes, main };
 }
 
-function tryGenerate(seed, radius, shapeDef) {
-  const hexes = hexesInRadius(radius);
-  const idx = indexMap(radius);
+function tryGenerate(seed, grid, shapeDef) {
+  const all = grid.indices();
   const rng = makeRng(seed);
-  const elevAt = shapeDef.elevation(rng, radius);
+  const elevAt = shapeDef.elevation(rng, grid);
   const moistNoise = makeNoise(rng);
-  const center = { q: 0, r: 0 };
 
-  const elev = hexes.map(elevAt);
-  const moist = hexes.map(h => { const { x, z } = toWorld(h.q, h.r); return fbm(moistNoise, x * 0.22 + 50.5, z * 0.22 + 20.5); });
-  const border = hexes.map(h => hexDist(h, center) >= radius);   // ytterkanten är alltid hav
+  const elev = all.map(elevAt);
+  const moist = all.map(i => { const { q, r } = grid.coord(i); const { x, z } = grid.pos(q, r); return fbm(moistNoise, x * 0.22 + 50.5, z * 0.22 + 20.5); });
+  const border = all.map(i => grid.edgeDist(i) === 0);   // norra och södra kanten är alltid hav
 
   // Land eller hav, med tröskel som andel så att alla kartor får ungefär lika mycket land
-  const inner = hexes.map((_, i) => i).filter(i => !border[i]);
+  const inner = all.filter(i => !border[i]);
   const waterT = quantile(inner.map(i => elev[i]).sort((a, b) => a - b), shapeDef.waterShare);
-  let isLand = hexes.map((_, i) => !border[i] && elev[i] >= waterT);
+  let isLand = all.map(i => !border[i] && elev[i] >= waterT);
 
   if (shapeDef.singleLandmass) {
-    const land = components(hexes, idx, i => isLand[i]);
+    const land = components(grid, i => isLand[i]);
     isLand = isLand.map((l, i) => l && land.comp[i] === land.main);
   }
   const landIdx = inner.filter(i => isLand[i]);
@@ -133,14 +132,14 @@ function tryGenerate(seed, radius, shapeDef) {
     return p && !p.fallback && inRange(elevShare.get(i), p.elevation) && inRange(moistShare.get(i), p.moisture);
   }) ?? fallback;
 
-  const terrain = hexes.map((_, i) => (isLand[i] ? landType(i) : SEA));
+  const terrain = all.map(i => (isLand[i] ? landType(i) : SEA));
 
   // Allt land man kan gå på ska hänga ihop, så att inga områden stängs in av berg
-  const walk = components(hexes, idx, i => isPassable(terrain[i]));
+  const walk = components(grid, i => isPassable(terrain[i]));
   const passableCount = walk.sizes.reduce((a, b) => a + b, 0);
   if (walk.main < 0 || walk.sizes[walk.main] < passableCount * 0.98) return null;
   // Rutor som ändå är instängda (högst 2 %) blir berg, så att all gångbar mark hänger ihop
-  hexes.forEach((_, i) => { if (isPassable(terrain[i]) && walk.comp[i] !== walk.main) terrain[i] = BLOCKER; });
+  all.forEach(i => { if (isPassable(terrain[i]) && walk.comp[i] !== walk.main) terrain[i] = BLOCKER; });
 
   return { terrain, elev };
 }
@@ -150,25 +149,24 @@ function tryGenerate(seed, radius, shapeDef) {
 // annan flod rinner de ihop med den.
 // Hur många och hur långa styrs av FEATURES.river i terrain.js. Egen slump, så att
 // terrängen blir densamma som utan floder.
-function makeRivers(seed, radius, terrain, elev) {
+function makeRivers(seed, grid, terrain, elev) {
   const rule = FEATURES.river?.place;
   if (!rule) return {};
-  const hexes = hexesInRadius(radius);
-  const idx = indexMap(radius);
+  const all = grid.indices();
   const rng = makeRng((seed ^ 0x7a3c19) >>> 0);
   const canFlow = i => i !== undefined && isPassable(terrain[i]) && TERRAIN[terrain[i]].rivers !== false;
-  const nb = i => DIRS.map(([dq, dr], d) => ({ d, j: idx.get(key(hexes[i].q + dq, hexes[i].r + dr)) }));
+  const nb = i => grid.neighbors(i);
 
   // Avstånd till havet för varje landruta
-  const seaDist = hexes.map((_, i) => (isSea(terrain[i]) ? 0 : Infinity));
-  const queue = hexes.map((_, i) => i).filter(i => seaDist[i] === 0);
+  const seaDist = all.map(i => (isSea(terrain[i]) ? 0 : Infinity));
+  const queue = all.filter(i => seaDist[i] === 0);
   for (let k = 0; k < queue.length; k++) {
     for (const n of nb(queue[k])) {
       if (n.j !== undefined && seaDist[n.j] === Infinity) { seaDist[n.j] = seaDist[queue[k]] + 1; queue.push(n.j); }
     }
   }
 
-  const land = hexes.map((_, i) => i).filter(i => !isSea(terrain[i]));
+  const land = all.filter(i => !isSea(terrain[i]));
   const want = Math.max(1, Math.round(land.length / rule.landPerRiver));
   const [minLen, maxLen] = rule.length;
 
@@ -222,27 +220,27 @@ function makeRivers(seed, radius, terrain, elev) {
   return rivers;
 }
 
-// Startplatser för spelarna: rutor där man får börja (startTile) med bra mark runt omkring, så långt isär som möjligt.
-// Används när ett parti skapas. Ger null om kartan inte rymmer så många spelare.
+// Startplatser för spelarna: rutor där man får börja (startTile) med bra mark runt omkring, så
+// långt isär som möjligt (runt jorden räknas den kortaste vägen). Används när ett parti skapas.
+// Ger null om kartan inte rymmer så många spelare.
 export function findStartPositions(map, players, seed = map.seed) {
-  const hexes = hexesInRadius(map.radius);
-  const idx = indexMap(map.radius);
+  const grid = gridOf(map);
   const rng = makeRng(seed ^ 0x51a7);
-  const center = { q: 0, r: 0 };
   const candidates = [];
-  hexes.forEach((h, i) => {
-    if (!TERRAIN[map.terrain[i]]?.startTile || hexDist(h, center) > map.radius - 2) return;
+  for (let i = 0; i < grid.count; i++) {
+    if (!TERRAIN[map.terrain[i]]?.startTile || grid.edgeDist(i) < 2) continue;
     let passable = 0, score = 0;
-    for (const nb of neighborCoords(h.q, h.r)) {
-      const t = map.terrain[idx.get(key(nb.q, nb.r))];
+    for (const { j } of grid.neighbors(i)) {
+      const t = j === undefined ? undefined : map.terrain[j];
       if (isPassable(t)) passable++;
       score += terrainInfo(t).startValue ?? 0;
     }
     if (passable >= 4) candidates.push({ i, score });
-  });
+  }
   if (candidates.length < players) return null;
 
-  const minNeeded = Math.max(4, Math.round(map.radius * (players === 2 ? 1.0 : 0.7)));
+  const spread = map.radius ?? MAP_SIZES[map.size]?.startSpread ?? 8;
+  const minNeeded = Math.max(4, Math.round(spread * (players === 2 ? 1.0 : 0.7)));
   let best = null;
   for (let trial = 0; trial < 400; trial++) {
     const pick = [];
@@ -252,10 +250,10 @@ export function findStartPositions(map, players, seed = map.seed) {
     }
     let minD = Infinity;
     for (let a = 0; a < pick.length; a++)
-      for (let b = a + 1; b < pick.length; b++) minD = Math.min(minD, hexDist(hexes[pick[a].i], hexes[pick[b].i]));
+      for (let b = a + 1; b < pick.length; b++) minD = Math.min(minD, grid.dist(grid.coord(pick[a].i), grid.coord(pick[b].i)));
     const score = pick.reduce((s, c) => s + c.score, 0);
     if (!best || minD > best.minD || (minD === best.minD && score > best.score)) best = { pick, minD, score };
   }
   if (best.minD < minNeeded) return null;
-  return best.pick.map(c => ({ q: hexes[c.i].q, r: hexes[c.i].r }));
+  return best.pick.map(c => grid.coord(c.i));
 }

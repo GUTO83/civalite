@@ -1,8 +1,8 @@
 // Kartan i 3D: sexkantiga brickor, träd, kullar och berg i lågpolygonstil.
 // Allt av samma sort ritas med instansering, så att även stora kartor går snabbt.
 import * as THREE from "three";
-import { hexesInRadius, neighborCoords, key, toWorld, DIRS } from "../../shared/hex.js";
-import { indexMap } from "../../shared/mapgen.js";
+import { toWorld, DIRS } from "../../shared/hex.js";
+import { gridOf } from "../../shared/grid.js";
 import { makeRng } from "../../shared/rng.js";
 import { terrainInfo, isSea, FEATURES } from "../../shared/terrain.js";
 
@@ -84,18 +84,14 @@ function matrix(x, y, z, sx = 1, sy = sx, sz = sx, ry = 0) {
 // Varje ruta har egen slump (från decoSalt och koordinaten), så att träd och stenar
 // står kvar på samma ställe när mer av kartan avslöjas.
 export function buildTerrain(map, { revealed = null, decoSalt = 1 } = {}) {
-  const hexes = hexesInRadius(map.radius);
-  const idx = indexMap(map.radius);
+  const grid = gridOf(map);
   let rng = Math.random;
   const tileRng = (q, r) => { rng = makeRng((Math.imul(q, 73856093) ^ Math.imul(r, 19349663) ^ decoSalt) >>> 0); riverSegs = []; };
   const pick = arr => arr[Math.floor(rng() * arr.length)];
   const group = new THREE.Group();
 
   const isLand = i => map.terrain[i] != null && !isSea(map.terrain[i]);
-  const touchesLand = h => neighborCoords(h.q, h.r).some(n => {
-    const j = idx.get(key(n.q, n.r));
-    return j !== undefined && isLand(j);
-  });
+  const touchesLand = i => grid.neighbors(i).some(({ j }) => j !== undefined && isLand(j));
 
   const tiles = [], tufts = [], flowers = [], trunks = [], pinesLow = [], pinesHigh = [], crowns = [], mounds = [], rocks = [], peaks = [];
   const clouds = [], puffs = [], riverBands = [], riverPools = [];
@@ -130,16 +126,17 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1 } = {}) {
     return out;
   };
 
-  hexes.forEach((h, i) => {
+  for (let i = 0; i < grid.count; i++) {
+    const h = grid.coord(i);
     const t = map.terrain[i];
-    const { x, z } = toWorld(h.q, h.r);
+    const { x, z } = grid.pos(h.q, h.r);
     tileRng(h.q, h.r);
-    if (!isShown(i) || t == null) { addCloud(x, z); return; }
+    if (!isShown(i) || t == null) { addCloud(x, z); continue; }
     const look = terrainInfo(t).look ?? {};
     if (isSea(t)) {
-      const kind = touchesLand(h) ? "shallow" : "deep";
+      const kind = touchesLand(i) ? "shallow" : "deep";
       tiles.push({ i, m: matrix(x, -0.3, z, 1, WATER_TOP[kind] + 0.3, 1), c: pick(look[kind] ?? [0x3c8fbf]) });
-      return;
+      continue;
     }
     tiles.push({ i, m: matrix(x, -0.3, z, 1, LAND_TOP + 0.3, 1), c: pick(look.colors ?? [0x9a9a8e]) });
     const y = LAND_TOP;
@@ -188,12 +185,11 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1 } = {}) {
         peaks.push({ m: matrix(x + dx, y + hgt * (1 - k), z + dz, r * k * 1.04, hgt * k, r * k * 1.04, ry), c: 0xf3f3ef });
       }
     }
-  });
+  }
 
   if (revealed) {
-    for (const h of hexesInRadius(map.radius + CLOUD_MARGIN)) {
-      if (idx.has(key(h.q, h.r))) continue;
-      const { x, z } = toWorld(h.q, h.r);
+    for (const h of grid.outside(CLOUD_MARGIN)) {
+      const { x, z } = grid.pos(h.q, h.r);
       tileRng(h.q, h.r);
       addCloud(x, z);
     }
@@ -221,26 +217,27 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1 } = {}) {
   // Tunna rutnätslinjer på land, så att rutorna går att räkna
   const lines = [];
   const corner = k => { const a = Math.PI / 2 + k * Math.PI / 3; return [Math.cos(a), Math.sin(a)]; };
-  hexes.forEach((h, i) => {
-    if (!isLand(i) || !isShown(i)) return;
-    const { x, z } = toWorld(h.q, h.r);
+  for (let i = 0; i < grid.count; i++) {
+    if (!isLand(i) || !isShown(i)) continue;
+    const h = grid.coord(i);
+    const { x, z } = grid.pos(h.q, h.r);
     for (let k = 0; k < 6; k++) {
       const [ax, az] = corner(k), [bx, bz] = corner(k + 1);
       lines.push(x + ax, LAND_TOP + 0.004, z + az, x + bx, LAND_TOP + 0.004, z + bz);
     }
-  });
+  }
   const lineGeo = new THREE.BufferGeometry();
   lineGeo.setAttribute("position", new THREE.Float32BufferAttribute(lines, 3));
   group.add(new THREE.LineSegments(lineGeo, new THREE.LineBasicMaterial({ color: 0x1d2a14, transparent: true, opacity: 0.16 })));
 
-  const extent = SQ3 * map.radius + 1;
+  const extent = Math.max(grid.half.x, grid.half.z) + 1;
 
   return {
     group,
     extent,
     pickMesh: tileMesh,
-    tileAt: instanceId => { const i = tiles[instanceId].i; return { ...hexes[i], index: i, terrain: map.terrain[i] }; },
-    indexOf: (q, r) => idx.get(key(q, r)),
+    tileAt: instanceId => { const i = tiles[instanceId].i; return { ...grid.coord(i), index: i, terrain: map.terrain[i] }; },
+    indexOf: (q, r) => grid.index(q, r),
     dispose() {
       group.traverse(o => { if (o.isInstancedMesh) o.dispose(); if (o.isLineSegments) o.geometry.dispose(); });
     },

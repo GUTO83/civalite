@@ -1,10 +1,11 @@
 // Startpunkt: växlar mellan startsidan, Nytt spel (#nytt-spel) och ett parti (#spel-KOD).
 import { generateMap } from "../shared/mapgen.js";
-import { hexesInRadius, neighborCoords, key, toWorld, DIRS } from "../shared/hex.js";
+import { toWorld, DIRS } from "../shared/hex.js";
+import { gridOf } from "../shared/grid.js";
 import { settings } from "./newgame.js";
 import { call, hasSession } from "./api.js";
 import { CIVS, civName } from "../shared/civs.js";
-import { terrainInfo, isSea, SEA } from "../shared/terrain.js";
+import { terrainInfo, isSea } from "../shared/terrain.js";
 
 const $ = id => document.getElementById(id);
 const SIZE_TEXT = { small: "Liten", medium: "Mellan", large: "Stor" };
@@ -12,9 +13,9 @@ const SIZE_TEXT = { small: "Liten", medium: "Mellan", large: "Stor" };
 // Startsidans bild: en ö ritad från samma kartgenerator som spelet använder
 function drawStartArt(svg) {
   const map = generateMap({ seed: 20261202, shape: "pangea", size: "medium" });
-  const hexes = hexesInRadius(map.radius);
-  const terrainAt = new Map(hexes.map((h, i) => [key(h.q, h.r), map.terrain[i]]));
+  const grid = gridOf(map);
   const S = 10, DEPTH = 5;
+  const at = (q, r) => { const p = grid.pos(q, r); return { x: p.x * S, z: p.z * S }; };
   const hex = c => "#" + c.toString(16).padStart(6, "0");
   const lookOf = t => terrainInfo(t).look ?? {};
   const pts = (cx, cy, r) => Array.from({ length: 6 }, (_, k) => {
@@ -24,14 +25,16 @@ function drawStartArt(svg) {
 
   let shallow = "", sides = "", tops = "", marks = "", rivers = "";
   // ritas bakifrån och fram så att sidorna hamnar rätt
-  const order = hexes.map((h, i) => ({ h, i, ...toWorld(h.q, h.r, S) })).sort((a, b) => a.z - b.z || a.x - b.x);
-  for (const { h, i, x, z } of order) {
+  const order = grid.indices().map(i => { const h = grid.coord(i); return { i, ...at(h.q, h.r) }; }).sort((a, b) => a.z - b.z || a.x - b.x);
+  const box = { x0: Infinity, x1: -Infinity, z0: Infinity, z1: -Infinity };
+  for (const { i, x, z } of order) {
     const t = map.terrain[i];
     if (isSea(t)) {
-      const coast = neighborCoords(h.q, h.r).some(n => !isSea(terrainAt.get(key(n.q, n.r)) ?? SEA));
+      const coast = grid.neighbors(i).some(({ j }) => j !== undefined && !isSea(map.terrain[j]));
       if (coast) shallow += `<polygon points="${pts(x, z + 3, S)}"/>`;
       continue;
     }
+    box.x0 = Math.min(box.x0, x); box.x1 = Math.max(box.x1, x); box.z0 = Math.min(box.z0, z); box.z1 = Math.max(box.z1, z);
     const look = lookOf(t);
     sides += `<polygon points="${pts(x, z + DEPTH, S)}" fill="${hex(look.side ?? 0x6a6a60)}"/>`;
     tops += `<polygon points="${pts(x, z, S * 0.985)}" fill="${hex(look.colors?.[0] ?? 0x9a9a8e)}"/>`;
@@ -44,8 +47,9 @@ function drawStartArt(svg) {
     if (look.decor === "hills") marks += `<path d="M${x - 6} ${z + 3}q6 -9 12 0z" fill="#7a9443"/>`;
     if (look.decor === "peaks") marks += `<path d="M${x - 7} ${z + 4}l7 -13l7 13z" fill="#77736b"/><path d="M${x - 2.2} ${z - 4.6}l2.2 -4.4l2.2 4.4z" fill="#f3f3ef"/>`;
   }
-  const ext = Math.sqrt(3) * S * (map.radius + 0.6);
-  svg.setAttribute("viewBox", `${-ext} ${-ext * 0.92} ${ext * 2} ${ext * 1.9}`);
+  // bilden visar landet med lite hav runt om
+  const pad = S * 2.2;
+  svg.setAttribute("viewBox", `${box.x0 - pad} ${box.z0 - pad} ${box.x1 - box.x0 + pad * 2} ${box.z1 - box.z0 + pad * 2}`);
   svg.innerHTML = `<g fill="#5fb0c8" opacity=".55">${shallow}</g><g>${sides}</g><g stroke="rgba(29,42,20,.18)" stroke-width=".5">${tops}</g><g stroke="#4fa3c7" stroke-width="2.4" stroke-linecap="round">${rivers}</g><g>${marks}</g>`;
 }
 

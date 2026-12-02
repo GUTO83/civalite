@@ -1,9 +1,9 @@
 // Spelets tillstånd och regler. Körs på servern (supabase/functions/game); webbläsaren
 // får bara det playerView() ger. Delas så att webbläsaren kan använda samma regler för visning.
 
-import { generateMap, findStartPositions, indexMap, MAP_SHAPES, MAP_SIZES, PLAYER_COUNTS } from "./mapgen.js";
+import { generateMap, findStartPositions, MAP_SHAPES, MAP_SIZES, PLAYER_COUNTS } from "./mapgen.js";
 import { TERRAIN, FEATURES, isPassable, moveCost, terrainInfo } from "./terrain.js";
-import { hexesInRadius, hexDist, neighborCoords, key } from "./hex.js";
+import { gridOf } from "./grid.js";
 import { CIVS } from "./civs.js";
 import { makeRng } from "./rng.js";
 
@@ -56,15 +56,15 @@ export function createGame({ settings, seed, decoSalt = 1, civs = [] }) {
     [starts[i], starts[j]] = [starts[j], starts[i]];
   }
 
-  const idx = indexMap(map.radius);
+  const grid = gridOf(map);
   const units = [];
   let nextId = 1;
   starts.forEach((s, seat) => {
     // nybyggaren på startrutan, krigaren på bästa grannrutan (lättast att gå på, sedan bäst mark)
     units.push({ id: nextId++, owner: seat, type: "settler", q: s.q, r: s.r, mp: UNIT_TYPES.settler.moves });
-    const next = neighborCoords(s.q, s.r)
-      .map(n => ({ ...n, t: map.terrain[idx.get(key(n.q, n.r))] }))
-      .filter(n => n.t && isPassable(n.t))
+    const next = grid.neighbors(grid.index(s.q, s.r))
+      .filter(n => n.j !== undefined && isPassable(map.terrain[n.j]))
+      .map(n => ({ ...grid.coord(n.j), t: map.terrain[n.j] }))
       .sort((a, b) => moveCost(a.t) - moveCost(b.t) || terrainInfo(b.t).startValue - terrainInfo(a.t).startValue)[0];
     units.push({ id: nextId++, owner: seat, type: "warrior", q: next.q, r: next.r, mp: UNIT_TYPES.warrior.moves });
   });
@@ -93,11 +93,13 @@ export function checkSettings({ shape, size, players }) {
 
 // Rutor som spelaren ser just nu (index i kartans terrain-lista)
 export function visibleTiles(state, seat) {
-  const { radius } = state.map;
-  const hexes = hexesInRadius(radius);
+  const grid = gridOf(state.map);
   const seen = new Set();
   const eyes = [...state.units, ...state.cities].filter(o => o.owner === seat);
-  hexes.forEach((h, i) => { if (eyes.some(e => hexDist(e, h) <= SIGHT)) seen.add(i); });
+  for (let i = 0; i < grid.count; i++) {
+    const h = grid.coord(i);
+    if (eyes.some(e => grid.dist(e, h) <= SIGHT)) seen.add(i);
+  }
   return seen;
 }
 
@@ -107,8 +109,10 @@ export function playerView(state, seat) {
   const visible = visibleTiles(state, seat);
   const explored = new Set(state.explored[seat]);
   for (const i of visible) explored.add(i);
-  const idx = indexMap(state.map.radius);
-  const seen = o => visible.has(idx.get(key(o.q, o.r)));
+  const grid = gridOf(state.map);
+  const seen = o => visible.has(grid.index(o.q, o.r));
+  // kartans form (rektangel som går runt, eller äldre sexhörning)
+  const shape = state.map.width ? { width: state.map.width, height: state.map.height, wrapX: !!state.map.wrapX } : { radius: state.map.radius };
   return {
     rulesVersion: state.rulesVersion,
     seat,
@@ -116,7 +120,7 @@ export function playerView(state, seat) {
     currentSeat: state.currentSeat,
     settings: state.settings,
     map: {
-      radius: state.map.radius,
+      ...shape,
       terrain: state.map.terrain.map((t, i) => (explored.has(i) ? t : null)),
       rivers: Object.fromEntries(Object.entries(state.map.rivers ?? {}).filter(([i]) => explored.has(Number(i)))),
     },
@@ -132,20 +136,21 @@ export function playerView(state, seat) {
 // ---- Förflyttning ----
 
 // Rutor en enhet kan gå till den här turen, med vägen dit.
-// world = { map: { radius, terrain, rivers }, units } – antingen hela tillståndet (servern) eller
-// spelarens vy (webbläsaren, där okänd terräng är null och bara synliga enheter finns).
+// world = { map: { width, height, wrapX (eller radius), terrain, rivers }, units } – antingen hela
+// tillståndet (servern) eller spelarens vy (webbläsaren, där okänd terräng är null och bara
+// synliga enheter finns).
 // Regler: en ruta kostar tileMoveCost (terräng + flod); har enheten poäng kvar får den alltid
 // gå in (som i Civ 5).
 // Fiender stoppar; egna enheter går att passera, men på en ruta får det stå högst en militär
 // och en civil enhet.
-// Ger Map(rutindex -> { q, r, left, path: [[q, r], …] }) utan startrutan.
+// Ger Map(rutindex -> { i, q, r, left, path: [[q, r], …] }) utan startrutan.
 export function reachableTiles(world, unit) {
-  const idx = indexMap(world.map.radius);
+  const grid = gridOf(world.map);
   const civilian = !!UNIT_TYPES[unit.type]?.civilian;
   const occupants = new Map();
   for (const u of world.units) {
     if (u.id === unit.id) continue;
-    const i = idx.get(key(u.q, u.r));
+    const i = grid.index(u.q, u.r);
     if (!occupants.has(i)) occupants.set(i, []);
     occupants.get(i).push(u);
   }
@@ -156,24 +161,24 @@ export function reachableTiles(world, unit) {
   };
   const canStop = i => !(occupants.get(i) ?? []).some(o => !!UNIT_TYPES[o.type]?.civilian === civilian);
 
-  const startLeft = movesLeft(unit);
-  const best = new Map([[idx.get(key(unit.q, unit.r)), { q: unit.q, r: unit.r, left: startLeft, path: [[unit.q, unit.r]] }]]);
+  const startIdx = grid.index(unit.q, unit.r);
+  const best = new Map([[startIdx, { i: startIdx, q: unit.q, r: unit.r, left: movesLeft(unit), path: [[unit.q, unit.r]] }]]);
   const queue = [...best.values()];
   while (queue.length) {
     queue.sort((a, b) => b.left - a.left);
     const cur = queue.shift();
     if (cur.left <= 0) continue;
-    for (const n of neighborCoords(cur.q, cur.r)) {
-      const i = idx.get(key(n.q, n.r));
-      if (i === undefined || !canPass(i)) continue;
-      const left = Math.max(0, cur.left - tileMoveCost(world.map, i));
-      if (best.has(i) && best.get(i).left >= left) continue;
-      const step = { q: n.q, r: n.r, left, path: [...cur.path, [n.q, n.r]] };
-      best.set(i, step);
+    for (const { j } of grid.neighbors(cur.i)) {
+      if (j === undefined || !canPass(j)) continue;
+      const left = Math.max(0, cur.left - tileMoveCost(world.map, j));
+      if (best.has(j) && best.get(j).left >= left) continue;
+      const { q, r } = grid.coord(j);
+      const step = { i: j, q, r, left, path: [...cur.path, [q, r]] };
+      best.set(j, step);
       queue.push(step);
     }
   }
-  best.delete(idx.get(key(unit.q, unit.r)));
+  best.delete(startIdx);
   for (const [i] of best) if (!canStop(i)) best.delete(i);
   return best;
 }
@@ -186,15 +191,16 @@ export function applyMove(state, seat, unitId, q, r) {
   const unit = state.units.find(u => u.id === unitId);
   if (!unit || unit.owner !== seat) throw new Error("Det är inte din enhet");
   if (movesLeft(unit) <= 0) throw new Error("Enheten har inga förflyttningspoäng kvar");
-  const target = reachableTiles(state, unit).get(indexMap(state.map.radius).get(key(q, r)));
+  const grid = gridOf(state.map);
+  const target = reachableTiles(state, unit).get(grid.index(q, r));
   if (!target) throw new Error("Enheten kan inte gå dit");
 
-  const idx = indexMap(state.map.radius);
   const others = [];
   for (let s = 0; s < state.settings.players; s++) if (s !== seat) others.push([s, visibleTiles(state, s)]);
-  const seenBy = target.path.map(([pq, pr]) => others.filter(([, vis]) => vis.has(idx.get(key(pq, pr)))).map(([s]) => s));
+  const seenBy = target.path.map(([pq, pr]) => others.filter(([, vis]) => vis.has(grid.index(pq, pr))).map(([s]) => s));
 
-  const units = state.units.map(u => (u.id === unitId ? { ...u, q, r, mp: target.left } : u));
+  // målrutans riktiga koordinater (runt jorden kan samma ruta skrivas på två sätt)
+  const units = state.units.map(u => (u.id === unitId ? { ...u, q: target.q, r: target.r, mp: target.left } : u));
   const next = { ...state, units };
   const explored = new Set(state.explored[seat]);
   for (const i of visibleTiles(next, seat)) explored.add(i);
