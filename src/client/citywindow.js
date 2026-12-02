@@ -4,7 +4,7 @@
 //               som byggs, resurser inom gränsen och förrådet
 //   Produktion: pågående bygge med förlopp, och valen med kostnad och hur lång tid de tar
 // Fönstret ritas om från grunden varje gång (render); gameview.js håller reda på läget.
-import { UNIT_TYPES, BUILDABLE, cityYields, cityFood, citySize, cityTerritory, buildTurnsLeft, FOOD_PER_SIZE,
+import { UNIT_TYPES, BUILDABLE, cityYields, cityFood, citySize, cityTerritory, buildTurnsLeft,
   growthNeeded, growthOutlook, cityStorageIncome } from "../shared/game.js";
 import { resourceInfo, tileResources } from "../shared/resources.js";
 
@@ -135,7 +135,7 @@ export function renderCityWindow(root, o) {
     bar.append(eaten, surplus);
     if (food.surplus < 0) { const lack = el("i", "lack"); lack.style.width = `${(-food.surplus / total) * 100}%`; bar.append(lack); }
     const legend = el("div", "cw-row cw-muted");
-    legend.append(el("span", "cw-eaten", `${num(food.eaten)} äts (${FOOD_PER_SIZE} per storlek)`),
+    legend.append(el("span", "cw-eaten", `Konsumtion: ${num(food.eaten)}`),
       el("span", food.surplus < 0 ? "cw-lack" : "cw-surplus", food.surplus < 0 ? `${num(food.surplus)} underskott` : `+${num(food.surplus)} överskott`));
     // Tillväxt: överskottet samlas tills det når gränsen för nästa storlek
     const size = citySize(city), need = growthNeeded(size), stored = city.food ?? 0;
