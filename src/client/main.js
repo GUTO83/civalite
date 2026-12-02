@@ -56,8 +56,9 @@ async function loadMyGames() {
       const title = document.createElement("b");
       title.textContent = "Spel " + g.code;
       const meta = document.createElement("span");
-      const waiting = g.joined < g.settings.players ? ` · ${g.joined} av ${g.settings.players} har gått med` : "";
-      meta.textContent = `${SIZE_TEXT[g.settings.size] ?? g.settings.size} · ${g.settings.players} spelare · Tur ${g.turn}${waiting}`;
+      const state = g.status === "lobby" ? ` · Lobby, ${g.joined} av ${g.settings.players}`
+        : g.status === "active" && g.currentSeat === g.seat ? " · Din tur" : "";
+      meta.textContent = `${SIZE_TEXT[g.settings.size] ?? g.settings.size} · ${g.settings.players} spelare · Runda ${g.turn}${state}`;
       b.append(title, meta);
       b.addEventListener("click", () => { location.hash = "spel-" + g.code; });
       li.append(b);
@@ -157,20 +158,63 @@ async function openGame(code, { quiet = false } = {}) {
     const data = await call("get_game", { code });
     if (location.hash.toUpperCase() !== "#SPEL-" + code) return;   // man har hunnit gå därifrån
     if (data.notPlayer) { showJoinOffer(data.game); return; }
-    gameView ??= await import("./gameview.js");
+    gameView ??= await loadGameView();
     // Kartan ritas om bara när något har hänt i partiet
     const stamp = `${data.game.status}|${data.view.turn}|${data.game.currentSeat}|${data.game.players.length}`;
-    if (!quiet || stamp !== openGame.stamp) gameView.showGame(data);
+    if (!quiet || stamp !== openGame.stamp) gameView.showGame(data, { keepCamera: quiet });
     openGame.stamp = stamp;
+    current = data;
     $("gameLoading").hidden = true;
     showLobby(data.game, data.seat);
-    // Medan man väntar på spelare frågar sidan servern var femte sekund
-    if (data.game.status === "lobby") pollTimer = setTimeout(() => openGame(code, { quiet: true }), 5000);
+    schedulePoll(data);
   } catch (err) {
     console.error(err);
     if (!quiet) $("gameLoading").textContent = err.message || "Spelet kunde inte laddas.";
     else pollTimer = setTimeout(() => openGame(code, { quiet: true }), 10000);
   }
+}
+
+// ---- Drag ----
+let current = null, busy = false;
+
+// Medan man väntar (på spelare i lobbyn, eller på att de andra gör sin tur) frågar sidan
+// servern var femte sekund om något har hänt.
+function schedulePoll(data) {
+  clearTimeout(pollTimer);
+  const waiting = data.game.status === "lobby" || (data.game.status === "active" && data.game.currentSeat !== data.seat);
+  if (waiting) pollTimer = setTimeout(() => openGame(data.game.code, { quiet: true }), 5000);
+}
+
+function flash(message) {
+  const box = $("gameMsg");
+  box.textContent = message;
+  box.hidden = false;
+  clearTimeout(flash.t);
+  flash.t = setTimeout(() => { box.hidden = true; }, 4000);
+}
+
+// Skickar ett drag till servern och visar resultatet
+async function play(action, data) {
+  if (busy || !current) return;
+  busy = true;
+  try {
+    const result = await call(action, { code: current.game.code, ...data });
+    current = result;
+    openGame.stamp = `${result.game.status}|${result.view.turn}|${result.game.currentSeat}|${result.game.players.length}`;
+    gameView.showGame(result, { keepCamera: true });
+    schedulePoll(result);
+  } catch (err) {
+    flash(err.message);
+    openGame(current.game.code, { quiet: true });   // hämta läget från servern igen
+  } finally {
+    busy = false;
+  }
+}
+
+async function loadGameView() {
+  const m = await import("./gameview.js");
+  m.setActions({ onMove: (unitId, q, r) => play("move", { unitId, q, r }) });
+  return m;
 }
 
 function route() {
@@ -200,6 +244,7 @@ $("startGame").addEventListener("click", async () => {
     btn.textContent = "Starta spelet";
   }
 });
+$("endTurn").addEventListener("click", () => play("end_turn", {}));
 $("joinForm").addEventListener("submit", async e => {
   e.preventDefault();
   const code = $("joinCode").value.trim().toUpperCase();

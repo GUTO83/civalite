@@ -1,49 +1,206 @@
-// Spelvyn: visar partiet ur spelarens perspektiv, så som servern skickar det.
-// Okänd terräng är null och ligger under moln; andra spelares enheter syns bara inom synhåll.
+// Spelvyn: visar partiet ur spelarens perspektiv, så som servern skickar det, och låter
+// spelaren välja och flytta sina enheter när det är hens tur. Själva draget görs av servern;
+// här visas bara vart enheten kan gå (samma regler som servern använder).
+import * as THREE from "three";
 import { createScene } from "./render/scene.js";
-import { buildTerrain, standHeight } from "./render/terrain.js";
+import { buildTerrain, makeSelectionRing, standHeight, LAND_TOP } from "./render/terrain.js";
 import { makeUnit, PLAYER_COLORS } from "./render/models.js";
+import { reachableTiles, movesLeft, maxMoves, UNIT_TYPES } from "../shared/game.js";
 import { indexMap } from "../shared/mapgen.js";
 import { key, toWorld } from "../shared/hex.js";
 
 const $ = id => document.getElementById(id);
-let view = null, shown = null;
+let view = null, shown = null, actions = null;
+let selectedId = null;
 
-// data: { game: { code, status, turn, players, … }, seat, view }
-export function showGame({ game, seat, view: pv }) {
-  if (!view) view = createScene($("gameCanvas"));
-  if (shown) { view.scene.remove(shown.terrain.group, shown.pieces); shown.terrain.dispose(); }
+// Rutor enheten kan gå till: svag ljus fyllning och en tydlig ljus ram, under enheterna
+const hexShape = (rad, holeRad = 0) => {
+  const pts = r => Array.from({ length: 7 }, (_, k) => { const a = Math.PI / 2 + k * Math.PI / 3; return [Math.cos(a) * r, Math.sin(a) * r]; });
+  const shape = new THREE.Shape();
+  pts(rad).forEach(([x, z], k) => (k ? shape.lineTo(x, z) : shape.moveTo(x, z)));
+  if (holeRad) { const hole = new THREE.Path(); pts(holeRad).forEach(([x, z], k) => (k ? hole.lineTo(x, z) : hole.moveTo(x, z))); shape.holes.push(hole); }
+  const g = new THREE.ShapeGeometry(shape);
+  g.rotateX(Math.PI / 2);
+  return g;
+};
+const reachFillGeo = hexShape(0.94), reachEdgeGeo = hexShape(0.94, 0.84);
+const reachFillMat = new THREE.MeshBasicMaterial({ color: 0xfffbe0, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false,
+  polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+const reachEdgeMat = new THREE.MeshBasicMaterial({ color: 0xfffbe0, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false,
+  polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
 
-  const idx = indexMap(pv.map.radius);
-  const visible = new Set(pv.visible);
-  const revealed = new Set(pv.map.terrain.map((t, i) => (t == null ? -1 : i)).filter(i => i >= 0));
-  const terrain = buildTerrain(pv.map, { revealed, decoSalt: pv.decoSalt });
-  view.scene.add(terrain.group);
-  view.fitToMap(terrain.extent);
-  view.controls.maxDistance = 18;   // inte så långt ut att molnens kant syns
+// actions: { onMove(unitId, q, r), onEndTurn() } – anropas när spelaren gör något
+export function setActions(a) { actions = a; }
 
-  const pieces = new view.THREE.Group();
-  for (const u of pv.units) {
-    const i = idx.get(key(u.q, u.r));
-    if (!visible.has(i)) continue;
-    const model = makeUnit(u.type, PLAYER_COLORS[u.owner]);
-    const { x, z } = toWorld(u.q, u.r);
-    model.position.set(x, standHeight(pv.map.terrain[i]), z);
-    model.rotation.y = Math.PI + (u.id % 5 - 2) * 0.15;   // mot kameran, lite olika
-    pieces.add(model);
+// data: { game, seat, view }. keepCamera: uppdatering efter ett drag (kameran står kvar).
+export function showGame(data, { keepCamera = false } = {}) {
+  const { game, seat, view: pv } = data;
+  if (!view) { view = createScene($("gameCanvas")); setupPicking(); }
+
+  const exploredKey = pv.map.terrain.map(t => (t == null ? 0 : 1)).join("");
+  if (!shown || shown.exploredKey !== exploredKey || shown.code !== game.code) {
+    if (shown?.terrain) { view.scene.remove(shown.terrain.group); shown.terrain.dispose(); }
+    const revealed = new Set(pv.map.terrain.map((t, i) => (t == null ? -1 : i)).filter(i => i >= 0));
+    const terrain = buildTerrain(pv.map, { revealed, decoSalt: pv.decoSalt });
+    view.scene.add(terrain.group);
+    view.fitToMap(terrain.extent);
+    view.controls.maxDistance = 18;   // inte så långt ut att molnens kant syns
+    shown = { ...(shown ?? {}), terrain, exploredKey };
+  }
+  if (shown.code !== game.code) selectedId = null;
+  shown.code = game.code;
+  shown.data = data;
+  shown.idx = indexMap(pv.map.radius);
+
+  drawUnits();
+  if (selectedId && !pv.units.some(u => u.id === selectedId && u.owner === seat)) selectedId = null;
+  drawSelection();
+
+  if (!keepCamera) {
+    const mine = pv.units.find(u => u.owner === seat && u.type === "settler") ?? pv.units.find(u => u.owner === seat);
+    if (mine) { const p = toWorld(mine.q, mine.r); view.lookAt(p.x, p.z, 9); }
+  }
+  drawHud();
+}
+
+const myTurn = () => {
+  const { game, seat } = shown.data;
+  return game.status === "active" && game.currentSeat === seat;
+};
+
+function drawUnits() {
+  const { view: pv } = shown.data;
+  if (shown.pieces) view.scene.remove(shown.pieces);
+  const pieces = new THREE.Group();
+  // på en ruta kan det stå en militär och en civil enhet: ställ dem bredvid varandra
+  const byTile = new Map();
+  for (const u of pv.units) { const k = key(u.q, u.r); byTile.set(k, [...(byTile.get(k) ?? []), u]); }
+  for (const [, list] of byTile) {
+    list.forEach((u, n) => {
+      const model = makeUnit(u.type, PLAYER_COLORS[u.owner]);
+      const { x, z } = toWorld(u.q, u.r);
+      const shared = list.length > 1;
+      const dx = shared ? (n === 0 ? -0.34 : 0.34) : 0;
+      model.position.set(x + dx, standHeight(pv.map.terrain[shown.idx.get(key(u.q, u.r))]), z + (shared ? 0.1 : 0));
+      if (shared) model.scale.multiplyScalar(0.8);
+      model.rotation.y = Math.PI + (u.id % 5 - 2) * 0.15;   // mot kameran, lite olika
+      model.traverse(o => { o.userData.unitId = u.id; });
+      pieces.add(model);
+    });
   }
   view.scene.add(pieces);
-  shown = { terrain, pieces };
+  shown.pieces = pieces;
+}
 
-  const mine = pv.units.find(u => u.owner === seat && u.type === "settler") ?? pv.units.find(u => u.owner === seat);
-  if (mine) { const p = toWorld(mine.q, mine.r); view.lookAt(p.x, p.z, 9); }
+function drawSelection() {
+  if (shown.marks) view.scene.remove(shown.marks);
+  const marks = new THREE.Group();
+  shown.reach = new Map();
+  const { view: pv } = shown.data;
+  const unit = pv.units.find(u => u.id === selectedId);
+  if (unit) {
+    const ring = makeSelectionRing();
+    const { x, z } = toWorld(unit.q, unit.r);
+    ring.position.set(x, LAND_TOP + 0.02, z);
+    ring.visible = true;
+    marks.add(ring);
+    if (myTurn()) {
+      shown.reach = reachableTiles({ map: pv.map, units: pv.units }, unit);
+      for (const t of shown.reach.values()) {
+        const p = toWorld(t.q, t.r);
+        for (const [geo, mat] of [[reachFillGeo, reachFillMat], [reachEdgeGeo, reachEdgeMat]]) {
+          const m = new THREE.Mesh(geo, mat);
+          m.position.set(p.x, LAND_TOP + 0.012, p.z);
+          marks.add(m);
+        }
+      }
+    }
+  }
+  view.scene.add(marks);
+  shown.marks = marks;
+}
 
+function drawHud() {
+  const { game, seat, view: pv } = shown.data;
   const dot = document.createElement("i");
   dot.style.background = PLAYER_COLORS[seat];
   let whose = "";
   if (game.status === "active") {
     const current = game.players.find(p => p.seat === game.currentSeat);
-    whose = game.currentSeat === seat ? " · Din tur" : ` · ${current?.name ?? "Spelare " + (game.currentSeat + 1)}:s tur`;
+    whose = myTurn() ? " · Din tur" : ` · Väntar på ${current?.name ?? "Spelare " + (game.currentSeat + 1)}`;
   }
-  $("turnChip").replaceChildren(dot, `Spel ${game.code} · Tur ${pv.turn}${whose}`);
+  $("turnChip").replaceChildren(dot, `Spel ${game.code} · Runda ${pv.turn}${whose}`);
+
+  $("endTurn").hidden = !myTurn();
+  const unit = pv.units.find(u => u.id === selectedId);
+  const panel = $("unitPanel");
+  if (!unit) { panel.hidden = true; return; }
+  const left = movesLeft(unit), max = maxMoves(unit);
+  const title = document.createElement("b");
+  title.textContent = UNIT_TYPES[unit.type]?.name ?? unit.type;
+  const mp = document.createElement("span");
+  mp.textContent = `Förflyttning ${left} av ${max}`;
+  const hint = document.createElement("span");
+  hint.className = "hint";
+  hint.textContent = !myTurn() ? "Du kan flytta när det är din tur."
+    : left <= 0 ? "Har gått klart den här rundan."
+    : shown.reach.size ? "Tryck på en markerad ruta för att gå dit." : "Kan inte gå någonstans härifrån.";
+  panel.replaceChildren(title, mp, hint);
+  panel.hidden = false;
+}
+
+// ---- Klick på kartan ----
+function setupPicking() {
+  const ray = new THREE.Raycaster(), pointer = new THREE.Vector2();
+  const canvas = view.renderer.domElement;
+  let down = null;
+  canvas.addEventListener("pointerdown", e => { down = { x: e.clientX, y: e.clientY, t: performance.now() }; });
+  canvas.addEventListener("pointerup", e => {
+    if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 7 || performance.now() - down.t > 450) return;
+    const r = canvas.getBoundingClientRect();
+    pointer.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(pointer, view.camera);
+    const unitHit = shown.pieces ? ray.intersectObjects(shown.pieces.children, true)[0] : null;
+    const tileHit = ray.intersectObject(shown.terrain.pickMesh)[0];
+    let tile = tileHit ? shown.terrain.tileAt(tileHit.instanceId) : null;
+    if (unitHit) {
+      const u = shown.data.view.units.find(x => x.id === unitHit.object.userData.unitId);
+      if (u) tile = { q: u.q, r: u.r, index: shown.idx.get(key(u.q, u.r)) };
+    }
+    onTile(tile);
+  });
+}
+
+function onTile(tile) {
+  if (!shown) return;
+  const { seat, view: pv } = shown.data;
+  if (!tile) { selectedId = null; drawSelection(); drawHud(); return; }
+
+  // Markerad ruta: gå dit
+  const target = shown.reach.get(tile.index);
+  if (target && selectedId && actions) {
+    const unitId = selectedId;
+    shown.reach = new Map();
+    actions.onMove(unitId, target.q, target.r);
+    return;
+  }
+
+  // Egen enhet: välj den (står två på samma ruta växlar man mellan dem)
+  const mine = pv.units.filter(u => u.owner === seat && u.q === tile.q && u.r === tile.r);
+  if (mine.length) {
+    const i = mine.findIndex(u => u.id === selectedId);
+    selectedId = mine[(i + 1) % mine.length].id;
+  } else {
+    selectedId = null;
+  }
+  drawSelection();
+  drawHud();
+}
+
+// För tester: var på skärmen en ruta syns
+export function _screenPos(q, r) {
+  const { x, z } = toWorld(q, r);
+  const v = new THREE.Vector3(x, LAND_TOP, z).project(view.camera);
+  const rect = view.renderer.domElement.getBoundingClientRect();
+  return { x: rect.left + (v.x + 1) / 2 * rect.width, y: rect.top + (1 - v.y) / 2 * rect.height };
 }

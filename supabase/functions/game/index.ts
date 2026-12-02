@@ -6,10 +6,12 @@
 //   get_game    { code }                                 -> { game, seat, view }  (eller { game, notPlayer: true })
 //   join_game   { code }                                 -> { code }
 //   start_game  { code }                                 -> { code }   (bara den som skapade spelet)
+//   move        { code, unitId, q, r }                   -> samma som get_game
+//   end_turn    { code }                                 -> samma som get_game
 //   my_games    {}                                       -> { games: [...] }
 
 import { createClient } from "npm:@supabase/supabase-js@2.119.1";
-import { createGame, startGame, playerView, PLAYER_COLORS } from "../../../src/shared/game.js";
+import { createGame, startGame, applyMove, endTurn, playerView, PLAYER_COLORS } from "../../../src/shared/game.js";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -74,7 +76,7 @@ async function createGameAction(userId: string, body: any) {
 async function loadGame(codeInput: unknown) {
   const code = String(codeInput ?? "").trim().toUpperCase();
   const { data: game, error } = await db.from("games")
-    .select("id, code, status, settings, state, turn, current_seat, created_by").eq("code", code).maybeSingle();
+    .select("id, code, status, settings, state, turn, current_seat, created_by, version").eq("code", code).maybeSingle();
   if (error) throw error;
   if (!game) throw new UserError("Det finns inget spel med koden " + code, 404);
   const { data: players, error: pErr } = await db.from("game_players")
@@ -160,6 +162,47 @@ async function startGameAction(userId: string, body: any) {
   return { code: game.code };
 }
 
+// ---- Drag under spelet ----
+
+// Sparar nytt tillstånd och händelser. Versionsnumret ser till att två samtidiga drag inte
+// skriver över varandra: den som kommer sist får ladda om och försöka igen.
+async function saveState(game: any, state: any, events: any[]) {
+  const { data, error } = await db.from("games").update({
+    state, turn: state.turn, current_seat: state.currentSeat, version: game.version + 1,
+  }).eq("id", game.id).eq("version", game.version).select("id");
+  if (error) throw error;
+  if (!data?.length) throw new UserError("Spelet ändrades samtidigt. Ladda om sidan och försök igen.", 409);
+  if (events.length) {
+    const { error: eErr } = await db.from("game_events").insert(events.map(e => ({
+      game_id: game.id, turn: game.state.turn, seat: e.seat, type: e.type, payload: e.payload,
+    })));
+    if (eErr) throw eErr;
+  }
+}
+
+// Gemensamt för alla drag: kontrollera att spelet pågår och att spelaren är med,
+// kör regeln, spara och svara med spelarens nya vy.
+async function playAction(userId: string, body: any, rule: (state: any, seat: number) => { state: any; event: any }) {
+  const { game, players } = await loadGame(body?.code);
+  const me = players.find(p => p.user_id === userId);
+  if (!me) throw new UserError("Du är inte med i det här spelet", 403);
+  if (game.status !== "active") throw new UserError(game.status === "lobby" ? "Spelet har inte börjat än" : "Spelet är slut");
+  let result;
+  try {
+    result = rule(game.state, me.seat);
+  } catch (e) {
+    throw new UserError((e as Error).message);
+  }
+  await saveState(game, result.state, [result.event]);
+  const after = { ...game, state: result.state, turn: result.state.turn, current_seat: result.state.currentSeat };
+  return { game: publicGame(after, players), seat: me.seat, view: playerView(result.state, me.seat) };
+}
+
+const moveAction = (userId: string, body: any) =>
+  playAction(userId, body, (state, seat) => applyMove(state, seat, Number(body?.unitId), Number(body?.q), Number(body?.r)));
+const endTurnAction = (userId: string, body: any) =>
+  playAction(userId, body, (state, seat) => endTurn(state, seat));
+
 async function myGamesAction(userId: string) {
   const { data, error } = await db.from("game_players")
     .select("seat, games(id, code, status, settings, turn, current_seat, updated_at)")
@@ -202,6 +245,8 @@ Deno.serve(async (req) => {
       case "get_game": return json(await getGameAction(userId, body));
       case "join_game": return json(await joinGameAction(userId, body));
       case "start_game": return json(await startGameAction(userId, body));
+      case "move": return json(await moveAction(userId, body));
+      case "end_turn": return json(await endTurnAction(userId, body));
       case "my_games": return json(await myGamesAction(userId));
       default: return json({ error: "Okänd åtgärd" }, 400);
     }

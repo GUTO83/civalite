@@ -20,7 +20,7 @@ src/client/             webbläsaren
   newgame.js            valen för nytt spel
   gameview.js           spelvyn
   render/               3D: scen, terräng och moln, modeller för enheter och städer
-supabase/functions/game/ servern (Edge Function): skapar partier, lobby (gå med, börja spela), hämtar partier
+supabase/functions/game/ servern (Edge Function): partier, lobby, förflyttning och turbyte
 ```
 
 Servern är den enda som läser och skriver tabellerna, och den skickar bara det en spelare

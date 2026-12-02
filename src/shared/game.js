@@ -8,6 +8,17 @@ export const RULES_VERSION = 1;
 export const SIGHT = 2;   // hur många rutor enheter ser
 export const PLAYER_COLORS = ["#d8453d", "#3a7bd5", "#e9b824", "#8e5cc9"];
 
+// Enhetstyper. Civila enheter (nybyggare) kan dela ruta med en militär enhet.
+export const UNIT_TYPES = {
+  settler: { name: "Nybyggare", moves: 2, civilian: true },
+  warrior: { name: "Krigare", moves: 2, civilian: false },
+};
+// Vad det kostar att gå in på en ruta. Vatten och berg går inte att gå på.
+export const MOVE_COST = { field: 1, forest: 2, hill: 2 };
+
+export const maxMoves = u => UNIT_TYPES[u.type]?.moves ?? 1;
+export const movesLeft = u => (u.mp ?? maxMoves(u));
+
 // Skapar ett nytt parti. Provar nya kartor tills alla spelare får en bra startplats.
 // `seed` styr kartan och får aldrig skickas till spelarna (då kan de räkna fram hela världen).
 // `decoSalt` är ett separat slumptal för utseendet (träd, stenar) som får skickas.
@@ -27,13 +38,13 @@ export function createGame({ settings, seed, decoSalt = 1 }) {
   let nextId = 1;
   starts.forEach((s, seat) => {
     // nybyggaren på startrutan, krigaren på bästa grannrutan (helst fält)
-    units.push({ id: nextId++, owner: seat, type: "settler", q: s.q, r: s.r });
+    units.push({ id: nextId++, owner: seat, type: "settler", q: s.q, r: s.r, mp: UNIT_TYPES.settler.moves });
     const rank = t => ({ field: 0, hill: 1, forest: 2 })[t] ?? 9;
     const next = neighborCoords(s.q, s.r)
       .map(n => ({ ...n, t: map.terrain[idx.get(key(n.q, n.r))] }))
       .filter(n => n.t && isPassable(n.t))
       .sort((a, b) => rank(a.t) - rank(b.t))[0];
-    units.push({ id: nextId++, owner: seat, type: "warrior", q: next.q, r: next.r });
+    units.push({ id: nextId++, owner: seat, type: "warrior", q: next.q, r: next.r, mp: UNIT_TYPES.warrior.moves });
   });
 
   const state = {
@@ -96,7 +107,96 @@ export function playerView(state, seat) {
     },
     decoSalt: state.decoSalt,
     visible: [...visible].sort((a, b) => a - b),
-    units: state.units.filter(seen),
+    // andras enheter syns, men inte hur mycket förflyttning de har kvar
+    units: state.units.filter(seen).map(u => (u.owner === seat ? u : { id: u.id, owner: u.owner, type: u.type, q: u.q, r: u.r })),
     cities: state.cities.filter(seen),
+  };
+}
+
+// ---- Förflyttning ----
+
+// Rutor en enhet kan gå till den här turen, med vägen dit.
+// world = { map: { radius, terrain }, units } – antingen hela tillståndet (servern) eller
+// spelarens vy (webbläsaren, där okänd terräng är null och bara synliga enheter finns).
+// Regler: en ruta kostar MOVE_COST; har enheten poäng kvar får den alltid gå in (som i Civ 5).
+// Fiender stoppar; egna enheter går att passera, men på en ruta får det stå högst en militär
+// och en civil enhet.
+// Ger Map(rutindex -> { q, r, left, path: [[q, r], …] }) utan startrutan.
+export function reachableTiles(world, unit) {
+  const idx = indexMap(world.map.radius);
+  const civilian = !!UNIT_TYPES[unit.type]?.civilian;
+  const occupants = new Map();
+  for (const u of world.units) {
+    if (u.id === unit.id) continue;
+    const i = idx.get(key(u.q, u.r));
+    if (!occupants.has(i)) occupants.set(i, []);
+    occupants.get(i).push(u);
+  }
+  const canPass = i => {
+    const t = world.map.terrain[i];
+    if (t == null || !(t in MOVE_COST)) return false;
+    return !(occupants.get(i) ?? []).some(o => o.owner !== unit.owner);
+  };
+  const canStop = i => !(occupants.get(i) ?? []).some(o => !!UNIT_TYPES[o.type]?.civilian === civilian);
+
+  const startLeft = movesLeft(unit);
+  const best = new Map([[idx.get(key(unit.q, unit.r)), { q: unit.q, r: unit.r, left: startLeft, path: [[unit.q, unit.r]] }]]);
+  const queue = [...best.values()];
+  while (queue.length) {
+    queue.sort((a, b) => b.left - a.left);
+    const cur = queue.shift();
+    if (cur.left <= 0) continue;
+    for (const n of neighborCoords(cur.q, cur.r)) {
+      const i = idx.get(key(n.q, n.r));
+      if (i === undefined || !canPass(i)) continue;
+      const left = Math.max(0, cur.left - MOVE_COST[world.map.terrain[i]]);
+      if (best.has(i) && best.get(i).left >= left) continue;
+      const step = { q: n.q, r: n.r, left, path: [...cur.path, [n.q, n.r]] };
+      best.set(i, step);
+      queue.push(step);
+    }
+  }
+  best.delete(idx.get(key(unit.q, unit.r)));
+  for (const [i] of best) if (!canStop(i)) best.delete(i);
+  return best;
+}
+
+// Flyttar en enhet. Kastar ett fel om draget inte är tillåtet. Ger nytt tillstånd och en
+// händelse för uppspelningen: vägen steg för steg och, för varje steg, vilka andra spelare
+// som såg den rutan i just det ögonblicket.
+export function applyMove(state, seat, unitId, q, r) {
+  if (state.currentSeat !== seat) throw new Error("Det är inte din tur");
+  const unit = state.units.find(u => u.id === unitId);
+  if (!unit || unit.owner !== seat) throw new Error("Det är inte din enhet");
+  if (movesLeft(unit) <= 0) throw new Error("Enheten har inga förflyttningspoäng kvar");
+  const target = reachableTiles(state, unit).get(indexMap(state.map.radius).get(key(q, r)));
+  if (!target) throw new Error("Enheten kan inte gå dit");
+
+  const idx = indexMap(state.map.radius);
+  const others = [];
+  for (let s = 0; s < state.settings.players; s++) if (s !== seat) others.push([s, visibleTiles(state, s)]);
+  const seenBy = target.path.map(([pq, pr]) => others.filter(([, vis]) => vis.has(idx.get(key(pq, pr)))).map(([s]) => s));
+
+  const units = state.units.map(u => (u.id === unitId ? { ...u, q, r, mp: target.left } : u));
+  const next = { ...state, units };
+  const explored = new Set(state.explored[seat]);
+  for (const i of visibleTiles(next, seat)) explored.add(i);
+  next.explored = state.explored.map((e, s) => (s === seat ? [...explored].sort((a, b) => a - b) : e));
+
+  return {
+    state: next,
+    event: { type: "move", seat, payload: { unit: { id: unit.id, type: unit.type, owner: unit.owner }, path: target.path, seenBy } },
+  };
+}
+
+// Avslutar turen: nästa spelare får turen och full förflyttning. Efter sista spelaren börjar en ny runda.
+export function endTurn(state, seat) {
+  if (state.currentSeat !== seat) throw new Error("Det är inte din tur");
+  const nextSeat = (seat + 1) % state.settings.players;
+  const turn = nextSeat === 0 ? state.turn + 1 : state.turn;
+  const units = state.units.map(u => (u.owner === nextSeat ? { ...u, mp: maxMoves(u) } : u));
+  return {
+    state: { ...state, units, currentSeat: nextSeat, turn },
+    event: { type: "end_turn", seat, payload: { nextSeat, turn } },
   };
 }
