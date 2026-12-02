@@ -41,7 +41,7 @@ export const TERRAIN = {
   },
   forest: {
     name: "Skog", passable: true, move: 2,
-    food: 1, production: 2, startValue: 1.5,
+    food: 1, production: 1, startValue: 1.5,
     place: { moisture: [0.65, 1] },
     look: { colors: [0x5f8c44, 0x6a9449], side: 0x3f6230, decor: "trees" },
   },
