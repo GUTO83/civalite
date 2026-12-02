@@ -26,7 +26,7 @@ export function createScene(container) {
   controls.minDistance = 5;
   controls.maxDistance = 40;
   controls.minPolarAngle = 0.2;
-  controls.maxPolarAngle = 1.12;
+  controls.maxPolarAngle = 0.9;   // inte för lågt: då syns horisonten och kartans andra varv
   controls.zoomToCursor = true;
 
   scene.add(new THREE.HemisphereLight(0xeaf4ff, 0x5b4a36, 1.25));
