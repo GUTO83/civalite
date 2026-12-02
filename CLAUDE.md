@@ -121,9 +121,13 @@ Läs detta först. Strukturen och hur man lägger till terräng står i README.m
 - Forskning (Gustafs beslut): forskning per runda = summan av spelarens boningars storlek × hastighet
   (`researchPerRound`). En teknologi i taget (`state.research[seat] = { tech, points }`,
   serveråtgärd `set_research`); när poängen räcker (vid turslut) får spelaren den och överskottet
-  sparas. Forskningsknappen (kolv) uppe till vänster bredvid bakåtpilen lyser när man kan välja;
+  sparas. Forskningsknappen (kolv) uppe till vänster bredvid bakåtpilen;
   fönstret i src/client/researchwindow.js. Ny teknologi visas som ett kort meddelande. Kartan ritas
   om när resurser eller förädlade rutor ändras.
+- Röda utropstecken (Gustafs önskemål): på forskningsknappen när man inte forskar på något (och kan),
+  på namnskylten för en egen boning som inte bygger något, och under timglaset (på ens tur) om något
+  av detta gäller. Trycket på det under timglaset visar skälen; ett skäl öppnar forskningsfönstret
+  eller boningens Produktion.
 - Outforskade rutor: upphöjda beige sexkanter (inga molntussar), Gustafs önskemål.
 - Sikt (Gustafs beslut): pjäser och boningar ser `SIGHT` = 3 rutor åt alla håll. Utforskat men inte
   synligt just nu ligger i dunkel (`setFog` i render/terrain.js, mörkare och blåare ton; över havet

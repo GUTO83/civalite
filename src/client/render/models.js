@@ -212,15 +212,17 @@ export function makeSettlement(color) {
 // storleken i en ruta i spelarens färg längst till höger. Ritas alltid överst (syns genom
 // träd och kullar) och är vänd mot kameran. Skyltarna sparas, så att samma skylt inte ritas om.
 const plates = new Map();
-export function makeNamePlate(name, size, color) {
-  const k = `${name}|${size}|${color}`;
+// alert: ett rött utropstecken längst till höger (t.ex. när boningen inte bygger något).
+export function makeNamePlate(name, size, color, alert = false) {
+  const k = `${name}|${size}|${color}|${alert}`;
   if (!plates.has(k)) {
     const S = 2, H = 46 * S, pad = 14 * S, font = `${22 * S}px Marcellus, Georgia, serif`;
     const c = document.createElement("canvas");
     let ctx = c.getContext("2d");
     ctx.font = font;
     const textW = Math.ceil(ctx.measureText(name).width), badge = H - 10 * S;
-    c.width = pad + textW + pad + badge + 5 * S;
+    const extra = alert ? badge + 5 * S : 0;   // plats för utropstecknet
+    c.width = pad + textW + pad + badge + 5 * S + extra;
     c.height = H;
     ctx = c.getContext("2d");
     const round = (x, y, w, h, r) => { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); };
@@ -228,18 +230,27 @@ export function makeNamePlate(name, size, color) {
     ctx.fillStyle = "rgba(12, 20, 28, 0.86)";
     ctx.fill();
     ctx.fillStyle = color;
-    ctx.fillRect(4 * S, H - 7 * S, c.width - badge - 14 * S, 3 * S);                      // list i spelarens färg
+    ctx.fillRect(4 * S, H - 7 * S, c.width - extra - badge - 14 * S, 3 * S);              // list i spelarens färg
     ctx.font = font;
     ctx.textBaseline = "middle";
     ctx.fillStyle = "#fff";
     ctx.fillText(name, pad, H / 2 - 2 * S);
-    round(c.width - badge - 5 * S, 5 * S, badge, badge, 7 * S);                           // storleken
+    const sizeX = c.width - extra - badge - 5 * S;
+    round(sizeX, 5 * S, badge, badge, 7 * S);                                             // storleken
     ctx.fillStyle = color;
     ctx.fill();
     ctx.font = `700 ${21 * S}px system-ui, sans-serif`;
     ctx.textAlign = "center";
     ctx.fillStyle = "#fff";
-    ctx.fillText(String(size), c.width - 5 * S - badge / 2, H / 2 + 1 * S);
+    ctx.fillText(String(size), sizeX + badge / 2, H / 2 + 1 * S);
+    if (alert) {                                                                           // rött utropstecken
+      ctx.beginPath();
+      ctx.arc(c.width - 5 * S - badge / 2, H / 2, badge / 2, 0, Math.PI * 2);
+      ctx.fillStyle = "#d8352b";
+      ctx.fill();
+      ctx.fillStyle = "#fff";
+      ctx.fillText("!", c.width - 5 * S - badge / 2, H / 2 + 1 * S);
+    }
     const tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = 4;

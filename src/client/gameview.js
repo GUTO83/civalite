@@ -29,6 +29,7 @@ let renamingId = null;     // egen boning vars namn spelaren håller på att än
 let cityPanelId = null;    // egen boning vars fönster är öppet (dubbelklick på boningen)
 let cityTab = "overview";  // fliken i boningens fönster: "overview" eller "production"
 let researchOpen = false;  // forskningsfönstret är öppet
+let alertOpen = false;     // listan med det som väntar på spelaren (utropstecknet under timglaset) är öppen
 
 // Rutor enheten kan gå till: svag ljus fyllning och en tydlig ljus ram, under enheterna
 const hexShape = (rad, holeRad = 0) => {
@@ -143,7 +144,8 @@ function placeSettlement(c) {
   const root = new THREE.Group();
   const huts = makeSettlement(PLAYER_COLORS[c.owner]);
   huts.rotation.y = (c.id % 6) * Math.PI / 3;
-  const plate = makeNamePlate(c.name, citySize(c), PLAYER_COLORS[c.owner]);
+  // egen boning som inte bygger något: rött utropstecken på skylten
+  const plate = makeNamePlate(c.name, citySize(c), PLAYER_COLORS[c.owner], c.owner === shown.data.seat && !c.build);
   plate.position.set(0, 0.1, 0.86);
   root.add(huts, plate);
   const { x, z } = tilePos(c.q, c.r);
@@ -309,7 +311,30 @@ function drawHud() {
   const research = pv.research ?? { tech: null, points: 0 };
   const canChoose = availableTechs(pv.techs ?? []).length > 0;
   $("researchBtn").hidden = game.status !== "active";
-  $("researchBtn").classList.toggle("attention", myTurn() && !research.tech && canChoose && perRound > 0);
+  $("researchBtn").classList.toggle("alert", !research.tech && canChoose);   // rött utropstecken
+
+  // Det som väntar på spelaren: rött utropstecken under timglaset, och trycket visar skälen
+  const warnings = [];
+  if (!research.tech && canChoose)
+    warnings.push({ text: "Du forskar inte på någon teknologi", open: () => { researchOpen = true; cityPanelId = null; } });
+  for (const c of pv.cities.filter(c => c.owner === seat && !c.build))
+    warnings.push({ text: `${c.name} producerar inget`, open: () => {
+      researchOpen = false; selectedId = null; selectedTile = tileIndex(c.q, c.r);
+      cityPanelId = c.id; cityTab = "production"; renamingId = null;
+      const p = tilePos(c.q, c.r); view.panTo(p.x, p.z);   // kameran till boningen, samma zoom
+      drawSelection();
+    } });
+  const showAlert = game.status === "active" && myTurn() && !replaying && warnings.length > 0;
+  if (!showAlert) alertOpen = false;
+  $("turnAlert").hidden = !showAlert;
+  $("turnAlert").setAttribute("aria-expanded", String(alertOpen));
+  const alertList = $("turnAlertList");
+  alertList.hidden = !alertOpen;
+  if (alertOpen) alertList.replaceChildren(...warnings.map(w => {
+    const b = Object.assign(document.createElement("button"), { type: "button", textContent: w.text });
+    b.addEventListener("click", () => { alertOpen = false; w.open(); drawHud(); });
+    return b;
+  }));
   if (researchOpen && !replaying) {
     renderResearchWindow(rwin, { research, techs: pv.techs ?? [], perRound, myTurn: myTurn(),
       onChoose: tech => { if (actions) { rwin.querySelectorAll(".cw-choice").forEach(b => { b.disabled = true; }); actions.onSetResearch(tech); } },
@@ -426,6 +451,7 @@ $("researchBtn").addEventListener("click", () => {
   drawHud();
 });
 $("researchWindow").addEventListener("click", e => { if (e.target === e.currentTarget) closeResearchWindow(); });
+$("turnAlert").addEventListener("click", () => { if (!shown) return; alertOpen = !alertOpen; drawHud(); });
 addEventListener("keydown", e => { if (e.key === "Escape" && researchOpen) closeResearchWindow(); });
 
 // Kort meddelande i några sekunder (t.ex. ny teknologi)
@@ -576,6 +602,7 @@ function onTile(tile) {
   const { seat, view: pv } = shown.data;
   renamingId = null;
   cityPanelId = null;
+  alertOpen = false;
   if (!tile) { selectedId = null; selectedTile = null; drawSelection(); drawHud(); return; }
 
   // Markerad ruta: gå dit
