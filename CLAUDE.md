@@ -73,7 +73,7 @@ Läs detta först. Strukturen och hur man lägger till terräng står i README.m
   tur (`rename_city`, högst `CITY_NAME_MAX` tecken, unikt); fältet öppnas direkt när boningen anläggs.
 - Boningens fönster (src/client/citywindow.js): dubbelklick (dubbeltryck) på en egen boning öppnar
   ett större fönster med flikarna Översikt (mat/produktion per runda med symboler, förråd, bygge,
-  resurser inom gränsen, namnbyte) och Produktion (förlopp och val). Esc/tryck utanför stänger.
+  resurser inom gränsen; pennan bredvid namnet byter namn) och Produktion (förlopp och val). Esc/tryck utanför stänger.
   Ett klick visar kort info.
 - Produktion: En sak byggs i taget (`city.build`); kostnad `cost` i
   UNIT_TYPES (krigare 10, nybyggare 20 – Gustaf kan justera). Förrådets produktion går till bygget;

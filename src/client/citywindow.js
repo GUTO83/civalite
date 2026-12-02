@@ -37,9 +37,24 @@ export function renderCityWindow(root, o) {
   box.setAttribute("role", "dialog");
   box.setAttribute("aria-label", city.name);
 
-  // Huvud: namn (eller namnfältet), storlek och stäng
+  // Huvud: namn (eller namnfältet) med en penna för att byta namn, storlek och stäng
   const head = el("div", "cw-head");
-  head.append(o.renameForm ?? el("h2", "", city.name));
+  if (o.renameForm) head.append(o.renameForm);
+  else {
+    const title = el("div", "cw-title");
+    title.append(el("h2", "", city.name));
+    if (myTurn) {
+      const pen = el("button", "cw-pen");
+      pen.type = "button";
+      pen.setAttribute("aria-label", "Byt namn");
+      pen.title = "Byt namn";
+      pen.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4.2L15.6 5.2a2 2 0 0 1 2.8 0l.4.4a2 2 0 0 1 0 2.8L8.2 19 4 20z"
+        fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M13.8 7l3.2 3.2" stroke="currentColor" stroke-width="1.9"/></svg>`;
+      pen.addEventListener("click", o.onRename);
+      title.append(pen);
+    }
+    head.append(title);
+  }
   const size = el("span", "cw-size", String(citySize(city)));
   size.title = "Storlek";
   if (o.color) size.style.background = o.color;
@@ -129,12 +144,6 @@ export function renderCityWindow(root, o) {
     facts.append(stockRow, buildRow, resRow);
     body.append(facts);
     body.append(el("div", "cw-hint", "Boningen brukar rutorna innanför gränsen och samlar när du avslutar turen. Resurserna räknas inte till boningar än."));
-    if (myTurn && !o.renameForm) {
-      const rename = el("button", "cw-secondary", "Byt namn");
-      rename.type = "button";
-      rename.addEventListener("click", o.onRename);
-      body.append(rename);
-    }
   }
 
   box.append(head, tabs, body);
