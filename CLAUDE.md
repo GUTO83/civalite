@@ -68,11 +68,16 @@ Läs detta först. Strukturen och hur man lägger till terräng står i README.m
   index, sparat så att området kan växa; Gustaf specificerar senare). Gräns i ägarens färg runt
   området. Namnskylt under boningen med storleken längst till höger. Ägaren kan byta namn på sin
   tur (`rename_city`, högst `CITY_NAME_MAX` tecken, unikt); fältet öppnas direkt när boningen anläggs.
+- Produktion: dubbelklick (dubbeltryck) på en egen boning öppnar dess panel med produktionsval och
+  namnbyte; ett klick visar kort info. En sak byggs i taget (`city.build`); kostnad `cost` i
+  UNIT_TYPES (krigare 10, nybyggare 20 – Gustaf kan justera). Förrådets produktion går till bygget;
+  enheten blir klar när ägaren avslutar turen och ställs i boningen (eller på en ledig ruta inom
+  området), överskottet sparas och spelaren väljer nytt. Nybyggare minskar inte storleken (än).
+  Boningens egen ruta ger minst 1 produktion (`CITY_CENTER_MIN`, som i Civ).
 - Fields of Fallda (ett tidigare spel) används inte som stridssystem; strid blir Civ-lik med HP.
 
 ## Nästa steg (föreslagna, i ordning)
-1. Tillväxt boning → by → stad (färskvatten hjälper).
-2. Produktion: bygga krigare och nybyggare.
-3. Spelarkonton (e-post + lösenord) innan riktiga vänner bjuds in – påbörjat på grenen
+1. Tillväxt boning → by → stad (färskvatten hjälper) – Gustaf specificerar.
+2. Spelarkonton (e-post + lösenord) innan riktiga vänner bjuds in – påbörjat på grenen
    `spelarkonton`. Därefter captcha för anonym inloggning.
-4. Strid, och senare animationer för anfall och försvar.
+3. Strid, och senare animationer för anfall och försvar.

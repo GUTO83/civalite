@@ -6,7 +6,7 @@ import { createScene } from "./render/scene.js";
 import { buildTerrain, makeSelectionRing, standHeight, surfaceHeight, LAND_TOP } from "./render/terrain.js";
 import { makeUnit, makeSettlement, makeNamePlate, PLAYER_COLORS } from "./render/models.js";
 import { reachableTiles, movesLeft, maxMoves, UNIT_TYPES, tileYields, tileMoveCost, hasRiver, hasFreshWater,
-  foundCityProblem, cityYields, cityTerritory, citySize, CITY_NAME_MAX } from "../shared/game.js";
+  foundCityProblem, cityYields, cityTerritory, citySize, CITY_NAME_MAX, BUILDABLE, buildTurnsLeft } from "../shared/game.js";
 import { DIRS, toWorld } from "../shared/hex.js";
 import { terrainInfo, FEATURES } from "../shared/terrain.js";
 import { gridOf } from "../shared/grid.js";
@@ -21,6 +21,7 @@ let selectedId = null;     // vald egen enhet
 let selectedTile = null;   // vald ruta (rutinfo), när ingen enhet är vald
 let foundingAt = null;     // ruta där spelaren just anlägger en boning: visa den när servern svarat
 let renamingId = null;     // egen boning vars namn spelaren håller på att ändra
+let cityPanelId = null;    // egen boning vars panel är öppen (dubbelklick på boningen)
 
 // Rutor enheten kan gå till: svag ljus fyllning och en tydlig ljus ram, under enheterna
 const hexShape = (rad, holeRad = 0) => {
@@ -41,7 +42,8 @@ const reachEdgeMat = new THREE.MeshBasicMaterial({ color: 0xfffbe0, transparent:
 let replaying = null;   // pågående uppspelning: { stopped }
 let walking = null;     // egen enhet som går: { pending } – ny vy från servern väntar tills den gått klart
 
-// actions: { onMove(unitId, q, r), onFoundCity(unitId), onRenameCity(cityId, name) } – anropas när spelaren gör något
+// actions: { onMove(unitId, q, r), onFoundCity(unitId), onRenameCity(cityId, name), onSetBuild(cityId, build) }
+// – anropas när spelaren gör något
 export function setActions(a) { actions = a; }
 
 // data: { game, seat, view }. keepCamera: uppdatering efter ett drag (kameran står kvar).
@@ -73,7 +75,7 @@ export function showGame(data, { keepCamera = false } = {}) {
   if (selectedId && !pv.units.some(u => u.id === selectedId && u.owner === seat)) selectedId = null;
   if (foundingAt != null) {
     const founded = pv.cities.find(c => c.owner === seat && tileIndex(c.q, c.r) === foundingAt);
-    if (!selectedId && founded) { selectedTile = foundingAt; renamingId = founded.id; }   // ny boning: döp den
+    if (!selectedId && founded) { selectedTile = foundingAt; cityPanelId = renamingId = founded.id; }   // ny boning: döp den
     foundingAt = null;
   }
   drawSelection();
@@ -239,6 +241,11 @@ function drawHud() {
   $("replayAgain").hidden = !myTurn() || !!replaying || !shown.data.replay?.length;
   const unit = replaying ? null : pv.units.find(u => u.id === selectedId);
   const panel = $("unitPanel");
+  if (!unit && !replaying && cityPanelId != null) {
+    const city = pv.cities.find(c => c.id === cityPanelId && c.owner === seat);
+    if (city) { showCityPanel(panel, city); return; }
+    cityPanelId = null;
+  }
   if (!unit && !replaying && selectedTile != null) { showTileInfo(panel, selectedTile); return; }
   if (!unit) { panel.hidden = true; return; }
   const left = movesLeft(unit), max = maxMoves(unit);
@@ -273,6 +280,60 @@ function foundCityControls(unit) {
     actions.onFoundCity(unit.id);
   });
   return [here, btn];
+}
+
+// Vad boningen bygger, kort: "bygger Krigare, klar om 2 rundor"
+function buildStatus(city) {
+  if (!city.build) return "bygger inget";
+  const n = buildTurnsLeft(shown.data.view.map, city);
+  const when = n == null ? "ingen produktion" : n === 1 ? "klar när du avslutar turen" : `klar om ${n} rundor`;
+  return `bygger ${(UNIT_TYPES[city.build]?.name ?? city.build).toLowerCase()}, ${when}`;
+}
+
+// Boningens panel (dubbelklick): namn, storlek, vad den samlar, produktion och namnbyte
+function showCityPanel(panel, city) {
+  const { view: pv } = shown.data;
+  const el = (tag, text, cls = "") => Object.assign(document.createElement(tag), { textContent: text, className: cls });
+  const kids = [];
+  kids.push(renamingId === city.id && myTurn() ? renameForm(city) : el("b", city.name));
+  const y = cityYields(pv.map, city);
+  kids.push(el("span", `Boning · storlek ${citySize(city)}`));
+  kids.push(el("span", `Samlar ${y.food} mat och ${y.production} produktion per runda`));
+  kids.push(el("span", `Förråd: ${city.food ?? 0} mat`));
+
+  kids.push(el("span", "Produktion", "sub"));
+  const stock = city.production ?? 0;
+  if (city.build) {
+    const cost = UNIT_TYPES[city.build].cost;
+    kids.push(el("span", `${UNIT_TYPES[city.build].name}: ${Math.min(stock, cost)} av ${cost} · ${buildStatus(city).split(", ")[1]}`));
+  } else {
+    kids.push(el("span", `Bygger inget · ${stock} produktion sparad`));
+  }
+  if (myTurn()) {
+    const row = el("div", "", "choices");
+    for (const type of BUILDABLE) {
+      const b = el("button", `${UNIT_TYPES[type].name} · ${UNIT_TYPES[type].cost}`, "secondary" + (city.build === type ? " on" : ""));
+      b.type = "button";
+      b.addEventListener("click", () => {
+        if (city.build === type || !actions) return;
+        row.querySelectorAll("button").forEach(x => { x.disabled = true; });
+        actions.onSetBuild(city.id, type);
+      });
+      row.append(b);
+    }
+    kids.push(row);
+  } else {
+    kids.push(el("span", "Du kan välja vad den ska bygga när det är din tur.", "hint"));
+  }
+  kids.push(el("span", "Brukar rutorna innanför gränsen och samlar när du avslutar turen. Det som blir över sparas till nästa bygge.", "hint"));
+  if (myTurn() && renamingId !== city.id) {
+    const btn = el("button", "Byt namn", "secondary");
+    btn.type = "button";
+    btn.addEventListener("click", () => { renamingId = city.id; drawHud(); });
+    kids.push(btn);
+  }
+  panel.replaceChildren(...kids);
+  panel.hidden = false;
 }
 
 // Fält för att döpa en egen boning. Enter sparar, Esc ångrar.
@@ -318,19 +379,10 @@ function showTileInfo(panel, i) {
   const city = cityAt(cq, cr);
   if (city) {
     const own = city.owner === shown.data.seat;
-    if (own && renamingId === city.id && myTurn()) kids.push(renameForm(city));
-    else kids.push(Object.assign(document.createElement("b"), { textContent: city.name }));
+    kids.push(Object.assign(document.createElement("b"), { textContent: city.name }));
     if (own) {
-      const y = cityYields(pv.map, city);
-      kids.push(line(`Boning · storlek ${citySize(city)}`));
-      kids.push(line(`Samlar ${y.food} mat och ${y.production} produktion per runda`));
-      kids.push(line(`Förråd: ${city.food ?? 0} mat · ${city.production ?? 0} produktion`));
-      kids.push(line("Brukar rutorna innanför gränsen och samlar när du avslutar turen.", "hint"));
-      if (myTurn() && renamingId !== city.id) {
-        const btn = Object.assign(document.createElement("button"), { type: "button", className: "secondary", textContent: "Byt namn" });
-        btn.addEventListener("click", () => { renamingId = city.id; drawHud(); });
-        kids.push(btn);
-      }
+      kids.push(line(`Boning · storlek ${citySize(city)} · ${buildStatus(city)}`));
+      kids.push(line("Dubbelklicka på boningen för produktion och namn.", "hint"));
     } else {
       kids.push(line(`Boning, ${playerLabel(city.owner)} · storlek ${citySize(city)}`));
     }
@@ -357,7 +409,7 @@ function showTileInfo(panel, i) {
 function setupPicking() {
   const ray = new THREE.Raycaster(), pointer = new THREE.Vector2();
   const canvas = view.renderer.domElement;
-  let down = null;
+  let down = null, lastTap = null;
   canvas.addEventListener("pointerdown", e => { down = { x: e.clientX, y: e.clientY, t: performance.now() }; });
   canvas.addEventListener("pointerup", e => {
     if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 7 || performance.now() - down.t > 450) return;
@@ -379,14 +431,32 @@ function setupPicking() {
     // en träff på en enhet eller boning gäller rutan den står på
     const hitIndex = unitHit?.object.userData.tileIndex;
     if (hitIndex != null) tile = { ...shown.grid.coord(hitIndex), index: hitIndex };
-    onTile(tile);
+    // två tryck på samma ruta i snabb följd: dubbelklick
+    const now = performance.now();
+    const double = tile && lastTap?.index === tile.index && now - lastTap.t < 400;
+    lastTap = double ? null : { index: tile?.index, t: now };
+    if (double) onDoubleTile(tile); else onTile(tile);
   });
+}
+
+// Dubbelklick på en egen boning öppnar dess panel; annars som ett vanligt klick
+function onDoubleTile(tile) {
+  if (!shown || replaying || walking) return;
+  const city = cityAt(tile.q, tile.r);
+  if (!city || city.owner !== shown.data.seat) return onTile(tile);
+  selectedId = null;
+  selectedTile = tile.index;
+  cityPanelId = city.id;
+  renamingId = null;
+  drawSelection();
+  drawHud();
 }
 
 function onTile(tile) {
   if (!shown || replaying || walking) return;
   const { seat, view: pv } = shown.data;
   renamingId = null;
+  cityPanelId = null;
   if (!tile) { selectedId = null; selectedTile = null; drawSelection(); drawHud(); return; }
 
   // Markerad ruta: gå dit

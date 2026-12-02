@@ -94,6 +94,10 @@
   .unitpanel button { margin-top: 6px; justify-self: start; min-height: 44px; padding: 0 16px; border-radius: 10px; background: var(--gold); color: #1d1a12; }
   .unitpanel button:disabled { opacity: .45; cursor: not-allowed; }
   .unitpanel button.secondary { background: transparent; color: var(--gold); border: 1px solid rgba(241, 193, 91, .7); }
+  .unitpanel .sub { margin-top: 8px; font-weight: 600; color: var(--gold); }
+  .unitpanel .choices { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 2px; }
+  .unitpanel .choices button { margin-top: 0; padding: 0 12px; }
+  .unitpanel button.secondary.on { background: var(--gold); color: #1d1a12; border-color: var(--gold); }
   .unitpanel form.rename { display: flex; gap: 6px; align-items: center; margin-bottom: 4px; }
   .unitpanel form.rename button { margin-top: 0; padding: 0 12px; }
   .unitpanel form.rename input { flex: 1; min-width: 0; min-height: 44px; font: 400 18px Marcellus, Georgia, serif; color: #fff;
@@ -172,7 +176,7 @@
 </script>
 </head>
 <body>
-<div class="version" id="version">v0.3</div>
+<div class="version" id="version">v0.4</div>
 <section id="start" class="sea">
   <div class="start-inner">
     <svg id="startArt" class="art" role="img" aria-label="En ö med fält, skogar, kullar och berg"></svg>

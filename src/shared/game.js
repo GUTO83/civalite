@@ -12,10 +12,13 @@ export const SIGHT = 2;   // hur många rutor enheter ser
 export const PLAYER_COLORS = ["#d8453d", "#3a7bd5", "#e9b824", "#8e5cc9"];
 
 // Enhetstyper. Civila enheter (nybyggare) kan dela ruta med en militär enhet.
+// cost: produktion det kostar att bygga enheten i en boning.
 export const UNIT_TYPES = {
-  settler: { name: "Nybyggare", moves: 2, civilian: true },
-  warrior: { name: "Krigare", moves: 2, civilian: false },
+  settler: { name: "Nybyggare", moves: 2, civilian: true, cost: 20 },
+  warrior: { name: "Krigare", moves: 2, civilian: false, cost: 10 },
 };
+// Det boningar kan bygga, i den ordning valen visas
+export const BUILDABLE = ["warrior", "settler"];
 // Vad det kostar att gå in på en ruta (från terrain.js). Typer som saknas går inte att gå på.
 export const MOVE_COST = Object.fromEntries(Object.keys(TERRAIN).filter(isPassable).map(t => [t, moveCost(t)]));
 
@@ -69,13 +72,18 @@ export function cityTiles(map, city) {
   return cityTerritory(map, city).filter(i => map.terrain[i] != null);
 }
 
+// Boningens egen ruta ger alltid minst så här mycket (som stadsrutan i Civ), så att en
+// boning bland bara fält också kan bygga något
+export const CITY_CENTER_MIN = { food: 0, production: 1 };
+
 // Vad boningen samlar per runda
 export function cityYields(map, city) {
+  const center = gridOf(map).index(city.q, city.r);
   let food = 0, production = 0;
   for (const i of cityTiles(map, city)) {
     const y = tileYields(map, i);
-    food += y.food;
-    production += y.production;
+    food += i === center ? Math.max(y.food, CITY_CENTER_MIN.food) : y.food;
+    production += i === center ? Math.max(y.production, CITY_CENTER_MIN.production) : y.production;
   }
   return { food, production };
 }
@@ -122,6 +130,43 @@ export function foundCity(state, seat, unitId) {
 
   const shownCity = { id: city.id, owner: seat, name: city.name, q: city.q, r: city.r };
   return { state: next, event: { type: "found_city", seat, payload: { unitId, city: shownCity, seenBy } } };
+}
+
+// ---- Produktion ----
+// En boning bygger en sak i taget (city.build: enhetstyp eller null). Produktionen i förrådet
+// går till bygget; när förrådet räcker till kostnaden blir enheten klar när ägaren avslutar
+// turen, och det som blir över sparas till nästa bygge. Sedan väljer spelaren något nytt.
+
+// Spelaren väljer vad en egen boning ska bygga (på sin tur). null = bygg inget.
+export function setCityBuild(state, seat, cityId, build) {
+  if (state.currentSeat !== seat) throw new Error("Det är inte din tur");
+  const city = state.cities.find(c => c.id === cityId);
+  if (!city || city.owner !== seat) throw new Error("Det är inte din boning");
+  if (build != null && !BUILDABLE.includes(build)) throw new Error("Det går inte att bygga");
+  const cities = state.cities.map(c => (c.id === cityId ? { ...c, build: build ?? null } : c));
+  return { state: { ...state, cities }, event: { type: "set_build", seat, payload: { cityId, build: build ?? null } } };
+}
+
+// Hur många gånger ägaren ska avsluta sin tur innan bygget är klart (1 = när turen avslutas
+// nu), eller null om boningen inte bygger något eller aldrig blir klar (ingen produktion).
+export function buildTurnsLeft(map, city) {
+  if (!city.build) return null;
+  const missing = UNIT_TYPES[city.build].cost - (city.production ?? 0);
+  const per = cityYields(map, city).production;
+  if (missing <= per) return 1;
+  return per > 0 ? Math.ceil(missing / per) : null;
+}
+
+// Var en ny enhet ställs: på boningens ruta om det finns plats, annars på en ruta inom
+// boningens område som går att gå på, utan fiender och utan en egen enhet av samma slag.
+// Ger { q, r } eller null om allt är fullt.
+function placeForNewUnit(state, city, type) {
+  const grid = gridOf(state.map);
+  const civilian = !!UNIT_TYPES[type].civilian;
+  const free = i => isPassable(state.map.terrain[i]) && !state.units.some(u => grid.index(u.q, u.r) === i
+    && (u.owner !== city.owner || !!UNIT_TYPES[u.type]?.civilian === civilian));
+  const i = cityTerritory(state.map, city).find(free);
+  return i === undefined ? null : grid.coord(i);
 }
 
 // Rensar ett namn som spelaren skrivit: inga styrtecken, enkla mellanslag, högst CITY_NAME_MAX tecken
@@ -336,15 +381,34 @@ export function endTurn(state, seat) {
   if (state.currentSeat !== seat) throw new Error("Det är inte din tur");
   const nextSeat = (seat + 1) % state.settings.players;
   const turn = nextSeat === 0 ? state.turn + 1 : state.turn;
-  const units = state.units.map(u => (u.owner === nextSeat ? { ...u, mp: maxMoves(u) } : u));
-  const cities = state.cities.map(c => {
-    if (c.owner !== seat) return c;
+  // boningarna samlar, och byggen som är betalda blir klara (om det finns plats för enheten)
+  let next = { ...state, units: [...state.units], cities: [] };
+  const built = [];
+  for (const c of state.cities) {
+    if (c.owner !== seat) { next.cities.push(c); continue; }
     const y = cityYields(state.map, c);
-    return { ...c, food: (c.food ?? 0) + y.food, production: (c.production ?? 0) + y.production };
-  });
+    let city = { ...c, food: (c.food ?? 0) + y.food, production: (c.production ?? 0) + y.production };
+    const cost = city.build ? UNIT_TYPES[city.build].cost : null;
+    if (cost != null && city.production >= cost) {
+      const at = placeForNewUnit(next, city, city.build);
+      if (at) {
+        next.units.push({ id: next.nextId, owner: seat, type: city.build, q: at.q, r: at.r, mp: UNIT_TYPES[city.build].moves });
+        built.push({ cityId: city.id, unitId: next.nextId, type: city.build });
+        next.nextId++;
+        city = { ...city, production: city.production - cost, build: null };
+      }
+    }
+    next.cities.push(city);
+  }
+  if (built.length) {
+    const explored = new Set(state.explored[seat]);
+    for (const i of visibleTiles(next, seat)) explored.add(i);
+    next.explored = state.explored.map((e, s) => (s === seat ? [...explored].sort((a, b) => a - b) : e));
+  }
+  const units = next.units.map(u => (u.owner === nextSeat ? { ...u, mp: maxMoves(u) } : u));
   return {
-    state: { ...state, units, cities, currentSeat: nextSeat, turn },
-    event: { type: "end_turn", seat, payload: { nextSeat, turn } },
+    state: { ...next, units, currentSeat: nextSeat, turn },
+    event: { type: "end_turn", seat, payload: { nextSeat, turn, ...(built.length ? { built } : {}) } },
   };
 }
 
