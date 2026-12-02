@@ -11,7 +11,7 @@ import { reachableTiles, movesLeft, maxMoves, UNIT_TYPES, tileYields, tileMoveCo
 import { DIRS, toWorld } from "../shared/hex.js";
 import { terrainInfo, FEATURES } from "../shared/terrain.js";
 import { resourceInfo, tileResources, RESOURCES } from "../shared/resources.js";
-import { techName, availableTechs } from "../shared/techs.js";
+import { TECHS, techName, availableTechs } from "../shared/techs.js";
 import { renderResearchWindow } from "./researchwindow.js";
 import { renderCityWindow } from "./citywindow.js";
 import { gridOf } from "../shared/grid.js";
@@ -299,8 +299,21 @@ function drawHud() {
   const perRound = researchPerRound(pv.cities, seat, speed());
   const research = pv.research ?? { tech: null, points: 0 };
   const canChoose = availableTechs(pv.techs ?? []).length > 0;
-  $("researchBtn").hidden = game.status !== "active";
-  $("researchBtn").classList.toggle("alert", !research.tech && canChoose);   // rött utropstecken
+  const rbtn = $("researchBtn");
+  rbtn.hidden = game.status !== "active";
+  rbtn.classList.toggle("alert", !research.tech && canChoose);   // rött utropstecken
+  // forskar man på något: teknologins symbol, och en ring som sluts i takt med forskningen
+  const researching = research.tech && TECHS[research.tech];
+  rbtn.classList.toggle("researching", !!researching);
+  if (researching) {
+    const cost = TECHS[research.tech].cost || 1, done = Math.min(1, (research.points ?? 0) / cost);
+    if (rbtn.dataset.tech !== research.tech) { $("researchIcon").innerHTML = TECHS[research.tech].icon ?? ""; rbtn.dataset.tech = research.tech; }
+    $("researchRing").setAttribute("stroke-dashoffset", String(100 - done * 100));
+    rbtn.title = `Forskar på ${techName(research.tech).toLowerCase()} – ${String(Math.min(research.points ?? 0, cost)).replace(".", ",")} av ${cost}`;
+  } else {
+    rbtn.dataset.tech = "";
+    rbtn.title = "Forskning";
+  }
 
   // Det som väntar på spelaren: rött utropstecken under timglaset, och trycket visar skälen
   const warnings = [];

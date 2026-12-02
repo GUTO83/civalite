@@ -10,14 +10,30 @@
 //             storlek, gånger spelets hastighet – se game.js, researchPerRound)
 //   requires  teknologier spelaren måste ha innan den kan forska på den här
 //   available false = finns men går inte att forska på än (kommer senare)
+//   icon      symbol (SVG-innehåll i en ruta 24×24, färg currentColor) som visas på forskningsknappen
 
 export const TECHS = {
-  woodworking: { name: "Träarbete", cost: 0, requires: [] },
-  hunting: { name: "Jakt", cost: 8, requires: ["woodworking"] },
-  fishing: { name: "Fiske", cost: 8, requires: ["woodworking"] },
-  agriculture: { name: "Jordbruk", cost: 10, requires: ["woodworking"] },
-  flintknapping: { name: "Flintarbete", cost: 10, requires: ["woodworking"] },
-  masonry: { name: "Stenhuggning", cost: 10, requires: ["woodworking"], available: false },   // kommer senare
+  woodworking: { name: "Träarbete", cost: 0, requires: [],
+    icon: `<path d="M5 20.5L15.5 8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+      <path d="M12.6 5.4L16.4 2.6c2.8 1.6 4.6 4.6 4.6 8l-3.4.4z" fill="currentColor"/>` },   // yxa
+  hunting: { name: "Jakt", cost: 8, requires: ["woodworking"],
+    icon: `<path d="M7 2.5c7.5 4 7.5 15 0 19" fill="none" stroke="currentColor" stroke-width="2"/>
+      <path d="M7 2.5v19" stroke="currentColor" stroke-width="1" opacity=".7"/>
+      <path d="M3 12h17.5M20.5 12l-3.2-2.6M20.5 12l-3.2 2.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>` },   // pilbåge
+  fishing: { name: "Fiske", cost: 8, requires: ["woodworking"],
+    icon: `<path d="M2.5 12c3.5-6 11-6.5 15-0.2-4 6.3-11.5 5.8-15 .2z" fill="currentColor"/>
+      <path d="M17 11.8l4.5-4v8.4z" fill="currentColor"/>` },   // fisk
+  agriculture: { name: "Jordbruk", cost: 10, requires: ["woodworking"],
+    icon: `<path d="M12 22V8" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <g fill="currentColor"><ellipse cx="12" cy="4.6" rx="2.1" ry="3.1"/>
+      <ellipse cx="8.7" cy="9.4" rx="1.9" ry="3" transform="rotate(-38 8.7 9.4)"/><ellipse cx="15.3" cy="9.4" rx="1.9" ry="3" transform="rotate(38 15.3 9.4)"/>
+      <ellipse cx="8.7" cy="14.6" rx="1.9" ry="3" transform="rotate(-38 8.7 14.6)"/><ellipse cx="15.3" cy="14.6" rx="1.9" ry="3" transform="rotate(38 15.3 14.6)"/></g>` },   // ax
+  flintknapping: { name: "Flintarbete", cost: 10, requires: ["woodworking"],
+    icon: `<path d="M12 2l5.5 9.5L12 22l-5.5-10.5z" fill="currentColor"/>
+      <path d="M12 2v20M6.5 11.5l11 0" stroke="#000" stroke-opacity=".25" stroke-width="1"/>` },   // flintspets
+  masonry: { name: "Stenhuggning", cost: 10, requires: ["woodworking"], available: false,   // kommer senare
+    icon: `<g fill="currentColor"><rect x="2.5" y="14" width="9" height="6" rx="1"/><rect x="12.5" y="14" width="9" height="6" rx="1"/>
+      <rect x="7.5" y="7" width="9" height="6" rx="1"/></g>` },   // stenblock
 };
 
 // Teknologierna varje spelare har från början
