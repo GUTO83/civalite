@@ -1,0 +1,67 @@
+// Terrängtyper: allt spelet vet om en sorts ruta, samlat på ett ställe. Läses av reglerna
+// (rörelse, startplatser, avkastning), kartgeneratorn (var typen hamnar) och 3D-ritningen (utseende).
+//
+// Lägga till en typ: lägg till en rad nedan. Justera en typ: ändra siffrorna på dess rad.
+// Sparade spel påverkas inte av ändrad kartplacering (deras karta är redan skapad), men
+// rörelse och avkastning gäller direkt även i pågående spel.
+//
+// Fält per typ:
+//   name        namnet i spelet
+//   passable    går det att gå på rutan
+//   move        rörelsepoäng det kostar att gå in på rutan (bara om passable)
+//   food, production   vad rutan ger en boning som brukar den
+//   startValue  hur bra rutan är att ha runt sin startplats
+//   startTile   får spelare börja på den här typen
+//   place       var typen hamnar när kartan skapas (se nedan). Typerna prövas i den ordning
+//               de står här; den första som passar vinner. Typen med { fallback: true } blir
+//               det som inte passar någon annan. Havet (sea: true) bestäms av kartformen.
+//                 elevation: [från, till] – andel av landet räknat från lägst till högst (0–1)
+//                 moisture:  [från, till] – andel av landet räknat från torrast till blötast (0–1)
+//   look        utseende: colors (färger på rutan, slumpas), side (rutans sida på startsidans bild),
+//               decor (vad som står på rutan: "grass", "trees", "hills", "peaks" eller inget),
+//               lift (hur mycket högre pjäser står, t.ex. på en kulle)
+
+export const TERRAIN = {
+  water: {
+    name: "Hav", sea: true, passable: false,
+    food: 1, production: 0, startValue: 0.5,
+    look: { shallow: [0x4da3b8, 0x55a9bc], deep: [0x2f6f97, 0x2c6a90] },
+  },
+  mountain: {
+    name: "Berg", passable: false,
+    food: 0, production: 0, startValue: 0,
+    place: { elevation: [0.93, 1] },
+    look: { colors: [0x8b877d, 0x837f76], side: 0x5e5a52, decor: "peaks" },
+  },
+  hill: {
+    name: "Kulle", passable: true, move: 2,
+    food: 0, production: 2, startValue: 1.5,
+    place: { elevation: [0.8, 0.93] },
+    look: { colors: [0x93a257, 0x8c9a50], side: 0x5b7235, decor: "hills", lift: 0.27 },
+  },
+  forest: {
+    name: "Skog", passable: true, move: 2,
+    food: 1, production: 2, startValue: 1.5,
+    place: { moisture: [0.65, 1] },
+    look: { colors: [0x5f8c44, 0x6a9449], side: 0x3f6230, decor: "trees" },
+  },
+  field: {
+    name: "Fält", passable: true, move: 1,
+    food: 2, production: 0, startValue: 2, startTile: true,
+    place: { fallback: true },
+    look: { colors: [0x8fb85b, 0x9cc264, 0x86ad54], side: 0x5d7d37, decor: "grass" },
+  },
+};
+
+// Okänd typ (t.ex. en borttagen): går inte att gå på, ger inget och ritas som grå mark
+const UNKNOWN = { name: "Okänd", passable: false, food: 0, production: 0, startValue: 0, look: { colors: [0x9a9a8e], side: 0x6a6a60 } };
+export const terrainInfo = t => TERRAIN[t] ?? UNKNOWN;
+
+export const isSea = t => !!TERRAIN[t]?.sea;
+export const isPassable = t => !!TERRAIN[t]?.passable;
+// Rörelsekostnad för att gå in på rutan, eller null om det inte går
+export const moveCost = t => (isPassable(t) ? TERRAIN[t].move ?? 1 : null);
+
+// Havet, och den typ instängda landområden fylls med (första land som inte går att gå på)
+export const SEA = Object.keys(TERRAIN).find(t => TERRAIN[t].sea);
+export const BLOCKER = Object.keys(TERRAIN).find(t => !TERRAIN[t].sea && !TERRAIN[t].passable);

@@ -4,22 +4,16 @@ import * as THREE from "three";
 import { hexesInRadius, neighborCoords, key, toWorld } from "../../shared/hex.js";
 import { indexMap } from "../../shared/mapgen.js";
 import { makeRng } from "../../shared/rng.js";
+import { terrainInfo, isSea } from "../../shared/terrain.js";
 
 const SQ3 = Math.sqrt(3);
 export const LAND_TOP = 0.3;
 const WATER_TOP = { shallow: -0.06, deep: -0.22 };
 
-// Höjden där en pjäs eller stad står på en ruta
-export const standHeight = terrain => (terrain === "hill" ? LAND_TOP + 0.27 : LAND_TOP);
+// Höjden där en pjäs eller stad står på en ruta (look.lift i terrain.js, t.ex. på kullar)
+export const standHeight = terrain => LAND_TOP + (terrainInfo(terrain).look?.lift ?? 0);
 
-const COLORS = {
-  field: [0x8fb85b, 0x9cc264, 0x86ad54],
-  forest: [0x5f8c44, 0x6a9449],
-  hill: [0x93a257, 0x8c9a50],
-  mountain: [0x8b877d, 0x837f76],
-  shallow: [0x4da3b8, 0x55a9bc],
-  deep: [0x2f6f97, 0x2c6a90],
-};
+// Färger och utseende per terrängtyp finns i src/shared/terrain.js (look)
 
 // Är (x, z) inne i en hexagon med omkrets-radie `rad` (spets i z-led)?
 const inHex = (x, z, rad) => Math.abs(x) <= rad * SQ3 / 2 && Math.abs(z) + Math.abs(x) / SQ3 <= rad;
@@ -94,7 +88,7 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1 } = {}) {
   const pick = arr => arr[Math.floor(rng() * arr.length)];
   const group = new THREE.Group();
 
-  const isLand = i => map.terrain[i] != null && map.terrain[i] !== "water";
+  const isLand = i => map.terrain[i] != null && !isSea(map.terrain[i]);
   const touchesLand = h => neighborCoords(h.q, h.r).some(n => {
     const j = idx.get(key(n.q, n.r));
     return j !== undefined && isLand(j);
@@ -130,20 +124,21 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1 } = {}) {
     const { x, z } = toWorld(h.q, h.r);
     tileRng(h.q, h.r);
     if (!isShown(i) || t == null) { addCloud(x, z); return; }
-    if (t === "water") {
+    const look = terrainInfo(t).look ?? {};
+    if (isSea(t)) {
       const kind = touchesLand(h) ? "shallow" : "deep";
-      tiles.push({ i, m: matrix(x, -0.3, z, 1, WATER_TOP[kind] + 0.3, 1), c: pick(COLORS[kind]) });
+      tiles.push({ i, m: matrix(x, -0.3, z, 1, WATER_TOP[kind] + 0.3, 1), c: pick(look[kind] ?? [0x3c8fbf]) });
       return;
     }
-    tiles.push({ i, m: matrix(x, -0.3, z, 1, LAND_TOP + 0.3, 1), c: pick(COLORS[t]) });
+    tiles.push({ i, m: matrix(x, -0.3, z, 1, LAND_TOP + 0.3, 1), c: pick(look.colors ?? [0x9a9a8e]) });
     const y = LAND_TOP;
 
-    if (t === "field") {
+    if (look.decor === "grass") {
       for (const [dx, dz] of spots(7, 0.3, 0.88))
         tufts.push({ m: matrix(x + dx, y, z + dz, 0.8 + rng() * 0.6, 0.7 + rng() * 0.8, 0.8 + rng() * 0.6, rng() * 6), c: pick([0x6f9b3d, 0x7ea646, 0x8aae4a]) });
       for (const [dx, dz] of spots(rng() < 0.5 ? 2 : 0, 0.35, 0.85))
         flowers.push({ m: matrix(x + dx, y + 0.03, z + dz), c: pick([0xf4e27a, 0xffffff, 0xe9a0c8]) });
-    } else if (t === "forest") {
+    } else if (look.decor === "trees") {
       for (const [dx, dz] of spots(6, 0.32, 0.86)) {
         const s = 0.85 + rng() * 0.45, px = x + dx, pz = z + dz, ry = rng() * 6;
         trunks.push({ m: matrix(px, y, pz, s, s, s) });
@@ -155,14 +150,14 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1 } = {}) {
           crowns.push({ m: matrix(px, y, pz, s, s * (0.9 + rng() * 0.3), s, ry), c: pick([0x5c9a3e, 0x6aa244, 0x7aa84a]) });
         }
       }
-    } else if (t === "hill") {
+    } else if (look.decor === "hills") {
       // en hög kulle i mitten (där pjäsen står) och en eller två lägre bredvid
       mounds.push({ m: matrix(x, y, z, 0.6, 0.42, 0.6, rng() * 6), c: pick([0x7f9a48, 0x88a24e, 0x7a9443]) });
       for (const [dx, dz] of spots(1 + Math.floor(rng() * 2), 0.55, 0.7))
         mounds.push({ m: matrix(x + dx, y, z + dz, 0.32, 0.26, 0.32, rng() * 6), c: pick([0x8aa451, 0x93aa57]) });
       for (const [dx, dz] of spots(2, 0.62, 0.86))
         rocks.push({ m: matrix(x + dx, y + 0.02, z + dz, 0.8 + rng() * 0.6, 0.6 + rng() * 0.5, 0.8 + rng() * 0.6, rng() * 6) });
-    } else if (t === "mountain") {
+    } else if (look.decor === "peaks") {
       const n = 2 + Math.floor(rng() * 2);
       for (const [dx, dz] of [[0, 0], ...spots(n - 1, 0.35, 0.55)]) {
         const r = 0.42 + rng() * 0.18, hgt = 0.75 + rng() * 0.45, ry = rng() * 6;

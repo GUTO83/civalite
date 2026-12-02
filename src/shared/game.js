@@ -1,7 +1,8 @@
 // Spelets tillstånd och regler. Körs på servern (supabase/functions/game); webbläsaren
 // får bara det playerView() ger. Delas så att webbläsaren kan använda samma regler för visning.
 
-import { generateMap, findStartPositions, indexMap, isPassable, MAP_SHAPES, MAP_SIZES, PLAYER_COUNTS } from "./mapgen.js";
+import { generateMap, findStartPositions, indexMap, MAP_SHAPES, MAP_SIZES, PLAYER_COUNTS } from "./mapgen.js";
+import { TERRAIN, isPassable, moveCost, terrainInfo } from "./terrain.js";
 import { hexesInRadius, hexDist, neighborCoords, key } from "./hex.js";
 import { CIVS } from "./civs.js";
 import { makeRng } from "./rng.js";
@@ -15,8 +16,8 @@ export const UNIT_TYPES = {
   settler: { name: "Nybyggare", moves: 2, civilian: true },
   warrior: { name: "Krigare", moves: 2, civilian: false },
 };
-// Vad det kostar att gå in på en ruta. Vatten och berg går inte att gå på.
-export const MOVE_COST = { field: 1, forest: 2, hill: 2 };
+// Vad det kostar att gå in på en ruta (från terrain.js). Typer som saknas går inte att gå på.
+export const MOVE_COST = Object.fromEntries(Object.keys(TERRAIN).filter(isPassable).map(t => [t, moveCost(t)]));
 
 export const maxMoves = u => UNIT_TYPES[u.type]?.moves ?? 1;
 export const movesLeft = u => (u.mp ?? maxMoves(u));
@@ -51,13 +52,12 @@ export function createGame({ settings, seed, decoSalt = 1, civs = [] }) {
   const units = [];
   let nextId = 1;
   starts.forEach((s, seat) => {
-    // nybyggaren på startrutan, krigaren på bästa grannrutan (helst fält)
+    // nybyggaren på startrutan, krigaren på bästa grannrutan (lättast att gå på, sedan bäst mark)
     units.push({ id: nextId++, owner: seat, type: "settler", q: s.q, r: s.r, mp: UNIT_TYPES.settler.moves });
-    const rank = t => ({ field: 0, hill: 1, forest: 2 })[t] ?? 9;
     const next = neighborCoords(s.q, s.r)
       .map(n => ({ ...n, t: map.terrain[idx.get(key(n.q, n.r))] }))
       .filter(n => n.t && isPassable(n.t))
-      .sort((a, b) => rank(a.t) - rank(b.t))[0];
+      .sort((a, b) => moveCost(a.t) - moveCost(b.t) || terrainInfo(b.t).startValue - terrainInfo(a.t).startValue)[0];
     units.push({ id: nextId++, owner: seat, type: "warrior", q: next.q, r: next.r, mp: UNIT_TYPES.warrior.moves });
   });
 
@@ -141,7 +141,7 @@ export function reachableTiles(world, unit) {
   }
   const canPass = i => {
     const t = world.map.terrain[i];
-    if (t == null || !(t in MOVE_COST)) return false;
+    if (t == null || moveCost(t) == null) return false;
     return !(occupants.get(i) ?? []).some(o => o.owner !== unit.owner);
   };
   const canStop = i => !(occupants.get(i) ?? []).some(o => !!UNIT_TYPES[o.type]?.civilian === civilian);
@@ -156,7 +156,7 @@ export function reachableTiles(world, unit) {
     for (const n of neighborCoords(cur.q, cur.r)) {
       const i = idx.get(key(n.q, n.r));
       if (i === undefined || !canPass(i)) continue;
-      const left = Math.max(0, cur.left - MOVE_COST[world.map.terrain[i]]);
+      const left = Math.max(0, cur.left - moveCost(world.map.terrain[i]));
       if (best.has(i) && best.get(i).left >= left) continue;
       const step = { q: n.q, r: n.r, left, path: [...cur.path, [n.q, n.r]] };
       best.set(i, step);

@@ -12,6 +12,7 @@ index.html              sidan (startsida, nytt spel, spelvy)
 src/shared/             regler och kartgenerator – körs både i webbläsaren och på servern
   hex.js                hexmatematik (axiella koordinater)
   rng.js                seedad slump och brus
+  terrain.js            terrängtyperna: rörelse, avkastning, var de hamnar på kartan, utseende
   mapgen.js             kartgenerator: former, storlekar, startplatser
   game.js               spelets tillstånd och regler: skapa/starta parti, synlighet, förflyttning, turer
   civs.js               civilisationer (Sverige, England, Ryssland, Rom)
@@ -28,6 +29,23 @@ Servern är den enda som läser och skriver tabellerna, och den skickar bara det
 får se (fog of war). Den driftsätts med `src/shared` bredvid sig, så att reglerna är samma kod.
 
 Ingen byggprocess: filerna körs direkt som ES-moduler.
+
+## Lägga till eller justera en terrängtyp
+
+Allt om terrängtyperna står i `src/shared/terrain.js`, en rad per typ. Ändra siffrorna där
+(rörelse, mat, produktion, hur vanlig typen är, färger) eller lägg till en ny rad, till exempel:
+
+```js
+desert: {
+  name: "Öken", passable: true, move: 1,
+  food: 0, production: 1, startValue: 0.5,
+  place: { moisture: [0, 0.15], elevation: [0, 0.8] },   // torraste 15 % av låglandet
+  look: { colors: [0xd9c27a, 0xd2ba70], side: 0xa8904e, decor: "grass" },
+},
+```
+
+Typerna prövas uppifrån och ned när kartan skapas, så en ny typ ska stå ovanför `field`.
+Ändringar i `src/shared` gäller servern först när funktionen `game` driftsatts igen.
 
 ## Köra lokalt
 

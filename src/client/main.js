@@ -4,6 +4,7 @@ import { hexesInRadius, neighborCoords, key, toWorld } from "../shared/hex.js";
 import { settings } from "./newgame.js";
 import { call, hasSession } from "./api.js";
 import { CIVS, civName } from "../shared/civs.js";
+import { terrainInfo, isSea, SEA } from "../shared/terrain.js";
 
 const $ = id => document.getElementById(id);
 const SIZE_TEXT = { small: "Liten", medium: "Mellan", large: "Stor" };
@@ -14,8 +15,8 @@ function drawStartArt(svg) {
   const hexes = hexesInRadius(map.radius);
   const terrainAt = new Map(hexes.map((h, i) => [key(h.q, h.r), map.terrain[i]]));
   const S = 10, DEPTH = 5;
-  const TOP = { field: "#8fb85b", forest: "#5f8c44", hill: "#88a24e", mountain: "#8b877d" };
-  const SIDE = { field: "#5d7d37", forest: "#3f6230", hill: "#5b7235", mountain: "#5e5a52" };
+  const hex = c => "#" + c.toString(16).padStart(6, "0");
+  const lookOf = t => terrainInfo(t).look ?? {};
   const pts = (cx, cy, r) => Array.from({ length: 6 }, (_, k) => {
     const a = Math.PI / 2 + k * Math.PI / 3;
     return `${(cx + Math.cos(a) * r).toFixed(1)},${(cy + Math.sin(a) * r).toFixed(1)}`;
@@ -26,17 +27,18 @@ function drawStartArt(svg) {
   const order = hexes.map((h, i) => ({ h, i, ...toWorld(h.q, h.r, S) })).sort((a, b) => a.z - b.z || a.x - b.x);
   for (const { h, i, x, z } of order) {
     const t = map.terrain[i];
-    if (t === "water") {
-      const coast = neighborCoords(h.q, h.r).some(n => (terrainAt.get(key(n.q, n.r)) ?? "water") !== "water");
+    if (isSea(t)) {
+      const coast = neighborCoords(h.q, h.r).some(n => !isSea(terrainAt.get(key(n.q, n.r)) ?? SEA));
       if (coast) shallow += `<polygon points="${pts(x, z + 3, S)}"/>`;
       continue;
     }
-    sides += `<polygon points="${pts(x, z + DEPTH, S)}" fill="${SIDE[t]}"/>`;
-    tops += `<polygon points="${pts(x, z, S * 0.985)}" fill="${TOP[t]}"/>`;
-    if (t === "forest") for (const [dx, dz] of [[-3.5, 1], [3, -2], [1, 4]])
+    const look = lookOf(t);
+    sides += `<polygon points="${pts(x, z + DEPTH, S)}" fill="${hex(look.side ?? 0x6a6a60)}"/>`;
+    tops += `<polygon points="${pts(x, z, S * 0.985)}" fill="${hex(look.colors?.[0] ?? 0x9a9a8e)}"/>`;
+    if (look.decor === "trees") for (const [dx, dz] of [[-3.5, 1], [3, -2], [1, 4]])
       marks += `<path d="M${x + dx} ${z + dz - 5.5}l3.2 6.5h-6.4z" fill="#2f6b3a"/>`;
-    if (t === "hill") marks += `<path d="M${x - 6} ${z + 3}q6 -9 12 0z" fill="#7a9443"/>`;
-    if (t === "mountain") marks += `<path d="M${x - 7} ${z + 4}l7 -13l7 13z" fill="#77736b"/><path d="M${x - 2.2} ${z - 4.6}l2.2 -4.4l2.2 4.4z" fill="#f3f3ef"/>`;
+    if (look.decor === "hills") marks += `<path d="M${x - 6} ${z + 3}q6 -9 12 0z" fill="#7a9443"/>`;
+    if (look.decor === "peaks") marks += `<path d="M${x - 7} ${z + 4}l7 -13l7 13z" fill="#77736b"/><path d="M${x - 2.2} ${z - 4.6}l2.2 -4.4l2.2 4.4z" fill="#f3f3ef"/>`;
   }
   const ext = Math.sqrt(3) * S * (map.radius + 0.6);
   svg.setAttribute("viewBox", `${-ext} ${-ext * 0.92} ${ext * 2} ${ext * 1.9}`);

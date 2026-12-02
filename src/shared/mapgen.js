@@ -6,10 +6,12 @@
 
 import { hexesInRadius, hexDist, neighborCoords, key, toWorld } from "./hex.js";
 import { makeRng, makeNoise, fbm } from "./rng.js";
+import { TERRAIN, SEA, BLOCKER, isPassable, terrainInfo } from "./terrain.js";
 
 export const MAP_VERSION = 1;
-export const TERRAINS = ["water", "field", "forest", "hill", "mountain"];
-export const isPassable = t => t !== "water" && t !== "mountain";
+// Terrängtyperna finns i terrain.js
+export const TERRAINS = Object.keys(TERRAIN);
+export { isPassable };
 
 // Storlekar: radie i rutor från mitten
 export const MAP_SIZES = {
@@ -59,6 +61,9 @@ export function indexMap(radius) {
   return m;
 }
 
+// Landtyper i den ordning de prövas när kartan skapas
+const LAND_TYPES = Object.keys(TERRAIN).filter(t => !TERRAIN[t].sea);
+
 const quantile = (sorted, p) => sorted[Math.min(sorted.length - 1, Math.max(0, Math.floor(p * sorted.length)))];
 
 // Sammanhängande områden av rutor som uppfyller `ok`. Ger komponent-id per ruta och storlekar.
@@ -106,30 +111,36 @@ function tryGenerate(seed, radius, shapeDef) {
   const landIdx = inner.filter(i => isLand[i]);
   if (landIdx.length < inner.length * 0.5) return null;
 
-  // Berg, kullar och skog fördelas efter höjd och fukt inom landet
-  const landElev = landIdx.map(i => elev[i]).sort((a, b) => a - b);
-  const mountainT = quantile(landElev, 0.93), hillT = quantile(landElev, 0.8);
-  const flat = landIdx.filter(i => elev[i] < hillT);
-  const forestT = quantile(flat.map(i => moist[i]).sort((a, b) => a - b), 0.65);
+  // Landets typer fördelas efter höjd och fukt, enligt `place` i terrain.js. Höjd och fukt
+  // räknas som andel av landet (0 = lägst/torrast, 1 = högst/blötast), så att alla kartor
+  // får ungefär lika mycket av varje typ.
+  const share = values => {
+    const order = [...landIdx].sort((a, b) => values[a] - values[b]);
+    const out = new Map();
+    order.forEach((i, n) => out.set(i, n / order.length));
+    return out;
+  };
+  const elevShare = share(elev), moistShare = share(moist);
+  const inRange = (v, range) => !range || (v >= range[0] && (v < range[1] || range[1] >= 1));
+  const fallback = LAND_TYPES.find(t => TERRAIN[t].place?.fallback) ?? LAND_TYPES.find(t => isPassable(t));
+  const landType = i => LAND_TYPES.find(t => {
+    const p = TERRAIN[t].place;
+    return p && !p.fallback && inRange(elevShare.get(i), p.elevation) && inRange(moistShare.get(i), p.moisture);
+  }) ?? fallback;
 
-  const terrain = hexes.map((_, i) => {
-    if (!isLand[i]) return "water";
-    if (elev[i] >= mountainT) return "mountain";
-    if (elev[i] >= hillT) return "hill";
-    return moist[i] >= forestT ? "forest" : "field";
-  });
+  const terrain = hexes.map((_, i) => (isLand[i] ? landType(i) : SEA));
 
   // Allt land man kan gå på ska hänga ihop, så att inga områden stängs in av berg
   const walk = components(hexes, idx, i => isPassable(terrain[i]));
   const passableCount = walk.sizes.reduce((a, b) => a + b, 0);
   if (walk.main < 0 || walk.sizes[walk.main] < passableCount * 0.98) return null;
   // Rutor som ändå är instängda (högst 2 %) blir berg, så att all gångbar mark hänger ihop
-  hexes.forEach((_, i) => { if (isPassable(terrain[i]) && walk.comp[i] !== walk.main) terrain[i] = "mountain"; });
+  hexes.forEach((_, i) => { if (isPassable(terrain[i]) && walk.comp[i] !== walk.main) terrain[i] = BLOCKER; });
 
   return terrain;
 }
 
-// Startplatser för spelarna: fält med bra mark runt omkring, så långt isär som möjligt.
+// Startplatser för spelarna: rutor där man får börja (startTile) med bra mark runt omkring, så långt isär som möjligt.
 // Används när ett parti skapas. Ger null om kartan inte rymmer så många spelare.
 export function findStartPositions(map, players, seed = map.seed) {
   const hexes = hexesInRadius(map.radius);
@@ -138,12 +149,12 @@ export function findStartPositions(map, players, seed = map.seed) {
   const center = { q: 0, r: 0 };
   const candidates = [];
   hexes.forEach((h, i) => {
-    if (map.terrain[i] !== "field" || hexDist(h, center) > map.radius - 2) return;
+    if (!TERRAIN[map.terrain[i]]?.startTile || hexDist(h, center) > map.radius - 2) return;
     let passable = 0, score = 0;
     for (const nb of neighborCoords(h.q, h.r)) {
       const t = map.terrain[idx.get(key(nb.q, nb.r))];
       if (isPassable(t)) passable++;
-      score += { field: 2, forest: 1.5, hill: 1.5, water: 0.5, mountain: 0 }[t];
+      score += terrainInfo(t).startValue ?? 0;
     }
     if (passable >= 4) candidates.push({ i, score });
   });
