@@ -222,7 +222,7 @@ async function openGame(code, { quiet = false } = {}) {
   } catch (err) {
     console.error(err);
     if (!quiet) $("gameLoading").textContent = err.message || "Spelet kunde inte laddas.";
-    else pollTimer = setTimeout(() => openGame(code, { quiet: true }), 10000);
+    else pollTimer = setTimeout(() => openGame(code, { quiet: true }), document.hidden ? POLL_HIDDEN : 10000);
   }
 }
 
@@ -230,12 +230,20 @@ async function openGame(code, { quiet = false } = {}) {
 let current = null, busy = false;
 
 // Medan man väntar (på spelare i lobbyn, eller på att de andra gör sin tur) frågar sidan
-// servern var femte sekund om något har hänt.
+// servern om något har hänt: var femte sekund när fliken syns, var femte minut när den inte
+// syns (varje fråga är ett anrop till servern, och gratisplanen har en månadskvot). När man
+// kommer tillbaka till fliken frågar den direkt.
+const POLL_VISIBLE = 5000, POLL_HIDDEN = 5 * 60 * 1000;
+const isWaiting = data => data.game.status === "lobby" || (data.game.status === "active" && data.game.currentSeat !== data.seat);
 function schedulePoll(data) {
   clearTimeout(pollTimer);
-  const waiting = data.game.status === "lobby" || (data.game.status === "active" && data.game.currentSeat !== data.seat);
-  if (waiting) pollTimer = setTimeout(() => openGame(data.game.code, { quiet: true }), 5000);
+  if (isWaiting(data)) pollTimer = setTimeout(() => openGame(data.game.code, { quiet: true }), document.hidden ? POLL_HIDDEN : POLL_VISIBLE);
 }
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden || !current || busy || $("gameView").hidden) return;
+  if (location.hash.toUpperCase() !== "#SPEL-" + current.game.code) return;
+  if (isWaiting(current)) openGame(current.game.code, { quiet: true });
+});
 
 function flash(message) {
   const box = $("gameMsg");
