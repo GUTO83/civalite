@@ -103,7 +103,7 @@ export function createScene(container) {
   const typing = el => el && (el.isContentEditable || /^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName));
   addEventListener("keydown", e => {
     if (!PAN_KEYS[e.code] || e.ctrlKey || e.metaKey || e.altKey || typing(e.target)) return;
-    if (!container.offsetParent) return;   // spelet syns inte
+    if (!container.getClientRects().length) return;   // spelet syns inte
     held.add(e.code);
     e.preventDefault();
   });
