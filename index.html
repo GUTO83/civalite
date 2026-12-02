@@ -104,6 +104,57 @@
   .unitpanel form.rename input { flex: 1; min-width: 0; min-height: 44px; font: 400 18px Marcellus, Georgia, serif; color: #fff;
     background: rgba(8, 18, 28, .6); border: 1px solid rgba(241, 193, 91, .7); border-radius: 10px; padding: 0 10px; }
   .endturn { position: fixed; right: 12px; bottom: 12px; }
+
+  /* Boningens fönster (dubbelklick på en egen boning) */
+  .citywin { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; padding: 12px; background: rgba(6, 14, 22, .45); }
+  .citywin[hidden] { display: none; }
+  .cw-box { width: min(520px, 100%); max-height: calc(100vh - 24px); overflow-y: auto; background: rgba(17, 27, 38, .96); border: 1px solid var(--line);
+    border-radius: 16px; box-shadow: 0 18px 50px rgba(0, 0, 0, .45); color: var(--ink); }
+  .cw-head { display: flex; align-items: center; gap: 10px; padding: 16px 16px 10px 20px; }
+  .cw-head h2 { flex: 1; margin: 0; font: 400 28px/1.1 Marcellus, Georgia, serif; color: #fff; overflow-wrap: anywhere; }
+  .cw-head form.rename { flex: 1; display: flex; gap: 6px; align-items: center; }
+  .cw-head form.rename input { flex: 1; min-width: 0; min-height: 44px; font: 400 20px Marcellus, Georgia, serif; color: #fff;
+    background: rgba(8, 18, 28, .6); border: 1px solid rgba(241, 193, 91, .7); border-radius: 10px; padding: 0 10px; }
+  .cw-head form.rename button { min-height: 44px; padding: 0 12px; border-radius: 10px; background: var(--gold); color: #1d1a12; }
+  .cw-head form.rename button.secondary { background: transparent; color: var(--gold); border: 1px solid rgba(241, 193, 91, .7); }
+  .cw-size { min-width: 34px; height: 34px; display: grid; place-items: center; border-radius: 8px; background: #d8453d; color: #fff; font-weight: 700; font-size: 18px; }
+  .cw-close { min-width: 44px; min-height: 44px; font-size: 26px; line-height: 1; color: var(--muted); padding: 0; }
+  .cw-close:hover { color: #fff; }
+  .cw-tabs { display: flex; gap: 4px; padding: 0 16px; border-bottom: 1px solid var(--line); }
+  .cw-tabs button { min-height: 44px; padding: 0 14px; border-radius: 8px 8px 0 0; color: var(--muted); border-bottom: 2px solid transparent; }
+  .cw-tabs button.on { color: var(--gold); border-bottom-color: var(--gold); }
+  .cw-body { padding: 16px 20px 20px; display: grid; gap: 12px; }
+  .ico { display: inline-grid; width: 20px; height: 20px; flex: none; }
+  .ico svg { width: 100%; height: 100%; }
+  .ico.food { color: #f3c24f; }
+  .ico.production { color: #e8894c; }
+  .amount { display: inline-flex; align-items: center; gap: 4px; }
+  .cw-yields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .cw-yield { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 10px; padding: 12px 14px; border-radius: 12px;
+    background: rgba(255, 255, 255, .05); border: 1px solid var(--line); }
+  .cw-yield .ico { width: 36px; height: 36px; grid-row: span 2; }
+  .cw-yield b { font-size: 26px; line-height: 1; color: #fff; }
+  .cw-yield span:last-child { font-size: 13px; color: var(--muted); }
+  .cw-facts { display: grid; gap: 2px; }
+  .cw-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 32px; font-size: 15px; }
+  .cw-facts .cw-row { border-bottom: 1px solid rgba(255, 255, 255, .07); }
+  .cw-right { text-align: right; }
+  .cw-muted { color: var(--muted); font-size: 14px; }
+  .cw-link { padding: 0; min-height: 32px; color: var(--gold); font-weight: 600; text-align: right; }
+  .cw-hint { font-size: 13px; color: var(--muted); }
+  .cw-secondary { justify-self: start; min-height: 44px; padding: 0 16px; border-radius: 10px; color: var(--gold); border: 1px solid rgba(241, 193, 91, .7); }
+  .cw-now { display: grid; gap: 6px; padding: 12px 14px; border-radius: 12px; background: rgba(255, 255, 255, .05); border: 1px solid var(--line); }
+  .cw-bar { height: 10px; border-radius: 6px; background: rgba(255, 255, 255, .1); overflow: hidden; }
+  .cw-bar i { display: block; height: 100%; background: #e8894c; border-radius: 6px; }
+  .cw-sub { font-weight: 600; color: var(--gold); margin-top: 4px; }
+  .cw-choices { display: grid; gap: 8px; }
+  .cw-choice { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding: 0 14px; border-radius: 12px;
+    background: rgba(255, 255, 255, .04); border: 1px solid var(--line); text-align: left; }
+  .cw-choice:hover:not(:disabled) { border-color: rgba(241, 193, 91, .6); }
+  .cw-choice.on { border-color: var(--gold); background: rgba(241, 193, 91, .12); }
+  .cw-choice:disabled { opacity: .55; cursor: default; }
+  .cw-name { font-size: 17px; color: #fff; }
+  .cw-meta { display: inline-flex; align-items: center; gap: 14px; }
   .gamemsg { position: fixed; left: 50%; top: 64px; transform: translateX(-50%); max-width: calc(100% - 24px); background: rgba(120, 30, 24, .92);
     color: #fff; border-radius: 10px; padding: 10px 14px; font-size: 14px; }
   .replayagain { position: fixed; right: 12px; bottom: 72px; min-height: 44px; padding: 0 14px; border-radius: 10px; background: var(--panel);
@@ -177,7 +228,7 @@
 </script>
 </head>
 <body>
-<div class="version" id="version">v0.9</div>
+<div class="version" id="version">v0.10</div>
 <section id="start" class="sea">
   <div class="start-inner">
     <svg id="startArt" class="art" role="img" aria-label="En ö med fält, skogar, kullar och berg"></svg>
@@ -243,6 +294,7 @@
   </div>
   <div id="gamePanel" class="gamepanel" role="status" hidden></div>
   <div id="unitPanel" class="unitpanel" hidden></div>
+  <div id="cityWindow" class="citywin" hidden></div>
   <button id="endTurn" class="primary endturn" type="button" hidden>Avsluta tur</button>
   <button id="replayAgain" class="replayagain" type="button" hidden>▶ Förra rundan</button>
   <div id="replayBar" class="replaybar" hidden><span id="replayText"></span><button id="replaySkip" type="button">Hoppa över</button></div>

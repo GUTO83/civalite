@@ -68,8 +68,11 @@ Läs detta först. Strukturen och hur man lägger till terräng står i README.m
   index, sparat så att området kan växa; Gustaf specificerar senare). Gräns i ägarens färg runt
   området. Namnskylt under boningen med storleken längst till höger. Ägaren kan byta namn på sin
   tur (`rename_city`, högst `CITY_NAME_MAX` tecken, unikt); fältet öppnas direkt när boningen anläggs.
-- Produktion: dubbelklick (dubbeltryck) på en egen boning öppnar dess panel med produktionsval och
-  namnbyte; ett klick visar kort info. En sak byggs i taget (`city.build`); kostnad `cost` i
+- Boningens fönster (src/client/citywindow.js): dubbelklick (dubbeltryck) på en egen boning öppnar
+  ett större fönster med flikarna Översikt (mat/produktion per runda med symboler, förråd, bygge,
+  resurser inom gränsen, namnbyte) och Produktion (förlopp och val). Esc/tryck utanför stänger.
+  Ett klick visar kort info.
+- Produktion: En sak byggs i taget (`city.build`); kostnad `cost` i
   UNIT_TYPES (krigare 10, nybyggare 20 – Gustaf kan justera). Förrådets produktion går till bygget;
   enheten blir klar när ägaren avslutar turen och ställs i boningen (eller på en ledig ruta inom
   området), överskottet sparas och spelaren väljer nytt. Nybyggare minskar inte storleken (än).

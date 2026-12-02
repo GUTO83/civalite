@@ -6,10 +6,11 @@ import { createScene } from "./render/scene.js";
 import { buildTerrain, makeSelectionRing, standHeight, surfaceHeight, LAND_TOP } from "./render/terrain.js";
 import { makeUnit, makeSettlement, makeNamePlate, PLAYER_COLORS } from "./render/models.js";
 import { reachableTiles, movesLeft, maxMoves, UNIT_TYPES, tileYields, tileMoveCost, hasRiver, hasFreshWater,
-  foundCityProblem, cityYields, cityTerritory, citySize, CITY_NAME_MAX, BUILDABLE, buildTurnsLeft, speedFactor } from "../shared/game.js";
+  foundCityProblem, cityYields, cityTerritory, citySize, CITY_NAME_MAX, buildTurnsLeft, speedFactor } from "../shared/game.js";
 import { DIRS, toWorld } from "../shared/hex.js";
 import { terrainInfo, FEATURES } from "../shared/terrain.js";
 import { resourceInfo, resourceYieldText, tileResources } from "../shared/resources.js";
+import { renderCityWindow } from "./citywindow.js";
 import { gridOf } from "../shared/grid.js";
 import { civName } from "../shared/civs.js";
 
@@ -22,7 +23,8 @@ let selectedId = null;     // vald egen enhet
 let selectedTile = null;   // vald ruta (rutinfo), när ingen enhet är vald
 let foundingAt = null;     // ruta där spelaren just anlägger en boning: visa den när servern svarat
 let renamingId = null;     // egen boning vars namn spelaren håller på att ändra
-let cityPanelId = null;    // egen boning vars panel är öppen (dubbelklick på boningen)
+let cityPanelId = null;    // egen boning vars fönster är öppet (dubbelklick på boningen)
+let cityTab = "overview";  // fliken i boningens fönster: "overview" eller "production"
 
 // Rutor enheten kan gå till: svag ljus fyllning och en tydlig ljus ram, under enheterna
 const hexShape = (rad, holeRad = 0) => {
@@ -76,7 +78,7 @@ export function showGame(data, { keepCamera = false } = {}) {
   if (selectedId && !pv.units.some(u => u.id === selectedId && u.owner === seat)) selectedId = null;
   if (foundingAt != null) {
     const founded = pv.cities.find(c => c.owner === seat && tileIndex(c.q, c.r) === foundingAt);
-    if (!selectedId && founded) { selectedTile = foundingAt; cityPanelId = renamingId = founded.id; }   // ny boning: döp den
+    if (!selectedId && founded) { selectedTile = foundingAt; cityPanelId = renamingId = founded.id; cityTab = "overview"; }   // ny boning: döp den
     foundingAt = null;
   }
   drawSelection();
@@ -247,11 +249,23 @@ function drawHud() {
   $("replayAgain").hidden = !myTurn() || !!replaying || !shown.data.replay?.length;
   const unit = replaying ? null : pv.units.find(u => u.id === selectedId);
   const panel = $("unitPanel");
-  if (!unit && !replaying && cityPanelId != null) {
-    const city = pv.cities.find(c => c.id === cityPanelId && c.owner === seat);
-    if (city) { showCityPanel(panel, city); return; }
-    cityPanelId = null;
+  // Boningens fönster
+  const win = $("cityWindow");
+  const openCity = !unit && !replaying && cityPanelId != null ? pv.cities.find(c => c.id === cityPanelId && c.owner === seat) : null;
+  if (cityPanelId != null && !openCity && !replaying) cityPanelId = null;
+  if (openCity) {
+    panel.hidden = true;
+    renderCityWindow(win, {
+      city: openCity, map: pv.map, speed: speed(), techs: pv.techs, color: PLAYER_COLORS[seat], myTurn: myTurn(), tab: cityTab,
+      renameForm: renamingId === openCity.id && myTurn() ? renameForm(openCity) : null,
+      onTab: t => { cityTab = t; renamingId = null; drawHud(); },
+      onClose: closeCityWindow,
+      onBuild: type => { if (actions) { win.querySelectorAll(".cw-choice").forEach(b => { b.disabled = true; }); actions.onSetBuild(openCity.id, type); } },
+      onRename: () => { renamingId = openCity.id; drawHud(); },
+    });
+    return;
   }
+  win.hidden = true;
   if (!unit && !replaying && selectedTile != null) { showTileInfo(panel, selectedTile); return; }
   if (!unit) { panel.hidden = true; return; }
   const left = movesLeft(unit), max = maxMoves(unit);
@@ -296,51 +310,14 @@ function buildStatus(city) {
   return `bygger ${(UNIT_TYPES[city.build]?.name ?? city.build).toLowerCase()}, ${when}`;
 }
 
-// Boningens panel (dubbelklick): namn, storlek, vad den samlar, produktion och namnbyte
-function showCityPanel(panel, city) {
-  const { view: pv } = shown.data;
-  const el = (tag, text, cls = "") => Object.assign(document.createElement(tag), { textContent: text, className: cls });
-  const kids = [];
-  kids.push(renamingId === city.id && myTurn() ? renameForm(city) : el("b", city.name));
-  const y = cityYields(pv.map, city, speed());
-  kids.push(el("span", `Boning · storlek ${citySize(city)}`));
-  kids.push(el("span", `Samlar ${y.food} mat och ${num(y.production)} produktion per runda`));
-  kids.push(el("span", `Förråd: ${city.food ?? 0} mat`));
-
-  kids.push(el("span", "Produktion", "sub"));
-  const stock = city.production ?? 0;
-  if (city.build) {
-    const cost = UNIT_TYPES[city.build].cost;
-    kids.push(el("span", `${UNIT_TYPES[city.build].name}: ${num(Math.min(stock, cost))} av ${cost} · ${buildStatus(city).split(", ")[1]}`));
-  } else {
-    kids.push(el("span", `Bygger inget · ${num(stock)} produktion sparad`));
-  }
-  if (myTurn()) {
-    const row = el("div", "", "choices");
-    for (const type of BUILDABLE) {
-      const b = el("button", `${UNIT_TYPES[type].name} · ${UNIT_TYPES[type].cost}`, "secondary" + (city.build === type ? " on" : ""));
-      b.type = "button";
-      b.addEventListener("click", () => {
-        if (city.build === type || !actions) return;
-        row.querySelectorAll("button").forEach(x => { x.disabled = true; });
-        actions.onSetBuild(city.id, type);
-      });
-      row.append(b);
-    }
-    kids.push(row);
-  } else {
-    kids.push(el("span", "Du kan välja vad den ska bygga när det är din tur.", "hint"));
-  }
-  kids.push(el("span", "Brukar rutorna innanför gränsen och samlar när du avslutar turen. Det som blir över sparas till nästa bygge.", "hint"));
-  if (myTurn() && renamingId !== city.id) {
-    const btn = el("button", "Byt namn", "secondary");
-    btn.type = "button";
-    btn.addEventListener("click", () => { renamingId = city.id; drawHud(); });
-    kids.push(btn);
-  }
-  panel.replaceChildren(...kids);
-  panel.hidden = false;
+function closeCityWindow() {
+  cityPanelId = null;
+  renamingId = null;
+  drawHud();
 }
+// Esc eller ett tryck utanför fönstret stänger det
+$("cityWindow").addEventListener("click", e => { if (e.target === e.currentTarget) closeCityWindow(); });
+addEventListener("keydown", e => { if (e.key === "Escape" && cityPanelId != null && !$("cityWindow").hidden) closeCityWindow(); });
 
 // Fält för att döpa en egen boning. Enter sparar, Esc ångrar.
 function renameForm(city) {
@@ -351,7 +328,7 @@ function renameForm(city) {
   const cancel = Object.assign(document.createElement("button"), { type: "button", className: "secondary", textContent: "Avbryt" });
   const close = () => { renamingId = null; drawHud(); };
   cancel.addEventListener("click", close);
-  input.addEventListener("keydown", e => { if (e.key === "Escape") close(); });
+  input.addEventListener("keydown", e => { if (e.key === "Escape") { e.stopPropagation(); close(); } });
   form.addEventListener("submit", e => {
     e.preventDefault();
     const name = input.value.trim();
@@ -455,6 +432,7 @@ function onDoubleTile(tile) {
   selectedId = null;
   selectedTile = tile.index;
   cityPanelId = city.id;
+  cityTab = "overview";
   renamingId = null;
   drawSelection();
   drawHud();

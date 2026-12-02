@@ -1,0 +1,143 @@
+// Boningens fönster (dubbelklick på en egen boning): namn och storlek överst, och två flikar.
+//   Översikt:   mat och produktion per runda (med symboler), förråd, vad som byggs, resurser
+//               inom gränsen, namnbyte
+//   Produktion: pågående bygge med förlopp, och valen med kostnad och hur lång tid de tar
+// Fönstret ritas om från grunden varje gång (render); gameview.js håller reda på läget.
+import { UNIT_TYPES, BUILDABLE, cityYields, citySize, cityTerritory, buildTurnsLeft } from "../shared/game.js";
+import { resourceInfo, tileResources } from "../shared/resources.js";
+
+// Symboler för mat (ax) och produktion (hammare), ritade som SVG så att de ser likadana ut överallt
+const ICONS = {
+  food: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22V8" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <g fill="currentColor"><ellipse cx="12" cy="4.6" rx="2.1" ry="3.1"/>
+    <ellipse cx="8.7" cy="9.4" rx="1.9" ry="3" transform="rotate(-38 8.7 9.4)"/><ellipse cx="15.3" cy="9.4" rx="1.9" ry="3" transform="rotate(38 15.3 9.4)"/>
+    <ellipse cx="8.7" cy="14.6" rx="1.9" ry="3" transform="rotate(-38 8.7 14.6)"/><ellipse cx="15.3" cy="14.6" rx="1.9" ry="3" transform="rotate(38 15.3 14.6)"/></g></svg>`,
+  production: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20.5l8.5-8.5" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/>
+    <path d="M10.2 6.6l4.6-3.3 6.4 6.4-3.3 4.6-2.2-2.2-1.3 1.3-2.9-2.9 1.3-1.3z" fill="currentColor"/></svg>`,
+};
+const num = n => String(n).replace(".", ",");
+function el(tag, cls = "", text = "") {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text) e.textContent = text;
+  return e;
+}
+const icon = kind => { const s = el("span", `ico ${kind}`); s.innerHTML = ICONS[kind]; return s; };
+// "12 [ax]" – ett tal med sin symbol
+const amount = (kind, n) => { const s = el("span", "amount"); s.append(icon(kind), el("b", "", num(n))); return s; };
+const whenText = n => (n == null ? "ingen produktion" : n === 1 ? "klar när du avslutar turen" : `klar om ${n} rundor`);
+
+/**
+ * @param {HTMLElement} root  fönstrets element
+ * @param {object} o  { city, map, speed, techs, color, myTurn, tab, renameForm, onTab, onClose, onBuild, onRename }
+ */
+export function renderCityWindow(root, o) {
+  const { city, map, speed, myTurn, tab } = o;
+  const box = el("div", "cw-box");
+  box.setAttribute("role", "dialog");
+  box.setAttribute("aria-label", city.name);
+
+  // Huvud: namn (eller namnfältet), storlek och stäng
+  const head = el("div", "cw-head");
+  head.append(o.renameForm ?? el("h2", "", city.name));
+  const size = el("span", "cw-size", String(citySize(city)));
+  size.title = "Storlek";
+  if (o.color) size.style.background = o.color;
+  const close = el("button", "cw-close", "×");
+  close.type = "button";
+  close.setAttribute("aria-label", "Stäng");
+  close.addEventListener("click", o.onClose);
+  head.append(size, close);
+
+  // Flikar
+  const tabs = el("div", "cw-tabs");
+  tabs.setAttribute("role", "tablist");
+  for (const [id, label] of [["overview", "Översikt"], ["production", "Produktion"]]) {
+    const b = el("button", id === tab ? "on" : "", label);
+    b.type = "button";
+    b.setAttribute("role", "tab");
+    b.setAttribute("aria-selected", String(id === tab));
+    b.addEventListener("click", () => o.onTab(id));
+    tabs.append(b);
+  }
+
+  const body = el("div", "cw-body");
+  const y = cityYields(map, city, speed);
+  const stock = city.production ?? 0;
+  if (tab === "production") {
+    // Pågående bygge
+    const now = el("div", "cw-now");
+    if (city.build) {
+      const cost = UNIT_TYPES[city.build].cost;
+      const top = el("div", "cw-row");
+      top.append(el("b", "", `Bygger ${UNIT_TYPES[city.build].name.toLowerCase()}`), el("span", "cw-muted", whenText(buildTurnsLeft(map, city, speed))));
+      const bar = el("div", "cw-bar");
+      const fill = el("i");
+      fill.style.width = `${Math.min(100, (stock / cost) * 100)}%`;
+      bar.append(fill);
+      const nums = el("div", "cw-row cw-muted");
+      nums.append(amount("production", `${num(Math.min(stock, cost))} av ${cost}`), el("span", "", `+${num(y.production)} per runda`));
+      now.append(top, bar, nums);
+    } else {
+      now.append(el("b", "", "Bygger inget"), el("div", "cw-muted", `${num(stock)} produktion sparad till nästa bygge`));
+    }
+    body.append(now);
+
+    // Valen
+    body.append(el("div", "cw-sub", "Välj vad boningen ska bygga"));
+    const list = el("div", "cw-choices");
+    for (const type of BUILDABLE) {
+      const row = el("button", "cw-choice" + (city.build === type ? " on" : ""));
+      row.type = "button";
+      row.disabled = !myTurn;
+      const name = el("span", "cw-name", UNIT_TYPES[type].name);
+      const turns = buildTurnsLeft(map, { ...city, build: type }, speed);
+      const meta = el("span", "cw-meta");
+      meta.append(amount("production", UNIT_TYPES[type].cost), el("span", "cw-muted", city.build === type ? "bygger nu" : whenText(turns)));
+      row.append(name, meta);
+      row.addEventListener("click", () => { if (city.build !== type) o.onBuild(type); });
+      list.append(row);
+    }
+    body.append(list);
+    if (!myTurn) body.append(el("div", "cw-hint", "Du kan välja vad den ska bygga när det är din tur."));
+    body.append(el("div", "cw-hint", "Det som blir över när något är klart sparas till nästa bygge."));
+  } else {
+    // Per runda, med symboler
+    const yields = el("div", "cw-yields");
+    for (const [kind, n, label] of [["food", y.food, "mat per runda"], ["production", y.production, "produktion per runda"]]) {
+      const card = el("div", `cw-yield ${kind}`);
+      card.append(icon(kind), el("b", "", num(n)), el("span", "", label));
+      yields.append(card);
+    }
+    body.append(yields);
+
+    const facts = el("div", "cw-facts");
+    const stockRow = el("div", "cw-row");
+    stockRow.append(el("span", "", "Förråd"), amount("food", city.food ?? 0));
+    const buildRow = el("div", "cw-row");
+    const buildText = city.build ? `${UNIT_TYPES[city.build].name}, ${whenText(buildTurnsLeft(map, city, speed))}` : "Inget – välj under Produktion";
+    const link = el("button", "cw-link", buildText);
+    link.type = "button";
+    link.addEventListener("click", () => o.onTab("production"));
+    buildRow.append(el("span", "", "Bygger"), link);
+    // resurser inom gränsen
+    const counts = new Map();
+    for (const i of cityTerritory(map, city)) for (const r of tileResources(map, i, o.techs)) counts.set(r, (counts.get(r) ?? 0) + 1);
+    const resRow = el("div", "cw-row");
+    resRow.append(el("span", "", "Resurser"), el("span", "cw-right",
+      counts.size ? [...counts].map(([r, n]) => `${resourceInfo(r)?.name ?? r}${n > 1 ? ` ×${n}` : ""}`).join(", ") : "Inga"));
+    facts.append(stockRow, buildRow, resRow);
+    body.append(facts);
+    body.append(el("div", "cw-hint", "Boningen brukar rutorna innanför gränsen och samlar när du avslutar turen. Resurserna räknas inte till boningar än."));
+    if (myTurn && !o.renameForm) {
+      const rename = el("button", "cw-secondary", "Byt namn");
+      rename.type = "button";
+      rename.addEventListener("click", o.onRename);
+      body.append(rename);
+    }
+  }
+
+  box.append(head, tabs, body);
+  root.replaceChildren(box);
+  root.hidden = false;
+}
