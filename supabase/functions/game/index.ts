@@ -2,6 +2,9 @@
 // Reglerna kommer från src/shared, samma kod som webbläsaren använder.
 //
 // Anrop: POST { action, ...data } med spelarens inloggning (Authorization: Bearer <token>).
+// Kräver ett riktigt konto (e-post + lösenord), inte en anonym inloggning.
+//   get_profile {}                                       -> { profile: { name } | null }
+//   set_profile { name }                                 -> { profile: { name } }
 //   create_game { settings: { shape, size, players } }  -> { code }
 //   get_game    { code }                                 -> { game, seat, view }  (eller { game, notPlayer: true })
 //   join_game   { code }                                 -> { code }
@@ -29,11 +32,35 @@ const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SE
 
 const randomU32 = () => crypto.getRandomValues(new Uint32Array(1))[0];
 
+// ---- Spelarnamn ----
+const cleanName = (n: unknown) => String(n ?? "").replace(/\s+/g, " ").trim();
+
+async function getProfile(userId: string) {
+  const { data, error } = await db.from("profiles").select("name").eq("user_id", userId).maybeSingle();
+  if (error) throw error;
+  return data;
+}
+
+async function requireName(userId: string) {
+  const profile = await getProfile(userId);
+  if (!profile) throw new UserError("Välj ett spelarnamn först");
+  return profile.name as string;
+}
+
+async function setProfileAction(userId: string, body: any) {
+  const name = cleanName(body?.name);
+  if (name.length < 2 || name.length > 20) throw new UserError("Spelarnamnet ska vara 2–20 tecken");
+  const { error } = await db.from("profiles").upsert({ user_id: userId, name });
+  if (error) throw error;
+  return { profile: { name } };
+}
+
 // Spelkod: fyra tecken utan förväxlingsbara (0/O, 1/I/L)
 const CODE_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 const randomCode = () => Array.from(crypto.getRandomValues(new Uint8Array(4)), b => CODE_CHARS[b % CODE_CHARS.length]).join("");
 
 async function createGameAction(userId: string, body: any) {
+  const name = await requireName(userId);
   const s = body?.settings ?? {};
   const settings = { shape: String(s.shape), size: String(s.size), players: Number(s.players) };
   let state;
@@ -61,7 +88,7 @@ async function createGameAction(userId: string, body: any) {
   if (!game) throw new Error("Kunde inte skapa en spelkod");
 
   const { error: playerError } = await db.from("game_players").insert({
-    game_id: game.id, user_id: userId, seat: 0, name: "Spelare 1", color: PLAYER_COLORS[0],
+    game_id: game.id, user_id: userId, seat: 0, name, color: PLAYER_COLORS[0],
   });
   if (playerError) {
     await db.from("games").delete().eq("id", game.id);
@@ -80,6 +107,12 @@ async function loadGame(codeInput: unknown) {
   const { data: players, error: pErr } = await db.from("game_players")
     .select("seat, name, color, user_id").eq("game_id", game.id).order("seat");
   if (pErr) throw pErr;
+  // Visa spelarnas nuvarande namn (om någon har bytt namn sedan hen gick med)
+  if (players.length) {
+    const { data: profiles } = await db.from("profiles").select("user_id, name").in("user_id", players.map(p => p.user_id));
+    const names = new Map((profiles ?? []).map(p => [p.user_id, p.name]));
+    for (const p of players) p.name = names.get(p.user_id) ?? p.name;
+  }
   return { game, players };
 }
 
@@ -105,6 +138,7 @@ async function getGameAction(userId: string, body: any) {
 
 // Gå med i ett spel som väntar på spelare (lobbyn). Får den första lediga platsen.
 async function joinGameAction(userId: string, body: any) {
+  const name = await requireName(userId);
   for (let attempt = 0; attempt < 3; attempt++) {
     const { game, players } = await loadGame(body?.code);
     if (players.some(p => p.user_id === userId)) return { code: game.code };
@@ -115,7 +149,7 @@ async function joinGameAction(userId: string, body: any) {
     if (seat === undefined) throw new UserError("Spelet är fullt");
 
     const { error } = await db.from("game_players").insert({
-      game_id: game.id, user_id: userId, seat, name: `Spelare ${seat + 1}`, color: PLAYER_COLORS[seat],
+      game_id: game.id, user_id: userId, seat, name, color: PLAYER_COLORS[seat],
     });
     if (error?.code === "23505") continue;   // någon annan tog platsen samtidigt: försök igen
     if (error) throw error;
@@ -194,10 +228,13 @@ Deno.serve(async (req) => {
     const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
     const { data: auth, error: authError } = await db.auth.getUser(token);
     if (authError || !auth?.user) return json({ error: "Du är inte inloggad" }, 401);
+    if (auth.user.is_anonymous) return json({ error: "Logga in med ditt konto för att spela" }, 401);
     const userId = auth.user.id;
 
     const body = await req.json().catch(() => ({}));
     switch (body?.action) {
+      case "get_profile": return json({ profile: await getProfile(userId) });
+      case "set_profile": return json(await setProfileAction(userId, body));
       case "create_game": return json(await createGameAction(userId, body));
       case "get_game": return json(await getGameAction(userId, body));
       case "join_game": return json(await joinGameAction(userId, body));
