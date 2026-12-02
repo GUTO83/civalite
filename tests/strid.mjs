@@ -1,0 +1,95 @@
+// Strid: skada efter styrka, terrängens försvarsbonus, slumpen, död och att anfallaren går in,
+// civila förstörs, läkning, att andra inte ser hälsan och att anfallet spelas upp för den som såg det.
+import { createGame, endTurn, playerView, replayFor, unitHp, HEAL, HEAL_HOME } from "../src/shared/game.js";
+import { applyAttack, attackProblem, attackTargets, combatStrength, expectedDamage, tileDefense, BASE_DAMAGE } from "../src/shared/combat.js";
+import { gridOf } from "../src/shared/grid.js";
+
+let fights = 0, bad = 0, leaks = 0;
+const expectError = (fn, why) => { try { fn(); bad++; console.log("borde ha nekats:", why); } catch { /* rätt */ } };
+
+// två grannrutor på land (utan berg/is) där spelare 1 och 2 ställer var sin krigare
+function setup(seed, terrainWanted = null) {
+  let state = createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed });
+  const grid = gridOf(state.map);
+  const land = i => ["field", "forest", "hill", "tundra"].includes(state.map.terrain[i]);
+  for (let i = 0; i < grid.count; i++) {
+    if (!land(i) || (terrainWanted && state.map.terrain[i] !== terrainWanted)) continue;
+    const n = grid.neighbors(i).find(({ j }) => j !== undefined && land(j) && (!terrainWanted || state.map.terrain[j] !== "hill"));
+    if (!n) continue;
+    const a = grid.coord(n.j), d = grid.coord(i);
+    state = { ...state, cities: [], units: [
+      { id: 1, owner: 0, type: "warrior", q: a.q, r: a.r, mp: 2, hp: 10 },
+      { id: 2, owner: 1, type: "warrior", q: d.q, r: d.r, mp: 2, hp: 10 },
+    ], nextId: 3 };
+    return { state, grid, attackerTile: n.j, defTile: i };
+  }
+  return null;
+}
+
+// lika styrka på slät mark: båda tar ungefär lika mycket
+let sumA = 0, sumD = 0, n = 0;
+for (let g = 0; g < 60; g++) {
+  const s = setup(100 + g, "field");
+  if (!s || s.state.map.rivers?.[s.defTile]?.length) continue;
+  const d = s.grid.coord(s.defTile);
+  const res = applyAttack(s.state, 0, 1, d.q, d.r);
+  const att = res.state.units.find(u => u.id === 1), def = res.state.units.find(u => u.id === 2);
+  const tA = 10 - att.hp, tD = 10 - (def?.hp ?? 0);
+  if (tA < BASE_DAMAGE - 1 || tA > BASE_DAMAGE + 1 || tD < BASE_DAMAGE - 1 || tD > BASE_DAMAGE + 1) { bad++; console.log("fel skada", tA, tD); }
+  if (att.mp !== 0 || !att.acted) bad++;
+  sumA += tA; sumD += tD; n++; fights++;
+  // samma tillstånd ger samma resultat (slumpen är bestämd av servern)
+  if (JSON.stringify(applyAttack(s.state, 0, 1, d.q, d.r).state.units) !== JSON.stringify(res.state.units)) bad++;
+  // andra ser inte hälsan
+  for (const u of playerView(res.state, 1).units) if (u.owner === 0 && "hp" in u) leaks++;
+  // den anfallne ser anfallet i uppspelningen, med sin skada
+  const rep = replayFor([{ id: 1, ...res.event }], 1);
+  if (rep.length !== 1 || rep[0].type !== "attack" || rep[0].yourDamage !== tD) { bad++; console.log("fel uppspelning", rep); }
+  if (replayFor([{ id: 1, ...res.event }], 0).length) bad++;
+}
+if (n && Math.abs(sumA / n - sumD / n) > 0.6) { bad++; console.log("ojämnt vid lika styrka", sumA / n, sumD / n); }
+
+// terräng: försvar på kulle eller i skog ger mindre skada åt försvararen
+for (const t of ["hill", "forest"]) {
+  const s = setup(300, t);
+  if (!s) { bad++; continue; }
+  const def = s.state.units[1];
+  if (tileDefense(s.state.map, s.defTile) < 0.25) bad++;
+  const e = expectedDamage(combatStrength(s.state.units[0], s.state.map, false), combatStrength(def, s.state.map, true));
+  if (!(e.toDefender < BASE_DAMAGE && e.toAttacker > BASE_DAMAGE)) { bad++; console.log("ingen terrängbonus", t, e); }
+}
+
+// död och att anfallaren går in; civila på rutan förstörs
+{
+  const s = setup(500, "field");
+  const d = s.grid.coord(s.defTile);
+  let state = { ...s.state, units: [...s.state.units.map(u => (u.id === 2 ? { ...u, hp: 1 } : u)), { id: 3, owner: 1, type: "worker", q: d.q, r: d.r, mp: 2 }] };
+  const res = applyAttack(state, 0, 1, d.q, d.r);
+  const att = res.state.units.find(u => u.id === 1);
+  if (res.state.units.some(u => u.id === 2 || u.id === 3) || att.q !== d.q || att.r !== d.r || !res.event.payload.moved) { bad++; console.log("fel vid död"); }
+  fights++;
+  // bara civila: förstörs utan strid
+  state = { ...s.state, units: [s.state.units[0], { id: 3, owner: 1, type: "settler", q: d.q, r: d.r, mp: 2 }] };
+  const res2 = applyAttack(state, 0, 1, d.q, d.r);
+  if (res2.state.units.some(u => u.id === 3) || res2.state.units.find(u => u.id === 1).hp !== 10) { bad++; console.log("civila"); }
+  // regler
+  expectError(() => applyAttack(s.state, 1, 2, s.grid.coord(s.attackerTile).q, s.grid.coord(s.attackerTile).r), "inte din tur");
+  if (!attackProblem(s.state, { ...s.state.units[0], mp: 0 }, d.q, d.r)) bad++;
+  if (!attackTargets(s.state, s.state.units[0]).has(s.defTile)) bad++;
+  const far = s.grid.coord([...Array(s.grid.count).keys()].find(i => s.grid.dist(s.grid.coord(i), s.state.units[0]) > 2));
+  if (!attackProblem(s.state, s.state.units[0], far.q, far.r)) bad++;
+}
+
+// läkning: stilla figur läker HEAL (HEAL_HOME inom egen gräns), en som anfallit läker inte
+{
+  const s = setup(600, "field");
+  let state = { ...s.state, units: s.state.units.map(u => ({ ...u, hp: 4 })) };
+  state = endTurn(state, 0).state;
+  if (unitHp(state.units.find(u => u.id === 1)) !== 4 + HEAL) { bad++; console.log("läker inte"); }
+  state = { ...state, units: state.units.map(u => (u.id === 2 ? { ...u, acted: true } : u)) };
+  state = endTurn(state, 1).state;
+  if (unitHp(state.units.find(u => u.id === 2)) !== 4) { bad++; console.log("läkte fast den agerat"); }
+  if (state.units.some(u => "acted" in u)) bad++;
+  if (HEAL_HOME <= HEAL) bad++;
+}
+console.log({ fights, avgTaken: n ? [(sumA / n).toFixed(2), (sumD / n).toFixed(2)] : null, bad, leaks });

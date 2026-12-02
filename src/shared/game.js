@@ -27,14 +27,14 @@ const round1 = x => Math.round(x * 10) / 10;
 
 // Enhetstyper. Civila enheter (nybyggare) kan dela ruta med en militär enhet.
 // cost: produktion det kostar att bygga enheten i en boning.
-// maxHp: hälsa (bara enheter som kan strida; civila har ingen).
+// maxHp: hälsa och strength: styrka i strid (bara enheter som kan strida; civila har ingen).
 // icon: symbol (SVG-innehåll i en ruta 24×24, färg currentColor) på boningens produktionsknapp.
 export const UNIT_TYPES = {
   settler: { name: "Nybyggare", moves: 2, civilian: true, cost: 20,
     icon: `<path d="M3 14h13v-3H3z" fill="currentColor"/><path d="M4.5 11c0-4 2.5-6 5-6s5 2 5 6" fill="none" stroke="currentColor" stroke-width="1.8"/>
       <circle cx="6" cy="17.5" r="2.3" fill="currentColor"/><circle cx="13.5" cy="17.5" r="2.3" fill="currentColor"/>
       <path d="M16 12.5h4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>` },   // vagn
-  warrior: { name: "Krigare", moves: 2, civilian: false, cost: 10, maxHp: 3,
+  warrior: { name: "Krigare", moves: 2, civilian: false, cost: 10, maxHp: 10, strength: 3,
     icon: `<path d="M6 20.5l9-11" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
       <ellipse cx="16.6" cy="7" rx="3.6" ry="4.6" transform="rotate(40 16.6 7)" fill="currentColor"/>` },   // klubba
   worker: { name: "Arbetare", moves: 2, civilian: true, cost: 15,
@@ -318,7 +318,9 @@ export function renameCity(state, seat, cityId, name) {
 export const maxMoves = u => UNIT_TYPES[u.type]?.moves ?? 1;
 // Hälsa: maxHp för typen (null för civila), och enhetens nuvarande (full om den saknas)
 export const maxHp = u => UNIT_TYPES[u.type]?.maxHp ?? null;
-export const unitHp = u => (maxHp(u) == null ? null : u.hp ?? maxHp(u));
+export const unitHp = u => (maxHp(u) == null ? null : Math.min(u.hp ?? maxHp(u), maxHp(u)));
+// Läkning per runda för en figur som inte rört sig eller anfallit (Gustafs beslut)
+export const HEAL = 1, HEAL_HOME = 2;
 // En ny enhet av en typ, med full förflyttning och hälsa
 const newUnit = (id, owner, type, q, r) => ({ id, owner, type, q, r, mp: UNIT_TYPES[type].moves,
   ...(UNIT_TYPES[type].maxHp ? { hp: UNIT_TYPES[type].maxHp } : {}) });
@@ -515,7 +517,7 @@ export function applyMove(state, seat, unitId, q, r) {
   const units = state.units.map(u => {
     if (u.id !== unitId) return u;
     const { work, ...rest } = u;
-    return { ...rest, q: target.q, r: target.r, mp: target.left };
+    return { ...rest, q: target.q, r: target.r, mp: target.left, acted: true };   // acted: läker inte den här rundan
   });
   const next = { ...state, units };
   const explored = new Set(state.explored[seat]);
@@ -574,6 +576,18 @@ export function endTurn(state, seat) {
   });
   next.improvements = improvements;
 
+  // läkning: en figur som inte rört sig eller anfallit den här rundan får tillbaka HEAL hälsa
+  // (HEAL_HOME inom en egen boningsgräns); sedan börjar en ny runda för spelarens figurer
+  const home = new Set(state.cities.filter(c => c.owner === seat).flatMap(c => cityTerritory(state.map, c)));
+  const grid = gridOf(state.map);
+  next.units = next.units.map(u => {
+    if (u.owner !== seat) return u;
+    const { acted, ...rest } = u;
+    const max = maxHp(u);
+    if (acted || max == null || unitHp(u) >= max) return rest;
+    return { ...rest, hp: Math.min(max, unitHp(u) + (home.has(grid.index(u.q, u.r)) ? HEAL_HOME : HEAL)) };
+  });
+
   // forskning: boningarnas storlek ger poäng; när de räcker får spelaren teknologin
   const research = Array.from({ length: state.settings.players }, (_, s) => playerResearch(state, s));
   const techs = Array.from({ length: state.settings.players }, (_, s) => playerTechs(state, s));
@@ -606,12 +620,22 @@ export function endTurn(state, seat) {
 // events: händelser i ordning ({ id, seat, type, payload }). Steg spelaren inte såg blir null,
 // så att inget utanför synhåll avslöjas; drag där inget steg syntes tas bort.
 // Ger [{ id, seat, type: "move", unit: { id, type, owner }, path: [[q, r] | null, …] }
-//    | { id, seat, type: "found_city", unitId, city: { id, owner, name, q, r } }].
-export const REPLAY_TYPES = ["move", "found_city"];
+//    | { id, seat, type: "found_city", unitId, city: { id, owner, name, q, r } }
+//    | { id, seat, type: "attack", attacker, at, defender, civilians, attackerDied, defenderDied, moved, yourDamage? }].
+export const REPLAY_TYPES = ["move", "found_city", "attack"];
 export function replayFor(events, seat) {
   const out = [];
   for (const e of events) {
     if (e.seat === seat) continue;
+    if (e.type === "attack") {
+      // anfall: den som såg det får veta vad som hände; hälsa visas bara för egna figurer
+      const p = e.payload ?? {};
+      if (!Array.isArray(p.seenBy) || !p.seenBy.includes(seat)) continue;
+      out.push({ id: e.id, seat: e.seat, type: "attack", attacker: p.attacker, at: p.at, defender: p.defender, civilians: p.civilians ?? [],
+        attackerDied: p.attackerDied, defenderDied: p.defenderDied, moved: p.moved,
+        ...(p.defender?.owner === seat ? { yourDamage: p.toDefender } : {}) });
+      continue;
+    }
     if (e.type === "found_city") {
       const { unitId, city, seenBy } = e.payload ?? {};
       if (city && Array.isArray(seenBy) && seenBy.includes(seat)) out.push({ id: e.id, seat: e.seat, type: "found_city", unitId, city });

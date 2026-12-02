@@ -14,6 +14,7 @@
 //   startValue  hur bra rutan är att ha runt sin startplats
 //   startTile   får spelare börja på den här typen
 //   freshWater  rutan ger färskvatten åt rutorna runt omkring (bra för en boning)
+//   defense     försvarsbonus för en figur som anfalls på rutan, 0.25 = +25 % (se combat.js)
 //   place       var typen hamnar när kartan skapas (se nedan). Typerna prövas i den ordning
 //               de står här; den första som passar vinner. Typen med { fallback: true } blir
 //               det som inte passar någon annan. Havet (sea: true) bestäms av kartformen.
@@ -56,7 +57,7 @@ export const TERRAIN = {
   },
   hill: {
     name: "Kulle", passable: true, move: 2,
-    food: 0, production: 2, startValue: 1.5,
+    food: 0, production: 2, startValue: 1.5, defense: 0.25,
     place: { elevation: [0.8, 0.93] },
     look: { colors: [0x93a257, 0x8c9a50], side: 0x5b7235, decor: "hills", lift: 0.27 },
     rivers: false,
@@ -69,7 +70,7 @@ export const TERRAIN = {
   },
   forest: {
     name: "Skog", passable: true, move: 2,
-    food: 1, production: 1, startValue: 1.5,
+    food: 1, production: 1, startValue: 1.5, defense: 0.25,
     place: { moisture: [0.65, 1] },
     look: { colors: [0x5f8c44, 0x6a9449], side: 0x3f6230, decor: "trees" },
   },
@@ -85,7 +86,7 @@ export const TERRAIN = {
 //   food, production   extra avkastning
 //   move        extra rörelsekostnad för att gå in på rutan
 //   freshWater  rutan har färskvatten (boningar intill växer bättre; används när boningar finns)
-//   defense     försvarsbonus för den som anfalls på rutan, 0.25 = +25 % (används när strid finns)
+//   defense     försvarsbonus för den som anfalls på rutan, 0.25 = +25 % (se combat.js)
 //   place       hur många som skapas: en per `landPerRiver` landrutor, `length` = [minst, högst] rutor.
 //               Floderna börjar långt inne i landet och rinner mot havet (eller in i en annan flod).
 //   look        utseende: color (vattnets färg)

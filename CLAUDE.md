@@ -143,11 +143,19 @@ Läs detta först. Strukturen och hur man lägger till terräng står i README.m
   (`addHill`/`hillSurface` i render/terrain.js, ojämnhet i världskoordinater), kantiga stenar och högt gräs;
   floder slingrande band (Bezierkurvor som går vinkelrätt in i rutornas kanter, följer kullar) som
   börjar i en rund källa (prick).
-- Hälsa (Gustafs beslut): enheter som kan strida har `maxHp` i UNIT_TYPES (krigare 3); civila
-  (nybyggare, arbetare) har ingen. `unit.hp` (saknas = full, `unitHp`). Andra ser inte hälsan
-  (Gustafs beslut; playerView skickar den inte). En stapel
-  med en ruta per hälsopoäng står vertikalt bredvid figuren: grön vid 3, gul vid 2, röd vid 1
-  (`addHealthBar` i models.js). Strid finns inte än, så hälsan är alltid full.
+- Hälsa (Gustafs beslut): enheter som kan strida har `maxHp` och `strength` i UNIT_TYPES (krigare
+  10 och 3); civila (nybyggare, arbetare) har ingen. `unit.hp` (saknas = full, `unitHp`). Andra ser
+  inte hälsan (playerView skickar den inte). Tre rutor vertikalt bredvid egna figurer visar hälsan i
+  tredjedelar: tre gröna, två gula, en röd (`addHealthBar`).
+- Strid (Gustafs beslut, src/shared/combat.js): anfall på granne-ruta (serveråtgärd `attack`), tar
+  resten av förflyttningen. Båda tar skada: BASE_DAMAGE 3 × √(styrkekvot) åt försvararen och 3 / √
+  åt anfallaren, ±1 slump (bestämd av servern: kartans seed + `state.combats`). Skadad figur slåss
+  sämre (styrka × (0,5 + 0,5 × hälsa/max)). Försvararen får rutans `defense` (kulle +25 %, skog +25 %,
+  flod +25 %; Claudes förslag). 0 i hälsa = död; dör försvararen går anfallaren in. Civila på rutan
+  förstörs. Boningar kan inte anfallas än. Läkning (Gustafs beslut): figur som inte rört sig/anfallit
+  läker `HEAL` 1 per runda, `HEAL_HOME` 2 inom egen gräns (`acted`). Klienten: röda rutor man kan
+  anfalla, bekräftelse med uppskattad skada (räknar med oskadd fiende), utfall, meddelande om
+  resultatet; anfall spelas upp för den som såg det.
 - Fields of Fallda (ett tidigare spel) används inte som stridssystem; strid blir Civ-lik med HP.
 
 ## Nästa steg (föreslagna, i ordning)
@@ -155,4 +163,4 @@ Läs detta först. Strukturen och hur man lägger till terräng står i README.m
    stad – Gustaf specificerar.
 2. Spelarkonton (e-post + lösenord) innan riktiga vänner bjuds in – påbörjat på grenen
    `spelarkonton`. Därefter captcha för anonym inloggning.
-3. Strid, och senare animationer för anfall och försvar.
+3. Anfall mot boningar, fler stridsenheter, bättre animationer för anfall och försvar.

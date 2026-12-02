@@ -81,16 +81,16 @@ for (let g = 0; g < 20; g++) {
 }
 console.log({ games, built, speedChecks, bad, fails, leaks });
 
-// Hälsa: krigare har 3 från början och när de byggs; civila har ingen; andra ser hälsan
+// Hälsa: krigare har 10 från början och när de byggs; civila har ingen; andra ser hälsan
 {
   const { createGame, foundCity, setCityBuild, endTurn, playerView, unitHp } = await import("../src/shared/game.js");
   let hpBad = 0;
   let s = createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 8800 });
   for (const u of s.units) {
-    if (u.type === "warrior" && u.hp !== 3) hpBad++;
+    if (u.type === "warrior" && u.hp !== 10) hpBad++;
     if (u.type === "settler" && ("hp" in u || unitHp(u) !== null)) hpBad++;
   }
-  if (unitHp({ type: "warrior" }) !== 3) hpBad++;   // äldre enheter utan hp räknas som fulla
+  if (unitHp({ type: "warrior" }) !== 10) hpBad++;   // äldre enheter utan hp räknas som fulla
   const enemy = playerView(s, 1).units.filter(u => u.owner === 0);
   for (const u of enemy) if ("hp" in u) hpBad++;   // andra ser inte hälsan
   s = foundCity(s, 0, s.units.find(u => u.owner === 0 && u.type === "settler").id).state;

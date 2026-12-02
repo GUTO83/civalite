@@ -9,6 +9,7 @@ import { reachableTiles, movesLeft, maxMoves, UNIT_TYPES, tileYields, tileMoveCo
   foundCityProblem, cityYields, cityTerritory, citySize, CITY_NAME_MAX, buildTurnsLeft, speedFactor,
   improveProblem, IMPROVE_ROUNDS, researchPerRound, maxHp, unitHp } from "../shared/game.js";
 import { DIRS, toWorld } from "../shared/hex.js";
+import { attackTargets, combatStrength, expectedDamage, tileDefense } from "../shared/combat.js";
 import { terrainInfo, FEATURES } from "../shared/terrain.js";
 import { resourceInfo, tileResources, RESOURCES } from "../shared/resources.js";
 import { TECHS, techName, availableTechs } from "../shared/techs.js";
@@ -46,6 +47,12 @@ const reachFillMat = new THREE.MeshBasicMaterial({ color: 0xfffbe0, transparent:
   polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
 const reachEdgeMat = new THREE.MeshBasicMaterial({ color: 0xfffbe0, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false,
   polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+// rutor man kan anfalla: röd ram
+const attackFillMat = new THREE.MeshBasicMaterial({ color: 0xe0412f, transparent: true, opacity: 0.2, side: THREE.DoubleSide, depthWrite: false,
+  polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+const attackEdgeMat = new THREE.MeshBasicMaterial({ color: 0xe0412f, transparent: true, opacity: 0.95, side: THREE.DoubleSide, depthWrite: false,
+  polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+let pendingAttack = null;   // { unitId, q, r } – anfall som väntar på att spelaren bekräftar
 
 let replaying = null;   // pågående uppspelning: { stopped }
 let walking = null;     // egen enhet som går: { pending } – ny vy från servern väntar tills den gått klart
@@ -102,6 +109,18 @@ export function showGame(data, { keepCamera = false } = {}) {
     }).join(". "));
   }
   shown.techs = [...(pv.techs ?? [])];
+  // resultatet av ett eget anfall
+  if (shown.attackFrom && shown.code === game.code) {
+    const a = shown.attackFrom;
+    shown.attackFrom = null;
+    const me = pv.units.find(u => u.id === a.unitId);
+    const parts = [];
+    if (!me) parts.push("Din figur föll i striden");
+    else if (a.enemy != null) parts.push(`Din figur tog ${a.hp - unitHp(me)} i skada`);
+    if (a.enemy != null) parts.push(pv.units.some(u => u.id === a.enemy) ? "fienden står kvar" : `fiendens ${UNIT_TYPES[a.enemyType]?.name.toLowerCase() ?? "figur"} föll`);
+    else parts.push("fiendens civila figurer förstördes");
+    showToast(parts.join(", ") + ".");
+  }
   shown.code = game.code;
   shown.data = data;
   shown.grid = gridOf(pv.map);
@@ -253,6 +272,7 @@ function drawSelection() {
   if (shown.marks) view.scene.remove(shown.marks);
   const marks = new THREE.Group();
   shown.reach = new Map();
+  shown.attacks = new Set();
   const { view: pv } = shown.data;
   const unit = pv.units.find(u => u.id === selectedId);
   if (!unit && selectedTile != null) {
@@ -272,6 +292,16 @@ function drawSelection() {
         for (const [geo, mat] of [[reachFillGeo, reachFillMat], [reachEdgeGeo, reachEdgeMat]]) {
           const m = new THREE.Mesh(geo, mat);
           m.position.set(p.x, LAND_TOP + 0.012, p.z);
+          marks.add(m);
+        }
+      }
+      // fiender på granne-rutor som figuren kan anfalla: röd ram
+      shown.attacks = attackTargets({ map: pv.map, units: pv.units, cities: pv.cities }, unit);
+      for (const i of shown.attacks) {
+        const { q, r } = shown.grid.coord(i), p = tilePos(q, r);
+        for (const [geo, mat] of [[reachFillGeo, attackFillMat], [reachEdgeGeo, attackEdgeMat]]) {
+          const m = new THREE.Mesh(geo, mat);
+          m.position.set(p.x, LAND_TOP + 0.014, p.z);
           marks.add(m);
         }
       }
@@ -374,11 +404,55 @@ function drawHud() {
   hint.textContent = !myTurn() ? "Du kan flytta när det är din tur."
     : left <= 0 ? "Har gått klart den här rundan."
     : shown.reach.size ? "Tryck på en markerad ruta för att gå dit." : "Kan inte gå någonstans härifrån.";
-  const kids = [title, mp, hint];
+  const kids = [title, mp];
+  if (maxHp(unit)) kids.push(Object.assign(document.createElement("span"), { textContent: `Hälsa ${unitHp(unit)} av ${maxHp(unit)} · styrka ${UNIT_TYPES[unit.type].strength}` }));
+  if (pendingAttack?.unitId === unit.id) { kids.push(...attackConfirm(unit)); panel.replaceChildren(...kids); panel.hidden = false; return; }
+  kids.push(hint);
+  if (myTurn() && shown.attacks?.size) kids.push(Object.assign(document.createElement("span"), { className: "hint", textContent: "Tryck på en röd ruta för att anfalla." }));
   if (unit.type === "settler" && myTurn() && left > 0) kids.push(...foundCityControls(unit));
   if (unit.type === "worker") kids.push(...workerControls(unit));
   panel.replaceChildren(...kids);
   panel.hidden = false;
+}
+
+// Bekräfta ett anfall: vem som anfalls och ungefär vilken skada båda tar (fiendens hälsa syns
+// inte, så uppskattningen räknar med att fienden är oskadd)
+function attackConfirm(unit) {
+  const { view: pv } = shown.data;
+  const { q, r } = pendingAttack;
+  const i = tileIndex(q, r);
+  const enemies = pv.units.filter(u => u.owner !== unit.owner && tileIndex(u.q, u.r) === i);
+  const military = enemies.find(u => UNIT_TYPES[u.type]?.strength);
+  const span = (text, cls = "") => Object.assign(document.createElement("span"), { textContent: text, className: cls });
+  const out = [];
+  if (military) {
+    const def = { ...military, hp: maxHp(military) };   // antar full hälsa
+    const e = expectedDamage(combatStrength(unit, pv.map, false), combatStrength(def, pv.map, true));
+    const bonus = Math.round(tileDefense(pv.map, i) * 100);
+    out.push(span(`Anfall ${UNIT_TYPES[military.type].name.toLowerCase()}, ${playerLabel(military.owner)}?`));
+    out.push(span(`Uppskattat: du tar cirka ${Math.round(e.toAttacker)}, fienden cirka ${Math.round(e.toDefender)}`));
+    out.push(span((bonus ? `Fienden försvarar sig med +${bonus} % från terrängen. ` : "") + "Räknar med att fienden är oskadd.", "hint"));
+  } else {
+    out.push(span(`Förstör ${enemies.map(u => UNIT_TYPES[u.type].name.toLowerCase()).join(" och ")}, ${playerLabel(enemies[0].owner)}?`));
+    out.push(span("Civila figurer kan inte försvara sig. Din figur går in på rutan.", "hint"));
+  }
+  const row = document.createElement("div");
+  row.className = "choices";
+  const go = Object.assign(document.createElement("button"), { type: "button", className: "primary attack", textContent: military ? "Anfall" : "Förstör" });
+  const cancel = Object.assign(document.createElement("button"), { type: "button", className: "secondary", textContent: "Avbryt" });
+  go.addEventListener("click", () => {
+    const a = pendingAttack;
+    pendingAttack = null;
+    if (!a || !actions || replaying || walking) return;
+    go.disabled = cancel.disabled = true;
+    shown.attackFrom = { unitId: a.unitId, hp: unitHp(unit), enemy: military?.id ?? null, enemyType: military?.type };
+    lungeOwn(a.unitId, a.q, a.r);
+    actions.onAttack(a.unitId, a.q, a.r);
+  });
+  cancel.addEventListener("click", () => { pendingAttack = null; drawHud(); });
+  row.append(go, cancel);
+  out.push(row);
+  return out;
 }
 
 // Arbetaren: vad den förädlar, och knappar för att förädla rutan för en resurs på den
@@ -659,6 +733,14 @@ function onTile(tile) {
   alertOpen = false;
   if (!tile) { selectedId = null; selectedTile = null; drawSelection(); drawHud(); return; }
 
+  // Röd ruta: fråga om anfall (bekräftas i panelen)
+  if (selectedId && shown.attacks?.has(tile.index) && actions) {
+    pendingAttack = { unitId: selectedId, q: tile.q, r: tile.r };
+    drawHud();
+    return;
+  }
+  pendingAttack = null;
+
   // Markerad ruta: gå dit
   const target = shown.reach.get(tile.index);
   if (target && selectedId && actions) {
@@ -759,6 +841,31 @@ async function walkOwn(unitId, path) {
   if (pending) showGame(...pending);
 }
 
+// Anfall: figuren gör ett utfall mot fienden och tillbaka medan servern räknar ut striden
+async function lungeOwn(unitId, q, r) {
+  const model = shown.pieces?.children.find(m => m.userData.unitId === unitId);
+  if (shown.marks) view.scene.remove(shown.marks);
+  $("unitPanel").hidden = true;
+  if (!model) return;
+  walking = { pending: null };
+  const from = model.position.clone();
+  const to = nearX(standPoint([q, r]), from.x);
+  const mid = from.clone().lerp(to, 0.45);
+  await new Promise(res => {
+    const t0 = performance.now();
+    const step = now => {
+      const k = Math.min(1, (now - t0) / 520);
+      const out = k < 0.45 ? k / 0.45 : 1 - (k - 0.45) / 0.55;   // fram snabbt, tillbaka lugnt
+      model.position.lerpVectors(from, mid, out * out * (3 - 2 * out));
+      if (k < 1) requestAnimationFrame(step); else res();
+    };
+    requestAnimationFrame(step);
+  });
+  const pending = walking.pending;
+  walking = null;
+  if (pending) showGame(...pending);
+}
+
 async function playReplay() {
   const list = shown?.data?.replay;
   if (!list?.length) return;
@@ -777,6 +884,22 @@ async function playReplay() {
   for (const [n, ev] of list.entries()) {
     if (token.stopped) break;
     const count = list.length > 1 ? ` · ${n + 1} av ${list.length}` : "";
+    if (ev.type === "attack") {
+      // anfall: kameran till rutan och vad som hände (skadan bara på egna figurer)
+      const mine = (ev.defender?.owner ?? ev.civilians?.[0]?.owner) === shown.data.seat;
+      const name = t => UNIT_TYPES[t]?.name.toLowerCase() ?? "figur";
+      const target = ev.defender ? name(ev.defender.type) : (ev.civilians ?? []).map(u => name(u.type)).join(" och ");
+      let text = `${playerLabel(ev.seat)} anföll ${mine ? "din" : "en"} ${target}`;
+      if (!ev.defender) text += " – den förstördes";
+      else if (ev.defenderDied) text += " – den föll";
+      else if (ev.yourDamage != null) text += ` – den tog ${ev.yourDamage} i skada`;
+      if (ev.attackerDied) text += ", och anfallaren föll";
+      $("replayText").textContent = text + count;
+      const to = nearX(standPoint(ev.at), view.controls.target.x);
+      await glide({ position: new THREE.Vector3() }, view.controls.target.clone(), to, 500, token);
+      await sleep(1600, token);
+      continue;
+    }
     if (ev.type === "found_city") {
       $("replayText").textContent = `${playerLabel(ev.seat)} anlägger boningen ${ev.city.name}${count}`;
       await showFounding(ev.city, token);
