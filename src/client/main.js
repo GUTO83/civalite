@@ -331,4 +331,8 @@ $("joinForm").addEventListener("submit", async e => {
 });
 addEventListener("hashchange", route);
 drawStartArt($("startArt"));
+
+// Safari på iPhone zoomar in hela sidan vid dubbeltryck och nypning, trots user-scalable=no.
+// Spelet har sin egen kamera, så sidan ska aldrig zoomas.
+for (const type of ["gesturestart", "gesturechange", "dblclick"]) document.addEventListener(type, e => e.preventDefault(), { passive: false });
 route();
