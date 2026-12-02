@@ -17,8 +17,11 @@
 //               det som inte passar någon annan. Havet (sea: true) bestäms av kartformen.
 //                 elevation: [från, till] – andel av landet räknat från lägst till högst (0–1)
 //                 moisture:  [från, till] – andel av landet räknat från torrast till blötast (0–1)
+//                 temperature: [från, till] – 0 vid polerna, 1 vid ekvatorn (med lite variation)
+//                 poleRows: n – typen täcker de n raderna närmast polerna (havet där blir t.ex. is)
 //   look        utseende: colors (färger på rutan, slumpas), side (rutans sida på startsidans bild),
-//               decor (vad som står på rutan: "grass", "trees", "hills", "peaks" eller inget),
+//               decor (vad som står på rutan: "grass", "trees", "hills", "peaks", "tundra",
+//               "ice" eller inget),
 //               lift (hur mycket högre pjäser står, t.ex. på en kulle)
 //   rivers      false om floder inte får rinna genom typen (standard: alla typer man kan gå på)
 
@@ -34,12 +37,25 @@ export const TERRAIN = {
     place: { elevation: [0.93, 1] },
     look: { colors: [0x8b877d, 0x837f76], side: 0x5e5a52, decor: "peaks" },
   },
+  ice: {
+    name: "Is", passable: false,
+    food: 0, production: 0, startValue: 0,
+    place: { poleRows: 1 },
+    look: { colors: [0xe9f1f4, 0xdfeaef, 0xf3f7f8], side: 0xb9c9d1, decor: "ice" },
+    rivers: false,
+  },
   hill: {
     name: "Kulle", passable: true, move: 2,
     food: 0, production: 2, startValue: 1.5,
     place: { elevation: [0.8, 0.93] },
     look: { colors: [0x93a257, 0x8c9a50], side: 0x5b7235, decor: "hills", lift: 0.27 },
     rivers: false,
+  },
+  tundra: {
+    name: "Tundra", passable: true, move: 1,
+    food: 1, production: 0, startValue: 1,
+    place: { temperature: [0, 0.38] },
+    look: { colors: [0xa3a98a, 0xaab08f, 0x9da386], side: 0x6f7560, decor: "tundra" },
   },
   forest: {
     name: "Skog", passable: true, move: 2,
@@ -83,4 +99,4 @@ export const moveCost = t => (isPassable(t) ? TERRAIN[t].move ?? 1 : null);
 
 // Havet, och den typ instängda landområden fylls med (första land som inte går att gå på)
 export const SEA = Object.keys(TERRAIN).find(t => TERRAIN[t].sea);
-export const BLOCKER = Object.keys(TERRAIN).find(t => !TERRAIN[t].sea && !TERRAIN[t].passable);
+export const BLOCKER = Object.keys(TERRAIN).find(t => !TERRAIN[t].sea && !TERRAIN[t].passable && !TERRAIN[t].place?.poleRows);

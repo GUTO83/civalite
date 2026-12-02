@@ -68,8 +68,8 @@ export function generateMap({ seed, shape = "pangea", size = "medium" }) {
   throw new Error("Kunde inte skapa en karta");
 }
 
-// Landtyper i den ordning de prövas när kartan skapas
-const LAND_TYPES = Object.keys(TERRAIN).filter(t => !TERRAIN[t].sea);
+// Landtyper i den ordning de prövas när kartan skapas (polernas typ läggs på efteråt)
+const LAND_TYPES = Object.keys(TERRAIN).filter(t => !TERRAIN[t].sea && !TERRAIN[t].place?.poleRows);
 
 const quantile = (sorted, p) => sorted[Math.min(sorted.length - 1, Math.max(0, Math.floor(p * sorted.length)))];
 
@@ -98,10 +98,18 @@ function tryGenerate(seed, grid, shapeDef) {
   const rng = makeRng(seed);
   const elevAt = shapeDef.elevation(rng, grid);
   const moistNoise = makeNoise(rng);
+  const tempNoise = makeNoise(rng);   // (efter de andra, så att höjd och fukt blir som förut)
 
   const elev = all.map(elevAt);
-  const moist = all.map(i => { const { q, r } = grid.coord(i); const { x, z } = grid.pos(q, r); return fbm(moistNoise, x * 0.22 + 50.5, z * 0.22 + 20.5); });
-  const border = all.map(i => grid.edgeDist(i) === 0);   // norra och södra kanten är alltid hav
+  const at = i => { const { q, r } = grid.coord(i); return grid.pos(q, r); };
+  const moist = all.map(i => { const { x, z } = at(i); return fbm(moistNoise, x * 0.22 + 50.5, z * 0.22 + 20.5); });
+  // Temperatur: 0 vid polerna, 1 vid ekvatorn, med lite variation så att gränserna slingrar sig
+  const temp = all.map(i => {
+    const { x, z } = at(i);
+    const t = 1 - Math.abs(z) / grid.half.z + (fbm(tempNoise, x * 0.2 + 9.1, z * 0.2 + 4.7) - 0.5) * 0.3;
+    return Math.max(0, Math.min(1, t));
+  });
+  const border = all.map(i => grid.edgeDist(i) === 0);   // norra och södra kanten är alltid hav (eller is)
 
   // Land eller hav, med tröskel som andel så att alla kartor får ungefär lika mycket land
   const inner = all.filter(i => !border[i]);
@@ -115,9 +123,9 @@ function tryGenerate(seed, grid, shapeDef) {
   const landIdx = inner.filter(i => isLand[i]);
   if (landIdx.length < inner.length * 0.5) return null;
 
-  // Landets typer fördelas efter höjd och fukt, enligt `place` i terrain.js. Höjd och fukt
-  // räknas som andel av landet (0 = lägst/torrast, 1 = högst/blötast), så att alla kartor
-  // får ungefär lika mycket av varje typ.
+  // Landets typer fördelas efter höjd, fukt och temperatur, enligt `place` i terrain.js. Höjd
+  // och fukt räknas som andel av landet (0 = lägst/torrast, 1 = högst/blötast), så att alla
+  // kartor får ungefär lika mycket av varje typ; temperaturen efter avståndet till polerna.
   const share = values => {
     const order = [...landIdx].sort((a, b) => values[a] - values[b]);
     const out = new Map();
@@ -129,10 +137,16 @@ function tryGenerate(seed, grid, shapeDef) {
   const fallback = LAND_TYPES.find(t => TERRAIN[t].place?.fallback) ?? LAND_TYPES.find(t => isPassable(t));
   const landType = i => LAND_TYPES.find(t => {
     const p = TERRAIN[t].place;
-    return p && !p.fallback && inRange(elevShare.get(i), p.elevation) && inRange(moistShare.get(i), p.moisture);
+    return p && !p.fallback && !p.poleRows && inRange(elevShare.get(i), p.elevation)
+      && inRange(moistShare.get(i), p.moisture) && inRange(temp[i], p.temperature);
   }) ?? fallback;
 
   const terrain = all.map(i => (isLand[i] ? landType(i) : SEA));
+  // Polerna: havet närmast norra och södra kanten blir t.ex. is
+  for (const [t, def] of Object.entries(TERRAIN)) {
+    const rows = def.place?.poleRows;
+    if (rows) all.forEach(i => { if (isSea(terrain[i]) && grid.edgeDist(i) < rows) terrain[i] = t; });
+  }
 
   // Allt land man kan gå på ska hänga ihop, så att inga områden stängs in av berg
   const walk = components(grid, i => isPassable(terrain[i]));

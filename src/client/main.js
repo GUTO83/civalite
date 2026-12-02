@@ -29,6 +29,7 @@ function drawStartArt(svg) {
   const box = { x0: Infinity, x1: -Infinity, z0: Infinity, z1: -Infinity };
   for (const { i, x, z } of order) {
     const t = map.terrain[i];
+    if (terrainInfo(t).place?.poleRows) continue;   // polernas is hör inte till bilden av landet
     if (isSea(t)) {
       const coast = grid.neighbors(i).some(({ j }) => j !== undefined && !isSea(map.terrain[j]));
       if (coast) shallow += `<polygon points="${pts(x, z + 3, S)}"/>`;

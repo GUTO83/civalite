@@ -175,6 +175,18 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1 } = {}) {
         mounds.push({ m: matrix(x + dx, y, z + dz, 0.32, 0.26, 0.32, rng() * 6), c: pick([0x8aa451, 0x93aa57]) });
       for (const [dx, dz] of spots(2, 0.62, 0.86))
         rocks.push({ m: matrix(x + dx, y + 0.02, z + dz, 0.8 + rng() * 0.6, 0.6 + rng() * 0.5, 0.8 + rng() * 0.6, rng() * 6) });
+    } else if (look.decor === "tundra") {
+      // glest, brunaktigt gräs och några stenar
+      for (const [dx, dz] of spots(4, 0.3, 0.88))
+        tufts.push({ m: matrix(x + dx, y, z + dz, 0.7 + rng() * 0.4, 0.5 + rng() * 0.5, 0.7 + rng() * 0.4, rng() * 6), c: pick([0x8d8f5f, 0x9a9466, 0x7f8656]) });
+      for (const [dx, dz] of spots(1 + Math.floor(rng() * 2), 0.35, 0.85))
+        rocks.push({ m: matrix(x + dx, y + 0.02, z + dz, 0.8 + rng() * 0.5, 0.6 + rng() * 0.4, 0.8 + rng() * 0.5, rng() * 6) });
+    } else if (look.decor === "ice") {
+      // låga isflak
+      for (const [dx, dz] of spots(2 + Math.floor(rng() * 2), 0, 0.7)) {
+        const r = 0.22 + rng() * 0.16;
+        mounds.push({ m: matrix(x + dx, y, z + dz, r, 0.1 + rng() * 0.08, r * (0.8 + rng() * 0.4), rng() * 6), c: pick([0xf6fafb, 0xeaf2f5, 0xdfe9ee]) });
+      }
     } else if (look.decor === "peaks") {
       const n = 2 + Math.floor(rng() * 2);
       for (const [dx, dz] of [[0, 0], ...spots(n - 1, 0.35, 0.55)]) {
