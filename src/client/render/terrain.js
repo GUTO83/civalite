@@ -31,7 +31,9 @@ const mat = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, rough
 // höjden över kanten (kullarna växer samman), mot andra rutor sluttar den ned till marken och
 // färgen går över i gräs. Ojämnheten räknas i världskoordinater så att den möts sömlöst.
 const HILL_H = 0.27, HILL_SLOPE = 0.62;
-const HILL_ROCK = [0.66, 0.64, 0.58], HILL_GRASS = [0.52, 0.62, 0.3];
+// färger som vanliga hexfärger (omräknade till three.js linjära värden): grå sten, och kullrutans
+// gröna vid foten
+const HILL_ROCK = new THREE.Color(0x8e8a82).toArray(), HILL_GRASS = new THREE.Color(0x93a257).toArray();
 const smooth = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 // Normalen ut mot grannen i riktning d (enhetsvektor) och avståndet från mitten till kanten
 const EDGE_N = DIRS.map(([dq, dr]) => { const w = toWorld(dq, dr), l = Math.hypot(w.x, w.z); return [w.x / l, w.z / l]; });
