@@ -1,5 +1,5 @@
 // Forskningsfönstret (knappen uppe till vänster): vad spelaren forskar på och hur långt det
-// kommit, valen (teknologier spelaren kan forska på nu) och de teknologier spelaren redan har.
+// kommit, och valen (teknologier spelaren kan forska på nu).
 // Ritas om från grunden varje gång; gameview.js håller reda på om det är öppet.
 import { TECHS, availableTechs, techName } from "../shared/techs.js";
 import { RESOURCES } from "../shared/resources.js";
@@ -85,13 +85,6 @@ export function renderResearchWindow(root, o) {
   } else {
     body.append(el("div", "cw-hint", "Det finns inget mer att forska på just nu."));
   }
-
-  // Det spelaren redan kan
-  const known = el("div", "cw-row");
-  known.append(el("span", "", "Du kan"), el("span", "cw-right", techs.map(techName).join(", ")));
-  const facts = el("div", "cw-facts");
-  facts.append(known);
-  body.append(facts);
 
   box.append(head, body);
   root.replaceChildren(box);
