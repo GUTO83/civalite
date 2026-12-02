@@ -68,4 +68,23 @@ for (let g = 0; g < 60; g++) {
     }
   }
 }
+// En resurs som kräver en teknologi kan bara förädlas av den som har teknologin
+{
+  const { RESOURCES } = await import("../src/shared/resources.js");
+  RESOURCES.testmalm = { name: "Testmalm", place: { terrains: ["field"], chance: 0 }, revealedBy: "testteknik", look: {} };
+  let state = createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 6900 });
+  state = foundCity(state, 0, state.units.find(u => u.owner === 0 && u.type === "settler").id).state;
+  const grid = gridOf(state.map), city = state.cities[0];
+  const tile = cityTerritory(state.map, city).find(i => !tileResources(state.map, i).length && state.map.terrain[i] !== "water" && state.map.terrain[i] !== "lake");
+  if (tile !== undefined) {
+    state = { ...state, map: { ...state.map, resources: { ...state.map.resources, [tile]: "testmalm" } } };
+    const { q, r } = grid.coord(tile);
+    const worker = { id: state.nextId, owner: 0, type: "worker", q, r, mp: 2 };
+    state = { ...state, nextId: state.nextId + 1, units: [...state.units, worker] };
+    expectError(() => startImprove(state, 0, worker.id, "testmalm"), "utan teknologin");
+    state = { ...state, techs: [["testteknik"], []] };
+    try { startImprove(state, 0, worker.id, "testmalm"); } catch (e) { bad++; console.log("med teknologin gick inte", e.message); }
+  } else bad++;
+  delete RESOURCES.testmalm;
+}
 console.log({ games, improved, cancelled, bad });

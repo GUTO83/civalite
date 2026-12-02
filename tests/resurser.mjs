@@ -48,7 +48,7 @@ for (let g = 0; g < 20; g++) {
 
 // Resurser som kräver en teknologi syns bara för den som har den
 let hidden = 0;
-RESOURCES.testmalm = { name: "Testmalm", place: { terrains: ["field"], chance: 0.5 }, yields: {}, revealedBy: "testteknik", look: {} };
+RESOURCES.testmalm = { name: "Testmalm", place: { terrains: ["field"], chance: 0.5 }, revealedBy: "testteknik", look: {} };
 for (let g = 0; g < 10; g++) {
   const state = createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 800 + g });
   state.techs = [[], ["testteknik"]];

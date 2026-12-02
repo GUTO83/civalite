@@ -102,18 +102,19 @@ Läs detta först. Strukturen och hur man lägger till terräng står i README.m
   (`cityYields(map, city, speedFactor(settings))`), senare även forskning m.m. Mat påverkas inte (än).
   Produktionen avrundas till en decimal. Spel utan `speed` räknas som Medel.
 - Resurser i `src/shared/resources.js` (som terrain.js, en rad per resurs): Trä (all skog, `always`:
-  följer terrängen, sparas inte i kartan, kommer utöver en utströdd resurs, ingen modell; ger +1
-  produktion – Gustaf har inte bestämt värdet), Vete (fält), Vilt (skog,
-  tundra), Sten (kulle), Flinta (kulle, tundra),
-  Fisk (hav/sjö vid kusten) – Gustaf lägger till fler. `revealedBy`: teknologi som krävs för att se
-  resursen (playerView döljer den annars; teknologier finns inte än). Alla nuvarande syns alltid. Kartgeneratorn strör ut
+  följer terrängen, sparas inte i kartan, kommer utöver en utströdd resurs, ingen modell), Vete
+  (fält), Vilt (skog, tundra), Sten (kulle), Flinta (kulle, tundra), Fisk (hav/sjö vid kusten) –
+  Gustaf lägger till fler. Resurser ger ingen extra mat/produktion på rutan (Gustafs beslut), bara
+  förrådet när rutan förädlats. `revealedBy` (Gustafs beslut): teknologin som både visar resursen på
+  kartan och låter arbetare förädla den (playerView döljer den, improveProblem nekar). Teknologier
+  finns inte än; alla nuvarande resurser saknar revealedBy och syns alltid. Kartgeneratorn strör ut
   dem (`map.resources`, egen slump från kartans seed). `tileResources(map, i, techs)` ger alla resurser på en ruta. Syns på utforskade rutor, i rutinfon och som
-  en liten modell uppe till vänster på rutan (former i render/resources.js). `yields` (mat/produktion)
-  räknas inte till boningar.
+  en liten modell uppe till vänster på rutan (former i render/resources.js).
 - Fields of Fallda (ett tidigare spel) används inte som stridssystem; strid blir Civ-lik med HP.
 
 ## Nästa steg (föreslagna, i ordning)
-1. Vad förrådets resurser ska användas till; boning → by → stad – Gustaf specificerar.
+1. Teknologier/forskning (som också styr resurser via revealedBy); vad förrådets resurser ska
+   användas till; boning → by → stad – Gustaf specificerar.
 2. Spelarkonton (e-post + lösenord) innan riktiga vänner bjuds in – påbörjat på grenen
    `spelarkonton`. Därefter captcha för anonym inloggning.
 3. Strid, och senare animationer för anfall och försvar.

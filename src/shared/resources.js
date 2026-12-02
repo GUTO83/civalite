@@ -13,14 +13,14 @@
 //               always:   true = varje ruta av terrängtyperna har resursen (t.ex. trä i skog).
 //                         Den sparas inte i kartan utan följer terrängen, och kommer utöver en
 //                         eventuell annan resurs på rutan.
-//   yields    vad resursen ger en boning som brukar rutan, utöver terrängen ({ food, production }).
-//             Räknas inte till boningar än.
 //
-// Förråd: alla resurser kräver att en arbetare (worker) har förädlat rutan för resursen. Då ger
-// rutan 1 enhet av resursen per runda till boningens förråd (game.js, cityStorageIncome). En ruta
-// förädlas för en resurs, även om den har flera (t.ex. trä och vilt i skog).
-//   revealedBy  teknologin en spelare måste ha forskat fram för att se resursen; utan fältet
-//             syns den alltid. (Teknologier finns inte än, så en sådan resurs syns inte för någon.)
+// En resurs ger ingen extra mat eller produktion på rutan. Den gör nytta först när en arbetare har
+// förädlat rutan för resursen: då ger rutan 1 enhet per runda till boningens förråd (game.js,
+// cityStorageIncome). En ruta förädlas för en resurs, även om den har flera (t.ex. trä och vilt).
+//   revealedBy  teknologin som krävs för resursen: när spelaren forskat fram den syns resursen
+//             på kartan för första gången, och arbetare kan förädla rutan för den. Utan fältet
+//             syns resursen alltid och kan förädlas direkt. (Teknologier finns inte än, så en
+//             resurs med revealedBy syns inte för någon.)
 //   look      utseende: model (form: "sheaf", "fish", "stones", "shards", "deer") och color (huvudfärg)
 //
 // En ruta har högst en utströdd resurs (plus de som följer terrängen). De utströdda prövas i
@@ -30,37 +30,31 @@ export const RESOURCES = {
   wood: {
     name: "Trä",
     place: { terrains: ["forest"], always: true },
-    yields: { production: 1 },
     look: null,   // skogens träd syns redan
   },
   wheat: {
     name: "Vete",
     place: { terrains: ["field"], chance: 0.1 },
-    yields: { food: 1 },
     look: { model: "sheaf", color: 0xe0bd4f },
   },
   deer: {
     name: "Vilt",
     place: { terrains: ["forest", "tundra"], chance: 0.1 },
-    yields: { food: 1 },
     look: { model: "deer", color: 0x9a6a3e },
   },
   stone: {
     name: "Sten",
     place: { terrains: ["hill"], chance: 0.25 },
-    yields: { production: 1 },
     look: { model: "stones", color: 0xa7a39a },
   },
   flint: {
     name: "Flinta",
     place: { terrains: ["hill", "tundra"], chance: 0.08 },
-    yields: { production: 1 },
     look: { model: "shards", color: 0x3f454d },
   },
   fish: {
     name: "Fisk",
     place: { terrains: ["water", "lake"], chance: 0.08, coast: true },
-    yields: { food: 1 },
     look: { model: "fish", color: 0xc9d6de },
   },
 };
@@ -83,10 +77,4 @@ export function tileResources(map, i, techs = []) {
   const placed = map.resources?.[i];
   if (placed && !out.includes(placed)) out.push(placed);
   return out.filter(r => resourceVisible(r, techs));
-}
-
-// Kort text om vad en resurs ger, t.ex. "+1 mat"
-export function resourceYieldText(r) {
-  const y = RESOURCES[r]?.yields ?? {};
-  return [y.food ? `+${y.food} mat` : "", y.production ? `+${y.production} produktion` : ""].filter(Boolean).join(", ");
 }
