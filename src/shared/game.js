@@ -11,6 +11,18 @@ export const RULES_VERSION = 1;
 export const SIGHT = 2;   // hur många rutor enheter ser
 export const PLAYER_COLORS = ["#d8453d", "#3a7bd5", "#e9b824", "#8e5cc9"];
 
+// Spelets hastighet, vald när spelet skapas. factor multipliceras med det som driver spelet
+// framåt (än så länge produktionen; senare t.ex. forskning). available: går att välja nu.
+export const GAME_SPEEDS = {
+  slow: { name: "Långsam", factor: 0.6, available: false },
+  medium: { name: "Medel", factor: 1, available: true },
+  fast: { name: "Snabb", factor: 1.4, available: false },
+};
+export const DEFAULT_SPEED = "medium";
+export const speedFactor = settings => GAME_SPEEDS[settings?.speed ?? DEFAULT_SPEED]?.factor ?? 1;
+// Avrundar till en decimal, så att faktorer som 0,6 inte ger långa decimaler i förrådet
+const round1 = x => Math.round(x * 10) / 10;
+
 // Enhetstyper. Civila enheter (nybyggare) kan dela ruta med en militär enhet.
 // cost: produktion det kostar att bygga enheten i en boning.
 export const UNIT_TYPES = {
@@ -76,8 +88,9 @@ export function cityTiles(map, city) {
 // boning bland bara fält också kan bygga något
 export const CITY_CENTER_MIN = { food: 0, production: 1 };
 
-// Vad boningen samlar per runda
-export function cityYields(map, city) {
+// Vad boningen samlar per runda. speed: spelets hastighetsfaktor (speedFactor), som
+// produktionen multipliceras med.
+export function cityYields(map, city, speed = 1) {
   const center = gridOf(map).index(city.q, city.r);
   let food = 0, production = 0;
   for (const i of cityTiles(map, city)) {
@@ -85,7 +98,7 @@ export function cityYields(map, city) {
     food += i === center ? Math.max(y.food, CITY_CENTER_MIN.food) : y.food;
     production += i === center ? Math.max(y.production, CITY_CENTER_MIN.production) : y.production;
   }
-  return { food, production };
+  return { food, production: round1(production * speed) };
 }
 
 // Varför en nybyggare inte kan anlägga en boning där den står, eller null om det går.
@@ -149,10 +162,10 @@ export function setCityBuild(state, seat, cityId, build) {
 
 // Hur många gånger ägaren ska avsluta sin tur innan bygget är klart (1 = när turen avslutas
 // nu), eller null om boningen inte bygger något eller aldrig blir klar (ingen produktion).
-export function buildTurnsLeft(map, city) {
+export function buildTurnsLeft(map, city, speed = 1) {
   if (!city.build) return null;
   const missing = UNIT_TYPES[city.build].cost - (city.production ?? 0);
-  const per = cityYields(map, city).production;
+  const per = cityYields(map, city, speed).production;
   if (missing <= per) return 1;
   return per > 0 ? Math.ceil(missing / per) : null;
 }
@@ -198,7 +211,7 @@ export const movesLeft = u => (u.mp ?? maxMoves(u));
 /** @param {{ settings: { shape: string, size: string, players: number }, seed: number, decoSalt?: number, civs?: string[] }} opts */
 export function createGame({ settings, seed, decoSalt = 1, civs = [] }) {
   checkSettings(settings);
-  const { shape, size, players } = settings;
+  const { shape, size, players, speed = DEFAULT_SPEED } = settings;
   if (civs.length && (civs.length !== players || civs.some(c => !CIVS[c]) || new Set(civs).size !== players))
     throw new Error("Alla spelare måste ha var sin civilisation");
 
@@ -231,7 +244,7 @@ export function createGame({ settings, seed, decoSalt = 1, civs = [] }) {
 
   const state = {
     rulesVersion: RULES_VERSION,
-    settings: { shape, size, players },
+    settings: { shape, size, players, speed },
     map,
     decoSalt: decoSalt >>> 0,
     civs: civs.length ? [...civs] : undefined,
@@ -246,9 +259,10 @@ export function createGame({ settings, seed, decoSalt = 1, civs = [] }) {
   return state;
 }
 
-// Inställningar från "Nytt spel": form, storlek och antal platser i lobbyn
-export function checkSettings({ shape, size, players }) {
-  if (!MAP_SHAPES[shape] || !MAP_SIZES[size] || !PLAYER_COUNTS.includes(players)) throw new Error("Ogiltiga inställningar");
+// Inställningar från "Nytt spel": form, storlek, antal platser i lobbyn och hastighet
+export function checkSettings({ shape, size, players, speed = DEFAULT_SPEED }) {
+  if (!MAP_SHAPES[shape] || !MAP_SIZES[size] || !PLAYER_COUNTS.includes(players) || !GAME_SPEEDS[speed]) throw new Error("Ogiltiga inställningar");
+  if (!GAME_SPEEDS[speed].available) throw new Error(`Hastigheten ${GAME_SPEEDS[speed].name} går inte att välja än`);
 }
 
 // Rutor som spelaren ser just nu (index i kartans terrain-lista)
@@ -386,8 +400,8 @@ export function endTurn(state, seat) {
   const built = [];
   for (const c of state.cities) {
     if (c.owner !== seat) { next.cities.push(c); continue; }
-    const y = cityYields(state.map, c);
-    let city = { ...c, food: (c.food ?? 0) + y.food, production: (c.production ?? 0) + y.production };
+    const y = cityYields(state.map, c, speedFactor(state.settings));
+    let city = { ...c, food: (c.food ?? 0) + y.food, production: round1((c.production ?? 0) + y.production) };
     const cost = city.build ? UNIT_TYPES[city.build].cost : null;
     if (cost != null && city.production >= cost) {
       const at = placeForNewUnit(next, city, city.build);
@@ -395,7 +409,7 @@ export function endTurn(state, seat) {
         next.units.push({ id: next.nextId, owner: seat, type: city.build, q: at.q, r: at.r, mp: UNIT_TYPES[city.build].moves });
         built.push({ cityId: city.id, unitId: next.nextId, type: city.build });
         next.nextId++;
-        city = { ...city, production: city.production - cost, build: null };
+        city = { ...city, production: round1(city.production - cost), build: null };
       }
     }
     next.cities.push(city);

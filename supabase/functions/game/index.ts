@@ -2,7 +2,7 @@
 // Reglerna kommer från src/shared, samma kod som webbläsaren använder.
 //
 // Anrop: POST { action, ...data } med spelarens inloggning (Authorization: Bearer <token>).
-//   create_game { settings: { shape, size, players } }  -> { code }   (en lobby; världen skapas när spelet startar)
+//   create_game { settings: { shape, size, players, speed } }  -> { code }   (en lobby; världen skapas när spelet startar)
 //   get_game    { code }                                 -> { game, seat, view, replay? }  (eller { game, notPlayer: true })
 //               replay: andras drag sedan spelarens förra tur, det hen kunde se (bara när det är hens tur)
 //   join_game   { code }                                 -> { code }
@@ -44,7 +44,7 @@ const randomCode = () => Array.from(crypto.getRandomValues(new Uint8Array(4)), b
 
 async function createGameAction(userId: string, body: any) {
   const s = body?.settings ?? {};
-  const settings = { shape: String(s.shape), size: String(s.size), players: Number(s.players) };
+  const settings = { shape: String(s.shape), size: String(s.size), players: Number(s.players), speed: String(s.speed ?? "medium") };
   try {
     checkSettings(settings);
   } catch (e) {

@@ -74,6 +74,10 @@ Läs detta först. Strukturen och hur man lägger till terräng står i README.m
   enheten blir klar när ägaren avslutar turen och ställs i boningen (eller på en ledig ruta inom
   området), överskottet sparas och spelaren väljer nytt. Nybyggare minskar inte storleken (än).
   Boningens egen ruta ger minst 1 produktion (`CITY_CENTER_MIN`, som i Civ).
+- Hastighet väljs i "Nytt spel" (`settings.speed`, `GAME_SPEEDS` i game.js): Långsam 0,6, Medel 1,
+  Snabb 1,4. Bara Medel går att välja än (`available`). Faktorn multipliceras med produktionen
+  (`cityYields(map, city, speedFactor(settings))`), senare även forskning m.m. Mat påverkas inte (än).
+  Produktionen avrundas till en decimal. Spel utan `speed` räknas som Medel.
 - Fields of Fallda (ett tidigare spel) används inte som stridssystem; strid blir Civ-lik med HP.
 
 ## Nästa steg (föreslagna, i ordning)

@@ -6,7 +6,7 @@ import { createScene } from "./render/scene.js";
 import { buildTerrain, makeSelectionRing, standHeight, surfaceHeight, LAND_TOP } from "./render/terrain.js";
 import { makeUnit, makeSettlement, makeNamePlate, PLAYER_COLORS } from "./render/models.js";
 import { reachableTiles, movesLeft, maxMoves, UNIT_TYPES, tileYields, tileMoveCost, hasRiver, hasFreshWater,
-  foundCityProblem, cityYields, cityTerritory, citySize, CITY_NAME_MAX, BUILDABLE, buildTurnsLeft } from "../shared/game.js";
+  foundCityProblem, cityYields, cityTerritory, citySize, CITY_NAME_MAX, BUILDABLE, buildTurnsLeft, speedFactor } from "../shared/game.js";
 import { DIRS, toWorld } from "../shared/hex.js";
 import { terrainInfo, FEATURES } from "../shared/terrain.js";
 import { gridOf } from "../shared/grid.js";
@@ -96,6 +96,11 @@ const myTurn = () => {
   const { game, seat } = shown.data;
   return game.status === "active" && game.currentSeat === seat;
 };
+
+// Tal med decimalkomma (produktionen kan få en decimal av spelets hastighet)
+const num = n => String(n).replace(".", ",");
+// Spelets hastighetsfaktor, som produktionen multipliceras med
+const speed = () => speedFactor(shown.data.view.settings);
 
 // Boningen på en ruta, om det finns någon
 const cityAt = (q, r) => shown.data.view.cities.find(c => tileIndex(c.q, c.r) === tileIndex(q, r));
@@ -268,9 +273,9 @@ function drawHud() {
 function foundCityControls(unit) {
   const { view: pv } = shown.data;
   const problem = foundCityProblem({ map: pv.map, units: pv.units, cities: pv.cities }, unit);
-  const y = cityYields(pv.map, unit);
+  const y = cityYields(pv.map, unit, speed());
   const here = Object.assign(document.createElement("span"), { className: "hint",
-    textContent: problem ?? `En boning här samlar ${y.food} mat och ${y.production} produktion per runda` + (hasFreshWater(pv.map, tileIndex(unit.q, unit.r)) ? " · färskvatten" : "") });
+    textContent: problem ?? `En boning här samlar ${y.food} mat och ${num(y.production)} produktion per runda` + (hasFreshWater(pv.map, tileIndex(unit.q, unit.r)) ? " · färskvatten" : "") });
   const btn = Object.assign(document.createElement("button"), { type: "button", className: "primary", textContent: "Anlägg boning", disabled: !!problem });
   btn.addEventListener("click", () => {
     if (!actions || replaying || walking) return;
@@ -285,7 +290,7 @@ function foundCityControls(unit) {
 // Vad boningen bygger, kort: "bygger Krigare, klar om 2 rundor"
 function buildStatus(city) {
   if (!city.build) return "bygger inget";
-  const n = buildTurnsLeft(shown.data.view.map, city);
+  const n = buildTurnsLeft(shown.data.view.map, city, speed());
   const when = n == null ? "ingen produktion" : n === 1 ? "klar när du avslutar turen" : `klar om ${n} rundor`;
   return `bygger ${(UNIT_TYPES[city.build]?.name ?? city.build).toLowerCase()}, ${when}`;
 }
@@ -296,18 +301,18 @@ function showCityPanel(panel, city) {
   const el = (tag, text, cls = "") => Object.assign(document.createElement(tag), { textContent: text, className: cls });
   const kids = [];
   kids.push(renamingId === city.id && myTurn() ? renameForm(city) : el("b", city.name));
-  const y = cityYields(pv.map, city);
+  const y = cityYields(pv.map, city, speed());
   kids.push(el("span", `Boning · storlek ${citySize(city)}`));
-  kids.push(el("span", `Samlar ${y.food} mat och ${y.production} produktion per runda`));
+  kids.push(el("span", `Samlar ${y.food} mat och ${num(y.production)} produktion per runda`));
   kids.push(el("span", `Förråd: ${city.food ?? 0} mat`));
 
   kids.push(el("span", "Produktion", "sub"));
   const stock = city.production ?? 0;
   if (city.build) {
     const cost = UNIT_TYPES[city.build].cost;
-    kids.push(el("span", `${UNIT_TYPES[city.build].name}: ${Math.min(stock, cost)} av ${cost} · ${buildStatus(city).split(", ")[1]}`));
+    kids.push(el("span", `${UNIT_TYPES[city.build].name}: ${num(Math.min(stock, cost))} av ${cost} · ${buildStatus(city).split(", ")[1]}`));
   } else {
-    kids.push(el("span", `Bygger inget · ${stock} produktion sparad`));
+    kids.push(el("span", `Bygger inget · ${num(stock)} produktion sparad`));
   }
   if (myTurn()) {
     const row = el("div", "", "choices");

@@ -59,4 +59,24 @@ for (let g = 0; g < 40; g++) {
   const s = state.units.filter(u => u.owner === 0 && u.type === "settler");
   if (s.length !== 1) { bad++; console.log("ingen nybyggare", s.length); }
 }
-console.log({ games, built, bad, fails, leaks });
+// Hastighet: bara medel går att välja än; faktorn multipliceras med produktionen
+let speedChecks = 0;
+expectError(() => createGame({ settings: { shape: "pangea", size: "small", players: 2, speed: "fast" }, seed: 1 }), "snabb går inte än");
+expectError(() => createGame({ settings: { shape: "pangea", size: "small", players: 2, speed: "turbo" }, seed: 1 }), "okänd hastighet");
+for (let g = 0; g < 20; g++) {
+  let state = createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 7000 + g });
+  if (state.settings.speed !== "medium") bad++;
+  state = foundCity(state, 0, state.units.find(u => u.owner === 0 && u.type === "settler").id).state;
+  const base = cityYields(state.map, state.cities[0]).production;
+  for (const [speed, factor] of Object.entries({ slow: 0.6, medium: 1, fast: 1.4 })) {
+    // (långsam och snabb går inte att välja än, men reglerna ska klara dem)
+    let s = { ...state, settings: { ...state.settings, speed } };
+    for (let r = 0; r < 3; r++) { s = endTurn(s, 0).state; s = endTurn(s, 1).state; }
+    const want = Math.round(Math.round(base * factor * 10) / 10 * 3 * 10) / 10;
+    if (Math.abs(s.cities[0].production - want) > 1e-9 || Math.round(s.cities[0].production * 10) !== s.cities[0].production * 10) {
+      bad++; console.log("fel hastighet", speed, s.cities[0].production, want);
+    }
+    speedChecks++;
+  }
+}
+console.log({ games, built, speedChecks, bad, fails, leaks });

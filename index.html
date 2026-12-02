@@ -36,6 +36,7 @@
   .field .label { font-size: 14px; color: var(--ink); font-weight: 600; margin-bottom: 8px; }
   .field .seg { width: 100%; }
   .field .seg button { flex: 1; min-height: 46px; font-size: 16px; }
+  .field .seg button:disabled { opacity: .4; cursor: not-allowed; }
   .field .note { font-size: 13px; color: var(--muted); margin-top: 6px; }
   .card .primary { width: 100%; margin-top: 4px; }
   .primary:disabled { opacity: .7; cursor: progress; }
@@ -176,7 +177,7 @@
 </script>
 </head>
 <body>
-<div class="version" id="version">v0.4</div>
+<div class="version" id="version">v0.5</div>
 <section id="start" class="sea">
   <div class="start-inner">
     <svg id="startArt" class="art" role="img" aria-label="En ö med fält, skogar, kullar och berg"></svg>
@@ -222,6 +223,11 @@
       <div class="label" id="playersLabel">Antal spelare</div>
       <div class="seg" id="players" role="group" aria-labelledby="playersLabel"></div>
       <div class="note" id="playersText"></div>
+    </div>
+    <div class="field">
+      <div class="label" id="speedLabel">Hastighet</div>
+      <div class="seg" id="speeds" role="group" aria-labelledby="speedLabel"></div>
+      <div class="note" id="speedText"></div>
     </div>
     <button id="startGame" class="primary" type="button">Starta spelet</button>
     <div id="newGameError" class="error" role="alert" hidden></div>
