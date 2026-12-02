@@ -1,14 +1,17 @@
-// Spelets tillstånd och regler. Delas mellan webbläsaren och servern: i dag skapas
-// partiet i webbläsaren, senare anropar servern samma funktioner.
+// Spelets tillstånd och regler. Körs på servern (supabase/functions/game); webbläsaren
+// får bara det playerView() ger. Delas så att webbläsaren kan använda samma regler för visning.
 
 import { generateMap, findStartPositions, indexMap, isPassable, MAP_SHAPES, MAP_SIZES, PLAYER_COUNTS } from "./mapgen.js";
 import { hexesInRadius, hexDist, neighborCoords, key } from "./hex.js";
 
 export const RULES_VERSION = 1;
 export const SIGHT = 2;   // hur många rutor enheter ser
+export const PLAYER_COLORS = ["#d8453d", "#3a7bd5", "#e9b824", "#8e5cc9"];
 
 // Skapar ett nytt parti. Provar nya kartor tills alla spelare får en bra startplats.
-export function createGame({ settings, seed }) {
+// `seed` styr kartan och får aldrig skickas till spelarna (då kan de räkna fram hela världen).
+// `decoSalt` är ett separat slumptal för utseendet (träd, stenar) som får skickas.
+export function createGame({ settings, seed, decoSalt = 1 }) {
   const { shape, size, players } = settings;
   if (!MAP_SHAPES[shape] || !MAP_SIZES[size] || !PLAYER_COUNTS.includes(players)) throw new Error("Ogiltiga inställningar");
 
@@ -37,6 +40,7 @@ export function createGame({ settings, seed }) {
     rulesVersion: RULES_VERSION,
     settings: { shape, size, players },
     map,
+    decoSalt: decoSalt >>> 0,
     turn: 1,
     currentSeat: 0,
     nextId,
@@ -56,4 +60,29 @@ export function visibleTiles(state, seat) {
   const eyes = [...state.units, ...state.cities].filter(o => o.owner === seat);
   hexes.forEach((h, i) => { if (eyes.some(e => hexDist(e, h) <= SIGHT)) seen.add(i); });
   return seen;
+}
+
+// Det en spelare får se av partiet: utforskad terräng (övrigt är null), enheter och
+// städer inom synhåll. Ingen seed. Det här är vad servern skickar till webbläsaren.
+export function playerView(state, seat) {
+  const visible = visibleTiles(state, seat);
+  const explored = new Set(state.explored[seat]);
+  for (const i of visible) explored.add(i);
+  const idx = indexMap(state.map.radius);
+  const seen = o => visible.has(idx.get(key(o.q, o.r)));
+  return {
+    rulesVersion: state.rulesVersion,
+    seat,
+    turn: state.turn,
+    currentSeat: state.currentSeat,
+    settings: state.settings,
+    map: {
+      radius: state.map.radius,
+      terrain: state.map.terrain.map((t, i) => (explored.has(i) ? t : null)),
+    },
+    decoSalt: state.decoSalt,
+    visible: [...visible].sort((a, b) => a - b),
+    units: state.units.filter(seen),
+    cities: state.cities.filter(seen),
+  };
 }

@@ -1,10 +1,11 @@
-// Startpunkt: växlar mellan startsidan, Nytt spel (#nytt-spel) och spelet (#spel).
+// Startpunkt: växlar mellan startsidan, Nytt spel (#nytt-spel) och ett parti (#spel-KOD).
 import { generateMap } from "../shared/mapgen.js";
 import { hexesInRadius, neighborCoords, key, toWorld } from "../shared/hex.js";
-import { createGame } from "../shared/game.js";
 import { settings } from "./newgame.js";
+import { call, hasSession } from "./api.js";
 
 const $ = id => document.getElementById(id);
+const SIZE_TEXT = { small: "Liten", medium: "Mellan", large: "Stor" };
 
 // Startsidans bild: en ö ritad från samma kartgenerator som spelet använder
 function drawStartArt(svg) {
@@ -41,28 +42,73 @@ function drawStartArt(svg) {
   svg.innerHTML = `<g fill="#5fb0c8" opacity=".55">${shallow}</g><g>${sides}</g><g stroke="rgba(29,42,20,.18)" stroke-width=".5">${tops}</g><g>${marks}</g>`;
 }
 
-// Partiet finns bara i minnet tills servern är på plats; laddas sidan om är det borta
-let game = null;
-
-function route() {
-  let page = location.hash.slice(1);
-  if (page === "spel" && !game) { history.replaceState(null, "", location.pathname); page = ""; }
-  $("start").hidden = page !== "";
-  $("newGameView").hidden = page !== "nytt-spel";
-  $("gameView").hidden = page !== "spel";
-  if (page === "spel") {
-    $("gameLoading").hidden = false;
-    import("./gameview.js")
-      .then(m => { m.showGame(game, 0); $("gameLoading").hidden = true; })
-      .catch(err => { $("gameLoading").textContent = "Spelet kunde inte laddas. Ladda om sidan."; console.error(err); });
+// Dina spel på startsidan. Listan hämtas bara om man redan är inloggad (har spelat förut).
+async function loadMyGames() {
+  const box = $("myGames"), list = $("myGamesList");
+  if (!(await hasSession())) { box.hidden = true; return; }
+  try {
+    const { games } = await call("my_games");
+    list.replaceChildren(...games.map(g => {
+      const li = document.createElement("li");
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "gamerow";
+      const title = document.createElement("b");
+      title.textContent = "Spel " + g.code;
+      const meta = document.createElement("span");
+      const waiting = g.joined < g.settings.players ? ` · ${g.joined} av ${g.settings.players} har gått med` : "";
+      meta.textContent = `${SIZE_TEXT[g.settings.size] ?? g.settings.size} · ${g.settings.players} spelare · Tur ${g.turn}${waiting}`;
+      b.append(title, meta);
+      b.addEventListener("click", () => { location.hash = "spel-" + g.code; });
+      li.append(b);
+      return li;
+    }));
+    box.hidden = games.length === 0;
+  } catch (err) {
+    console.error(err);
+    box.hidden = true;
   }
 }
 
+async function openGame(code) {
+  $("gameLoading").hidden = false;
+  $("gameLoading").textContent = "Hämtar spelet…";
+  try {
+    const [data, view] = await Promise.all([call("get_game", { code }), import("./gameview.js")]);
+    view.showGame(data);
+    $("gameLoading").hidden = true;
+  } catch (err) {
+    console.error(err);
+    $("gameLoading").textContent = err.message || "Spelet kunde inte laddas.";
+  }
+}
+
+function route() {
+  const page = location.hash.slice(1);
+  const code = page.startsWith("spel-") ? page.slice(5).toUpperCase() : null;
+  $("start").hidden = page !== "";
+  $("newGameView").hidden = page !== "nytt-spel";
+  $("gameView").hidden = !code;
+  if (!$("start").hidden) loadMyGames();
+  if (code) openGame(code);
+}
+
 $("newGame").addEventListener("click", () => { location.hash = "nytt-spel"; });
-$("startGame").addEventListener("click", () => {
-  const seed = crypto.getRandomValues(new Uint32Array(1))[0];
-  game = createGame({ settings: { ...settings }, seed });
-  location.hash = "spel";
+$("startGame").addEventListener("click", async () => {
+  const btn = $("startGame");
+  btn.disabled = true;
+  btn.textContent = "Skapar världen…";
+  $("newGameError").hidden = true;
+  try {
+    const { code } = await call("create_game", { settings: { ...settings } });
+    location.hash = "spel-" + code;
+  } catch (err) {
+    $("newGameError").textContent = err.message;
+    $("newGameError").hidden = false;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Starta spelet";
+  }
 });
 addEventListener("hashchange", route);
 drawStartArt($("startArt"));

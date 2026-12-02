@@ -83,14 +83,18 @@ function matrix(x, y, z, sx = 1, sy = sx, sz = sx, ry = 0) {
 
 // Bygger kartan. Med `revealed` (en Set med rutindex) ritas bara de rutorna; resten,
 // och ett band utanför kartan, täcks av moln så att världens form inte syns.
-export function buildTerrain(map, { revealed = null } = {}) {
+// map.terrain får innehålla null för rutor spelaren inte känner till.
+// Varje ruta har egen slump (från decoSalt och koordinaten), så att träd och stenar
+// står kvar på samma ställe när mer av kartan avslöjas.
+export function buildTerrain(map, { revealed = null, decoSalt = 1 } = {}) {
   const hexes = hexesInRadius(map.radius);
   const idx = indexMap(map.radius);
-  const rng = makeRng(map.seed ^ 0x9e3779b9);
+  let rng = Math.random;
+  const tileRng = (q, r) => { rng = makeRng((Math.imul(q, 73856093) ^ Math.imul(r, 19349663) ^ decoSalt) >>> 0); };
   const pick = arr => arr[Math.floor(rng() * arr.length)];
   const group = new THREE.Group();
 
-  const isLand = i => map.terrain[i] !== "water";
+  const isLand = i => map.terrain[i] != null && map.terrain[i] !== "water";
   const touchesLand = h => neighborCoords(h.q, h.r).some(n => {
     const j = idx.get(key(n.q, n.r));
     return j !== undefined && isLand(j);
@@ -124,7 +128,8 @@ export function buildTerrain(map, { revealed = null } = {}) {
   hexes.forEach((h, i) => {
     const t = map.terrain[i];
     const { x, z } = toWorld(h.q, h.r);
-    if (!isShown(i)) { addCloud(x, z); return; }
+    tileRng(h.q, h.r);
+    if (!isShown(i) || t == null) { addCloud(x, z); return; }
     if (t === "water") {
       const kind = touchesLand(h) ? "shallow" : "deep";
       tiles.push({ i, m: matrix(x, -0.3, z, 1, WATER_TOP[kind] + 0.3, 1), c: pick(COLORS[kind]) });
@@ -173,6 +178,7 @@ export function buildTerrain(map, { revealed = null } = {}) {
     for (const h of hexesInRadius(map.radius + CLOUD_MARGIN)) {
       if (idx.has(key(h.q, h.r))) continue;
       const { x, z } = toWorld(h.q, h.r);
+      tileRng(h.q, h.r);
       addCloud(x, z);
     }
   }

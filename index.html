@@ -38,6 +38,17 @@
   .field .seg button { flex: 1; min-height: 46px; font-size: 16px; }
   .field .note { font-size: 13px; color: var(--muted); margin-top: 6px; }
   .card .primary { width: 100%; margin-top: 4px; }
+  .primary:disabled { opacity: .7; cursor: progress; }
+  .error { color: #ffd2cc; background: rgba(160, 40, 30, .35); border: 1px solid rgba(255, 140, 120, .4); border-radius: 10px; padding: 10px 12px; font-size: 14px; }
+
+  /* Dina spel */
+  .mygames { margin-top: 30px; max-width: 380px; }
+  .mygames h2 { margin: 0 0 10px; font: 400 22px/1.1 Marcellus, Georgia, serif; color: #fff; }
+  .mygames ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .gamerow { width: 100%; display: grid; gap: 2px; text-align: left; padding: 10px 14px; min-height: 56px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
+  .gamerow:hover { border-color: rgba(241, 193, 91, .6); }
+  .gamerow b { font-size: 16px; color: #fff; }
+  .gamerow span { font-size: 13px; color: var(--muted); font-weight: 500; }
 
   /* Spelet */
   #gameView { position: fixed; inset: 0; background: #e6ecf0; }
@@ -71,6 +82,7 @@
     .art { max-width: 520px; margin: 0 auto; }
     .start-text p { margin-inline: auto; }
     .primary { width: 100%; max-width: 340px; }
+    .mygames { margin-inline: auto; }
   }
   @media (max-width: 520px) { .brand { font-size: 22px; } }
 </style>
@@ -89,6 +101,10 @@
       <h1>Civalite</h1>
       <p>Ett strategispel för 2–4 spelare. Utforska ön, grunda städer och gör ditt drag när det passar dig.</p>
       <button id="newGame" class="primary">Skapa nytt spel</button>
+      <div id="myGames" class="mygames" hidden>
+        <h2>Dina spel</h2>
+        <ul id="myGamesList"></ul>
+      </div>
     </div>
   </div>
 </section>
@@ -117,6 +133,7 @@
       <div class="note" id="playersText"></div>
     </div>
     <button id="startGame" class="primary" type="button">Starta spelet</button>
+    <div id="newGameError" class="error" role="alert" hidden></div>
   </div>
 </section>
 

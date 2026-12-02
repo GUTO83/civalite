@@ -3,7 +3,7 @@
 // foten, kläderna och flaggorna.
 import * as THREE from "three";
 
-export const PLAYER_COLORS = ["#d8453d", "#3a7bd5", "#e9b824", "#8e5cc9"];
+export { PLAYER_COLORS } from "../../shared/game.js";
 export const UNIT_TYPES = ["settler", "warrior", "archer", "horseman", "spearman"];
 
 const matCache = new Map();
