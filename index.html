@@ -63,6 +63,12 @@
   .gamepanel .who .open { color: var(--muted); }
   .gamepanel button.primary { color: #1d1a12; background: var(--gold); border: 0; }
   .gamepanel button.primary:disabled { opacity: .45; cursor: not-allowed; }
+  .gamepanel .label { font-size: 14px; font-weight: 600; color: var(--ink); margin-top: 4px; }
+  .civs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .gamepanel .civs button { min-height: 44px; color: var(--ink); border-color: var(--line); }
+  .gamepanel .civs button.on { background: var(--gold); color: #1d1a12; border-color: var(--gold); }
+  .gamepanel .civs button:disabled { opacity: .4; cursor: not-allowed; text-decoration: line-through; }
+  .gamepanel { max-height: calc(100vh - 80px); overflow-y: auto; }
 
   /* Under spelet: vald enhet, Avsluta tur, meddelanden */
   .unitpanel { position: fixed; left: 12px; bottom: 12px; max-width: 300px; background: var(--panel); border: 1px solid var(--line);

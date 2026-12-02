@@ -8,6 +8,7 @@ import { makeUnit, PLAYER_COLORS } from "./render/models.js";
 import { reachableTiles, movesLeft, maxMoves, UNIT_TYPES } from "../shared/game.js";
 import { indexMap } from "../shared/mapgen.js";
 import { key, toWorld } from "../shared/hex.js";
+import { civName } from "../shared/civs.js";
 
 const $ = id => document.getElementById(id);
 let view = null, shown = null, actions = null;
@@ -129,7 +130,8 @@ function drawHud() {
     const current = game.players.find(p => p.seat === game.currentSeat);
     whose = myTurn() ? " · Din tur" : ` · Väntar på ${current?.name ?? "Spelare " + (game.currentSeat + 1)}`;
   }
-  $("turnChip").replaceChildren(dot, `Spel ${game.code} · Runda ${pv.turn}${whose}`);
+  const civ = pv.civs?.[seat] ? `${civName(pv.civs[seat])} · ` : "";
+  $("turnChip").replaceChildren(dot, `${civ}Spel ${game.code} · Runda ${pv.turn}${whose}`);
 
   $("endTurn").hidden = !myTurn();
   const unit = pv.units.find(u => u.id === selectedId);

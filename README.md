@@ -13,7 +13,8 @@ src/shared/             regler och kartgenerator – körs både i webbläsaren 
   hex.js                hexmatematik (axiella koordinater)
   rng.js                seedad slump och brus
   mapgen.js             kartgenerator: former, storlekar, startplatser
-  game.js               spelets tillstånd: skapa parti, synlighet, spelarens vy
+  game.js               spelets tillstånd och regler: skapa/starta parti, synlighet, förflyttning, turer
+  civs.js               civilisationer (Sverige, England, Ryssland, Rom)
 src/client/             webbläsaren
   main.js               växlar mellan sidorna
   api.js                anrop till servern (anonym inloggning via Supabase)

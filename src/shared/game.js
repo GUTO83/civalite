@@ -3,6 +3,7 @@
 
 import { generateMap, findStartPositions, indexMap, isPassable, MAP_SHAPES, MAP_SIZES, PLAYER_COUNTS } from "./mapgen.js";
 import { hexesInRadius, hexDist, neighborCoords, key } from "./hex.js";
+import { CIVS } from "./civs.js";
 
 export const RULES_VERSION = 1;
 export const SIGHT = 2;   // hur många rutor enheter ser
@@ -64,12 +65,17 @@ export function createGame({ settings, seed, decoSalt = 1 }) {
 }
 
 // Startar partiet med de spelare som gått med (platserna 0 … count-1). Lediga platsers
-// enheter tas bort; spelare 1 har första turen. Ger ett nytt tillstånd.
-export function startGame(state, count) {
+// enheter tas bort; spelare 1 har första turen. civs: vald civilisation per plats.
+// Ger ett nytt tillstånd.
+export function startGame(state, count, civs = []) {
   if (count < 2 || count > state.settings.players) throw new Error("Ogiltigt antal spelare");
+  const chosen = civs.slice(0, count);
+  if (civs.length && (chosen.length !== count || chosen.some(c => !CIVS[c]) || new Set(chosen).size !== count))
+    throw new Error("Alla spelare måste ha var sin civilisation");
   return {
     ...state,
     settings: { ...state.settings, players: count },
+    civs: civs.length ? chosen : undefined,
     units: state.units.filter(u => u.owner < count),
     explored: state.explored.slice(0, count),
     turn: 1,
@@ -106,6 +112,7 @@ export function playerView(state, seat) {
       terrain: state.map.terrain.map((t, i) => (explored.has(i) ? t : null)),
     },
     decoSalt: state.decoSalt,
+    civs: state.civs,
     visible: [...visible].sort((a, b) => a - b),
     // andras enheter syns, men inte hur mycket förflyttning de har kvar
     units: state.units.filter(seen).map(u => (u.owner === seat ? u : { id: u.id, owner: u.owner, type: u.type, q: u.q, r: u.r })),

@@ -5,13 +5,15 @@
 //   create_game { settings: { shape, size, players } }  -> { code }
 //   get_game    { code }                                 -> { game, seat, view }  (eller { game, notPlayer: true })
 //   join_game   { code }                                 -> { code }
-//   start_game  { code }                                 -> { code }   (bara den som skapade spelet)
+//   choose_civ  { code, civ }                            -> { code }   (i lobbyn, unik per spel)
+//   start_game  { code }                                 -> { code }   (bara den som skapade spelet, när alla valt civilisation)
 //   move        { code, unitId, q, r }                   -> samma som get_game
 //   end_turn    { code }                                 -> samma som get_game
 //   my_games    {}                                       -> { games: [...] }
 
 import { createClient } from "npm:@supabase/supabase-js@2.119.1";
 import { createGame, startGame, applyMove, endTurn, playerView, PLAYER_COLORS } from "../../../src/shared/game.js";
+import { CIVS } from "../../../src/shared/civs.js";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -80,7 +82,7 @@ async function loadGame(codeInput: unknown) {
   if (error) throw error;
   if (!game) throw new UserError("Det finns inget spel med koden " + code, 404);
   const { data: players, error: pErr } = await db.from("game_players")
-    .select("seat, name, color, user_id").eq("game_id", game.id).order("seat");
+    .select("seat, name, color, civ, user_id").eq("game_id", game.id).order("seat");
   if (pErr) throw pErr;
   return { game, players };
 }
@@ -92,7 +94,7 @@ const publicGame = (game: any, players: any[]) => ({
   settings: game.settings,
   turn: game.turn,
   currentSeat: game.current_seat,
-  players: players.map(p => ({ seat: p.seat, name: p.name, color: p.color })),
+  players: players.map(p => ({ seat: p.seat, name: p.name, color: p.color, civ: p.civ })),
 });
 
 async function getGameAction(userId: string, body: any) {
@@ -134,6 +136,23 @@ async function joinGameAction(userId: string, body: any) {
   throw new UserError("Kunde inte gå med, försök igen");
 }
 
+// Välj civilisation i lobbyn. En civilisation kan bara tas av en spelare per spel.
+async function chooseCivAction(userId: string, body: any) {
+  const civ = String(body?.civ ?? "");
+  if (!CIVS[civ as keyof typeof CIVS]) throw new UserError("Okänd civilisation");
+  const { game, players } = await loadGame(body?.code);
+  const me = players.find(p => p.user_id === userId);
+  if (!me) throw new UserError("Du är inte med i det här spelet", 403);
+  if (game.status !== "lobby") throw new UserError("Spelet har redan börjat");
+  const { error } = await db.from("game_players").update({ civ }).eq("game_id", game.id).eq("user_id", userId);
+  if (error?.code === "23505") {
+    const taker = players.find(p => p.civ === civ);
+    throw new UserError(`${CIVS[civ as keyof typeof CIVS].name} är redan vald${taker ? " av " + taker.name : ""}`);
+  }
+  if (error) throw error;
+  return { code: game.code };
+}
+
 // Värden startar spelet med dem som gått med. Därefter kan ingen fler gå med.
 async function startGameAction(userId: string, body: any) {
   const { game } = await loadGame(body?.code);
@@ -145,15 +164,17 @@ async function startGameAction(userId: string, body: any) {
     .eq("id", game.id).eq("status", "lobby").select("id");
   if (error) throw error;
   if (!closed?.length) throw new UserError("Spelet har redan börjat");
-  const { data: players, error: pErr } = await db.from("game_players").select("seat").eq("game_id", game.id);
+  const { data: players, error: pErr } = await db.from("game_players").select("seat, civ").eq("game_id", game.id).order("seat");
   if (pErr) throw pErr;
   const count = players.length;
-  if (count < 2) {
+  const problem = count < 2 ? "Minst två spelare behövs för att starta"
+    : players.some(p => !p.civ) ? "Alla spelare måste välja civilisation först" : null;
+  if (problem) {
     await db.from("games").update({ status: "lobby" }).eq("id", game.id);
-    throw new UserError("Minst två spelare behövs för att starta");
+    throw new UserError(problem);
   }
 
-  const state = startGame(game.state, count);
+  const state = startGame(game.state, count, players.map(p => p.civ));
   const { error: uErr } = await db.from("games").update({
     state, settings: state.settings, turn: state.turn, current_seat: state.currentSeat,
   }).eq("id", game.id);
@@ -244,6 +265,7 @@ Deno.serve(async (req) => {
       case "create_game": return json(await createGameAction(userId, body));
       case "get_game": return json(await getGameAction(userId, body));
       case "join_game": return json(await joinGameAction(userId, body));
+      case "choose_civ": return json(await chooseCivAction(userId, body));
       case "start_game": return json(await startGameAction(userId, body));
       case "move": return json(await moveAction(userId, body));
       case "end_turn": return json(await endTurnAction(userId, body));
