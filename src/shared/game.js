@@ -1,0 +1,59 @@
+// Spelets tillstånd och regler. Delas mellan webbläsaren och servern: i dag skapas
+// partiet i webbläsaren, senare anropar servern samma funktioner.
+
+import { generateMap, findStartPositions, indexMap, isPassable, MAP_SHAPES, MAP_SIZES, PLAYER_COUNTS } from "./mapgen.js";
+import { hexesInRadius, hexDist, neighborCoords, key } from "./hex.js";
+
+export const RULES_VERSION = 1;
+export const SIGHT = 2;   // hur många rutor enheter ser
+
+// Skapar ett nytt parti. Provar nya kartor tills alla spelare får en bra startplats.
+export function createGame({ settings, seed }) {
+  const { shape, size, players } = settings;
+  if (!MAP_SHAPES[shape] || !MAP_SIZES[size] || !PLAYER_COUNTS.includes(players)) throw new Error("Ogiltiga inställningar");
+
+  let map = null, starts = null;
+  for (let attempt = 0; attempt < 40 && !starts; attempt++) {
+    map = generateMap({ seed: ((seed >>> 0) + attempt * 104729) >>> 0, shape, size });
+    starts = findStartPositions(map, players);
+  }
+  if (!starts) throw new Error("Kunde inte placera spelarna på kartan");
+
+  const idx = indexMap(map.radius);
+  const units = [];
+  let nextId = 1;
+  starts.forEach((s, seat) => {
+    // nybyggaren på startrutan, krigaren på bästa grannrutan (helst fält)
+    units.push({ id: nextId++, owner: seat, type: "settler", q: s.q, r: s.r });
+    const rank = t => ({ field: 0, hill: 1, forest: 2 })[t] ?? 9;
+    const next = neighborCoords(s.q, s.r)
+      .map(n => ({ ...n, t: map.terrain[idx.get(key(n.q, n.r))] }))
+      .filter(n => n.t && isPassable(n.t))
+      .sort((a, b) => rank(a.t) - rank(b.t))[0];
+    units.push({ id: nextId++, owner: seat, type: "warrior", q: next.q, r: next.r });
+  });
+
+  const state = {
+    rulesVersion: RULES_VERSION,
+    settings: { shape, size, players },
+    map,
+    turn: 1,
+    currentSeat: 0,
+    nextId,
+    units,
+    cities: [],
+    explored: starts.map(() => []),   // per spelare: index för rutor man sett
+  };
+  starts.forEach((_, seat) => { state.explored[seat] = [...visibleTiles(state, seat)].sort((a, b) => a - b); });
+  return state;
+}
+
+// Rutor som spelaren ser just nu (index i kartans terrain-lista)
+export function visibleTiles(state, seat) {
+  const { radius } = state.map;
+  const hexes = hexesInRadius(radius);
+  const seen = new Set();
+  const eyes = [...state.units, ...state.cities].filter(o => o.owner === seat);
+  hexes.forEach((h, i) => { if (eyes.some(e => hexDist(e, h) <= SIGHT)) seen.add(i); });
+  return seen;
+}

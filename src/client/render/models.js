@@ -1,0 +1,144 @@
+// Lågpolygonmodeller för enheter och städer. Varje modell är en Group som står på y = 0
+// och är ungefär 0,6 hög; placera den på rutans standHeight. Spelarens färg syns på
+// foten, kläderna och flaggorna.
+import * as THREE from "three";
+
+export const PLAYER_COLORS = ["#d8453d", "#3a7bd5", "#e9b824", "#8e5cc9"];
+export const UNIT_TYPES = ["settler", "warrior", "archer", "horseman", "spearman"];
+
+const matCache = new Map();
+const mat = color => {
+  const k = String(color);
+  if (!matCache.has(k)) matCache.set(k, new THREE.MeshStandardMaterial({ color, roughness: 0.85, metalness: 0, flatShading: true }));
+  return matCache.get(k);
+};
+const SKIN = 0xe2b48c, WOOD = 0x7a5230, DARK = 0x3b3026, METAL = 0xc3c7cc, CLOTH = 0xefe6d2;
+
+function part(geo, color, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) {
+  const m = new THREE.Mesh(geo, mat(color));
+  m.position.set(x, y, z);
+  m.rotation.set(rx, ry, rz);
+  m.castShadow = true;
+  return m;
+}
+const cyl = (rt, rb, h, seg = 6) => new THREE.CylinderGeometry(rt, rb, h, seg);
+const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+const ico = r => new THREE.IcosahedronGeometry(r, 0);
+const cone = (r, h, seg = 6) => new THREE.ConeGeometry(r, h, seg);
+
+// Fot i spelarens färg med en ljus kant, så att det syns vems pjäsen är
+function base(color) {
+  const g = new THREE.Group();
+  g.add(part(cyl(0.3, 0.32, 0.05, 12), DARK, 0, 0.025, 0));
+  g.add(part(cyl(0.27, 0.27, 0.06, 12), color, 0, 0.04, 0));
+  return g;
+}
+
+// En gubbe: ben, kropp i spelarfärg, huvud. Står på y = 0.07 (ovanpå foten).
+function figure(color, { x = 0, z = 0, hat = null } = {}) {
+  const g = new THREE.Group();
+  g.add(part(cyl(0.045, 0.05, 0.14, 5), DARK, -0.035, 0.14, 0));
+  g.add(part(cyl(0.045, 0.05, 0.14, 5), DARK, 0.035, 0.14, 0));
+  g.add(part(cyl(0.075, 0.1, 0.18, 6), color, 0, 0.29, 0));
+  g.add(part(ico(0.065), SKIN, 0, 0.43, 0));
+  if (hat === "helmet") g.add(part(cone(0.075, 0.08, 6), METAL, 0, 0.49, 0));
+  if (hat === "hood") g.add(part(cone(0.08, 0.12, 6), 0x5b6b3a, 0, 0.5, -0.01));
+  if (hat === "cap") g.add(part(cyl(0.07, 0.075, 0.04, 6), CLOTH, 0, 0.48, 0));
+  g.position.set(x, 0, z);
+  return g;
+}
+
+const BUILDERS = {
+  warrior(color) {
+    const g = figure(color, { hat: "cap" });
+    g.add(part(cyl(0.018, 0.03, 0.26, 5), WOOD, 0.13, 0.34, 0.02, 0, 0, -0.45));     // klubba
+    g.add(part(ico(0.04), WOOD, 0.185, 0.45, 0.02));
+    g.add(part(cyl(0.09, 0.09, 0.025, 8), WOOD, -0.11, 0.3, 0.03, 0, 0, Math.PI / 2)); // rund sköld
+    g.add(part(cyl(0.03, 0.03, 0.03, 6), color, -0.125, 0.3, 0.03, 0, 0, Math.PI / 2));
+    return [g];
+  },
+  archer(color) {
+    const g = figure(color, { hat: "hood" });
+    const bow = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.012, 4, 10, Math.PI), mat(WOOD));
+    bow.position.set(0.12, 0.32, 0.04); bow.rotation.set(0, Math.PI / 2, -Math.PI / 2); bow.castShadow = true;
+    g.add(bow);
+    g.add(part(cyl(0.004, 0.004, 0.32, 3), CLOTH, 0.12, 0.32, 0.04));                 // sträng
+    g.add(part(cyl(0.035, 0.03, 0.18, 6), 0x6b4a2c, -0.06, 0.34, -0.08, 0.3, 0, 0.2));  // koger
+    return [g];
+  },
+  spearman(color) {
+    const g = figure(color, { hat: "helmet" });
+    g.add(part(cyl(0.012, 0.012, 0.66, 5), WOOD, 0.12, 0.36, 0.03));                  // spjut
+    g.add(part(cone(0.025, 0.07, 4), METAL, 0.12, 0.72, 0.03));
+    g.add(part(box(0.03, 0.22, 0.15), color, -0.11, 0.3, 0.02));                       // avlång sköld
+    g.add(part(box(0.034, 0.06, 0.04), METAL, -0.115, 0.3, 0.02));
+    return [g];
+  },
+  horseman(color) {
+    const g = new THREE.Group();
+    const HORSE = 0x8a5a36, MANE = 0x3d2a1b;
+    g.add(part(box(0.15, 0.15, 0.36), HORSE, 0, 0.27, 0));                             // kropp
+    g.add(part(box(0.1, 0.18, 0.1), HORSE, 0, 0.39, 0.17, -0.5, 0, 0));                // hals
+    g.add(part(box(0.08, 0.08, 0.16), HORSE, 0, 0.47, 0.26, 0.15, 0, 0));              // huvud
+    g.add(part(box(0.03, 0.12, 0.12), MANE, 0, 0.43, 0.13, -0.5, 0, 0));               // man
+    for (const [lx, lz] of [[-0.05, 0.13], [0.05, 0.13], [-0.05, -0.13], [0.05, -0.13]])
+      g.add(part(box(0.04, 0.16, 0.04), HORSE, lx, 0.13, lz));                          // ben
+    g.add(part(box(0.03, 0.14, 0.03), MANE, 0, 0.25, -0.2, 0.5, 0, 0));                // svans
+    g.add(part(box(0.17, 0.03, 0.14), color, 0, 0.36, -0.01));                         // sadeltäcke
+    g.add(part(cyl(0.06, 0.08, 0.15, 6), color, 0, 0.45, -0.02));                      // ryttare
+    g.add(part(ico(0.055), SKIN, 0, 0.57, -0.02));
+    g.add(part(cone(0.06, 0.07, 6), METAL, 0, 0.62, -0.02));
+    g.add(part(cyl(0.01, 0.01, 0.5, 4), WOOD, 0.09, 0.5, 0.06, 0.9, 0, 0));            // lans
+    g.scale.setScalar(1.05);
+    return [g];
+  },
+  settler(color) {
+    const g = new THREE.Group();
+    g.add(part(box(0.2, 0.08, 0.3), WOOD, 0.04, 0.17, -0.02));                         // vagnens flak
+    const canopy = new THREE.CylinderGeometry(0.1, 0.1, 0.28, 6, 1, false, 0, Math.PI);
+    g.add(part(canopy, CLOTH, 0.04, 0.21, -0.02, Math.PI / 2, 0, Math.PI / 2));        // kapell
+    for (const [wx, wz] of [[-0.07, 0.08], [0.15, 0.08], [-0.07, -0.12], [0.15, -0.12]])
+      g.add(part(cyl(0.055, 0.055, 0.025, 8), DARK, wx, 0.11, wz, 0, 0, Math.PI / 2));   // hjul
+    g.add(part(box(0.2, 0.025, 0.03), color, 0.04, 0.215, 0.135));                     // färgad list
+    const walker = figure(color, { x: -0.16, z: 0.12, hat: "cap" });
+    walker.scale.setScalar(0.85);
+    g.add(walker);
+    return [g];
+  },
+};
+
+export function makeUnit(type, color) {
+  const root = new THREE.Group();
+  root.add(base(color));
+  for (const p of BUILDERS[type](color)) { p.position.y += 0.07; root.add(p); }
+  root.scale.setScalar(1.3);
+  root.userData.type = type;
+  return root;
+}
+
+// Stad: hus i en krans runt ett torn med flagga. `size` (1–) ger fler hus.
+export function makeCity(color, size = 1) {
+  const g = new THREE.Group();
+  const WALL = [0xe3d4b2, 0xd9c7a0, 0xeadcc0], ROOF = [0xa64632, 0x9a5a34, 0xb05a3c];
+  g.add(part(cyl(0.82, 0.86, 0.05, 6), 0xb8a988, 0, 0.025, 0, 0, Math.PI / 6));     // torg/grund
+  const houses = Math.min(8, 3 + size);
+  for (let k = 0; k < houses; k++) {
+    const a = (k / houses) * Math.PI * 2 + 0.3, r = 0.5 + (k % 2) * 0.08;
+    const w = 0.17 + (k % 3) * 0.03, h = 0.14 + (k % 2) * 0.05, x = Math.cos(a) * r, z = Math.sin(a) * r;
+    const house = new THREE.Group();
+    house.add(part(box(w, h, w * 1.2), WALL[k % 3], 0, h / 2 + 0.05, 0));
+    const roof = part(cone(w * 0.82, 0.13, 4), ROOF[k % 3], 0, h + 0.05 + 0.065, 0, 0, Math.PI / 4);
+    roof.scale.set(1, 1, 1.2);
+    house.add(roof);
+    house.position.set(x, 0, z);
+    house.rotation.y = -a;
+    g.add(house);
+  }
+  g.add(part(cyl(0.13, 0.15, 0.42, 6), 0xd6c6a2, 0, 0.26, 0));                        // torn
+  g.add(part(cone(0.17, 0.18, 6), color, 0, 0.56, 0));
+  g.add(part(cyl(0.008, 0.008, 0.3, 4), DARK, 0, 0.78, 0));                           // flaggstång
+  const flag = part(box(0.16, 0.09, 0.008), color, 0.08, 0.88, 0);
+  g.add(flag);
+  g.userData.flag = flag;
+  return g;
+}

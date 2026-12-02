@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Civalite</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&display=swap" rel="stylesheet">
+<style>
+  /* VOICE: lugnt brädspel, kartan i centrum
+     IDEA: en handmålad ö på ett bord, sedd från luften
+     PICTURE: startsidan visar en ö ritad av spelets kartgenerator; Nytt spel är ett lugnt kort på havet
+     COLOUR and TYPE: djup bläckblå panel, varmt guld som accent; Marcellus för namnet, systemtypsnitt för resten
+     LAYOUT: startsidan med bild och knapp; Nytt spel som ett kort med tre val; spelet i helskärm med list överst */
+  :root { --panel: rgba(17, 27, 38, .84); --line: rgba(255, 255, 255, .14); --ink: #eef2f5; --muted: #b5c2cc; --gold: #f1c15b; }
+  * { box-sizing: border-box; min-width: 0; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #a9cde3; color: var(--ink);
+    font: 15px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; -webkit-tap-highlight-color: transparent; }
+  .bar { position: fixed; top: 10px; left: 10px; right: 10px; display: flex; gap: 8px; align-items: center; pointer-events: none; z-index: 2; }
+  .bar > * { pointer-events: auto; }
+  .brand { font: 26px/1 Marcellus, Georgia, serif; letter-spacing: .02em; color: #fff; text-shadow: 0 2px 6px rgba(10, 30, 50, .45); padding: 0 6px 0 2px; }
+  .seg { display: flex; background: rgba(8, 18, 28, .55); border: 1px solid var(--line); border-radius: 10px; padding: 3px; }
+  button { font: inherit; font-weight: 600; color: var(--ink); background: transparent; border: 0; border-radius: 8px; padding: 0 12px; min-height: 38px; cursor: pointer; }
+  button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  .seg button.on { background: var(--gold); color: #1d1a12; }
+  [hidden] { display: none !important; }
+  .sea { position: fixed; inset: 0; overflow-y: auto; background: radial-gradient(120% 90% at 50% 38%, #4aa3c4 0%, #2f7aa3 45%, #1d4f72 100%); }
+
+  /* Nytt spel */
+  #newGameView { display: grid; place-items: center; padding: 72px 16px 24px; }
+  .card { width: min(440px, 100%); background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 22px 22px 24px;
+    box-shadow: 0 18px 40px rgba(6, 28, 46, .35); display: grid; gap: 20px; }
+  .card h2 { margin: 0; font: 400 32px/1.05 Marcellus, Georgia, serif; color: #fff; }
+  .card .lead { margin: -12px 0 0; color: var(--muted); font-size: 15px; }
+  .field .label { font-size: 14px; color: var(--ink); font-weight: 600; margin-bottom: 8px; }
+  .field .seg { width: 100%; }
+  .field .seg button { flex: 1; min-height: 46px; font-size: 16px; }
+  .field .note { font-size: 13px; color: var(--muted); margin-top: 6px; }
+  .card .primary { width: 100%; margin-top: 4px; }
+
+  /* Spelet */
+  #gameView { position: fixed; inset: 0; background: #e6ecf0; }
+  #gameCanvas { position: fixed; inset: 0; touch-action: none; }
+  #gameCanvas canvas { display: block; width: 100%; height: 100%; }
+  .loading { position: fixed; inset: 0; display: grid; place-items: center; font: 22px Marcellus, Georgia, serif; color: #1f3a4e; background: #e6ecf0; }
+  .chip { display: flex; align-items: center; gap: 7px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 0 12px; min-height: 44px; font-size: 14px; color: var(--ink); }
+  .chip i { width: 12px; height: 12px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .75); }
+  .back { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 10px; background: var(--panel); border: 1px solid var(--line);
+    color: var(--ink); text-decoration: none; font-size: 26px; line-height: 1; padding-bottom: 3px; }
+  .back:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+  /* Startsidan */
+  #start { display: grid; place-items: center; padding: 24px 18px; }
+  .start-inner { width: min(1100px, 100%); display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: clamp(16px, 4vw, 56px); align-items: center; }
+  .art { width: 100%; height: auto; aspect-ratio: 1.05; overflow: visible;
+    transform: perspective(1100px) rotateX(38deg) rotateZ(-8deg); transform-origin: 50% 60%;
+    filter: drop-shadow(0 26px 26px rgba(8, 30, 48, .45)); animation: drift 9s ease-in-out infinite alternate; }
+  @keyframes drift { from { translate: 0 -6px; } to { translate: 0 6px; } }
+  @media (prefers-reduced-motion: reduce) { .art { animation: none; } }
+  .start-text h1 { margin: 0 0 10px; font: 400 clamp(46px, 7vw, 76px)/1.02 Marcellus, Georgia, serif; color: #fff;
+    text-shadow: 0 3px 14px rgba(6, 28, 46, .45); text-wrap: balance; }
+  .start-text p { margin: 0 0 26px; font-size: 17px; line-height: 1.55; color: #e4f1f7; max-width: 34ch; }
+  .primary { background: var(--gold); color: #1d1a12; font-size: 18px; min-height: 56px; padding: 0 30px; border-radius: 12px;
+    box-shadow: 0 6px 0 #b98a2c, 0 12px 24px rgba(6, 28, 46, .35); transition: transform .08s, box-shadow .08s; }
+  .primary:hover { filter: brightness(1.05); }
+  .primary:active { transform: translateY(4px); box-shadow: 0 2px 0 #b98a2c, 0 6px 14px rgba(6, 28, 46, .35); }
+  @media (max-width: 720px) {
+    #start { place-items: start center; }
+    .start-inner { grid-template-columns: 1fr; text-align: center; gap: 4px; }
+    .art { max-width: 520px; margin: 0 auto; }
+    .start-text p { margin-inline: auto; }
+    .primary { width: 100%; max-width: 340px; }
+  }
+  @media (max-width: 520px) { .brand { font-size: 22px; } }
+</style>
+<script type="importmap">
+{ "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<section id="start" class="sea">
+  <div class="start-inner">
+    <svg id="startArt" class="art" role="img" aria-label="En ö med fält, skogar, kullar och berg"></svg>
+    <div class="start-text">
+      <h1>Civalite</h1>
+      <p>Ett strategispel för 2–4 spelare. Utforska ön, grunda städer och gör ditt drag när det passar dig.</p>
+      <button id="newGame" class="primary">Skapa nytt spel</button>
+    </div>
+  </div>
+</section>
+
+<section id="newGameView" class="sea" hidden>
+  <div class="bar">
+    <a class="back" href="#" aria-label="Till startsidan">‹</a>
+    <div class="brand">Civalite</div>
+  </div>
+  <div class="card" role="form" aria-labelledby="newGameTitle">
+    <h2 id="newGameTitle">Nytt spel</h2>
+    <p class="lead">Världen skapas först när spelet börjar och utforskas under spelets gång.</p>
+    <div class="field">
+      <div class="label" id="shapeLabel">Världens form</div>
+      <div class="seg" id="shapes" role="group" aria-labelledby="shapeLabel"></div>
+      <div class="note" id="shapeText"></div>
+    </div>
+    <div class="field">
+      <div class="label" id="sizeLabel">Storlek</div>
+      <div class="seg" id="sizes" role="group" aria-labelledby="sizeLabel"></div>
+      <div class="note" id="sizeText"></div>
+    </div>
+    <div class="field">
+      <div class="label" id="playersLabel">Antal spelare</div>
+      <div class="seg" id="players" role="group" aria-labelledby="playersLabel"></div>
+      <div class="note" id="playersText"></div>
+    </div>
+    <button id="startGame" class="primary" type="button">Starta spelet</button>
+  </div>
+</section>
+
+<section id="gameView" hidden>
+  <div id="gameCanvas"></div>
+  <div id="gameLoading" class="loading">Världen skapas…</div>
+  <div class="bar">
+    <a class="back" href="#" aria-label="Till startsidan">‹</a>
+    <div class="chip" id="turnChip"></div>
+  </div>
+</section>
+
+<script type="module" src="./src/client/main.js"></script>
+</body>
+</html>
