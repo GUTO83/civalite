@@ -268,7 +268,10 @@ async function play(action, data) {
 
 async function loadGameView() {
   const m = await import("./gameview.js");
-  m.setActions({ onMove: (unitId, q, r) => play("move", { unitId, q, r }) });
+  m.setActions({
+    onMove: (unitId, q, r) => play("move", { unitId, q, r }),
+    onFoundCity: unitId => play("found_city", { unitId }),
+  });
   return m;
 }
 

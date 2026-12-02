@@ -4,8 +4,9 @@
 import * as THREE from "three";
 import { createScene } from "./render/scene.js";
 import { buildTerrain, makeSelectionRing, standHeight, LAND_TOP } from "./render/terrain.js";
-import { makeUnit, PLAYER_COLORS } from "./render/models.js";
-import { reachableTiles, movesLeft, maxMoves, UNIT_TYPES, tileYields, tileMoveCost, hasRiver, hasFreshWater } from "../shared/game.js";
+import { makeUnit, makeSettlement, PLAYER_COLORS } from "./render/models.js";
+import { reachableTiles, movesLeft, maxMoves, UNIT_TYPES, tileYields, tileMoveCost, hasRiver, hasFreshWater,
+  foundCityProblem, cityYields } from "../shared/game.js";
 import { terrainInfo, FEATURES } from "../shared/terrain.js";
 import { gridOf } from "../shared/grid.js";
 import { civName } from "../shared/civs.js";
@@ -17,6 +18,7 @@ const tilePos = (q, r) => shown.grid.pos(q, r);
 let view = null, shown = null, actions = null;
 let selectedId = null;     // vald egen enhet
 let selectedTile = null;   // vald ruta (rutinfo), när ingen enhet är vald
+let foundingAt = null;     // ruta där spelaren just anlägger en boning: visa den när servern svarat
 
 // Rutor enheten kan gå till: svag ljus fyllning och en tydlig ljus ram, under enheterna
 const hexShape = (rad, holeRad = 0) => {
@@ -37,7 +39,7 @@ const reachEdgeMat = new THREE.MeshBasicMaterial({ color: 0xfffbe0, transparent:
 let replaying = null;   // pågående uppspelning: { stopped }
 let walking = null;     // egen enhet som går: { pending } – ny vy från servern väntar tills den gått klart
 
-// actions: { onMove(unitId, q, r), onEndTurn() } – anropas när spelaren gör något
+// actions: { onMove(unitId, q, r), onFoundCity(unitId) } – anropas när spelaren gör något
 export function setActions(a) { actions = a; }
 
 // data: { game, seat, view }. keepCamera: uppdatering efter ett drag (kameran står kvar).
@@ -67,10 +69,15 @@ export function showGame(data, { keepCamera = false } = {}) {
 
   drawUnits();
   if (selectedId && !pv.units.some(u => u.id === selectedId && u.owner === seat)) selectedId = null;
+  if (foundingAt != null) {
+    if (!selectedId && pv.cities.some(c => c.owner === seat && tileIndex(c.q, c.r) === foundingAt)) selectedTile = foundingAt;
+    foundingAt = null;
+  }
   drawSelection();
 
   if (!keepCamera || fresh) {
-    const mine = pv.units.find(u => u.owner === seat && u.type === "settler") ?? pv.units.find(u => u.owner === seat);
+    const mine = pv.units.find(u => u.owner === seat && u.type === "settler") ?? pv.cities.find(c => c.owner === seat)
+      ?? pv.units.find(u => u.owner === seat);
     if (mine) { const p = tilePos(mine.q, mine.r); view.lookAt(p.x, p.z, 9); }
   }
   drawHud();
@@ -85,11 +92,25 @@ const myTurn = () => {
   return game.status === "active" && game.currentSeat === seat;
 };
 
-// hidden: enheter som inte ska ritas (de som spelas upp)
-function drawUnits(hidden = null) {
+// Boningen på en ruta, om det finns någon
+const cityAt = (q, r) => shown.data.view.cities.find(c => tileIndex(c.q, c.r) === tileIndex(q, r));
+
+function placeSettlement(c) {
+  const model = makeSettlement(PLAYER_COLORS[c.owner]);
+  const { x, z } = tilePos(c.q, c.r);
+  model.position.set(x, standHeight(shown.data.view.map.terrain[tileIndex(c.q, c.r)] ?? "field"), z);
+  model.rotation.y = (c.id % 6) * Math.PI / 3;
+  model.traverse(o => { o.userData.tileIndex = tileIndex(c.q, c.r); });
+  return model;
+}
+
+// Enheter och boningar. hidden: enheter som inte ska ritas (de som spelas upp);
+// hiddenCities: boningar som anläggs i uppspelningen och visas först då.
+function drawUnits(hidden = null, hiddenCities = null) {
   const { view: pv } = shown.data;
   if (shown.pieces) view.scene.remove(shown.pieces);
   const pieces = new THREE.Group();
+  for (const c of pv.cities) if (!hiddenCities?.has(c.id)) pieces.add(placeSettlement(c));
   // på en ruta kan det stå en militär och en civil enhet: ställ dem bredvid varandra
   const byTile = new Map();
   for (const u of pv.units) {
@@ -103,7 +124,7 @@ function drawUnits(hidden = null) {
       model.position.set(x + dx, standHeight(pv.map.terrain[tileIndex(u.q, u.r)]), z + (shared ? 0.1 : 0));
       if (shared) model.scale.multiplyScalar(0.8);
       model.rotation.y = Math.PI + (u.id % 5 - 2) * 0.15;   // mot kameran, lite olika
-      model.traverse(o => { o.userData.unitId = u.id; });
+      model.traverse(o => { o.userData.unitId = u.id; o.userData.tileIndex = tileIndex(u.q, u.r); });
       pieces.add(model);
     });
   }
@@ -132,7 +153,7 @@ function drawSelection() {
     ring.visible = true;
     marks.add(ring);
     if (myTurn()) {
-      shown.reach = reachableTiles({ map: pv.map, units: pv.units }, unit);
+      shown.reach = reachableTiles({ map: pv.map, units: pv.units, cities: pv.cities }, unit);
       for (const t of shown.reach.values()) {
         const p = tilePos(t.q, t.r);
         for (const [geo, mat] of [[reachFillGeo, reachFillMat], [reachEdgeGeo, reachEdgeMat]]) {
@@ -176,19 +197,61 @@ function drawHud() {
   hint.textContent = !myTurn() ? "Du kan flytta när det är din tur."
     : left <= 0 ? "Har gått klart den här rundan."
     : shown.reach.size ? "Tryck på en markerad ruta för att gå dit." : "Kan inte gå någonstans härifrån.";
-  panel.replaceChildren(title, mp, hint);
+  const kids = [title, mp, hint];
+  if (unit.type === "settler" && myTurn() && left > 0) kids.push(...foundCityControls(unit));
+  panel.replaceChildren(...kids);
   panel.hidden = false;
 }
 
-// Rutinfo: terräng, flod, vad rutan ger och vad det kostar att gå dit
-function showTileInfo(panel, i) {
+// Nybyggaren: vad en boning här skulle samla, och knappen för att anlägga den
+function foundCityControls(unit) {
+  const { view: pv } = shown.data;
+  const problem = foundCityProblem({ map: pv.map, units: pv.units, cities: pv.cities }, unit);
+  const y = cityYields(pv.map, unit);
+  const here = Object.assign(document.createElement("span"), { className: "hint",
+    textContent: problem ?? `En boning här samlar ${y.food} mat och ${y.production} produktion per runda` + (hasFreshWater(pv.map, tileIndex(unit.q, unit.r)) ? " · färskvatten" : "") });
+  const btn = Object.assign(document.createElement("button"), { type: "button", className: "primary", textContent: "Anlägg boning", disabled: !!problem });
+  btn.addEventListener("click", () => {
+    if (!actions || replaying || walking) return;
+    btn.disabled = true;
+    btn.textContent = "Anlägger…";
+    foundingAt = tileIndex(unit.q, unit.r);
+    actions.onFoundCity(unit.id);
+  });
+  return [here, btn];
+}
+
+// Vem en spelare är: "Spelare 2 (Rom)"
+function playerLabel(owner) {
   const { game, view: pv } = shown.data;
+  const who = game.players.find(p => p.seat === owner);
+  const civ = pv.civs?.[owner] ? ` (${civName(pv.civs[owner])})` : "";
+  return `${who?.name ?? "Spelare " + (owner + 1)}${civ}`;
+}
+
+// Rutinfo: boningen på rutan, terräng, flod, vad rutan ger och vad det kostar att gå dit
+function showTileInfo(panel, i) {
+  const { view: pv } = shown.data;
   const t = pv.map.terrain[i];
   if (t == null) { panel.hidden = true; return; }
   const river = hasRiver(pv.map, i);
   const line = (text, cls = "") => Object.assign(document.createElement("span"), { textContent: text, className: cls });
-  const title = Object.assign(document.createElement("b"), { textContent: terrainInfo(t).name + (river ? " med flod" : "") });
-  const kids = [title];
+  const kids = [];
+  const { q: cq, r: cr } = shown.grid.coord(i);
+  const city = cityAt(cq, cr);
+  if (city) {
+    kids.push(Object.assign(document.createElement("b"), { textContent: city.name }));
+    if (city.owner === shown.data.seat) {
+      const y = cityYields(pv.map, city);
+      kids.push(line(`Boning · samlar ${y.food} mat och ${y.production} produktion per runda`));
+      kids.push(line(`Förråd: ${city.food ?? 0} mat · ${city.production ?? 0} produktion`));
+      kids.push(line("Brukar sin ruta och rutorna runt omkring, och samlar när du avslutar turen.", "hint"));
+    } else {
+      kids.push(line(`Boning, ${playerLabel(city.owner)}`));
+    }
+  }
+  const title = Object.assign(document.createElement(city ? "span" : "b"), { textContent: terrainInfo(t).name + (river ? " med flod" : "") });
+  kids.push(title);
   const y = tileYields(pv.map, i);
   kids.push(line(`${y.food} mat · ${y.production} produktion`));
   const cost = tileMoveCost(pv.map, i);
@@ -198,11 +261,8 @@ function showTileInfo(panel, i) {
   else if (cost != null && hasFreshWater(pv.map, i)) kids.push(line("Färskvatten (bra för en boning)", "hint"));
   // andras enheter som syns på rutan
   const { q, r } = shown.grid.coord(i);
-  for (const u of pv.units.filter(u => u.q === q && u.r === r && u.owner !== shown.data.seat)) {
-    const who = game.players.find(p => p.seat === u.owner);
-    const civ = pv.civs?.[u.owner] ? ` (${civName(pv.civs[u.owner])})` : "";
-    kids.push(line(`${UNIT_TYPES[u.type]?.name ?? "Enhet"}, ${who?.name ?? "Spelare " + (u.owner + 1)}${civ}`, "hint"));
-  }
+  for (const u of pv.units.filter(u => u.q === q && u.r === r && u.owner !== shown.data.seat))
+    kids.push(line(`${UNIT_TYPES[u.type]?.name ?? "Enhet"}, ${playerLabel(u.owner)}`, "hint"));
   if (!pv.visible.includes(i)) kids.push(line("Utom synhåll just nu", "hint"));
   panel.replaceChildren(...kids);
   panel.hidden = false;
@@ -231,10 +291,9 @@ function setupPicking() {
       if (t && (!tileHit || t.distance < tileHit.distance)) tileHit = t;
     }
     let tile = tileHit ? shown.terrain.tileAt(tileHit.instanceId) : null;
-    if (unitHit) {
-      const u = shown.data.view.units.find(x => x.id === unitHit.object.userData.unitId);
-      if (u) tile = { q: u.q, r: u.r, index: tileIndex(u.q, u.r) };
-    }
+    // en träff på en enhet eller boning gäller rutan den står på
+    const hitIndex = unitHit?.object.userData.tileIndex;
+    if (hitIndex != null) tile = { ...shown.grid.coord(hitIndex), index: hitIndex };
     onTile(tile);
   });
 }
@@ -254,12 +313,14 @@ function onTile(tile) {
     return;
   }
 
-  // Egen enhet: välj den (står två på samma ruta växlar man mellan dem)
+  // Egen enhet: välj den. Står två på samma ruta växlar man mellan dem, och i en boning
+  // kommer boningens info efter enheterna.
   const mine = pv.units.filter(u => u.owner === seat && u.q === tile.q && u.r === tile.r);
   if (mine.length) {
-    const i = mine.findIndex(u => u.id === selectedId);
-    selectedId = mine[(i + 1) % mine.length].id;
-    selectedTile = null;
+    const order = [...mine.map(u => u.id), ...(cityAt(tile.q, tile.r) ? [null] : [])];
+    const cur = selectedId != null ? order.indexOf(selectedId) : selectedTile === tile.index ? order.length - 1 : -1;
+    selectedId = order[(cur + 1) % order.length];
+    selectedTile = selectedId == null ? tile.index : null;
   } else {
     // annan ruta: visa rutinfo (ett nytt tryck på samma ruta stänger den)
     selectedId = null;
@@ -348,20 +409,24 @@ async function playReplay() {
   stopReplay();
   const token = { stopped: false };
   replaying = token;
-  const { game, view: pv } = shown.data;
+  const { game } = shown.data;
   markReplaySeen(game.code, list.at(-1).id);
   selectedId = null;
   drawSelection();
-  drawUnits(new Set(list.map(e => e.unit.id)));
+  drawUnits(new Set(list.filter(e => e.type === "move").map(e => e.unit.id)),
+    new Set(list.filter(e => e.type === "found_city").map(e => e.city.id)));
   drawHud();
 
   const at = standPoint;
   for (const [n, ev] of list.entries()) {
     if (token.stopped) break;
-    const who = game.players.find(p => p.seat === ev.seat);
-    const civ = pv.civs?.[ev.seat] ? ` (${civName(pv.civs[ev.seat])})` : "";
-    $("replayText").textContent = `${who?.name ?? "Spelare " + (ev.seat + 1)}${civ} flyttar ${(UNIT_TYPES[ev.unit.type]?.name ?? "enhet").toLowerCase()}`
-      + (list.length > 1 ? ` · ${n + 1} av ${list.length}` : "");
+    const count = list.length > 1 ? ` · ${n + 1} av ${list.length}` : "";
+    if (ev.type === "found_city") {
+      $("replayText").textContent = `${playerLabel(ev.seat)} anlägger boningen ${ev.city.name}${count}`;
+      await showFounding(ev.city, token);
+      continue;
+    }
+    $("replayText").textContent = `${playerLabel(ev.seat)} flyttar ${(UNIT_TYPES[ev.unit.type]?.name ?? "enhet").toLowerCase()}${count}`;
     const model = makeUnit(ev.unit.type, PLAYER_COLORS[ev.unit.owner]);
     model.visible = false;
     model.rotation.y = Math.PI;
@@ -387,6 +452,28 @@ async function playReplay() {
     view.scene.remove(model);
   }
   if (replaying === token) endReplay();
+}
+
+// Uppspelning: kameran till rutan och boningen växer fram där
+async function showFounding(city, token) {
+  const to = nearX(standPoint([city.q, city.r]), view.controls.target.x);
+  await glide({ position: new THREE.Vector3() }, view.controls.target.clone(), to, 500, token);
+  if (token.stopped) return;
+  const model = placeSettlement(city);
+  shown.pieces.add(model);   // står kvar resten av uppspelningen
+  model.scale.setScalar(0.05);
+  await new Promise(res => {
+    const t0 = performance.now();
+    token.wake = res;
+    const step = now => {
+      if (token.stopped) return res();
+      const k = Math.min(1, (now - t0) / 600);
+      model.scale.setScalar(0.05 + 0.95 * k * k * (3 - 2 * k));
+      if (k < 1) requestAnimationFrame(step); else res();
+    };
+    requestAnimationFrame(step);
+  });
+  await sleep(900, token);
 }
 
 function endReplay() {

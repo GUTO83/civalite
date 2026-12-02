@@ -10,11 +10,12 @@
 //   start_game  { code }                                 -> { code }   (bara den som skapade spelet, när alla valt civilisation;
 //                                                                       skapar världen och lottar startplatserna)
 //   move        { code, unitId, q, r }                   -> samma som get_game
+//   found_city  { code, unitId }                         -> samma som get_game   (nybyggaren anlägger en boning)
 //   end_turn    { code }                                 -> samma som get_game
 //   my_games    {}                                       -> { games: [...] }
 
 import { createClient } from "npm:@supabase/supabase-js@2.119.1";
-import { createGame, checkSettings, applyMove, endTurn, playerView, replayFor, PLAYER_COLORS } from "../../../src/shared/game.js";
+import { createGame, checkSettings, applyMove, foundCity, endTurn, playerView, replayFor, REPLAY_TYPES, PLAYER_COLORS } from "../../../src/shared/game.js";
 import { CIVS } from "../../../src/shared/civs.js";
 
 const CORS = {
@@ -115,7 +116,7 @@ async function loadReplay(gameId: string, seat: number) {
   const { data: last, error } = await db.from("game_events").select("id")
     .eq("game_id", gameId).eq("seat", seat).eq("type", "end_turn").order("id", { ascending: false }).limit(1).maybeSingle();
   if (error) throw error;
-  let query = db.from("game_events").select("id, seat, type, payload").eq("game_id", gameId).eq("type", "move").neq("seat", seat);
+  let query = db.from("game_events").select("id, seat, type, payload").eq("game_id", gameId).in("type", REPLAY_TYPES).neq("seat", seat);
   if (last) query = query.gt("id", last.id);
   const { data: events, error: eErr } = await query.order("id").limit(500);
   if (eErr) throw eErr;
@@ -243,6 +244,8 @@ async function playAction(userId: string, body: any, rule: (state: any, seat: nu
 
 const moveAction = (userId: string, body: any) =>
   playAction(userId, body, (state, seat) => applyMove(state, seat, Number(body?.unitId), Number(body?.q), Number(body?.r)));
+const foundCityAction = (userId: string, body: any) =>
+  playAction(userId, body, (state, seat) => foundCity(state, seat, Number(body?.unitId)));
 const endTurnAction = (userId: string, body: any) =>
   playAction(userId, body, (state, seat) => endTurn(state, seat));
 
@@ -290,6 +293,7 @@ Deno.serve(async (req) => {
       case "choose_civ": return json(await chooseCivAction(userId, body));
       case "start_game": return json(await startGameAction(userId, body));
       case "move": return json(await moveAction(userId, body));
+      case "found_city": return json(await foundCityAction(userId, body));
       case "end_turn": return json(await endTurnAction(userId, body));
       case "my_games": return json(await myGamesAction(userId));
       default: return json({ error: "Okänd åtgärd" }, 400);

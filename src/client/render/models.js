@@ -139,6 +139,34 @@ export function makeUnit(type, color) {
   return root;
 }
 
+// Boning: några runda hyddor med halmtak runt en eldstad, och en stång med flagga i
+// spelarens färg. Står på y = 0; mitten lämnas fri så att en enhet kan stå där.
+export function makeSettlement(color) {
+  const g = new THREE.Group();
+  const WALLS = [0x9c7a52, 0x8f6f49, 0xa58258], THATCH = [0xcfae62, 0xc4a257, 0xd6b76c];
+  g.add(part(cyl(0.8, 0.84, 0.04, 6), 0x9d8f68, 0, 0.02, 0, 0, Math.PI / 6));       // nertrampad mark
+  const huts = [[0.4, 0.62, 1], [2.45, 0.66, 0.9], [4.35, 0.62, 1.05]];               // vinkel, avstånd, storlek
+  huts.forEach(([a, r, s], k) => {
+    const hut = new THREE.Group();
+    hut.add(part(cyl(0.15, 0.16, 0.14, 8), WALLS[k], 0, 0.11, 0));
+    hut.add(part(cone(0.21, 0.2, 8), THATCH[k], 0, 0.28, 0));
+    hut.add(part(box(0.07, 0.1, 0.02), DARK, 0, 0.09, 0.155));                        // dörröppning
+    hut.position.set(Math.cos(a) * r, 0, Math.sin(a) * r);
+    hut.rotation.y = Math.PI / 2 - a + Math.PI;                                          // dörren mot mitten
+    hut.scale.setScalar(s);
+    g.add(hut);
+  });
+  // eldstad mellan hyddorna
+  for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3; g.add(part(ico(0.025), 0x8a8680, 0.36 + Math.cos(a) * 0.06, 0.05, -0.5 + Math.sin(a) * 0.06)); }
+  g.add(part(cone(0.035, 0.08, 5), 0xe8833a, 0.36, 0.08, -0.5));
+  // flaggstång vid en av hyddorna
+  g.add(part(cyl(0.01, 0.012, 0.6, 4), WOOD, -0.58, 0.32, -0.42));
+  const flag = part(box(0.18, 0.1, 0.01), color, -0.49, 0.56, -0.42);
+  g.add(flag);
+  g.userData.flag = flag;
+  return g;
+}
+
 // Stad: hus i en krans runt ett torn med flagga. `size` (1–) ger fler hus.
 export function makeCity(color, size = 1) {
   const g = new THREE.Group();

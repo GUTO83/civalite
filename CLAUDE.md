@@ -53,12 +53,16 @@ Läs detta först. Strukturen och hur man lägger till terräng står i README.m
 - Uppspelning av andras drag (det man kunde se) när ens tur börjar, med Hoppa över och
   "▶ Förra rundan".
 - Kameran: dra, nyp, W/A/S/D; går runt jorden sömlöst. Rutinfo vid tryck på en ruta.
+- Boning: nybyggaren anlägger den på sin ruta (behöver förflyttning kvar) och försvinner. Minst två
+  rutor till närmaste boning (`CITY_MIN_DIST`). Brukar sin ruta + rutorna runt (`CITY_WORK_RADIUS`)
+  och lägger mat/produktion i sitt förråd när ägaren avslutar turen; andra ser inte förrådet.
+  Fiender kan inte gå in i en boning. Namn ur civilisationens lista (`cityNames` i civs.js).
+  Andra spelare ser anläggningen i uppspelningen om de såg rutan.
 - Fields of Fallda (ett tidigare spel) används inte som stridssystem; strid blir Civ-lik med HP.
 
 ## Nästa steg (föreslagna, i ordning)
-1. Anlägg boning med nybyggaren (boningen samlar mat/produktion från rutorna runt sig).
-2. Tillväxt boning → by → stad (färskvatten hjälper).
-3. Produktion: bygga krigare och nybyggare.
-4. Spelarkonton (e-post + lösenord) innan riktiga vänner bjuds in – påbörjat på grenen
+1. Tillväxt boning → by → stad (färskvatten hjälper).
+2. Produktion: bygga krigare och nybyggare.
+3. Spelarkonton (e-post + lösenord) innan riktiga vänner bjuds in – påbörjat på grenen
    `spelarkonton`. Därefter captcha för anonym inloggning.
-5. Strid, och senare animationer för anfall och försvar.
+4. Strid, och senare animationer för anfall och försvar.

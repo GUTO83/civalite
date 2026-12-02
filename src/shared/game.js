@@ -41,6 +41,79 @@ export function tileYields(map, i) {
   return { food: (t.food ?? 0) + (river?.food ?? 0), production: (t.production ?? 0) + (river?.production ?? 0) };
 }
 
+// ---- Boningar ----
+// En boning brukar sin egen ruta och rutorna inom CITY_WORK_RADIUS, och samlar det de ger
+// (mat och produktion) varje gång ägaren avslutar sin tur. En ny boning får inte ligga
+// närmare än CITY_MIN_DIST rutor från en annan (som i Civ: minst två rutor emellan).
+export const CITY_WORK_RADIUS = 1;
+export const CITY_MIN_DIST = 3;
+
+// Rutorna en boning brukar (index), med den egna rutan först. Terräng som är okänd (null)
+// eller saknas räknas inte.
+export function cityTiles(map, city) {
+  const grid = gridOf(map);
+  const center = grid.index(city.q, city.r);
+  const out = [center];
+  for (let i = 0; i < grid.count; i++) {
+    if (i !== center && map.terrain[i] != null && grid.dist(city, grid.coord(i)) <= CITY_WORK_RADIUS) out.push(i);
+  }
+  return out;
+}
+
+// Vad boningen samlar per runda
+export function cityYields(map, city) {
+  let food = 0, production = 0;
+  for (const i of cityTiles(map, city)) {
+    const y = tileYields(map, i);
+    food += y.food;
+    production += y.production;
+  }
+  return { food, production };
+}
+
+// Varför en nybyggare inte kan anlägga en boning där den står, eller null om det går.
+// world = hela tillståndet eller spelarens vy (med units och cities).
+export function foundCityProblem(world, unit) {
+  if (unit.type !== "settler") return "Bara en nybyggare kan anlägga en boning";
+  if (movesLeft(unit) <= 0) return "Nybyggaren har inga förflyttningspoäng kvar";
+  const grid = gridOf(world.map);
+  const near = (world.cities ?? []).find(c => grid.dist(c, unit) < CITY_MIN_DIST);
+  if (near) return `För nära ${near.name} (minst ${CITY_MIN_DIST - 1} rutor emellan)`;
+  return null;
+}
+
+// Namnet på spelarens nästa boning: från civilisationens lista, annars "Boning N"
+function nextCityName(state, seat) {
+  const count = state.cities.filter(c => c.owner === seat).length;
+  const used = new Set(state.cities.map(c => c.name));
+  const name = (CIVS[state.civs?.[seat]]?.cityNames ?? []).find(n => !used.has(n));
+  return name ?? `Boning ${count + 1}`;
+}
+
+// Nybyggaren anlägger en boning på sin ruta och försvinner. Ger nytt tillstånd och en
+// händelse för uppspelningen (med vilka andra spelare som såg rutan).
+export function foundCity(state, seat, unitId) {
+  if (state.currentSeat !== seat) throw new Error("Det är inte din tur");
+  const unit = state.units.find(u => u.id === unitId);
+  if (!unit || unit.owner !== seat) throw new Error("Det är inte din enhet");
+  const problem = foundCityProblem(state, unit);
+  if (problem) throw new Error(problem);
+
+  const grid = gridOf(state.map);
+  const tile = grid.index(unit.q, unit.r);
+  const seenBy = [];
+  for (let s = 0; s < state.settings.players; s++) if (s !== seat && visibleTiles(state, s).has(tile)) seenBy.push(s);
+
+  const city = { id: state.nextId, owner: seat, name: nextCityName(state, seat), q: unit.q, r: unit.r, food: 0, production: 0 };
+  const next = { ...state, nextId: state.nextId + 1, units: state.units.filter(u => u.id !== unitId), cities: [...state.cities, city] };
+  const explored = new Set(state.explored[seat]);
+  for (const i of visibleTiles(next, seat)) explored.add(i);
+  next.explored = state.explored.map((e, s) => (s === seat ? [...explored].sort((a, b) => a - b) : e));
+
+  const shownCity = { id: city.id, owner: seat, name: city.name, q: city.q, r: city.r };
+  return { state: next, event: { type: "found_city", seat, payload: { unitId, city: shownCity, seenBy } } };
+}
+
 export const maxMoves = u => UNIT_TYPES[u.type]?.moves ?? 1;
 export const movesLeft = u => (u.mp ?? maxMoves(u));
 
@@ -143,19 +216,20 @@ export function playerView(state, seat) {
     visible: [...visible].sort((a, b) => a - b),
     // andras enheter syns, men inte hur mycket förflyttning de har kvar
     units: state.units.filter(seen).map(u => (u.owner === seat ? u : { id: u.id, owner: u.owner, type: u.type, q: u.q, r: u.r })),
-    cities: state.cities.filter(seen),
+    // andras boningar syns, men inte vad de har samlat
+    cities: state.cities.filter(seen).map(c => (c.owner === seat ? c : { id: c.id, owner: c.owner, name: c.name, q: c.q, r: c.r })),
   };
 }
 
 // ---- Förflyttning ----
 
 // Rutor en enhet kan gå till den här turen, med vägen dit.
-// world = { map: { width, height, wrapX (eller radius), terrain, rivers }, units } – antingen hela
+// world = { map: { width, height, wrapX (eller radius), terrain, rivers }, units, cities } – antingen hela
 // tillståndet (servern) eller spelarens vy (webbläsaren, där okänd terräng är null och bara
 // synliga enheter finns).
 // Regler: en ruta kostar tileMoveCost (terräng + flod); har enheten poäng kvar får den alltid
 // gå in (som i Civ 5).
-// Fiender stoppar; egna enheter går att passera, men på en ruta får det stå högst en militär
+// Fiender och deras boningar stoppar; egna enheter går att passera, men på en ruta får det stå högst en militär
 // och en civil enhet.
 // Ger Map(rutindex -> { i, q, r, left, path: [[q, r], …] }) utan startrutan.
 export function reachableTiles(world, unit) {
@@ -168,9 +242,10 @@ export function reachableTiles(world, unit) {
     if (!occupants.has(i)) occupants.set(i, []);
     occupants.get(i).push(u);
   }
+  const foreignCities = new Set((world.cities ?? []).filter(c => c.owner !== unit.owner).map(c => grid.index(c.q, c.r)));
   const canPass = i => {
     const t = world.map.terrain[i];
-    if (t == null || tileMoveCost(world.map, i) == null) return false;
+    if (t == null || tileMoveCost(world.map, i) == null || foreignCities.has(i)) return false;
     return !(occupants.get(i) ?? []).some(o => o.owner !== unit.owner);
   };
   const canStop = i => !(occupants.get(i) ?? []).some(o => !!UNIT_TYPES[o.type]?.civilian === civilian);
@@ -226,14 +301,20 @@ export function applyMove(state, seat, unitId, q, r) {
   };
 }
 
-// Avslutar turen: nästa spelare får turen och full förflyttning. Efter sista spelaren börjar en ny runda.
+// Avslutar turen: spelarens boningar samlar det deras rutor ger, och nästa spelare får turen
+// och full förflyttning. Efter sista spelaren börjar en ny runda.
 export function endTurn(state, seat) {
   if (state.currentSeat !== seat) throw new Error("Det är inte din tur");
   const nextSeat = (seat + 1) % state.settings.players;
   const turn = nextSeat === 0 ? state.turn + 1 : state.turn;
   const units = state.units.map(u => (u.owner === nextSeat ? { ...u, mp: maxMoves(u) } : u));
+  const cities = state.cities.map(c => {
+    if (c.owner !== seat) return c;
+    const y = cityYields(state.map, c);
+    return { ...c, food: (c.food ?? 0) + y.food, production: (c.production ?? 0) + y.production };
+  });
   return {
-    state: { ...state, units, currentSeat: nextSeat, turn },
+    state: { ...state, units, cities, currentSeat: nextSeat, turn },
     event: { type: "end_turn", seat, payload: { nextSeat, turn } },
   };
 }
@@ -243,11 +324,19 @@ export function endTurn(state, seat) {
 // Vilka av de andras drag en spelare såg, för uppspelningen när det blir hens tur.
 // events: händelser i ordning ({ id, seat, type, payload }). Steg spelaren inte såg blir null,
 // så att inget utanför synhåll avslöjas; drag där inget steg syntes tas bort.
-// Ger [{ id, seat, type: "move", unit: { id, type, owner }, path: [[q, r] | null, …] }].
+// Ger [{ id, seat, type: "move", unit: { id, type, owner }, path: [[q, r] | null, …] }
+//    | { id, seat, type: "found_city", unitId, city: { id, owner, name, q, r } }].
+export const REPLAY_TYPES = ["move", "found_city"];
 export function replayFor(events, seat) {
   const out = [];
   for (const e of events) {
-    if (e.type !== "move" || e.seat === seat) continue;
+    if (e.seat === seat) continue;
+    if (e.type === "found_city") {
+      const { unitId, city, seenBy } = e.payload ?? {};
+      if (city && Array.isArray(seenBy) && seenBy.includes(seat)) out.push({ id: e.id, seat: e.seat, type: "found_city", unitId, city });
+      continue;
+    }
+    if (e.type !== "move") continue;
     const { unit, path, seenBy } = e.payload ?? {};
     if (!Array.isArray(path) || !Array.isArray(seenBy)) continue;
     const seen = path.map((step, i) => (seenBy[i]?.includes(seat) ? step : null));

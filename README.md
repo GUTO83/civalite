@@ -15,7 +15,7 @@ src/shared/             regler och kartgenerator – körs både i webbläsaren 
   rng.js                seedad slump och brus
   terrain.js            terrängtyperna: rörelse, avkastning, var de hamnar på kartan, utseende
   mapgen.js             kartgenerator: former, storlekar, floder, startplatser
-  game.js               spelets tillstånd och regler: skapa/starta parti, synlighet, förflyttning, turer
+  game.js               spelets tillstånd och regler: skapa/starta parti, synlighet, förflyttning, boningar, turer
   civs.js               civilisationer (Sverige, England, Ryssland, Rom)
 src/client/             webbläsaren
   main.js               växlar mellan sidorna
@@ -23,7 +23,7 @@ src/client/             webbläsaren
   newgame.js            valen för nytt spel
   gameview.js           spelvyn
   render/               3D: scen, terräng och moln, modeller för enheter och städer
-supabase/functions/game/ servern (Edge Function): partier, lobby, förflyttning och turbyte
+supabase/functions/game/ servern (Edge Function): partier, lobby, förflyttning, boningar och turbyte
 ```
 
 Servern läggs upp automatiskt av GitHub Action `.github/workflows/deploy-server.yml` när

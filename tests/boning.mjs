@@ -1,0 +1,71 @@
+// Boning: nybyggaren anlägger en boning, avståndsregeln, insamling vid turslut,
+// vad andra får se och att uppspelningen inte avslöjar något utanför synhåll.
+import { createGame, foundCity, foundCityProblem, endTurn, applyMove, reachableTiles, playerView, replayFor,
+  visibleTiles, cityYields, CITY_MIN_DIST } from "../src/shared/game.js";
+import { gridOf } from "../src/shared/grid.js";
+
+let games = 0, bad = 0, fails = 0, leaks = 0, second = 0;
+const expectError = (fn, why) => { try { fn(); bad++; console.log("borde ha nekats:", why); } catch { /* rätt */ } };
+
+for (let g = 0; g < 40; g++) {
+  games++;
+  let state = createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 5000 + g, civs: ["sweden", "rome"] });
+  const grid = gridOf(state.map);
+  const settler = seat => state.units.find(u => u.owner === seat && u.type === "settler");
+  const events = []; let id = 1;
+
+  // fel spelare, fel enhet
+  expectError(() => foundCity(state, 1, settler(1).id), "inte din tur");
+  const warrior = state.units.find(u => u.owner === 0 && u.type === "warrior");
+  expectError(() => foundCity(state, 0, warrior.id), "krigare");
+
+  // spelare 1 anlägger på startrutan
+  const s0 = settler(0);
+  let res = foundCity(state, 0, s0.id);
+  events.push({ id: id++, ...res.event });
+  state = res.state;
+  const city = state.cities[0];
+  if (!city || city.name !== "Uppsala" || city.q !== s0.q || city.r !== s0.r) { bad++; console.log("fel boning", city); }
+  if (state.units.some(u => u.id === s0.id)) { bad++; console.log("nybyggaren finns kvar"); }
+  if (!visibleTiles(state, 0).has(grid.index(city.q, city.r))) bad++;
+
+  // insamling när turen avslutas
+  const y = cityYields(state.map, city);
+  if (y.food <= 0) { fails++; console.log("boningen ger ingen mat", g); }
+  res = endTurn(state, 0); events.push({ id: id++, ...res.event }); state = res.state;
+  if (state.cities[0].food !== y.food || state.cities[0].production !== y.production) { bad++; console.log("fel insamling"); }
+
+  // spelare 2 ser inte förrådet, och fiendens enheter kan inte gå in i boningen
+  for (const c of playerView(state, 1).cities) if ("food" in c || "production" in c) leaks++;
+  const ownView = playerView(state, 0).cities[0];
+  if (ownView?.food !== y.food) bad++;
+  for (const u of state.units.filter(u => u.owner === 1))
+    if (reachableTiles(state, u).has(grid.index(city.q, city.r))) { bad++; console.log("fiende kan gå in i boningen"); }
+
+  // spelare 2 för sin nybyggare mot boningen och prövar avståndsregeln
+  const s1 = settler(1);
+  for (const t of reachableTiles(state, s1).values()) {
+    const moved = { ...s1, q: t.q, r: t.r, mp: 1 };
+    const tooClose = grid.dist(moved, city) < CITY_MIN_DIST;
+    if (!!foundCityProblem(state, moved) !== tooClose) { bad++; console.log("fel avståndsregel"); }
+  }
+  // gå ett steg och anlägg om det går; nybyggaren utan förflyttning får inte anlägga
+  const step = [...reachableTiles(state, s1).values()][0];
+  if (step) {
+    res = applyMove(state, 1, s1.id, step.q, step.r); events.push({ id: id++, ...res.event }); state = res.state;
+    const after = state.units.find(u => u.id === s1.id);
+    if (movesLeft0(after)) expectError(() => foundCity(state, 1, s1.id), "inga förflyttningspoäng");
+    else if (!foundCityProblem(state, after)) {
+      const vis0 = visibleTiles(state, 0).has(grid.index(after.q, after.r));
+      res = foundCity(state, 1, s1.id); events.push({ id: id++, ...res.event }); state = res.state;
+      second++;
+      if (state.cities.at(-1).name !== "Roma") bad++;
+      const rep = replayFor(events, 0).filter(e => e.type === "found_city");
+      if (rep.length !== (vis0 ? 1 : 0)) { leaks++; console.log("uppspelning fel", vis0, rep.length); }
+    }
+  }
+  if (replayFor(events, 0).some(e => e.seat === 0)) bad++;
+}
+
+function movesLeft0(u) { return (u.mp ?? 2) <= 0; }
+console.log({ games, second, bad, fails, leaks });
