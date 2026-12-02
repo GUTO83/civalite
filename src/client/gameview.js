@@ -62,8 +62,10 @@ export function showGame(data, { keepCamera = false } = {}) {
   if (!view) {
     view = createScene($("gameCanvas"));
     setupPicking();
-    // arbetare som förädlar svingar hackan, och ringen runt den markerade pjäsen pulserar
+    // arbetare som förädlar svingar hackan, ringen runt den markerade pjäsen pulserar, och
+    // boningarnas produktionsknappar följer kameran
     view.onFrame((dt, t) => {
+      placeCityBadges();
       for (const w of shown?.workers ?? []) animateWorker(w.model, t, w.seed);
       if (shown?.lit) {
         const k = 0.5 + 0.5 * Math.sin(t * 3.2);
@@ -144,8 +146,7 @@ function placeSettlement(c) {
   const root = new THREE.Group();
   const huts = makeSettlement(PLAYER_COLORS[c.owner]);
   huts.rotation.y = (c.id % 6) * Math.PI / 3;
-  // egen boning som inte bygger något: rött utropstecken på skylten
-  const plate = makeNamePlate(c.name, citySize(c), PLAYER_COLORS[c.owner], c.owner === shown.data.seat && !c.build);
+  const plate = makeNamePlate(c.name, citySize(c), PLAYER_COLORS[c.owner]);
   plate.position.set(0, 0.1, 0.86);
   root.add(huts, plate);
   const { x, z } = tilePos(c.q, c.r);
@@ -207,6 +208,7 @@ function drawUnits(hidden = null, hiddenCities = null) {
   const pieces = new THREE.Group();
   for (const c of pv.cities) if (!hiddenCities?.has(c.id)) pieces.add(placeSettlement(c));
   drawBorders(hiddenCities);
+  drawCityBadges();
   // på en ruta kan det stå en militär och en civil enhet: ställ dem bredvid varandra
   const byTile = new Map();
   for (const u of pv.units) {
@@ -320,12 +322,7 @@ function drawHud() {
   if (!research.tech && canChoose)
     warnings.push({ text: "Du forskar inte på någon teknologi", open: () => { researchOpen = true; cityPanelId = null; } });
   for (const c of pv.cities.filter(c => c.owner === seat && !c.build))
-    warnings.push({ text: `${c.name} producerar inget`, open: () => {
-      researchOpen = false; selectedId = null; selectedTile = tileIndex(c.q, c.r);
-      cityPanelId = c.id; cityTab = "production"; renamingId = null;
-      const p = tilePos(c.q, c.r); view.panTo(p.x, p.z);   // kameran till boningen, samma zoom
-      drawSelection();
-    } });
+    warnings.push({ text: `${c.name} producerar inget`, open: () => { openCityProduction(c, true); } });
   const showAlert = game.status === "active" && myTurn() && !replaying && warnings.length > 0;
   if (!showAlert) alertOpen = false;
   $("turnAlert").hidden = !showAlert;
@@ -440,6 +437,60 @@ function buildStatus(city) {
   const n = buildTurnsLeft(shown.data.view.map, city, speed());
   const when = n == null ? "ingen produktion" : n === 1 ? "klar när du avslutar turen" : `klar om ${n} rundor`;
   return `bygger ${(UNIT_TYPES[city.build]?.name ?? city.build).toLowerCase()}, ${when}`;
+}
+
+// Öppnar boningens fönster på fliken Produktion (pan: flytta kameran dit, samma zoom)
+function openCityProduction(c, pan = false) {
+  researchOpen = false; alertOpen = false; selectedId = null; selectedTile = tileIndex(c.q, c.r);
+  cityPanelId = c.id; cityTab = "production"; renamingId = null;
+  if (pan) { const p = tilePos(c.q, c.r); view.panTo(p.x, p.z); }
+  drawSelection();
+  drawHud();
+}
+
+// Produktionsknappar: en rund knapp ovanför varje egen boning. Hammare och rött utropstecken när
+// den inte bygger något, annars enhetens symbol med en ring som sluts i takt med produktionen.
+// Knapparna är HTML ovanpå kartan och flyttas varje bildruta dit boningen syns.
+function drawCityBadges() {
+  const box = $("cityBadges");
+  const { seat, view: pv } = shown.data;
+  shown.badges = [];
+  const els = [];
+  for (const c of pv.cities.filter(c => c.owner === seat)) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "citybadge" + (c.build ? " building" : " idle");
+    const cost = c.build ? UNIT_TYPES[c.build]?.cost || 1 : 1;
+    const done = c.build ? Math.min(1, (c.production ?? 0) / cost) : 0;
+    b.innerHTML = `<svg class="ring" viewBox="0 0 48 48" aria-hidden="true"><circle class="track" cx="24" cy="24" r="21"/>`
+      + `<circle class="fill" cx="24" cy="24" r="21" pathLength="100" stroke-dasharray="100" stroke-dashoffset="${100 - done * 100}"/></svg>`
+      + `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${c.build ? UNIT_TYPES[c.build]?.icon ?? "" : HAMMER_ICON}</svg>`
+      + `<span class="alertdot" aria-hidden="true">!</span>`;
+    b.title = c.build ? `${c.name} bygger ${UNIT_TYPES[c.build].name.toLowerCase()} – ${buildStatus(c).split(", ")[1]}` : `${c.name} producerar inget`;
+    b.setAttribute("aria-label", b.title);
+    b.addEventListener("click", () => { if (!replaying && !walking) openCityProduction(c); });
+    const { x, z } = tilePos(c.q, c.r);
+    shown.badges.push({ el: b, x, y: standHeight(pv.map.terrain[tileIndex(c.q, c.r)] ?? "field") + 1.0, z });   // ovanför hyddor och pjäser
+    els.push(b);
+  }
+  box.replaceChildren(...els);
+}
+const HAMMER_ICON = `<path d="M5 20.5l8.5-8.5" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+  <path d="M10.2 6.6l4.6-3.3 6.4 6.4-3.3 4.6-2.2-2.2-1.3 1.3-2.9-2.9 1.3-1.3z" fill="currentColor"/>`;
+const badgeVec = new THREE.Vector3();
+function placeCityBadges() {
+  if (!shown?.badges) return;
+  const hide = !!replaying || $("gameView").hidden;
+  $("cityBadges").hidden = hide;
+  if (hide) return;
+  const canvas = view.renderer.domElement, w = canvas.clientWidth, h = canvas.clientHeight;
+  for (const b of shown.badges) {
+    const p = nearX({ x: b.x, z: b.z }, view.controls.target.x);
+    badgeVec.set(p.x, b.y, b.z).project(view.camera);
+    const off = badgeVec.z > 1 || Math.abs(badgeVec.x) > 1.2 || Math.abs(badgeVec.y) > 1.2;
+    b.el.style.display = off ? "none" : "";
+    if (!off) b.el.style.transform = `translate(${((badgeVec.x + 1) / 2) * w}px, ${((1 - badgeVec.y) / 2) * h}px) translate(-50%, -50%)`;
+  }
 }
 
 function closeResearchWindow() {

@@ -126,8 +126,12 @@ Läs detta först. Strukturen och hur man lägger till terräng står i README.m
   teknologins symbol (`icon` i techs.js) med en ring som sluts i takt med forskningen;
   fönstret i src/client/researchwindow.js. Ny teknologi visas som ett kort meddelande. Kartan ritas
   om när resurser eller förädlade rutor ändras.
+- Produktionsknapp (Gustafs önskemål): rund knapp ovanför varje egen boning (HTML som följer kameran,
+  `drawCityBadges`/`placeCityBadges`): hammare + rött utropstecken när den inte bygger något, annars
+  enhetens symbol (`icon` i UNIT_TYPES) med en ring som sluts med produktionen. Trycket öppnar
+  boningens Produktion.
 - Röda utropstecken (Gustafs önskemål): på forskningsknappen när man inte forskar på något (och kan),
-  på namnskylten för en egen boning som inte bygger något, och under timglaset (på ens tur) om något
+  på produktionsknappen för en egen boning som inte bygger något, och under timglaset (på ens tur) om något
   av detta gäller. Trycket på det under timglaset visar skälen; ett skäl öppnar forskningsfönstret
   eller boningens Produktion.
 - Outforskade rutor: upphöjda beige sexkanter (inga molntussar), Gustafs önskemål.

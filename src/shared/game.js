@@ -27,10 +27,18 @@ const round1 = x => Math.round(x * 10) / 10;
 
 // Enhetstyper. Civila enheter (nybyggare) kan dela ruta med en militär enhet.
 // cost: produktion det kostar att bygga enheten i en boning.
+// icon: symbol (SVG-innehåll i en ruta 24×24, färg currentColor) på boningens produktionsknapp.
 export const UNIT_TYPES = {
-  settler: { name: "Nybyggare", moves: 2, civilian: true, cost: 20 },
-  warrior: { name: "Krigare", moves: 2, civilian: false, cost: 10 },
-  worker: { name: "Arbetare", moves: 2, civilian: true, cost: 15 },
+  settler: { name: "Nybyggare", moves: 2, civilian: true, cost: 20,
+    icon: `<path d="M3 14h13v-3H3z" fill="currentColor"/><path d="M4.5 11c0-4 2.5-6 5-6s5 2 5 6" fill="none" stroke="currentColor" stroke-width="1.8"/>
+      <circle cx="6" cy="17.5" r="2.3" fill="currentColor"/><circle cx="13.5" cy="17.5" r="2.3" fill="currentColor"/>
+      <path d="M16 12.5h4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>` },   // vagn
+  warrior: { name: "Krigare", moves: 2, civilian: false, cost: 10,
+    icon: `<path d="M6 20.5l9-11" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+      <ellipse cx="16.6" cy="7" rx="3.6" ry="4.6" transform="rotate(40 16.6 7)" fill="currentColor"/>` },   // klubba
+  worker: { name: "Arbetare", moves: 2, civilian: true, cost: 15,
+    icon: `<path d="M12 9v12.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M3 8.5c3-3.2 6-4.4 9-4.4s6 1.2 9 4.4c-3-1.4-6-2-9-2s-6 .6-9 2z" fill="currentColor"/>` },   // hacka
 };
 // Det boningar kan bygga, i den ordning valen visas
 export const BUILDABLE = ["warrior", "worker", "settler"];

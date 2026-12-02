@@ -117,6 +117,20 @@
   .researchbtn .techicon { width: 24px; height: 24px; display: none; color: #cfe3f5; }
   .researchbtn.researching .techicon { display: block; }
   .researchbtn.researching #researchFlask { display: none; }
+  /* Produktionsknappen ovanför varje egen boning (placeras av gameview.js varje bildruta) */
+  .citybadges { position: fixed; inset: 0; pointer-events: none; z-index: 1; overflow: hidden; }
+  .citybadges[hidden] { display: none; }
+  .citybadge { position: absolute; left: 0; top: 0; width: 40px; height: 40px; display: grid; place-items: center; padding: 0;
+    border-radius: 50%; background: var(--panel); border: 1px solid var(--line); color: #f3d9a8; pointer-events: auto; will-change: transform; }
+  .citybadge > svg { grid-area: 1 / 1; }
+  .citybadge .ring { width: 40px; height: 40px; transform: rotate(-90deg); }
+  .citybadge .ring circle { fill: none; stroke-width: 3.5; }
+  .citybadge .ring .track { stroke: rgba(255, 255, 255, .14); }
+  .citybadge .ring .fill { stroke: #e8894c; stroke-linecap: round; }
+  .citybadge.idle .ring { display: none; }
+  .citybadge .icon { width: 20px; height: 20px; }
+  .citybadge.idle { color: #e8894c; }
+  .citybadge.idle .alertdot { display: grid; }
   .researchbtn[hidden] { display: none; }
   #researchFlask { width: 24px; height: 24px; }
   .researchbtn { position: relative; }
@@ -299,7 +313,7 @@
 </script>
 </head>
 <body>
-<div class="version" id="version">v0.35</div>
+<div class="version" id="version">v0.36</div>
 <section id="start" class="sea">
   <div class="start-inner">
     <svg id="startArt" class="art" role="img" aria-label="En ö med fält, skogar, kullar och berg"></svg>
@@ -391,6 +405,7 @@
   </div>
   <div id="gamePanel" class="gamepanel" role="status" hidden></div>
   <div id="unitPanel" class="unitpanel" hidden></div>
+  <div id="cityBadges" class="citybadges"></div>
   <div id="cityWindow" class="citywin" hidden></div>
   <div id="researchWindow" class="citywin" hidden></div>
   <div id="toast" class="toast" role="status" hidden></div>
