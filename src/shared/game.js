@@ -305,6 +305,7 @@ export function playerView(state, seat) {
     decoSalt: state.decoSalt,
     civs: state.civs,
     visible: [...visible].sort((a, b) => a - b),
+    techs: state.techs?.[seat] ?? [],
     // andras enheter syns, men inte hur mycket förflyttning de har kvar
     units: state.units.filter(seen).map(u => (u.owner === seat ? u : { id: u.id, owner: u.owner, type: u.type, q: u.q, r: u.r })),
     // andras boningar syns med namn, storlek och område, men inte vad de har samlat

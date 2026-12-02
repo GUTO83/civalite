@@ -221,8 +221,8 @@ function placeResources(seed, grid, terrain) {
   const out = {};
   for (let i = 0; i < grid.count; i++) {
     for (const [id, r] of Object.entries(RESOURCES)) {
-      const { terrains = [], chance = 0, coast = false } = r.place ?? {};
-      if (!terrains.includes(terrain[i]) || (coast && !nearLand(i))) continue;
+      const { terrains = [], chance = 0, coast = false, always = false } = r.place ?? {};
+      if (always || !terrains.includes(terrain[i]) || (coast && !nearLand(i))) continue;   // always: följer terrängen
       if (rng() < chance) { out[i] = id; break; }
     }
   }

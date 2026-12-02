@@ -2,12 +2,13 @@
 // är samma för samma seed och syns bara på rutor spelaren har utforskat.
 import { generateMap } from "../src/shared/mapgen.js";
 import { createGame, playerView } from "../src/shared/game.js";
-import { RESOURCES } from "../src/shared/resources.js";
+import { RESOURCES, tileResources } from "../src/shared/resources.js";
 import { gridOf } from "../src/shared/grid.js";
 import { isSea } from "../src/shared/terrain.js";
 
 let maps = 0, bad = 0, leaks = 0;
-const counts = Object.fromEntries(Object.keys(RESOURCES).map(r => [r, 0]));
+// utströdda resurser (de som följer terrängen, place.always, prövas längre ned)
+const counts = Object.fromEntries(Object.keys(RESOURCES).filter(r => !RESOURCES[r].place?.always).map(r => [r, 0]));
 for (let g = 0; g < 60; g++) {
   const size = ["small", "medium", "large"][g % 3];
   const map = generateMap({ seed: 300 + g, size });
@@ -31,6 +32,20 @@ for (let g = 0; g < 20; g++) {
     for (const [i, r] of Object.entries(state.map.resources)) if (view.map.terrain[i] != null && view.map.resources[i] !== r) bad++;
   }
 }
+// Trä följer skogen: varje skogsruta har trä (även med vilt), ingen annan ruta har det, och det
+// sparas inte i kartan
+let woods = 0;
+for (let g = 0; g < 20; g++) {
+  const map = generateMap({ seed: 1200 + g, size: "medium" });
+  for (let i = 0; i < map.terrain.length; i++) {
+    const has = tileResources(map, i).includes("wood");
+    if (has !== (map.terrain[i] === "forest")) { bad++; console.log("fel trä", map.terrain[i]); }
+    if (has) woods++;
+    if (map.resources[i] === "wood") bad++;
+    if (map.resources[i] && !tileResources(map, i).includes(map.resources[i])) bad++;
+  }
+}
+
 // Resurser som kräver en teknologi syns bara för den som har den
 let hidden = 0;
 RESOURCES.testmalm = { name: "Testmalm", place: { terrains: ["field"], chance: 0.5 }, yields: {}, revealedBy: "testteknik", look: {} };
@@ -47,4 +62,4 @@ for (let g = 0; g < 10; g++) {
   }
 }
 delete RESOURCES.testmalm;
-console.log({ maps, ...counts, hidden, bad, leaks });
+console.log({ maps, ...counts, woods, hidden, bad, leaks });

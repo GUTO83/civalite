@@ -10,6 +10,9 @@
 //               terrains: terrängtyperna (nycklar i TERRAIN) den kan ligga på
 //               chance:   andel av de rutorna som får resursen (0–1)
 //               coast:    true = bara vattenrutor som ligger intill land
+//               always:   true = varje ruta av terrängtyperna har resursen (t.ex. trä i skog).
+//                         Den sparas inte i kartan utan följer terrängen, och kommer utöver en
+//                         eventuell annan resurs på rutan.
 //   yields    vad resursen ger en boning som brukar rutan, utöver terrängen ({ food, production }).
 //             Räknas inte till boningar än – det kommer senare.
 //   improve   true = ger sin bonus först när en byggare (worker) har förädlat rutan
@@ -17,9 +20,16 @@
 //             syns den alltid. (Teknologier finns inte än, så en sådan resurs syns inte för någon.)
 //   look      utseende: model (form: "sheaf", "fish", "stones", "shards", "deer") och color (huvudfärg)
 //
-// En ruta har högst en resurs. Resurserna prövas i den ordning de står här.
+// En ruta har högst en utströdd resurs (plus de som följer terrängen). De utströdda prövas i
+// den ordning de står här.
 
 export const RESOURCES = {
+  wood: {
+    name: "Trä",
+    place: { terrains: ["forest"], always: true },
+    yields: { production: 1 },
+    look: null,   // skogens träd syns redan
+  },
   wheat: {
     name: "Vete",
     place: { terrains: ["field"], chance: 0.1 },
@@ -61,6 +71,17 @@ export const resourceVisible = (r, techs = []) => {
   const need = RESOURCES[r]?.revealedBy;
   return !need || techs.includes(need);
 };
+
+// Resurserna på en ruta som en spelare ser: de som följer terrängen och den utströdda
+// (map.resources). techs: spelarens teknologier (för resurser med revealedBy).
+export function tileResources(map, i, techs = []) {
+  const t = map.terrain[i];
+  if (t == null) return [];
+  const out = Object.keys(RESOURCES).filter(r => RESOURCES[r].place?.always && RESOURCES[r].place.terrains?.includes(t));
+  const placed = map.resources?.[i];
+  if (placed && !out.includes(placed)) out.push(placed);
+  return out.filter(r => resourceVisible(r, techs));
+}
 
 // Kort text om vad en resurs ger, t.ex. "+1 mat" eller "+1 produktion när en byggare förädlat rutan"
 export function resourceYieldText(r) {

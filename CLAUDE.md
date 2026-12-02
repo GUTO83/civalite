@@ -78,11 +78,13 @@ Läs detta först. Strukturen och hur man lägger till terräng står i README.m
   Snabb 1,4. Bara Medel går att välja än (`available`). Faktorn multipliceras med produktionen
   (`cityYields(map, city, speedFactor(settings))`), senare även forskning m.m. Mat påverkas inte (än).
   Produktionen avrundas till en decimal. Spel utan `speed` räknas som Medel.
-- Resurser i `src/shared/resources.js` (som terrain.js, en rad per resurs): Vete (fält), Vilt (skog,
+- Resurser i `src/shared/resources.js` (som terrain.js, en rad per resurs): Trä (all skog, `always`:
+  följer terrängen, sparas inte i kartan, kommer utöver en utströdd resurs, ingen modell; ger +1
+  produktion – Gustaf har inte bestämt värdet), Vete (fält), Vilt (skog,
   tundra), Sten (kulle), Flinta (kulle, tundra; `improve`: bonus först när en byggare förädlat rutan),
   Fisk (hav/sjö vid kusten) – Gustaf lägger till fler. `revealedBy`: teknologi som krävs för att se
   resursen (playerView döljer den annars; teknologier finns inte än). Alla nuvarande syns alltid. Kartgeneratorn strör ut
-  dem (`map.resources`, egen slump från kartans seed). Syns på utforskade rutor, i rutinfon och som
+  dem (`map.resources`, egen slump från kartans seed). `tileResources(map, i, techs)` ger alla resurser på en ruta. Syns på utforskade rutor, i rutinfon och som
   en liten modell uppe till vänster på rutan (former i render/resources.js). `yields` räknas inte
   till boningar än.
 - Fields of Fallda (ett tidigare spel) används inte som stridssystem; strid blir Civ-lik med HP.
