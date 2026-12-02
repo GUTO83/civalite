@@ -60,6 +60,7 @@ function makeHillGeometry() {
 
 const GEO = {
   hill: makeHillGeometry(),
+  fogCap: (() => { const g = new THREE.CircleGeometry(1, 6); g.rotateX(-Math.PI / 2); g.rotateY(Math.PI / 6); return g; })(),
   prism: (() => { const g = new THREE.CylinderGeometry(1, 1, 1, 6, 1); g.translate(0, 0.5, 0); return g; })(),
   tuft: (() => { const g = new THREE.ConeGeometry(0.035, 0.12, 4); g.translate(0, 0.06, 0); return g; })(),
   flower: new THREE.IcosahedronGeometry(0.022, 0),
@@ -83,7 +84,9 @@ const MAT = {
   mound: mat(0xffffff),
   rock: mat(0x9a968c),
   river: mat(FEATURES.river?.look?.color ?? 0x4fa3c7, { roughness: 0.35, metalness: 0.05 }),
+  riverByVertex: mat(FEATURES.river?.look?.color ?? 0x4fa3c7, { roughness: 0.35, metalness: 0.05, vertexColors: true }),
   peak: mat(0xffffff),
+  seaFog: new THREE.MeshBasicMaterial({ color: 0x0c1622, transparent: true, opacity: 0.5, depthWrite: false }),
   // det outforskade lyser lite av sig självt, så att sidorna inte blir mörka som klippor
   cloud: mat(0xffffff, { roughness: 1, emissive: 0x5e5444 }),
 };
@@ -93,6 +96,8 @@ const CLOUD_MARGIN = 8;   // så många rutor utanför kartan som också täcks 
 function instanced(geo, material, items, { cast = true, receive = false } = {}) {
   const mesh = new THREE.InstancedMesh(geo, material, Math.max(1, items.length));
   mesh.count = items.length;
+  mesh.userData.tiles = items.map(it => it.m.tile ?? -1);     // för dunklet
+  mesh.userData.colors = items.map(it => it.c ?? 0xffffff);
   const color = new THREE.Color();
   items.forEach((it, i) => {
     mesh.setMatrixAt(i, it.m);
@@ -107,23 +112,38 @@ function instanced(geo, material, items, { cast = true, receive = false } = {}) 
 }
 
 const tmp = new THREE.Object3D();
-// Alla floders vattenband som en mesh
-function riverMesh(pts) {
+// Alla floders vattenband som en mesh; färgen per hörn används för dunklet
+function riverMesh(pts, tiles) {
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.Float32BufferAttribute(pts, 3));
+  g.setAttribute("color", new THREE.Float32BufferAttribute(new Float32Array(pts.length).fill(1), 3));
   g.computeVertexNormals();
-  const mesh = new THREE.Mesh(g, MAT.river);
+  const mesh = new THREE.Mesh(g, MAT.riverByVertex);
   mesh.receiveShadow = true;
   mesh.userData.ownGeometry = true;   // tas bort med kartan (dispose)
+  mesh.userData.vertexTiles = tiles;
   return mesh;
 }
 
+// Rutan som ritas just nu: varje instans märks med den, så att dunklet (setFog) vet vilka
+// instanser som hör till vilken ruta. -1 = utanför kartan / outforskat.
+let curTile = -1;
 function matrix(x, y, z, sx = 1, sy = sx, sz = sx, ry = 0) {
   tmp.position.set(x, y, z);
   tmp.rotation.set(0, ry, 0);
   tmp.scale.set(sx, sy, sz);
   tmp.updateMatrix();
-  return tmp.matrix.clone();
+  const m = tmp.matrix.clone();
+  m.tile = curTile;
+  return m;
+}
+
+// Dunklets ton: det man inte ser just nu blir mörkare och lite blåare
+const FOG_TINT = new THREE.Color(0.46, 0.5, 0.6), WHITE = new THREE.Color(1, 1, 1);
+const darkMats = new Map();
+function darkMaterial(m) {
+  if (!darkMats.has(m)) { const d = m.clone(); d.color = m.color.clone().multiply(FOG_TINT); darkMats.set(m, d); }
+  return darkMats.get(m);
 }
 
 // Bygger kartan. Med `revealed` (en Set med rutindex) ritas bara de rutorna; resten,
@@ -144,6 +164,7 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1 } = {}) {
   const tiles = [], tufts = [], flowers = [], trunks = [], pinesLow = [], pinesHigh = [], crowns = [], mounds = [], rocks = [], peaks = [], hills = [];
   const clouds = [], riverPools = [];
   const riverRibbon = [];   // trianglar (x, y, z) för alla floders vattenband, ritas som en enda mesh
+  const riverTiles = [];    // rutan för varje hörn i riverRibbon (för dunklet)
   // Floden på en ruta: mjuka kurvor från en punkt nära mitten ut till mitten av kanten mot varje
   // riktning den går. Kurvan går in vinkelrätt mot kanten, så att den möter grannrutans flod jämnt.
   const RIVER_W = 0.2, RIVER_Y = LAND_TOP + 0.012;
@@ -168,6 +189,7 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1 } = {}) {
       const A1 = at(a[0] + na[0], a[1] + na[1]), A2 = at(a[0] - na[0], a[1] - na[1]);
       const B1 = at(b[0] + nb[0], b[1] + nb[1]), B2 = at(b[0] - nb[0], b[1] - nb[1]);
       riverRibbon.push(...A1, ...B1, ...B2, ...A1, ...B2, ...A2);   // uppåtvända trianglar
+      for (let v = 0; v < 6; v++) riverTiles.push(curTile);
     }
   };
   const isShown = i => !revealed || revealed.has(i);
@@ -194,7 +216,9 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1 } = {}) {
     const t = map.terrain[i];
     const { x, z } = grid.pos(h.q, h.r);
     tileRng(h.q, h.r);
+    curTile = -1;
     if (!isShown(i) || t == null) { addCloud(x, z); continue; }
+    curTile = i;
     const look = terrainInfo(t).look ?? {};
     if (isSea(t)) {
       const kind = touchesLand(i) ? "shallow" : "deep";
@@ -253,14 +277,16 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1 } = {}) {
         }
       }
     } else if (look.decor === "hills") {
-      // en mjuk kulle över hela rutan (pjäsen står på toppen), med gräs och stenar på sluttningarna;
-      // en flod följer kullens yta (surf)
-      hills.push({ m: matrix(x, y, z, 1, 1, 1, hillRy), c: pick([0x7f9a48, 0x88a24e, 0x7a9443, 0x83a04b]) });
+      // en ljus, stenig kulle över hela rutan (som i Fields of Fallda): grå kupol med små mörka
+      // stenar utspridda, och lite gräs nere vid foten. Pjäsen står på toppen; en flod följer ytan.
+      hills.push({ m: matrix(x, y, z, 1, 1, 1, hillRy), c: pick([0xbdb6a6, 0xc5bead, 0xb4ad9c]) });
       const heightAt = (dx, dz) => hillHeight(dx * hc - dz * hs, dx * hs + dz * hc);
-      for (const [dx, dz] of spots(6, 0.3, 0.8))
-        tufts.push({ m: matrix(x + dx, y + heightAt(dx, dz) - 0.01, z + dz, 0.8 + rng() * 0.4, 0.6 + rng() * 0.5, 0.8 + rng() * 0.4, rng() * 6), c: pick([0x6f8f3e, 0x7a9a45]) });
-      for (const [dx, dz] of spots(2, 0.5, 0.82))
-        rocks.push({ m: matrix(x + dx, y + heightAt(dx, dz) + 0.01, z + dz, 0.8 + rng() * 0.6, 0.6 + rng() * 0.5, 0.8 + rng() * 0.6, rng() * 6) });
+      for (const [dx, dz] of spots(9, 0.12, 0.78)) {
+        const s = 0.28 + rng() * 0.3;
+        rocks.push({ m: matrix(x + dx, y + heightAt(dx, dz) - 0.005, z + dz, s, s * 0.7, s, rng() * 6), c: pick([0x8a857c, 0x99938a, 0x7d786f]) });
+      }
+      for (const [dx, dz] of spots(3, 0.72, 0.86))
+        tufts.push({ m: matrix(x + dx, y, z + dz, 0.8 + rng() * 0.4, 0.6 + rng() * 0.5, 0.8 + rng() * 0.4, rng() * 6), c: pick([0x6f8f3e, 0x7a9a45]) });
     } else if (look.decor === "tundra") {
       // glest, brunaktigt gräs och några stenar
       for (const [dx, dz] of spots(4, 0.3, 0.88))
@@ -285,6 +311,7 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1 } = {}) {
     }
   }
 
+  curTile = -1;
   if (revealed) {
     for (const h of grid.outside(CLOUD_MARGIN)) {
       const { x, z } = grid.pos(h.q, h.r);
@@ -307,10 +334,21 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1 } = {}) {
     instanced(GEO.hill, MAT.mound, hills, { receive: true }),
     instanced(GEO.rock, MAT.rock, rocks),
     instanced(GEO.peak, MAT.peak, peaks, { receive: true }),
-    riverMesh(riverRibbon),
+    riverMesh(riverRibbon, riverTiles),
     instanced(GEO.riverPool, MAT.river, riverPools, { cast: false, receive: true }),
     instanced(GEO.prism, MAT.cloud, clouds, { cast: false, receive: true }),
   );
+
+  // Dunkel över havet: den genomskinliga havsytan (scene.js) ligger över rutorna, så där läggs ett
+  // mörkt lager ovanpå i stället. Varje utforskad havsruta har ett; setFog visar det när rutan inte syns.
+  const seaTiles = [];
+  for (let i = 0; i < grid.count; i++) if (isShown(i) && map.terrain[i] != null && isSea(map.terrain[i])) seaTiles.push(i);
+  const seaFog = new THREE.InstancedMesh(GEO.fogCap, MAT.seaFog, Math.max(1, seaTiles.length));
+  seaFog.count = seaTiles.length;
+  seaFog.renderOrder = 3;
+  seaFog.userData.seaTiles = seaTiles;
+  seaTiles.forEach((i, k) => { const { q, r } = grid.coord(i); const { x, z } = grid.pos(q, r); seaFog.setMatrixAt(k, matrix(x, 0.2, z, 0, 1, 0)); });
+  group.add(seaFog);
 
   // Resurser: en liten modell uppe till vänster på rutan (mitten är för pjäserna)
   for (const [k, r] of Object.entries(map.resources ?? {})) {
@@ -321,6 +359,7 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1 } = {}) {
     const { q, r: row } = grid.coord(i);
     const { x, z } = grid.pos(q, row);
     model.position.set(x - 0.42, isSea(t) ? 0.13 : standHeight(t), z - 0.3);
+    model.userData.fogTile = i;
     group.add(model);
   }
 
@@ -332,6 +371,7 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1 } = {}) {
     const { x, z } = grid.pos(q, row);
     const fence = makeImprovementMarker();
     fence.position.set(x - 0.15, standHeight(t), z - 0.6);
+    fence.userData.fogTile = i;
     group.add(fence);
   }
 
@@ -353,10 +393,46 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1 } = {}) {
 
   const extent = Math.max(grid.half.x, grid.half.z) + 1;
 
+  // Dunkel: rutor man har utforskat men inte ser just nu (visible = Set med rutindex som syns)
+  // mörkläggs i en sval ton. Anropas varje gång spelarens vy ändras.
+  function setFog(visible) {
+    const dim = t => t >= 0 && visible && !visible.has(t);
+    const c = new THREE.Color();
+    group.children.forEach(o => {
+      if (o.isInstancedMesh && o.userData.tiles && o.material !== MAT.cloud) {
+        o.userData.tiles.forEach((t, k) => {
+          c.set(o.userData.colors[k]);
+          if (dim(t)) c.multiply(FOG_TINT);
+          o.setColorAt(k, c);
+        });
+        if (o.instanceColor) o.instanceColor.needsUpdate = true;
+      } else if (o.userData.vertexTiles) {
+        const col = o.geometry.attributes.color;
+        o.userData.vertexTiles.forEach((t, v) => { const f = dim(t) ? FOG_TINT : WHITE; col.setXYZ(v, f.r, f.g, f.b); });
+        col.needsUpdate = true;
+      } else if (o.userData.seaTiles) {
+        o.userData.seaTiles.forEach((t, k) => {
+          const { q, r } = grid.coord(t); const { x, z } = grid.pos(q, r);
+          const s = dim(t) ? 1 : 0;
+          o.setMatrixAt(k, matrix(x, 0.2, z, s, 1, s));
+        });
+        o.instanceMatrix.needsUpdate = true;
+      } else if (o.userData.fogTile != null) {
+        const d = dim(o.userData.fogTile);
+        o.traverse(m => {
+          if (!m.isMesh) return;
+          m.userData.litMaterial ??= m.material;
+          m.material = d ? darkMaterial(m.userData.litMaterial) : m.userData.litMaterial;
+        });
+      }
+    });
+  }
+
   return {
     group,
     extent,
     pickMesh: tileMesh,
+    setFog,
     tileAt: instanceId => { const i = tiles[instanceId].i; return { ...grid.coord(i), index: i, terrain: map.terrain[i] }; },
     indexOf: (q, r) => grid.index(q, r),
     dispose() {

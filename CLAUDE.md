@@ -123,7 +123,11 @@ Läs detta först. Strukturen och hur man lägger till terräng står i README.m
   fönstret i src/client/researchwindow.js. Ny teknologi visas som ett kort meddelande. Kartan ritas
   om när resurser eller förädlade rutor ändras.
 - Outforskade rutor: upphöjda beige sexkanter (inga molntussar), Gustafs önskemål.
-- Utseende: kullar är en mjuk lågpolygonkupol över hela rutan (`hillHeight` i render/terrain.js),
+- Sikt (Gustafs beslut): pjäser och boningar ser `SIGHT` = 3 rutor åt alla håll. Utforskat men inte
+  synligt just nu ligger i dunkel (`setFog` i render/terrain.js, mörkare och blåare ton; över havet
+  ett mörkt lager). Andras pjäser och boningar syns bara inom sikt (playerView).
+- Utseende: kullar är en ljus grå, stenig lågpolygonkupol över hela rutan med små mörka stenar (som
+  i Fields of Fallda; `hillHeight` i render/terrain.js),
   floder slingrande band (Bezierkurvor som går vinkelrätt in i rutornas kanter, följer kullar).
 - Fields of Fallda (ett tidigare spel) används inte som stridssystem; strid blir Civ-lik med HP.
 

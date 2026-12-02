@@ -10,7 +10,7 @@ import { TECHS, START_TECHS, playerTechs, availableTechs } from "./techs.js";
 import { makeRng } from "./rng.js";
 
 export const RULES_VERSION = 1;
-export const SIGHT = 2;   // hur många rutor enheter ser
+export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const PLAYER_COLORS = ["#d8453d", "#3a7bd5", "#e9b824", "#8e5cc9"];
 
 // Spelets hastighet, vald när spelet skapas. factor multipliceras med det som driver spelet

@@ -102,6 +102,7 @@ export function showGame(data, { keepCamera = false } = {}) {
   shown.code = game.code;
   shown.data = data;
   shown.grid = gridOf(pv.map);
+  shown.terrain.setFog(new Set(pv.visible ?? []));   // det man inte ser just nu ligger i dunkel
 
   drawUnits();
   if (selectedId && !pv.units.some(u => u.id === selectedId && u.owner === seat)) selectedId = null;
