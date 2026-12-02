@@ -3,7 +3,8 @@
 import { generateMap } from "../src/shared/mapgen.js";
 import { createGame, playerView } from "../src/shared/game.js";
 import { RESOURCES, tileResources } from "../src/shared/resources.js";
-import { START_TECHS } from "../src/shared/techs.js";
+import { START_TECHS, TECHS } from "../src/shared/techs.js";
+const ALL_TECHS = Object.keys(TECHS);
 import { gridOf } from "../src/shared/grid.js";
 import { isSea } from "../src/shared/terrain.js";
 
@@ -30,7 +31,12 @@ for (let g = 0; g < 20; g++) {
   for (const seat of [0, 1]) {
     const view = playerView(state, seat);
     for (const i of Object.keys(view.map.resources)) if (view.map.terrain[i] == null) leaks++;
-    for (const [i, r] of Object.entries(state.map.resources)) if (view.map.terrain[i] != null && view.map.resources[i] !== r) bad++;
+    // utforskade rutor visar resursen om spelaren har teknologin för den, annars inte
+    for (const [i, r] of Object.entries(state.map.resources)) {
+      const known = !RESOURCES[r].revealedBy || START_TECHS.includes(RESOURCES[r].revealedBy);
+      if (view.map.terrain[i] != null && known && view.map.resources[i] !== r) bad++;
+      if (!known && view.map.resources[i]) leaks++;
+    }
   }
 }
 // Trä följer skogen: varje skogsruta har trä (även med vilt), ingen annan ruta har det, och det
@@ -44,7 +50,7 @@ for (let g = 0; g < 20; g++) {
     if (has !== (map.terrain[i] === "forest")) { bad++; console.log("fel trä", map.terrain[i]); }
     if (has) woods++;
     if (map.resources[i] === "wood") bad++;
-    if (map.resources[i] && !tileResources(map, i, START_TECHS).includes(map.resources[i])) bad++;
+    if (map.resources[i] && !tileResources(map, i, ALL_TECHS).includes(map.resources[i])) bad++;
   }
 }
 

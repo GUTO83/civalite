@@ -1,0 +1,44 @@
+// Forskning: boningarnas storlek ger forskning varje runda; när den räcker får spelaren
+// teknologin och resursen den låser upp syns. Bara tillgängliga teknologier kan väljas.
+import { createGame, foundCity, endTurn, setResearch, playerView, researchPerRound, researchTurnsLeft } from "../src/shared/game.js";
+import { TECHS, START_TECHS, availableTechs } from "../src/shared/techs.js";
+import { RESOURCES } from "../src/shared/resources.js";
+
+let games = 0, learned = 0, bad = 0, leaks = 0;
+const expectError = (fn, why) => { try { fn(); bad++; console.log("borde ha nekats:", why); } catch { /* rätt */ } };
+if (JSON.stringify(START_TECHS) !== '["woodworking"]') bad++;
+for (const r of Object.values(RESOURCES)) if (r.revealedBy && !TECHS[r.revealedBy]) { bad++; console.log("okänd teknologi", r.revealedBy); }
+if (availableTechs(START_TECHS).length !== 4) bad++;
+
+for (let g = 0; g < 30; g++) {
+  let state = createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 7100 + g });
+  games++;
+  // utan teknologi syns inte vete, vilt, sten, flinta eller fisk
+  for (const r of Object.values(playerView(state, 0).map.resources)) if (r !== "wood" && RESOURCES[r].revealedBy) leaks++;
+  expectError(() => setResearch(state, 0, "nope"), "okänd teknologi");
+  expectError(() => setResearch(state, 0, "woodworking"), "redan känd");
+  expectError(() => setResearch(state, 1, "hunting"), "inte din tur");
+  state = foundCity(state, 0, state.units.find(u => u.owner === 0 && u.type === "settler").id).state;
+  const tech = ["hunting", "fishing", "agriculture", "masonry"][g % 4];
+  state = setResearch(state, 0, tech).state;
+  const before = researchTurnsLeft(state.research[0], tech, researchPerRound(state.cities, 0));
+  let rounds = 0;
+  while (!state.techs[0].includes(tech) && rounds < 40) { rounds++; state = endTurn(endTurn(state, 0).state, 1).state; }
+  if (!state.techs[0].includes(tech)) { bad++; console.log("fick aldrig", tech); continue; }
+  if (rounds < 3 || rounds > 9) { bad++; console.log("konstig tid", tech, rounds); }
+  if (rounds > before) { bad++; console.log("långsammare än beräknat", rounds, before); }   // boningen växer, så det går ofta fortare
+  if (state.research[0].tech !== null || state.research[0].points < 0) bad++;
+  if (state.techs[1].includes(tech)) bad++;
+  // resursen syns nu för spelare 1 men inte för spelare 2
+  const unlocked = Object.keys(RESOURCES).filter(r => RESOURCES[r].revealedBy === tech);
+  const v0 = playerView(state, 0), v1 = playerView(state, 1);
+  for (const [i, r] of Object.entries(state.map.resources)) {
+    if (!unlocked.includes(r)) continue;
+    if (v0.map.terrain[i] != null && v0.map.resources[i] !== r) bad++;
+    if (v1.map.resources[i] === r) leaks++;
+  }
+  if ("research" in v1 && v1.research.tech === tech) leaks++;
+  expectError(() => setResearch(state, 0, tech), "redan känd");
+  learned++;
+}
+console.log({ games, learned, bad, leaks });

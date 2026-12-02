@@ -6,7 +6,7 @@ import { TERRAIN, FEATURES, isPassable, moveCost, terrainInfo } from "./terrain.
 import { gridOf } from "./grid.js";
 import { CIVS } from "./civs.js";
 import { resourceVisible, tileResources } from "./resources.js";
-import { START_TECHS, playerTechs } from "./techs.js";
+import { TECHS, START_TECHS, playerTechs, availableTechs } from "./techs.js";
 import { makeRng } from "./rng.js";
 
 export const RULES_VERSION = 1;
@@ -160,6 +160,33 @@ export function startImprove(state, seat, unitId, resource) {
   const tile = gridOf(state.map).index(unit.q, unit.r);
   const units = state.units.map(u => (u.id === unitId ? { ...u, mp: 0, work: { tile, resource, left: IMPROVE_ROUNDS } } : u));
   return { state: { ...state, units }, event: { type: "improve_start", seat, payload: { unitId, tile, resource } } };
+}
+
+// ---- Forskning ----
+// Varje runda (när spelaren avslutar sin tur) ger spelarens boningar forskning: summan av deras
+// storlek, gånger spelets hastighet. Den samlas tills den når kostnaden för teknologin spelaren
+// forskar på; då får spelaren teknologin och det som blir över sparas till nästa.
+export const playerResearch = (state, seat) => state.research?.[seat] ?? { tech: null, points: 0 };
+
+// Forskning per runda för en spelare. cities: alla boningar som syns (bara spelarens egna räknas).
+export function researchPerRound(cities, seat, speed = 1) {
+  return round1(cities.filter(c => c.owner === seat).reduce((sum, c) => sum + citySize(c), 0) * speed);
+}
+
+// Hur många gånger spelaren ska avsluta sin tur innan teknologin är klar, eller null om aldrig
+export function researchTurnsLeft(research, tech, perRound) {
+  const missing = (TECHS[tech]?.cost ?? 0) - (research.points ?? 0);
+  if (missing <= perRound) return 1;
+  return perRound > 0 ? Math.ceil(missing / perRound) : null;
+}
+
+// Spelaren väljer vad hen forskar på (på sin tur). null = inget.
+export function setResearch(state, seat, tech) {
+  if (state.currentSeat !== seat) throw new Error("Det är inte din tur");
+  if (tech != null && !availableTechs(playerTechs(state, seat)).includes(tech)) throw new Error("Det går inte att forska på den teknologin");
+  const research = Array.from({ length: state.settings.players }, (_, s) => playerResearch(state, s));
+  research[seat] = { ...research[seat], tech: tech ?? null };
+  return { state: { ...state, research }, event: { type: "set_research", seat, payload: { tech: tech ?? null } } };
 }
 
 // Boningen efter en runda: { size, food }
@@ -334,6 +361,7 @@ export function createGame({ settings, seed, decoSalt = 1, civs = [] }) {
     cities: [],
     improvements: {},                 // { rutindex: resurs } – rutor som en arbetare förädlat (för en resurs)
     techs: starts.map(() => [...START_TECHS]),   // per spelare: teknologier (techs.js)
+    research: starts.map(() => ({ tech: null, points: 0 })),   // per spelare: vad man forskar på och insamlad forskning
     explored: starts.map(() => []),   // per spelare: index för rutor man sett
   };
   starts.forEach((_, seat) => { state.explored[seat] = [...visibleTiles(state, seat)].sort((a, b) => a - b); });
@@ -389,6 +417,7 @@ export function playerView(state, seat) {
     civs: state.civs,
     visible: [...visible].sort((a, b) => a - b),
     techs: playerTechs(state, seat),
+    research: playerResearch(state, seat),
     // andras enheter syns, men inte hur mycket förflyttning de har kvar; en arbetare som förädlar
     // syns som arbetande (working), men inte vilken resurs det gäller
     units: state.units.filter(seen).map(u => (u.owner === seat ? u
@@ -529,6 +558,20 @@ export function endTurn(state, seat) {
     return rest;
   });
   next.improvements = improvements;
+
+  // forskning: boningarnas storlek ger poäng; när de räcker får spelaren teknologin
+  const research = Array.from({ length: state.settings.players }, (_, s) => playerResearch(state, s));
+  const techs = Array.from({ length: state.settings.players }, (_, s) => playerTechs(state, s));
+  let mine = { ...research[seat], points: round1(research[seat].points + researchPerRound(state.cities, seat, speedFactor(state.settings))) };
+  let learned = null;
+  if (mine.tech && TECHS[mine.tech] && mine.points >= TECHS[mine.tech].cost && !techs[seat].includes(mine.tech)) {
+    learned = mine.tech;
+    techs[seat] = [...techs[seat], mine.tech];
+    mine = { tech: null, points: round1(mine.points - TECHS[learned].cost) };
+  }
+  research[seat] = mine;
+  next.research = research;
+  next.techs = techs;
   if (built.length) {
     const explored = new Set(state.explored[seat]);
     for (const i of visibleTiles(next, seat)) explored.add(i);
@@ -537,7 +580,7 @@ export function endTurn(state, seat) {
   const units = next.units.map(u => (u.owner === nextSeat ? { ...u, mp: maxMoves(u) } : u));
   return {
     state: { ...next, units, currentSeat: nextSeat, turn },
-    event: { type: "end_turn", seat, payload: { nextSeat, turn, ...(built.length ? { built } : {}), ...(improved.length ? { improved } : {}) } },
+    event: { type: "end_turn", seat, payload: { nextSeat, turn, ...(built.length ? { built } : {}), ...(improved.length ? { improved } : {}), ...(learned ? { learned } : {}) } },
   };
 }
 

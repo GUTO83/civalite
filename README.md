@@ -15,7 +15,7 @@ src/shared/             regler och kartgenerator – körs både i webbläsaren 
   rng.js                seedad slump och brus
   terrain.js            terrängtyperna: rörelse, avkastning, var de hamnar på kartan, utseende
   resources.js          resurserna: vilken terräng de ligger på, hur vanliga, teknologi, utseende
-  techs.js              teknologierna, och vilka spelarna har från början
+  techs.js              teknologierna: namn, kostnad, vad de kräver, och vilka alla har från början
   mapgen.js             kartgenerator: former, storlekar, floder, startplatser
   game.js               spelets tillstånd och regler: skapa/starta parti, synlighet, förflyttning, boningar, produktion, turer
   civs.js               civilisationer (Sverige, England, Ryssland, Rom)

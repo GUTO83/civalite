@@ -107,16 +107,23 @@ Läs detta först. Strukturen och hur man lägger till terräng står i README.m
   Gustaf lägger till fler. Resurser ger ingen extra mat/produktion på rutan (Gustafs beslut), bara
   förrådet när rutan förädlats. `revealedBy` (Gustafs beslut): teknologin som både visar resursen på
   kartan och låter arbetare förädla den (playerView döljer den, improveProblem nekar). Teknologier
-  i `src/shared/techs.js`. Teknologier (Gustafs beslut): bara Träarbete (`woodworking`), som alla har
-  från början (`START_TECHS`, `state.techs` per spelare; äldre spel får START_TECHS via
-  `playerTechs`). Trä har revealedBy woodworking; övriga resurser saknar revealedBy. Forskning finns inte än. Kartgeneratorn strör ut
+  i `src/shared/techs.js` (name, cost, requires). Alla har Träarbete från början (`START_TECHS`,
+  `state.techs` per spelare; äldre spel via `playerTechs`). Forskas fram (Gustafs beslut; namn och
+  kostnad Claudes förslag): Jakt 8 → Vilt, Fiske 8 → Fisk, Jordbruk 10 → Vete, Stenhuggning 10 →
+  Sten och Flinta (alla kräver Träarbete). Trä kräver Träarbete. Kartgeneratorn strör ut
   dem (`map.resources`, egen slump från kartans seed). `tileResources(map, i, techs)` ger alla resurser på en ruta. Syns på utforskade rutor, i rutinfon och som
   en liten modell uppe till vänster på rutan (former i render/resources.js).
+- Forskning (Gustafs beslut): forskning per runda = summan av spelarens boningars storlek × hastighet
+  (`researchPerRound`). En teknologi i taget (`state.research[seat] = { tech, points }`,
+  serveråtgärd `set_research`); när poängen räcker (vid turslut) får spelaren den och överskottet
+  sparas. Forskningsknappen (kolv) uppe till vänster bredvid bakåtpilen lyser när man kan välja;
+  fönstret i src/client/researchwindow.js. Ny teknologi visas som ett kort meddelande. Kartan ritas
+  om när resurser eller förädlade rutor ändras.
 - Fields of Fallda (ett tidigare spel) används inte som stridssystem; strid blir Civ-lik med HP.
 
 ## Nästa steg (föreslagna, i ordning)
-1. Teknologier/forskning (som också styr resurser via revealedBy); vad förrådets resurser ska
-   användas till; boning → by → stad – Gustaf specificerar.
+1. Fler teknologier och vad de låser upp; vad förrådets resurser ska användas till; boning → by →
+   stad – Gustaf specificerar.
 2. Spelarkonton (e-post + lösenord) innan riktiga vänner bjuds in – påbörjat på grenen
    `spelarkonton`. Därefter captcha för anonym inloggning.
 3. Strid, och senare animationer för anfall och försvar.

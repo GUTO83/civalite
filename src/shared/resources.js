@@ -35,26 +35,31 @@ export const RESOURCES = {
   wheat: {
     name: "Vete",
     place: { terrains: ["field"], chance: 0.1 },
+    revealedBy: "agriculture",
     look: { model: "sheaf", color: 0xe0bd4f },
   },
   deer: {
     name: "Vilt",
     place: { terrains: ["forest", "tundra"], chance: 0.1 },
+    revealedBy: "hunting",
     look: { model: "deer", color: 0x9a6a3e },
   },
   stone: {
     name: "Sten",
     place: { terrains: ["hill"], chance: 0.25 },
+    revealedBy: "masonry",
     look: { model: "stones", color: 0xa7a39a },
   },
   flint: {
     name: "Flinta",
     place: { terrains: ["hill", "tundra"], chance: 0.08 },
+    revealedBy: "masonry",
     look: { model: "shards", color: 0x3f454d },
   },
   fish: {
     name: "Fisk",
     place: { terrains: ["water", "lake"], chance: 0.08, coast: true },
+    revealedBy: "fishing",
     look: { model: "fish", color: 0xc9d6de },
   },
 };

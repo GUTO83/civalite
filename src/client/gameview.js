@@ -7,10 +7,12 @@ import { buildTerrain, makeSelectionRing, standHeight, surfaceHeight, LAND_TOP }
 import { makeUnit, makeSettlement, makeNamePlate, animateWorker, PLAYER_COLORS } from "./render/models.js";
 import { reachableTiles, movesLeft, maxMoves, UNIT_TYPES, tileYields, tileMoveCost, hasRiver, hasFreshWater,
   foundCityProblem, cityYields, cityTerritory, citySize, CITY_NAME_MAX, buildTurnsLeft, speedFactor,
-  improveProblem, IMPROVE_ROUNDS } from "../shared/game.js";
+  improveProblem, IMPROVE_ROUNDS, researchPerRound } from "../shared/game.js";
 import { DIRS, toWorld } from "../shared/hex.js";
 import { terrainInfo, FEATURES } from "../shared/terrain.js";
-import { resourceInfo, tileResources } from "../shared/resources.js";
+import { resourceInfo, tileResources, RESOURCES } from "../shared/resources.js";
+import { techName, availableTechs } from "../shared/techs.js";
+import { renderResearchWindow } from "./researchwindow.js";
 import { renderCityWindow } from "./citywindow.js";
 import { gridOf } from "../shared/grid.js";
 import { civName } from "../shared/civs.js";
@@ -26,6 +28,7 @@ let foundingAt = null;     // ruta där spelaren just anlägger en boning: visa 
 let renamingId = null;     // egen boning vars namn spelaren håller på att ändra
 let cityPanelId = null;    // egen boning vars fönster är öppet (dubbelklick på boningen)
 let cityTab = "overview";  // fliken i boningens fönster: "overview" eller "production"
+let researchOpen = false;  // forskningsfönstret är öppet
 
 // Rutor enheten kan gå till: svag ljus fyllning och en tydlig ljus ram, under enheterna
 const hexShape = (rad, holeRad = 0) => {
@@ -47,7 +50,7 @@ let replaying = null;   // pågående uppspelning: { stopped }
 let walking = null;     // egen enhet som går: { pending } – ny vy från servern väntar tills den gått klart
 
 // actions: { onMove(unitId, q, r), onFoundCity(unitId), onRenameCity(cityId, name), onSetBuild(cityId, build),
-//            onImprove(unitId, resource) }
+//            onImprove(unitId, resource), onSetResearch(tech) }
 // – anropas när spelaren gör något
 export function setActions(a) { actions = a; }
 
@@ -64,7 +67,10 @@ export function showGame(data, { keepCamera = false } = {}) {
   stopReplay();
   const fresh = shown?.code !== game.code;   // första gången spelet visas: kameran till egna enheter
 
-  const exploredKey = pv.map.terrain.map(t => (t == null ? 0 : 1)).join("");
+  // kartan ritas om när man utforskat nya rutor, och när resurser (ny teknologi) eller förädlade
+  // rutor ändrats
+  const exploredKey = pv.map.terrain.map(t => (t == null ? 0 : 1)).join("")
+    + JSON.stringify(pv.map.resources ?? {}) + JSON.stringify(pv.map.improvements ?? {});
   if (!shown || shown.exploredKey !== exploredKey || shown.code !== game.code) {
     if (shown?.terrain) { view.scene.remove(shown.terrain.group); shown.terrain.dispose(); }
     const revealed = new Set(pv.map.terrain.map((t, i) => (t == null ? -1 : i)).filter(i => i >= 0));
@@ -76,7 +82,16 @@ export function showGame(data, { keepCamera = false } = {}) {
     view.setWrap(grid.wrapWidth ? { width: grid.wrapWidth, halfZ: grid.half.z } : null);
     shown = { ...(shown ?? {}), terrain, exploredKey };
   }
-  if (shown.code !== game.code) { selectedId = null; selectedTile = null; }
+  if (shown.code !== game.code) { selectedId = null; selectedTile = null; researchOpen = false; }
+  // ny teknologi sedan förra gången spelet visades: säg till
+  if (shown.code === game.code && shown.techs) {
+    const learned = (pv.techs ?? []).filter(t => !shown.techs.includes(t));
+    if (learned.length) showToast(learned.map(t => {
+      const unlocks = Object.keys(RESOURCES).filter(r => RESOURCES[r].revealedBy === t).map(r => RESOURCES[r].name.toLowerCase());
+      return `Ny teknologi: ${techName(t)}` + (unlocks.length ? ` – nu syns ${unlocks.join(" och ")} på kartan` : "");
+    }).join(". "));
+  }
+  shown.techs = [...(pv.techs ?? [])];
   shown.code = game.code;
   shown.data = data;
   shown.grid = gridOf(pv.map);
@@ -257,6 +272,23 @@ function drawHud() {
   $("replayAgain").hidden = !myTurn() || !!replaying || !shown.data.replay?.length;
   const unit = replaying ? null : pv.units.find(u => u.id === selectedId);
   const panel = $("unitPanel");
+  // Forskningen: knappen uppe till vänster (lyser när man kan välja något), och fönstret
+  const rwin = $("researchWindow");
+  const perRound = researchPerRound(pv.cities, seat, speed());
+  const research = pv.research ?? { tech: null, points: 0 };
+  const canChoose = availableTechs(pv.techs ?? []).length > 0;
+  $("researchBtn").hidden = game.status !== "active";
+  $("researchBtn").classList.toggle("attention", myTurn() && !research.tech && canChoose && perRound > 0);
+  if (researchOpen && !replaying) {
+    renderResearchWindow(rwin, { research, techs: pv.techs ?? [], perRound, myTurn: myTurn(),
+      onChoose: tech => { if (actions) { rwin.querySelectorAll(".cw-choice").forEach(b => { b.disabled = true; }); actions.onSetResearch(tech); } },
+      onClose: closeResearchWindow });
+    panel.hidden = true;
+    $("cityWindow").hidden = true;
+    return;
+  }
+  rwin.hidden = true;
+
   // Boningens fönster
   const win = $("cityWindow");
   const openCity = !unit && !replaying && cityPanelId != null ? pv.cities.find(c => c.id === cityPanelId && c.owner === seat) : null;
@@ -350,6 +382,29 @@ function buildStatus(city) {
   const n = buildTurnsLeft(shown.data.view.map, city, speed());
   const when = n == null ? "ingen produktion" : n === 1 ? "klar när du avslutar turen" : `klar om ${n} rundor`;
   return `bygger ${(UNIT_TYPES[city.build]?.name ?? city.build).toLowerCase()}, ${when}`;
+}
+
+function closeResearchWindow() {
+  researchOpen = false;
+  drawHud();
+}
+$("researchBtn").addEventListener("click", () => {
+  if (!shown || replaying) return;
+  researchOpen = !researchOpen;
+  if (researchOpen) { cityPanelId = null; renamingId = null; }
+  drawHud();
+});
+$("researchWindow").addEventListener("click", e => { if (e.target === e.currentTarget) closeResearchWindow(); });
+addEventListener("keydown", e => { if (e.key === "Escape" && researchOpen) closeResearchWindow(); });
+
+// Kort meddelande i några sekunder (t.ex. ny teknologi)
+let toastTimer = null;
+function showToast(text) {
+  const el = $("toast");
+  el.textContent = text;
+  el.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.hidden = true; }, 6000);
 }
 
 function closeCityWindow() {
@@ -479,6 +534,7 @@ function onDoubleTile(tile) {
   selectedTile = tile.index;
   cityPanelId = city.id;
   cityTab = "overview";
+  researchOpen = false;
   renamingId = null;
   drawSelection();
   drawHud();
