@@ -59,6 +59,8 @@ Läs detta först. Strukturen och hur man lägger till terräng står i README.m
 - Uppspelning av andras drag (det man kunde se) när ens tur börjar, med Hoppa över och
   "▶ Förra rundan".
 - Kameran: dra, nyp, W/A/S/D; går runt jorden sömlöst. Rutinfo vid tryck på en ruta.
+- Markerad pjäs (Gustafs önskemål): pjäsen själv lyser upp och en pulserande guldring ligger runt
+  dess fot (`highlightPiece`); rutan ramas inte in. Sexkantsramen används bara för rutinfo.
 - Spelvyn: ingen inforuta överst (bara bakåtpilen). Uppe till höger en rund knapp med timglas som
   avslutar turen; när det inte är ens tur visas en klocka i den spelarens färg med "Väntar på" och
   namnet under. Versionsnumret står i mitten överst i spelvyn.
