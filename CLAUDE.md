@@ -132,8 +132,9 @@ Läs detta först. Strukturen och hur man lägger till terräng står i README.m
 - Sikt (Gustafs beslut): pjäser och boningar ser `SIGHT` = 3 rutor åt alla håll. Utforskat men inte
   synligt just nu ligger i dunkel (`setFog` i render/terrain.js, mörkare och blåare ton; över havet
   ett mörkt lager). Andras pjäser och boningar syns bara inom sikt (playerView).
-- Utseende: kullar är en ljus grå, stenig lågpolygonkupol över hela rutan med små mörka stenar (som
-  i Fields of Fallda; `hillHeight` i render/terrain.js),
+- Utseende: kullar (som i Fields of Fallda) är ett sammanhängande upphöjt, grått och stenigt
+  landskap: intill varandra växer de samman, mot andra rutor sluttar de ned och går över i gräs
+  (`addHill`/`hillSurface` i render/terrain.js, ojämnhet i världskoordinater), kantiga stenar och högt gräs;
   floder slingrande band (Bezierkurvor som går vinkelrätt in i rutornas kanter, följer kullar) som
   börjar i en rund källa (prick).
 - Fields of Fallda (ett tidigare spel) används inte som stridssystem; strid blir Civ-lik med HP.

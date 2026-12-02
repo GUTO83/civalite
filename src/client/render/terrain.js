@@ -26,40 +26,18 @@ const inHex = (x, z, rad) => Math.abs(x) <= rad * SQ3 / 2 && Math.abs(z) + Math.
 
 const mat = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.95, metalness: 0, flatShading: true, ...extra });
 
-// Kulle: en låg, mjukt rundad kupol som täcker rutan, med en mindre puckel åt sidan. Höjden i
-// en punkt (lokala koordinater, före vridning) ges av hillHeight; pjäser står på toppen (look.lift).
-const HILL_R = 0.86, HILL_H = 0.27;
-function hillHeight(x, z) {
-  const r = Math.hypot(x, z) / HILL_R;
-  if (r >= 1) return 0;
-  const main = HILL_H * Math.pow(Math.cos(r * Math.PI / 2), 1.7);
-  const bump = 0.07 * Math.exp(-((x - 0.42) ** 2 + (z + 0.18) ** 2) / 0.035) * (1 - r);
-  const ripple = 0.012 * Math.sin(Math.atan2(z, x) * 3) * Math.sin(r * Math.PI);
-  return main + bump + ripple;
-}
-function makeHillGeometry() {
-  const RINGS = 7, SEG = 24, pos = [];
-  const pt = (k, s) => {
-    if (k === 0) return [0, hillHeight(0, 0), 0];
-    const r = HILL_R * k / RINGS, a = (s / SEG) * Math.PI * 2;
-    const x = Math.cos(a) * r, z = Math.sin(a) * r;
-    return [x, k === RINGS ? -0.004 : hillHeight(x, z), z];
-  };
-  for (let k = 0; k < RINGS; k++) {
-    for (let s = 0; s < SEG; s++) {
-      const a = pt(k, s), b = pt(k, s + 1), c = pt(k + 1, s), d = pt(k + 1, s + 1);
-      if (k === 0) pos.push(...a, ...d, ...c);
-      else pos.push(...a, ...b, ...d, ...a, ...d, ...c);
-    }
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-  g.computeVertexNormals();
-  return g;
-}
+// Kullar (som i Fields of Fallda): ett sammanhängande, upphöjt och stenigt landskap. Varje
+// kullruta får en yta som är upphöjd med HILL_H; mot en grannruta som också är kulle fortsätter
+// höjden över kanten (kullarna växer samman), mot andra rutor sluttar den ned till marken och
+// färgen går över i gräs. Ojämnheten räknas i världskoordinater så att den möts sömlöst.
+const HILL_H = 0.27, HILL_SLOPE = 0.62;
+const HILL_ROCK = [0.66, 0.64, 0.58], HILL_GRASS = [0.52, 0.62, 0.3];
+const smooth = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+// Normalen ut mot grannen i riktning d (enhetsvektor) och avståndet från mitten till kanten
+const EDGE_N = DIRS.map(([dq, dr]) => { const w = toWorld(dq, dr), l = Math.hypot(w.x, w.z); return [w.x / l, w.z / l]; });
+const EDGE_R = Math.hypot(toWorld(1, 0).x, toWorld(1, 0).z) / 2;
 
 const GEO = {
-  hill: makeHillGeometry(),
   fogCap: (() => { const g = new THREE.CircleGeometry(1, 6); g.rotateX(-Math.PI / 2); g.rotateY(Math.PI / 6); return g; })(),
   prism: (() => { const g = new THREE.CylinderGeometry(1, 1, 1, 6, 1); g.translate(0, 0.5, 0); return g; })(),
   tuft: (() => { const g = new THREE.ConeGeometry(0.035, 0.12, 4); g.translate(0, 0.06, 0); return g; })(),
@@ -84,6 +62,7 @@ const MAT = {
   mound: mat(0xffffff),
   rock: mat(0x9a968c),
   river: mat(FEATURES.river?.look?.color ?? 0x4fa3c7, { roughness: 0.35, metalness: 0.05 }),
+  hillByVertex: mat(0xffffff, { vertexColors: true }),
   riverByVertex: mat(FEATURES.river?.look?.color ?? 0x4fa3c7, { roughness: 0.35, metalness: 0.05, vertexColors: true }),
   peak: mat(0xffffff),
   seaFog: new THREE.MeshBasicMaterial({ color: 0x0c1622, transparent: true, opacity: 0.5, depthWrite: false }),
@@ -112,6 +91,21 @@ function instanced(geo, material, items, { cast = true, receive = false } = {}) 
 }
 
 const tmp = new THREE.Object3D();
+// Kullarnas sammanhängande yta som en mesh, med färg per hörn (sten mot gräs i kanterna)
+function hillMesh(pos, col, tiles) {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+  g.computeVertexNormals();
+  const mesh = new THREE.Mesh(g, MAT.hillByVertex);
+  mesh.receiveShadow = true;
+  mesh.castShadow = true;
+  mesh.userData.ownGeometry = true;
+  mesh.userData.vertexTiles = tiles;
+  mesh.userData.baseColors = Float32Array.from(col);   // för dunklet
+  return mesh;
+}
+
 // Alla floders vattenband som en mesh; färgen per hörn används för dunklet
 function riverMesh(pts, tiles) {
   const g = new THREE.BufferGeometry();
@@ -161,7 +155,8 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1 } = {}) {
   const isLand = i => map.terrain[i] != null && !isSea(map.terrain[i]);
   const touchesLand = i => grid.neighbors(i).some(({ j }) => j !== undefined && isLand(j));
 
-  const tiles = [], tufts = [], flowers = [], trunks = [], pinesLow = [], pinesHigh = [], crowns = [], mounds = [], rocks = [], peaks = [], hills = [];
+  const tiles = [], tufts = [], flowers = [], trunks = [], pinesLow = [], pinesHigh = [], crowns = [], mounds = [], rocks = [], peaks = [];
+  const hillPos = [], hillCol = [], hillTiles = [];   // kullarnas yta: trianglar, färg per hörn, ruta per hörn
   const clouds = [], riverPools = [];
   const riverRibbon = [];   // trianglar (x, y, z) för alla floders vattenband, ritas som en enda mesh
   const riverTiles = [];    // rutan för varje hörn i riverRibbon (för dunklet)
@@ -193,6 +188,48 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1 } = {}) {
     }
   };
   const isShown = i => !revealed || revealed.has(i);
+
+  // Kullarnas yta. hillMask(i, lx, lz) är 1 inne i kullen och går mot 0 vid kanter mot rutor som
+  // inte är kullar (lx, lz = lokalt läge från rutans mitt); hillSurface ger höjden över marken.
+  const isHillTile = j => j !== undefined && map.terrain[j] === "hill" && isShown(j);
+  const wrapW = grid.wrapWidth || 0;
+  const freq = f => (wrapW ? (Math.round(wrapW * f / (2 * Math.PI)) * 2 * Math.PI) / wrapW : f);   // går jämnt runt jorden
+  const F1 = freq(3.1), F2 = freq(1.3), F3 = freq(5.3);
+  const hillNoise = (wx, wz) => 0.5 * Math.sin(wx * F1 + wz * 1.7) + 0.35 * Math.sin(wx * F2 - wz * 2.9) + 0.15 * Math.sin(wx * F3 + wz * 4.1);
+  const hillOpen = new Map();   // ruta -> riktningar mot grannar som inte är kullar
+  const openDirs = i => {
+    if (!hillOpen.has(i)) hillOpen.set(i, grid.neighbors(i).filter(({ j }) => !isHillTile(j)).map(({ d }) => d));
+    return hillOpen.get(i);
+  };
+  const hillMask = (i, lx, lz) => openDirs(i).reduce((m, d) => m * smooth(0, HILL_SLOPE, EDGE_R - (lx * EDGE_N[d][0] + lz * EDGE_N[d][1])), 1);
+  const hillSurface = (i, cx, cz, lx, lz) => {
+    const m = hillMask(i, lx, lz);
+    return m * (HILL_H + 0.035 * hillNoise(cx + lx, cz + lz));
+  };
+  // Lägger till kullens yta för en ruta: sexkanten delas i små trianglar (samma delning längs
+  // kanterna som grannens, så att ytorna möts)
+  const addHill = (i, cx, cz) => {
+    const N = 6;
+    const corner = k => { const a = Math.PI / 2 + k * Math.PI / 3; return [Math.cos(a), Math.sin(a)]; };
+    const vert = (lx, lz) => {
+      const m = hillMask(i, lx, lz), h = hillSurface(i, cx, cz, lx, lz), n = hillNoise(cx + lx, cz + lz);
+      const k = smooth(0.05, 0.55, m), shade = 1 + 0.05 * n;
+      hillPos.push(cx + lx, LAND_TOP + 0.003 + h, cz + lz);
+      for (let c = 0; c < 3; c++) hillCol.push((HILL_GRASS[c] + (HILL_ROCK[c] - HILL_GRASS[c]) * k) * shade);
+      hillTiles.push(i);
+    };
+    for (let k = 0; k < 6; k++) {
+      const [ax, az] = corner(k), [bx, bz] = corner(k + 1);
+      const P = (a, b) => [ax * a / N + (bx - ax) * b / N, az * a / N + (bz - az) * b / N];   // a = steg ut, b = steg längs
+      for (let a = 0; a < N; a++) {
+        for (let b = 0; b <= a; b++) {
+          const p0 = P(a, b), p1 = P(a + 1, b), p2 = P(a + 1, b + 1);
+          vert(...p0); vert(...p2); vert(...p1);
+          if (b < a) { const p3 = P(a, b + 1); vert(...p0); vert(...p3); vert(...p2); }
+        }
+      }
+    }
+  };
   // Outforskat: en upphöjd beige sexkant (lite olika nyanser, så att rutorna går att skilja åt)
   const addCloud = (x, z) => {
     clouds.push({ m: matrix(x, -0.3, z, 1, CLOUD_TOP + 0.3, 1), c: pick([0xe3d5b4, 0xdccdab, 0xe8dbbd]) });
@@ -231,11 +268,9 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1 } = {}) {
     // Flod: från en punkt nära mitten (lite förskjuten, så att floden slingrar sig) ut till varje
     // kant den går mot. Två riktningar blir en sammanhängande S-formad kurva; källan är en rund
     // prick som floden rinner ut ur, och där flera flöden möts binder en rund pöl ihop dem.
-    // kullens vridning bestäms här, så att floden kan följa kullens yta
-    const hillRy = look.decor === "hills" ? rng() * Math.PI * 2 : 0;
-    const hc = Math.cos(hillRy), hs = Math.sin(hillRy);
+    // på kullar följer floden kullens yta
     const surf = look.decor === "hills"
-      ? (dx, dz) => { const h = hillHeight(dx * hc - dz * hs, dx * hs + dz * hc); return h > 0 ? h + 0.018 : 0; }
+      ? (dx, dz) => { const h = hillSurface(i, x, z, dx, dz); return h > 0.002 ? h + 0.02 : 0; }
       : () => 0;
     const dirs = map.rivers?.[i] ?? [];
     if (dirs.length) {
@@ -280,16 +315,15 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1 } = {}) {
         }
       }
     } else if (look.decor === "hills") {
-      // en ljus, stenig kulle över hela rutan (som i Fields of Fallda): grå kupol med små mörka
-      // stenar utspridda, och lite gräs nere vid foten. Pjäsen står på toppen; en flod följer ytan.
-      hills.push({ m: matrix(x, y, z, 1, 1, 1, hillRy), c: pick([0xbdb6a6, 0xc5bead, 0xb4ad9c]) });
-      const heightAt = (dx, dz) => hillHeight(dx * hc - dz * hs, dx * hs + dz * hc);
-      for (const [dx, dz] of spots(9, 0.12, 0.78)) {
-        const s = 0.28 + rng() * 0.3;
-        rocks.push({ m: matrix(x + dx, y + heightAt(dx, dz) - 0.005, z + dz, s, s * 0.7, s, rng() * 6), c: pick([0x8a857c, 0x99938a, 0x7d786f]) });
+      // upphöjd, stenig yta som växer samman med grannkullar (addHill), med kantiga stenar och högt gräs
+      addHill(i, x, z);
+      const heightAt = (dx, dz) => hillSurface(i, x, z, dx, dz);
+      for (const [dx, dz] of spots(4 + Math.floor(rng() * 3), 0.25, 0.85)) {
+        const s = 0.55 + rng() * 0.6;
+        rocks.push({ m: matrix(x + dx, y + heightAt(dx, dz) - 0.01, z + dz, s, s * 0.8, s, rng() * 6), c: pick([0x7d786f, 0x8a857c, 0x6f6a62]) });
       }
-      for (const [dx, dz] of spots(3, 0.72, 0.86))
-        tufts.push({ m: matrix(x + dx, y, z + dz, 0.8 + rng() * 0.4, 0.6 + rng() * 0.5, 0.8 + rng() * 0.4, rng() * 6), c: pick([0x6f8f3e, 0x7a9a45]) });
+      for (const [dx, dz] of spots(12, 0.2, 0.9))
+        tufts.push({ m: matrix(x + dx, y + heightAt(dx, dz) - 0.01, z + dz, 0.6 + rng() * 0.3, 1 + rng() * 0.8, 0.6 + rng() * 0.3, rng() * 6), c: pick([0x55732f, 0x617f35, 0x4b6829]) });
     } else if (look.decor === "tundra") {
       // glest, brunaktigt gräs och några stenar
       for (const [dx, dz] of spots(4, 0.3, 0.88))
@@ -334,7 +368,7 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1 } = {}) {
     instanced(GEO.pineHigh, MAT.needles, pinesHigh, { receive: true }),
     instanced(GEO.crown, MAT.leaves, crowns, { receive: true }),
     instanced(GEO.mound, MAT.mound, mounds, { receive: true }),
-    instanced(GEO.hill, MAT.mound, hills, { receive: true }),
+    hillMesh(hillPos, hillCol, hillTiles),
     instanced(GEO.rock, MAT.rock, rocks),
     instanced(GEO.peak, MAT.peak, peaks, { receive: true }),
     riverMesh(riverRibbon, riverTiles),
@@ -410,8 +444,12 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1 } = {}) {
         });
         if (o.instanceColor) o.instanceColor.needsUpdate = true;
       } else if (o.userData.vertexTiles) {
-        const col = o.geometry.attributes.color;
-        o.userData.vertexTiles.forEach((t, v) => { const f = dim(t) ? FOG_TINT : WHITE; col.setXYZ(v, f.r, f.g, f.b); });
+        const col = o.geometry.attributes.color, base = o.userData.baseColors;
+        o.userData.vertexTiles.forEach((t, v) => {
+          const f = dim(t) ? FOG_TINT : WHITE;
+          const b = base ? [base[v * 3], base[v * 3 + 1], base[v * 3 + 2]] : [1, 1, 1];
+          col.setXYZ(v, b[0] * f.r, b[1] * f.g, b[2] * f.b);
+        });
         col.needsUpdate = true;
       } else if (o.userData.seaTiles) {
         o.userData.seaTiles.forEach((t, k) => {
