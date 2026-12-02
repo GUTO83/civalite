@@ -5,7 +5,8 @@ import * as THREE from "three";
 import { createScene } from "./render/scene.js";
 import { buildTerrain, makeSelectionRing, standHeight, LAND_TOP } from "./render/terrain.js";
 import { makeUnit, PLAYER_COLORS } from "./render/models.js";
-import { reachableTiles, movesLeft, maxMoves, UNIT_TYPES } from "../shared/game.js";
+import { reachableTiles, movesLeft, maxMoves, UNIT_TYPES, tileYields, tileMoveCost, hasRiver } from "../shared/game.js";
+import { terrainInfo, FEATURES } from "../shared/terrain.js";
 import { gridOf } from "../shared/grid.js";
 import { civName } from "../shared/civs.js";
 
@@ -14,7 +15,8 @@ const $ = id => document.getElementById(id);
 const tileIndex = (q, r) => shown.grid.index(q, r);
 const tilePos = (q, r) => shown.grid.pos(q, r);
 let view = null, shown = null, actions = null;
-let selectedId = null;
+let selectedId = null;     // vald egen enhet
+let selectedTile = null;   // vald ruta (rutinfo), när ingen enhet är vald
 
 // Rutor enheten kan gå till: svag ljus fyllning och en tydlig ljus ram, under enheterna
 const hexShape = (rad, holeRad = 0) => {
@@ -58,7 +60,7 @@ export function showGame(data, { keepCamera = false } = {}) {
     view.setWrap(grid.wrapWidth ? { width: grid.wrapWidth, halfZ: grid.half.z } : null);
     shown = { ...(shown ?? {}), terrain, exploredKey };
   }
-  if (shown.code !== game.code) selectedId = null;
+  if (shown.code !== game.code) { selectedId = null; selectedTile = null; }
   shown.code = game.code;
   shown.data = data;
   shown.grid = gridOf(pv.map);
@@ -115,6 +117,14 @@ function drawSelection() {
   shown.reach = new Map();
   const { view: pv } = shown.data;
   const unit = pv.units.find(u => u.id === selectedId);
+  if (!unit && selectedTile != null) {
+    const ring = makeSelectionRing();
+    const { q, r } = shown.grid.coord(selectedTile);
+    const { x, z } = tilePos(q, r);
+    ring.position.set(x, LAND_TOP + 0.02, z);
+    ring.visible = true;
+    marks.add(ring);
+  }
   if (unit) {
     const ring = makeSelectionRing();
     const { x, z } = tilePos(unit.q, unit.r);
@@ -154,6 +164,7 @@ function drawHud() {
   $("replayAgain").hidden = !myTurn() || !!replaying || !shown.data.replay?.length;
   const unit = replaying ? null : pv.units.find(u => u.id === selectedId);
   const panel = $("unitPanel");
+  if (!unit && !replaying && selectedTile != null) { showTileInfo(panel, selectedTile); return; }
   if (!unit) { panel.hidden = true; return; }
   const left = movesLeft(unit), max = maxMoves(unit);
   const title = document.createElement("b");
@@ -166,6 +177,34 @@ function drawHud() {
     : left <= 0 ? "Har gått klart den här rundan."
     : shown.reach.size ? "Tryck på en markerad ruta för att gå dit." : "Kan inte gå någonstans härifrån.";
   panel.replaceChildren(title, mp, hint);
+  panel.hidden = false;
+}
+
+// Rutinfo: terräng, flod, vad rutan ger och vad det kostar att gå dit
+function showTileInfo(panel, i) {
+  const { game, view: pv } = shown.data;
+  const t = pv.map.terrain[i];
+  if (t == null) { panel.hidden = true; return; }
+  const river = hasRiver(pv.map, i);
+  const line = (text, cls = "") => Object.assign(document.createElement("span"), { textContent: text, className: cls });
+  const title = Object.assign(document.createElement("b"), { textContent: terrainInfo(t).name + (river ? " med flod" : "") });
+  const kids = [title];
+  if (!terrainInfo(t).sea) {
+    const y = tileYields(pv.map, i);
+    kids.push(line(`${y.food} mat · ${y.production} produktion`));
+  }
+  const cost = tileMoveCost(pv.map, i);
+  kids.push(line(cost == null ? "Går inte att gå på" : `Rörelse ${cost}`));
+  if (river) kids.push(line(`Floden ger färskvatten och +${Math.round((FEATURES.river.defense ?? 0) * 100)} % försvar`, "hint"));
+  // andras enheter som syns på rutan
+  const { q, r } = shown.grid.coord(i);
+  for (const u of pv.units.filter(u => u.q === q && u.r === r && u.owner !== shown.data.seat)) {
+    const who = game.players.find(p => p.seat === u.owner);
+    const civ = pv.civs?.[u.owner] ? ` (${civName(pv.civs[u.owner])})` : "";
+    kids.push(line(`${UNIT_TYPES[u.type]?.name ?? "Enhet"}, ${who?.name ?? "Spelare " + (u.owner + 1)}${civ}`, "hint"));
+  }
+  if (!pv.visible.includes(i)) kids.push(line("Utom synhåll just nu", "hint"));
+  panel.replaceChildren(...kids);
   panel.hidden = false;
 }
 
@@ -203,7 +242,7 @@ function setupPicking() {
 function onTile(tile) {
   if (!shown || replaying || walking) return;
   const { seat, view: pv } = shown.data;
-  if (!tile) { selectedId = null; drawSelection(); drawHud(); return; }
+  if (!tile) { selectedId = null; selectedTile = null; drawSelection(); drawHud(); return; }
 
   // Markerad ruta: gå dit
   const target = shown.reach.get(tile.index);
@@ -220,8 +259,11 @@ function onTile(tile) {
   if (mine.length) {
     const i = mine.findIndex(u => u.id === selectedId);
     selectedId = mine[(i + 1) % mine.length].id;
+    selectedTile = null;
   } else {
+    // annan ruta: visa rutinfo (ett nytt tryck på samma ruta stänger den)
     selectedId = null;
+    selectedTile = selectedTile === tile.index || pv.map.terrain[tile.index] == null ? null : tile.index;
   }
   drawSelection();
   drawHud();

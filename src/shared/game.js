@@ -27,6 +27,13 @@ export function tileMoveCost(map, i) {
   return base + (hasRiver(map, i) ? FEATURES.river.move ?? 0 : 0);
 }
 
+// Vad en ruta ger en boning som brukar den: terrängens värden plus tillägg (flod)
+export function tileYields(map, i) {
+  const t = terrainInfo(map.terrain[i]);
+  const river = hasRiver(map, i) ? FEATURES.river : null;
+  return { food: (t.food ?? 0) + (river?.food ?? 0), production: (t.production ?? 0) + (river?.production ?? 0) };
+}
+
 export const maxMoves = u => UNIT_TYPES[u.type]?.moves ?? 1;
 export const movesLeft = u => (u.mp ?? maxMoves(u));
 
