@@ -1,0 +1,64 @@
+# Civalite – anteckningar för Claude
+
+Läs detta först. Strukturen och hur man lägger till terräng står i README.md.
+
+## Om projektet
+- Ett enklare Civilization i webbläsaren: 2–4 spelare, asynkront (man gör sitt drag när det
+  passar), 3D i lågpolygonstil (three.js). Ägare: Gustaf (GitHub GUTO83), skriver på svenska.
+- Spelet: https://guto83.github.io/civalite/ (GitHub Pages från main, ingen byggprocess).
+- Server: Supabase-projektet `civalite` (ref `pmyzfnsfdtaeftpbchpc`, eu-north-1), Edge Function
+  `game`. Tabellerna `games`, `game_players`, `game_events`, `profiles` är låsta (RLS utan
+  policies); bara funktionen läser och skriver. Spelare loggas in anonymt.
+
+## Arbetssätt (Gustafs önskemål)
+- Svara och skriv kod-kommentarer, commits och texter i spelet på svenska.
+- Små steg. Bygg inte flera saker på en gång eller sådant som sedan måste göras om. Fråga när
+  ett beslut är hans; föreslå nästa steg i stället för att börja på dem.
+- Spara förbrukning: skriv inte ut hela filer i chatten, ta få skärmbilder, korta svar.
+- Gustaf testar själv på https://guto83.github.io/civalite/ med Ctrl+Shift+R (GitHub Pages
+  cachar i ~10 min). Testspelare 2: inkognitofönster.
+- Commits: `git -c user.name="Claude" -c user.email="noreply@anthropic.com" commit`, push med
+  `git -c push.negotiate=true push`. Avsluta commit-meddelanden med de attributionsrader som
+  sessionen anger.
+
+## Driftsättning
+- Webbsidan: push till main → GitHub Pages.
+- Servern: push som ändrar `supabase/functions/**` eller `src/shared/**` → GitHub Action
+  `.github/workflows/deploy-server.yml` lägger upp funktionen (via Supabase API, hemligheten
+  `SUPABASE_ACCESS_TOKEN`) och kontrollerar att den svarar. Skicka aldrig serverkoden genom
+  chatten. Kör för hand: `gh api -X POST repos/GUTO83/civalite/actions/workflows/deploy-server.yml/dispatches -f ref=main`.
+- Databasändringar: Supabase-verktyget apply_migration. Testspel raderas med SQL (fråga först
+  om spelet kan vara Gustafs).
+- Från arbetsmiljön går det inte att nå supabase.co direkt; använd Supabase-verktygen eller
+  den inbyggda webbläsaren.
+
+## Test
+- Regler och kartgenerator: `sh tests/kor-alla.sh` (Node). Alla "bad"/"fails"/"errs"/"leaks"
+  ska vara 0.
+- Servern typkontrolleras med `deno check supabase/functions/game/index.ts`.
+
+## Beslut hittills
+- Servern bestämmer allt; webbläsaren får bara spelarens vy (fog of war, ingen seed).
+  Optimistisk låsning med `games.version`. Händelser i `game_events` (med vem som såg vad).
+- Nytt spel = en lobby utan karta. Värden har plats 1, andra tar lediga platser via kod/länk och
+  väljer civilisation (Sverige, England, Ryssland, Rom; unika, ännu utan effekt). Värden startar
+  (minst 2); då skapas världen för just de spelarna och startplatserna lottas. Ingen hot-seat.
+- Start: en nybyggare och en krigare (grottmänniska med klubba) per spelare.
+- Kartan: rektangel som går runt öster–väster (som Civ), inte över polerna. Liten 18×12,
+  Mellan 24×15, Stor 30×18. Form: Pangea. Is vid polerna (går inte att passera).
+- Terräng i `src/shared/terrain.js`: hav, sjö, berg, is, kulle, tundra, skog, fält, plus floder
+  (tillägg). Höjd, fukt och temperatur styr placeringen. Floder och sjöar ger färskvatten
+  (`hasFreshWater`), floder +1 mat, +1 rörelse, +25 % försvar (försvar används när strid finns).
+- Förflyttning som Civ 5 (får alltid gå in om poäng finns kvar). Animation när enheter går.
+- Uppspelning av andras drag (det man kunde se) när ens tur börjar, med Hoppa över och
+  "▶ Förra rundan".
+- Kameran: dra, nyp, W/A/S/D; går runt jorden sömlöst. Rutinfo vid tryck på en ruta.
+- Fields of Fallda (ett tidigare spel) används inte som stridssystem; strid blir Civ-lik med HP.
+
+## Nästa steg (föreslagna, i ordning)
+1. Anlägg boning med nybyggaren (boningen samlar mat/produktion från rutorna runt sig).
+2. Tillväxt boning → by → stad (färskvatten hjälper).
+3. Produktion: bygga krigare och nybyggare.
+4. Spelarkonton (e-post + lösenord) innan riktiga vänner bjuds in – påbörjat på grenen
+   `spelarkonton`. Därefter captcha för anonym inloggning.
+5. Strid, och senare animationer för anfall och försvar.
