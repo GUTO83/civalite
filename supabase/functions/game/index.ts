@@ -11,11 +11,12 @@
 //                                                                       skapar världen och lottar startplatserna)
 //   move        { code, unitId, q, r }                   -> samma som get_game
 //   found_city  { code, unitId }                         -> samma som get_game   (nybyggaren anlägger en boning)
+//   rename_city { code, cityId, name }                   -> samma som get_game   (döp om en egen boning)
 //   end_turn    { code }                                 -> samma som get_game
 //   my_games    {}                                       -> { games: [...] }
 
 import { createClient } from "npm:@supabase/supabase-js@2.119.1";
-import { createGame, checkSettings, applyMove, foundCity, endTurn, playerView, replayFor, REPLAY_TYPES, PLAYER_COLORS } from "../../../src/shared/game.js";
+import { createGame, checkSettings, applyMove, foundCity, renameCity, endTurn, playerView, replayFor, REPLAY_TYPES, PLAYER_COLORS } from "../../../src/shared/game.js";
 import { CIVS } from "../../../src/shared/civs.js";
 
 const CORS = {
@@ -246,6 +247,8 @@ const moveAction = (userId: string, body: any) =>
   playAction(userId, body, (state, seat) => applyMove(state, seat, Number(body?.unitId), Number(body?.q), Number(body?.r)));
 const foundCityAction = (userId: string, body: any) =>
   playAction(userId, body, (state, seat) => foundCity(state, seat, Number(body?.unitId)));
+const renameCityAction = (userId: string, body: any) =>
+  playAction(userId, body, (state, seat) => renameCity(state, seat, Number(body?.cityId), String(body?.name ?? "")));
 const endTurnAction = (userId: string, body: any) =>
   playAction(userId, body, (state, seat) => endTurn(state, seat));
 
@@ -294,6 +297,7 @@ Deno.serve(async (req) => {
       case "start_game": return json(await startGameAction(userId, body));
       case "move": return json(await moveAction(userId, body));
       case "found_city": return json(await foundCityAction(userId, body));
+      case "rename_city": return json(await renameCityAction(userId, body));
       case "end_turn": return json(await endTurnAction(userId, body));
       case "my_games": return json(await myGamesAction(userId));
       default: return json({ error: "Okänd åtgärd" }, 400);

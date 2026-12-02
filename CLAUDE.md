@@ -58,6 +58,10 @@ Läs detta först. Strukturen och hur man lägger till terräng står i README.m
   och lägger mat/produktion i sitt förråd när ägaren avslutar turen; andra ser inte förrådet.
   Fiender kan inte gå in i en boning. Namn ur civilisationens lista (`cityNames` i civs.js).
   Andra spelare ser anläggningen i uppspelningen om de såg rutan.
+- Boningen har `size` (börjar på 1; hur den växer bestämmer Gustaf senare) och `territory` (rutornas
+  index, sparat så att området kan växa; Gustaf specificerar senare). Gräns i ägarens färg runt
+  området. Namnskylt under boningen med storleken längst till höger. Ägaren kan byta namn på sin
+  tur (`rename_city`, högst `CITY_NAME_MAX` tecken, unikt); fältet öppnas direkt när boningen anläggs.
 - Fields of Fallda (ett tidigare spel) används inte som stridssystem; strid blir Civ-lik med HP.
 
 ## Nästa steg (föreslagna, i ordning)

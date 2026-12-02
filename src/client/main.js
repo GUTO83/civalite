@@ -271,6 +271,7 @@ async function loadGameView() {
   m.setActions({
     onMove: (unitId, q, r) => play("move", { unitId, q, r }),
     onFoundCity: unitId => play("found_city", { unitId }),
+    onRenameCity: (cityId, name) => play("rename_city", { cityId, name }),
   });
   return m;
 }

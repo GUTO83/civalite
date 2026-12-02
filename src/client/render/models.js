@@ -167,6 +167,52 @@ export function makeSettlement(color) {
   return g;
 }
 
+// Namnskylt under en boning: namnet på mörk botten med en list i spelarens färg, och
+// storleken i en ruta i spelarens färg längst till höger. Ritas alltid överst (syns genom
+// träd och kullar) och är vänd mot kameran. Skyltarna sparas, så att samma skylt inte ritas om.
+const plates = new Map();
+export function makeNamePlate(name, size, color) {
+  const k = `${name}|${size}|${color}`;
+  if (!plates.has(k)) {
+    const S = 2, H = 46 * S, pad = 14 * S, font = `${22 * S}px Marcellus, Georgia, serif`;
+    const c = document.createElement("canvas");
+    let ctx = c.getContext("2d");
+    ctx.font = font;
+    const textW = Math.ceil(ctx.measureText(name).width), badge = H - 10 * S;
+    c.width = pad + textW + pad + badge + 5 * S;
+    c.height = H;
+    ctx = c.getContext("2d");
+    const round = (x, y, w, h, r) => { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); };
+    round(0, 0, c.width, H, 10 * S);
+    ctx.fillStyle = "rgba(12, 20, 28, 0.86)";
+    ctx.fill();
+    ctx.fillStyle = color;
+    ctx.fillRect(4 * S, H - 7 * S, c.width - badge - 14 * S, 3 * S);                      // list i spelarens färg
+    ctx.font = font;
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = "#fff";
+    ctx.fillText(name, pad, H / 2 - 2 * S);
+    round(c.width - badge - 5 * S, 5 * S, badge, badge, 7 * S);                           // storleken
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.font = `700 ${21 * S}px system-ui, sans-serif`;
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#fff";
+    ctx.fillText(String(size), c.width - 5 * S - badge / 2, H / 2 + 1 * S);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    const material = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false });
+    plates.set(k, { material, aspect: c.width / H });
+  }
+  const { material, aspect } = plates.get(k);
+  const sprite = new THREE.Sprite(material);
+  const h = 0.3;
+  sprite.scale.set(h * aspect, h, 1);
+  sprite.renderOrder = 10;
+  return sprite;
+}
+
 // Stad: hus i en krans runt ett torn med flagga. `size` (1–) ger fler hus.
 export function makeCity(color, size = 1) {
   const g = new THREE.Group();

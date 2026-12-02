@@ -3,10 +3,11 @@
 // här visas bara vart enheten kan gå (samma regler som servern använder).
 import * as THREE from "three";
 import { createScene } from "./render/scene.js";
-import { buildTerrain, makeSelectionRing, standHeight, LAND_TOP } from "./render/terrain.js";
-import { makeUnit, makeSettlement, PLAYER_COLORS } from "./render/models.js";
+import { buildTerrain, makeSelectionRing, standHeight, surfaceHeight, LAND_TOP } from "./render/terrain.js";
+import { makeUnit, makeSettlement, makeNamePlate, PLAYER_COLORS } from "./render/models.js";
 import { reachableTiles, movesLeft, maxMoves, UNIT_TYPES, tileYields, tileMoveCost, hasRiver, hasFreshWater,
-  foundCityProblem, cityYields } from "../shared/game.js";
+  foundCityProblem, cityYields, cityTerritory, citySize, CITY_NAME_MAX } from "../shared/game.js";
+import { DIRS, toWorld } from "../shared/hex.js";
 import { terrainInfo, FEATURES } from "../shared/terrain.js";
 import { gridOf } from "../shared/grid.js";
 import { civName } from "../shared/civs.js";
@@ -19,6 +20,7 @@ let view = null, shown = null, actions = null;
 let selectedId = null;     // vald egen enhet
 let selectedTile = null;   // vald ruta (rutinfo), när ingen enhet är vald
 let foundingAt = null;     // ruta där spelaren just anlägger en boning: visa den när servern svarat
+let renamingId = null;     // egen boning vars namn spelaren håller på att ändra
 
 // Rutor enheten kan gå till: svag ljus fyllning och en tydlig ljus ram, under enheterna
 const hexShape = (rad, holeRad = 0) => {
@@ -39,7 +41,7 @@ const reachEdgeMat = new THREE.MeshBasicMaterial({ color: 0xfffbe0, transparent:
 let replaying = null;   // pågående uppspelning: { stopped }
 let walking = null;     // egen enhet som går: { pending } – ny vy från servern väntar tills den gått klart
 
-// actions: { onMove(unitId, q, r), onFoundCity(unitId) } – anropas när spelaren gör något
+// actions: { onMove(unitId, q, r), onFoundCity(unitId), onRenameCity(cityId, name) } – anropas när spelaren gör något
 export function setActions(a) { actions = a; }
 
 // data: { game, seat, view }. keepCamera: uppdatering efter ett drag (kameran står kvar).
@@ -70,7 +72,8 @@ export function showGame(data, { keepCamera = false } = {}) {
   drawUnits();
   if (selectedId && !pv.units.some(u => u.id === selectedId && u.owner === seat)) selectedId = null;
   if (foundingAt != null) {
-    if (!selectedId && pv.cities.some(c => c.owner === seat && tileIndex(c.q, c.r) === foundingAt)) selectedTile = foundingAt;
+    const founded = pv.cities.find(c => c.owner === seat && tileIndex(c.q, c.r) === foundingAt);
+    if (!selectedId && founded) { selectedTile = foundingAt; renamingId = founded.id; }   // ny boning: döp den
     foundingAt = null;
   }
   drawSelection();
@@ -95,13 +98,61 @@ const myTurn = () => {
 // Boningen på en ruta, om det finns någon
 const cityAt = (q, r) => shown.data.view.cities.find(c => tileIndex(c.q, c.r) === tileIndex(q, r));
 
+// Boningen med namnskylten under sig
 function placeSettlement(c) {
-  const model = makeSettlement(PLAYER_COLORS[c.owner]);
+  const root = new THREE.Group();
+  const huts = makeSettlement(PLAYER_COLORS[c.owner]);
+  huts.rotation.y = (c.id % 6) * Math.PI / 3;
+  const plate = makeNamePlate(c.name, citySize(c), PLAYER_COLORS[c.owner]);
+  plate.position.set(0, 0.1, 0.86);
+  root.add(huts, plate);
   const { x, z } = tilePos(c.q, c.r);
-  model.position.set(x, standHeight(shown.data.view.map.terrain[tileIndex(c.q, c.r)] ?? "field"), z);
-  model.rotation.y = (c.id % 6) * Math.PI / 3;
-  model.traverse(o => { o.userData.tileIndex = tileIndex(c.q, c.r); });
-  return model;
+  root.position.set(x, standHeight(shown.data.view.map.terrain[tileIndex(c.q, c.r)] ?? "field"), z);
+  root.traverse(o => { o.userData.tileIndex = tileIndex(c.q, c.r); });
+  return root;
+}
+
+// Gränsen runt boningarnas områden: ett band i ägarens färg längs områdets ytterkanter,
+// på insidan. Ritas bara på rutor man känner till.
+const BORDER_IN = 0.86;
+const edgeCorners = DIRS.map(([dq, dr]) => {
+  const w = toWorld(dq, dr), a = Math.atan2(w.z, w.x);
+  return [a - Math.PI / 6, a + Math.PI / 6].map(b => [Math.cos(b), Math.sin(b)]);
+});
+const borderMats = new Map();
+const borderMat = color => {
+  if (!borderMats.has(color)) borderMats.set(color, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.9, side: THREE.DoubleSide,
+    depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
+  return borderMats.get(color);
+};
+function drawBorders(hiddenCities = null) {
+  const { view: pv } = shown.data;
+  if (shown.borders) { view.scene.remove(shown.borders); shown.borders.traverse(o => o.geometry?.dispose()); }
+  const group = new THREE.Group();
+  for (const c of pv.cities) {
+    if (hiddenCities?.has(c.id)) continue;
+    const area = new Set(cityTerritory(pv.map, c));
+    const pts = [];
+    for (const i of area) {
+      const t = pv.map.terrain[i];
+      if (t == null) continue;
+      const { q, r } = shown.grid.coord(i);
+      const { x, z } = tilePos(q, r), y = surfaceHeight(t) + 0.014;
+      for (const { d, j } of shown.grid.neighbors(i)) {
+        if (j !== undefined && area.has(j)) continue;
+        const [[ax, az], [bx, bz]] = edgeCorners[d];
+        const A = [x + ax, y, z + az], B = [x + bx, y, z + bz];
+        const a = [x + ax * BORDER_IN, y, z + az * BORDER_IN], b = [x + bx * BORDER_IN, y, z + bz * BORDER_IN];
+        pts.push(...A, ...B, ...b, ...A, ...b, ...a);
+      }
+    }
+    if (!pts.length) continue;
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.Float32BufferAttribute(pts, 3));
+    group.add(new THREE.Mesh(geo, borderMat(PLAYER_COLORS[c.owner])));
+  }
+  view.scene.add(group);
+  shown.borders = group;
 }
 
 // Enheter och boningar. hidden: enheter som inte ska ritas (de som spelas upp);
@@ -111,6 +162,7 @@ function drawUnits(hidden = null, hiddenCities = null) {
   if (shown.pieces) view.scene.remove(shown.pieces);
   const pieces = new THREE.Group();
   for (const c of pv.cities) if (!hiddenCities?.has(c.id)) pieces.add(placeSettlement(c));
+  drawBorders(hiddenCities);
   // på en ruta kan det stå en militär och en civil enhet: ställ dem bredvid varandra
   const byTile = new Map();
   for (const u of pv.units) {
@@ -221,6 +273,29 @@ function foundCityControls(unit) {
   return [here, btn];
 }
 
+// Fält för att döpa en egen boning. Enter sparar, Esc ångrar.
+function renameForm(city) {
+  const form = Object.assign(document.createElement("form"), { className: "rename" });
+  const input = Object.assign(document.createElement("input"), { type: "text", value: city.name, maxLength: CITY_NAME_MAX,
+    autocomplete: "off", spellcheck: false, ariaLabel: "Boningens namn" });
+  const save = Object.assign(document.createElement("button"), { type: "submit", textContent: "Spara" });
+  const cancel = Object.assign(document.createElement("button"), { type: "button", className: "secondary", textContent: "Avbryt" });
+  const close = () => { renamingId = null; drawHud(); };
+  cancel.addEventListener("click", close);
+  input.addEventListener("keydown", e => { if (e.key === "Escape") close(); });
+  form.addEventListener("submit", e => {
+    e.preventDefault();
+    const name = input.value.trim();
+    if (!name || name === city.name || !actions) return close();
+    renamingId = null;
+    save.disabled = cancel.disabled = input.disabled = true;
+    actions.onRenameCity(city.id, name);
+  });
+  form.append(input, save, cancel);
+  requestAnimationFrame(() => { if (input.isConnected) { input.focus(); input.select(); } });
+  return form;
+}
+
 // Vem en spelare är: "Spelare 2 (Rom)"
 function playerLabel(owner) {
   const { game, view: pv } = shown.data;
@@ -240,14 +315,22 @@ function showTileInfo(panel, i) {
   const { q: cq, r: cr } = shown.grid.coord(i);
   const city = cityAt(cq, cr);
   if (city) {
-    kids.push(Object.assign(document.createElement("b"), { textContent: city.name }));
-    if (city.owner === shown.data.seat) {
+    const own = city.owner === shown.data.seat;
+    if (own && renamingId === city.id && myTurn()) kids.push(renameForm(city));
+    else kids.push(Object.assign(document.createElement("b"), { textContent: city.name }));
+    if (own) {
       const y = cityYields(pv.map, city);
-      kids.push(line(`Boning · samlar ${y.food} mat och ${y.production} produktion per runda`));
+      kids.push(line(`Boning · storlek ${citySize(city)}`));
+      kids.push(line(`Samlar ${y.food} mat och ${y.production} produktion per runda`));
       kids.push(line(`Förråd: ${city.food ?? 0} mat · ${city.production ?? 0} produktion`));
-      kids.push(line("Brukar sin ruta och rutorna runt omkring, och samlar när du avslutar turen.", "hint"));
+      kids.push(line("Brukar rutorna innanför gränsen och samlar när du avslutar turen.", "hint"));
+      if (myTurn() && renamingId !== city.id) {
+        const btn = Object.assign(document.createElement("button"), { type: "button", className: "secondary", textContent: "Byt namn" });
+        btn.addEventListener("click", () => { renamingId = city.id; drawHud(); });
+        kids.push(btn);
+      }
     } else {
-      kids.push(line(`Boning, ${playerLabel(city.owner)}`));
+      kids.push(line(`Boning, ${playerLabel(city.owner)} · storlek ${citySize(city)}`));
     }
   }
   const title = Object.assign(document.createElement(city ? "span" : "b"), { textContent: terrainInfo(t).name + (river ? " med flod" : "") });
@@ -301,6 +384,7 @@ function setupPicking() {
 function onTile(tile) {
   if (!shown || replaying || walking) return;
   const { seat, view: pv } = shown.data;
+  renamingId = null;
   if (!tile) { selectedId = null; selectedTile = null; drawSelection(); drawHud(); return; }
 
   // Markerad ruta: gå dit
@@ -413,8 +497,8 @@ async function playReplay() {
   markReplaySeen(game.code, list.at(-1).id);
   selectedId = null;
   drawSelection();
-  drawUnits(new Set(list.filter(e => e.type === "move").map(e => e.unit.id)),
-    new Set(list.filter(e => e.type === "found_city").map(e => e.city.id)));
+  token.hiddenCities = new Set(list.filter(e => e.type === "found_city").map(e => e.city.id));
+  drawUnits(new Set(list.filter(e => e.type === "move").map(e => e.unit.id)), token.hiddenCities);
   drawHud();
 
   const at = standPoint;
@@ -460,7 +544,9 @@ async function showFounding(city, token) {
   await glide({ position: new THREE.Vector3() }, view.controls.target.clone(), to, 500, token);
   if (token.stopped) return;
   const model = placeSettlement(city);
-  shown.pieces.add(model);   // står kvar resten av uppspelningen
+  shown.pieces.add(model);   // står kvar resten av uppspelningen, med sin gräns
+  token.hiddenCities?.delete(city.id);
+  drawBorders(token.hiddenCities);
   model.scale.setScalar(0.05);
   await new Promise(res => {
     const t0 = performance.now();

@@ -42,22 +42,31 @@ export function tileYields(map, i) {
 }
 
 // ---- Boningar ----
-// En boning brukar sin egen ruta och rutorna inom CITY_WORK_RADIUS, och samlar det de ger
-// (mat och produktion) varje gång ägaren avslutar sin tur. En ny boning får inte ligga
-// närmare än CITY_MIN_DIST rutor från en annan (som i Civ: minst två rutor emellan).
+// En boning har ett område (territory: rutornas index) som den brukar, och samlar det
+// rutorna ger (mat och produktion) varje gång ägaren avslutar sin tur. Området börjar som
+// den egna rutan och rutorna inom CITY_WORK_RADIUS, och sparas så att det kan växa senare.
+// size är boningens storlek (börjar på 1). En ny boning får inte ligga närmare än
+// CITY_MIN_DIST rutor från en annan (som i Civ: minst två rutor emellan).
 export const CITY_WORK_RADIUS = 1;
 export const CITY_MIN_DIST = 3;
+export const CITY_NAME_MAX = 20;
 
-// Rutorna en boning brukar (index), med den egna rutan först. Terräng som är okänd (null)
-// eller saknas räknas inte.
-export function cityTiles(map, city) {
+// Rutorna inom radien runt en ruta (index), med rutan själv först
+function tilesAround(map, center, radius) {
   const grid = gridOf(map);
-  const center = grid.index(city.q, city.r);
-  const out = [center];
-  for (let i = 0; i < grid.count; i++) {
-    if (i !== center && map.terrain[i] != null && grid.dist(city, grid.coord(i)) <= CITY_WORK_RADIUS) out.push(i);
-  }
+  const c = grid.index(center.q, center.r);
+  const out = [c];
+  for (let i = 0; i < grid.count; i++) if (i !== c && grid.dist(center, grid.coord(i)) <= radius) out.push(i);
   return out;
+}
+
+// Boningens område (index). Boningar från innan området sparades får det ursprungliga.
+export const cityTerritory = (map, city) => city.territory ?? tilesAround(map, city, CITY_WORK_RADIUS);
+export const citySize = city => city.size ?? 1;
+
+// Rutorna en boning brukar: området, utom rutor vars terräng är okänd (null)
+export function cityTiles(map, city) {
+  return cityTerritory(map, city).filter(i => map.terrain[i] != null);
 }
 
 // Vad boningen samlar per runda
@@ -104,7 +113,8 @@ export function foundCity(state, seat, unitId) {
   const seenBy = [];
   for (let s = 0; s < state.settings.players; s++) if (s !== seat && visibleTiles(state, s).has(tile)) seenBy.push(s);
 
-  const city = { id: state.nextId, owner: seat, name: nextCityName(state, seat), q: unit.q, r: unit.r, food: 0, production: 0 };
+  const city = { id: state.nextId, owner: seat, name: nextCityName(state, seat), q: unit.q, r: unit.r, size: 1,
+    territory: tilesAround(state.map, unit, CITY_WORK_RADIUS), food: 0, production: 0 };
   const next = { ...state, nextId: state.nextId + 1, units: state.units.filter(u => u.id !== unitId), cities: [...state.cities, city] };
   const explored = new Set(state.explored[seat]);
   for (const i of visibleTiles(next, seat)) explored.add(i);
@@ -112,6 +122,24 @@ export function foundCity(state, seat, unitId) {
 
   const shownCity = { id: city.id, owner: seat, name: city.name, q: city.q, r: city.r };
   return { state: next, event: { type: "found_city", seat, payload: { unitId, city: shownCity, seenBy } } };
+}
+
+// Rensar ett namn som spelaren skrivit: inga styrtecken, enkla mellanslag, högst CITY_NAME_MAX tecken
+export function cleanCityName(name) {
+  return [...String(name ?? "").replace(/[\u0000-\u001f\u007f-\u009f]/g, "").replace(/\s+/g, " ").trim()]
+    .slice(0, CITY_NAME_MAX).join("").trim();
+}
+
+// Spelaren döper om en egen boning (på sin tur). Namnet får inte vara upptaget av en annan boning.
+export function renameCity(state, seat, cityId, name) {
+  if (state.currentSeat !== seat) throw new Error("Det är inte din tur");
+  const city = state.cities.find(c => c.id === cityId);
+  if (!city || city.owner !== seat) throw new Error("Det är inte din boning");
+  const clean = cleanCityName(name);
+  if (!clean) throw new Error("Skriv ett namn");
+  if (state.cities.some(c => c.id !== cityId && c.name.toLowerCase() === clean.toLowerCase())) throw new Error(`Det finns redan en boning som heter ${clean}`);
+  const cities = state.cities.map(c => (c.id === cityId ? { ...c, name: clean } : c));
+  return { state: { ...state, cities }, event: { type: "rename_city", seat, payload: { cityId, from: city.name, name: clean } } };
 }
 
 export const maxMoves = u => UNIT_TYPES[u.type]?.moves ?? 1;
@@ -216,8 +244,9 @@ export function playerView(state, seat) {
     visible: [...visible].sort((a, b) => a - b),
     // andras enheter syns, men inte hur mycket förflyttning de har kvar
     units: state.units.filter(seen).map(u => (u.owner === seat ? u : { id: u.id, owner: u.owner, type: u.type, q: u.q, r: u.r })),
-    // andras boningar syns, men inte vad de har samlat
-    cities: state.cities.filter(seen).map(c => (c.owner === seat ? c : { id: c.id, owner: c.owner, name: c.name, q: c.q, r: c.r })),
+    // andras boningar syns med namn, storlek och område, men inte vad de har samlat
+    cities: state.cities.filter(seen).map(c => (c.owner === seat ? c
+      : { id: c.id, owner: c.owner, name: c.name, q: c.q, r: c.r, size: citySize(c), territory: cityTerritory(state.map, c) })),
   };
 }
 

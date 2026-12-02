@@ -93,6 +93,11 @@
   .unitpanel .hint { font-size: 13px; color: var(--muted); }
   .unitpanel button { margin-top: 6px; justify-self: start; min-height: 44px; padding: 0 16px; border-radius: 10px; background: var(--gold); color: #1d1a12; }
   .unitpanel button:disabled { opacity: .45; cursor: not-allowed; }
+  .unitpanel button.secondary { background: transparent; color: var(--gold); border: 1px solid rgba(241, 193, 91, .7); }
+  .unitpanel form.rename { display: flex; gap: 6px; align-items: center; margin-bottom: 4px; }
+  .unitpanel form.rename button { margin-top: 0; padding: 0 12px; }
+  .unitpanel form.rename input { flex: 1; min-width: 0; min-height: 44px; font: 400 18px Marcellus, Georgia, serif; color: #fff;
+    background: rgba(8, 18, 28, .6); border: 1px solid rgba(241, 193, 91, .7); border-radius: 10px; padding: 0 10px; }
   .endturn { position: fixed; right: 12px; bottom: 12px; }
   .gamemsg { position: fixed; left: 50%; top: 64px; transform: translateX(-50%); max-width: calc(100% - 24px); background: rgba(120, 30, 24, .92);
     color: #fff; border-radius: 10px; padding: 10px 14px; font-size: 14px; }

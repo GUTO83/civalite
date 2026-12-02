@@ -11,6 +11,8 @@ export const LAND_TOP = 0.3;
 const WATER_TOP = { shallow: -0.06, deep: -0.22 };
 
 // Höjden där en pjäs eller stad står på en ruta (look.lift i terrain.js, t.ex. på kullar)
+// Ytans höjd på en ruta (land eller grunt vatten), t.ex. för gränser som ritas på marken
+export const surfaceHeight = terrain => (terrainInfo(terrain).sea ? WATER_TOP.shallow : LAND_TOP);
 export const standHeight = terrain => LAND_TOP + (terrainInfo(terrain).look?.lift ?? 0);
 
 // Färger och utseende per terrängtyp finns i src/shared/terrain.js (look)

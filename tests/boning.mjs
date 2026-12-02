@@ -1,7 +1,7 @@
 // Boning: nybyggaren anlägger en boning, avståndsregeln, insamling vid turslut,
 // vad andra får se och att uppspelningen inte avslöjar något utanför synhåll.
 import { createGame, foundCity, foundCityProblem, endTurn, applyMove, reachableTiles, playerView, replayFor,
-  visibleTiles, cityYields, CITY_MIN_DIST } from "../src/shared/game.js";
+  visibleTiles, cityYields, renameCity, CITY_MIN_DIST } from "../src/shared/game.js";
 import { gridOf } from "../src/shared/grid.js";
 
 let games = 0, bad = 0, fails = 0, leaks = 0, second = 0;
@@ -28,6 +28,15 @@ for (let g = 0; g < 40; g++) {
   if (!city || city.name !== "Uppsala" || city.q !== s0.q || city.r !== s0.r) { bad++; console.log("fel boning", city); }
   if (state.units.some(u => u.id === s0.id)) { bad++; console.log("nybyggaren finns kvar"); }
   if (!visibleTiles(state, 0).has(grid.index(city.q, city.r))) bad++;
+  if (city.size !== 1 || city.territory[0] !== grid.index(city.q, city.r) || city.territory.length < 3 || city.territory.length > 7
+    || city.territory.some(i => grid.dist(city, grid.coord(i)) > 1)) { bad++; console.log("fel område", city.territory); }
+
+  // namnbyte: rensas, får inte krocka, bara ägaren på sin tur
+  const renamed = renameCity(state, 0, city.id, "  Nya  Uppsala ").state;
+  if (renamed.cities[0].name !== "Nya Uppsala") { bad++; console.log("fel namn", renamed.cities[0].name); }
+  expectError(() => renameCity(state, 0, city.id, "   "), "tomt namn");
+  expectError(() => renameCity(state, 1, city.id, "Roma"), "inte din tur");
+  state = renamed;
 
   // insamling när turen avslutas
   const y = cityYields(state.map, city);
@@ -36,7 +45,10 @@ for (let g = 0; g < 40; g++) {
   if (state.cities[0].food !== y.food || state.cities[0].production !== y.production) { bad++; console.log("fel insamling"); }
 
   // spelare 2 ser inte förrådet, och fiendens enheter kan inte gå in i boningen
-  for (const c of playerView(state, 1).cities) if ("food" in c || "production" in c) leaks++;
+  for (const c of playerView(state, 1).cities) {
+    if ("food" in c || "production" in c) leaks++;
+    if (c.size !== 1 || c.territory?.length !== city.territory.length) { bad++; console.log("andra ser inte område/storlek"); }
+  }
   const ownView = playerView(state, 0).cities[0];
   if (ownView?.food !== y.food) bad++;
   for (const u of state.units.filter(u => u.owner === 1))
@@ -60,6 +72,7 @@ for (let g = 0; g < 40; g++) {
       res = foundCity(state, 1, s1.id); events.push({ id: id++, ...res.event }); state = res.state;
       second++;
       if (state.cities.at(-1).name !== "Roma") bad++;
+      expectError(() => renameCity(state, 1, state.cities.at(-1).id, "nya uppsala"), "upptaget namn");
       const rep = replayFor(events, 0).filter(e => e.type === "found_city");
       if (rep.length !== (vis0 ? 1 : 0)) { leaks++; console.log("uppspelning fel", vis0, rep.length); }
     }
