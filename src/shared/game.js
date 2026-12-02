@@ -102,13 +102,35 @@ export function cityYields(map, city, speed = 1) {
   return { food, production: round1(production * speed) };
 }
 
-// Mat som boningens invånare äter varje runda: FOOD_PER_SIZE per storlek (som i Civ).
-// Det som blir över (överskottet) läggs i förrådet; är det underskott minskar förrådet.
+// ---- Mat och tillväxt ----
+// Invånarna äter FOOD_PER_SIZE mat per storlek och runda (som i Civ). Överskottet samlas i
+// city.food tills det når growthNeeded(storlek); då växer boningen med 1 och det som blir över
+// sparas. Vid underskott minskar det samlade, och när det tar slut krymper boningen med 1 per
+// runda (aldrig under 1) tills maten räcker.
 export const FOOD_PER_SIZE = 2;
+export const growthNeeded = size => 15 + 6 * (size - 1);   // som i Civ 5: 15, 21, 27 …
 export function cityFood(map, city, speed = 1) {
   const produced = cityYields(map, city, speed).food;
   const eaten = citySize(city) * FOOD_PER_SIZE;
   return { produced, eaten, surplus: produced - eaten };
+}
+
+// Boningen efter en runda: { size, food }
+export function growCity(city, surplus) {
+  let size = citySize(city), food = (city.food ?? 0) + surplus;
+  if (food >= growthNeeded(size)) { food -= growthNeeded(size); size++; }
+  else if (food < 0) { food = 0; if (size > 1) size--; }
+  return { size, food };
+}
+
+// Hur det går för boningen: { kind: "grow" | "shrink" | "still", rounds } – rounds är antalet
+// rundor tills den växer eller krymper (null om den står still)
+export function growthOutlook(map, city, speed = 1) {
+  const { surplus } = cityFood(map, city, speed);
+  const food = city.food ?? 0, size = citySize(city);
+  if (surplus > 0) return { kind: "grow", rounds: Math.max(1, Math.ceil((growthNeeded(size) - food) / surplus)) };
+  if (surplus < 0 && size > 1) return { kind: "shrink", rounds: Math.floor(food / -surplus) + 1 };
+  return { kind: "still", rounds: null };
 }
 
 // Varför en nybyggare inte kan anlägga en boning där den står, eller null om det går.
@@ -416,7 +438,7 @@ export function endTurn(state, seat) {
     if (c.owner !== seat) { next.cities.push(c); continue; }
     const y = cityYields(state.map, c, speedFactor(state.settings));
     const { surplus } = cityFood(state.map, c, speedFactor(state.settings));
-    let city = { ...c, food: Math.max(0, (c.food ?? 0) + surplus), production: round1((c.production ?? 0) + y.production) };
+    let city = { ...c, ...growCity(c, surplus), production: round1((c.production ?? 0) + y.production) };
     const cost = city.build ? UNIT_TYPES[city.build].cost : null;
     if (cost != null && city.production >= cost) {
       const at = placeForNewUnit(next, city, city.build);

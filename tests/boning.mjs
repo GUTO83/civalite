@@ -42,7 +42,8 @@ for (let g = 0; g < 40; g++) {
   const y = cityYields(state.map, city);
   if (y.food <= 0) { fails++; console.log("boningen ger ingen mat", g); }
   res = endTurn(state, 0); events.push({ id: id++, ...res.event }); state = res.state;
-  const want = Math.max(0, y.food - 2 * (city.size ?? 1));   // invånarna äter 2 mat per storlek
+  const surplus1 = y.food - 2;   // invånarna äter 2 mat per storlek; storlek 1 behöver 15 för att växa
+  const want = surplus1 >= 15 ? surplus1 - 15 : Math.max(0, surplus1);
   if (state.cities[0].food !== want || state.cities[0].production !== y.production) { bad++; console.log("fel insamling"); }
 
   // spelare 2 ser inte förrådet, och fiendens enheter kan inte gå in i boningen
@@ -83,3 +84,21 @@ for (let g = 0; g < 40; g++) {
 
 function movesLeft0(u) { return (u.mp ?? 2) <= 0; }
 console.log({ games, second, bad, fails, leaks });
+
+// Tillväxt: överskottet samlas tills det når gränsen; underskott får boningen att krympa tills
+// maten räcker
+{
+  const { growCity, growthNeeded, cityFood } = await import("../src/shared/game.js");
+  let b2 = 0;
+  let c = { size: 1, food: 0 };
+  let rounds = 0;
+  while (c.size < 3 && rounds < 100) { c = { ...c, ...growCity(c, 9) }; rounds++; }
+  if (rounds !== Math.ceil((growthNeeded(1) + growthNeeded(2)) / 9)) { b2++; console.log("fel tillväxt", rounds); }
+  c = { size: 6, food: 5 };
+  for (let r = 0; r < 20; r++) c = { ...c, ...growCity(c, 6 - 2 * c.size) };   // 6 mat räcker till storlek 3
+  if (c.size !== 3) { b2++; console.log("krymper fel", c); }
+  c = { size: 1, food: 0 };
+  c = { ...c, ...growCity(c, -1) };
+  if (c.size !== 1 || c.food !== 0) b2++;
+  console.log({ growth: "klar", bad: b2 });
+}

@@ -64,7 +64,7 @@ Läs detta först. Strukturen och hur man lägger till terräng står i README.m
   namnet under. Versionsnumret står i mitten överst i spelvyn.
 - Boning: nybyggaren anlägger den på sin ruta (behöver förflyttning kvar) och försvinner. Minst två
   rutor till närmaste boning (`CITY_MIN_DIST`). Brukar sin ruta + rutorna runt (`CITY_WORK_RADIUS`)
-  och lägger mat/produktion i sitt förråd när ägaren avslutar turen; andra ser inte förrådet.
+  och samlar mat (tillväxt) och produktion när ägaren avslutar turen; andra ser inte vad den samlat.
   Fiender kan inte gå in i en boning. Namn ur civilisationens lista (`cityNames` i civs.js).
   Andra spelare ser anläggningen i uppspelningen om de såg rutan.
 - Boningen har `size` (börjar på 1; hur den växer bestämmer Gustaf senare) och `territory` (rutornas
@@ -73,7 +73,7 @@ Läs detta först. Strukturen och hur man lägger till terräng står i README.m
   tur (`rename_city`, högst `CITY_NAME_MAX` tecken, unikt); fältet öppnas direkt när boningen anläggs.
 - Boningens fönster (src/client/citywindow.js): dubbelklick (dubbeltryck) på en egen boning öppnar
   ett större fönster med flikarna Översikt (mat som liggande stapel: hela = produceras, röd = äts,
-  resten = överskott; produktion per runda, förråd, bygge,
+  resten = överskott; tillväxt; produktion per runda, bygge,
   resurser inom gränsen; pennan bredvid namnet byter namn) och Produktion (förlopp och val). Esc/tryck utanför stänger.
   Ett klick visar kort info.
 - Produktion: En sak byggs i taget (`city.build`); kostnad `cost` i
@@ -81,9 +81,13 @@ Läs detta först. Strukturen och hur man lägger till terräng står i README.m
   enheten blir klar när ägaren avslutar turen och ställs i boningen (eller på en ledig ruta inom
   området), överskottet sparas och spelaren väljer nytt. Nybyggare minskar inte storleken (än).
   Boningens egen ruta ger minst 1 produktion (`CITY_CENTER_MIN`, som i Civ).
-- Mat: invånarna äter `FOOD_PER_SIZE` (2) mat per storlek och runda (`cityFood`). Bara överskottet
-  läggs i förrådet; vid underskott minskar förrådet (inte under 0). Vad förrådet används till
-  (tillväxt) bestämmer Gustaf.
+- Mat och tillväxt (Gustafs beslut): invånarna äter `FOOD_PER_SIZE` (2) mat per storlek och runda
+  (`cityFood`). Överskottet samlas i `city.food` tills det når `growthNeeded(storlek)` (15 + 6 per
+  storlek, som Civ 5 – Claudes förslag); då växer boningen 1 och resten sparas (`growCity`). Vid
+  underskott minskar det samlade; när det är slut krymper boningen 1 per runda (minst 1) tills maten
+  räcker. Fönstret visar stapeln och "växer/krymper om N rundor" (`growthOutlook`).
+- Förrådet ska bli för resurser (trä, flinta m.m.), inte mat – hur mycket och vilka är inte bestämt
+  (frågat Gustaf). Boning → by → stad (namn per storlek) är inte bestämt.
 - Hastighet väljs i "Nytt spel" (`settings.speed`, `GAME_SPEEDS` i game.js): Långsam 0,6, Medel 1,
   Snabb 1,4. Bara Medel går att välja än (`available`). Faktorn multipliceras med produktionen
   (`cityYields(map, city, speedFactor(settings))`), senare även forskning m.m. Mat påverkas inte (än).
@@ -100,7 +104,7 @@ Läs detta först. Strukturen och hur man lägger till terräng står i README.m
 - Fields of Fallda (ett tidigare spel) används inte som stridssystem; strid blir Civ-lik med HP.
 
 ## Nästa steg (föreslagna, i ordning)
-1. Tillväxt boning → by → stad (färskvatten hjälper) – Gustaf specificerar.
+1. Resursförråd i boningen, och boning → by → stad – Gustaf specificerar.
 2. Spelarkonton (e-post + lösenord) innan riktiga vänner bjuds in – påbörjat på grenen
    `spelarkonton`. Därefter captcha för anonym inloggning.
 3. Strid, och senare animationer för anfall och försvar.

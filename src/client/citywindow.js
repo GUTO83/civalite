@@ -1,10 +1,11 @@
 // Boningens fönster (dubbelklick på en egen boning): namn och storlek överst, och två flikar.
 //   Översikt:   mat som en liggande stapel (hela stapeln = det som produceras, röd del = det
-//               invånarna äter, resten = överskottet), produktion per runda, förråd, vad som
-//               byggs och resurser inom gränsen
+//               invånarna äter, resten = överskottet) och tillväxten, produktion per runda, vad
+//               som byggs och resurser inom gränsen
 //   Produktion: pågående bygge med förlopp, och valen med kostnad och hur lång tid de tar
 // Fönstret ritas om från grunden varje gång (render); gameview.js håller reda på läget.
-import { UNIT_TYPES, BUILDABLE, cityYields, cityFood, citySize, cityTerritory, buildTurnsLeft, FOOD_PER_SIZE } from "../shared/game.js";
+import { UNIT_TYPES, BUILDABLE, cityYields, cityFood, citySize, cityTerritory, buildTurnsLeft, FOOD_PER_SIZE,
+  growthNeeded, growthOutlook } from "../shared/game.js";
 import { resourceInfo, tileResources } from "../shared/resources.js";
 
 // Symboler för mat (ax) och produktion (hammare), ritade som SVG så att de ser likadana ut överallt
@@ -136,7 +137,19 @@ export function renderCityWindow(root, o) {
     const legend = el("div", "cw-row cw-muted");
     legend.append(el("span", "cw-eaten", `${num(food.eaten)} äts (${FOOD_PER_SIZE} per storlek)`),
       el("span", food.surplus < 0 ? "cw-lack" : "cw-surplus", food.surplus < 0 ? `${num(food.surplus)} underskott` : `+${num(food.surplus)} överskott`));
-    foodBox.append(top, bar, legend);
+    // Tillväxt: överskottet samlas tills det når gränsen för nästa storlek
+    const size = citySize(city), need = growthNeeded(size), stored = city.food ?? 0;
+    const out = growthOutlook(map, city, speed);
+    const growRow = el("div", "cw-row");
+    growRow.append(el("span", "", `Tillväxt till storlek ${size + 1}`), el("span", "cw-muted", `${num(stored)} av ${need}`));
+    const growBar = el("div", "cw-bar grow");
+    const growFill = el("i");
+    growFill.style.width = `${Math.min(100, (stored / need) * 100)}%`;
+    growBar.append(growFill);
+    const growText = out.kind === "grow" ? (out.rounds === 1 ? "Växer när du avslutar turen" : `Växer om ${out.rounds} rundor`)
+      : out.kind === "shrink" ? (out.rounds === 1 ? "Krymper när du avslutar turen – maten räcker inte" : `Krymper om ${out.rounds} rundor – maten räcker inte`)
+      : food.surplus < 0 ? "Maten räcker inte, men storlek 1 är minst" : "Står still – inget överskott";
+    foodBox.append(top, bar, legend, growRow, growBar, el("div", out.kind === "shrink" ? "cw-lack" : "cw-muted", growText));
     body.append(foodBox);
 
     const facts = el("div", "cw-facts");
@@ -144,8 +157,6 @@ export function renderCityWindow(root, o) {
     const prodTitle = el("span", "amount");
     prodTitle.append(icon("production"), el("span", "", "Produktion"));
     prodRow.append(prodTitle, el("span", "", `${num(y.production)} per runda`));
-    const stockRow = el("div", "cw-row");
-    stockRow.append(el("span", "", "Förråd"), amount("food", city.food ?? 0));
     const buildRow = el("div", "cw-row");
     const buildText = city.build ? `${UNIT_TYPES[city.build].name}, ${whenText(buildTurnsLeft(map, city, speed))}` : "Inget – välj under Produktion";
     const link = el("button", "cw-link", buildText);
@@ -158,9 +169,9 @@ export function renderCityWindow(root, o) {
     const resRow = el("div", "cw-row");
     resRow.append(el("span", "", "Resurser"), el("span", "cw-right",
       counts.size ? [...counts].map(([r, n]) => `${resourceInfo(r)?.name ?? r}${n > 1 ? ` ×${n}` : ""}`).join(", ") : "Inga"));
-    facts.append(prodRow, stockRow, buildRow, resRow);
+    facts.append(prodRow, buildRow, resRow);
     body.append(facts);
-    body.append(el("div", "cw-hint", "Boningen brukar rutorna innanför gränsen och samlar när du avslutar turen. Överskottet av mat läggs i förrådet. Resurserna räknas inte till boningar än."));
+    body.append(el("div", "cw-hint", "Boningen brukar rutorna innanför gränsen och samlar när du avslutar turen. Överskottet av mat får den att växa. Resurserna räknas inte till boningar än."));
   }
 
   box.append(head, tabs, body);
