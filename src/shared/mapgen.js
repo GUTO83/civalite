@@ -145,8 +145,10 @@ function tryGenerate(seed, radius, shapeDef) {
   return { terrain, elev };
 }
 
-// Floder: börjar på höglandet och rinner mot lägre mark tills de når havet eller en annan
-// flod. Hur många och hur långa styrs av FEATURES.river i terrain.js. Egen slump, så att
+// Floder: börjar långt inne i landet, gärna högt, och rinner mot havet – aldrig bort från det –
+// med slingor genom den lägsta marken tills de fått ungefär den längd de lottats. Når de en
+// annan flod rinner de ihop med den.
+// Hur många och hur långa styrs av FEATURES.river i terrain.js. Egen slump, så att
 // terrängen blir densamma som utan floder.
 function makeRivers(seed, radius, terrain, elev) {
   const rule = FEATURES.river?.place;
@@ -157,40 +159,58 @@ function makeRivers(seed, radius, terrain, elev) {
   const canFlow = i => i !== undefined && isPassable(terrain[i]) && TERRAIN[terrain[i]].rivers !== false;
   const nb = i => DIRS.map(([dq, dr], d) => ({ d, j: idx.get(key(hexes[i].q + dq, hexes[i].r + dr)) }));
 
+  // Avstånd till havet för varje landruta
+  const seaDist = hexes.map((_, i) => (isSea(terrain[i]) ? 0 : Infinity));
+  const queue = hexes.map((_, i) => i).filter(i => seaDist[i] === 0);
+  for (let k = 0; k < queue.length; k++) {
+    for (const n of nb(queue[k])) {
+      if (n.j !== undefined && seaDist[n.j] === Infinity) { seaDist[n.j] = seaDist[queue[k]] + 1; queue.push(n.j); }
+    }
+  }
+
   const land = hexes.map((_, i) => i).filter(i => !isSea(terrain[i]));
   const want = Math.max(1, Math.round(land.length / rule.landPerRiver));
   const [minLen, maxLen] = rule.length;
 
-  // Källor: den högsta fjärdedelen av marken där floder får rinna, i slumpad ordning
-  const flowable = land.filter(canFlow).sort((a, b) => elev[b] - elev[a]);
-  const sources = flowable.slice(0, Math.ceil(flowable.length / 4));
-  for (let k = sources.length - 1; k > 0; k--) {
-    const j = Math.floor(rng() * (k + 1));
-    [sources[k], sources[j]] = [sources[j], sources[k]];
-  }
+  // Källor: rutor långt från havet, högst först, med lite slump så att varje karta blir olika
+  const deepest = Math.max(...land.filter(canFlow).map(i => seaDist[i]));
+  const sources = land
+    .filter(i => canFlow(i) && seaDist[i] >= Math.max(2, Math.ceil(deepest * 0.6)))
+    .map(i => ({ i, score: elev[i] + rng() * 0.15 }))
+    .sort((a, b) => b.score - a.score)
+    .map(c => c.i);
 
   const rivers = {};
+  const link = (i, d) => { if (!(rivers[i] ?? []).includes(d)) rivers[i] = [...(rivers[i] ?? []), d]; };
   let made = 0;
   for (const src of sources) {
     if (made >= want) break;
     if (rivers[src] || nb(src).some(n => rivers[n.j])) continue;   // inte för nära en annan flod
     const path = [src], seen = new Set([src]);
-    let end = null;   // sista steget: { d } ut i havet eller in i en annan flod
+    const target = minLen + Math.floor(rng() * (maxLen - minLen + 1));   // ungefär så lång vill floden bli
+    let end = null;   // sista steget: ut i havet eller in i en annan flod
     while (path.length <= maxLen) {
       const cur = path[path.length - 1];
       const around = nb(cur).filter(n => n.j !== undefined);
-      const out = around.find(n => isSea(terrain[n.j])) ?? (path.length > 1 ? around.find(n => rivers[n.j]) : null);
+      const out = around.find(n => isSea(terrain[n.j])) ?? (path.length >= minLen ? around.find(n => rivers[n.j]) : null);
       if (out) { end = out; break; }
+      // nästa steg: inte längre från havet, inte intill flodens tidigare rutor, lägsta marken
       const next = around
-        .filter(n => canFlow(n.j) && !seen.has(n.j) && !path.slice(0, -1).some(p => nb(p).some(m => m.j === n.j)))
-        .sort((a, b) => elev[a.j] - elev[b.j])[0];
+        .filter(n => canFlow(n.j) && !rivers[n.j] && !seen.has(n.j) && seaDist[n.j] <= seaDist[cur]
+          && !path.slice(0, -1).some(p => nb(p).some(m => m.j === n.j)))
+        // så länge floden är kortare än den vill bli slingrar den sig hellre längs kusten än rakt ut
+        .map(n => {
+          const sideways = seaDist[n.j] === seaDist[cur];
+          const wantLonger = path.length + seaDist[cur] < target;
+          return { ...n, score: elev[n.j] + (sideways === wantLonger ? 0 : 0.3) + rng() * 0.05 };
+        })
+        .sort((a, b) => a.score - b.score)[0];
       if (!next) break;
       path.push(next.j);
       seen.add(next.j);
     }
     if (!end || path.length < minLen) continue;
     // Varje flodruta får riktningarna floden fortsätter åt, både uppströms och nedströms
-    const link = (i, d) => { if (!(rivers[i] ?? []).includes(d)) rivers[i] = [...(rivers[i] ?? []), d]; };
     path.forEach((i, k) => {
       const d = k + 1 < path.length ? nb(i).find(n => n.j === path[k + 1]).d : end.d;
       link(i, d);

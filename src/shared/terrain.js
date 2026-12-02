@@ -60,13 +60,14 @@ export const TERRAIN = {
 //   move        extra rörelsekostnad för att gå in på rutan
 //   freshWater  rutan har färskvatten (boningar intill växer bättre; används när boningar finns)
 //   defense     försvarsbonus för den som anfalls på rutan, 0.25 = +25 % (används när strid finns)
-//   place       hur många som skapas: en per `landPerRiver` landrutor, `length` = [minst, högst] rutor
+//   place       hur många som skapas: en per `landPerRiver` landrutor, `length` = [minst, högst] rutor.
+//               Floderna börjar långt inne i landet och rinner mot havet (eller in i en annan flod).
 //   look        utseende: color (vattnets färg)
 export const FEATURES = {
   river: {
     name: "Flod",
     food: 1, production: 0, move: 1, freshWater: true, defense: 0.25,
-    place: { landPerRiver: 40, length: [3, 18] },
+    place: { landPerRiver: 40, length: [5, 14] },
     look: { color: 0x4fa3c7 },
   },
 };
