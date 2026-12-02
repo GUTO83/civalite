@@ -26,6 +26,10 @@ src/client/             webbläsaren
 supabase/functions/game/ servern (Edge Function): partier, lobby, förflyttning och turbyte
 ```
 
+Servern läggs upp automatiskt av GitHub Action `.github/workflows/deploy-server.yml` när
+`supabase/functions/` eller `src/shared/` ändras på main (kräver hemligheten
+`SUPABASE_ACCESS_TOKEN`). Webbsidan publiceras av GitHub Pages från main.
+
 Servern är den enda som läser och skriver tabellerna, och den skickar bara det en spelare
 får se (fog of war). Den driftsätts med `src/shared` bredvid sig, så att reglerna är samma kod.
 
@@ -52,7 +56,7 @@ precis som floder.
 
 Floder är ett tillägg ovanpå terrängen (`FEATURES.river` i samma fil): extra mat, extra
 rörelsekostnad, färskvatten och försvar, samt hur många och hur långa de blir.
-Ändringar i `src/shared` gäller servern först när funktionen `game` driftsatts igen.
+Ändringar i `src/shared` läggs upp på servern automatiskt när de pushas till main.
 
 ## Köra lokalt
 
