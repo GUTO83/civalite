@@ -27,13 +27,14 @@ const round1 = x => Math.round(x * 10) / 10;
 
 // Enhetstyper. Civila enheter (nybyggare) kan dela ruta med en militär enhet.
 // cost: produktion det kostar att bygga enheten i en boning.
+// maxHp: hälsa (bara enheter som kan strida; civila har ingen).
 // icon: symbol (SVG-innehåll i en ruta 24×24, färg currentColor) på boningens produktionsknapp.
 export const UNIT_TYPES = {
   settler: { name: "Nybyggare", moves: 2, civilian: true, cost: 20,
     icon: `<path d="M3 14h13v-3H3z" fill="currentColor"/><path d="M4.5 11c0-4 2.5-6 5-6s5 2 5 6" fill="none" stroke="currentColor" stroke-width="1.8"/>
       <circle cx="6" cy="17.5" r="2.3" fill="currentColor"/><circle cx="13.5" cy="17.5" r="2.3" fill="currentColor"/>
       <path d="M16 12.5h4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>` },   // vagn
-  warrior: { name: "Krigare", moves: 2, civilian: false, cost: 10,
+  warrior: { name: "Krigare", moves: 2, civilian: false, cost: 10, maxHp: 3,
     icon: `<path d="M6 20.5l9-11" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
       <ellipse cx="16.6" cy="7" rx="3.6" ry="4.6" transform="rotate(40 16.6 7)" fill="currentColor"/>` },   // klubba
   worker: { name: "Arbetare", moves: 2, civilian: true, cost: 15,
@@ -315,6 +316,12 @@ export function renameCity(state, seat, cityId, name) {
 }
 
 export const maxMoves = u => UNIT_TYPES[u.type]?.moves ?? 1;
+// Hälsa: maxHp för typen (null för civila), och enhetens nuvarande (full om den saknas)
+export const maxHp = u => UNIT_TYPES[u.type]?.maxHp ?? null;
+export const unitHp = u => (maxHp(u) == null ? null : u.hp ?? maxHp(u));
+// En ny enhet av en typ, med full förflyttning och hälsa
+const newUnit = (id, owner, type, q, r) => ({ id, owner, type, q, r, mp: UNIT_TYPES[type].moves,
+  ...(UNIT_TYPES[type].maxHp ? { hp: UNIT_TYPES[type].maxHp } : {}) });
 export const movesLeft = u => (u.mp ?? maxMoves(u));
 
 // Skapar världen när spelet startar, för de spelare som tagit plats i lobbyn.
@@ -348,12 +355,12 @@ export function createGame({ settings, seed, decoSalt = 1, civs = [] }) {
   let nextId = 1;
   starts.forEach((s, seat) => {
     // nybyggaren på startrutan, krigaren på bästa grannrutan (lättast att gå på, sedan bäst mark)
-    units.push({ id: nextId++, owner: seat, type: "settler", q: s.q, r: s.r, mp: UNIT_TYPES.settler.moves });
+    units.push(newUnit(nextId++, seat, "settler", s.q, s.r));
     const next = grid.neighbors(grid.index(s.q, s.r))
       .filter(n => n.j !== undefined && isPassable(map.terrain[n.j]))
       .map(n => ({ ...grid.coord(n.j), t: map.terrain[n.j] }))
       .sort((a, b) => moveCost(a.t) - moveCost(b.t) || terrainInfo(b.t).startValue - terrainInfo(a.t).startValue)[0];
-    units.push({ id: nextId++, owner: seat, type: "warrior", q: next.q, r: next.r, mp: UNIT_TYPES.warrior.moves });
+    units.push(newUnit(nextId++, seat, "warrior", next.q, next.r));
   });
 
   const state = {
@@ -426,10 +433,11 @@ export function playerView(state, seat) {
     visible: [...visible].sort((a, b) => a - b),
     techs: playerTechs(state, seat),
     research: playerResearch(state, seat),
-    // andras enheter syns, men inte hur mycket förflyttning de har kvar; en arbetare som förädlar
+    // andras enheter syns med hälsa, men inte hur mycket förflyttning de har kvar; en arbetare som förädlar
     // syns som arbetande (working), men inte vilken resurs det gäller
     units: state.units.filter(seen).map(u => (u.owner === seat ? u
-      : { id: u.id, owner: u.owner, type: u.type, q: u.q, r: u.r, ...(u.work ? { working: true } : {}) })),
+      : { id: u.id, owner: u.owner, type: u.type, q: u.q, r: u.r, ...(unitHp(u) != null ? { hp: unitHp(u) } : {}),
+        ...(u.work ? { working: true } : {}) })),
     // andras boningar syns med namn, storlek och område, men inte vad de har samlat
     cities: state.cities.filter(seen).map(c => (c.owner === seat ? c
       : { id: c.id, owner: c.owner, name: c.name, q: c.q, r: c.r, size: citySize(c), territory: cityTerritory(state.map, c) })),
@@ -545,7 +553,7 @@ export function endTurn(state, seat) {
     if (cost != null && city.production >= cost) {
       const at = placeForNewUnit(next, city, city.build);
       if (at) {
-        next.units.push({ id: next.nextId, owner: seat, type: city.build, q: at.q, r: at.r, mp: UNIT_TYPES[city.build].moves });
+        next.units.push(newUnit(next.nextId, seat, city.build, at.q, at.r));
         built.push({ cityId: city.id, unitId: next.nextId, type: city.build });
         next.nextId++;
         city = { ...city, production: round1(city.production - cost), build: null };

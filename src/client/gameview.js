@@ -4,10 +4,10 @@
 import * as THREE from "three";
 import { createScene } from "./render/scene.js";
 import { buildTerrain, makeSelectionRing, standHeight, surfaceHeight, LAND_TOP } from "./render/terrain.js";
-import { makeUnit, makeSettlement, makeNamePlate, animateWorker, PLAYER_COLORS } from "./render/models.js";
+import { makeUnit, makeSettlement, makeNamePlate, animateWorker, addHealthBar, PLAYER_COLORS } from "./render/models.js";
 import { reachableTiles, movesLeft, maxMoves, UNIT_TYPES, tileYields, tileMoveCost, hasRiver, hasFreshWater,
   foundCityProblem, cityYields, cityTerritory, citySize, CITY_NAME_MAX, buildTurnsLeft, speedFactor,
-  improveProblem, IMPROVE_ROUNDS, researchPerRound } from "../shared/game.js";
+  improveProblem, IMPROVE_ROUNDS, researchPerRound, maxHp, unitHp } from "../shared/game.js";
 import { DIRS, toWorld } from "../shared/hex.js";
 import { terrainInfo, FEATURES } from "../shared/terrain.js";
 import { resourceInfo, tileResources, RESOURCES } from "../shared/resources.js";
@@ -218,6 +218,7 @@ function drawUnits(hidden = null, hiddenCities = null) {
     list.forEach((u, n) => {
       const model = makeUnit(u.type, PLAYER_COLORS[u.owner]);
       if (u.work || u.working) shown.workers.push({ model, seed: u.id });
+      if (maxHp(u)) addHealthBar(model, unitHp(u), maxHp(u));   // hälsa (inte för civila)
       const { x, z } = tilePos(u.q, u.r);
       const shared = list.length > 1;
       const dx = shared ? (n === 0 ? -0.34 : 0.34) : 0;

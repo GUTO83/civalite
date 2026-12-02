@@ -178,6 +178,32 @@ export function animateWorker(model, t, seed = 0) {
     dust.position.y = 0.04 + (k < 0 ? 0 : 0.05 * k);
   }
 }
+// Hälsostapel bredvid en figur: max rutor staplade vertikalt. Fulla rutor är gröna när hälsan är
+// full, gula vid två och röda vid en (för enheter med tre i hälsa); tomma rutor är mörka. Färgerna
+// är oskuggade så att de syns tydligt.
+const HP_COLORS = { 3: 0x4fbf4a, 2: 0xf2c230, 1: 0xe0412f };
+const hpMats = new Map();
+const hpMat = c => { if (!hpMats.has(c)) hpMats.set(c, new THREE.MeshBasicMaterial({ color: c })); return hpMats.get(c); };
+const HP_SEG = new THREE.BoxGeometry(0.06, 0.07, 0.03), HP_BACK = new THREE.BoxGeometry(0.085, 1, 0.02);
+export function addHealthBar(model, hp, max) {
+  const bar = new THREE.Group();
+  const step = 0.085, h = max * step + 0.012;
+  const back = new THREE.Mesh(HP_BACK, hpMat(0x141a20));
+  back.scale.y = h;
+  back.position.y = h / 2;
+  bar.add(back);
+  const full = HP_COLORS[Math.max(1, Math.min(3, Math.round((hp / max) * 3)))] ?? HP_COLORS[1];
+  for (let k = 0; k < max; k++) {
+    const seg = new THREE.Mesh(HP_SEG, hpMat(k < hp ? full : 0x3a4048));
+    seg.position.set(0, 0.006 + step * (k + 0.5), 0.012);
+    bar.add(seg);
+  }
+  bar.position.set(0.4, 0.1, 0);
+  bar.name = "health";
+  model.add(bar);
+  return bar;
+}
+
 // Boning: några runda hyddor med halmtak runt en eldstad, och en stång med flagga i
 // spelarens färg. Står på y = 0; mitten lämnas fri så att en enhet kan stå där.
 export function makeSettlement(color) {
