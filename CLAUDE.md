@@ -86,8 +86,11 @@ Läs detta först. Strukturen och hur man lägger till terräng står i README.m
   storlek, som Civ 5 – Claudes förslag); då växer boningen 1 och resten sparas (`growCity`). Vid
   underskott minskar det samlade; när det är slut krymper boningen 1 per runda (minst 1) tills maten
   räcker. Fönstret visar stapeln och "växer/krymper om N rundor" (`growthOutlook`).
-- Förrådet ska bli för resurser (trä, flinta m.m.), inte mat – hur mycket och vilka är inte bestämt
-  (frågat Gustaf). Boning → by → stad (namn per storlek) är inte bestämt.
+- Förråd (Gustafs beslut): alla resurser kräver att en byggare förädlat rutan (`state.improvements`:
+  { rutindex: resurs }, en resurs per ruta). Varje förädlad ruta inom gränsen ger 1 enhet per runda
+  till `city.storage` (`cityStorageIncome`). Byggare finns inte än, så förråden är tomma. Andra ser
+  inte förrådet; förädlade rutor syns på utforskade rutor (`view.map.improvements`).
+  Boning → by → stad (namn per storlek) är inte bestämt.
 - Hastighet väljs i "Nytt spel" (`settings.speed`, `GAME_SPEEDS` i game.js): Långsam 0,6, Medel 1,
   Snabb 1,4. Bara Medel går att välja än (`available`). Faktorn multipliceras med produktionen
   (`cityYields(map, city, speedFactor(settings))`), senare även forskning m.m. Mat påverkas inte (än).
@@ -95,16 +98,16 @@ Läs detta först. Strukturen och hur man lägger till terräng står i README.m
 - Resurser i `src/shared/resources.js` (som terrain.js, en rad per resurs): Trä (all skog, `always`:
   följer terrängen, sparas inte i kartan, kommer utöver en utströdd resurs, ingen modell; ger +1
   produktion – Gustaf har inte bestämt värdet), Vete (fält), Vilt (skog,
-  tundra), Sten (kulle), Flinta (kulle, tundra; `improve`: bonus först när en byggare förädlat rutan),
+  tundra), Sten (kulle), Flinta (kulle, tundra),
   Fisk (hav/sjö vid kusten) – Gustaf lägger till fler. `revealedBy`: teknologi som krävs för att se
   resursen (playerView döljer den annars; teknologier finns inte än). Alla nuvarande syns alltid. Kartgeneratorn strör ut
   dem (`map.resources`, egen slump från kartans seed). `tileResources(map, i, techs)` ger alla resurser på en ruta. Syns på utforskade rutor, i rutinfon och som
-  en liten modell uppe till vänster på rutan (former i render/resources.js). `yields` räknas inte
-  till boningar än.
+  en liten modell uppe till vänster på rutan (former i render/resources.js). `yields` (mat/produktion)
+  räknas inte till boningar.
 - Fields of Fallda (ett tidigare spel) används inte som stridssystem; strid blir Civ-lik med HP.
 
 ## Nästa steg (föreslagna, i ordning)
-1. Resursförråd i boningen, och boning → by → stad – Gustaf specificerar.
+1. Byggare (worker) som förädlar rutor, så att förråden fylls – Gustaf specificerar. Boning → by → stad.
 2. Spelarkonton (e-post + lösenord) innan riktiga vänner bjuds in – påbörjat på grenen
    `spelarkonton`. Därefter captcha för anonym inloggning.
 3. Strid, och senare animationer för anfall och försvar.

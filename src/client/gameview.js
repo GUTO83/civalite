@@ -9,7 +9,7 @@ import { reachableTiles, movesLeft, maxMoves, UNIT_TYPES, tileYields, tileMoveCo
   foundCityProblem, cityYields, cityTerritory, citySize, CITY_NAME_MAX, buildTurnsLeft, speedFactor } from "../shared/game.js";
 import { DIRS, toWorld } from "../shared/hex.js";
 import { terrainInfo, FEATURES } from "../shared/terrain.js";
-import { resourceInfo, resourceYieldText, tileResources } from "../shared/resources.js";
+import { resourceInfo, tileResources } from "../shared/resources.js";
 import { renderCityWindow } from "./citywindow.js";
 import { gridOf } from "../shared/grid.js";
 import { civName } from "../shared/civs.js";
@@ -374,7 +374,11 @@ function showTileInfo(panel, i) {
   const y = tileYields(pv.map, i);
   kids.push(line(`${y.food} mat · ${y.production} produktion`));
   const res = tileResources(pv.map, i, pv.techs);
-  if (res.length) kids.push(line(`${res.length > 1 ? "Resurser" : "Resurs"}: ${res.map(r => `${resourceInfo(r).name} (${resourceYieldText(r)})`).join(", ")} · räknas inte till boningar än`));
+  if (res.length) {
+    const improved = pv.map.improvements?.[i];
+    kids.push(line(`${res.length > 1 ? "Resurser" : "Resurs"}: ${res.map(r => resourceInfo(r).name + (improved === r ? " (förädlad)" : "")).join(", ")}`));
+    if (!improved) kids.push(line("En byggare kan förädla rutan för en resurs; då ger den 1 per runda till boningens förråd.", "hint"));
+  }
   const cost = tileMoveCost(pv.map, i);
   kids.push(line(cost == null ? "Går inte att gå på" : `Rörelse ${cost}`));
   if (terrainInfo(t).freshWater) kids.push(line("Ger färskvatten åt rutorna runt omkring", "hint"));

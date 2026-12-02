@@ -76,8 +76,8 @@ gold: {
 andel av de rutorna som får den, och `coast: true` begränsar vattenresurser till rutor intill
 land. `always: true` betyder att varje ruta av terrängtyperna har resursen (som trä i skog); den
 sparas inte i kartan utan följer terrängen och kommer utöver en eventuell annan resurs.
-`improve: true` betyder att bonusen gäller först när en byggare har förädlat rutan, och
-`revealedBy: "teknologi"` att resursen bara syns för spelare som har forskat fram teknologin
+Alla resurser fyller boningens förråd först när en byggare har förädlat rutan för resursen; då
+ger rutan 1 enhet per runda. `revealedBy: "teknologi"` att resursen bara syns för spelare som har forskat fram teknologin
 (utan fältet syns den alltid). En ruta har högst en resurs; resurserna prövas uppifrån och ned.
 `look: null` ritar ingen modell. Formerna (`look.model`) finns i `src/client/render/resources.js`: `sheaf`, `deer`, `stones`,
 `shards`, `fish`. Nya resurser hamnar på kartor som skapas efter ändringen.

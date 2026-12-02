@@ -5,7 +5,7 @@ import { generateMap, findStartPositions, MAP_SHAPES, MAP_SIZES, PLAYER_COUNTS }
 import { TERRAIN, FEATURES, isPassable, moveCost, terrainInfo } from "./terrain.js";
 import { gridOf } from "./grid.js";
 import { CIVS } from "./civs.js";
-import { resourceVisible } from "./resources.js";
+import { resourceVisible, tileResources } from "./resources.js";
 import { makeRng } from "./rng.js";
 
 export const RULES_VERSION = 1;
@@ -113,6 +113,19 @@ export function cityFood(map, city, speed = 1) {
   const produced = cityYields(map, city, speed).food;
   const eaten = citySize(city) * FOOD_PER_SIZE;
   return { produced, eaten, surplus: produced - eaten };
+}
+
+// ---- Förråd ----
+// Resurser fyller boningens förråd (city.storage: { resurs: antal }) först när en byggare har
+// förädlat rutan för resursen. Varje förädlad ruta inom gränsen ger 1 enhet av sin resurs per
+// runda. improvements: { rutindex: resurs } (state.improvements, eller map.improvements i en vy).
+export function cityStorageIncome(map, city, improvements = {}, techs = []) {
+  const out = {};
+  for (const i of cityTerritory(map, city)) {
+    const r = improvements[i];
+    if (r && tileResources(map, i, techs).includes(r)) out[r] = (out[r] ?? 0) + 1;
+  }
+  return out;
 }
 
 // Boningen efter en runda: { size, food }
@@ -285,6 +298,7 @@ export function createGame({ settings, seed, decoSalt = 1, civs = [] }) {
     nextId,
     units,
     cities: [],
+    improvements: {},                 // { rutindex: resurs } – rutor som en byggare förädlat (för en resurs)
     explored: starts.map(() => []),   // per spelare: index för rutor man sett
   };
   starts.forEach((_, seat) => { state.explored[seat] = [...visibleTiles(state, seat)].sort((a, b) => a - b); });
@@ -331,6 +345,9 @@ export function playerView(state, seat) {
       rivers: Object.fromEntries(Object.entries(state.map.rivers ?? {}).filter(([i]) => explored.has(Number(i)))),
       // resurser på utforskade rutor, utom de som kräver en teknologi spelaren inte har
       resources: Object.fromEntries(Object.entries(state.map.resources ?? {})
+        .filter(([i, r]) => explored.has(Number(i)) && resourceVisible(r, state.techs?.[seat]))),
+      // förädlade rutor (som spelaren har utforskat och vars resurs spelaren ser)
+      improvements: Object.fromEntries(Object.entries(state.improvements ?? {})
         .filter(([i, r]) => explored.has(Number(i)) && resourceVisible(r, state.techs?.[seat]))),
     },
     decoSalt: state.decoSalt,
@@ -439,6 +456,12 @@ export function endTurn(state, seat) {
     const y = cityYields(state.map, c, speedFactor(state.settings));
     const { surplus } = cityFood(state.map, c, speedFactor(state.settings));
     let city = { ...c, ...growCity(c, surplus), production: round1((c.production ?? 0) + y.production) };
+    const income = cityStorageIncome(state.map, c, state.improvements, state.techs?.[seat]);
+    if (Object.keys(income).length) {
+      const storage = { ...(c.storage ?? {}) };
+      for (const [r, n] of Object.entries(income)) storage[r] = (storage[r] ?? 0) + n;
+      city.storage = storage;
+    }
     const cost = city.build ? UNIT_TYPES[city.build].cost : null;
     if (cost != null && city.production >= cost) {
       const at = placeForNewUnit(next, city, city.build);

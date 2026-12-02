@@ -1,11 +1,11 @@
 // Boningens fönster (dubbelklick på en egen boning): namn och storlek överst, och två flikar.
 //   Översikt:   mat som en liggande stapel (hela stapeln = det som produceras, röd del = det
 //               invånarna äter, resten = överskottet) och tillväxten, produktion per runda, vad
-//               som byggs och resurser inom gränsen
+//               som byggs, resurser inom gränsen och förrådet
 //   Produktion: pågående bygge med förlopp, och valen med kostnad och hur lång tid de tar
 // Fönstret ritas om från grunden varje gång (render); gameview.js håller reda på läget.
 import { UNIT_TYPES, BUILDABLE, cityYields, cityFood, citySize, cityTerritory, buildTurnsLeft, FOOD_PER_SIZE,
-  growthNeeded, growthOutlook } from "../shared/game.js";
+  growthNeeded, growthOutlook, cityStorageIncome } from "../shared/game.js";
 import { resourceInfo, tileResources } from "../shared/resources.js";
 
 // Symboler för mat (ax) och produktion (hammare), ritade som SVG så att de ser likadana ut överallt
@@ -163,15 +163,24 @@ export function renderCityWindow(root, o) {
     link.type = "button";
     link.addEventListener("click", () => o.onTab("production"));
     buildRow.append(el("span", "", "Bygger"), link);
+    // förråd: förädlade rutor inom gränsen ger 1 enhet av sin resurs per runda
+    const resName = r => resourceInfo(r)?.name ?? r;
+    const stock = Object.entries(city.storage ?? {}).filter(([, n]) => n > 0);
+    const stockRow = el("div", "cw-row");
+    stockRow.append(el("span", "", "Förråd"), el("span", "cw-right", stock.length ? stock.map(([r, n]) => `${resName(r)} ${n}`).join(" · ") : "Tomt"));
+    const income = Object.entries(cityStorageIncome(map, city, map.improvements, o.techs));
+    const incomeRow = el("div", "cw-row");
+    incomeRow.append(el("span", "", "Till förrådet"), el("span", income.length ? "cw-right" : "cw-right cw-muted",
+      income.length ? income.map(([r, n]) => `+${n} ${resName(r).toLowerCase()}`).join(", ") + " per runda" : "Inget – rutorna måste förädlas av en byggare"));
     // resurser inom gränsen
     const counts = new Map();
     for (const i of cityTerritory(map, city)) for (const r of tileResources(map, i, o.techs)) counts.set(r, (counts.get(r) ?? 0) + 1);
     const resRow = el("div", "cw-row");
     resRow.append(el("span", "", "Resurser"), el("span", "cw-right",
       counts.size ? [...counts].map(([r, n]) => `${resourceInfo(r)?.name ?? r}${n > 1 ? ` ×${n}` : ""}`).join(", ") : "Inga"));
-    facts.append(prodRow, buildRow, resRow);
+    facts.append(prodRow, buildRow, resRow, stockRow, incomeRow);
     body.append(facts);
-    body.append(el("div", "cw-hint", "Boningen brukar rutorna innanför gränsen och samlar när du avslutar turen. Överskottet av mat får den att växa. Resurserna räknas inte till boningar än."));
+    body.append(el("div", "cw-hint", "Boningen brukar rutorna innanför gränsen och samlar när du avslutar turen. Överskottet av mat får den att växa. En resurs fyller förrådet när en byggare har förädlat rutan."));
   }
 
   box.append(head, tabs, body);
