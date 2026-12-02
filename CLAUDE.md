@@ -72,7 +72,8 @@ Läs detta först. Strukturen och hur man lägger till terräng står i README.m
   området. Namnskylt under boningen med storleken längst till höger. Ägaren kan byta namn på sin
   tur (`rename_city`, högst `CITY_NAME_MAX` tecken, unikt); fältet öppnas direkt när boningen anläggs.
 - Boningens fönster (src/client/citywindow.js): dubbelklick (dubbeltryck) på en egen boning öppnar
-  ett större fönster med flikarna Översikt (mat/produktion per runda med symboler, förråd, bygge,
+  ett större fönster med flikarna Översikt (mat som liggande stapel: hela = produceras, röd = äts,
+  resten = överskott; produktion per runda, förråd, bygge,
   resurser inom gränsen; pennan bredvid namnet byter namn) och Produktion (förlopp och val). Esc/tryck utanför stänger.
   Ett klick visar kort info.
 - Produktion: En sak byggs i taget (`city.build`); kostnad `cost` i
@@ -80,6 +81,9 @@ Läs detta först. Strukturen och hur man lägger till terräng står i README.m
   enheten blir klar när ägaren avslutar turen och ställs i boningen (eller på en ledig ruta inom
   området), överskottet sparas och spelaren väljer nytt. Nybyggare minskar inte storleken (än).
   Boningens egen ruta ger minst 1 produktion (`CITY_CENTER_MIN`, som i Civ).
+- Mat: invånarna äter `FOOD_PER_SIZE` (2) mat per storlek och runda (`cityFood`). Bara överskottet
+  läggs i förrådet; vid underskott minskar förrådet (inte under 0). Vad förrådet används till
+  (tillväxt) bestämmer Gustaf.
 - Hastighet väljs i "Nytt spel" (`settings.speed`, `GAME_SPEEDS` i game.js): Långsam 0,6, Medel 1,
   Snabb 1,4. Bara Medel går att välja än (`available`). Faktorn multipliceras med produktionen
   (`cityYields(map, city, speedFactor(settings))`), senare även forskning m.m. Mat påverkas inte (än).

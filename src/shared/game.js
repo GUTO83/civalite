@@ -102,6 +102,15 @@ export function cityYields(map, city, speed = 1) {
   return { food, production: round1(production * speed) };
 }
 
+// Mat som boningens invånare äter varje runda: FOOD_PER_SIZE per storlek (som i Civ).
+// Det som blir över (överskottet) läggs i förrådet; är det underskott minskar förrådet.
+export const FOOD_PER_SIZE = 2;
+export function cityFood(map, city, speed = 1) {
+  const produced = cityYields(map, city, speed).food;
+  const eaten = citySize(city) * FOOD_PER_SIZE;
+  return { produced, eaten, surplus: produced - eaten };
+}
+
 // Varför en nybyggare inte kan anlägga en boning där den står, eller null om det går.
 // world = hela tillståndet eller spelarens vy (med units och cities).
 export function foundCityProblem(world, unit) {
@@ -406,7 +415,8 @@ export function endTurn(state, seat) {
   for (const c of state.cities) {
     if (c.owner !== seat) { next.cities.push(c); continue; }
     const y = cityYields(state.map, c, speedFactor(state.settings));
-    let city = { ...c, food: (c.food ?? 0) + y.food, production: round1((c.production ?? 0) + y.production) };
+    const { surplus } = cityFood(state.map, c, speedFactor(state.settings));
+    let city = { ...c, food: Math.max(0, (c.food ?? 0) + surplus), production: round1((c.production ?? 0) + y.production) };
     const cost = city.build ? UNIT_TYPES[city.build].cost : null;
     if (cost != null && city.production >= cost) {
       const at = placeForNewUnit(next, city, city.build);

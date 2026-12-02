@@ -148,12 +148,15 @@
   .ico.food { color: #f3c24f; }
   .ico.production { color: #e8894c; }
   .amount { display: inline-flex; align-items: center; gap: 4px; }
-  .cw-yields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .cw-yield { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 10px; padding: 12px 14px; border-radius: 12px;
-    background: rgba(255, 255, 255, .05); border: 1px solid var(--line); }
-  .cw-yield .ico { width: 36px; height: 36px; grid-row: span 2; }
-  .cw-yield b { font-size: 26px; line-height: 1; color: #fff; }
-  .cw-yield span:last-child { font-size: 13px; color: var(--muted); }
+  .cw-food { display: grid; gap: 6px; }
+  .cw-foodbar { display: flex; height: 14px; border-radius: 7px; overflow: hidden; background: rgba(255, 255, 255, .1); }
+  .cw-foodbar i { height: 100%; }
+  .cw-foodbar .eaten { background: #d8453d; }
+  .cw-foodbar .surplus { background: #7cc35a; }
+  .cw-foodbar .lack { background: repeating-linear-gradient(45deg, #d8453d 0 5px, #8e2a24 5px 10px); }
+  .cw-eaten { color: #f08a83; }
+  .cw-surplus { color: #9ad67c; }
+  .cw-lack { color: #f08a83; font-weight: 600; }
   .cw-facts { display: grid; gap: 2px; }
   .cw-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 32px; font-size: 15px; }
   .cw-facts .cw-row { border-bottom: 1px solid rgba(255, 255, 255, .07); }
@@ -256,7 +259,7 @@
 </script>
 </head>
 <body>
-<div class="version" id="version">v0.14</div>
+<div class="version" id="version">v0.15</div>
 <section id="start" class="sea">
   <div class="start-inner">
     <svg id="startArt" class="art" role="img" aria-label="En ö med fält, skogar, kullar och berg"></svg>

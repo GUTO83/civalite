@@ -1,9 +1,10 @@
 // Boningens fönster (dubbelklick på en egen boning): namn och storlek överst, och två flikar.
-//   Översikt:   mat och produktion per runda (med symboler), förråd, vad som byggs, resurser
-//               inom gränsen, namnbyte
+//   Översikt:   mat som en liggande stapel (hela stapeln = det som produceras, röd del = det
+//               invånarna äter, resten = överskottet), produktion per runda, förråd, vad som
+//               byggs och resurser inom gränsen
 //   Produktion: pågående bygge med förlopp, och valen med kostnad och hur lång tid de tar
 // Fönstret ritas om från grunden varje gång (render); gameview.js håller reda på läget.
-import { UNIT_TYPES, BUILDABLE, cityYields, citySize, cityTerritory, buildTurnsLeft } from "../shared/game.js";
+import { UNIT_TYPES, BUILDABLE, cityYields, cityFood, citySize, cityTerritory, buildTurnsLeft, FOOD_PER_SIZE } from "../shared/game.js";
 import { resourceInfo, tileResources } from "../shared/resources.js";
 
 // Symboler för mat (ax) och produktion (hammare), ritade som SVG så att de ser likadana ut överallt
@@ -117,16 +118,32 @@ export function renderCityWindow(root, o) {
     if (!myTurn) body.append(el("div", "cw-hint", "Du kan välja vad den ska bygga när det är din tur."));
     body.append(el("div", "cw-hint", "Det som blir över när något är klart sparas till nästa bygge."));
   } else {
-    // Per runda, med symboler
-    const yields = el("div", "cw-yields");
-    for (const [kind, n, label] of [["food", y.food, "mat per runda"], ["production", y.production, "produktion per runda"]]) {
-      const card = el("div", `cw-yield ${kind}`);
-      card.append(icon(kind), el("b", "", num(n)), el("span", "", label));
-      yields.append(card);
-    }
-    body.append(yields);
+    // Mat: hela stapeln är det som produceras, den röda delen det som äts, resten överskottet
+    const food = cityFood(map, city, speed);
+    const foodBox = el("div", "cw-food");
+    const top = el("div", "cw-row");
+    const title = el("span", "amount");
+    title.append(icon("food"), el("span", "", "Mat"));
+    top.append(title, el("span", "", `${num(food.produced)} per runda`));
+    const bar = el("div", "cw-foodbar");
+    const total = Math.max(food.produced, food.eaten, 1);
+    const eaten = el("i", "eaten");
+    eaten.style.width = `${(Math.min(food.eaten, food.produced) / total) * 100}%`;
+    const surplus = el("i", "surplus");
+    surplus.style.width = `${(Math.max(food.surplus, 0) / total) * 100}%`;
+    bar.append(eaten, surplus);
+    if (food.surplus < 0) { const lack = el("i", "lack"); lack.style.width = `${(-food.surplus / total) * 100}%`; bar.append(lack); }
+    const legend = el("div", "cw-row cw-muted");
+    legend.append(el("span", "cw-eaten", `${num(food.eaten)} äts (${FOOD_PER_SIZE} per storlek)`),
+      el("span", food.surplus < 0 ? "cw-lack" : "cw-surplus", food.surplus < 0 ? `${num(food.surplus)} underskott` : `+${num(food.surplus)} överskott`));
+    foodBox.append(top, bar, legend);
+    body.append(foodBox);
 
     const facts = el("div", "cw-facts");
+    const prodRow = el("div", "cw-row");
+    const prodTitle = el("span", "amount");
+    prodTitle.append(icon("production"), el("span", "", "Produktion"));
+    prodRow.append(prodTitle, el("span", "", `${num(y.production)} per runda`));
     const stockRow = el("div", "cw-row");
     stockRow.append(el("span", "", "Förråd"), amount("food", city.food ?? 0));
     const buildRow = el("div", "cw-row");
@@ -141,9 +158,9 @@ export function renderCityWindow(root, o) {
     const resRow = el("div", "cw-row");
     resRow.append(el("span", "", "Resurser"), el("span", "cw-right",
       counts.size ? [...counts].map(([r, n]) => `${resourceInfo(r)?.name ?? r}${n > 1 ? ` ×${n}` : ""}`).join(", ") : "Inga"));
-    facts.append(stockRow, buildRow, resRow);
+    facts.append(prodRow, stockRow, buildRow, resRow);
     body.append(facts);
-    body.append(el("div", "cw-hint", "Boningen brukar rutorna innanför gränsen och samlar när du avslutar turen. Resurserna räknas inte till boningar än."));
+    body.append(el("div", "cw-hint", "Boningen brukar rutorna innanför gränsen och samlar när du avslutar turen. Överskottet av mat läggs i förrådet. Resurserna räknas inte till boningar än."));
   }
 
   box.append(head, tabs, body);

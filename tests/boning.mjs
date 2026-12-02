@@ -42,7 +42,8 @@ for (let g = 0; g < 40; g++) {
   const y = cityYields(state.map, city);
   if (y.food <= 0) { fails++; console.log("boningen ger ingen mat", g); }
   res = endTurn(state, 0); events.push({ id: id++, ...res.event }); state = res.state;
-  if (state.cities[0].food !== y.food || state.cities[0].production !== y.production) { bad++; console.log("fel insamling"); }
+  const want = Math.max(0, y.food - 2 * (city.size ?? 1));   // invånarna äter 2 mat per storlek
+  if (state.cities[0].food !== want || state.cities[0].production !== y.production) { bad++; console.log("fel insamling"); }
 
   // spelare 2 ser inte förrådet, och fiendens enheter kan inte gå in i boningen
   for (const c of playerView(state, 1).cities) {
@@ -50,7 +51,7 @@ for (let g = 0; g < 40; g++) {
     if (c.size !== 1 || c.territory?.length !== city.territory.length) { bad++; console.log("andra ser inte område/storlek"); }
   }
   const ownView = playerView(state, 0).cities[0];
-  if (ownView?.food !== y.food) bad++;
+  if (ownView?.food !== want) bad++;
   for (const u of state.units.filter(u => u.owner === 1))
     if (reachableTiles(state, u).has(grid.index(city.q, city.r))) { bad++; console.log("fiende kan gå in i boningen"); }
 
