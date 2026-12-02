@@ -155,7 +155,54 @@ function tryGenerate(seed, grid, shapeDef) {
   // Rutor som ändå är instängda (högst 2 %) blir berg, så att all gångbar mark hänger ihop
   all.forEach(i => { if (isPassable(terrain[i]) && walk.comp[i] !== walk.main) terrain[i] = BLOCKER; });
 
+  makeLakes(seed, grid, terrain, elevShare);
   return { terrain, elev };
+}
+
+// Sjöar (typen med place.lakes i terrain.js): vatten som är instängt av land blir sjö, och några
+// små sjöar läggs i låglandet en bit från kusten. En sjö får aldrig stänga in land man kan gå på.
+// Egen slump, så att resten av kartan blir densamma.
+function makeLakes(seed, grid, terrain, elevShare) {
+  const lake = Object.keys(TERRAIN).find(t => TERRAIN[t].place?.lakes);
+  if (!lake) return;
+  const rule = TERRAIN[lake].place.lakes;
+  const all = grid.indices();
+  const rng = makeRng((seed ^ 0x3c6ef372) >>> 0);
+
+  // 1. Vatten som inte hänger ihop med världshavet. Världshavet är den största vattenytan och
+  //    allt vatten som når polerna (raderna närmast isen).
+  const water = components(grid, i => terrain[i] === SEA);
+  const ocean = new Set([water.main, ...all.filter(i => terrain[i] === SEA && grid.edgeDist(i) <= 1).map(i => water.comp[i])]);
+  all.forEach(i => { if (terrain[i] === SEA && !ocean.has(water.comp[i])) terrain[i] = lake; });
+
+  // 2. Små sjöar i låglandet, minst två rutor från kusten och inte intill annat vatten
+  const nearWater = i => grid.neighbors(i).some(({ j }) => j === undefined || isSea(terrain[j]));
+  const coastDist = i => (isSea(terrain[i]) ? 0 : nearWater(i) ? 1 : 2);
+  const connected = () => { const w = components(grid, i => isPassable(terrain[i])); return w.sizes.length === 1; };
+  const land = all.filter(i => !isSea(terrain[i]) && TERRAIN[terrain[i]]?.passable);
+  const want = Math.round(land.length / rule.landPerLake);
+  const candidates = land
+    .filter(i => coastDist(i) >= 2 && (elevShare.get(i) ?? 1) < 0.45 && terrain[i] !== BLOCKER)
+    .map(i => ({ i, score: rng() }))
+    .sort((a, b) => a.score - b.score)
+    .map(c => c.i);
+  let made = 0;
+  for (const start of candidates) {
+    if (made >= want) break;
+    if (!isPassable(terrain[start]) || nearWater(start)) continue;
+    const size = rule.size[0] + Math.floor(rng() * (rule.size[1] - rule.size[0] + 1));
+    const tiles = [start];
+    while (tiles.length < size) {
+      const next = tiles.flatMap(t => grid.neighbors(t).map(n => n.j))
+        .find(j => j !== undefined && !tiles.includes(j) && isPassable(terrain[j]) && !nearWater(j));
+      if (next === undefined) break;
+      tiles.push(next);
+    }
+    const before = tiles.map(t => terrain[t]);
+    tiles.forEach(t => { terrain[t] = lake; });
+    if (!connected()) { tiles.forEach((t, k) => { terrain[t] = before[k]; }); continue; }   // stängde in land
+    made++;
+  }
 }
 
 // Floder: börjar långt inne i landet, gärna högt, och rinner mot havet – aldrig bort från det –

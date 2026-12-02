@@ -7,11 +7,13 @@
 //
 // Fält per typ:
 //   name        namnet i spelet
+//   sea         vattenyta (hav eller sjö): ritas som vatten, floder kan mynna där
 //   passable    går det att gå på rutan
 //   move        rörelsepoäng det kostar att gå in på rutan (bara om passable)
 //   food, production   vad rutan ger en boning som brukar den
 //   startValue  hur bra rutan är att ha runt sin startplats
 //   startTile   får spelare börja på den här typen
+//   freshWater  rutan ger färskvatten åt rutorna runt omkring (bra för en boning)
 //   place       var typen hamnar när kartan skapas (se nedan). Typerna prövas i den ordning
 //               de står här; den första som passar vinner. Typen med { fallback: true } blir
 //               det som inte passar någon annan. Havet (sea: true) bestäms av kartformen.
@@ -19,6 +21,8 @@
 //                 moisture:  [från, till] – andel av landet räknat från torrast till blötast (0–1)
 //                 temperature: [från, till] – 0 vid polerna, 1 vid ekvatorn (med lite variation)
 //                 poleRows: n – typen täcker de n raderna närmast polerna (havet där blir t.ex. is)
+//                 lakes: { landPerLake, size: [minst, högst] } – sjöar: vatten som är instängt av
+//                   land, och dessutom en sjö per landPerLake landrutor i låglandet
 //   look        utseende: colors (färger på rutan, slumpas), side (rutans sida på startsidans bild),
 //               decor (vad som står på rutan: "grass", "trees", "hills", "peaks", "tundra",
 //               "ice" eller inget),
@@ -30,6 +34,12 @@ export const TERRAIN = {
     name: "Hav", sea: true, passable: false,
     food: 1, production: 0, startValue: 0.5,
     look: { shallow: [0x4da3b8, 0x55a9bc], deep: [0x2f6f97, 0x2c6a90] },
+  },
+  lake: {
+    name: "Sjö", sea: true, passable: false, freshWater: true,
+    food: 2, production: 0, startValue: 1.5,
+    place: { lakes: { landPerLake: 45, size: [1, 3] } },
+    look: { shallow: [0x5cb3c6, 0x63b8ca], deep: [0x5cb3c6, 0x63b8ca] },
   },
   mountain: {
     name: "Berg", passable: false,
@@ -97,6 +107,7 @@ export const isPassable = t => !!TERRAIN[t]?.passable;
 // Rörelsekostnad för att gå in på rutan, eller null om det inte går
 export const moveCost = t => (isPassable(t) ? TERRAIN[t].move ?? 1 : null);
 
-// Havet, och den typ instängda landområden fylls med (första land som inte går att gå på)
-export const SEA = Object.keys(TERRAIN).find(t => TERRAIN[t].sea);
+// Havet (första vattentypen), och den typ instängda landområden fylls med (första land som
+// inte går att gå på)
+export const SEA = Object.keys(TERRAIN).find(t => TERRAIN[t].sea && !TERRAIN[t].place?.lakes);
 export const BLOCKER = Object.keys(TERRAIN).find(t => !TERRAIN[t].sea && !TERRAIN[t].passable && !TERRAIN[t].place?.poleRows);

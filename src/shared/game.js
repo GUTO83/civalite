@@ -27,6 +27,13 @@ export function tileMoveCost(map, i) {
   return base + (hasRiver(map, i) ? FEATURES.river.move ?? 0 : 0);
 }
 
+// Färskvatten: rutan har en flod eller ligger intill vatten som ger färskvatten (t.ex. en sjö).
+// Bra för en boning.
+export function hasFreshWater(map, i) {
+  if (hasRiver(map, i)) return true;
+  return gridOf(map).neighbors(i).some(({ j }) => j !== undefined && !!terrainInfo(map.terrain[j]).freshWater);
+}
+
 // Vad en ruta ger en boning som brukar den: terrängens värden plus tillägg (flod)
 export function tileYields(map, i) {
   const t = terrainInfo(map.terrain[i]);

@@ -5,7 +5,7 @@ import * as THREE from "three";
 import { createScene } from "./render/scene.js";
 import { buildTerrain, makeSelectionRing, standHeight, LAND_TOP } from "./render/terrain.js";
 import { makeUnit, PLAYER_COLORS } from "./render/models.js";
-import { reachableTiles, movesLeft, maxMoves, UNIT_TYPES, tileYields, tileMoveCost, hasRiver } from "../shared/game.js";
+import { reachableTiles, movesLeft, maxMoves, UNIT_TYPES, tileYields, tileMoveCost, hasRiver, hasFreshWater } from "../shared/game.js";
 import { terrainInfo, FEATURES } from "../shared/terrain.js";
 import { gridOf } from "../shared/grid.js";
 import { civName } from "../shared/civs.js";
@@ -189,13 +189,13 @@ function showTileInfo(panel, i) {
   const line = (text, cls = "") => Object.assign(document.createElement("span"), { textContent: text, className: cls });
   const title = Object.assign(document.createElement("b"), { textContent: terrainInfo(t).name + (river ? " med flod" : "") });
   const kids = [title];
-  if (!terrainInfo(t).sea) {
-    const y = tileYields(pv.map, i);
-    kids.push(line(`${y.food} mat · ${y.production} produktion`));
-  }
+  const y = tileYields(pv.map, i);
+  kids.push(line(`${y.food} mat · ${y.production} produktion`));
   const cost = tileMoveCost(pv.map, i);
   kids.push(line(cost == null ? "Går inte att gå på" : `Rörelse ${cost}`));
-  if (river) kids.push(line(`Floden ger färskvatten och +${Math.round((FEATURES.river.defense ?? 0) * 100)} % försvar`, "hint"));
+  if (terrainInfo(t).freshWater) kids.push(line("Ger färskvatten åt rutorna runt omkring", "hint"));
+  else if (river) kids.push(line(`Färskvatten (bra för en boning) · floden ger +${Math.round((FEATURES.river.defense ?? 0) * 100)} % försvar`, "hint"));
+  else if (cost != null && hasFreshWater(pv.map, i)) kids.push(line("Färskvatten (bra för en boning)", "hint"));
   // andras enheter som syns på rutan
   const { q, r } = shown.grid.coord(i);
   for (const u of pv.units.filter(u => u.q === q && u.r === r && u.owner !== shown.data.seat)) {

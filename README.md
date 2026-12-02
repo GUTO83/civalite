@@ -47,7 +47,8 @@ desert: {
 
 Typerna prövas uppifrån och ned när kartan skapas, så en ny typ ska stå ovanför `field`.
 Var en typ hamnar styrs av höjd, fukt och temperatur (kallt vid polerna, varmt vid ekvatorn);
-is täcker raderna närmast polerna.
+is täcker raderna närmast polerna. Sjöar (`lake`) ger färskvatten åt rutorna runt omkring,
+precis som floder.
 
 Floder är ett tillägg ovanpå terrängen (`FEATURES.river` i samma fil): extra mat, extra
 rörelsekostnad, färskvatten och försvar, samt hur många och hur långa de blir.
