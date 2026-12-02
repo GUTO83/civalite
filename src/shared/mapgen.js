@@ -4,7 +4,7 @@
 // Karta: { mapVersion, shape, size, radius, seed, terrain, rivers }
 //   terrain: terrängnamn per ruta, i hexesInRadius(radius)-ordning
 //   rivers:  { rutindex: [riktning, …] } – rutor med flod och åt vilka grannar (index i DIRS)
-//            floden går ut ur rutan: mot nästa flodruta, havet eller en annan flod
+//            floden fortsätter: till flodrutorna före och efter, och ut i havet vid mynningen
 
 import { hexesInRadius, hexDist, neighborCoords, key, toWorld, DIRS } from "./hex.js";
 import { makeRng, makeNoise, fbm } from "./rng.js";
@@ -189,9 +189,13 @@ function makeRivers(seed, radius, terrain, elev) {
       seen.add(next.j);
     }
     if (!end || path.length < minLen) continue;
+    // Varje flodruta får riktningarna floden fortsätter åt, både uppströms och nedströms
+    const link = (i, d) => { if (!(rivers[i] ?? []).includes(d)) rivers[i] = [...(rivers[i] ?? []), d]; };
     path.forEach((i, k) => {
       const d = k + 1 < path.length ? nb(i).find(n => n.j === path[k + 1]).d : end.d;
-      rivers[i] = [...(rivers[i] ?? []), d];
+      link(i, d);
+      if (k + 1 < path.length) link(path[k + 1], (d + 3) % 6);
+      else if (rivers[end.j]) link(end.j, (d + 3) % 6);   // mynnar i en annan flod
     });
     made++;
   }
