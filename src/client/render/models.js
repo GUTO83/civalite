@@ -49,12 +49,35 @@ function figure(color, { x = 0, z = 0, hat = null } = {}) {
 }
 
 const BUILDERS = {
+  // Grottmänniska: bar överkropp, pälshöftskynke, hår och skägg, stor klubba över axeln.
+  // Spelarfärgen syns på remmen över bröstet och på bältet.
   warrior(color) {
-    const g = figure(color, { hat: "cap" });
-    g.add(part(cyl(0.018, 0.03, 0.26, 5), WOOD, 0.13, 0.34, 0.02, 0, 0, -0.45));     // klubba
-    g.add(part(ico(0.04), WOOD, 0.185, 0.45, 0.02));
-    g.add(part(cyl(0.09, 0.09, 0.025, 8), WOOD, -0.11, 0.3, 0.03, 0, 0, Math.PI / 2)); // rund sköld
-    g.add(part(cyl(0.03, 0.03, 0.03, 6), color, -0.125, 0.3, 0.03, 0, 0, Math.PI / 2));
+    const g = new THREE.Group();
+    const FUR = 0x7a5536, HAIR = 0x3a2616;
+    g.add(part(cyl(0.04, 0.046, 0.14, 6), SKIN, -0.038, 0.14, 0));                      // bara ben
+    g.add(part(cyl(0.04, 0.046, 0.14, 6), SKIN, 0.038, 0.14, 0));
+    g.add(part(cyl(0.085, 0.115, 0.1, 7), FUR, 0, 0.2, 0));                              // pälshöftskynke
+    g.add(part(cyl(0.089, 0.089, 0.026, 8), color, 0, 0.255, 0));                        // bälte
+    g.add(part(cyl(0.1, 0.078, 0.17, 7), SKIN, 0, 0.33, 0));                             // bar överkropp
+    g.add(part(box(0.03, 0.21, 0.014), color, 0, 0.33, 0.086, 0, 0, 0.62));              // rem över bröstet
+    g.add(part(cyl(0.026, 0.022, 0.15, 5), SKIN, -0.118, 0.32, 0, 0, 0, 0.22));           // vänster arm
+    g.add(part(cyl(0.028, 0.024, 0.14, 5), SKIN, 0.138, 0.345, 0.028, 0, 0, 0.63));       // höger arm mot klubban
+    g.add(part(ico(0.03), SKIN, 0.18, 0.29, 0.034));                                     // knytnäve runt handtaget
+    g.add(part(ico(0.068), SKIN, 0, 0.465, 0));                                          // huvud
+    const hair = part(ico(0.078), HAIR, 0, 0.49, -0.018);                                // rufsigt hår
+    hair.scale.set(1.05, 0.85, 1);
+    g.add(hair);
+    g.add(part(cone(0.05, 0.085, 6), HAIR, 0, 0.405, 0.04, Math.PI, 0, 0));               // skägg
+    // klubban: tjock knölig ände uppe, smalt handtag i handen
+    const club = new THREE.Group();
+    club.add(part(cyl(0.046, 0.018, 0.32, 6), WOOD, 0, 0.16, 0));
+    club.add(part(ico(0.05), WOOD, 0, 0.32, 0));
+    club.add(part(ico(0.022), 0x5c3c22, 0.04, 0.27, 0.02));
+    club.add(part(ico(0.02), 0x5c3c22, -0.035, 0.24, -0.02));
+    club.add(part(ico(0.02), 0x5c3c22, 0.01, 0.3, -0.045));
+    club.position.set(0.168, 0.252, 0.034);
+    club.rotation.z = -0.32;
+    g.add(club);
     return [g];
   },
   archer(color) {
