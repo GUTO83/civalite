@@ -31,12 +31,14 @@ const reachEdgeMat = new THREE.MeshBasicMaterial({ color: 0xfffbe0, transparent:
   polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
 
 let replaying = null;   // pågående uppspelning: { stopped }
+let walking = null;     // egen enhet som går: { pending } – ny vy från servern väntar tills den gått klart
 
 // actions: { onMove(unitId, q, r), onEndTurn() } – anropas när spelaren gör något
 export function setActions(a) { actions = a; }
 
 // data: { game, seat, view }. keepCamera: uppdatering efter ett drag (kameran står kvar).
 export function showGame(data, { keepCamera = false } = {}) {
+  if (walking) { walking.pending = [data, { keepCamera }]; return; }   // visas när enheten gått klart
   const { game, seat, view: pv } = data;
   if (!view) { view = createScene($("gameCanvas")); setupPicking(); }
   stopReplay();
@@ -186,7 +188,7 @@ function setupPicking() {
 }
 
 function onTile(tile) {
-  if (!shown || replaying) return;
+  if (!shown || replaying || walking) return;
   const { seat, view: pv } = shown.data;
   if (!tile) { selectedId = null; drawSelection(); drawHud(); return; }
 
@@ -195,6 +197,7 @@ function onTile(tile) {
   if (target && selectedId && actions) {
     const unitId = selectedId;
     shown.reach = new Map();
+    walkOwn(unitId, target.path);
     actions.onMove(unitId, target.q, target.r);
     return;
   }
@@ -227,8 +230,8 @@ const sleep = (ms, token) => new Promise(res => {
   const t = setTimeout(res, ms);
   token.wake = () => { clearTimeout(t); res(); };
 });
-// Rör en enhet (och kameran) från a till b
-function glide(model, a, b, ms, token) {
+// Rör en enhet från a till b. hop: hur högt den hoppar på vägen; follow: kameran följer med.
+function glide(model, a, b, ms, token, { hop = 0, follow = true } = {}) {
   return new Promise(res => {
     const t0 = performance.now();
     token.wake = res;
@@ -236,11 +239,43 @@ function glide(model, a, b, ms, token) {
       if (token.stopped) return res();
       const k = Math.min(1, (now - t0) / ms), e = k * k * (3 - 2 * k);
       model.position.lerpVectors(a, b, e);
-      view.panTo(model.position.x, model.position.z);
+      model.position.y += Math.sin(Math.PI * k) * hop;
+      if (follow) view.panTo(model.position.x, model.position.z);
       if (k < 1) requestAnimationFrame(step); else res();
     };
     requestAnimationFrame(step);
   });
+}
+
+// Ett steg till en grannruta: vänd sig dit och hoppa fram
+const STEP_MS = 300, STEP_HOP = 0.22;
+function stepTo(model, to, token, follow) {
+  const from = model.position.clone();
+  model.rotation.y = Math.atan2(-(to.x - from.x), -(to.z - from.z));
+  return glide(model, from, to, STEP_MS, token, { hop: STEP_HOP, follow });
+}
+
+// Rutans mitt, i den höjd en enhet står
+function standPoint([q, r]) {
+  const { x, z } = toWorld(q, r);
+  return new THREE.Vector3(x, standHeight(shown.data.view.map.terrain[shown.idx.get(key(q, r))] ?? "field"), z);
+}
+
+// Egen enhet går vägen den valt, medan servern tar emot draget. Svaret från servern
+// visas när enheten gått klart (eller direkt om något gick fel och den står kvar).
+async function walkOwn(unitId, path) {
+  const model = shown.pieces?.children.find(m => m.userData.unitId === unitId);
+  selectedId = unitId;
+  if (shown.marks) view.scene.remove(shown.marks);   // ta bort markeringarna medan den går
+  $("unitPanel").hidden = true;
+  if (!model || path.length < 2) return;
+  const token = {};
+  walking = { pending: null };
+  model.scale.setScalar(1.3);   // full storlek om den delade ruta
+  for (const step of path.slice(1)) await stepTo(model, standPoint(step), token, false);
+  const pending = walking.pending;
+  walking = null;
+  if (pending) showGame(...pending);
 }
 
 async function playReplay() {
@@ -256,10 +291,7 @@ async function playReplay() {
   drawUnits(new Set(list.map(e => e.unit.id)));
   drawHud();
 
-  const at = ([q, r]) => {
-    const { x, z } = toWorld(q, r);
-    return new THREE.Vector3(x, standHeight(pv.map.terrain[shown.idx.get(key(q, r))] ?? "field"), z);
-  };
+  const at = standPoint;
   for (const [n, ev] of list.entries()) {
     if (token.stopped) break;
     const who = game.players.find(p => p.seat === ev.seat);
@@ -282,8 +314,7 @@ async function playReplay() {
         await glide({ position: new THREE.Vector3() }, view.controls.target.clone(), to, 500, token);   // kameran dit
         await sleep(300, token);
       } else {
-        model.rotation.y = Math.atan2(-(to.x - prev.x), -(to.z - prev.z));
-        await glide(model, prev.clone(), to, 520, token);
+        await stepTo(model, to, token, true);
       }
       prev = to;
     }

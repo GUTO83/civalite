@@ -248,6 +248,7 @@ async function play(action, data) {
     schedulePoll(result);
   } catch (err) {
     flash(err.message);
+    openGame.stamp = null;   // rita om även om inget ändrats, så att en enhet som gått tillbaka står rätt
     openGame(current.game.code, { quiet: true });   // hämta läget från servern igen
   } finally {
     busy = false;
