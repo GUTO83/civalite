@@ -95,6 +95,19 @@ const MODELS = {
   },
 };
 
+// Markering för en förädlad ruta: ett litet trästaket med en grind
+export function makeImprovementMarker() {
+  const g = new THREE.Group();
+  const WOODC = 0x8a5e34;
+  const post = geo("fencePost", () => new THREE.BoxGeometry(0.025, 0.11, 0.025));
+  const rail = geo("fenceRail", () => new THREE.BoxGeometry(0.2, 0.016, 0.016));
+  for (const x of [-0.1, 0, 0.1]) g.add(part(post, WOODC, x, 0.055, 0));
+  g.add(part(rail, darker(WOODC, 0.9), 0, 0.08, 0.01));
+  g.add(part(rail, darker(WOODC, 0.9), 0, 0.04, 0.01));
+  g.rotation.y = 0.5;
+  return g;
+}
+
 // Modellen för en resurs, eller null om formen saknas
 export function makeResourceModel(look) {
   const make = MODELS[look?.model];

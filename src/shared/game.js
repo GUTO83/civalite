@@ -29,9 +29,10 @@ const round1 = x => Math.round(x * 10) / 10;
 export const UNIT_TYPES = {
   settler: { name: "Nybyggare", moves: 2, civilian: true, cost: 20 },
   warrior: { name: "Krigare", moves: 2, civilian: false, cost: 10 },
+  worker: { name: "Arbetare", moves: 2, civilian: true, cost: 15 },
 };
 // Det boningar kan bygga, i den ordning valen visas
-export const BUILDABLE = ["warrior", "settler"];
+export const BUILDABLE = ["warrior", "worker", "settler"];
 // Vad det kostar att gå in på en ruta (från terrain.js). Typer som saknas går inte att gå på.
 export const MOVE_COST = Object.fromEntries(Object.keys(TERRAIN).filter(isPassable).map(t => [t, moveCost(t)]));
 
@@ -116,7 +117,7 @@ export function cityFood(map, city, speed = 1) {
 }
 
 // ---- Förråd ----
-// Resurser fyller boningens förråd (city.storage: { resurs: antal }) först när en byggare har
+// Resurser fyller boningens förråd (city.storage: { resurs: antal }) först när en arbetare har
 // förädlat rutan för resursen. Varje förädlad ruta inom gränsen ger 1 enhet av sin resurs per
 // runda. improvements: { rutindex: resurs } (state.improvements, eller map.improvements i en vy).
 export function cityStorageIncome(map, city, improvements = {}, techs = []) {
@@ -126,6 +127,38 @@ export function cityStorageIncome(map, city, improvements = {}, techs = []) {
     if (r && tileResources(map, i, techs).includes(r)) out[r] = (out[r] ?? 0) + 1;
   }
   return out;
+}
+
+// ---- Arbetare ----
+// En arbetare förädlar en ruta inom en egen boningsgräns för en resurs på rutan. Arbetet tar
+// IMPROVE_ROUNDS rundor (räknas när ägaren avslutar turen); arbetaren står kvar och förbrukas
+// inte. Går den därifrån avbryts arbetet. unit.work = { tile, resource, left }.
+export const IMPROVE_ROUNDS = 3;
+
+// Varför arbetaren inte kan förädla sin ruta för resursen, eller null om det går.
+// world = tillståndet (improvements) eller spelarens vy (map.improvements); techs = ägarens teknologier.
+export function improveProblem(world, unit, resource, techs = []) {
+  if (unit.type !== "worker") return "Bara en arbetare kan förädla rutor";
+  if (movesLeft(unit) <= 0) return "Arbetaren har inga förflyttningspoäng kvar";
+  const i = gridOf(world.map).index(unit.q, unit.r);
+  const improvements = world.improvements ?? world.map.improvements ?? {};
+  if (!(world.cities ?? []).some(c => c.owner === unit.owner && cityTerritory(world.map, c).includes(i))) return "Rutan måste ligga inom en egen boningsgräns";
+  if (!tileResources(world.map, i, techs).includes(resource)) return "Rutan har inte den resursen";
+  if (improvements[i] === resource) return "Rutan är redan förädlad för den resursen";
+  if (unit.work?.tile === i && unit.work.resource === resource) return "Arbetaren förädlar redan rutan";
+  return null;
+}
+
+// Arbetaren börjar förädla sin ruta (och har sedan gått klart den här rundan)
+export function startImprove(state, seat, unitId, resource) {
+  if (state.currentSeat !== seat) throw new Error("Det är inte din tur");
+  const unit = state.units.find(u => u.id === unitId);
+  if (!unit || unit.owner !== seat) throw new Error("Det är inte din enhet");
+  const problem = improveProblem(state, unit, resource, state.techs?.[seat]);
+  if (problem) throw new Error(problem);
+  const tile = gridOf(state.map).index(unit.q, unit.r);
+  const units = state.units.map(u => (u.id === unitId ? { ...u, mp: 0, work: { tile, resource, left: IMPROVE_ROUNDS } } : u));
+  return { state: { ...state, units }, event: { type: "improve_start", seat, payload: { unitId, tile, resource } } };
 }
 
 // Boningen efter en runda: { size, food }
@@ -298,7 +331,7 @@ export function createGame({ settings, seed, decoSalt = 1, civs = [] }) {
     nextId,
     units,
     cities: [],
-    improvements: {},                 // { rutindex: resurs } – rutor som en byggare förädlat (för en resurs)
+    improvements: {},                 // { rutindex: resurs } – rutor som en arbetare förädlat (för en resurs)
     explored: starts.map(() => []),   // per spelare: index för rutor man sett
   };
   starts.forEach((_, seat) => { state.explored[seat] = [...visibleTiles(state, seat)].sort((a, b) => a - b); });
@@ -430,7 +463,12 @@ export function applyMove(state, seat, unitId, q, r) {
   const seenBy = target.path.map(([pq, pr]) => others.filter(([, vis]) => vis.has(grid.index(pq, pr))).map(([s]) => s));
 
   // målrutans riktiga koordinater (runt jorden kan samma ruta skrivas på två sätt)
-  const units = state.units.map(u => (u.id === unitId ? { ...u, q: target.q, r: target.r, mp: target.left } : u));
+  // en arbetare som går iväg avbryter sitt arbete
+  const units = state.units.map(u => {
+    if (u.id !== unitId) return u;
+    const { work, ...rest } = u;
+    return { ...rest, q: target.q, r: target.r, mp: target.left };
+  });
   const next = { ...state, units };
   const explored = new Set(state.explored[seat]);
   for (const i of visibleTiles(next, seat)) explored.add(i);
@@ -474,6 +512,19 @@ export function endTurn(state, seat) {
     }
     next.cities.push(city);
   }
+  // arbetare som förädlar: en runda till; klara rutor blir förädlade
+  const improvements = { ...(state.improvements ?? {}) };
+  const improved = [];
+  next.units = next.units.map(u => {
+    if (u.owner !== seat || !u.work) return u;
+    const left = u.work.left - 1;
+    if (left > 0) return { ...u, work: { ...u.work, left } };
+    improvements[u.work.tile] = u.work.resource;
+    improved.push({ tile: u.work.tile, resource: u.work.resource });
+    const { work, ...rest } = u;
+    return rest;
+  });
+  next.improvements = improvements;
   if (built.length) {
     const explored = new Set(state.explored[seat]);
     for (const i of visibleTiles(next, seat)) explored.add(i);
@@ -482,7 +533,7 @@ export function endTurn(state, seat) {
   const units = next.units.map(u => (u.owner === nextSeat ? { ...u, mp: maxMoves(u) } : u));
   return {
     state: { ...next, units, currentSeat: nextSeat, turn },
-    event: { type: "end_turn", seat, payload: { nextSeat, turn, ...(built.length ? { built } : {}) } },
+    event: { type: "end_turn", seat, payload: { nextSeat, turn, ...(built.length ? { built } : {}), ...(improved.length ? { improved } : {}) } },
   };
 }
 

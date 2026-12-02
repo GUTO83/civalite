@@ -6,7 +6,7 @@ import { gridOf } from "../../shared/grid.js";
 import { makeRng } from "../../shared/rng.js";
 import { terrainInfo, isSea, FEATURES } from "../../shared/terrain.js";
 import { resourceInfo } from "../../shared/resources.js";
-import { makeResourceModel } from "./resources.js";
+import { makeResourceModel, makeImprovementMarker } from "./resources.js";
 
 const SQ3 = Math.sqrt(3);
 export const LAND_TOP = 0.3;
@@ -242,6 +242,17 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1 } = {}) {
     const { x, z } = grid.pos(q, row);
     model.position.set(x - 0.42, isSea(t) ? 0.13 : standHeight(t), z - 0.3);
     group.add(model);
+  }
+
+  // Förädlade rutor: ett litet staket bredvid resursen
+  for (const k of Object.keys(map.improvements ?? {})) {
+    const i = Number(k), t = map.terrain[i];
+    if (t == null || !isShown(i) || isSea(t)) continue;
+    const { q, r: row } = grid.coord(i);
+    const { x, z } = grid.pos(q, row);
+    const fence = makeImprovementMarker();
+    fence.position.set(x - 0.15, standHeight(t), z - 0.6);
+    group.add(fence);
   }
 
   // Tunna rutnätslinjer på land, så att rutorna går att räkna

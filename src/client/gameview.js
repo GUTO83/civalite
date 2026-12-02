@@ -6,7 +6,8 @@ import { createScene } from "./render/scene.js";
 import { buildTerrain, makeSelectionRing, standHeight, surfaceHeight, LAND_TOP } from "./render/terrain.js";
 import { makeUnit, makeSettlement, makeNamePlate, PLAYER_COLORS } from "./render/models.js";
 import { reachableTiles, movesLeft, maxMoves, UNIT_TYPES, tileYields, tileMoveCost, hasRiver, hasFreshWater,
-  foundCityProblem, cityYields, cityTerritory, citySize, CITY_NAME_MAX, buildTurnsLeft, speedFactor } from "../shared/game.js";
+  foundCityProblem, cityYields, cityTerritory, citySize, CITY_NAME_MAX, buildTurnsLeft, speedFactor,
+  improveProblem, IMPROVE_ROUNDS } from "../shared/game.js";
 import { DIRS, toWorld } from "../shared/hex.js";
 import { terrainInfo, FEATURES } from "../shared/terrain.js";
 import { resourceInfo, tileResources } from "../shared/resources.js";
@@ -45,7 +46,8 @@ const reachEdgeMat = new THREE.MeshBasicMaterial({ color: 0xfffbe0, transparent:
 let replaying = null;   // pågående uppspelning: { stopped }
 let walking = null;     // egen enhet som går: { pending } – ny vy från servern väntar tills den gått klart
 
-// actions: { onMove(unitId, q, r), onFoundCity(unitId), onRenameCity(cityId, name), onSetBuild(cityId, build) }
+// actions: { onMove(unitId, q, r), onFoundCity(unitId), onRenameCity(cityId, name), onSetBuild(cityId, build),
+//            onImprove(unitId, resource) }
 // – anropas när spelaren gör något
 export function setActions(a) { actions = a; }
 
@@ -279,8 +281,42 @@ function drawHud() {
     : shown.reach.size ? "Tryck på en markerad ruta för att gå dit." : "Kan inte gå någonstans härifrån.";
   const kids = [title, mp, hint];
   if (unit.type === "settler" && myTurn() && left > 0) kids.push(...foundCityControls(unit));
+  if (unit.type === "worker") kids.push(...workerControls(unit));
   panel.replaceChildren(...kids);
   panel.hidden = false;
+}
+
+// Arbetaren: vad den förädlar, och knappar för att förädla rutan för en resurs på den
+function workerControls(unit) {
+  const { view: pv } = shown.data;
+  const out = [];
+  const span = (text, cls = "") => Object.assign(document.createElement("span"), { textContent: text, className: cls });
+  if (unit.work) {
+    const name = resourceInfo(unit.work.resource)?.name ?? unit.work.resource;
+    out.push(span(`Förädlar rutan för ${name.toLowerCase()}: ${unit.work.left === 1 ? "klar när du avslutar turen" : `klar om ${unit.work.left} rundor`}`));
+    out.push(span("Går arbetaren härifrån avbryts arbetet.", "hint"));
+  }
+  if (!myTurn() || movesLeft(unit) <= 0) return out;
+  const i = tileIndex(unit.q, unit.r);
+  const res = tileResources(pv.map, i, pv.techs);
+  if (!res.length) { out.push(span("Ställ arbetaren på en ruta med en resurs inom en egen boningsgräns för att förädla den.", "hint")); return out; }
+  const world = { map: pv.map, cities: pv.cities };
+  let shownProblem = false;
+  for (const r of res) {
+    const problem = improveProblem(world, unit, r, pv.techs);
+    const btn = Object.assign(document.createElement("button"), { type: "button", className: "primary",
+      textContent: `Förädla för ${(resourceInfo(r)?.name ?? r).toLowerCase()}`, disabled: !!problem });
+    btn.addEventListener("click", () => {
+      if (!actions || replaying || walking) return;
+      btn.disabled = true;
+      btn.textContent = "Börjar…";
+      actions.onImprove(unit.id, r);
+    });
+    out.push(btn);
+    if (problem && !shownProblem) { out.push(span(problem, "hint")); shownProblem = true; }
+  }
+  if (!res.some(r => improveProblem(world, unit, r, pv.techs))) out.push(span(`Tar ${IMPROVE_ROUNDS} rundor; sedan ger rutan 1 per runda till boningens förråd.`, "hint"));
+  return out;
 }
 
 // Nybyggaren: vad en boning här skulle samla, och knappen för att anlägga den
@@ -377,7 +413,7 @@ function showTileInfo(panel, i) {
   if (res.length) {
     const improved = pv.map.improvements?.[i];
     kids.push(line(`${res.length > 1 ? "Resurser" : "Resurs"}: ${res.map(r => resourceInfo(r).name + (improved === r ? " (förädlad)" : "")).join(", ")}`));
-    if (!improved) kids.push(line("En byggare kan förädla rutan för en resurs; då ger den 1 per runda till boningens förråd.", "hint"));
+    if (!improved) kids.push(line("En arbetare kan förädla rutan för en resurs; då ger den 1 per runda till boningens förråd.", "hint"));
   }
   const cost = tileMoveCost(pv.map, i);
   kids.push(line(cost == null ? "Går inte att gå på" : `Rörelse ${cost}`));

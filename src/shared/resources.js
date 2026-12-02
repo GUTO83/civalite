@@ -16,7 +16,7 @@
 //   yields    vad resursen ger en boning som brukar rutan, utöver terrängen ({ food, production }).
 //             Räknas inte till boningar än.
 //
-// Förråd: alla resurser kräver att en byggare (worker) har förädlat rutan för resursen. Då ger
+// Förråd: alla resurser kräver att en arbetare (worker) har förädlat rutan för resursen. Då ger
 // rutan 1 enhet av resursen per runda till boningens förråd (game.js, cityStorageIncome). En ruta
 // förädlas för en resurs, även om den har flera (t.ex. trä och vilt i skog).
 //   revealedBy  teknologin en spelare måste ha forskat fram för att se resursen; utan fältet

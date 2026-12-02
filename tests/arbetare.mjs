@@ -1,0 +1,71 @@
+// Arbetare: förädlar en ruta inom en egen boningsgräns för en resurs på rutan på IMPROVE_ROUNDS
+// rundor; sedan fyller rutan förrådet. Går arbetaren iväg avbryts arbetet.
+import { createGame, foundCity, endTurn, applyMove, startImprove, improveProblem, reachableTiles, cityTerritory,
+  IMPROVE_ROUNDS, UNIT_TYPES, BUILDABLE } from "../src/shared/game.js";
+import { tileResources } from "../src/shared/resources.js";
+import { gridOf } from "../src/shared/grid.js";
+
+let games = 0, improved = 0, cancelled = 0, bad = 0;
+const expectError = (fn, why) => { try { fn(); bad++; console.log("borde ha nekats:", why); } catch { /* rätt */ } };
+if (!BUILDABLE.includes("worker") || UNIT_TYPES.worker.name !== "Arbetare" || !UNIT_TYPES.worker.civilian) bad++;
+
+for (let g = 0; g < 60; g++) {
+  let state = createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 6100 + g });
+  games++;
+  const grid = gridOf(state.map);
+  state = foundCity(state, 0, state.units.find(u => u.owner === 0 && u.type === "settler").id).state;
+  const city = state.cities[0];
+  // en ruta med resurs inom gränsen
+  const tile = cityTerritory(state.map, city).find(i => tileResources(state.map, i).length);
+  if (tile === undefined) continue;
+  const res = tileResources(state.map, tile)[0];
+  const { q, r } = grid.coord(tile);
+  // ställ en arbetare direkt på rutan
+  const worker = { id: state.nextId, owner: 0, type: "worker", q, r, mp: 2 };
+  state = { ...state, nextId: state.nextId + 1, units: [...state.units, worker] };
+
+  expectError(() => startImprove(state, 0, worker.id, "inget"), "resurs som inte finns");
+  expectError(() => startImprove(state, 1, worker.id, res), "inte din tur");
+  const warrior = state.units.find(u => u.owner === 0 && u.type === "warrior");
+  if (!improveProblem(state, warrior, res)) bad++;
+
+  state = startImprove(state, 0, worker.id, res).state;
+  const w = state.units.find(u => u.id === worker.id);
+  if (w.mp !== 0 || w.work?.left !== IMPROVE_ROUNDS || w.work.tile !== tile) { bad++; console.log("fel start", w); }
+  for (let k = 0; k < IMPROVE_ROUNDS; k++) {
+    if (state.improvements[tile]) { bad++; console.log("för tidigt"); }
+    state = endTurn(endTurn(state, 0).state, 1).state;
+  }
+  if (state.improvements[tile] !== res) { bad++; console.log("inte förädlad", state.improvements); continue; }
+  if (state.units.find(u => u.id === worker.id)?.work) bad++;
+  expectError(() => startImprove(state, 0, worker.id, res), "redan förädlad");
+  state = endTurn(endTurn(state, 0).state, 1).state;
+  if ((state.cities[0].storage?.[res] ?? 0) < 1) { bad++; console.log("förrådet fylls inte"); }
+  improved++;
+
+  // utanför gränsen går inte
+  const outside = [...Array(grid.count).keys()].find(i => !cityTerritory(state.map, city).includes(i) && tileResources(state.map, i).length);
+  if (outside !== undefined) {
+    const c = grid.coord(outside);
+    const away = { ...worker, q: c.q, r: c.r, mp: 2 };
+    if (!improveProblem(state, away, tileResources(state.map, outside)[0])) { bad++; console.log("utanför gränsen gick"); }
+  }
+
+  // avbryt: börja på en annan ruta och gå iväg
+  const other = cityTerritory(state.map, city).find(i => i !== tile && tileResources(state.map, i).length);
+  if (other !== undefined) {
+    const c = grid.coord(other);
+    state = { ...state, units: state.units.map(u => (u.id === worker.id ? { ...u, q: c.q, r: c.r, mp: 2 } : u)) };
+    state = startImprove(state, 0, worker.id, tileResources(state.map, other)[0]).state;
+    state = endTurn(endTurn(state, 0).state, 1).state;
+    const step = [...reachableTiles(state, state.units.find(u => u.id === worker.id)).values()][0];
+    if (step) {
+      state = applyMove(state, 0, worker.id, step.q, step.r).state;
+      if (state.units.find(u => u.id === worker.id).work) bad++;
+      for (let k = 0; k < IMPROVE_ROUNDS; k++) state = endTurn(endTurn(state, 0).state, 1).state;
+      if (state.improvements[other]) { bad++; console.log("avbrutet arbete blev klart"); }
+      cancelled++;
+    }
+  }
+}
+console.log({ games, improved, cancelled, bad });

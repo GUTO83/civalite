@@ -86,9 +86,14 @@ Läs detta först. Strukturen och hur man lägger till terräng står i README.m
   storlek, som Civ 5 – Claudes förslag); då växer boningen 1 och resten sparas (`growCity`). Vid
   underskott minskar det samlade; när det är slut krymper boningen 1 per runda (minst 1) tills maten
   räcker. Fönstret visar stapeln och "växer/krymper om N rundor" (`growthOutlook`).
-- Förråd (Gustafs beslut): alla resurser kräver att en byggare förädlat rutan (`state.improvements`:
+- Arbetare (`worker`, "Arbetare" – inte "byggare", för att inte förväxlas med nybyggare): kostar 15,
+  civil. Ställs på en ruta med resurs inom en egen boningsgräns och förädlar den för en resurs
+  (`startImprove`, serveråtgärd `improve`); tar `IMPROVE_ROUNDS` (3) rundor, arbetaren förbrukas inte.
+  Går den iväg avbryts arbetet. Förädlade landrutor får ett litet staket. (Kostnad, 3 rundor och att
+  den inte förbrukas är Claudes förslag.)
+- Förråd (Gustafs beslut): alla resurser kräver att en arbetare förädlat rutan (`state.improvements`:
   { rutindex: resurs }, en resurs per ruta). Varje förädlad ruta inom gränsen ger 1 enhet per runda
-  till `city.storage` (`cityStorageIncome`). Byggare finns inte än, så förråden är tomma. Andra ser
+  till `city.storage` (`cityStorageIncome`). Andra ser
   inte förrådet; förädlade rutor syns på utforskade rutor (`view.map.improvements`).
   Boning → by → stad (namn per storlek) är inte bestämt.
 - Hastighet väljs i "Nytt spel" (`settings.speed`, `GAME_SPEEDS` i game.js): Långsam 0,6, Medel 1,
@@ -107,7 +112,7 @@ Läs detta först. Strukturen och hur man lägger till terräng står i README.m
 - Fields of Fallda (ett tidigare spel) används inte som stridssystem; strid blir Civ-lik med HP.
 
 ## Nästa steg (föreslagna, i ordning)
-1. Byggare (worker) som förädlar rutor, så att förråden fylls – Gustaf specificerar. Boning → by → stad.
+1. Vad förrådets resurser ska användas till; boning → by → stad – Gustaf specificerar.
 2. Spelarkonton (e-post + lösenord) innan riktiga vänner bjuds in – påbörjat på grenen
    `spelarkonton`. Därefter captcha för anonym inloggning.
 3. Strid, och senare animationer för anfall och försvar.

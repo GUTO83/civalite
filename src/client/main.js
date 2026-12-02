@@ -279,6 +279,7 @@ async function loadGameView() {
     onFoundCity: unitId => play("found_city", { unitId }),
     onRenameCity: (cityId, name) => play("rename_city", { cityId, name }),
     onSetBuild: (cityId, build) => play("set_build", { cityId, build }),
+    onImprove: (unitId, resource) => play("improve", { unitId, resource }),
   });
   return m;
 }

@@ -12,12 +12,13 @@
 //   move        { code, unitId, q, r }                   -> samma som get_game
 //   found_city  { code, unitId }                         -> samma som get_game   (nybyggaren anlägger en boning)
 //   rename_city { code, cityId, name }                   -> samma som get_game   (döp om en egen boning)
-//   set_build   { code, cityId, build }                  -> samma som get_game   (vad boningen bygger: "warrior", "settler" eller null)
+//   set_build   { code, cityId, build }                  -> samma som get_game   (vad boningen bygger: "warrior", "worker", "settler" eller null)
+//   improve     { code, unitId, resource }               -> samma som get_game   (arbetaren börjar förädla sin ruta)
 //   end_turn    { code }                                 -> samma som get_game
 //   my_games    {}                                       -> { games: [...] }
 
 import { createClient } from "npm:@supabase/supabase-js@2.119.1";
-import { createGame, checkSettings, applyMove, foundCity, renameCity, setCityBuild, endTurn, playerView, replayFor, REPLAY_TYPES, PLAYER_COLORS } from "../../../src/shared/game.js";
+import { createGame, checkSettings, applyMove, foundCity, renameCity, setCityBuild, startImprove, endTurn, playerView, replayFor, REPLAY_TYPES, PLAYER_COLORS } from "../../../src/shared/game.js";
 import { CIVS } from "../../../src/shared/civs.js";
 
 const CORS = {
@@ -252,6 +253,8 @@ const renameCityAction = (userId: string, body: any) =>
   playAction(userId, body, (state, seat) => renameCity(state, seat, Number(body?.cityId), String(body?.name ?? "")));
 const setBuildAction = (userId: string, body: any) =>
   playAction(userId, body, (state, seat) => setCityBuild(state, seat, Number(body?.cityId), body?.build == null ? null : String(body.build)));
+const improveAction = (userId: string, body: any) =>
+  playAction(userId, body, (state, seat) => startImprove(state, seat, Number(body?.unitId), String(body?.resource ?? "")));
 const endTurnAction = (userId: string, body: any) =>
   playAction(userId, body, (state, seat) => endTurn(state, seat));
 
@@ -302,6 +305,7 @@ Deno.serve(async (req) => {
       case "found_city": return json(await foundCityAction(userId, body));
       case "rename_city": return json(await renameCityAction(userId, body));
       case "set_build": return json(await setBuildAction(userId, body));
+      case "improve": return json(await improveAction(userId, body));
       case "end_turn": return json(await endTurnAction(userId, body));
       case "my_games": return json(await myGamesAction(userId));
       default: return json({ error: "Okänd åtgärd" }, 400);

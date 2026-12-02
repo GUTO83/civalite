@@ -115,6 +115,20 @@ const BUILDERS = {
     g.scale.setScalar(1.05);
     return [g];
   },
+  // Arbetare: mössa, förkläde i spelarfärg och en hacka över axeln
+  worker(color) {
+    const g = figure(color, { hat: "cap" });
+    g.add(part(box(0.11, 0.13, 0.012), 0x8a6a45, 0, 0.27, 0.085));                       // förkläde
+    const pick = new THREE.Group();
+    pick.add(part(cyl(0.011, 0.011, 0.36, 5), WOOD, 0, 0.18, 0));                         // skaft
+    pick.add(part(box(0.18, 0.026, 0.026), METAL, 0, 0.35, 0, 0, 0, 0.12));                // hackans blad
+    pick.add(part(cone(0.014, 0.05, 4), METAL, 0.1, 0.34, 0, 0, 0, -Math.PI / 2 + 0.1));
+    pick.position.set(0.11, 0.2, -0.02);
+    pick.rotation.set(0.25, 0, -0.45);
+    g.add(pick);
+    g.add(part(cyl(0.024, 0.02, 0.13, 5), SKIN, 0.105, 0.3, 0.02, 0, 0, 0.5));             // arm mot skaftet
+    return [g];
+  },
   settler(color) {
     const g = new THREE.Group();
     g.add(part(box(0.2, 0.08, 0.3), WOOD, 0.04, 0.17, -0.02));                         // vagnens flak
