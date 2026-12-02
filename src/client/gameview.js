@@ -149,7 +149,9 @@ function drawBorders(hiddenCities = null) {
     if (!pts.length) continue;
     const geo = new THREE.BufferGeometry();
     geo.setAttribute("position", new THREE.Float32BufferAttribute(pts, 3));
-    group.add(new THREE.Mesh(geo, borderMat(PLAYER_COLORS[c.owner])));
+    const band = new THREE.Mesh(geo, borderMat(PLAYER_COLORS[c.owner]));
+    band.renderOrder = 2;   // efter den genomskinliga havsytan, så att gränsen inte dämpas av vattnet
+    group.add(band);
   }
   view.scene.add(group);
   shown.borders = group;
