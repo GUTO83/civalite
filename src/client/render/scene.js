@@ -89,6 +89,13 @@ export function createScene(container) {
     controls.update();
   }
 
+  // Flytta blicken till (x, z) utan att ändra avstånd eller vinkel
+  function panTo(x, z) {
+    const dx = x - controls.target.x, dz = z - controls.target.z;
+    controls.target.x += dx; controls.target.z += dz;
+    camera.position.x += dx; camera.position.z += dz;
+  }
+
   const frameHooks = [];
   const resize = () => {
     const w = container.clientWidth, h = container.clientHeight;
@@ -108,5 +115,5 @@ export function createScene(container) {
     renderer.render(scene, camera);
   });
 
-  return { THREE, renderer, scene, camera, controls, fitToMap, lookAt, onFrame: f => frameHooks.push(f) };
+  return { THREE, renderer, scene, camera, controls, fitToMap, lookAt, panTo, onFrame: f => frameHooks.push(f) };
 }

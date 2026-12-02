@@ -89,7 +89,16 @@
   .endturn { position: fixed; right: 12px; bottom: 12px; }
   .gamemsg { position: fixed; left: 50%; top: 64px; transform: translateX(-50%); max-width: calc(100% - 24px); background: rgba(120, 30, 24, .92);
     color: #fff; border-radius: 10px; padding: 10px 14px; font-size: 14px; }
+  .replayagain { position: fixed; right: 12px; bottom: 72px; min-height: 44px; padding: 0 14px; border-radius: 10px; background: var(--panel);
+    border: 1px solid var(--line); color: var(--ink); font-size: 14px; }
+  .replayagain:hover { border-color: rgba(241, 193, 91, .6); }
+  .replaybar { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); display: flex; align-items: center; gap: 14px;
+    max-width: calc(100% - 24px); background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 8px 8px 8px 16px;
+    font-size: 15px; color: #fff; box-shadow: 0 12px 30px rgba(6, 28, 46, .3); }
+  .replaybar button { min-height: 44px; padding: 0 16px; border-radius: 10px; background: var(--gold); color: #1d1a12; border: 0; font-weight: 600; white-space: nowrap; }
   @media (max-width: 600px) {
+    .replayagain { right: 8px; bottom: 64px; }
+    .replaybar { left: 8px; right: 8px; transform: none; max-width: none; justify-content: space-between; }
     .unitpanel { left: 8px; right: 8px; bottom: 76px; max-width: none; }
     .endturn { left: 8px; right: 8px; bottom: 8px; width: auto; }
   }
@@ -209,6 +218,8 @@
   <div id="gamePanel" class="gamepanel" role="status" hidden></div>
   <div id="unitPanel" class="unitpanel" hidden></div>
   <button id="endTurn" class="primary endturn" type="button" hidden>Avsluta tur</button>
+  <button id="replayAgain" class="replayagain" type="button" hidden>▶ Förra rundan</button>
+  <div id="replayBar" class="replaybar" hidden><span id="replayText"></span><button id="replaySkip" type="button">Hoppa över</button></div>
   <div id="gameMsg" class="gamemsg" role="alert" hidden></div>
 </section>
 

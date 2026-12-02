@@ -30,6 +30,8 @@ const reachFillMat = new THREE.MeshBasicMaterial({ color: 0xfffbe0, transparent:
 const reachEdgeMat = new THREE.MeshBasicMaterial({ color: 0xfffbe0, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false,
   polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
 
+let replaying = null;   // pågående uppspelning: { stopped }
+
 // actions: { onMove(unitId, q, r), onEndTurn() } – anropas när spelaren gör något
 export function setActions(a) { actions = a; }
 
@@ -37,6 +39,7 @@ export function setActions(a) { actions = a; }
 export function showGame(data, { keepCamera = false } = {}) {
   const { game, seat, view: pv } = data;
   if (!view) { view = createScene($("gameCanvas")); setupPicking(); }
+  stopReplay();
 
   const exploredKey = pv.map.terrain.map(t => (t == null ? 0 : 1)).join("");
   if (!shown || shown.exploredKey !== exploredKey || shown.code !== game.code) {
@@ -62,6 +65,10 @@ export function showGame(data, { keepCamera = false } = {}) {
     if (mine) { const p = toWorld(mine.q, mine.r); view.lookAt(p.x, p.z, 9); }
   }
   drawHud();
+
+  // Ny tur med drag som inte spelats upp: spela upp dem
+  const last = data.replay?.at(-1)?.id;
+  if (myTurn() && last && last > seenReplay(game.code)) playReplay();
 }
 
 const myTurn = () => {
@@ -69,13 +76,15 @@ const myTurn = () => {
   return game.status === "active" && game.currentSeat === seat;
 };
 
-function drawUnits() {
+// hidden: enheter som inte ska ritas (de som spelas upp)
+function drawUnits(hidden = null) {
   const { view: pv } = shown.data;
   if (shown.pieces) view.scene.remove(shown.pieces);
   const pieces = new THREE.Group();
   // på en ruta kan det stå en militär och en civil enhet: ställ dem bredvid varandra
   const byTile = new Map();
-  for (const u of pv.units) { const k = key(u.q, u.r); byTile.set(k, [...(byTile.get(k) ?? []), u]); }
+  for (const u of pv.units) {
+    if (hidden?.has(u.id)) continue; const k = key(u.q, u.r); byTile.set(k, [...(byTile.get(k) ?? []), u]); }
   for (const [, list] of byTile) {
     list.forEach((u, n) => {
       const model = makeUnit(u.type, PLAYER_COLORS[u.owner]);
@@ -133,8 +142,10 @@ function drawHud() {
   const civ = pv.civs?.[seat] ? `${civName(pv.civs[seat])} · ` : "";
   $("turnChip").replaceChildren(dot, `${civ}Spel ${game.code} · Runda ${pv.turn}${whose}`);
 
-  $("endTurn").hidden = !myTurn();
-  const unit = pv.units.find(u => u.id === selectedId);
+  $("endTurn").hidden = !myTurn() || !!replaying;
+  $("replayBar").hidden = !replaying;
+  $("replayAgain").hidden = !myTurn() || !!replaying || !shown.data.replay?.length;
+  const unit = replaying ? null : pv.units.find(u => u.id === selectedId);
   const panel = $("unitPanel");
   if (!unit) { panel.hidden = true; return; }
   const left = movesLeft(unit), max = maxMoves(unit);
@@ -174,7 +185,7 @@ function setupPicking() {
 }
 
 function onTile(tile) {
-  if (!shown) return;
+  if (!shown || replaying) return;
   const { seat, view: pv } = shown.data;
   if (!tile) { selectedId = null; drawSelection(); drawHud(); return; }
 
@@ -198,6 +209,108 @@ function onTile(tile) {
   drawSelection();
   drawHud();
 }
+
+// ---- Uppspelning av andras drag ----
+// Servern skickar de drag spelaren kunde se sedan förra turen (steg utanför synhåll är null).
+// Enheterna i dragen döljs, och en kopia går stegen; sedan visas läget som det är nu.
+
+const replayKey = code => "civalite-replay-" + code;
+function seenReplay(code) {
+  try { return Number(localStorage.getItem(replayKey(code))) || 0; } catch { return 0; }
+}
+function markReplaySeen(code, id) {
+  try { localStorage.setItem(replayKey(code), String(id)); } catch { /* utan lagring spelas det upp igen nästa gång */ }
+}
+
+const sleep = (ms, token) => new Promise(res => {
+  const t = setTimeout(res, ms);
+  token.wake = () => { clearTimeout(t); res(); };
+});
+// Rör en enhet (och kameran) från a till b
+function glide(model, a, b, ms, token) {
+  return new Promise(res => {
+    const t0 = performance.now();
+    token.wake = res;
+    const step = now => {
+      if (token.stopped) return res();
+      const k = Math.min(1, (now - t0) / ms), e = k * k * (3 - 2 * k);
+      model.position.lerpVectors(a, b, e);
+      view.panTo(model.position.x, model.position.z);
+      if (k < 1) requestAnimationFrame(step); else res();
+    };
+    requestAnimationFrame(step);
+  });
+}
+
+async function playReplay() {
+  const list = shown?.data?.replay;
+  if (!list?.length) return;
+  stopReplay();
+  const token = { stopped: false };
+  replaying = token;
+  const { game, view: pv } = shown.data;
+  markReplaySeen(game.code, list.at(-1).id);
+  selectedId = null;
+  drawSelection();
+  drawUnits(new Set(list.map(e => e.unit.id)));
+  drawHud();
+
+  const at = ([q, r]) => {
+    const { x, z } = toWorld(q, r);
+    return new THREE.Vector3(x, standHeight(pv.map.terrain[shown.idx.get(key(q, r))] ?? "field"), z);
+  };
+  for (const [n, ev] of list.entries()) {
+    if (token.stopped) break;
+    const who = game.players.find(p => p.seat === ev.seat);
+    const civ = pv.civs?.[ev.seat] ? ` (${civName(pv.civs[ev.seat])})` : "";
+    $("replayText").textContent = `${who?.name ?? "Spelare " + (ev.seat + 1)}${civ} flyttar ${(UNIT_TYPES[ev.unit.type]?.name ?? "enhet").toLowerCase()}`
+      + (list.length > 1 ? ` · ${n + 1} av ${list.length}` : "");
+    const model = makeUnit(ev.unit.type, PLAYER_COLORS[ev.unit.owner]);
+    model.visible = false;
+    model.rotation.y = Math.PI;
+    view.scene.add(model);
+    token.model = model;
+    let prev = null;
+    for (const step of ev.path) {
+      if (token.stopped) break;
+      if (!step) { model.visible = false; prev = null; await sleep(250, token); continue; }   // utom synhåll
+      const to = at(step);
+      if (!prev) {
+        model.position.copy(to);
+        model.visible = true;
+        await glide({ position: new THREE.Vector3() }, view.controls.target.clone(), to, 500, token);   // kameran dit
+        await sleep(300, token);
+      } else {
+        model.rotation.y = Math.atan2(-(to.x - prev.x), -(to.z - prev.z));
+        await glide(model, prev.clone(), to, 520, token);
+      }
+      prev = to;
+    }
+    await sleep(450, token);
+    view.scene.remove(model);
+  }
+  if (replaying === token) endReplay();
+}
+
+function endReplay() {
+  if (replaying?.model) view.scene.remove(replaying.model);
+  replaying = null;
+  drawUnits();
+  drawSelection();
+  drawHud();
+}
+
+// Avbryter en pågående uppspelning (Hoppa över, eller när vyn ritas om)
+function stopReplay() {
+  if (!replaying) return;
+  replaying.stopped = true;
+  replaying.wake?.();
+  endReplay();
+}
+
+$("replaySkip").addEventListener("click", stopReplay);
+$("replayAgain").addEventListener("click", () => playReplay());
+addEventListener("hashchange", () => { if (replaying) stopReplay(); });
 
 // För tester: var på skärmen en ruta syns
 export function _screenPos(q, r) {

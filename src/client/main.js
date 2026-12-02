@@ -232,6 +232,8 @@ async function play(action, data) {
   busy = true;
   try {
     const result = await call(action, { code: current.game.code, ...data });
+    // drag ger ingen ny uppspelning; behåll den från början av turen så att den går att se igen
+    if (result.game.currentSeat === current.game.currentSeat && result.view.turn === current.view.turn) result.replay ??= current.replay;
     current = result;
     openGame.stamp = `${result.game.status}|${result.view.turn}|${result.game.currentSeat}|${result.game.players.length}`;
     gameView.showGame(result, { keepCamera: true });

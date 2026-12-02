@@ -3,7 +3,8 @@
 //
 // Anrop: POST { action, ...data } med spelarens inloggning (Authorization: Bearer <token>).
 //   create_game { settings: { shape, size, players } }  -> { code }
-//   get_game    { code }                                 -> { game, seat, view }  (eller { game, notPlayer: true })
+//   get_game    { code }                                 -> { game, seat, view, replay? }  (eller { game, notPlayer: true })
+//               replay: andras drag sedan spelarens förra tur, det hen kunde se (bara när det är hens tur)
 //   join_game   { code }                                 -> { code }
 //   choose_civ  { code, civ }                            -> { code }   (i lobbyn, unik per spel)
 //   start_game  { code }                                 -> { code }   (bara den som skapade spelet, när alla valt civilisation)
@@ -12,7 +13,7 @@
 //   my_games    {}                                       -> { games: [...] }
 
 import { createClient } from "npm:@supabase/supabase-js@2.119.1";
-import { createGame, startGame, applyMove, endTurn, playerView, PLAYER_COLORS } from "../../../src/shared/game.js";
+import { createGame, startGame, applyMove, endTurn, playerView, replayFor, PLAYER_COLORS } from "../../../src/shared/game.js";
 import { CIVS } from "../../../src/shared/civs.js";
 
 const CORS = {
@@ -104,7 +105,20 @@ async function getGameAction(userId: string, body: any) {
   if (!me) return { game: publicGame(game, players), notPlayer: true };
   await db.from("game_players").update({ last_seen_at: new Date().toISOString() }).eq("game_id", game.id).eq("user_id", userId);
 
-  return { game: publicGame(game, players), seat: me.seat, view: playerView(game.state, me.seat) };
+  const replay = game.status === "active" && game.current_seat === me.seat ? await loadReplay(game.id, me.seat) : undefined;
+  return { game: publicGame(game, players), seat: me.seat, view: playerView(game.state, me.seat), replay };
+}
+
+// Andras drag sedan spelaren senast avslutade sin tur (eller sedan spelet startade)
+async function loadReplay(gameId: string, seat: number) {
+  const { data: last, error } = await db.from("game_events").select("id")
+    .eq("game_id", gameId).eq("seat", seat).eq("type", "end_turn").order("id", { ascending: false }).limit(1).maybeSingle();
+  if (error) throw error;
+  let query = db.from("game_events").select("id, seat, type, payload").eq("game_id", gameId).eq("type", "move").neq("seat", seat);
+  if (last) query = query.gt("id", last.id);
+  const { data: events, error: eErr } = await query.order("id").limit(500);
+  if (eErr) throw eErr;
+  return replayFor(events, seat);
 }
 
 // Gå med i ett spel som väntar på spelare (lobbyn). Får den första lediga platsen.

@@ -207,3 +207,22 @@ export function endTurn(state, seat) {
     event: { type: "end_turn", seat, payload: { nextSeat, turn } },
   };
 }
+
+// ---- Uppspelning ----
+
+// Vilka av de andras drag en spelare såg, för uppspelningen när det blir hens tur.
+// events: händelser i ordning ({ id, seat, type, payload }). Steg spelaren inte såg blir null,
+// så att inget utanför synhåll avslöjas; drag där inget steg syntes tas bort.
+// Ger [{ id, seat, type: "move", unit: { id, type, owner }, path: [[q, r] | null, …] }].
+export function replayFor(events, seat) {
+  const out = [];
+  for (const e of events) {
+    if (e.type !== "move" || e.seat === seat) continue;
+    const { unit, path, seenBy } = e.payload ?? {};
+    if (!Array.isArray(path) || !Array.isArray(seenBy)) continue;
+    const seen = path.map((step, i) => (seenBy[i]?.includes(seat) ? step : null));
+    if (seen.every(step => step == null)) continue;
+    out.push({ id: e.id, seat: e.seat, type: "move", unit, path: seen });
+  }
+  return out;
+}
