@@ -26,7 +26,40 @@ const inHex = (x, z, rad) => Math.abs(x) <= rad * SQ3 / 2 && Math.abs(z) + Math.
 
 const mat = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.95, metalness: 0, flatShading: true, ...extra });
 
+// Kulle: en låg, mjukt rundad kupol som täcker rutan, med en mindre puckel åt sidan. Höjden i
+// en punkt (lokala koordinater, före vridning) ges av hillHeight; pjäser står på toppen (look.lift).
+const HILL_R = 0.86, HILL_H = 0.27;
+function hillHeight(x, z) {
+  const r = Math.hypot(x, z) / HILL_R;
+  if (r >= 1) return 0;
+  const main = HILL_H * Math.pow(Math.cos(r * Math.PI / 2), 1.7);
+  const bump = 0.07 * Math.exp(-((x - 0.42) ** 2 + (z + 0.18) ** 2) / 0.035) * (1 - r);
+  const ripple = 0.012 * Math.sin(Math.atan2(z, x) * 3) * Math.sin(r * Math.PI);
+  return main + bump + ripple;
+}
+function makeHillGeometry() {
+  const RINGS = 7, SEG = 24, pos = [];
+  const pt = (k, s) => {
+    if (k === 0) return [0, hillHeight(0, 0), 0];
+    const r = HILL_R * k / RINGS, a = (s / SEG) * Math.PI * 2;
+    const x = Math.cos(a) * r, z = Math.sin(a) * r;
+    return [x, k === RINGS ? -0.004 : hillHeight(x, z), z];
+  };
+  for (let k = 0; k < RINGS; k++) {
+    for (let s = 0; s < SEG; s++) {
+      const a = pt(k, s), b = pt(k, s + 1), c = pt(k + 1, s), d = pt(k + 1, s + 1);
+      if (k === 0) pos.push(...a, ...d, ...c);
+      else pos.push(...a, ...b, ...d, ...a, ...d, ...c);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.computeVertexNormals();
+  return g;
+}
+
 const GEO = {
+  hill: makeHillGeometry(),
   prism: (() => { const g = new THREE.CylinderGeometry(1, 1, 1, 6, 1); g.translate(0, 0.5, 0); return g; })(),
   tuft: (() => { const g = new THREE.ConeGeometry(0.035, 0.12, 4); g.translate(0, 0.06, 0); return g; })(),
   flower: new THREE.IcosahedronGeometry(0.022, 0),
@@ -38,7 +71,6 @@ const GEO = {
   rock: new THREE.DodecahedronGeometry(0.07, 0),
   peak: (() => { const g = new THREE.ConeGeometry(1, 1, 5); g.translate(0, 0.5, 0); return g; })(),
   puff: new THREE.IcosahedronGeometry(1, 0),
-  riverBand: new THREE.BoxGeometry(1, 1, 1),
   riverPool: new THREE.CylinderGeometry(1, 1, 1, 10),
 };
 
@@ -76,6 +108,17 @@ function instanced(geo, material, items, { cast = true, receive = false } = {}) 
 }
 
 const tmp = new THREE.Object3D();
+// Alla floders vattenband som en mesh
+function riverMesh(pts) {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pts, 3));
+  g.computeVertexNormals();
+  const mesh = new THREE.Mesh(g, MAT.river);
+  mesh.receiveShadow = true;
+  mesh.userData.ownGeometry = true;   // tas bort med kartan (dispose)
+  return mesh;
+}
+
 function matrix(x, y, z, sx = 1, sy = sx, sz = sx, ry = 0) {
   tmp.position.set(x, y, z);
   tmp.rotation.set(0, ry, 0);
@@ -92,23 +135,42 @@ function matrix(x, y, z, sx = 1, sy = sx, sz = sx, ry = 0) {
 export function buildTerrain(map, { revealed = null, decoSalt = 1 } = {}) {
   const grid = gridOf(map);
   let rng = Math.random;
-  const tileRng = (q, r) => { rng = makeRng((Math.imul(q, 73856093) ^ Math.imul(r, 19349663) ^ decoSalt) >>> 0); riverSegs = []; };
+  const tileRng = (q, r) => { rng = makeRng((Math.imul(q, 73856093) ^ Math.imul(r, 19349663) ^ decoSalt) >>> 0); riverPts = []; };
   const pick = arr => arr[Math.floor(rng() * arr.length)];
   const group = new THREE.Group();
 
   const isLand = i => map.terrain[i] != null && !isSea(map.terrain[i]);
   const touchesLand = i => grid.neighbors(i).some(({ j }) => j !== undefined && isLand(j));
 
-  const tiles = [], tufts = [], flowers = [], trunks = [], pinesLow = [], pinesHigh = [], crowns = [], mounds = [], rocks = [], peaks = [];
-  const clouds = [], puffs = [], riverBands = [], riverPools = [];
-  // Floden på en ruta: sträckor från mitten till kanten mot varje riktning den går
+  const tiles = [], tufts = [], flowers = [], trunks = [], pinesLow = [], pinesHigh = [], crowns = [], mounds = [], rocks = [], peaks = [], hills = [];
+  const clouds = [], puffs = [], riverPools = [];
+  const riverRibbon = [];   // trianglar (x, y, z) för alla floders vattenband, ritas som en enda mesh
+  // Floden på en ruta: mjuka kurvor från en punkt nära mitten ut till mitten av kanten mot varje
+  // riktning den går. Kurvan går in vinkelrätt mot kanten, så att den möter grannrutans flod jämnt.
   const RIVER_W = 0.2, RIVER_Y = LAND_TOP + 0.012;
   const edgeMid = d => { const w = toWorld(DIRS[d][0], DIRS[d][1]); return [w.x / 2, w.z / 2]; };
-  let riverSegs = [];
-  const nearRiver = (x, z) => riverSegs.some(([ex, ez]) => {
-    const t = Math.max(0, Math.min(1, (x * ex + z * ez) / (ex * ex + ez * ez)));
-    return Math.hypot(x - ex * t, z - ez * t) < RIVER_W / 2 + 0.09;
-  });
+  let riverPts = [];   // punkter längs flodens mitt på rutan (lokala koordinater), för att hålla dekor borta
+  const nearRiver = (x, z) => riverPts.some(([px, pz]) => Math.hypot(x - px, z - pz) < RIVER_W / 2 + 0.1);
+  const bezier = (p0, p1, p2, p3, t) => {
+    const u = 1 - t;
+    return [0, 1].map(k => u * u * u * p0[k] + 3 * u * u * t * p1[k] + 3 * u * t * t * p2[k] + t * t * t * p3[k]);
+  };
+  // Ett vattenband längs punkterna (lokala), med bredd w(t) (t = 0..1 längs bandet). surf(dx, dz)
+  // ger markens höjd över rutans yta (på kullar), så att floden följer kullen.
+  const addRibbon = (x, z, pts, w, surf) => {
+    for (let k = 0; k < pts.length - 1; k++) {
+      const side = (n, [ax, az], [bx, bz]) => {
+        const dx = bx - ax, dz = bz - az, len = Math.hypot(dx, dz) || 1, h = w(n / (pts.length - 1)) / 2;
+        return [-dz / len * h, dx / len * h];
+      };
+      const a = pts[k], b = pts[k + 1];
+      const na = side(k, pts[Math.max(0, k - 1)], pts[k + 1]), nb = side(k + 1, pts[k], pts[Math.min(pts.length - 1, k + 2)]);
+      const at = (px, pz) => [x + px, RIVER_Y + surf(px, pz), z + pz];
+      const A1 = at(a[0] + na[0], a[1] + na[1]), A2 = at(a[0] - na[0], a[1] - na[1]);
+      const B1 = at(b[0] + nb[0], b[1] + nb[1]), B2 = at(b[0] - nb[0], b[1] - nb[1]);
+      riverRibbon.push(...A1, ...B1, ...B2, ...A1, ...B2, ...A2);   // uppåtvända trianglar
+    }
+  };
   const isShown = i => !revealed || revealed.has(i);
   const addCloud = (x, z) => {
     clouds.push({ m: matrix(x, -0.3, z, 1, CLOUD_TOP + 0.3, 1), c: pick([0xe9eef2, 0xe2e8ed, 0xeef2f5]) });
@@ -147,14 +209,35 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1 } = {}) {
     tiles.push({ i, m: matrix(x, -0.3, z, 1, LAND_TOP + 0.3, 1), c: pick(look.colors ?? [0x9a9a8e]) });
     const y = LAND_TOP;
 
-    // Flod: ett vattenband från mitten mot varje riktning, och en rund pöl i mitten som binder ihop
-    riverSegs = (map.rivers?.[i] ?? []).map(edgeMid);
-    if (riverSegs.length) {
-      for (const [ex, ez] of riverSegs) {
-        const len = Math.hypot(ex, ez);
-        riverBands.push({ m: matrix(x + ex / 2, RIVER_Y - 0.01, z + ez / 2, RIVER_W, 0.02, len, Math.atan2(ex, ez)) });
-      }
-      riverPools.push({ m: matrix(x, RIVER_Y - 0.01, z, RIVER_W / 2, 0.02, RIVER_W / 2) });
+    // Flod: från en punkt nära mitten (lite förskjuten, så att floden slingrar sig) ut till varje
+    // kant den går mot. Två riktningar blir en sammanhängande S-formad kurva; vid källan smalnar
+    // floden av, och där flera flöden möts binder en rund pöl ihop dem.
+    // kullens vridning bestäms här, så att floden kan följa kullens yta
+    const hillRy = look.decor === "hills" ? rng() * Math.PI * 2 : 0;
+    const hc = Math.cos(hillRy), hs = Math.sin(hillRy);
+    const surf = look.decor === "hills"
+      ? (dx, dz) => { const h = hillHeight(dx * hc - dz * hs, dx * hs + dz * hc); return h > 0 ? h + 0.018 : 0; }
+      : () => 0;
+    const dirs = map.rivers?.[i] ?? [];
+    if (dirs.length) {
+      const off = 0.08 + rng() * 0.1, oa = rng() * Math.PI * 2;
+      const mid = [Math.cos(oa) * off, Math.sin(oa) * off];
+      const ends = dirs.map(edgeMid);
+      // riktningen genom mitten: från första kanten mot den andra (eller mot den enda kanten)
+      const through = ends.length >= 2 ? [ends[1][0] - ends[0][0], ends[1][1] - ends[0][1]] : [ends[0][0] - mid[0], ends[0][1] - mid[1]];
+      const tl = Math.hypot(...through) || 1, tan = [through[0] / tl, through[1] / tl];
+      ends.forEach(([ex, ez], n) => {
+        const inward = [-ex / Math.hypot(ex, ez), -ez / Math.hypot(ex, ez)];   // från kanten in mot mitten
+        // tangenten i mitten pekar mot den här kanten (för den första kanten bakåt längs genomgången)
+        const t = ends.length === 2 ? (n === 0 ? [-tan[0], -tan[1]] : tan) : [ex - mid[0], ez - mid[1]].map(v => v / (Math.hypot(ex - mid[0], ez - mid[1]) || 1));
+        const k1 = 0.2 + rng() * 0.08, k2 = 0.22 + rng() * 0.1;
+        const pts = [];
+        for (let s = 0; s <= 10; s++) pts.push(bezier(mid, [mid[0] + t[0] * k1, mid[1] + t[1] * k1], [ex + inward[0] * k2, ez + inward[1] * k2], [ex, ez], s / 10));
+        const source = ends.length === 1;
+        addRibbon(x, z, pts, s => (source ? RIVER_W * (0.45 + 0.55 * s) : RIVER_W), surf);
+        riverPts.push(...pts);
+      });
+      if (ends.length !== 2) riverPools.push({ m: matrix(x + mid[0], RIVER_Y - 0.01 + surf(mid[0], mid[1]), z + mid[1], RIVER_W * (ends.length === 1 ? 0.24 : 0.55), 0.02, RIVER_W * (ends.length === 1 ? 0.24 : 0.55)) });
     }
 
     if (look.decor === "grass") {
@@ -175,12 +258,14 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1 } = {}) {
         }
       }
     } else if (look.decor === "hills") {
-      // en hög kulle i mitten (där pjäsen står) och en eller två lägre bredvid
-      mounds.push({ m: matrix(x, y, z, 0.6, 0.42, 0.6, rng() * 6), c: pick([0x7f9a48, 0x88a24e, 0x7a9443]) });
-      for (const [dx, dz] of spots(1 + Math.floor(rng() * 2), 0.55, 0.7))
-        mounds.push({ m: matrix(x + dx, y, z + dz, 0.32, 0.26, 0.32, rng() * 6), c: pick([0x8aa451, 0x93aa57]) });
-      for (const [dx, dz] of spots(2, 0.62, 0.86))
-        rocks.push({ m: matrix(x + dx, y + 0.02, z + dz, 0.8 + rng() * 0.6, 0.6 + rng() * 0.5, 0.8 + rng() * 0.6, rng() * 6) });
+      // en mjuk kulle över hela rutan (pjäsen står på toppen), med gräs och stenar på sluttningarna;
+      // en flod följer kullens yta (surf)
+      hills.push({ m: matrix(x, y, z, 1, 1, 1, hillRy), c: pick([0x7f9a48, 0x88a24e, 0x7a9443, 0x83a04b]) });
+      const heightAt = (dx, dz) => hillHeight(dx * hc - dz * hs, dx * hs + dz * hc);
+      for (const [dx, dz] of spots(6, 0.3, 0.8))
+        tufts.push({ m: matrix(x + dx, y + heightAt(dx, dz) - 0.01, z + dz, 0.8 + rng() * 0.4, 0.6 + rng() * 0.5, 0.8 + rng() * 0.4, rng() * 6), c: pick([0x6f8f3e, 0x7a9a45]) });
+      for (const [dx, dz] of spots(2, 0.5, 0.82))
+        rocks.push({ m: matrix(x + dx, y + heightAt(dx, dz) + 0.01, z + dz, 0.8 + rng() * 0.6, 0.6 + rng() * 0.5, 0.8 + rng() * 0.6, rng() * 6) });
     } else if (look.decor === "tundra") {
       // glest, brunaktigt gräs och några stenar
       for (const [dx, dz] of spots(4, 0.3, 0.88))
@@ -224,9 +309,10 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1 } = {}) {
     instanced(GEO.pineHigh, MAT.needles, pinesHigh, { receive: true }),
     instanced(GEO.crown, MAT.leaves, crowns, { receive: true }),
     instanced(GEO.mound, MAT.mound, mounds, { receive: true }),
+    instanced(GEO.hill, MAT.mound, hills, { receive: true }),
     instanced(GEO.rock, MAT.rock, rocks),
     instanced(GEO.peak, MAT.peak, peaks, { receive: true }),
-    instanced(GEO.riverBand, MAT.river, riverBands, { cast: false, receive: true }),
+    riverMesh(riverRibbon),
     instanced(GEO.riverPool, MAT.river, riverPools, { cast: false, receive: true }),
     instanced(GEO.prism, MAT.cloud, clouds, { cast: false, receive: true }),
     instanced(GEO.puff, MAT.cloud, puffs, { cast: false, receive: true }),
@@ -280,7 +366,7 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1 } = {}) {
     tileAt: instanceId => { const i = tiles[instanceId].i; return { ...grid.coord(i), index: i, terrain: map.terrain[i] }; },
     indexOf: (q, r) => grid.index(q, r),
     dispose() {
-      group.traverse(o => { if (o.isInstancedMesh) o.dispose(); if (o.isLineSegments) o.geometry.dispose(); });
+      group.traverse(o => { if (o.isInstancedMesh) o.dispose(); if (o.isLineSegments || o.userData.ownGeometry) o.geometry.dispose(); });
     },
   };
 }

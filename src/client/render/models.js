@@ -60,7 +60,10 @@ const BUILDERS = {
     g.add(part(cyl(0.089, 0.089, 0.026, 8), color, 0, 0.255, 0));                        // bälte
     g.add(part(cyl(0.1, 0.078, 0.17, 7), SKIN, 0, 0.33, 0));                             // bar överkropp
     g.add(part(box(0.03, 0.21, 0.014), color, 0, 0.33, 0.086, 0, 0, 0.62));              // rem över bröstet
-    g.add(part(cyl(0.026, 0.022, 0.15, 5), SKIN, -0.118, 0.32, 0, 0, 0, 0.22));           // vänster arm
+    // vänster arm: fäst i axeln (överänden inne i bålen) och hänger lite utåt, med en hand
+    g.add(part(ico(0.03), SKIN, -0.088, 0.392, 0));                                       // axel
+    g.add(part(cyl(0.026, 0.022, 0.15, 5), SKIN, -0.102, 0.32, 0, 0, 0, -0.18));          // vänster arm
+    g.add(part(ico(0.026), SKIN, -0.116, 0.243, 0));                                      // hand
     g.add(part(cyl(0.028, 0.024, 0.14, 5), SKIN, 0.138, 0.345, 0.028, 0, 0, 0.63));       // höger arm mot klubban
     g.add(part(ico(0.03), SKIN, 0.18, 0.29, 0.034));                                     // knytnäve runt handtaget
     g.add(part(ico(0.068), SKIN, 0, 0.465, 0));                                          // huvud

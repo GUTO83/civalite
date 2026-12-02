@@ -122,6 +122,8 @@ Läs detta först. Strukturen och hur man lägger till terräng står i README.m
   sparas. Forskningsknappen (kolv) uppe till vänster bredvid bakåtpilen lyser när man kan välja;
   fönstret i src/client/researchwindow.js. Ny teknologi visas som ett kort meddelande. Kartan ritas
   om när resurser eller förädlade rutor ändras.
+- Utseende: kullar är en mjuk lågpolygonkupol över hela rutan (`hillHeight` i render/terrain.js),
+  floder slingrande band (Bezierkurvor som går vinkelrätt in i rutornas kanter, följer kullar).
 - Fields of Fallda (ett tidigare spel) används inte som stridssystem; strid blir Civ-lik med HP.
 
 ## Nästa steg (föreslagna, i ordning)
