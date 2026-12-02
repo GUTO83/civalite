@@ -5,10 +5,11 @@
 //   create_game { settings: { shape, size, players } }  -> { code }
 //   get_game    { code }                                 -> { game, seat, view }  (eller { game, notPlayer: true })
 //   join_game   { code }                                 -> { code }
+//   start_game  { code }                                 -> { code }   (bara den som skapade spelet)
 //   my_games    {}                                       -> { games: [...] }
 
 import { createClient } from "npm:@supabase/supabase-js@2.119.1";
-import { createGame, playerView, PLAYER_COLORS } from "../../../src/shared/game.js";
+import { createGame, startGame, playerView, PLAYER_COLORS } from "../../../src/shared/game.js";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -73,7 +74,7 @@ async function createGameAction(userId: string, body: any) {
 async function loadGame(codeInput: unknown) {
   const code = String(codeInput ?? "").trim().toUpperCase();
   const { data: game, error } = await db.from("games")
-    .select("id, code, status, settings, state, turn, current_seat").eq("code", code).maybeSingle();
+    .select("id, code, status, settings, state, turn, current_seat, created_by").eq("code", code).maybeSingle();
   if (error) throw error;
   if (!game) throw new UserError("Det finns inget spel med koden " + code, 404);
   const { data: players, error: pErr } = await db.from("game_players")
@@ -84,6 +85,7 @@ async function loadGame(codeInput: unknown) {
 
 const publicGame = (game: any, players: any[]) => ({
   code: game.code,
+  hostSeat: players.find(p => p.user_id === game.created_by)?.seat ?? 0,
   status: game.status,
   settings: game.settings,
   turn: game.turn,
@@ -101,8 +103,7 @@ async function getGameAction(userId: string, body: any) {
   return { game: publicGame(game, players), seat: me.seat, view: playerView(game.state, me.seat) };
 }
 
-// Gå med i ett spel som väntar på spelare. Får den första lediga platsen; när alla
-// platser är fyllda startar spelet och spelare 1 har turen.
+// Gå med i ett spel som väntar på spelare (lobbyn). Får den första lediga platsen.
 async function joinGameAction(userId: string, body: any) {
   for (let attempt = 0; attempt < 3; attempt++) {
     const { game, players } = await loadGame(body?.code);
@@ -119,14 +120,44 @@ async function joinGameAction(userId: string, body: any) {
     if (error?.code === "23505") continue;   // någon annan tog platsen samtidigt: försök igen
     if (error) throw error;
 
-    await db.from("game_events").insert({ game_id: game.id, turn: game.turn, seat, type: "join_game", payload: {} });
-    if (players.length + 1 >= total) {
-      await db.from("games").update({ status: "active" }).eq("id", game.id).eq("status", "lobby");
-      await db.from("game_events").insert({ game_id: game.id, turn: game.turn, seat: null, type: "start_game", payload: {} });
+    // Startade spelet precis innan vi kom in, utan oss? Då tar vi bort platsen igen.
+    const { data: now } = await db.from("games").select("status, settings").eq("id", game.id).single();
+    if (now && now.status !== "lobby" && seat >= now.settings.players) {
+      await db.from("game_players").delete().eq("game_id", game.id).eq("user_id", userId);
+      throw new UserError("Spelet har redan börjat");
     }
+    await db.from("game_events").insert({ game_id: game.id, turn: game.turn, seat, type: "join_game", payload: {} });
     return { code: game.code };
   }
   throw new UserError("Kunde inte gå med, försök igen");
+}
+
+// Värden startar spelet med dem som gått med. Därefter kan ingen fler gå med.
+async function startGameAction(userId: string, body: any) {
+  const { game } = await loadGame(body?.code);
+  if (game.created_by !== userId) throw new UserError("Bara den som skapade spelet kan starta det", 403);
+  if (game.status !== "lobby") throw new UserError("Spelet har redan börjat");
+
+  // Stäng lobbyn först, så att ingen hinner gå med under tiden; läs sedan vilka som är med
+  const { data: closed, error } = await db.from("games").update({ status: "active" })
+    .eq("id", game.id).eq("status", "lobby").select("id");
+  if (error) throw error;
+  if (!closed?.length) throw new UserError("Spelet har redan börjat");
+  const { data: players, error: pErr } = await db.from("game_players").select("seat").eq("game_id", game.id);
+  if (pErr) throw pErr;
+  const count = players.length;
+  if (count < 2) {
+    await db.from("games").update({ status: "lobby" }).eq("id", game.id);
+    throw new UserError("Minst två spelare behövs för att starta");
+  }
+
+  const state = startGame(game.state, count);
+  const { error: uErr } = await db.from("games").update({
+    state, settings: state.settings, turn: state.turn, current_seat: state.currentSeat,
+  }).eq("id", game.id);
+  if (uErr) throw uErr;
+  await db.from("game_events").insert({ game_id: game.id, turn: state.turn, seat: null, type: "start_game", payload: { players: count } });
+  return { code: game.code };
 }
 
 async function myGamesAction(userId: string) {
@@ -170,6 +201,7 @@ Deno.serve(async (req) => {
       case "create_game": return json(await createGameAction(userId, body));
       case "get_game": return json(await getGameAction(userId, body));
       case "join_game": return json(await joinGameAction(userId, body));
+      case "start_game": return json(await startGameAction(userId, body));
       case "my_games": return json(await myGamesAction(userId));
       default: return json({ error: "Okänd åtgärd" }, 400);
     }

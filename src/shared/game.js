@@ -52,6 +52,20 @@ export function createGame({ settings, seed, decoSalt = 1 }) {
   return state;
 }
 
+// Startar partiet med de spelare som gått med (platserna 0 … count-1). Lediga platsers
+// enheter tas bort; spelare 1 har första turen. Ger ett nytt tillstånd.
+export function startGame(state, count) {
+  if (count < 2 || count > state.settings.players) throw new Error("Ogiltigt antal spelare");
+  return {
+    ...state,
+    settings: { ...state.settings, players: count },
+    units: state.units.filter(u => u.owner < count),
+    explored: state.explored.slice(0, count),
+    turn: 1,
+    currentSeat: 0,
+  };
+}
+
 // Rutor som spelaren ser just nu (index i kartans terrain-lista)
 export function visibleTiles(state, seat) {
   const { radius } = state.map;

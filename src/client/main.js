@@ -109,26 +109,45 @@ function showJoinOffer(game) {
     });
     kids.push(btn);
   } else {
-    kids.push(el("p", { textContent: "Spelet har redan börjat, så det går inte att gå med." }));
+    kids.push(el("p", { textContent: game.status === "lobby" ? "Spelet är fullt." : "Spelet har redan börjat, så det går inte att gå med." }));
   }
   showPanel(...kids);
 }
 
-function showLobby(game) {
+function showLobby(game, seat) {
   if (game.status !== "lobby") { showPanel(); return; }
+  const isHost = seat === game.hostSeat;
+  const joined = game.players.length, total = game.settings.players;
+  const host = game.players.find(p => p.seat === game.hostSeat);
   const link = location.origin + location.pathname + "#spel-" + game.code;
+
   const copy = el("button", { type: "button", textContent: "Kopiera länk" });
   copy.addEventListener("click", async () => {
     try { await navigator.clipboard.writeText(link); copy.textContent = "Länken är kopierad"; }
     catch { copy.textContent = link; }
   });
-  showPanel(
-    el("h3", { textContent: "Väntar på spelare" }),
-    el("p", { textContent: "Ge koden eller länken till de andra spelarna. Spelet börjar när alla har gått med." }),
+  const kids = [
+    el("h3", { textContent: "Lobby" }),
+    el("p", { textContent: `${joined} av ${total} platser fyllda. Ge koden eller länken till de andra spelarna.` }),
     el("div", { className: "code", textContent: game.code }),
     whoList(game),
     copy,
-  );
+  ];
+  if (isHost) {
+    const start = el("button", { type: "button", className: "primary", textContent: "Börja spela", disabled: joined < 2 });
+    start.addEventListener("click", async () => {
+      start.disabled = true;
+      start.textContent = "Startar…";
+      try { await call("start_game", { code: game.code }); openGame(game.code, { quiet: true }); }
+      catch (err) { showPanel(...kids, el("div", { className: "error", textContent: err.message })); }
+    });
+    kids.push(start, el("p", { textContent: joined < 2
+      ? "Minst två spelare behövs. När du börjar kan ingen fler gå med."
+      : "När du börjar kan ingen fler gå med, och lediga platser tas bort." }));
+  } else {
+    kids.push(el("p", { textContent: `Väntar på att ${host?.name ?? "värden"} startar spelet.` }));
+  }
+  showPanel(...kids);
 }
 
 async function openGame(code, { quiet = false } = {}) {
@@ -144,7 +163,7 @@ async function openGame(code, { quiet = false } = {}) {
     if (!quiet || stamp !== openGame.stamp) gameView.showGame(data);
     openGame.stamp = stamp;
     $("gameLoading").hidden = true;
-    showLobby(data.game);
+    showLobby(data.game, data.seat);
     // Medan man väntar på spelare frågar sidan servern var femte sekund
     if (data.game.status === "lobby") pollTimer = setTimeout(() => openGame(code, { quiet: true }), 5000);
   } catch (err) {
