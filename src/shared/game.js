@@ -6,6 +6,7 @@ import { TERRAIN, FEATURES, isPassable, moveCost, terrainInfo } from "./terrain.
 import { gridOf } from "./grid.js";
 import { CIVS } from "./civs.js";
 import { resourceVisible, tileResources } from "./resources.js";
+import { START_TECHS, playerTechs } from "./techs.js";
 import { makeRng } from "./rng.js";
 
 export const RULES_VERSION = 1;
@@ -154,7 +155,7 @@ export function startImprove(state, seat, unitId, resource) {
   if (state.currentSeat !== seat) throw new Error("Det är inte din tur");
   const unit = state.units.find(u => u.id === unitId);
   if (!unit || unit.owner !== seat) throw new Error("Det är inte din enhet");
-  const problem = improveProblem(state, unit, resource, state.techs?.[seat]);
+  const problem = improveProblem(state, unit, resource, playerTechs(state, seat));
   if (problem) throw new Error(problem);
   const tile = gridOf(state.map).index(unit.q, unit.r);
   const units = state.units.map(u => (u.id === unitId ? { ...u, mp: 0, work: { tile, resource, left: IMPROVE_ROUNDS } } : u));
@@ -332,6 +333,7 @@ export function createGame({ settings, seed, decoSalt = 1, civs = [] }) {
     units,
     cities: [],
     improvements: {},                 // { rutindex: resurs } – rutor som en arbetare förädlat (för en resurs)
+    techs: starts.map(() => [...START_TECHS]),   // per spelare: teknologier (techs.js)
     explored: starts.map(() => []),   // per spelare: index för rutor man sett
   };
   starts.forEach((_, seat) => { state.explored[seat] = [...visibleTiles(state, seat)].sort((a, b) => a - b); });
@@ -378,15 +380,15 @@ export function playerView(state, seat) {
       rivers: Object.fromEntries(Object.entries(state.map.rivers ?? {}).filter(([i]) => explored.has(Number(i)))),
       // resurser på utforskade rutor, utom de som kräver en teknologi spelaren inte har
       resources: Object.fromEntries(Object.entries(state.map.resources ?? {})
-        .filter(([i, r]) => explored.has(Number(i)) && resourceVisible(r, state.techs?.[seat]))),
+        .filter(([i, r]) => explored.has(Number(i)) && resourceVisible(r, playerTechs(state, seat)))),
       // förädlade rutor (som spelaren har utforskat och vars resurs spelaren ser)
       improvements: Object.fromEntries(Object.entries(state.improvements ?? {})
-        .filter(([i, r]) => explored.has(Number(i)) && resourceVisible(r, state.techs?.[seat]))),
+        .filter(([i, r]) => explored.has(Number(i)) && resourceVisible(r, playerTechs(state, seat)))),
     },
     decoSalt: state.decoSalt,
     civs: state.civs,
     visible: [...visible].sort((a, b) => a - b),
-    techs: state.techs?.[seat] ?? [],
+    techs: playerTechs(state, seat),
     // andras enheter syns, men inte hur mycket förflyttning de har kvar; en arbetare som förädlar
     // syns som arbetande (working), men inte vilken resurs det gäller
     units: state.units.filter(seen).map(u => (u.owner === seat ? u
@@ -496,7 +498,7 @@ export function endTurn(state, seat) {
     const y = cityYields(state.map, c, speedFactor(state.settings));
     const { surplus } = cityFood(state.map, c, speedFactor(state.settings));
     let city = { ...c, ...growCity(c, surplus), production: round1((c.production ?? 0) + y.production) };
-    const income = cityStorageIncome(state.map, c, state.improvements, state.techs?.[seat]);
+    const income = cityStorageIncome(state.map, c, state.improvements, playerTechs(state, seat));
     if (Object.keys(income).length) {
       const storage = { ...(c.storage ?? {}) };
       for (const [r, n] of Object.entries(income)) storage[r] = (storage[r] ?? 0) + n;

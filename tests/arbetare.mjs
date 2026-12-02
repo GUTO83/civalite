@@ -2,7 +2,10 @@
 // rundor; sedan fyller rutan förrådet. Går arbetaren iväg avbryts arbetet.
 import { createGame, foundCity, endTurn, applyMove, startImprove, improveProblem, reachableTiles, cityTerritory,
   IMPROVE_ROUNDS, UNIT_TYPES, BUILDABLE } from "../src/shared/game.js";
-import { tileResources } from "../src/shared/resources.js";
+import { tileResources as anyTileResources } from "../src/shared/resources.js";
+import { START_TECHS } from "../src/shared/techs.js";
+// resurser som en spelare med startteknologierna ser
+const tileResources = (map, i) => anyTileResources(map, i, START_TECHS);
 import { gridOf } from "../src/shared/grid.js";
 
 let games = 0, improved = 0, cancelled = 0, bad = 0;
@@ -82,7 +85,7 @@ for (let g = 0; g < 60; g++) {
     const worker = { id: state.nextId, owner: 0, type: "worker", q, r, mp: 2 };
     state = { ...state, nextId: state.nextId + 1, units: [...state.units, worker] };
     expectError(() => startImprove(state, 0, worker.id, "testmalm"), "utan teknologin");
-    state = { ...state, techs: [["testteknik"], []] };
+    state = { ...state, techs: [["woodworking", "testteknik"], ["woodworking"]] };
     try { startImprove(state, 0, worker.id, "testmalm"); } catch (e) { bad++; console.log("med teknologin gick inte", e.message); }
   } else bad++;
   delete RESOURCES.testmalm;

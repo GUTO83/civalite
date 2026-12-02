@@ -19,8 +19,7 @@
 // cityStorageIncome). En ruta förädlas för en resurs, även om den har flera (t.ex. trä och vilt).
 //   revealedBy  teknologin som krävs för resursen: när spelaren forskat fram den syns resursen
 //             på kartan för första gången, och arbetare kan förädla rutan för den. Utan fältet
-//             syns resursen alltid och kan förädlas direkt. (Teknologier finns inte än, så en
-//             resurs med revealedBy syns inte för någon.)
+//             syns resursen alltid och kan förädlas direkt. Teknologierna står i techs.js.
 //   look      utseende: model (form: "sheaf", "fish", "stones", "shards", "deer") och color (huvudfärg)
 //
 // En ruta har högst en utströdd resurs (plus de som följer terrängen). De utströdda prövas i
@@ -30,6 +29,7 @@ export const RESOURCES = {
   wood: {
     name: "Trä",
     place: { terrains: ["forest"], always: true },
+    revealedBy: "woodworking",
     look: null,   // skogens träd syns redan
   },
   wheat: {

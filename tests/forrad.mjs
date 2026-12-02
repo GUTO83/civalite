@@ -1,7 +1,10 @@
 // Förråd: bara förädlade rutor inom boningens gräns ger resurser, 1 enhet per ruta och runda,
 // och bara av resursen rutan förädlats för. Andra spelare ser inte förrådet.
 import { createGame, foundCity, endTurn, playerView, cityStorageIncome, cityTerritory } from "../src/shared/game.js";
-import { tileResources } from "../src/shared/resources.js";
+import { tileResources as anyTileResources } from "../src/shared/resources.js";
+import { START_TECHS } from "../src/shared/techs.js";
+// resurser som en spelare med startteknologierna ser
+const tileResources = (map, i) => anyTileResources(map, i, START_TECHS);
 import { gridOf } from "../src/shared/grid.js";
 
 let games = 0, checked = 0, bad = 0, leaks = 0;
@@ -29,7 +32,7 @@ for (let g = 0; g < 60; g++) {
   const plain = cityTerritory(state.map, city).find(i => !tileResources(state.map, i).length);
   if (plain !== undefined) improvements[plain] = "wheat";   // rutan har inget vete: ger inget
   state = { ...state, improvements };
-  if (JSON.stringify(cityStorageIncome(state.map, state.cities[0], improvements)) !== JSON.stringify(want)) { bad++; console.log("fel inkomst", want); }
+  if (JSON.stringify(cityStorageIncome(state.map, state.cities[0], improvements, START_TECHS)) !== JSON.stringify(want)) { bad++; console.log("fel inkomst", want); }
   for (let r = 0; r < 3; r++) state = endTurn(endTurn(state, 0).state, 1).state;
   const storage = state.cities[0].storage ?? {};
   for (const [r, n] of Object.entries(want)) if (storage[r] !== 3 * n) { bad++; console.log("fel förråd", r, storage[r], n); }

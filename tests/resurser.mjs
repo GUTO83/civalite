@@ -3,6 +3,7 @@
 import { generateMap } from "../src/shared/mapgen.js";
 import { createGame, playerView } from "../src/shared/game.js";
 import { RESOURCES, tileResources } from "../src/shared/resources.js";
+import { START_TECHS } from "../src/shared/techs.js";
 import { gridOf } from "../src/shared/grid.js";
 import { isSea } from "../src/shared/terrain.js";
 
@@ -38,11 +39,12 @@ let woods = 0;
 for (let g = 0; g < 20; g++) {
   const map = generateMap({ seed: 1200 + g, size: "medium" });
   for (let i = 0; i < map.terrain.length; i++) {
-    const has = tileResources(map, i).includes("wood");
+    const has = tileResources(map, i, START_TECHS).includes("wood");
+    if (tileResources(map, i).includes("wood")) { bad++; console.log("trä syns utan Träarbete"); }
     if (has !== (map.terrain[i] === "forest")) { bad++; console.log("fel trä", map.terrain[i]); }
     if (has) woods++;
     if (map.resources[i] === "wood") bad++;
-    if (map.resources[i] && !tileResources(map, i).includes(map.resources[i])) bad++;
+    if (map.resources[i] && !tileResources(map, i, START_TECHS).includes(map.resources[i])) bad++;
   }
 }
 
@@ -51,6 +53,7 @@ let hidden = 0;
 RESOURCES.testmalm = { name: "Testmalm", place: { terrains: ["field"], chance: 0.5 }, revealedBy: "testteknik", look: {} };
 for (let g = 0; g < 10; g++) {
   const state = createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 800 + g });
+  if (JSON.stringify(state.techs) !== JSON.stringify([START_TECHS, START_TECHS])) { bad++; console.log("fel startteknologier"); }
   state.techs = [[], ["testteknik"]];
   const ore = Object.entries(state.map.resources).filter(([, r]) => r === "testmalm").map(([i]) => i);
   if (!ore.length) { bad++; continue; }

@@ -107,7 +107,9 @@ Läs detta först. Strukturen och hur man lägger till terräng står i README.m
   Gustaf lägger till fler. Resurser ger ingen extra mat/produktion på rutan (Gustafs beslut), bara
   förrådet när rutan förädlats. `revealedBy` (Gustafs beslut): teknologin som både visar resursen på
   kartan och låter arbetare förädla den (playerView döljer den, improveProblem nekar). Teknologier
-  finns inte än; alla nuvarande resurser saknar revealedBy och syns alltid. Kartgeneratorn strör ut
+  i `src/shared/techs.js`. Teknologier (Gustafs beslut): bara Träarbete (`woodworking`), som alla har
+  från början (`START_TECHS`, `state.techs` per spelare; äldre spel får START_TECHS via
+  `playerTechs`). Trä har revealedBy woodworking; övriga resurser saknar revealedBy. Forskning finns inte än. Kartgeneratorn strör ut
   dem (`map.resources`, egen slump från kartans seed). `tileResources(map, i, techs)` ger alla resurser på en ruta. Syns på utforskade rutor, i rutinfon och som
   en liten modell uppe till vänster på rutan (former i render/resources.js).
 - Fields of Fallda (ett tidigare spel) används inte som stridssystem; strid blir Civ-lik med HP.
