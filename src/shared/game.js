@@ -4,6 +4,7 @@
 import { generateMap, findStartPositions, indexMap, isPassable, MAP_SHAPES, MAP_SIZES, PLAYER_COUNTS } from "./mapgen.js";
 import { hexesInRadius, hexDist, neighborCoords, key } from "./hex.js";
 import { CIVS } from "./civs.js";
+import { makeRng } from "./rng.js";
 
 export const RULES_VERSION = 1;
 export const SIGHT = 2;   // hur många rutor enheter ser
@@ -20,12 +21,17 @@ export const MOVE_COST = { field: 1, forest: 2, hill: 2 };
 export const maxMoves = u => UNIT_TYPES[u.type]?.moves ?? 1;
 export const movesLeft = u => (u.mp ?? maxMoves(u));
 
-// Skapar ett nytt parti. Provar nya kartor tills alla spelare får en bra startplats.
-// `seed` styr kartan och får aldrig skickas till spelarna (då kan de räkna fram hela världen).
-// `decoSalt` är ett separat slumptal för utseendet (träd, stenar) som får skickas.
-export function createGame({ settings, seed, decoSalt = 1 }) {
+// Skapar världen när spelet startar, för de spelare som tagit plats i lobbyn.
+// Provar nya kartor tills alla får en bra startplats, och lottar vem som får vilken plats.
+// `seed` styr kartan och lottningen och får aldrig skickas till spelarna (då kan de räkna
+// fram hela världen). `decoSalt` är ett separat slumptal för utseendet (träd, stenar) som får skickas.
+// civs: vald civilisation per plats (unika), eller tom.
+/** @param {{ settings: { shape: string, size: string, players: number }, seed: number, decoSalt?: number, civs?: string[] }} opts */
+export function createGame({ settings, seed, decoSalt = 1, civs = [] }) {
+  checkSettings(settings);
   const { shape, size, players } = settings;
-  if (!MAP_SHAPES[shape] || !MAP_SIZES[size] || !PLAYER_COUNTS.includes(players)) throw new Error("Ogiltiga inställningar");
+  if (civs.length && (civs.length !== players || civs.some(c => !CIVS[c]) || new Set(civs).size !== players))
+    throw new Error("Alla spelare måste ha var sin civilisation");
 
   let map = null, starts = null;
   for (let attempt = 0; attempt < 40 && !starts; attempt++) {
@@ -33,6 +39,13 @@ export function createGame({ settings, seed, decoSalt = 1 }) {
     starts = findStartPositions(map, players);
   }
   if (!starts) throw new Error("Kunde inte placera spelarna på kartan");
+
+  // Slumpa vilken startplats varje spelare får
+  const rng = makeRng((seed ^ 0x2f6b1d3) >>> 0);
+  for (let i = starts.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [starts[i], starts[j]] = [starts[j], starts[i]];
+  }
 
   const idx = indexMap(map.radius);
   const units = [];
@@ -53,6 +66,7 @@ export function createGame({ settings, seed, decoSalt = 1 }) {
     settings: { shape, size, players },
     map,
     decoSalt: decoSalt >>> 0,
+    civs: civs.length ? [...civs] : undefined,
     turn: 1,
     currentSeat: 0,
     nextId,
@@ -64,23 +78,9 @@ export function createGame({ settings, seed, decoSalt = 1 }) {
   return state;
 }
 
-// Startar partiet med de spelare som gått med (platserna 0 … count-1). Lediga platsers
-// enheter tas bort; spelare 1 har första turen. civs: vald civilisation per plats.
-// Ger ett nytt tillstånd.
-export function startGame(state, count, civs = []) {
-  if (count < 2 || count > state.settings.players) throw new Error("Ogiltigt antal spelare");
-  const chosen = civs.slice(0, count);
-  if (civs.length && (chosen.length !== count || chosen.some(c => !CIVS[c]) || new Set(chosen).size !== count))
-    throw new Error("Alla spelare måste ha var sin civilisation");
-  return {
-    ...state,
-    settings: { ...state.settings, players: count },
-    civs: civs.length ? chosen : undefined,
-    units: state.units.filter(u => u.owner < count),
-    explored: state.explored.slice(0, count),
-    turn: 1,
-    currentSeat: 0,
-  };
+// Inställningar från "Nytt spel": form, storlek och antal platser i lobbyn
+export function checkSettings({ shape, size, players }) {
+  if (!MAP_SHAPES[shape] || !MAP_SIZES[size] || !PLAYER_COUNTS.includes(players)) throw new Error("Ogiltiga inställningar");
 }
 
 // Rutor som spelaren ser just nu (index i kartans terrain-lista)

@@ -79,6 +79,11 @@
   .gamepanel button.primary:disabled { opacity: .45; cursor: not-allowed; }
   .gamepanel .label { font-size: 14px; font-weight: 600; color: var(--ink); margin-top: 4px; }
   .gamepanel { max-height: calc(100vh - 80px); overflow-y: auto; }
+  /* Lobbyn: ingen karta än, bara havet och rutan med platserna */
+  #gameView.lobbymode { background: radial-gradient(120% 90% at 50% 38%, #4aa3c4 0%, #2f7aa3 45%, #1d4f72 100%); }
+  #gameView.lobbymode #gameCanvas, #gameView.lobbymode .unitpanel, #gameView.lobbymode .endturn,
+  #gameView.lobbymode .replayagain, #gameView.lobbymode .replaybar { display: none; }
+  #gameView.lobbymode .gamepanel { top: 72px; bottom: auto; max-height: calc(100vh - 88px); }
 
   /* Under spelet: vald enhet, Avsluta tur, meddelanden */
   .unitpanel { position: fixed; left: 12px; bottom: 12px; max-width: 300px; background: var(--panel); border: 1px solid var(--line);

@@ -2,18 +2,19 @@
 // Reglerna kommer från src/shared, samma kod som webbläsaren använder.
 //
 // Anrop: POST { action, ...data } med spelarens inloggning (Authorization: Bearer <token>).
-//   create_game { settings: { shape, size, players } }  -> { code }
+//   create_game { settings: { shape, size, players } }  -> { code }   (en lobby; världen skapas när spelet startar)
 //   get_game    { code }                                 -> { game, seat, view, replay? }  (eller { game, notPlayer: true })
 //               replay: andras drag sedan spelarens förra tur, det hen kunde se (bara när det är hens tur)
 //   join_game   { code }                                 -> { code }
 //   choose_civ  { code, civ }                            -> { code }   (i lobbyn, unik per spel)
-//   start_game  { code }                                 -> { code }   (bara den som skapade spelet, när alla valt civilisation)
+//   start_game  { code }                                 -> { code }   (bara den som skapade spelet, när alla valt civilisation;
+//                                                                       skapar världen och lottar startplatserna)
 //   move        { code, unitId, q, r }                   -> samma som get_game
 //   end_turn    { code }                                 -> samma som get_game
 //   my_games    {}                                       -> { games: [...] }
 
 import { createClient } from "npm:@supabase/supabase-js@2.119.1";
-import { createGame, startGame, applyMove, endTurn, playerView, replayFor, PLAYER_COLORS } from "../../../src/shared/game.js";
+import { createGame, checkSettings, applyMove, endTurn, playerView, replayFor, PLAYER_COLORS } from "../../../src/shared/game.js";
 import { CIVS } from "../../../src/shared/civs.js";
 
 const CORS = {
@@ -41,23 +42,22 @@ const randomCode = () => Array.from(crypto.getRandomValues(new Uint8Array(4)), b
 async function createGameAction(userId: string, body: any) {
   const s = body?.settings ?? {};
   const settings = { shape: String(s.shape), size: String(s.size), players: Number(s.players) };
-  let state;
   try {
-    state = createGame({ settings, seed: randomU32(), decoSalt: randomU32() });
+    checkSettings(settings);
   } catch (e) {
     throw new UserError((e as Error).message);
   }
 
-  // Spara partiet; ny kod om den råkar vara upptagen
+  // Spara lobbyn; ny kod om den råkar vara upptagen. Världen finns inte förrän spelet startar.
   let game = null;
   for (let attempt = 0; attempt < 6 && !game; attempt++) {
     const { data, error } = await db.from("games").insert({
       code: randomCode(),
       status: "lobby",
       settings,
-      state,
-      turn: state.turn,
-      current_seat: state.currentSeat,
+      state: null,
+      turn: 1,
+      current_seat: 0,
       created_by: userId,
     }).select("id, code").single();
     if (error && error.code !== "23505") throw error;   // 23505 = koden finns redan
@@ -72,7 +72,7 @@ async function createGameAction(userId: string, body: any) {
     await db.from("games").delete().eq("id", game.id);
     throw playerError;
   }
-  await db.from("game_events").insert({ game_id: game.id, turn: state.turn, seat: 0, type: "create_game", payload: { settings } });
+  await db.from("game_events").insert({ game_id: game.id, turn: 1, seat: 0, type: "create_game", payload: { settings } });
   return { code: game.code };
 }
 
@@ -106,7 +106,8 @@ async function getGameAction(userId: string, body: any) {
   await db.from("game_players").update({ last_seen_at: new Date().toISOString() }).eq("game_id", game.id).eq("user_id", userId);
 
   const replay = game.status === "active" && game.current_seat === me.seat ? await loadReplay(game.id, me.seat) : undefined;
-  return { game: publicGame(game, players), seat: me.seat, view: playerView(game.state, me.seat), replay };
+  const view = game.state ? playerView(game.state, me.seat) : null;   // i lobbyn finns ingen värld än
+  return { game: publicGame(game, players), seat: me.seat, view, replay };
 }
 
 // Andras drag sedan spelaren senast avslutade sin tur (eller sedan spelet startade)
@@ -188,7 +189,14 @@ async function startGameAction(userId: string, body: any) {
     throw new UserError(problem);
   }
 
-  const state = startGame(game.state, count, players.map(p => p.civ));
+  // Skapa världen för just de här spelarna och lotta startplatserna
+  let state;
+  try {
+    state = createGame({ settings: { ...game.settings, players: count }, seed: randomU32(), decoSalt: randomU32(), civs: players.map(p => p.civ) });
+  } catch (e) {
+    await db.from("games").update({ status: "lobby" }).eq("id", game.id);
+    throw new UserError((e as Error).message);
+  }
   const { error: uErr } = await db.from("games").update({
     state, settings: state.settings, turn: state.turn, current_seat: state.currentSeat,
   }).eq("id", game.id);

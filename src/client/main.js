@@ -122,8 +122,6 @@ function showPanel(...kids) {
 
 // Den som öppnar en länk till ett spel hen inte är med i
 function showJoinOffer(game) {
-  $("gameLoading").hidden = false;
-  $("gameLoading").textContent = "";
   $("turnChip").replaceChildren(`Spel ${game.code}`);
   const open = game.status === "lobby" && game.players.length < game.settings.players;
   const kids = [el("h3", { textContent: `Spel ${game.code}` })];
@@ -139,6 +137,7 @@ function showJoinOffer(game) {
 
 function showLobby(game, seat) {
   if (game.status !== "lobby") { showLobby.last = null; showPanel(); return; }
+  $("turnChip").replaceChildren(`Spel ${game.code} · Lobby`);
   // Rita bara om när något ändrats, så att en öppen lista inte stängs när sidan uppdateras
   const stamp = JSON.stringify([game.code, seat, game.players]);
   if (stamp === showLobby.last && !$("gamePanel").hidden) return;
@@ -171,13 +170,13 @@ function showLobby(game, seat) {
     const start = el("button", { type: "button", className: "primary", textContent: "Börja spela", disabled: joined < 2 || !allChosen });
     start.addEventListener("click", async () => {
       start.disabled = true;
-      start.textContent = "Startar…";
+      start.textContent = "Världen skapas…";
       try { await call("start_game", { code: game.code }); openGame(game.code, { quiet: true }); }
       catch (err) { showPanel(...kids, el("div", { className: "error", textContent: err.message })); }
     });
     kids.push(start, el("p", { textContent: joined < 2 ? "Minst två spelare behövs. När du börjar kan ingen fler gå med."
       : !allChosen ? "Alla spelare måste välja civilisation innan du kan börja."
-      : "När du börjar kan ingen fler gå med, och lediga platser tas bort." }));
+      : "När du börjar skapas världen och spelarna placeras ut på slumpade platser. Sedan kan ingen fler gå med." }));
   } else {
     kids.push(el("p", { textContent: `Väntar på att ${host?.name ?? "värden"} startar spelet.` }));
   }
@@ -190,15 +189,24 @@ async function openGame(code, { quiet = false } = {}) {
   try {
     const data = await call("get_game", { code });
     if (location.hash.toUpperCase() !== "#SPEL-" + code) return;   // man har hunnit gå därifrån
+    // Lobbyn (och den som inte är med) visas utan karta; världen finns först när spelet startat
+    const lobby = data.notPlayer || data.game.status === "lobby";
+    $("gameView").classList.toggle("lobbymode", lobby);
+    $("gameLoading").hidden = true;
     if (data.notPlayer) { showJoinOffer(data.game); return; }
+    if (lobby) {
+      current = data;
+      showLobby(data.game, data.seat);
+      schedulePoll(data);
+      return;
+    }
     gameView ??= await loadGameView();
     // Kartan ritas om bara när något har hänt i partiet
     const stamp = `${data.game.status}|${data.view.turn}|${data.game.currentSeat}|${data.game.players.length}`;
     if (!quiet || stamp !== openGame.stamp) gameView.showGame(data, { keepCamera: quiet });
     openGame.stamp = stamp;
     current = data;
-    $("gameLoading").hidden = true;
-    showLobby(data.game, data.seat);
+    showPanel();
     schedulePoll(data);
   } catch (err) {
     console.error(err);

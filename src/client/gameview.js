@@ -40,6 +40,7 @@ export function showGame(data, { keepCamera = false } = {}) {
   const { game, seat, view: pv } = data;
   if (!view) { view = createScene($("gameCanvas")); setupPicking(); }
   stopReplay();
+  const fresh = shown?.code !== game.code;   // första gången spelet visas: kameran till egna enheter
 
   const exploredKey = pv.map.terrain.map(t => (t == null ? 0 : 1)).join("");
   if (!shown || shown.exploredKey !== exploredKey || shown.code !== game.code) {
@@ -60,7 +61,7 @@ export function showGame(data, { keepCamera = false } = {}) {
   if (selectedId && !pv.units.some(u => u.id === selectedId && u.owner === seat)) selectedId = null;
   drawSelection();
 
-  if (!keepCamera) {
+  if (!keepCamera || fresh) {
     const mine = pv.units.find(u => u.owner === seat && u.type === "settler") ?? pv.units.find(u => u.owner === seat);
     if (mine) { const p = toWorld(mine.q, mine.r); view.lookAt(p.x, p.z, 9); }
   }
