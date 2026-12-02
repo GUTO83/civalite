@@ -31,4 +31,20 @@ for (let g = 0; g < 20; g++) {
     for (const [i, r] of Object.entries(state.map.resources)) if (view.map.terrain[i] != null && view.map.resources[i] !== r) bad++;
   }
 }
-console.log({ maps, ...counts, bad, leaks });
+// Resurser som kräver en teknologi syns bara för den som har den
+let hidden = 0;
+RESOURCES.testmalm = { name: "Testmalm", place: { terrains: ["field"], chance: 0.5 }, yields: {}, revealedBy: "testteknik", look: {} };
+for (let g = 0; g < 10; g++) {
+  const state = createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 800 + g });
+  state.techs = [[], ["testteknik"]];
+  const ore = Object.entries(state.map.resources).filter(([, r]) => r === "testmalm").map(([i]) => i);
+  if (!ore.length) { bad++; continue; }
+  const v0 = playerView(state, 0), v1 = playerView(state, 1);
+  for (const i of ore) {
+    if (v0.map.resources[i]) leaks++;
+    if (v1.map.terrain[i] != null && v1.map.resources[i] !== "testmalm") bad++;
+    if (v0.map.terrain[i] != null) hidden++;
+  }
+}
+delete RESOURCES.testmalm;
+console.log({ maps, ...counts, hidden, bad, leaks });

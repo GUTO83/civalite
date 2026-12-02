@@ -12,7 +12,10 @@
 //               coast:    true = bara vattenrutor som ligger intill land
 //   yields    vad resursen ger en boning som brukar rutan, utöver terrängen ({ food, production }).
 //             Räknas inte till boningar än – det kommer senare.
-//   look      utseende: model (form: "sheaf", "fish", "stones", "deer") och color (huvudfärg)
+//   improve   true = ger sin bonus först när en byggare (worker) har förädlat rutan
+//   revealedBy  teknologin en spelare måste ha forskat fram för att se resursen; utan fältet
+//             syns den alltid. (Teknologier finns inte än, så en sådan resurs syns inte för någon.)
+//   look      utseende: model (form: "sheaf", "fish", "stones", "shards", "deer") och color (huvudfärg)
 //
 // En ruta har högst en resurs. Resurserna prövas i den ordning de står här.
 
@@ -35,6 +38,13 @@ export const RESOURCES = {
     yields: { production: 1 },
     look: { model: "stones", color: 0xa7a39a },
   },
+  flint: {
+    name: "Flinta",
+    place: { terrains: ["hill", "tundra"], chance: 0.08 },
+    yields: { production: 1 },
+    improve: true,
+    look: { model: "shards", color: 0x3f454d },
+  },
   fish: {
     name: "Fisk",
     place: { terrains: ["water", "lake"], chance: 0.08, coast: true },
@@ -45,8 +55,16 @@ export const RESOURCES = {
 
 export const resourceInfo = r => RESOURCES[r] ?? null;
 
-// Kort text om vad en resurs ger, t.ex. "+1 mat"
+// Om en spelare ser resursen: den kräver ingen teknologi, eller spelaren har den.
+// techs: spelarens teknologier (lista med id), eller inget.
+export const resourceVisible = (r, techs = []) => {
+  const need = RESOURCES[r]?.revealedBy;
+  return !need || techs.includes(need);
+};
+
+// Kort text om vad en resurs ger, t.ex. "+1 mat" eller "+1 produktion när en byggare förädlat rutan"
 export function resourceYieldText(r) {
   const y = RESOURCES[r]?.yields ?? {};
-  return [y.food ? `+${y.food} mat` : "", y.production ? `+${y.production} produktion` : ""].filter(Boolean).join(", ");
+  const text = [y.food ? `+${y.food} mat` : "", y.production ? `+${y.production} produktion` : ""].filter(Boolean).join(", ");
+  return RESOURCES[r]?.improve ? `${text} när en byggare förädlat rutan` : text;
 }

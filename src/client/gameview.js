@@ -398,7 +398,7 @@ function showTileInfo(panel, i) {
   const y = tileYields(pv.map, i);
   kids.push(line(`${y.food} mat · ${y.production} produktion`));
   const res = resourceInfo(pv.map.resources?.[i]);
-  if (res) kids.push(line(`Resurs: ${res.name} (${resourceYieldText(pv.map.resources[i])}, räknas inte till boningar än)`));
+  if (res) kids.push(line(`Resurs: ${res.name} (${resourceYieldText(pv.map.resources[i])}; räknas inte till boningar än)`));
   const cost = tileMoveCost(pv.map, i);
   kids.push(line(cost == null ? "Går inte att gå på" : `Rörelse ${cost}`));
   if (terrainInfo(t).freshWater) kids.push(line("Ger färskvatten åt rutorna runt omkring", "hint"));

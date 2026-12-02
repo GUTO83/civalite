@@ -5,6 +5,7 @@ import { generateMap, findStartPositions, MAP_SHAPES, MAP_SIZES, PLAYER_COUNTS }
 import { TERRAIN, FEATURES, isPassable, moveCost, terrainInfo } from "./terrain.js";
 import { gridOf } from "./grid.js";
 import { CIVS } from "./civs.js";
+import { resourceVisible } from "./resources.js";
 import { makeRng } from "./rng.js";
 
 export const RULES_VERSION = 1;
@@ -297,7 +298,9 @@ export function playerView(state, seat) {
       ...shape,
       terrain: state.map.terrain.map((t, i) => (explored.has(i) ? t : null)),
       rivers: Object.fromEntries(Object.entries(state.map.rivers ?? {}).filter(([i]) => explored.has(Number(i)))),
-      resources: Object.fromEntries(Object.entries(state.map.resources ?? {}).filter(([i]) => explored.has(Number(i)))),
+      // resurser på utforskade rutor, utom de som kräver en teknologi spelaren inte har
+      resources: Object.fromEntries(Object.entries(state.map.resources ?? {})
+        .filter(([i, r]) => explored.has(Number(i)) && resourceVisible(r, state.techs?.[seat]))),
     },
     decoSalt: state.decoSalt,
     civs: state.civs,

@@ -79,7 +79,9 @@ Läs detta först. Strukturen och hur man lägger till terräng står i README.m
   (`cityYields(map, city, speedFactor(settings))`), senare även forskning m.m. Mat påverkas inte (än).
   Produktionen avrundas till en decimal. Spel utan `speed` räknas som Medel.
 - Resurser i `src/shared/resources.js` (som terrain.js, en rad per resurs): Vete (fält), Vilt (skog,
-  tundra), Sten (kulle), Fisk (hav/sjö vid kusten) – Gustaf lägger till fler. Kartgeneratorn strör ut
+  tundra), Sten (kulle), Flinta (kulle, tundra; `improve`: bonus först när en byggare förädlat rutan),
+  Fisk (hav/sjö vid kusten) – Gustaf lägger till fler. `revealedBy`: teknologi som krävs för att se
+  resursen (playerView döljer den annars; teknologier finns inte än). Alla nuvarande syns alltid. Kartgeneratorn strör ut
   dem (`map.resources`, egen slump från kartans seed). Syns på utforskade rutor, i rutinfon och som
   en liten modell uppe till vänster på rutan (former i render/resources.js). `yields` räknas inte
   till boningar än.

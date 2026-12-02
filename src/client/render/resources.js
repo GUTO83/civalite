@@ -66,6 +66,17 @@ const MODELS = {
     }
     return g;
   },
+  // Skärvor: vassa, spetsiga stenflisor (t.ex. flinta)
+  shards(color) {
+    const g = new THREE.Group();
+    const shard = geo("shard", () => new THREE.TetrahedronGeometry(0.07, 0));
+    for (const [x, z, s, ry, c] of [[0, 0, 1.3, 0.3, 1], [0.08, 0.05, 0.9, 1.4, 1.25], [-0.07, 0.05, 0.8, 2.2, 0.85], [0.03, -0.07, 0.75, 0.9, 1.15]]) {
+      const m = part(shard, darker(color, c), x, 0.05 * s, z, 0.4, ry, 0.2);
+      m.scale.set(s * 0.8, s * 1.4, s * 0.8);
+      g.add(m);
+    }
+    return g;
+  },
   // Fisk: en fisk som hoppar ur vattnet
   fish(color) {
     const g = new THREE.Group();
