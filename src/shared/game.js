@@ -2,7 +2,7 @@
 // får bara det playerView() ger. Delas så att webbläsaren kan använda samma regler för visning.
 
 import { generateMap, findStartPositions, indexMap, MAP_SHAPES, MAP_SIZES, PLAYER_COUNTS } from "./mapgen.js";
-import { TERRAIN, isPassable, moveCost, terrainInfo } from "./terrain.js";
+import { TERRAIN, FEATURES, isPassable, moveCost, terrainInfo } from "./terrain.js";
 import { hexesInRadius, hexDist, neighborCoords, key } from "./hex.js";
 import { CIVS } from "./civs.js";
 import { makeRng } from "./rng.js";
@@ -18,6 +18,14 @@ export const UNIT_TYPES = {
 };
 // Vad det kostar att gå in på en ruta (från terrain.js). Typer som saknas går inte att gå på.
 export const MOVE_COST = Object.fromEntries(Object.keys(TERRAIN).filter(isPassable).map(t => [t, moveCost(t)]));
+
+// Rutans tillägg (floder) och vad det kostar att gå in på rutan, med tillägg. null = går inte.
+export const hasRiver = (map, i) => !!map.rivers?.[i]?.length;
+export function tileMoveCost(map, i) {
+  const base = moveCost(map.terrain[i]);
+  if (base == null) return null;
+  return base + (hasRiver(map, i) ? FEATURES.river.move ?? 0 : 0);
+}
 
 export const maxMoves = u => UNIT_TYPES[u.type]?.moves ?? 1;
 export const movesLeft = u => (u.mp ?? maxMoves(u));
@@ -110,6 +118,7 @@ export function playerView(state, seat) {
     map: {
       radius: state.map.radius,
       terrain: state.map.terrain.map((t, i) => (explored.has(i) ? t : null)),
+      rivers: Object.fromEntries(Object.entries(state.map.rivers ?? {}).filter(([i]) => explored.has(Number(i)))),
     },
     decoSalt: state.decoSalt,
     civs: state.civs,
@@ -123,9 +132,10 @@ export function playerView(state, seat) {
 // ---- Förflyttning ----
 
 // Rutor en enhet kan gå till den här turen, med vägen dit.
-// world = { map: { radius, terrain }, units } – antingen hela tillståndet (servern) eller
+// world = { map: { radius, terrain, rivers }, units } – antingen hela tillståndet (servern) eller
 // spelarens vy (webbläsaren, där okänd terräng är null och bara synliga enheter finns).
-// Regler: en ruta kostar MOVE_COST; har enheten poäng kvar får den alltid gå in (som i Civ 5).
+// Regler: en ruta kostar tileMoveCost (terräng + flod); har enheten poäng kvar får den alltid
+// gå in (som i Civ 5).
 // Fiender stoppar; egna enheter går att passera, men på en ruta får det stå högst en militär
 // och en civil enhet.
 // Ger Map(rutindex -> { q, r, left, path: [[q, r], …] }) utan startrutan.
@@ -141,7 +151,7 @@ export function reachableTiles(world, unit) {
   }
   const canPass = i => {
     const t = world.map.terrain[i];
-    if (t == null || moveCost(t) == null) return false;
+    if (t == null || tileMoveCost(world.map, i) == null) return false;
     return !(occupants.get(i) ?? []).some(o => o.owner !== unit.owner);
   };
   const canStop = i => !(occupants.get(i) ?? []).some(o => !!UNIT_TYPES[o.type]?.civilian === civilian);
@@ -156,7 +166,7 @@ export function reachableTiles(world, unit) {
     for (const n of neighborCoords(cur.q, cur.r)) {
       const i = idx.get(key(n.q, n.r));
       if (i === undefined || !canPass(i)) continue;
-      const left = Math.max(0, cur.left - moveCost(world.map.terrain[i]));
+      const left = Math.max(0, cur.left - tileMoveCost(world.map, i));
       if (best.has(i) && best.get(i).left >= left) continue;
       const step = { q: n.q, r: n.r, left, path: [...cur.path, [n.q, n.r]] };
       best.set(i, step);

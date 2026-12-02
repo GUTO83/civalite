@@ -1,14 +1,16 @@
 // Kartgenerator. Deterministisk: samma seed, form och storlek ger alltid samma karta,
 // i webbläsaren och på servern.
 //
-// Karta: { mapVersion, shape, size, radius, seed, terrain }
+// Karta: { mapVersion, shape, size, radius, seed, terrain, rivers }
 //   terrain: terrängnamn per ruta, i hexesInRadius(radius)-ordning
+//   rivers:  { rutindex: [riktning, …] } – rutor med flod och åt vilka grannar (index i DIRS)
+//            floden går ut ur rutan: mot nästa flodruta, havet eller en annan flod
 
-import { hexesInRadius, hexDist, neighborCoords, key, toWorld } from "./hex.js";
+import { hexesInRadius, hexDist, neighborCoords, key, toWorld, DIRS } from "./hex.js";
 import { makeRng, makeNoise, fbm } from "./rng.js";
-import { TERRAIN, SEA, BLOCKER, isPassable, terrainInfo } from "./terrain.js";
+import { TERRAIN, FEATURES, SEA, BLOCKER, isPassable, isSea, terrainInfo } from "./terrain.js";
 
-export const MAP_VERSION = 1;
+export const MAP_VERSION = 2;   // 2: floder
 // Terrängtyperna finns i terrain.js
 export const TERRAINS = Object.keys(TERRAIN);
 export { isPassable };
@@ -48,8 +50,11 @@ export function generateMap({ seed, shape = "pangea", size = "medium" }) {
   if (!sizeDef) throw new Error("Okänd kartstorlek: " + size);
   for (let attempt = 0; attempt < 60; attempt++) {
     const s = ((seed >>> 0) + attempt * 7919) >>> 0;
-    const terrain = tryGenerate(s, sizeDef.radius, shapeDef);
-    if (terrain) return { mapVersion: MAP_VERSION, shape, size, radius: sizeDef.radius, seed: s, terrain };
+    const made = tryGenerate(s, sizeDef.radius, shapeDef);
+    if (made) {
+      const rivers = makeRivers(s, sizeDef.radius, made.terrain, made.elev);
+      return { mapVersion: MAP_VERSION, shape, size, radius: sizeDef.radius, seed: s, terrain: made.terrain, rivers };
+    }
   }
   throw new Error("Kunde inte skapa en karta");
 }
@@ -137,7 +142,60 @@ function tryGenerate(seed, radius, shapeDef) {
   // Rutor som ändå är instängda (högst 2 %) blir berg, så att all gångbar mark hänger ihop
   hexes.forEach((_, i) => { if (isPassable(terrain[i]) && walk.comp[i] !== walk.main) terrain[i] = BLOCKER; });
 
-  return terrain;
+  return { terrain, elev };
+}
+
+// Floder: börjar på höglandet och rinner mot lägre mark tills de når havet eller en annan
+// flod. Hur många och hur långa styrs av FEATURES.river i terrain.js. Egen slump, så att
+// terrängen blir densamma som utan floder.
+function makeRivers(seed, radius, terrain, elev) {
+  const rule = FEATURES.river?.place;
+  if (!rule) return {};
+  const hexes = hexesInRadius(radius);
+  const idx = indexMap(radius);
+  const rng = makeRng((seed ^ 0x7a3c19) >>> 0);
+  const canFlow = i => i !== undefined && isPassable(terrain[i]) && TERRAIN[terrain[i]].rivers !== false;
+  const nb = i => DIRS.map(([dq, dr], d) => ({ d, j: idx.get(key(hexes[i].q + dq, hexes[i].r + dr)) }));
+
+  const land = hexes.map((_, i) => i).filter(i => !isSea(terrain[i]));
+  const want = Math.max(1, Math.round(land.length / rule.landPerRiver));
+  const [minLen, maxLen] = rule.length;
+
+  // Källor: den högsta fjärdedelen av marken där floder får rinna, i slumpad ordning
+  const flowable = land.filter(canFlow).sort((a, b) => elev[b] - elev[a]);
+  const sources = flowable.slice(0, Math.ceil(flowable.length / 4));
+  for (let k = sources.length - 1; k > 0; k--) {
+    const j = Math.floor(rng() * (k + 1));
+    [sources[k], sources[j]] = [sources[j], sources[k]];
+  }
+
+  const rivers = {};
+  let made = 0;
+  for (const src of sources) {
+    if (made >= want) break;
+    if (rivers[src] || nb(src).some(n => rivers[n.j])) continue;   // inte för nära en annan flod
+    const path = [src], seen = new Set([src]);
+    let end = null;   // sista steget: { d } ut i havet eller in i en annan flod
+    while (path.length <= maxLen) {
+      const cur = path[path.length - 1];
+      const around = nb(cur).filter(n => n.j !== undefined);
+      const out = around.find(n => isSea(terrain[n.j])) ?? (path.length > 1 ? around.find(n => rivers[n.j]) : null);
+      if (out) { end = out; break; }
+      const next = around
+        .filter(n => canFlow(n.j) && !seen.has(n.j) && !path.slice(0, -1).some(p => nb(p).some(m => m.j === n.j)))
+        .sort((a, b) => elev[a.j] - elev[b.j])[0];
+      if (!next) break;
+      path.push(next.j);
+      seen.add(next.j);
+    }
+    if (!end || path.length < minLen) continue;
+    path.forEach((i, k) => {
+      const d = k + 1 < path.length ? nb(i).find(n => n.j === path[k + 1]).d : end.d;
+      rivers[i] = [...(rivers[i] ?? []), d];
+    });
+    made++;
+  }
+  return rivers;
 }
 
 // Startplatser för spelarna: rutor där man får börja (startTile) med bra mark runt omkring, så långt isär som möjligt.

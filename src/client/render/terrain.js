@@ -1,10 +1,10 @@
 // Kartan i 3D: sexkantiga brickor, träd, kullar och berg i lågpolygonstil.
 // Allt av samma sort ritas med instansering, så att även stora kartor går snabbt.
 import * as THREE from "three";
-import { hexesInRadius, neighborCoords, key, toWorld } from "../../shared/hex.js";
+import { hexesInRadius, neighborCoords, key, toWorld, DIRS } from "../../shared/hex.js";
 import { indexMap } from "../../shared/mapgen.js";
 import { makeRng } from "../../shared/rng.js";
-import { terrainInfo, isSea } from "../../shared/terrain.js";
+import { terrainInfo, isSea, FEATURES } from "../../shared/terrain.js";
 
 const SQ3 = Math.sqrt(3);
 export const LAND_TOP = 0.3;
@@ -32,6 +32,8 @@ const GEO = {
   rock: new THREE.DodecahedronGeometry(0.07, 0),
   peak: (() => { const g = new THREE.ConeGeometry(1, 1, 5); g.translate(0, 0.5, 0); return g; })(),
   puff: new THREE.IcosahedronGeometry(1, 0),
+  riverBand: new THREE.BoxGeometry(1, 1, 1),
+  riverPool: new THREE.CylinderGeometry(1, 1, 1, 10),
 };
 
 const MAT = {
@@ -43,6 +45,7 @@ const MAT = {
   leaves: mat(0xffffff),
   mound: mat(0xffffff),
   rock: mat(0x9a968c),
+  river: mat(FEATURES.river?.look?.color ?? 0x4fa3c7, { roughness: 0.35, metalness: 0.05 }),
   peak: mat(0xffffff),
   // molnen lyser lite av sig själva, så att kanterna inte blir mörka som klippor
   cloud: mat(0xffffff, { roughness: 1, emissive: 0x6f767c }),
@@ -84,7 +87,7 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1 } = {}) {
   const hexes = hexesInRadius(map.radius);
   const idx = indexMap(map.radius);
   let rng = Math.random;
-  const tileRng = (q, r) => { rng = makeRng((Math.imul(q, 73856093) ^ Math.imul(r, 19349663) ^ decoSalt) >>> 0); };
+  const tileRng = (q, r) => { rng = makeRng((Math.imul(q, 73856093) ^ Math.imul(r, 19349663) ^ decoSalt) >>> 0); riverSegs = []; };
   const pick = arr => arr[Math.floor(rng() * arr.length)];
   const group = new THREE.Group();
 
@@ -95,7 +98,15 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1 } = {}) {
   });
 
   const tiles = [], tufts = [], flowers = [], trunks = [], pinesLow = [], pinesHigh = [], crowns = [], mounds = [], rocks = [], peaks = [];
-  const clouds = [], puffs = [];
+  const clouds = [], puffs = [], riverBands = [], riverPools = [];
+  // Floden på en ruta: sträckor från mitten till kanten mot varje riktning den går
+  const RIVER_W = 0.2, RIVER_Y = LAND_TOP + 0.012;
+  const edgeMid = d => { const w = toWorld(DIRS[d][0], DIRS[d][1]); return [w.x / 2, w.z / 2]; };
+  let riverSegs = [];
+  const nearRiver = (x, z) => riverSegs.some(([ex, ez]) => {
+    const t = Math.max(0, Math.min(1, (x * ex + z * ez) / (ex * ex + ez * ez)));
+    return Math.hypot(x - ex * t, z - ez * t) < RIVER_W / 2 + 0.09;
+  });
   const isShown = i => !revealed || revealed.has(i);
   const addCloud = (x, z) => {
     clouds.push({ m: matrix(x, -0.3, z, 1, CLOUD_TOP + 0.3, 1), c: pick([0xe9eef2, 0xe2e8ed, 0xeef2f5]) });
@@ -112,7 +123,7 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1 } = {}) {
     for (let t = 0; t < 200 && out.length < n; t++) {
       const x = (rng() * 2 - 1) * maxR, z = (rng() * 2 - 1) * maxR;
       const d = Math.hypot(x, z);
-      if (d < minR || !inHex(x, z, maxR)) continue;
+      if (d < minR || !inHex(x, z, maxR) || nearRiver(x, z)) continue;
       if (out.some(([a, b]) => Math.hypot(a - x, b - z) < 0.17)) continue;
       out.push([x, z]);
     }
@@ -132,6 +143,16 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1 } = {}) {
     }
     tiles.push({ i, m: matrix(x, -0.3, z, 1, LAND_TOP + 0.3, 1), c: pick(look.colors ?? [0x9a9a8e]) });
     const y = LAND_TOP;
+
+    // Flod: ett vattenband från mitten mot varje riktning, och en rund pöl i mitten som binder ihop
+    riverSegs = (map.rivers?.[i] ?? []).map(edgeMid);
+    if (riverSegs.length) {
+      for (const [ex, ez] of riverSegs) {
+        const len = Math.hypot(ex, ez);
+        riverBands.push({ m: matrix(x + ex / 2, RIVER_Y - 0.01, z + ez / 2, RIVER_W, 0.02, len, Math.atan2(ex, ez)) });
+      }
+      riverPools.push({ m: matrix(x, RIVER_Y - 0.01, z, RIVER_W / 2, 0.02, RIVER_W / 2) });
+    }
 
     if (look.decor === "grass") {
       for (const [dx, dz] of spots(7, 0.3, 0.88))
@@ -191,6 +212,8 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1 } = {}) {
     instanced(GEO.mound, MAT.mound, mounds, { receive: true }),
     instanced(GEO.rock, MAT.rock, rocks),
     instanced(GEO.peak, MAT.peak, peaks, { receive: true }),
+    instanced(GEO.riverBand, MAT.river, riverBands, { cast: false, receive: true }),
+    instanced(GEO.riverPool, MAT.river, riverPools, { cast: false, receive: true }),
     instanced(GEO.prism, MAT.cloud, clouds, { cast: false, receive: true }),
     instanced(GEO.puff, MAT.cloud, puffs, { cast: false, receive: true }),
   );

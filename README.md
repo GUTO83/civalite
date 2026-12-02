@@ -45,6 +45,9 @@ desert: {
 ```
 
 Typerna prövas uppifrån och ned när kartan skapas, så en ny typ ska stå ovanför `field`.
+
+Floder är ett tillägg ovanpå terrängen (`FEATURES.river` i samma fil): extra mat, extra
+rörelsekostnad, färskvatten och försvar, samt hur många och hur långa de blir.
 Ändringar i `src/shared` gäller servern först när funktionen `game` driftsatts igen.
 
 ## Köra lokalt

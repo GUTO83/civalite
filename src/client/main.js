@@ -1,6 +1,6 @@
 // Startpunkt: växlar mellan startsidan, Nytt spel (#nytt-spel) och ett parti (#spel-KOD).
 import { generateMap } from "../shared/mapgen.js";
-import { hexesInRadius, neighborCoords, key, toWorld } from "../shared/hex.js";
+import { hexesInRadius, neighborCoords, key, toWorld, DIRS } from "../shared/hex.js";
 import { settings } from "./newgame.js";
 import { call, hasSession } from "./api.js";
 import { CIVS, civName } from "../shared/civs.js";
@@ -22,7 +22,7 @@ function drawStartArt(svg) {
     return `${(cx + Math.cos(a) * r).toFixed(1)},${(cy + Math.sin(a) * r).toFixed(1)}`;
   }).join(" ");
 
-  let shallow = "", sides = "", tops = "", marks = "";
+  let shallow = "", sides = "", tops = "", marks = "", rivers = "";
   // ritas bakifrån och fram så att sidorna hamnar rätt
   const order = hexes.map((h, i) => ({ h, i, ...toWorld(h.q, h.r, S) })).sort((a, b) => a.z - b.z || a.x - b.x);
   for (const { h, i, x, z } of order) {
@@ -35,6 +35,10 @@ function drawStartArt(svg) {
     const look = lookOf(t);
     sides += `<polygon points="${pts(x, z + DEPTH, S)}" fill="${hex(look.side ?? 0x6a6a60)}"/>`;
     tops += `<polygon points="${pts(x, z, S * 0.985)}" fill="${hex(look.colors?.[0] ?? 0x9a9a8e)}"/>`;
+    for (const d of map.rivers?.[i] ?? []) {
+      const e = toWorld(DIRS[d][0], DIRS[d][1], S);
+      rivers += `<path d="M${x.toFixed(1)} ${z.toFixed(1)}l${(e.x / 2).toFixed(1)} ${(e.z / 2).toFixed(1)}"/>`;
+    }
     if (look.decor === "trees") for (const [dx, dz] of [[-3.5, 1], [3, -2], [1, 4]])
       marks += `<path d="M${x + dx} ${z + dz - 5.5}l3.2 6.5h-6.4z" fill="#2f6b3a"/>`;
     if (look.decor === "hills") marks += `<path d="M${x - 6} ${z + 3}q6 -9 12 0z" fill="#7a9443"/>`;
@@ -42,7 +46,7 @@ function drawStartArt(svg) {
   }
   const ext = Math.sqrt(3) * S * (map.radius + 0.6);
   svg.setAttribute("viewBox", `${-ext} ${-ext * 0.92} ${ext * 2} ${ext * 1.9}`);
-  svg.innerHTML = `<g fill="#5fb0c8" opacity=".55">${shallow}</g><g>${sides}</g><g stroke="rgba(29,42,20,.18)" stroke-width=".5">${tops}</g><g>${marks}</g>`;
+  svg.innerHTML = `<g fill="#5fb0c8" opacity=".55">${shallow}</g><g>${sides}</g><g stroke="rgba(29,42,20,.18)" stroke-width=".5">${tops}</g><g stroke="#4fa3c7" stroke-width="2.4" stroke-linecap="round">${rivers}</g><g>${marks}</g>`;
 }
 
 // Dina spel på startsidan. Listan hämtas bara om man redan är inloggad (har spelat förut).

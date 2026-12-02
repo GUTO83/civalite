@@ -1,6 +1,7 @@
 // Hexmatematik med axiella koordinater (q, r), spetsen uppåt i z-led.
 // Delas mellan webbläsaren och servern (Supabase Edge Function), så inga webbläsar-API:er här.
 
+// Grannarnas riktningar. Ordningen är fast: floder sparar riktningar som index i den här listan.
 export const DIRS = [[1, 0], [1, -1], [0, -1], [-1, 0], [-1, 1], [0, 1]];
 
 export const key = (q, r) => q + "," + r;

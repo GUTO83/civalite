@@ -20,6 +20,7 @@
 //   look        utseende: colors (färger på rutan, slumpas), side (rutans sida på startsidans bild),
 //               decor (vad som står på rutan: "grass", "trees", "hills", "peaks" eller inget),
 //               lift (hur mycket högre pjäser står, t.ex. på en kulle)
+//   rivers      false om floder inte får rinna genom typen (standard: alla typer man kan gå på)
 
 export const TERRAIN = {
   water: {
@@ -38,6 +39,7 @@ export const TERRAIN = {
     food: 0, production: 2, startValue: 1.5,
     place: { elevation: [0.8, 0.93] },
     look: { colors: [0x93a257, 0x8c9a50], side: 0x5b7235, decor: "hills", lift: 0.27 },
+    rivers: false,
   },
   forest: {
     name: "Skog", passable: true, move: 2,
@@ -50,6 +52,22 @@ export const TERRAIN = {
     food: 2, production: 0, startValue: 2, startTile: true,
     place: { fallback: true },
     look: { colors: [0x8fb85b, 0x9cc264, 0x86ad54], side: 0x5d7d37, decor: "grass" },
+  },
+};
+
+// Tillägg på en ruta, ovanpå terrängen. Värdena läggs till rutans egna.
+//   food, production   extra avkastning
+//   move        extra rörelsekostnad för att gå in på rutan
+//   freshWater  rutan har färskvatten (boningar intill växer bättre; används när boningar finns)
+//   defense     försvarsbonus för den som anfalls på rutan, 0.25 = +25 % (används när strid finns)
+//   place       hur många som skapas: en per `landPerRiver` landrutor, `length` = [minst, högst] rutor
+//   look        utseende: color (vattnets färg)
+export const FEATURES = {
+  river: {
+    name: "Flod",
+    food: 1, production: 0, move: 1, freshWater: true, defense: 0.25,
+    place: { landPerRiver: 40, length: [3, 18] },
+    look: { color: 0x4fa3c7 },
   },
 };
 
