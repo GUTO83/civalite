@@ -17,6 +17,10 @@ Läs detta först. Strukturen och hur man lägger till terräng står i README.m
 - Spara förbrukning: skriv inte ut hela filer i chatten, ta få skärmbilder, korta svar.
 - Gustaf testar själv på https://guto83.github.io/civalite/ med Ctrl+Shift+R (GitHub Pages
   cachar i ~10 min). Testspelare 2: inkognitofönster.
+- Sjösättning (Gustafs beslut 2026-12-02): när testerna går igenom lägger Claude ut ändringen
+  direkt på main utan att fråga, räknar upp versionsnumret, väntar in GitHub Actions (servern och
+  Pages) och säger till när den är uppe och vilken version som ska synas. Gustaf testar och säger
+  till om något ska ändras. Radering av data och annat som inte går att ångra frågar Claude fortfarande om.
 - Versionsnummer uppe till höger på sidan (`id="version"` i index.html). Räkna upp det (v0.3 → v0.4 …)
   i varje commit som läggs ut på main, så att Gustaf ser när den nya versionen har kommit fram.
 - Commits: `git -c user.name="Claude" -c user.email="noreply@anthropic.com" commit`, push med
