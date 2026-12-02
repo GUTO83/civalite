@@ -92,7 +92,7 @@ console.log({ games, built, speedChecks, bad, fails, leaks });
   }
   if (unitHp({ type: "warrior" }) !== 3) hpBad++;   // äldre enheter utan hp räknas som fulla
   const enemy = playerView(s, 1).units.filter(u => u.owner === 0);
-  for (const u of enemy) if (u.type === "warrior" && u.hp !== 3) hpBad++;
+  for (const u of enemy) if ("hp" in u) hpBad++;   // andra ser inte hälsan
   s = foundCity(s, 0, s.units.find(u => u.owner === 0 && u.type === "settler").id).state;
   s = setCityBuild(s, 0, s.cities[0].id, "worker").state;
   for (let r = 0; r < 20 && s.cities[0].build; r++) s = endTurn(endTurn(s, 0).state, 1).state;

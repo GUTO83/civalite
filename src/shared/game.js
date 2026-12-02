@@ -433,11 +433,10 @@ export function playerView(state, seat) {
     visible: [...visible].sort((a, b) => a - b),
     techs: playerTechs(state, seat),
     research: playerResearch(state, seat),
-    // andras enheter syns med hälsa, men inte hur mycket förflyttning de har kvar; en arbetare som förädlar
+    // andras enheter syns, men inte deras hälsa eller hur mycket förflyttning de har kvar; en arbetare som förädlar
     // syns som arbetande (working), men inte vilken resurs det gäller
     units: state.units.filter(seen).map(u => (u.owner === seat ? u
-      : { id: u.id, owner: u.owner, type: u.type, q: u.q, r: u.r, ...(unitHp(u) != null ? { hp: unitHp(u) } : {}),
-        ...(u.work ? { working: true } : {}) })),
+      : { id: u.id, owner: u.owner, type: u.type, q: u.q, r: u.r, ...(u.work ? { working: true } : {}) })),
     // andras boningar syns med namn, storlek och område, men inte vad de har samlat
     cities: state.cities.filter(seen).map(c => (c.owner === seat ? c
       : { id: c.id, owner: c.owner, name: c.name, q: c.q, r: c.r, size: citySize(c), territory: cityTerritory(state.map, c) })),

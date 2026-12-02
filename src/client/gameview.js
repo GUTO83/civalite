@@ -218,7 +218,7 @@ function drawUnits(hidden = null, hiddenCities = null) {
     list.forEach((u, n) => {
       const model = makeUnit(u.type, PLAYER_COLORS[u.owner]);
       if (u.work || u.working) shown.workers.push({ model, seed: u.id });
-      if (maxHp(u)) addHealthBar(model, unitHp(u), maxHp(u));   // hälsa (inte för civila)
+      if (maxHp(u) && u.owner === shown.data.seat) addHealthBar(model, unitHp(u), maxHp(u));   // egen hälsa (inte för civila)
       const { x, z } = tilePos(u.q, u.r);
       const shared = list.length > 1;
       const dx = shared ? (n === 0 ? -0.34 : 0.34) : 0;

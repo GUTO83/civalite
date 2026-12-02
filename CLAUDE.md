@@ -144,7 +144,8 @@ Läs detta först. Strukturen och hur man lägger till terräng står i README.m
   floder slingrande band (Bezierkurvor som går vinkelrätt in i rutornas kanter, följer kullar) som
   börjar i en rund källa (prick).
 - Hälsa (Gustafs beslut): enheter som kan strida har `maxHp` i UNIT_TYPES (krigare 3); civila
-  (nybyggare, arbetare) har ingen. `unit.hp` (saknas = full, `unitHp`). Andra ser hälsan. En stapel
+  (nybyggare, arbetare) har ingen. `unit.hp` (saknas = full, `unitHp`). Andra ser inte hälsan
+  (Gustafs beslut; playerView skickar den inte). En stapel
   med en ruta per hälsopoäng står vertikalt bredvid figuren: grön vid 3, gul vid 2, röd vid 1
   (`addHealthBar` i models.js). Strid finns inte än, så hälsan är alltid full.
 - Fields of Fallda (ett tidigare spel) används inte som stridssystem; strid blir Civ-lik med HP.
