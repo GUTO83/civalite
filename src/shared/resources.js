@@ -53,7 +53,7 @@ export const RESOURCES = {
   flint: {
     name: "Flinta",
     place: { terrains: ["hill", "tundra"], chance: 0.08 },
-    revealedBy: "masonry",
+    revealedBy: "flintknapping",
     look: { model: "shards", color: 0x3f454d },
   },
   fish: {

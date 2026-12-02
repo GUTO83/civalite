@@ -109,8 +109,9 @@ Läs detta först. Strukturen och hur man lägger till terräng står i README.m
   kartan och låter arbetare förädla den (playerView döljer den, improveProblem nekar). Teknologier
   i `src/shared/techs.js` (name, cost, requires). Alla har Träarbete från början (`START_TECHS`,
   `state.techs` per spelare; äldre spel via `playerTechs`). Forskas fram (Gustafs beslut; namn och
-  kostnad Claudes förslag): Jakt 8 → Vilt, Fiske 8 → Fisk, Jordbruk 10 → Vete, Stenhuggning 10 →
-  Sten och Flinta (alla kräver Träarbete). Trä kräver Träarbete. Kartgeneratorn strör ut
+  kostnad Claudes förslag): Jakt 8 → Vilt, Fiske 8 → Fisk, Jordbruk 10 → Vete, Flintarbete 10 →
+  Flinta (alla kräver Träarbete). Stenhuggning → Sten finns men `available: false` (kommer senare),
+  så Sten är dold. Trä kräver Träarbete. Kartgeneratorn strör ut
   dem (`map.resources`, egen slump från kartans seed). `tileResources(map, i, techs)` ger alla resurser på en ruta. Syns på utforskade rutor, i rutinfon och som
   en liten modell uppe till vänster på rutan (former i render/resources.js).
 - Forskning (Gustafs beslut): forskning per runda = summan av spelarens boningars storlek × hastighet

@@ -564,7 +564,8 @@ export function endTurn(state, seat) {
   const techs = Array.from({ length: state.settings.players }, (_, s) => playerTechs(state, s));
   let mine = { ...research[seat], points: round1(research[seat].points + researchPerRound(state.cities, seat, speedFactor(state.settings))) };
   let learned = null;
-  if (mine.tech && TECHS[mine.tech] && mine.points >= TECHS[mine.tech].cost && !techs[seat].includes(mine.tech)) {
+  if (mine.tech && TECHS[mine.tech] && TECHS[mine.tech].available !== false && mine.points >= TECHS[mine.tech].cost
+    && !techs[seat].includes(mine.tech)) {
     learned = mine.tech;
     techs[seat] = [...techs[seat], mine.tech];
     mine = { tech: null, points: round1(mine.points - TECHS[learned].cost) };

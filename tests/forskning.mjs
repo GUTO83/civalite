@@ -8,7 +8,8 @@ let games = 0, learned = 0, bad = 0, leaks = 0;
 const expectError = (fn, why) => { try { fn(); bad++; console.log("borde ha nekats:", why); } catch { /* rätt */ } };
 if (JSON.stringify(START_TECHS) !== '["woodworking"]') bad++;
 for (const r of Object.values(RESOURCES)) if (r.revealedBy && !TECHS[r.revealedBy]) { bad++; console.log("okänd teknologi", r.revealedBy); }
-if (availableTechs(START_TECHS).length !== 4) bad++;
+if (JSON.stringify(availableTechs(START_TECHS)) !== '["hunting","fishing","agriculture","flintknapping"]') { bad++; console.log("fel val", availableTechs(START_TECHS)); }
+if (RESOURCES.flint.revealedBy !== "flintknapping" || RESOURCES.stone.revealedBy !== "masonry") bad++;
 
 for (let g = 0; g < 30; g++) {
   let state = createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 7100 + g });
@@ -18,8 +19,9 @@ for (let g = 0; g < 30; g++) {
   expectError(() => setResearch(state, 0, "nope"), "okänd teknologi");
   expectError(() => setResearch(state, 0, "woodworking"), "redan känd");
   expectError(() => setResearch(state, 1, "hunting"), "inte din tur");
+  expectError(() => setResearch(state, 0, "masonry"), "Stenhuggning kommer senare");
   state = foundCity(state, 0, state.units.find(u => u.owner === 0 && u.type === "settler").id).state;
-  const tech = ["hunting", "fishing", "agriculture", "masonry"][g % 4];
+  const tech = ["hunting", "fishing", "agriculture", "flintknapping"][g % 4];
   state = setResearch(state, 0, tech).state;
   const before = researchTurnsLeft(state.research[0], tech, researchPerRound(state.cities, 0));
   let rounds = 0;
