@@ -4,7 +4,7 @@
 import * as THREE from "three";
 import { createScene } from "./render/scene.js";
 import { buildTerrain, makeSelectionRing, standHeight, surfaceHeight, LAND_TOP } from "./render/terrain.js";
-import { makeUnit, makeSettlement, makeNamePlate, PLAYER_COLORS } from "./render/models.js";
+import { makeUnit, makeSettlement, makeNamePlate, animateWorker, PLAYER_COLORS } from "./render/models.js";
 import { reachableTiles, movesLeft, maxMoves, UNIT_TYPES, tileYields, tileMoveCost, hasRiver, hasFreshWater,
   foundCityProblem, cityYields, cityTerritory, citySize, CITY_NAME_MAX, buildTurnsLeft, speedFactor,
   improveProblem, IMPROVE_ROUNDS } from "../shared/game.js";
@@ -55,7 +55,12 @@ export function setActions(a) { actions = a; }
 export function showGame(data, { keepCamera = false } = {}) {
   if (walking) { walking.pending = [data, { keepCamera }]; return; }   // visas när enheten gått klart
   const { game, seat, view: pv } = data;
-  if (!view) { view = createScene($("gameCanvas")); setupPicking(); }
+  if (!view) {
+    view = createScene($("gameCanvas"));
+    setupPicking();
+    // arbetare som förädlar svingar hackan
+    view.onFrame((dt, t) => { for (const w of shown?.workers ?? []) animateWorker(w.model, t, w.seed); });
+  }
   stopReplay();
   const fresh = shown?.code !== game.code;   // första gången spelet visas: kameran till egna enheter
 
@@ -181,9 +186,11 @@ function drawUnits(hidden = null, hiddenCities = null) {
   const byTile = new Map();
   for (const u of pv.units) {
     if (hidden?.has(u.id)) continue; const k = tileIndex(u.q, u.r); byTile.set(k, [...(byTile.get(k) ?? []), u]); }
+  shown.workers = [];   // arbetare som förädlar: animeras varje bildruta (se workAnimation)
   for (const [, list] of byTile) {
     list.forEach((u, n) => {
       const model = makeUnit(u.type, PLAYER_COLORS[u.owner]);
+      if (u.work || u.working) shown.workers.push({ model, seed: u.id });
       const { x, z } = tilePos(u.q, u.r);
       const shared = list.length > 1;
       const dx = shared ? (n === 0 ? -0.34 : 0.34) : 0;

@@ -89,7 +89,8 @@ Läs detta först. Strukturen och hur man lägger till terräng står i README.m
 - Arbetare (`worker`, "Arbetare" – inte "byggare", för att inte förväxlas med nybyggare): kostar 15,
   civil. Ställs på en ruta med resurs inom en egen boningsgräns och förädlar den för en resurs
   (`startImprove`, serveråtgärd `improve`); tar `IMPROVE_ROUNDS` (3) rundor, arbetaren förbrukas inte.
-  Går den iväg avbryts arbetet. Förädlade landrutor får ett litet staket. (Kostnad, 3 rundor och att
+  Går den iväg avbryts arbetet. Förädlade landrutor får ett litet staket. Medan den förädlar svingar
+  den hackan med dammoln (`animateWorker`); andra ser det (`working` i vyn, inte vilken resurs). (Kostnad, 3 rundor och att
   den inte förbrukas är Claudes förslag.)
 - Förråd (Gustafs beslut): alla resurser kräver att en arbetare förädlat rutan (`state.improvements`:
   { rutindex: resurs }, en resurs per ruta). Varje förädlad ruta inom gränsen ger 1 enhet per runda

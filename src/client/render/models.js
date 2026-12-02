@@ -125,7 +125,13 @@ const BUILDERS = {
     pick.add(part(cone(0.014, 0.05, 4), METAL, 0.1, 0.34, 0, 0, 0, -Math.PI / 2 + 0.1));
     pick.position.set(0.11, 0.2, -0.02);
     pick.rotation.set(0.25, 0, -0.45);
+    pick.name = "tool";
     g.add(pick);
+    // dammoln vid hackan, syns bara när arbetaren hugger (animateWorker)
+    const dust = new THREE.Mesh(ico(0.05), new THREE.MeshBasicMaterial({ color: 0xc9b99a, transparent: true, opacity: 0, depthWrite: false }));
+    dust.position.set(0.14, 0.04, 0.2);
+    dust.name = "dust";
+    g.add(dust);
     g.add(part(cyl(0.024, 0.02, 0.13, 5), SKIN, 0.105, 0.3, 0.02, 0, 0, 0.5));             // arm mot skaftet
     return [g];
   },
@@ -153,6 +159,24 @@ export function makeUnit(type, color) {
   return root;
 }
 
+// Arbetare som förädlar: hackan lyfts långsamt och slås ned framför arbetaren, och ett litet
+// dammoln yr upp vid hugget. t = tid i sekunder, seed sprider takten mellan arbetare.
+export function animateWorker(model, t, seed = 0) {
+  const tool = model.getObjectByName("tool"), dust = model.getObjectByName("dust");
+  if (!tool) return;
+  const phase = (t * 0.9 + seed * 0.37) % 1;
+  const ease = k => k * k * (3 - 2 * k);
+  // 0–0,7: lyfts bakåt; 0,7–0,82: slås ned; sedan vilar den i marken
+  const angle = phase < 0.7 ? 0.25 - 1.05 * ease(phase / 0.7)
+    : phase < 0.82 ? -0.8 + 1.85 * ((phase - 0.7) / 0.12) : 1.05;
+  tool.rotation.x = angle;
+  if (dust) {
+    const k = phase >= 0.8 ? (phase - 0.8) / 0.2 : -1;
+    dust.material.opacity = k < 0 ? 0 : 0.75 * (1 - k);
+    dust.scale.setScalar(k < 0 ? 0.3 : 0.4 + 1.1 * k);
+    dust.position.y = 0.04 + (k < 0 ? 0 : 0.05 * k);
+  }
+}
 // Boning: några runda hyddor med halmtak runt en eldstad, och en stång med flagga i
 // spelarens färg. Står på y = 0; mitten lämnas fri så att en enhet kan stå där.
 export function makeSettlement(color) {
