@@ -12,6 +12,13 @@ on:
       - ".github/workflows/deploy-server.yml"
   workflow_dispatch:
 
+# En körning i taget. GitHub kan starta push-körningar långt efter pushen; därför lägger varje
+# körning upp det senaste på main (inte koden från pushen som startade den), så att en sen
+# körning aldrig skriver över servern med äldre kod.
+concurrency:
+  group: deploy-server
+  cancel-in-progress: false
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
@@ -20,6 +27,8 @@ jobs:
       SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
 
       - name: Kontrollera att nyckeln finns
         run: |

@@ -32,7 +32,9 @@ Läs detta först. Strukturen och hur man lägger till terräng står i README.m
 - Servern: push som ändrar `supabase/functions/**` eller `src/shared/**` → GitHub Action
   `.github/workflows/deploy-server.yml` lägger upp funktionen (via Supabase API, hemligheten
   `SUPABASE_ACCESS_TOKEN`) och kontrollerar att den svarar. Skicka aldrig serverkoden genom
-  chatten. Kör för hand: `gh api -X POST repos/GUTO83/civalite/actions/workflows/deploy-server.yml/dispatches -f ref=main`.
+  chatten. GitHub kan starta push-körningen långt efter pushen (sett 25 min); arbetsflödet lägger
+  därför alltid upp senaste main och kör en i taget. Efter en push som ändrar servern: vänta in
+  körningen eller starta den för hand. Kör för hand: `gh api -X POST repos/GUTO83/civalite/actions/workflows/deploy-server.yml/dispatches -f ref=main`.
 - Databasändringar: Supabase-verktyget apply_migration. Testspel raderas med SQL (fråga först
   om spelet kan vara Gustafs).
 - Från arbetsmiljön går det inte att nå supabase.co direkt; använd Supabase-verktygen eller
