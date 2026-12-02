@@ -17,7 +17,8 @@ export function createScene(container) {
   const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 300);
   camera.position.set(0, 16, 14);
 
-  // Karta: ett finger/vänster musknapp flyttar, två fingrar zoomar och vrider, höger musknapp vrider
+  // Karta: ett finger/vänster musknapp flyttar, två fingrar zoomar och vrider, höger musknapp vrider.
+  // På datorn flyttar även W/A/S/D (se keyPan nedan).
   const controls = new MapControls(camera, renderer.domElement);
   controls.enableDamping = true;
   controls.dampingFactor = 0.09;
@@ -96,6 +97,36 @@ export function createScene(container) {
     camera.position.x += dx; camera.position.z += dz;
   }
 
+  // Tangentbord: W/A/S/D flyttar kameran framåt, åt vänster, bakåt och åt höger (sett från kameran)
+  const held = new Set();
+  const PAN_KEYS = { KeyW: [0, 1], KeyS: [0, -1], KeyA: [-1, 0], KeyD: [1, 0] };
+  const typing = el => el && (el.isContentEditable || /^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName));
+  addEventListener("keydown", e => {
+    if (!PAN_KEYS[e.code] || e.ctrlKey || e.metaKey || e.altKey || typing(e.target)) return;
+    if (!container.offsetParent) return;   // spelet syns inte
+    held.add(e.code);
+    e.preventDefault();
+  });
+  addEventListener("keyup", e => held.delete(e.code));
+  addEventListener("blur", () => held.clear());
+  const forward = new THREE.Vector3(), right = new THREE.Vector3();
+  function keyPan(dt) {
+    if (!held.size) return;
+    let f = 0, r = 0;
+    for (const k of held) { f += PAN_KEYS[k][1]; r += PAN_KEYS[k][0]; }
+    if (!f && !r) return;
+    forward.subVectors(controls.target, camera.position).setY(0).normalize();
+    right.set(-forward.z, 0, forward.x);
+    const speed = camera.position.distanceTo(controls.target) * 0.9 * Math.min(dt, 0.05);   // längre ut går fortare
+    const len = Math.hypot(f, r);
+    const dx = (forward.x * f + right.x * r) / len * speed, dz = (forward.z * f + right.z * r) / len * speed;
+    const before = controls.target.clone();
+    controls.target.x += dx; controls.target.z += dz;
+    clampTarget();
+    camera.position.x += controls.target.x - before.x;
+    camera.position.z += controls.target.z - before.z;
+  }
+
   const frameHooks = [];
   const resize = () => {
     const w = container.clientWidth, h = container.clientHeight;
@@ -110,6 +141,7 @@ export function createScene(container) {
   renderer.setAnimationLoop(() => {
     const dt = clock.getDelta();
     time.value += dt;
+    keyPan(dt);
     controls.update();
     for (const f of frameHooks) f(dt, time.value);
     renderer.render(scene, camera);
