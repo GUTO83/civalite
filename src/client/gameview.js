@@ -40,5 +40,10 @@ export function showGame({ game, seat, view: pv }) {
 
   const dot = document.createElement("i");
   dot.style.background = PLAYER_COLORS[seat];
-  $("turnChip").replaceChildren(dot, `Spel ${game.code} · Tur ${pv.turn}`);
+  let whose = "";
+  if (game.status === "active") {
+    const current = game.players.find(p => p.seat === game.currentSeat);
+    whose = game.currentSeat === seat ? " · Din tur" : ` · ${current?.name ?? "Spelare " + (game.currentSeat + 1)}:s tur`;
+  }
+  $("turnChip").replaceChildren(dot, `Spel ${game.code} · Tur ${pv.turn}${whose}`);
 }

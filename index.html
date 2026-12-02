@@ -41,6 +41,28 @@
   .primary:disabled { opacity: .7; cursor: progress; }
   .error { color: #ffd2cc; background: rgba(160, 40, 30, .35); border: 1px solid rgba(255, 140, 120, .4); border-radius: 10px; padding: 10px 12px; font-size: 14px; }
 
+  /* Gå med */
+  .join { margin-top: 22px; max-width: 380px; display: grid; gap: 8px; }
+  .join label { font-size: 15px; color: #e4f1f7; }
+  .joinrow { display: flex; gap: 8px; }
+  .joinrow input { width: 120px; min-height: 48px; text-align: center; font: 600 20px/1 ui-monospace, Menlo, monospace; letter-spacing: .18em;
+    text-transform: uppercase; color: #fff; background: rgba(8, 18, 28, .55); border: 1px solid var(--line); border-radius: 10px; }
+  .joinrow input:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  .joinrow button, .gamepanel button { background: rgba(8, 18, 28, .55); border: 1px solid rgba(241, 193, 91, .7); color: var(--gold); min-height: 48px; padding: 0 18px; border-radius: 10px; }
+  .joinrow button:disabled { opacity: .6; cursor: progress; }
+
+  /* Rutan i spelvyn: väntar på spelare / gå med */
+  .gamepanel { position: fixed; left: 12px; right: 12px; bottom: 12px; max-width: 420px; margin: 0 auto; background: var(--panel); border: 1px solid var(--line);
+    border-radius: 14px; padding: 16px 18px; display: grid; gap: 8px; box-shadow: 0 12px 30px rgba(6, 28, 46, .3); }
+  .gamepanel h3 { margin: 0; font: 400 22px/1.1 Marcellus, Georgia, serif; color: #fff; }
+  .gamepanel p { margin: 0; color: var(--muted); font-size: 14px; }
+  .gamepanel .code { font: 600 30px/1 ui-monospace, Menlo, monospace; letter-spacing: .2em; color: var(--gold); }
+  .gamepanel .who { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 14px; color: var(--ink); }
+  .gamepanel .who span { display: flex; align-items: center; gap: 6px; }
+  .gamepanel .who i { width: 10px; height: 10px; border-radius: 50%; }
+  .gamepanel .who .open { color: var(--muted); }
+  .gamepanel button.primary { color: #1d1a12; background: var(--gold); border: 0; }
+
   /* Dina spel */
   .mygames { margin-top: 30px; max-width: 380px; }
   .mygames h2 { margin: 0 0 10px; font: 400 22px/1.1 Marcellus, Georgia, serif; color: #fff; }
@@ -82,7 +104,8 @@
     .art { max-width: 520px; margin: 0 auto; }
     .start-text p { margin-inline: auto; }
     .primary { width: 100%; max-width: 340px; }
-    .mygames { margin-inline: auto; }
+    .mygames, .join { margin-inline: auto; }
+    .joinrow { justify-content: center; }
   }
   @media (max-width: 520px) { .brand { font-size: 22px; } }
 </style>
@@ -101,6 +124,14 @@
       <h1>Civalite</h1>
       <p>Ett strategispel för 2–4 spelare. Utforska ön, grunda städer och gör ditt drag när det passar dig.</p>
       <button id="newGame" class="primary">Skapa nytt spel</button>
+      <form id="joinForm" class="join" autocomplete="off">
+        <label for="joinCode">Har du fått en spelkod?</label>
+        <div class="joinrow">
+          <input id="joinCode" maxlength="4" placeholder="KOD" autocapitalize="characters" spellcheck="false" required>
+          <button type="submit" id="joinBtn">Gå med</button>
+        </div>
+        <div id="joinError" class="error" role="alert" hidden></div>
+      </form>
       <div id="myGames" class="mygames" hidden>
         <h2>Dina spel</h2>
         <ul id="myGamesList"></ul>
@@ -144,6 +175,7 @@
     <a class="back" href="#" aria-label="Till startsidan">‹</a>
     <div class="chip" id="turnChip"></div>
   </div>
+  <div id="gamePanel" class="gamepanel" role="status" hidden></div>
 </section>
 
 <script type="module" src="./src/client/main.js"></script>

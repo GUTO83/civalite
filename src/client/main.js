@@ -70,16 +70,87 @@ async function loadMyGames() {
   }
 }
 
-async function openGame(code) {
+// ---- Ett parti: hämta, visa, vänta på spelare, gå med ----
+let pollTimer = null, gameView = null;
+
+const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
+
+function whoList(game) {
+  const box = el("div", { className: "who" });
+  for (let seat = 0; seat < game.settings.players; seat++) {
+    const p = game.players.find(x => x.seat === seat);
+    const dot = el("i");
+    dot.style.background = p ? p.color : "transparent";
+    dot.style.border = "1px solid rgba(255,255,255,.6)";
+    box.append(el("span", { className: p ? "" : "open" }, dot, p ? p.name : "Ledig plats"));
+  }
+  return box;
+}
+
+function showPanel(...kids) {
+  const panel = $("gamePanel");
+  panel.replaceChildren(...kids);
+  panel.hidden = kids.length === 0;
+}
+
+// Den som öppnar en länk till ett spel hen inte är med i
+function showJoinOffer(game) {
   $("gameLoading").hidden = false;
-  $("gameLoading").textContent = "Hämtar spelet…";
+  $("gameLoading").textContent = "";
+  $("turnChip").replaceChildren(`Spel ${game.code}`);
+  const free = game.players.length < game.settings.players;
+  const kids = [el("h3", { textContent: `Spel ${game.code}` }), whoList(game)];
+  if (game.status === "lobby" && free) {
+    const btn = el("button", { type: "button", className: "primary", textContent: "Gå med i spelet" });
+    btn.addEventListener("click", async () => {
+      btn.disabled = true;
+      try { await call("join_game", { code: game.code }); openGame(game.code); }
+      catch (err) { btn.disabled = false; showPanel(...kids, el("div", { className: "error", textContent: err.message })); }
+    });
+    kids.push(btn);
+  } else {
+    kids.push(el("p", { textContent: "Spelet har redan börjat, så det går inte att gå med." }));
+  }
+  showPanel(...kids);
+}
+
+function showLobby(game) {
+  if (game.status !== "lobby") { showPanel(); return; }
+  const link = location.origin + location.pathname + "#spel-" + game.code;
+  const copy = el("button", { type: "button", textContent: "Kopiera länk" });
+  copy.addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(link); copy.textContent = "Länken är kopierad"; }
+    catch { copy.textContent = link; }
+  });
+  showPanel(
+    el("h3", { textContent: "Väntar på spelare" }),
+    el("p", { textContent: "Ge koden eller länken till de andra spelarna. Spelet börjar när alla har gått med." }),
+    el("div", { className: "code", textContent: game.code }),
+    whoList(game),
+    copy,
+  );
+}
+
+async function openGame(code, { quiet = false } = {}) {
+  clearTimeout(pollTimer);
+  if (!quiet) { $("gameLoading").hidden = false; $("gameLoading").textContent = "Hämtar spelet…"; showPanel(); }
   try {
-    const [data, view] = await Promise.all([call("get_game", { code }), import("./gameview.js")]);
-    view.showGame(data);
+    const data = await call("get_game", { code });
+    if (location.hash.toUpperCase() !== "#SPEL-" + code) return;   // man har hunnit gå därifrån
+    if (data.notPlayer) { showJoinOffer(data.game); return; }
+    gameView ??= await import("./gameview.js");
+    // Kartan ritas om bara när något har hänt i partiet
+    const stamp = `${data.game.status}|${data.view.turn}|${data.game.currentSeat}|${data.game.players.length}`;
+    if (!quiet || stamp !== openGame.stamp) gameView.showGame(data);
+    openGame.stamp = stamp;
     $("gameLoading").hidden = true;
+    showLobby(data.game);
+    // Medan man väntar på spelare frågar sidan servern var femte sekund
+    if (data.game.status === "lobby") pollTimer = setTimeout(() => openGame(code, { quiet: true }), 5000);
   } catch (err) {
     console.error(err);
-    $("gameLoading").textContent = err.message || "Spelet kunde inte laddas.";
+    if (!quiet) $("gameLoading").textContent = err.message || "Spelet kunde inte laddas.";
+    else pollTimer = setTimeout(() => openGame(code, { quiet: true }), 10000);
   }
 }
 
@@ -90,7 +161,7 @@ function route() {
   $("newGameView").hidden = page !== "nytt-spel";
   $("gameView").hidden = !code;
   if (!$("start").hidden) loadMyGames();
-  if (code) openGame(code);
+  if (code) openGame(code); else clearTimeout(pollTimer);
 }
 
 $("newGame").addEventListener("click", () => { location.hash = "nytt-spel"; });
@@ -108,6 +179,22 @@ $("startGame").addEventListener("click", async () => {
   } finally {
     btn.disabled = false;
     btn.textContent = "Starta spelet";
+  }
+});
+$("joinForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const code = $("joinCode").value.trim().toUpperCase();
+  if (!code) return;
+  $("joinBtn").disabled = true;
+  $("joinError").hidden = true;
+  try {
+    await call("join_game", { code });
+    location.hash = "spel-" + code;
+  } catch (err) {
+    $("joinError").textContent = err.message;
+    $("joinError").hidden = false;
+  } finally {
+    $("joinBtn").disabled = false;
   }
 });
 addEventListener("hashchange", route);
