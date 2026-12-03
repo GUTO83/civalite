@@ -5,7 +5,7 @@ import { generateMap, findStartPositions, MAP_SHAPES, MAP_SIZES, PLAYER_COUNTS }
 import { TERRAIN, FEATURES, isPassable, moveCost, terrainInfo } from "./terrain.js";
 import { gridOf } from "./grid.js";
 import { CIVS } from "./civs.js";
-import { resourceVisible, tileResources } from "./resources.js";
+import { resourceVisible, tileResources, resourceInfo } from "./resources.js";
 import { TECHS, START_TECHS, playerTechs, availableTechs } from "./techs.js";
 import { makeRng } from "./rng.js";
 
@@ -41,6 +41,8 @@ export const UNIT_TYPES = {
   // rangedStrength = styrkan när den skjuter, strength = när den själv blir anfallen; range = hur
   // långt den skjuter (2, men bara 1 om något som skymmer sikten står emellan). requires: teknologin
   // som behövs för att bygga den.
+  // needs: resurs som enheten kräver 1 av (tas i anspråk när den är klar, se cityResourceBalance);
+  // ingen enhet kräver någon än (Gustafs beslut: bågskytten gör det inte)
   archer: { name: "Bågskytt", moves: 2, civilian: false, cost: 14, maxHp: 10, strength: 2, rangedStrength: 3, range: 2, requires: "hunting",
     icon: `<path d="M7 2.5c7.5 4 7.5 15 0 19" fill="none" stroke="currentColor" stroke-width="2"/>
       <path d="M7 2.5v19" stroke="currentColor" stroke-width="1" opacity=".7"/>
@@ -139,17 +141,42 @@ export function cityFood(map, city, speed = 1) {
   return { produced, eaten, surplus: produced - eaten };
 }
 
-// ---- Förråd ----
-// Resurser fyller boningens förråd (city.storage: { resurs: antal }) först när en arbetare har
-// förädlat rutan för resursen. Varje förädlad ruta inom gränsen ger 1 enhet av sin resurs per
-// runda. improvements: { rutindex: resurs } (state.improvements, eller map.improvements i en vy).
-export function cityStorageIncome(map, city, improvements = {}, techs = []) {
+// ---- Boningens resurser (Gustafs beslut) ----
+// Varje ruta inom gränsen som en arbetare förädlat för en resurs ger boningen 1 av resursen, så
+// länge rutan är förädlad (inget samlas per runda; två förädlade skogsrutor = 2 trä).
+// improvements: { rutindex: resurs } (state.improvements, eller map.improvements i en vy).
+// Vissa enheter (och senare byggnader) kräver 1 av en resurs (`needs` i UNIT_TYPES): de kan bara
+// väljas när boningen har en ledig, och när de är klara tas 1 i anspråk (unit.uses = { city,
+// resource }). Dör enheten blir resursen ledig igen (Gustafs beslut).
+export function cityResources(map, city, improvements = {}, techs = []) {
   const out = {};
   for (const i of cityTerritory(map, city)) {
     const r = improvements[i];
     if (r && tileResources(map, i, techs).includes(r)) out[r] = (out[r] ?? 0) + 1;
   }
   return out;
+}
+
+// Resurser som boningens enheter har tagit i anspråk: { resurs: antal }
+export function resourcesInUse(units, city) {
+  const out = {};
+  for (const u of units) if (u.uses?.city === city.id) out[u.uses.resource] = (out[u.uses.resource] ?? 0) + 1;
+  return out;
+}
+// Boningens resurser: { resurs: { total, used, free } }. world = tillståndet eller ägarens vy.
+export function cityResourceBalance(world, city, techs = []) {
+  const total = cityResources(world.map, city, world.improvements ?? world.map.improvements ?? {}, techs);
+  const used = resourcesInUse(world.units ?? [], city);
+  const out = {};
+  for (const r of new Set([...Object.keys(total), ...Object.keys(used)]))
+    out[r] = { total: total[r] ?? 0, used: used[r] ?? 0, free: Math.max(0, (total[r] ?? 0) - (used[r] ?? 0)) };
+  return out;
+}
+// Varför boningen inte kan bygga typen för att en resurs saknas, eller null
+export function buildResourceProblem(type, balance) {
+  const r = UNIT_TYPES[type]?.needs;
+  if (!r || (balance[r]?.free ?? 0) >= 1) return null;
+  return `Kräver 1 ${(resourceInfo(r)?.name ?? r).toLowerCase()} (boningen har ingen ledig)`;
 }
 
 // ---- Arbetare ----
@@ -358,6 +385,8 @@ export function setCityBuild(state, seat, cityId, build) {
   if (!city || city.owner !== seat) throw new Error("Det är inte din boning");
   if (build != null && !BUILDABLE.includes(build)) throw new Error("Det går inte att bygga");
   if (build != null && buildProblem(build, playerTechs(state, seat))) throw new Error(buildProblem(build, playerTechs(state, seat)));
+  const lack = build != null ? buildResourceProblem(build, cityResourceBalance(state, city, playerTechs(state, seat))) : null;
+  if (lack) throw new Error(lack);
   const cities = state.cities.map(c => (c.id === cityId ? { ...c, build: build ?? null } : c));
   return { state: { ...state, cities }, event: { type: "set_build", seat, payload: { cityId, build: build ?? null } } };
 }
@@ -645,17 +674,14 @@ export function endTurn(state, seat) {
     const y = cityYields(state.map, c, speedFactor(state.settings));
     const { surplus } = cityFood(state.map, c, speedFactor(state.settings));
     let city = { ...c, ...growCity(c, surplus), production: round1((c.production ?? 0) + y.production) };
-    const income = cityStorageIncome(state.map, c, state.improvements, playerTechs(state, seat));
-    if (Object.keys(income).length) {
-      const storage = { ...(c.storage ?? {}) };
-      for (const [r, n] of Object.entries(income)) storage[r] = (storage[r] ?? 0) + n;
-      city.storage = storage;
-    }
     const cost = city.build ? UNIT_TYPES[city.build].cost : null;
-    if (cost != null && city.production >= cost) {
+    // kräver bygget en resurs som inte längre är ledig väntar det (produktionen sparas)
+    const lacks = city.build ? buildResourceProblem(city.build, cityResourceBalance(next, city, playerTechs(state, seat))) : null;
+    if (cost != null && city.production >= cost && !lacks) {
       const at = placeForNewUnit(next, city, city.build);
       if (at) {
-        next.units.push(newUnit(next.nextId, seat, city.build, at.q, at.r));
+        const needs = UNIT_TYPES[city.build].needs;
+        next.units.push({ ...newUnit(next.nextId, seat, city.build, at.q, at.r), ...(needs ? { uses: { city: city.id, resource: needs } } : {}) });
         built.push({ cityId: city.id, unitId: next.nextId, type: city.build });
         next.nextId++;
         city = { ...city, production: round1(city.production - cost), build: null };

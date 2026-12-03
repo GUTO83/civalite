@@ -1,7 +1,7 @@
 // Arbetare: förädlar en ruta inom en egen boningsgräns för en resurs på rutan på IMPROVE_ROUNDS
-// rundor; sedan fyller rutan förrådet. Går arbetaren iväg avbryts arbetet.
+// rundor; sedan har boningen resursen. Går arbetaren iväg avbryts arbetet.
 import { createGame, foundCity, endTurn, applyMove, startImprove, improveProblem, reachableTiles, cityTerritory,
-  IMPROVE_ROUNDS, UNIT_TYPES, BUILDABLE } from "../src/shared/game.js";
+  IMPROVE_ROUNDS, UNIT_TYPES, BUILDABLE, cityResources } from "../src/shared/game.js";
 import { tileResources as anyTileResources } from "../src/shared/resources.js";
 import { START_TECHS } from "../src/shared/techs.js";
 // resurser som en spelare med startteknologierna ser
@@ -43,7 +43,7 @@ for (let g = 0; g < 60; g++) {
   if (state.units.find(u => u.id === worker.id)?.work) bad++;
   expectError(() => startImprove(state, 0, worker.id, res), "redan förädlad");
   state = endTurn(endTurn(state, 0).state, 1).state;
-  if ((state.cities[0].storage?.[res] ?? 0) < 1) { bad++; console.log("förrådet fylls inte"); }
+  if ((cityResources(state.map, state.cities[0], state.improvements, START_TECHS)[res] ?? 0) < 1) { bad++; console.log("boningen får inte resursen"); }
   improved++;
 
   // utanför gränsen går inte

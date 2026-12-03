@@ -1,11 +1,11 @@
 // Boningens fönster (dubbelklick på en egen boning): namn och storlek överst, och två flikar.
 //   Översikt:   mat som en liggande stapel (hela stapeln = det som produceras, röd del = det
 //               invånarna äter, resten = överskottet) och tillväxten, produktion per runda, vad
-//               som byggs, resurser inom gränsen och förrådet
+//               som byggs, resurser inom gränsen och de resurser boningen har (förädlade rutor)
 //   Produktion: pågående bygge med förlopp, och valen med kostnad och hur lång tid de tar
 // Fönstret ritas om från grunden varje gång (render); gameview.js håller reda på läget.
 import { UNIT_TYPES, BUILDABLE, buildProblem, cityYields, cityFood, citySize, cityTerritory, buildTurnsLeft,
-  growthNeeded, growthOutlook, cityStorageIncome } from "../shared/game.js";
+  growthNeeded, growthOutlook, cityResourceBalance, buildResourceProblem } from "../shared/game.js";
 import { resourceInfo, tileResources } from "../shared/resources.js";
 
 // Symboler för mat (ax) och produktion (hammare), ritade som SVG så att de ser likadana ut överallt
@@ -31,7 +31,8 @@ const whenText = n => (n == null ? "ingen produktion" : n === 1 ? "klar när du 
 
 /**
  * @param {HTMLElement} root  fönstrets element
- * @param {object} o  { city, map, speed, techs, color, myTurn, tab, renameForm, onTab, onClose, onBuild, onRename }
+ * @param {object} o  { city, map, units, speed, techs, color, myTurn, tab, renameForm, onTab, onClose, onBuild, onRename }
+ *   units: spelarens enheter (för resurser som de tagit i anspråk)
  */
 export function renderCityWindow(root, o) {
   const { city, map, speed, myTurn, tab } = o;
@@ -104,14 +105,18 @@ export function renderCityWindow(root, o) {
     // Det som kräver en teknologi spelaren inte har syns inte (Gustafs beslut; buildProblem).
     body.append(el("div", "cw-sub", "Enheter"));
     const list = el("div", "cw-choices");
+    const balance = cityResourceBalance({ map, units: o.units ?? [] }, city, o.techs ?? []);
     for (const type of BUILDABLE.filter(t => !buildProblem(t, o.techs ?? []))) {
-      const row = el("button", "cw-choice" + (city.build === type ? " on" : ""));
+      const lack = city.build === type ? null : buildResourceProblem(type, balance);   // saknar en resurs
+      const row = el("button", "cw-choice" + (city.build === type ? " on" : "") + (lack ? " locked" : ""));
       row.type = "button";
-      row.disabled = !myTurn;
+      row.disabled = !myTurn || !!lack;
       const name = el("span", "cw-name", UNIT_TYPES[type].name);
       const turns = buildTurnsLeft(map, { ...city, build: type }, speed);
       const meta = el("span", "cw-meta");
-      meta.append(amount("production", UNIT_TYPES[type].cost), el("span", "cw-muted", city.build === type ? "bygger nu" : whenText(turns)));
+      const needs = UNIT_TYPES[type].needs;
+      const needText = needs ? ` · tar 1 ${(resourceInfo(needs)?.name ?? needs).toLowerCase()}` : "";
+      meta.append(amount("production", UNIT_TYPES[type].cost), el("span", "cw-muted", lack ?? ((city.build === type ? "bygger nu" : whenText(turns)) + needText)));
       row.append(name, meta);
       row.addEventListener("click", () => { if (city.build !== type) o.onBuild(type); });
       list.append(row);
@@ -166,24 +171,22 @@ export function renderCityWindow(root, o) {
     link.type = "button";
     link.addEventListener("click", () => o.onTab("production"));
     buildRow.append(el("span", "", "Bygger"), link);
-    // förråd: förädlade rutor inom gränsen ger 1 enhet av sin resurs per runda
+    // boningens resurser: 1 per förädlad ruta inom gränsen, och hur många enheter tagit i anspråk
     const resName = r => resourceInfo(r)?.name ?? r;
-    const stock = Object.entries(city.storage ?? {}).filter(([, n]) => n > 0);
-    const stockRow = el("div", "cw-row");
-    stockRow.append(el("span", "", "Förråd"), el("span", "cw-right", stock.length ? stock.map(([r, n]) => `${resName(r)} ${n}`).join(" · ") : "Tomt"));
-    const income = Object.entries(cityStorageIncome(map, city, map.improvements, o.techs));
-    const incomeRow = el("div", "cw-row");
-    incomeRow.append(el("span", "", "Till förrådet"), el("span", income.length ? "cw-right" : "cw-right cw-muted",
-      income.length ? income.map(([r, n]) => `+${n} ${resName(r).toLowerCase()}`).join(", ") + " per runda" : "Inget – rutorna måste förädlas av en arbetare"));
+    const have = Object.entries(cityResourceBalance({ map, units: o.units ?? [] }, city, o.techs ?? []));
+    const haveRow = el("div", "cw-row");
+    haveRow.append(el("span", "", "Boningen har"), el("span", have.length ? "cw-right" : "cw-right cw-muted",
+      have.length ? have.map(([r, b]) => `${resName(r)} ${b.total}${b.used ? ` (${b.used} i anspråk)` : ""}`).join(" · ")
+        : "Inget – en arbetare måste förädla en ruta med en resurs"));
     // resurser inom gränsen
     const counts = new Map();
     for (const i of cityTerritory(map, city)) for (const r of tileResources(map, i, o.techs)) counts.set(r, (counts.get(r) ?? 0) + 1);
     const resRow = el("div", "cw-row");
-    resRow.append(el("span", "", "Resurser"), el("span", "cw-right",
+    resRow.append(el("span", "", "Resurser på marken"), el("span", "cw-right",
       counts.size ? [...counts].map(([r, n]) => `${resourceInfo(r)?.name ?? r}${n > 1 ? ` ×${n}` : ""}`).join(", ") : "Inga"));
-    facts.append(prodRow, buildRow, resRow, stockRow, incomeRow);
+    facts.append(prodRow, buildRow, resRow, haveRow);
     body.append(facts);
-    body.append(el("div", "cw-hint", "Boningen brukar rutorna innanför gränsen och samlar när du avslutar turen. Överskottet av mat får den att växa. En resurs fyller förrådet när en arbetare har förädlat rutan."));
+    body.append(el("div", "cw-hint", "Boningen brukar rutorna innanför gränsen och samlar när du avslutar turen. Överskottet av mat får den att växa. Varje ruta som en arbetare förädlat ger boningen 1 av resursen; vissa enheter och byggnader tar 1 i anspråk."));
   }
 
   box.append(head, tabs, body);

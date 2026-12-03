@@ -317,7 +317,7 @@ function drawHud() {
   if (openCity) {
     panel.hidden = true;
     renderCityWindow(win, {
-      city: openCity, map: pv.map, speed: speed(), techs: pv.techs, color: PLAYER_COLORS[seat], myTurn: myTurn(), tab: cityTab,
+      city: openCity, map: pv.map, units: pv.units.filter(u => u.owner === seat), speed: speed(), techs: pv.techs, color: PLAYER_COLORS[seat], myTurn: myTurn(), tab: cityTab,
       renameForm: renamingId === openCity.id && myTurn() ? renameForm(openCity) : null,
       onTab: t => { cityTab = t; renamingId = null; drawHud(); },
       onClose: closeCityWindow,
@@ -460,7 +460,7 @@ function workerControls(unit) {
     out.push(btn);
     if (problem && !shownProblem) { out.push(span(problem, "hint")); shownProblem = true; }
   }
-  if (!res.some(r => improveProblem(world, unit, r, pv.techs))) out.push(span(`Tar ${IMPROVE_ROUNDS} rundor; sedan ger rutan 1 per runda till boningens förråd.`, "hint"));
+  if (!res.some(r => improveProblem(world, unit, r, pv.techs))) out.push(span(`Tar ${IMPROVE_ROUNDS} rundor; sedan har boningen 1 av resursen så länge rutan är förädlad.`, "hint"));
   return out;
 }
 
@@ -636,7 +636,7 @@ function showTileInfo(panel, i) {
   if (res.length) {
     const improved = pv.map.improvements?.[i];
     kids.push(line(`${res.length > 1 ? "Resurser" : "Resurs"}: ${res.map(r => resourceInfo(r).name + (improved === r ? " (förädlad)" : "")).join(", ")}`));
-    if (!improved) kids.push(line("En arbetare kan förädla rutan för en resurs; då ger den 1 per runda till boningens förråd.", "hint"));
+    if (!improved) kids.push(line("En arbetare kan förädla rutan för en resurs; då har boningen 1 av resursen.", "hint"));
   }
   const cost = tileMoveCost(pv.map, i);
   kids.push(line(cost == null ? "Går inte att gå på" : `Rörelse ${cost}`));

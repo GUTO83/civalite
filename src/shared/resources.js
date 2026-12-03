@@ -15,8 +15,8 @@
 //                         eventuell annan resurs på rutan.
 //
 // En resurs ger ingen extra mat eller produktion på rutan. Den gör nytta först när en arbetare har
-// förädlat rutan för resursen: då ger rutan 1 enhet per runda till boningens förråd (game.js,
-// cityStorageIncome). En ruta förädlas för en resurs, även om den har flera (t.ex. trä och vilt).
+// förädlat rutan för resursen: då har boningen 1 av resursen så länge rutan är förädlad (game.js,
+// cityResources). En ruta förädlas för en resurs, även om den har flera (t.ex. trä och vilt).
 //   revealedBy  teknologin som krävs för resursen: när spelaren forskat fram den syns resursen
 //             på kartan för första gången, och arbetare kan förädla rutan för den. Utan fältet
 //             syns resursen alltid och kan förädlas direkt. Teknologierna står i techs.js.
