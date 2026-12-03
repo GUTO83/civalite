@@ -2,7 +2,9 @@
 
 Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skrivs här.
 
-- Förflyttning som Civ 5 (får alltid gå in om poäng finns kvar). Animation när enheter går.
+- Förflyttning (Gustafs beslut 2026-12-03, ersätter "som Civ 5"): en enhet får bara gå in på en
+  ruta om de återstående poängen räcker till rutans kostnad; undantag: med alla poäng kvar får den
+  alltid gå in en ruta (annars kunde ingen gå in på skog/kulle med flod, kostnad 3). Animation när enheter går.
 - Arbetare (`worker`, "Arbetare" – inte "byggare", för att inte förväxlas med nybyggare): kostar 15,
   civil. Ställs på en ruta med resurs inom en egen boningsgräns och förädlar den för en resurs
   (`startImprove`, serveråtgärd `improve`); tar `IMPROVE_ROUNDS` (3) rundor, arbetaren förbrukas inte.

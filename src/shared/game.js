@@ -625,8 +625,9 @@ export function playerView(state, seat) {
 // world = { map: { width, height, wrapX (eller radius), terrain, rivers }, units, cities } – antingen hela
 // tillståndet (servern) eller spelarens vy (webbläsaren, där okänd terräng är null och bara
 // synliga enheter finns).
-// Regler: en ruta kostar tileMoveCost (terräng + flod); har enheten poäng kvar får den alltid
-// gå in (som i Civ 5).
+// Regler: en ruta kostar tileMoveCost (terräng + flod); enheten får bara gå in om poängen räcker,
+// utom första steget när den har alla sina poäng kvar (Gustafs beslut 2026-12-03 – annars kunde
+// ingen gå in på skog eller kulle med flod, som kostar 3).
 // Fiender och deras boningar stoppar; egna enheter går att passera, men på en ruta får det stå högst en militär
 // och en civil enhet.
 // Ger Map(rutindex -> { i, q, r, left, path: [[q, r], …] }) utan startrutan.
@@ -658,6 +659,7 @@ export function reachableTiles(world, unit) {
   const canStop = i => !(occupants.get(i) ?? []).some(o => !!UNIT_TYPES[o.type]?.civilian === civilian);
 
   const startIdx = grid.index(unit.q, unit.r);
+  const fullMoves = movesLeft(unit) >= maxMoves(unit);
   const best = new Map([[startIdx, { i: startIdx, q: unit.q, r: unit.r, left: movesLeft(unit), path: [[unit.q, unit.r]] }]]);
   const queue = [...best.values()];
   while (queue.length) {
@@ -666,7 +668,9 @@ export function reachableTiles(world, unit) {
     if (cur.left <= 0) continue;
     for (const { j } of grid.neighbors(cur.i)) {
       if (j === undefined || !canPass(j)) continue;
-      const left = Math.max(0, thirds(cur.left - stepCost(cur.i, j)));
+      const cost = stepCost(cur.i, j);
+      if (cost > cur.left + 1e-6 && !(fullMoves && cur.i === startIdx)) continue;   // poängen räcker inte
+      const left = Math.max(0, thirds(cur.left - cost));
       if (best.has(j) && best.get(j).left >= left) continue;
       const { q, r } = grid.coord(j);
       const step = { i: j, q, r, left, path: [...cur.path, [q, r]] };
