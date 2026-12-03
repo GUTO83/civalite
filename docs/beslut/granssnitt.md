@@ -28,3 +28,8 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   skärmen, genomskinliga (bara pekskärm, `pointer: coarse`; flyttade från höger, Gustafs beslut 2026-12-03) två lodräta reglage: överst vrids spelplanen runt, under
   vinklas kameran uppåt/nedåt (`#camDials`, `setOrbit`/`getOrbit`). Reglagen följer kameran.
 - Mobil: inforutan (figur/ruta) ligger längst ned i fönstret; knappen "Spela upp igen" sitter mitt på höger kant (Gustafs beslut 2026-12-03).
+- Inforutan (Gustafs beslut 2026-12-03): när man markerar en figur eller ruta visar den lilla inforutan
+  bara vad det är (figurtyp, terräng eller boningens namn) – för figurer står handlingsknapparna kvar.
+  Dubbelklick (två tryck) på figuren eller rutan öppnar en centrerad inforuta (`#infoWindow`) med allt
+  annat: förflyttning, hälsa, mat och produktion, resurser, tips. Dubbelklick på en egen boning öppnar
+  som förut boningens fönster.

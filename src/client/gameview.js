@@ -363,6 +363,7 @@ function drawHud() {
     return;
   }
   win.hidden = true;
+  $("infoWindow").hidden = true;   // visas igen nedan om den hör till det som är markerat
   if (expandingCity != null && !replaying) { expandPanel(panel); return; }
   if (!unit && !replaying && selectedTile != null) { showTileInfo(panel, selectedTile); return; }
   if (!unit) { panel.hidden = true; return; }
@@ -376,13 +377,17 @@ function drawHud() {
   hint.textContent = !myTurn() ? "Du kan flytta när det är din tur."
     : left <= 0 ? "Har gått klart den här rundan."
     : shown.reach.size ? (usingMouse ? "Högerklicka" : "Tryck") + " på en markerad ruta för att gå dit." : "Kan inte gå någonstans härifrån.";
-  const kids = [title, mp];
+  // Lilla inforutan visar bara typen (och knapparna); resten i den centrerade rutan vid dubbelklick
+  // (Gustafs beslut 2026-12-03)
+  const details = [mp];
   const ut = UNIT_TYPES[unit.type];
-  if (maxHp(unit)) kids.push(Object.assign(document.createElement("span"), { textContent: `Hälsa ${unitHp(unit)} av ${maxHp(unit)} · styrka ${ut.strength}`
+  if (maxHp(unit)) details.push(Object.assign(document.createElement("span"), { textContent: `Hälsa ${unitHp(unit)} av ${maxHp(unit)} · styrka ${ut.strength}`
     + (isRanged(unit) ? ` · distans ${ut.rangedStrength} (räckvidd ${ut.range})` : "") }));
   if (pendingAttack?.unitId === unit.id && !replaying) showAttackWindow(unit); else if (!$("attackWindow").hidden) $("attackWindow").hidden = true;
-  kids.push(hint);
-  if (myTurn() && shown.attacks?.size) kids.push(Object.assign(document.createElement("span"), { className: "hint", textContent: (usingMouse ? "Högerklicka" : "Tryck") + (isRanged(unit) ? " på en röd ruta för att skjuta – bågskytten tar ingen skada." : " på en röd ruta för att anfalla.") }));
+  details.push(hint);
+  if (myTurn() && shown.attacks?.size) details.push(Object.assign(document.createElement("span"), { className: "hint", textContent: (usingMouse ? "Högerklicka" : "Tryck") + (isRanged(unit) ? " på en röd ruta för att skjuta – bågskytten tar ingen skada." : " på en röd ruta för att anfalla.") }));
+  showInfoWindow(title.textContent, details, "unit:" + unit.id);
+  const kids = [title];
   if (unit.type === "settler" && myTurn() && left > 0) kids.push(...foundCityControls(unit));
   if (unit.type === "worker") kids.push(...workerControls(unit));
   if (UNIT_TYPES[unit.type]?.strength) kids.push(...fortifyControls(unit));
@@ -681,7 +686,7 @@ function playerLabel(owner) {
 function showTileInfo(panel, i) {
   const { view: pv } = shown.data;
   const t = pv.map.terrain[i];
-  if (t == null) { panel.hidden = true; return; }
+  if (t == null) { panel.hidden = true; showInfoWindow(null); return; }
   const river = hasRiver(pv.map, i);
   const line = (text, cls = "") => Object.assign(document.createElement("span"), { textContent: text, className: cls });
   const kids = [];
@@ -723,9 +728,45 @@ function showTileInfo(panel, i) {
     kids.push(line(`${UNIT_TYPES[u.type]?.name ?? "Enhet"}, ${whose}${isFortified(u) ? " – förskansad" : ""}`, "hint"));
   }
   if (!pv.visible.includes(i)) kids.push(line("Utom synhåll just nu", "hint"));
-  panel.replaceChildren(...kids);
+  // lilla inforutan: bara vad det är (boningens namn eller terrängen); resten vid dubbelklick
+  const name = city ? city.name : terrainInfo(t).name;
+  showInfoWindow(name, kids.slice(1), "tile:" + i);
+  panel.replaceChildren(Object.assign(document.createElement("b"), { textContent: name }));
   panel.hidden = false;
 }
+
+// Den centrerade inforutan (dubbelklick på en figur eller ruta): allt om det som är markerat.
+// infoFor: "unit:id" eller "tile:index" som ska visas; showInfoWindow fyller rutan när det som
+// visas i lilla inforutan stämmer med infoFor, annars stängs den.
+let infoFor = null;
+function showInfoWindow(title, lines, key) {
+  const win = $("infoWindow");
+  if (!title || infoFor !== key || replaying) { win.hidden = true; if (title && infoFor !== key) infoFor = null; return; }
+  win.replaceChildren();
+  const box = document.createElement("div");
+  box.className = "cw-box info";
+  box.setAttribute("role", "dialog");
+  box.setAttribute("aria-label", title);
+  const head = document.createElement("div");
+  head.className = "cw-head";
+  const h = Object.assign(document.createElement("h2"), { textContent: title });
+  const close = Object.assign(document.createElement("button"), { type: "button", className: "cw-close", textContent: "×" });
+  close.setAttribute("aria-label", "Stäng");
+  close.addEventListener("click", closeInfoWindow);
+  head.append(h, close);
+  const body = document.createElement("div");
+  body.className = "cw-body";
+  body.append(...lines);
+  box.append(head, body);
+  win.append(box);
+  win.hidden = false;
+}
+function closeInfoWindow() {
+  infoFor = null;
+  $("infoWindow").hidden = true;
+}
+$("infoWindow").addEventListener("click", e => { if (e.target === e.currentTarget) closeInfoWindow(); });
+addEventListener("keydown", e => { if (e.key === "Escape" && infoFor) closeInfoWindow(); });
 
 // ---- Klick på kartan ----
 // Med mus (dator): vänsterklick väljer figur och visar rutinfo, högerklick ger order (gå, anfalla).
@@ -803,7 +844,13 @@ function setupPicking() {
 function onDoubleTile(tile, opts) {
   if (!shown || replaying || walking) return;
   const city = cityAt(tile.q, tile.r);
-  if (!city || city.owner !== shown.data.seat) return onTile(tile, opts);
+  if (!city || city.owner !== shown.data.seat) {
+    // annars: den centrerade inforutan om det som är markerat (figuren eller rutan)
+    if (selectedId == null && selectedTile !== tile.index) onTile(tile, opts);
+    infoFor = selectedId != null ? "unit:" + selectedId : selectedTile != null ? "tile:" + selectedTile : null;
+    drawHud();
+    return;
+  }
   selectedId = null;
   selectedTile = tile.index;
   cityPanelId = city.id;

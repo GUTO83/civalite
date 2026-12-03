@@ -204,6 +204,9 @@
   .cw-tabs button { min-height: 44px; padding: 0 14px; border-radius: 8px 8px 0 0; color: var(--muted); border-bottom: 2px solid transparent; }
   .cw-tabs button.on { color: var(--gold); border-bottom-color: var(--gold); }
   .cw-body { padding: 16px 20px 20px; display: grid; gap: 12px; }
+  .cw-box.info { width: min(420px, 100%); }
+  .cw-box.info .cw-body { gap: 8px; font-size: 15px; color: var(--ink); }
+  .cw-box.info .hint { font-size: 14px; color: var(--muted); }
   .ico { display: inline-grid; width: 20px; height: 20px; flex: none; }
   .ico svg { width: 100%; height: 100%; }
   .ico.food { color: #f3c24f; }
@@ -358,7 +361,7 @@
 </script>
 </head>
 <body>
-<div class="version" id="version">v0.93</div>
+<div class="version" id="version">v0.94</div>
 <section id="start" class="sea">
   <div class="start-inner">
     <svg id="startArt" class="art" role="img" aria-label="En ö med fält, skogar, kullar och berg"></svg>
@@ -460,6 +463,7 @@
   <div id="cityWindow" class="citywin" hidden></div>
   <div id="researchWindow" class="citywin" hidden></div>
   <div id="attackWindow" class="citywin" hidden></div>
+  <div id="infoWindow" class="citywin" hidden></div>
   <div id="toast" class="toast" role="status" hidden></div>
   <button id="replayAgain" class="replayagain" type="button" hidden>▶ Förra rundan</button>
   <div id="replayBar" class="replaybar" hidden><span id="replayText"></span><button id="replaySkip" type="button">Hoppa över</button></div>
