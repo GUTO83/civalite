@@ -27,3 +27,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   vinklar inte; egen nyp-hantering i scene.js, OrbitControls två-fingersgester av). Till vänster på
   skärmen, genomskinliga (bara pekskärm, `pointer: coarse`; flyttade från höger, Gustafs beslut 2026-12-03) två lodräta reglage: överst vrids spelplanen runt, under
   vinklas kameran uppåt/nedåt (`#camDials`, `setOrbit`/`getOrbit`). Reglagen följer kameran.
+- Mobil: inforutan (figur/ruta) ligger längst ned i fönstret; knappen "Spela upp igen" sitter mitt på höger kant (Gustafs beslut 2026-12-03).
