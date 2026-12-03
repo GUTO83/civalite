@@ -40,6 +40,43 @@ export function expectedDamage(attStrength, defStrength) {
   return { toDefender: BASE_DAMAGE * Math.sqrt(r), toAttacker: BASE_DAMAGE / Math.sqrt(r) };
 }
 
+// Förhandsbesked om ett anfall, med samma regler som applyAttack: båda sidornas styrka och vad den
+// består av, väntad skada, och utfallets sannolikheter (slumpen ±DAMAGE_SPREAD är lika sannolik åt
+// båda hållen och oberoende för de två sidorna). Fiendens hälsa skickas inte till anfallaren
+// (playerView); saknas den räknas med full hälsa (hpKnown: false).
+// Ger { military: null, civilians } om det bara står civila på rutan.
+export function predictAttack(world, unit, q, r) {
+  const grid = gridOf(world.map), at = grid.index(q, r);
+  const { military, civilians } = enemiesAt(world, unit.owner, at);
+  if (!military) return { military: null, civilians };
+  const side = (u, defending) => {
+    const tile = grid.index(u.q, u.r), t = world.map.terrain[tile];
+    const bonuses = !defending ? [] : [
+      { name: terrainInfo(t)?.name ?? "Terrängen", value: terrainInfo(t)?.defense ?? 0 },
+      { name: "Flod", value: world.map.rivers?.[tile]?.length ? FEATURES.river?.defense ?? 0 : 0 },
+      { name: "Förskansad", value: isFortified(u) ? FORTIFY_BONUS : 0 },
+    ].filter(b => b.value);
+    // anfallaren är ens egen figur (hälsan känd); fiendens hälsa saknas i vyn
+    return { unit: u, base: UNIT_TYPES[u.type].strength, hp: unitHp(u), maxHp: maxHp(u), hpKnown: !defending || u.hp != null,
+      health: 0.5 + 0.5 * (unitHp(u) / maxHp(u)), bonuses, strength: combatStrength(u, world.map, defending) };
+  };
+  const attacker = side(unit, false), defender = side(military, true);
+  const expected = expectedDamage(attacker.strength, defender.strength);
+  const rolls = Array.from({ length: 2 * DAMAGE_SPREAD + 1 }, (_, k) => k - DAMAGE_SPREAD);
+  const outcomes = [];
+  for (const a of rolls) for (const b of rolls) {
+    const toDefender = Math.max(0, Math.round(expected.toDefender) + a), toAttacker = Math.max(0, Math.round(expected.toAttacker) + b);
+    let defHp = defender.hp - toDefender, attHp = attacker.hp - toAttacker;
+    if (defHp <= 0 && attHp <= 0) attHp = 1;   // som i applyAttack: båda kan inte falla
+    outcomes.push({ toDefender, toAttacker, defenderFalls: defHp <= 0, attackerFalls: attHp <= 0, p: 1 / rolls.length ** 2 });
+  }
+  const range = k => [Math.min(...outcomes.map(o => o[k])), Math.max(...outcomes.map(o => o[k]))];
+  const chance = k => outcomes.filter(o => o[k]).reduce((s, o) => s + o.p, 0);
+  return { military, civilians, attacker, defender, expected, outcomes,
+    toDefender: range("toDefender"), toAttacker: range("toAttacker"),
+    defenderFalls: chance("defenderFalls"), attackerFalls: chance("attackerFalls") };
+}
+
 // Fiender på en ruta: { military, civilians }
 function enemiesAt(world, seat, i) {
   const grid = gridOf(world.map);

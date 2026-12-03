@@ -13,7 +13,8 @@ import { reachableTiles, movesLeft, maxMoves, UNIT_TYPES, tileYields, tileMoveCo
   foundCityProblem, cityYields, cityTerritory, citySize, CITY_NAME_MAX, buildTurnsLeft, speedFactor,
   improveProblem, IMPROVE_ROUNDS, researchPerRound, maxHp, unitHp, isFortified, fortifyProblem, FORTIFY_BONUS,
   roadProblem, hasRoad, ROAD_ROUNDS, ROAD_TECH, BRIDGE_NEEDED } from "../shared/game.js";
-import { attackTargets, combatStrength, expectedDamage, tileDefense, defenseBonus } from "../shared/combat.js";
+import { attackTargets, predictAttack } from "../shared/combat.js";
+import { renderAttackWindow } from "./attackwindow.js";
 import { terrainInfo, FEATURES } from "../shared/terrain.js";
 import { resourceInfo, tileResources, RESOURCES } from "../shared/resources.js";
 import { TECHS, techName, availableTechs } from "../shared/techs.js";
@@ -338,7 +339,7 @@ function drawHud() {
     : shown.reach.size ? (usingMouse ? "Högerklicka" : "Tryck") + " på en markerad ruta för att gå dit." : "Kan inte gå någonstans härifrån.";
   const kids = [title, mp];
   if (maxHp(unit)) kids.push(Object.assign(document.createElement("span"), { textContent: `Hälsa ${unitHp(unit)} av ${maxHp(unit)} · styrka ${UNIT_TYPES[unit.type].strength}` }));
-  if (pendingAttack?.unitId === unit.id) { kids.push(...attackConfirm(unit)); panel.replaceChildren(...kids); panel.hidden = false; return; }
+  if (pendingAttack?.unitId === unit.id && !replaying) showAttackWindow(unit); else if (!$("attackWindow").hidden) $("attackWindow").hidden = true;
   kids.push(hint);
   if (myTurn() && shown.attacks?.size) kids.push(Object.assign(document.createElement("span"), { className: "hint", textContent: (usingMouse ? "Högerklicka" : "Tryck") + " på en röd ruta för att anfalla." }));
   if (unit.type === "settler" && myTurn() && left > 0) kids.push(...foundCityControls(unit));
@@ -350,46 +351,41 @@ function drawHud() {
 
 // Bekräfta ett anfall: vem som anfalls och ungefär vilken skada båda tar (fiendens hälsa syns
 // inte, så uppskattningen räknar med att fienden är oskadd)
-function attackConfirm(unit) {
+// Anfallsrutan (attackwindow.js): styrkeförhållandet och det sannolika utfallet, med Anfall och Avbryt
+function showAttackWindow(unit) {
   const { view: pv } = shown.data;
   const { q, r } = pendingAttack;
-  const i = tileIndex(q, r);
-  const enemies = pv.units.filter(u => u.owner !== unit.owner && tileIndex(u.q, u.r) === i);
-  const military = enemies.find(u => UNIT_TYPES[u.type]?.strength);
-  const span = (text, cls = "") => Object.assign(document.createElement("span"), { textContent: text, className: cls });
-  const out = [];
-  if (military) {
-    const def = { ...military, hp: maxHp(military) };   // antar full hälsa
-    const e = expectedDamage(combatStrength(unit, pv.map, false), combatStrength(def, pv.map, true));
-    const terrainPct = Math.round(tileDefense(pv.map, i) * 100), total = Math.round(defenseBonus(military, pv.map) * 100);
-    const parts = [...(terrainPct ? [`terrängen +${terrainPct} %`] : []), ...(isFortified(military) ? [`förskansad +${Math.round(FORTIFY_BONUS * 100)} %`] : [])];
-    out.push(span(`Anfall ${UNIT_TYPES[military.type].name.toLowerCase()}, ${playerLabel(military.owner)}?`));
-    out.push(span(`Uppskattat: du tar cirka ${Math.round(e.toAttacker)}, fienden cirka ${Math.round(e.toDefender)}`));
-    out.push(span((total ? `Fienden försvarar sig med +${total} % (${parts.join(", ")}). ` : "") + "Räknar med att fienden är oskadd.", "hint"));
-  } else {
-    out.push(span(`Förstör ${enemies.map(u => UNIT_TYPES[u.type].name.toLowerCase()).join(" och ")}, ${playerLabel(enemies[0].owner)}?`));
-    out.push(span("Civila figurer kan inte försvara sig. Din figur går in på rutan.", "hint"));
-  }
-  const row = document.createElement("div");
-  row.className = "choices";
-  const go = Object.assign(document.createElement("button"), { type: "button", className: "primary attack", textContent: military ? "Anfall" : "Förstör" });
-  const cancel = Object.assign(document.createElement("button"), { type: "button", className: "secondary", textContent: "Avbryt" });
-  go.addEventListener("click", () => {
-    const a = pendingAttack;
-    pendingAttack = null;
-    if (!a || !actions || replaying || walking) return;
-    go.disabled = cancel.disabled = true;
-    shown.attackFrom = { unitId: a.unitId, hp: unitHp(unit), enemy: military?.id ?? null, enemyType: military?.type };
-    lungeOwn(a.unitId, a.q, a.r);
-    actions.onAttack(a.unitId, a.q, a.r);
+  const prediction = predictAttack({ map: pv.map, units: pv.units, cities: pv.cities }, unit, q, r);
+  const enemy = prediction.military ?? prediction.civilians[0];
+  if (!enemy) { pendingAttack = null; $("attackWindow").hidden = true; return; }
+  const name = t => UNIT_TYPES[t]?.name ?? "Figur";
+  const civs = prediction.civilians.map(u => name(u.type).toLowerCase()).join(" och ");
+  renderAttackWindow($("attackWindow"), {
+    prediction,
+    attackerName: name(unit.type),
+    defenderName: prediction.military ? name(prediction.military.type) : civs[0].toUpperCase() + civs.slice(1),
+    defenderOwner: playerLabel(enemy.owner),
+    myColor: PLAYER_COLORS[unit.owner], theirColor: PLAYER_COLORS[enemy.owner],
+    onAttack: () => {
+      const a = pendingAttack;
+      pendingAttack = null;
+      $("attackWindow").hidden = true;
+      if (!a || !actions || replaying || walking) return;
+      const military = prediction.military;
+      shown.attackFrom = { unitId: a.unitId, hp: unitHp(unit), enemy: military?.id ?? null, enemyType: military?.type };
+      lungeOwn(a.unitId, a.q, a.r);
+      actions.onAttack(a.unitId, a.q, a.r);
+    },
+    onCancel: cancelAttack,
   });
-  cancel.addEventListener("click", () => { pendingAttack = null; drawHud(); });
-  row.append(go, cancel);
-  out.push(row);
-  return out;
 }
-
-// Arbetaren: vad den förädlar, och knappar för att förädla rutan för en resurs på den
+function cancelAttack() {
+  pendingAttack = null;
+  $("attackWindow").hidden = true;
+  if (shown) drawHud();
+}
+$("attackWindow").addEventListener("click", e => { if (e.target === e.currentTarget) cancelAttack(); });
+addEventListener("keydown", e => { if (e.key === "Escape" && pendingAttack) cancelAttack(); });
 // Förskansning: status och knapp för en egen figur som kan strida
 function fortifyControls(unit) {
   const span = (text, cls = "") => Object.assign(document.createElement("span"), { textContent: text, className: cls });

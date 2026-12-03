@@ -168,7 +168,12 @@ Läs detta först. Strukturen och hur man lägger till terräng står i README.m
   flod +25 %; Claudes förslag). 0 i hälsa = död; dör försvararen går anfallaren in. Civila på rutan
   förstörs. Boningar kan inte anfallas än. Läkning (Gustafs beslut): figur som inte rört sig/anfallit
   läker `HEAL` 1 per runda, `HEAL_HOME` 2 inom egen gräns (`acted`). Klienten: röda rutor man kan
-  anfalla, bekräftelse med uppskattad skada (räknar med oskadd fiende), utfall, meddelande om
+  anfalla; väljer man anfall öppnas anfallsrutan (Gustafs önskemål, src/client/attackwindow.js):
+  båda sidornas stridsstyrka och vad den består av (grundstyrka, hälsa, terräng, flod,
+  förskansning), en delad stapel med styrkeförhållandet och en bedömning (stor fördel … stor
+  nackdel), och det sannolika utfallet: skada åt båda hållen (spann) och chansen att någon faller.
+  Siffrorna från `predictAttack` i combat.js (samma regler och slump som servern; fiendens hälsa
+  okänd, räknas som full). Esc/tryck utanför/Avbryt stänger. Sedan utfall, meddelande om
   resultatet; anfall spelas upp för den som såg det.
 - Vägar (Gustafs beslut): teknologin Vägbygge (12, kräver Träarbete) låter arbetare bygga väg på sin
   ruta (serveråtgärd `build_road`, `startRoad`/`roadProblem` i game.js) på all land man kan gå på,

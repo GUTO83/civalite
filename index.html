@@ -219,6 +219,29 @@
   .cw-now { display: grid; gap: 6px; padding: 12px 14px; border-radius: 12px; background: rgba(255, 255, 255, .05); border: 1px solid var(--line); }
   .cw-bar { height: 10px; border-radius: 6px; background: rgba(255, 255, 255, .1); overflow: hidden; }
   .cw-bar i { display: block; height: 100%; background: #e8894c; border-radius: 6px; }
+  /* anfallsrutan */
+  .aw-box { width: min(600px, 100%); }
+  .aw-sides { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: stretch; }
+  .aw-vs { align-self: center; color: var(--muted); font: 400 18px Marcellus, Georgia, serif; }
+  .aw-card { display: grid; gap: 6px; align-content: start; padding: 10px 12px; border-radius: 12px; background: rgba(255, 255, 255, .05);
+    border: 1px solid var(--line); border-top: 4px solid var(--who); }
+  .aw-who { font-weight: 700; color: #fff; overflow-wrap: anywhere; }
+  .aw-card .cw-row { font-size: 14px; min-height: 28px; }
+  .aw-total { display: flex; justify-content: space-between; align-items: baseline; padding-top: 4px; }
+  .aw-total b { font-size: 24px; color: #fff; }
+  .aw-balance { display: grid; gap: 6px; }
+  .aw-bar { display: flex; height: 14px; border-radius: 7px; overflow: hidden; background: rgba(255, 255, 255, .1); }
+  .aw-bar i { height: 100%; }
+  .aw-bar .theirs { flex: 1; }
+  .aw-ratio { display: flex; justify-content: space-between; align-items: center; font-size: 15px; }
+  .aw-verdict { padding: 2px 10px; border-radius: 999px; font-size: 14px; }
+  .aw-verdict.good { background: rgba(124, 195, 90, .2); color: #9ad67c; }
+  .aw-verdict.even { background: rgba(241, 193, 91, .18); color: var(--gold); }
+  .aw-verdict.bad { background: rgba(216, 69, 61, .2); color: #f08a83; }
+  .cw-row.good b { color: #9ad67c; }
+  .cw-row.bad b { color: #f08a83; }
+  .aw-buttons { margin-top: 4px; }
+  @media (max-width: 520px) { .aw-sides { grid-template-columns: 1fr; } .aw-vs { justify-self: center; } }
   .cw-bar.grow { height: 8px; }
   .cw-bar.grow i { background: #7cc35a; }
   .cw-food .cw-row + .cw-bar.grow { margin-top: -2px; }
@@ -314,7 +337,7 @@
 </script>
 </head>
 <body>
-<div class="version" id="version">v0.54</div>
+<div class="version" id="version">v0.55</div>
 <section id="start" class="sea">
   <div class="start-inner">
     <svg id="startArt" class="art" role="img" aria-label="En ö med fält, skogar, kullar och berg"></svg>
@@ -409,6 +432,7 @@
   <div id="cityBadges" class="citybadges"></div>
   <div id="cityWindow" class="citywin" hidden></div>
   <div id="researchWindow" class="citywin" hidden></div>
+  <div id="attackWindow" class="citywin" hidden></div>
   <div id="toast" class="toast" role="status" hidden></div>
   <button id="replayAgain" class="replayagain" type="button" hidden>▶ Förra rundan</button>
   <div id="replayBar" class="replaybar" hidden><span id="replayText"></span><button id="replaySkip" type="button">Hoppa över</button></div>
