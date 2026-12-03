@@ -9,3 +9,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   teknologins symbol (`icon` i techs.js) med en ring som sluts i takt med forskningen;
   fönstret i src/client/researchwindow.js. Ny teknologi visas som ett kort meddelande. Kartan ritas
   om när resurser eller förädlade rutor ändras.
+- Forskningsfönstret (Gustafs beslut 2026-12-03): mindre beskrivande text (ingen förklaring av hur
+  forskning räknas, inget "Låser upp:"-prefix, kortare effekttexter). Antalet rundor kvar visas som ett
+  runt fickur med siffran i tavlan (`watch` i researchwindow.js), ett streck när ingen forskning sker;
+  kostnaden visas bara i förloppet för det man forskar på.
