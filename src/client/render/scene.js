@@ -41,9 +41,10 @@ export function createScene(container) {
   sun.shadow.normalBias = 0.03;
   scene.add(sun, sun.target);
 
-  // Havet: en stor, stilla yta (vågorna togs bort, Gustafs beslut 2026-12-03)
+  // Havet utanför kartan: en stor, stilla, tät yta i det djupa havets färg (vattenrutorna på kartan
+  // är egna rutor strax ovanför, Gustafs beslut 2026-12-03)
   const time = { value: 0 };   // speltid för frameHooks
-  const seaMat = material(S.sea, "water", { transparent: true, opacity: 0.82 });
+  const seaMat = material(S.sea, "water");
   const sea = new THREE.Mesh(new THREE.PlaneGeometry(420, 420), seaMat);
   sea.rotation.x = -Math.PI / 2;
   sea.position.y = SEA_LEVEL;

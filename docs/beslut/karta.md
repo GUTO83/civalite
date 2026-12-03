@@ -26,7 +26,8 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Sikt (Gustafs beslut): pjäser och boningar ser `SIGHT` = 3 rutor åt alla håll. Utforskat men inte
   synligt just nu ligger i dunkel (`setFog` i render/terrain.js, mörkare och blåare ton; över havet
   ett mörkt lager). Andras pjäser och boningar syns bara inom sikt (playerView).
-- Vatten (Gustafs beslut 2026-12-03): havsytan ligger högre (`SEA_LEVEL` 0,22 i terrain.js, tidigare 0,12),
-  så att vattenrutor inte ser så nedsjunkna ut. Sjöar har en egen yta i en ljusare, grönare ton
-  (`lakeSurface` i palette.js) så att de skiljer sig från kustvattnet. Färskvatten finns också på rutor
-  intill en flod, precis som intill en sjö (`hasFreshWater`).
+- Vatten (Gustafs beslut 2026-12-03): vattenrutor är vanliga, täta terrängrutor (inget genomskinligt
+  vatten över dem), bara lite nedsjunkna jämfört med land (`WATER_TOP` 0,24 mot land 0,3 i terrain.js)
+  och med rutnät som andra rutor. Färger (look i terrain.js): hav mörkblått, kustvatten (havsruta intill
+  land) klarblått, sjöar ljusblått. Havsytan i scene.js syns bara utanför kartan, i det djupa havets färg.
+  Färskvatten finns också på rutor intill en flod, precis som intill en sjö (`hasFreshWater`).

@@ -7,21 +7,21 @@ import { makeRng } from "../../shared/rng.js";
 import { terrainInfo, isSea, FEATURES } from "../../shared/terrain.js";
 import { resourceInfo } from "../../shared/resources.js";
 import { makeResourceModel, makeImprovementMarker } from "./resources.js";
-import { COLORS, tone, material, overlayMaterial } from "./palette.js";
+import { COLORS, tone, material } from "./palette.js";
 
 const T = COLORS.terrain;   // färger i palette.js
 
 const SQ3 = Math.sqrt(3);
 export const LAND_TOP = 0.3;
-// Havsytan (scene.js) ligger strax under marken, så att vattenrutor inte ser nedsjunkna ut
-// (Gustafs beslut 2026-12-03: höjd från 0,12 till 0,22); botten syns genom det genomskinliga vattnet
-export const SEA_LEVEL = 0.22;
-const WATER_TOP = { shallow: 0.1, deep: -0.06 };
+// Vattenrutor är vanliga, täta terrängrutor, bara lite nedsjunkna jämfört med land och i olika
+// blå toner: hav mörkblått, kustvatten klarblått, sjöar ljusblått (Gustafs beslut 2026-12-03).
+// Havsytan i scene.js ligger strax under dem och syns bara utanför kartan.
+const WATER_TOP = 0.24;
+export const SEA_LEVEL = WATER_TOP - 0.03;
 
 // Höjden där en pjäs eller stad står på en ruta (look.lift i terrain.js, t.ex. på kullar)
 // Ytans höjd på en ruta, t.ex. för gränser som ritas på marken. På vatten: lite ovanför havsytan.
-const SEA_SURFACE = SEA_LEVEL + 0.07;
-const FOG_ON_SEA = SEA_LEVEL + 0.08;   // dunklet över havsrutor
+const SEA_SURFACE = WATER_TOP + 0.02;
 export const surfaceHeight = terrain => (terrainInfo(terrain).sea ? SEA_SURFACE : LAND_TOP);
 export const standHeight = terrain => LAND_TOP + (terrainInfo(terrain).look?.lift ?? 0);
 
@@ -48,7 +48,6 @@ const EDGE_N = DIRS.map(([dq, dr]) => { const w = toWorld(dq, dr), l = Math.hypo
 const EDGE_R = Math.hypot(toWorld(1, 0).x, toWorld(1, 0).z) / 2;
 
 const GEO = {
-  fogCap: (() => { const g = new THREE.CircleGeometry(1, 6); g.rotateX(-Math.PI / 2); g.rotateY(Math.PI / 6); return g; })(),
   prism: (() => { const g = new THREE.CylinderGeometry(1, 1, 1, 6, 1); g.translate(0, 0.5, 0); return g; })(),
   tuft: (() => { const g = new THREE.ConeGeometry(0.035, 0.12, 4); g.translate(0, 0.06, 0); return g; })(),
   flower: new THREE.IcosahedronGeometry(0.022, 0),
@@ -76,9 +75,6 @@ const MAT = {
   roadByVertex: mat(0xffffff, { vertexColors: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
   riverByVertex: mat(FEATURES.river?.look?.color ?? T.river, { water: true, vertexColors: true }),
   peak: mat(0xffffff),
-  seaFog: overlayMaterial(T.seaFog, 0.5),
-  // sjöarnas egen yta ovanpå havet, i en ljusare, grönare ton än havet (Gustafs beslut 2026-12-03)
-  lake: material(T.lakeSurface, "water", { transparent: true, opacity: 0.9 }),
   // det outforskade lyser lite av sig självt, så att sidorna inte blir mörka som klippor
   cloud: mat(0xffffff, { roughness: 1, emissive: T.unexploredGlow }),
 };
@@ -169,7 +165,6 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
   const isLand = i => map.terrain[i] != null && !isSea(map.terrain[i]);
   const touchesLand = i => grid.neighbors(i).some(({ j }) => j !== undefined && isLand(j));
 
-  const lakes = [];   // sjörutor (får en egen yta)
   const tiles = [], tufts = [], flowers = [], trunks = [], pinesLow = [], pinesHigh = [], crowns = [], mounds = [], rocks = [], peaks = [];
   const hillPos = [], hillCol = [], hillTiles = [];   // kullarnas yta: trianglar, färg per hörn, ruta per hörn
   const roadPos = [], roadCol = [], roadTiles = [];   // vägarna, likadant
@@ -326,8 +321,7 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
     const look = terrainInfo(t).look ?? {};
     if (isSea(t)) {
       const kind = touchesLand(i) ? "shallow" : "deep";
-      tiles.push({ i, m: matrix(x, -0.3, z, 1, WATER_TOP[kind] + 0.3, 1), c: pick(look[kind] ?? [T.waterFallback]) });
-      if (terrainInfo(t).freshWater) lakes.push(i);
+      tiles.push({ i, m: matrix(x, -0.3, z, 1, WATER_TOP + 0.3, 1), c: pick(look[kind] ?? [T.waterFallback]) });
       continue;
     }
     tiles.push({ i, m: matrix(x, -0.3, z, 1, LAND_TOP + 0.3, 1), c: pick(look.colors ?? [T.landFallback]) });
@@ -473,23 +467,6 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
     instanced(GEO.prism, MAT.cloud, clouds, { cast: false, receive: true }),
   );
 
-  // Dunkel över havet: den genomskinliga havsytan (scene.js) ligger över rutorna, så där läggs ett
-  // mörkt lager ovanpå i stället. Varje utforskad havsruta har ett; setFog visar det när rutan inte syns.
-  const seaTiles = [];
-  for (let i = 0; i < grid.count; i++) if (isShown(i) && map.terrain[i] != null && isSea(map.terrain[i])) seaTiles.push(i);
-  const seaFog = new THREE.InstancedMesh(GEO.fogCap, MAT.seaFog, Math.max(1, seaTiles.length));
-  seaFog.count = seaTiles.length;
-  seaFog.renderOrder = 3;
-  seaFog.userData.seaTiles = seaTiles;
-  seaTiles.forEach((i, k) => { const { q, r } = grid.coord(i); const { x, z } = grid.pos(q, r); seaFog.setMatrixAt(k, matrix(x, FOG_ON_SEA, z, 0, 1, 0)); });
-  group.add(seaFog);
-  // sjöarnas yta (under dunklet, som täcker dem som andra havsrutor)
-  if (lakes.length) {
-    const lakeTop = new THREE.InstancedMesh(GEO.fogCap, MAT.lake, lakes.length);
-    lakes.forEach((i, k) => { const { q, r } = grid.coord(i); const { x, z } = grid.pos(q, r); lakeTop.setMatrixAt(k, matrix(x, SEA_LEVEL + 0.005, z)); });
-    group.add(lakeTop);
-  }
-
   // Resurser: en liten modell uppe till vänster på rutan (mitten är för pjäserna)
   for (const [k, r] of Object.entries(map.resources ?? {})) {
     const i = Number(k), t = map.terrain[i];
@@ -498,7 +475,7 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
     if (!model) continue;
     const { q, r: row } = grid.coord(i);
     const { x, z } = grid.pos(q, row);
-    model.position.set(x - 0.42, isSea(t) ? SEA_LEVEL + 0.01 : standHeight(t), z - 0.3);
+    model.position.set(x - 0.42, isSea(t) ? WATER_TOP : standHeight(t), z - 0.3);
     model.userData.fogTile = i;
     group.add(model);
   }
@@ -519,12 +496,13 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
   const lines = [];
   const corner = k => { const a = Math.PI / 2 + k * Math.PI / 3; return [Math.cos(a), Math.sin(a)]; };
   for (let i = 0; i < grid.count; i++) {
-    if (!isLand(i) || !isShown(i)) continue;
+    if (map.terrain[i] == null || !isShown(i)) continue;   // land och vatten (vattenrutor är vanliga rutor)
     const h = grid.coord(i);
     const { x, z } = grid.pos(h.q, h.r);
+    const y = (isLand(i) ? LAND_TOP : WATER_TOP) + 0.004;
     for (let k = 0; k < 6; k++) {
       const [ax, az] = corner(k), [bx, bz] = corner(k + 1);
-      lines.push(x + ax, LAND_TOP + 0.004, z + az, x + bx, LAND_TOP + 0.004, z + bz);
+      lines.push(x + ax, y, z + az, x + bx, y, z + bz);
     }
   }
   const lineGeo = new THREE.BufferGeometry();
@@ -554,13 +532,6 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
           col.setXYZ(v, b[0] * f.r, b[1] * f.g, b[2] * f.b);
         });
         col.needsUpdate = true;
-      } else if (o.userData.seaTiles) {
-        o.userData.seaTiles.forEach((t, k) => {
-          const { q, r } = grid.coord(t); const { x, z } = grid.pos(q, r);
-          const s = dim(t) ? 1 : 0;
-          o.setMatrixAt(k, matrix(x, FOG_ON_SEA, z, s, 1, s));
-        });
-        o.instanceMatrix.needsUpdate = true;
       } else if (o.userData.fogTile != null) {
         const d = dim(o.userData.fogTile);
         o.traverse(m => {

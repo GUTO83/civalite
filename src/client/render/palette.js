@@ -17,7 +17,7 @@ export const COLORS = {
     sky: 0xa9cde3,
     skyLight: 0xeaf4ff, groundLight: 0x5b4a36,   // ljuset ovanifrån och det som studsar från marken
     sun: 0xfff0d6,
-    sea: 0x3c8fbf, seaFloor: 0x24557a,
+    sea: 0x1b4f80, seaFloor: 0x24557a,   // havet utanför kartan, samma mörkblå som djupt hav
   },
   // terrängens detaljer (terrain.js)
   terrain: {
@@ -39,8 +39,6 @@ export const COLORS = {
     gridLines: 0x1d2a14,
     unexplored: [0xe3d5b4, 0xdccdab, 0xe8dbbd], unexploredGlow: 0x5e5444,
     fogTint: [0.46, 0.5, 0.6],                    // dunkel: färgen gångras med detta (mörkare, blåare)
-    seaFog: 0x0c1622,
-    lakeSurface: 0x6cc3bd,                        // sjöar: ljusare och grönare än havet
     selection: 0xfff4c2,                          // ramen runt rutan i rutinfon
   },
   // figurerna (models.js)

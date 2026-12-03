@@ -37,13 +37,13 @@ export const TERRAIN = {
   water: {
     name: "Hav", sea: true, passable: false,
     food: 1, production: 0, startValue: 0.5,
-    look: { shallow: [0x4da3b8, 0x55a9bc], deep: [0x2f6f97, 0x2c6a90] },
+    look: { shallow: [0x2f9fd6, 0x34a5db], deep: [0x1b4f80, 0x1d5486] },   // kustvatten klarblått, hav mörkblått
   },
   lake: {
     name: "Sjö", sea: true, passable: false, freshWater: true,
     food: 2, production: 0, startValue: 1.5,
     place: { lakes: { landPerLake: 45, size: [1, 3] } },
-    look: { shallow: [0x5cb3c6, 0x63b8ca], deep: [0x5cb3c6, 0x63b8ca] },
+    look: { shallow: [0x8fd2ee, 0x96d6f0], deep: [0x8fd2ee, 0x96d6f0] },   // ljusblått
   },
   mountain: {
     name: "Berg", passable: false,
