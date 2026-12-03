@@ -11,7 +11,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   både och. Tipsen säger "Högerklicka" eller "Tryck" efter vad man använder (`usingMouse`). Lutningen är
   begränsad (`maxPolarAngle` 0,9) så att horisonten och kartans andra varv inte syns.
 - Markerad pjäs (Gustafs önskemål): en pulserande guldring ligger runt pjäsens fot (`highlightPiece`),
-  inget sken på pjäsen; rutan ramas inte in. Sexkantsramen används bara för rutinfo.
+  inget sken på pjäsen; rutan ramas inte in. Sexkantsramen används bara för rutinfo; den ligger på marken och döljs av figurer och träd framför den (Gustafs beslut 2026-12-03, ritades förut över allt).
 - Spelvyn: ingen inforuta överst (bara bakåtpilen). Uppe till höger en rund knapp med timglas som
   avslutar turen; när det inte är ens tur visas en klocka i den spelarens färg med "Väntar på" och
   namnet under. Versionsnumret står i mitten överst i spelvyn.

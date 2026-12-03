@@ -3,7 +3,7 @@
 // här visas bara vart enheten kan gå (samma regler som servern använder).
 import * as THREE from "three";
 import { createScene } from "./render/scene.js";
-import { buildTerrain, makeSelectionRing, LAND_TOP } from "./render/terrain.js";
+import { buildTerrain, makeSelectionRing, LAND_TOP, surfaceHeight } from "./render/terrain.js";
 import { makeUnit, makeCityPiece, makeNamePlate, addHealthBar, addFortifyShield, animateShields, onModelsLoaded, makeArrow, PLAYER_COLORS } from "./render/models.js";
 import { makeTileMark, makeFootRing, pulseFootRing } from "./render/markers.js";
 import { buildBorders, disposeBorders } from "./render/borders.js";
@@ -242,7 +242,8 @@ function drawSelection() {
     const ring = makeSelectionRing();
     const { q, r } = shown.grid.coord(selectedTile);
     const { x, z } = tilePos(q, r);
-    ring.position.set(x, LAND_TOP + 0.02, z);
+    const t = pv.map.terrain[selectedTile];   // på markens höjd (kullar högre, vatten vid ytan)
+    ring.position.set(x, (terrainInfo(t).sea ? surfaceHeight(t) : standY(q, r)) + 0.02, z);
     ring.visible = true;
     marks.add(ring);
   }
