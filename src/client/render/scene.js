@@ -21,8 +21,10 @@ export function createScene(container) {
   const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 300);
   camera.position.set(0, 16, 14);
 
-  // Karta: ett finger/vänster musknapp flyttar, två fingrar zoomar och vrider, höger musknapp vrider.
-  // På datorn flyttar även W/A/S/D (se keyPan nedan).
+  // Karta: ett finger/vänster musknapp flyttar, höger musknapp vrider. Att nypa med två fingrar
+  // zoomar bara (inget vridande eller vinklande; Gustafs beslut 2026-12-03, se pinchZoom nedan) –
+  // på mobilen vrids och vinklas kameran med reglagen till höger (setOrbit). På datorn flyttar
+  // även W/A/S/D (se keyPan nedan).
   const controls = new MapControls(camera, renderer.domElement);
   controls.enableDamping = true;
   controls.dampingFactor = 0.09;
@@ -32,6 +34,42 @@ export function createScene(container) {
   controls.minPolarAngle = 0.2;
   controls.maxPolarAngle = 0.9;   // inte för lågt: då syns horisonten och kartans andra varv
   controls.zoomToCursor = true;
+  controls.touches = { ONE: THREE.TOUCH.PAN, TWO: -1 };   // två fingrar sköts av pinchZoom
+
+  // Nyp: avståndet mellan fingrarna ändrar bara kamerans avstånd till målet
+  const touches = new Map();
+  let pinch = null;
+  const fingerGap = () => { const [a, b] = [...touches.values()]; return Math.hypot(a.x - b.x, a.y - b.y) || 1; };
+  renderer.domElement.addEventListener("pointerdown", e => {
+    if (e.pointerType !== "touch") return;
+    touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (touches.size === 2) pinch = { gap: fingerGap(), dist: camera.position.distanceTo(controls.target) };
+  });
+  renderer.domElement.addEventListener("pointermove", e => {
+    if (!touches.has(e.pointerId)) return;
+    touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (!pinch || touches.size !== 2) return;
+    const dist = Math.min(controls.maxDistance, Math.max(controls.minDistance, pinch.dist * pinch.gap / fingerGap()));
+    const offset = camera.position.clone().sub(controls.target).setLength(dist);
+    camera.position.copy(controls.target).add(offset);
+  });
+  const lift = e => { touches.delete(e.pointerId); if (touches.size < 2) pinch = null; };
+  renderer.domElement.addEventListener("pointerup", lift);
+  renderer.domElement.addEventListener("pointercancel", lift);
+
+  // Kamerans vridning (kring höjdaxeln) och vinkel (från lodrätt), för reglagen på mobilen
+  const orbitSph = new THREE.Spherical(), orbitOff = new THREE.Vector3();
+  function getOrbit() {
+    orbitSph.setFromVector3(orbitOff.copy(camera.position).sub(controls.target));
+    return { azimuth: orbitSph.theta, polar: orbitSph.phi, minPolar: controls.minPolarAngle, maxPolar: controls.maxPolarAngle };
+  }
+  function setOrbit({ azimuth, polar }) {
+    orbitSph.setFromVector3(orbitOff.copy(camera.position).sub(controls.target));
+    if (azimuth != null) orbitSph.theta = azimuth;
+    if (polar != null) orbitSph.phi = Math.min(controls.maxPolarAngle, Math.max(controls.minPolarAngle, polar));
+    camera.position.copy(controls.target).add(orbitOff.setFromSpherical(orbitSph));
+    controls.update();
+  }
 
   scene.add(new THREE.HemisphereLight(S.skyLight, S.groundLight, 1.25));
   const sun = new THREE.DirectionalLight(S.sun, 2.3);
@@ -191,6 +229,6 @@ export function createScene(container) {
     }
   });
 
-  return { THREE, renderer, scene, camera, controls, fitToMap, setWrap, lookAt, panTo, onFrame: f => frameHooks.push(f),
+  return { THREE, renderer, scene, camera, controls, fitToMap, setWrap, lookAt, panTo, getOrbit, setOrbit, onFrame: f => frameHooks.push(f),
     get wrapWidth() { return wrap?.width ?? 0; } };
 }

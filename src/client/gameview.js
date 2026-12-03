@@ -86,8 +86,10 @@ export function showGame(data, { keepCamera = false } = {}) {
     // arbetare som förädlar svingar hackan, ringen runt den markerade pjäsen pulserar, och
     // boningarnas produktionsknappar följer kameran
     onModelsLoaded(() => { if (shown && !replaying && !walking) { drawUnits(); drawSelection(); } });   // looks.js: modellfil klar
+    setupCamDials();
     view.onFrame((dt, t) => {
       placeCityBadges();
+      syncCamDials();
       updateMotions(dt, t);   // figurernas rörelser (render/motions.js)
       animateShields(t);      // förskansade figurers sköldar
       if (shown?.lit) pulseFootRing(shown.lit.ring, t);
@@ -730,6 +732,30 @@ function showTileInfo(panel, i) {
 // Högerdrag vrider fortfarande kameran; bara ett kort högerklick utan att dra räknas.
 // Med finger: ett tryck gör både och, som förut.
 let usingMouse = matchMedia("(hover: hover) and (pointer: fine)").matches;
+// Mobilens kamerareglage (index.html #camDials, syns bara på pekskärm): vrida spelplanen och vinkla
+// kameran (Gustafs beslut 2026-12-03). Reglagen följer kameran när man inte drar i dem.
+const DEG = 180 / Math.PI;
+let dialActive = null;
+function setupCamDials() {
+  $("camDials").hidden = false;
+  const turn = $("camTurn"), tilt = $("camTilt");
+  for (const inp of [turn, tilt]) {
+    inp.addEventListener("pointerdown", () => { dialActive = inp; });
+    inp.addEventListener("pointerup", () => { dialActive = null; });
+    inp.addEventListener("change", () => { dialActive = null; });
+  }
+  turn.addEventListener("input", () => view.setOrbit({ azimuth: Number(turn.value) / DEG }));
+  tilt.addEventListener("input", () => {
+    const o = view.getOrbit();   // 100 = mest uppifrån, 0 = lägst
+    view.setOrbit({ polar: o.maxPolar - (Number(tilt.value) / 100) * (o.maxPolar - o.minPolar) });
+  });
+}
+function syncCamDials() {
+  const o = view.getOrbit();
+  if (dialActive !== $("camTurn")) $("camTurn").value = String(Math.round(o.azimuth * DEG));
+  if (dialActive !== $("camTilt")) $("camTilt").value = String(Math.round(100 * (o.maxPolar - o.polar) / (o.maxPolar - o.minPolar)));
+}
+
 function setupPicking() {
   const ray = new THREE.Raycaster(), pointer = new THREE.Vector2();
   const canvas = view.renderer.domElement;

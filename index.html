@@ -84,7 +84,7 @@
   /* Lobbyn: ingen karta än, bara havet och rutan med platserna */
   #gameView.lobbymode { background: radial-gradient(120% 90% at 50% 38%, #4aa3c4 0%, #2f7aa3 45%, #1d4f72 100%); }
   #gameView.lobbymode #gameCanvas, #gameView.lobbymode .unitpanel, #gameView.lobbymode .turnbox, #gameView.lobbymode .researchbtn,
-  #gameView.lobbymode .replayagain, #gameView.lobbymode .replaybar { display: none; }
+  #gameView.lobbymode .replayagain, #gameView.lobbymode .replaybar, #gameView.lobbymode .camdials { display: none !important; }
   #gameView.lobbymode .gamepanel { top: 72px; bottom: auto; max-height: calc(100vh - 88px); }
 
   /* Under spelet: vald enhet, Avsluta tur, meddelanden */
@@ -158,6 +158,16 @@
     box-shadow: 0 10px 28px rgba(0, 0, 0, .35); }
   /* Turknappen uppe till höger */
   .turnbox { position: fixed; top: 10px; right: 10px; z-index: 2; display: grid; justify-items: center; }
+  /* kamerareglage (bara på pekskärm): två lodräta reglage på höger sida, vrida överst och vinkla under */
+  .camdials { display: none; }
+  @media (pointer: coarse) {
+    .camdials:not([hidden]) { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); z-index: 4;
+      display: grid; gap: 14px; padding: 10px 4px; border-radius: 24px; background: rgba(16, 27, 38, .55); }
+  }
+  .dial { position: relative; display: block; width: 40px; height: 150px; color: #e9eef2; font-size: 16px; }
+  .dial span { position: absolute; top: 0; left: 0; right: 0; text-align: center; line-height: 18px; }
+  .dial input { position: absolute; left: 50%; top: calc(50% + 10px); width: 122px; height: 32px; margin: 0;
+    transform: translate(-50%, -50%) rotate(-90deg); accent-color: var(--gold); touch-action: none; }
   .turnbtn { width: 58px; height: 58px; display: grid; place-items: center; padding: 0; border-radius: 50%; background: var(--gold); color: #1d1a12;
     box-shadow: 0 4px 0 #b98a2c, 0 10px 20px rgba(6, 28, 46, .35); transition: transform .08s, box-shadow .08s; }
   .turnbtn svg { width: 30px; height: 30px; }
@@ -348,7 +358,7 @@
 </script>
 </head>
 <body>
-<div class="version" id="version">v0.89</div>
+<div class="version" id="version">v0.90</div>
 <section id="start" class="sea">
   <div class="start-inner">
     <svg id="startArt" class="art" role="img" aria-label="En ö med fält, skogar, kullar och berg"></svg>
@@ -418,6 +428,13 @@
         fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M7.2 15h9.6l2 3.6a.9.9 0 0 1-.8 1.4H6a.9.9 0 0 1-.8-1.4z" fill="currentColor" opacity=".55"/></svg>
       <span class="alertdot" aria-hidden="true">!</span>
     </button>
+  </div>
+  <!-- Mobil: reglage till höger för att vrida spelplanen och, under det, vinkla kameran (Gustafs beslut 2026-12-03) -->
+  <div id="camDials" class="camdials" hidden>
+    <label class="dial" title="Vrid spelplanen"><span aria-hidden="true">⟳</span>
+      <input id="camTurn" type="range" min="-180" max="180" step="1" value="0" aria-label="Vrid spelplanen"></label>
+    <label class="dial" title="Vinkla kameran"><span aria-hidden="true">∠</span>
+      <input id="camTilt" type="range" min="0" max="100" step="1" value="50" aria-label="Vinkla kameran uppåt eller nedåt"></label>
   </div>
   <!-- Uppe till höger: timglaset avslutar turen; när det inte är ens tur visas en klocka och vem man väntar på -->
   <div id="turnBox" class="turnbox" hidden>
