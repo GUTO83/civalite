@@ -1,6 +1,9 @@
 // Grundscenen: renderare, kamera med kartstyrning, ljus, hav och animationsloop.
 import * as THREE from "three";
 import { MapControls } from "three/addons/controls/MapControls.js";
+import { COLORS, tone, material } from "./palette.js";
+
+const S = COLORS.scene;   // färger i palette.js
 
 export function createScene(container) {
   const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -10,7 +13,7 @@ export function createScene(container) {
   container.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
-  const sky = new THREE.Color(0xa9cde3);
+  const sky = new THREE.Color(tone(S.sky));
   scene.background = sky;
   scene.fog = new THREE.Fog(sky, 38, 95);
 
@@ -29,8 +32,8 @@ export function createScene(container) {
   controls.maxPolarAngle = 0.9;   // inte för lågt: då syns horisonten och kartans andra varv
   controls.zoomToCursor = true;
 
-  scene.add(new THREE.HemisphereLight(0xeaf4ff, 0x5b4a36, 1.25));
-  const sun = new THREE.DirectionalLight(0xfff0d6, 2.3);
+  scene.add(new THREE.HemisphereLight(S.skyLight, S.groundLight, 1.25));
+  const sun = new THREE.DirectionalLight(S.sun, 2.3);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
   sun.shadow.bias = -0.0004;
@@ -39,10 +42,7 @@ export function createScene(container) {
 
   // Havet: en stor yta med låga, kantiga vågor (räknas i shadern)
   const time = { value: 0 };
-  const seaMat = new THREE.MeshStandardMaterial({
-    color: 0x3c8fbf, roughness: 0.35, metalness: 0.05, flatShading: true,
-    transparent: true, opacity: 0.82,
-  });
+  const seaMat = material(S.sea, "water", { transparent: true, opacity: 0.82 });
   seaMat.onBeforeCompile = sh => {
     sh.uniforms.uTime = time;
     sh.vertexShader = "uniform float uTime;\n" + sh.vertexShader.replace("#include <begin_vertex>", `#include <begin_vertex>
@@ -54,7 +54,7 @@ export function createScene(container) {
   sea.position.y = 0.12;
   sea.receiveShadow = true;
   scene.add(sea);
-  const seaFloor = new THREE.Mesh(new THREE.PlaneGeometry(420, 420), new THREE.MeshStandardMaterial({ color: 0x24557a, roughness: 1 }));
+  const seaFloor = new THREE.Mesh(new THREE.PlaneGeometry(420, 420), material(S.seaFloor, "ground", { roughness: 1, flatShading: false }));
   seaFloor.rotation.x = -Math.PI / 2;
   seaFloor.position.y = -0.3;
   scene.add(seaFloor);

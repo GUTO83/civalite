@@ -7,6 +7,9 @@ import { makeRng } from "../../shared/rng.js";
 import { terrainInfo, isSea, FEATURES } from "../../shared/terrain.js";
 import { resourceInfo } from "../../shared/resources.js";
 import { makeResourceModel, makeImprovementMarker } from "./resources.js";
+import { COLORS, tone, material, overlayMaterial } from "./palette.js";
+
+const T = COLORS.terrain;   // färger i palette.js
 
 const SQ3 = Math.sqrt(3);
 export const LAND_TOP = 0.3;
@@ -24,7 +27,9 @@ export const standHeight = terrain => LAND_TOP + (terrainInfo(terrain).look?.lif
 // Är (x, z) inne i en hexagon med omkrets-radie `rad` (spets i z-led)?
 const inHex = (x, z, rad) => Math.abs(x) <= rad * SQ3 / 2 && Math.abs(z) + Math.abs(x) / SQ3 <= rad;
 
-const mat = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.95, metalness: 0, flatShading: true, ...extra });
+// Material per sak (palette.js). Vit grundfärg för det som får färg per instans eller hörn: den tonas
+// inte, eftersom instansens färg redan tonas.
+const mat = (color, extra = null) => material(color, extra?.water ? "water" : "ground", extra && Object.fromEntries(Object.entries(extra).filter(([k]) => k !== "water")));
 
 // Kullar (som i Fields of Fallda): ett sammanhängande, upphöjt och stenigt landskap. Varje
 // kullruta får en yta som är upphöjd med HILL_H; mot en grannruta som också är kulle fortsätter
@@ -33,7 +38,7 @@ const mat = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, rough
 const HILL_H = 0.27, HILL_SLOPE = 0.62;
 // färger som vanliga hexfärger (omräknade till three.js linjära värden): grå sten, och kullrutans
 // gröna vid foten
-const HILL_ROCK = new THREE.Color(0x8e8a82).toArray(), HILL_GRASS = new THREE.Color(0x93a257).toArray();
+const HILL_ROCK = new THREE.Color(tone(T.hillRock)).toArray(), HILL_GRASS = new THREE.Color(tone(T.hillGrass)).toArray();
 const smooth = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 // Normalen ut mot grannen i riktning d (enhetsvektor) och avståndet från mitten till kanten
 const EDGE_N = DIRS.map(([dq, dr]) => { const w = toWorld(dq, dr), l = Math.hypot(w.x, w.z); return [w.x / l, w.z / l]; });
@@ -58,18 +63,18 @@ const MAT = {
   tile: mat(0xffffff),
   tuft: mat(0xffffff),
   flower: mat(0xffffff),
-  trunk: mat(0x6b4a2c),
+  trunk: mat(T.trunk),
   needles: mat(0xffffff),
   leaves: mat(0xffffff),
   mound: mat(0xffffff),
-  rock: mat(0x9a968c),
-  river: mat(FEATURES.river?.look?.color ?? 0x4fa3c7, { roughness: 0.35, metalness: 0.05 }),
+  rock: mat(T.rock),
+  river: mat(FEATURES.river?.look?.color ?? T.river, { water: true }),
   hillByVertex: mat(0xffffff, { vertexColors: true }),
-  riverByVertex: mat(FEATURES.river?.look?.color ?? 0x4fa3c7, { roughness: 0.35, metalness: 0.05, vertexColors: true }),
+  riverByVertex: mat(FEATURES.river?.look?.color ?? T.river, { water: true, vertexColors: true }),
   peak: mat(0xffffff),
-  seaFog: new THREE.MeshBasicMaterial({ color: 0x0c1622, transparent: true, opacity: 0.5, depthWrite: false }),
+  seaFog: overlayMaterial(T.seaFog, 0.5),
   // det outforskade lyser lite av sig självt, så att sidorna inte blir mörka som klippor
-  cloud: mat(0xffffff, { roughness: 1, emissive: 0x5e5444 }),
+  cloud: mat(0xffffff, { roughness: 1, emissive: T.unexploredGlow }),
 };
 export const CLOUD_TOP = 0.62;
 const CLOUD_MARGIN = 8;   // så många rutor utanför kartan som också täcks av moln
@@ -78,11 +83,11 @@ function instanced(geo, material, items, { cast = true, receive = false } = {}) 
   const mesh = new THREE.InstancedMesh(geo, material, Math.max(1, items.length));
   mesh.count = items.length;
   mesh.userData.tiles = items.map(it => it.m.tile ?? -1);     // för dunklet
-  mesh.userData.colors = items.map(it => it.c ?? 0xffffff);
+  mesh.userData.colors = items.map(it => tone(it.c ?? 0xffffff));   // med spelets färgton (palette.js)
   const color = new THREE.Color();
   items.forEach((it, i) => {
     mesh.setMatrixAt(i, it.m);
-    mesh.setColorAt(i, color.set(it.c ?? 0xffffff));
+    mesh.setColorAt(i, color.set(mesh.userData.colors[i]));
   });
   mesh.instanceMatrix.needsUpdate = true;
   if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
@@ -135,7 +140,7 @@ function matrix(x, y, z, sx = 1, sy = sx, sz = sx, ry = 0) {
 }
 
 // Dunklets ton: det man inte ser just nu blir mörkare och lite blåare
-const FOG_TINT = new THREE.Color(0.46, 0.5, 0.6), WHITE = new THREE.Color(1, 1, 1);
+const FOG_TINT = new THREE.Color(...T.fogTint), WHITE = new THREE.Color(1, 1, 1);
 const darkMats = new Map();
 function darkMaterial(m) {
   if (!darkMats.has(m)) { const d = m.clone(); d.color = m.color.clone().multiply(FOG_TINT); darkMats.set(m, d); }
@@ -234,7 +239,7 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1 } = {}) {
   };
   // Outforskat: en upphöjd beige sexkant (lite olika nyanser, så att rutorna går att skilja åt)
   const addCloud = (x, z) => {
-    clouds.push({ m: matrix(x, -0.3, z, 1, CLOUD_TOP + 0.3, 1), c: pick([0xe3d5b4, 0xdccdab, 0xe8dbbd]) });
+    clouds.push({ m: matrix(x, -0.3, z, 1, CLOUD_TOP + 0.3, 1), c: pick(T.unexplored) });
   };
 
   // Slumpar punkter i en ring runt mitten, så att pjäser i mitten syns
@@ -261,10 +266,10 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1 } = {}) {
     const look = terrainInfo(t).look ?? {};
     if (isSea(t)) {
       const kind = touchesLand(i) ? "shallow" : "deep";
-      tiles.push({ i, m: matrix(x, -0.3, z, 1, WATER_TOP[kind] + 0.3, 1), c: pick(look[kind] ?? [0x3c8fbf]) });
+      tiles.push({ i, m: matrix(x, -0.3, z, 1, WATER_TOP[kind] + 0.3, 1), c: pick(look[kind] ?? [T.waterFallback]) });
       continue;
     }
-    tiles.push({ i, m: matrix(x, -0.3, z, 1, LAND_TOP + 0.3, 1), c: pick(look.colors ?? [0x9a9a8e]) });
+    tiles.push({ i, m: matrix(x, -0.3, z, 1, LAND_TOP + 0.3, 1), c: pick(look.colors ?? [T.landFallback]) });
     const y = LAND_TOP;
 
     // Flod: från en punkt nära mitten (lite förskjuten, så att floden slingrar sig) ut till varje
@@ -301,19 +306,19 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1 } = {}) {
 
     if (look.decor === "grass") {
       for (const [dx, dz] of spots(7, 0.3, 0.88))
-        tufts.push({ m: matrix(x + dx, y, z + dz, 0.8 + rng() * 0.6, 0.7 + rng() * 0.8, 0.8 + rng() * 0.6, rng() * 6), c: pick([0x6f9b3d, 0x7ea646, 0x8aae4a]) });
+        tufts.push({ m: matrix(x + dx, y, z + dz, 0.8 + rng() * 0.6, 0.7 + rng() * 0.8, 0.8 + rng() * 0.6, rng() * 6), c: pick(T.grass) });
       for (const [dx, dz] of spots(rng() < 0.5 ? 2 : 0, 0.35, 0.85))
-        flowers.push({ m: matrix(x + dx, y + 0.03, z + dz), c: pick([0xf4e27a, 0xffffff, 0xe9a0c8]) });
+        flowers.push({ m: matrix(x + dx, y + 0.03, z + dz), c: pick(T.flowers) });
     } else if (look.decor === "trees") {
       for (const [dx, dz] of spots(6, 0.32, 0.86)) {
         const s = 0.85 + rng() * 0.45, px = x + dx, pz = z + dz, ry = rng() * 6;
         trunks.push({ m: matrix(px, y, pz, s, s, s) });
         if (rng() < 0.65) {
-          const c = pick([0x2f6b3a, 0x376f3c, 0x2c6034]);
+          const c = pick(T.pines);
           pinesLow.push({ m: matrix(px, y, pz, s, s, s, ry), c });
           pinesHigh.push({ m: matrix(px, y, pz, s, s, s, ry), c });
         } else {
-          crowns.push({ m: matrix(px, y, pz, s, s * (0.9 + rng() * 0.3), s, ry), c: pick([0x5c9a3e, 0x6aa244, 0x7aa84a]) });
+          crowns.push({ m: matrix(px, y, pz, s, s * (0.9 + rng() * 0.3), s, ry), c: pick(T.leaves) });
         }
       }
     } else if (look.decor === "hills") {
@@ -322,30 +327,30 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1 } = {}) {
       const heightAt = (dx, dz) => hillSurface(i, x, z, dx, dz);
       for (const [dx, dz] of spots(4 + Math.floor(rng() * 3), 0.25, 0.85)) {
         const s = 0.55 + rng() * 0.6;
-        rocks.push({ m: matrix(x + dx, y + heightAt(dx, dz) - 0.01, z + dz, s, s * 0.8, s, rng() * 6), c: pick([0x7d786f, 0x8a857c, 0x6f6a62]) });
+        rocks.push({ m: matrix(x + dx, y + heightAt(dx, dz) - 0.01, z + dz, s, s * 0.8, s, rng() * 6), c: pick(T.hillStones) });
       }
       for (const [dx, dz] of spots(12, 0.2, 0.9))
-        tufts.push({ m: matrix(x + dx, y + heightAt(dx, dz) - 0.01, z + dz, 0.6 + rng() * 0.3, 1 + rng() * 0.8, 0.6 + rng() * 0.3, rng() * 6), c: pick([0x55732f, 0x617f35, 0x4b6829]) });
+        tufts.push({ m: matrix(x + dx, y + heightAt(dx, dz) - 0.01, z + dz, 0.6 + rng() * 0.3, 1 + rng() * 0.8, 0.6 + rng() * 0.3, rng() * 6), c: pick(T.hillTufts) });
     } else if (look.decor === "tundra") {
       // glest, brunaktigt gräs och några stenar
       for (const [dx, dz] of spots(4, 0.3, 0.88))
-        tufts.push({ m: matrix(x + dx, y, z + dz, 0.7 + rng() * 0.4, 0.5 + rng() * 0.5, 0.7 + rng() * 0.4, rng() * 6), c: pick([0x8d8f5f, 0x9a9466, 0x7f8656]) });
+        tufts.push({ m: matrix(x + dx, y, z + dz, 0.7 + rng() * 0.4, 0.5 + rng() * 0.5, 0.7 + rng() * 0.4, rng() * 6), c: pick(T.tundraTufts) });
       for (const [dx, dz] of spots(1 + Math.floor(rng() * 2), 0.35, 0.85))
         rocks.push({ m: matrix(x + dx, y + 0.02, z + dz, 0.8 + rng() * 0.5, 0.6 + rng() * 0.4, 0.8 + rng() * 0.5, rng() * 6) });
     } else if (look.decor === "ice") {
       // låga isflak
       for (const [dx, dz] of spots(2 + Math.floor(rng() * 2), 0, 0.7)) {
         const r = 0.22 + rng() * 0.16;
-        mounds.push({ m: matrix(x + dx, y, z + dz, r, 0.1 + rng() * 0.08, r * (0.8 + rng() * 0.4), rng() * 6), c: pick([0xf6fafb, 0xeaf2f5, 0xdfe9ee]) });
+        mounds.push({ m: matrix(x + dx, y, z + dz, r, 0.1 + rng() * 0.08, r * (0.8 + rng() * 0.4), rng() * 6), c: pick(T.ice) });
       }
     } else if (look.decor === "peaks") {
       const n = 2 + Math.floor(rng() * 2);
       for (const [dx, dz] of [[0, 0], ...spots(n - 1, 0.35, 0.55)]) {
         const r = 0.42 + rng() * 0.18, hgt = 0.75 + rng() * 0.45, ry = rng() * 6;
-        peaks.push({ m: matrix(x + dx, y, z + dz, r, hgt, r, ry), c: pick([0x7d786e, 0x86817a, 0x726d64]) });
+        peaks.push({ m: matrix(x + dx, y, z + dz, r, hgt, r, ry), c: pick(T.mountain) });
         // snötopp: en mindre kon med samma spets
         const k = 0.32;
-        peaks.push({ m: matrix(x + dx, y + hgt * (1 - k), z + dz, r * k * 1.04, hgt * k, r * k * 1.04, ry), c: 0xf3f3ef });
+        peaks.push({ m: matrix(x + dx, y + hgt * (1 - k), z + dz, r * k * 1.04, hgt * k, r * k * 1.04, ry), c: T.snowCap });
       }
     }
   }
@@ -428,7 +433,7 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1 } = {}) {
   }
   const lineGeo = new THREE.BufferGeometry();
   lineGeo.setAttribute("position", new THREE.Float32BufferAttribute(lines, 3));
-  group.add(new THREE.LineSegments(lineGeo, new THREE.LineBasicMaterial({ color: 0x1d2a14, transparent: true, opacity: 0.16 })));
+  group.add(new THREE.LineSegments(lineGeo, new THREE.LineBasicMaterial({ color: T.gridLines, transparent: true, opacity: 0.16 })));
 
   const extent = Math.max(grid.half.x, grid.half.z) + 1;
 
@@ -496,7 +501,7 @@ export function makeSelectionRing() {
   outer.holes.push(inner);
   const geo = new THREE.ShapeGeometry(outer);
   geo.rotateX(Math.PI / 2);
-  const ring = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xfff4c2, transparent: true, opacity: 0.9, depthTest: false, side: THREE.DoubleSide }));
+  const ring = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: T.selection, transparent: true, opacity: 0.9, depthTest: false, side: THREE.DoubleSide }));
   ring.renderOrder = 10;
   ring.visible = false;
   return ring;

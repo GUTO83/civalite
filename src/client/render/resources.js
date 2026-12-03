@@ -3,12 +3,10 @@
 // mitten syns. Formen väljs med look.model och huvudfärgen med look.color, så att en ny
 // resurs kan låna en befintlig form med en annan färg.
 import * as THREE from "three";
+import { COLORS, material, overlayMaterial } from "./palette.js";
 
-const mats = new Map();
-const mat = color => {
-  if (!mats.has(color)) mats.set(color, new THREE.MeshStandardMaterial({ color, roughness: 0.8, flatShading: true }));
-  return mats.get(color);
-};
+const R = COLORS.resource;
+const mat = color => material(color, "prop");   // färger och material i palette.js
 const geos = new Map();
 const geo = (k, make) => { if (!geos.has(k)) geos.set(k, make()); return geos.get(k); };
 function part(g, color, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) {
@@ -34,7 +32,7 @@ const MODELS = {
       const a = k * 0.9;
       g.add(part(head, darker(color, 0.92), Math.cos(a) * 0.06, 0.28, Math.sin(a) * 0.06, Math.sin(a) * 0.5, 0, -Math.cos(a) * 0.5));
     }
-    g.add(part(geo("band", () => new THREE.CylinderGeometry(0.06, 0.06, 0.03, 8)), 0x8a5a2b, 0, 0.12, 0));
+    g.add(part(geo("band", () => new THREE.CylinderGeometry(0.06, 0.06, 0.03, 8)), R.band, 0, 0.12, 0));
     return g;
   },
   // Vilt: en liten hjort med horn
@@ -48,10 +46,10 @@ const MODELS = {
     g.add(part(box(0.045, 0.045, 0.07), color, 0, 0.25, 0.115));                   // huvud
     const horn = geo("horn", () => new THREE.CylinderGeometry(0.006, 0.008, 0.08, 3));
     for (const s of [-1, 1]) {
-      g.add(part(horn, 0xd9c8a6, s * 0.02, 0.3, 0.1, 0, 0, -s * 0.4));
-      g.add(part(horn, 0xd9c8a6, s * 0.035, 0.32, 0.12, 0.6, 0, -s * 0.2));
+      g.add(part(horn, R.horn, s * 0.02, 0.3, 0.1, 0, 0, -s * 0.4));
+      g.add(part(horn, R.horn, s * 0.035, 0.32, 0.12, 0.6, 0, -s * 0.2));
     }
-    g.add(part(box(0.03, 0.03, 0.02), 0xf2ece0, 0, 0.15, -0.09));                  // vit svans
+    g.add(part(box(0.03, 0.03, 0.02), R.tail, 0, 0.15, -0.09));                  // vit svans
     g.rotation.y = 0.6;
     return g;
   },
@@ -86,7 +84,7 @@ const MODELS = {
     g.add(part(geo("fishTail", () => new THREE.ConeGeometry(0.05, 0.07, 4)), darker(color, 0.8), 0, 0.12, -0.12, -Math.PI / 2, 0, 0));
     g.add(part(geo("fishFin", () => new THREE.ConeGeometry(0.02, 0.05, 3)), darker(color, 0.8), 0, 0.17, 0, 0, 0, 0));
     g.rotation.set(-0.5, 0.8, 0);
-    const ring = new THREE.Mesh(geo("splash", () => new THREE.RingGeometry(0.07, 0.1, 10)), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.6, side: THREE.DoubleSide }));
+    const ring = new THREE.Mesh(geo("splash", () => new THREE.RingGeometry(0.07, 0.1, 10)), overlayMaterial(R.splash, 0.6, { side: THREE.DoubleSide, depthWrite: true }));
     ring.rotation.x = -Math.PI / 2;
     ring.position.set(0.04, 0.005, -0.06);
     const out = new THREE.Group();
@@ -98,7 +96,7 @@ const MODELS = {
 // Markering för en förädlad ruta: ett litet trästaket med en grind
 export function makeImprovementMarker() {
   const g = new THREE.Group();
-  const WOODC = 0x8a5e34;
+  const WOODC = R.fence;
   const post = geo("fencePost", () => new THREE.BoxGeometry(0.025, 0.11, 0.025));
   const rail = geo("fenceRail", () => new THREE.BoxGeometry(0.2, 0.016, 0.016));
   for (const x of [-0.1, 0, 0.1]) g.add(part(post, WOODC, x, 0.055, 0));
@@ -111,5 +109,5 @@ export function makeImprovementMarker() {
 // Modellen för en resurs, eller null om formen saknas
 export function makeResourceModel(look) {
   const make = MODELS[look?.model];
-  return make ? make(look.color ?? 0xcccccc) : null;
+  return make ? make(look.color ?? R.fallback) : null;
 }

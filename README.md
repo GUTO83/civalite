@@ -25,6 +25,7 @@ src/client/             webbläsaren
   newgame.js            valen för nytt spel
   gameview.js           spelvyn: bestämmer *vad* som visas och när (ingen grafik här)
   render/               all grafik, *hur* det ser ut:
+    palette.js          alla färger, materialens ytor och hela spelets färgton (TONE)
     scene.js            scen, kamera, ljus, hav
     terrain.js          terräng, kullar, floder, outforskade rutor, dunkel
     models.js           figurer, boningar, namnskyltar, hälsa
@@ -93,6 +94,16 @@ spelaren har forskat fram teknologin (utan fältet syns den alltid och kan för�
 En ruta har högst en utströdd resurs; resurserna prövas uppifrån och ned. `look: null` ritar
 ingen modell. Formerna (`look.model`) finns i `src/client/render/resources.js`: `sheaf`, `deer`, `stones`,
 `shards`, `fish`. Nya resurser hamnar på kartor som skapas efter ändringen.
+
+## Ändra färger
+
+Alla färger i grafiken står i `src/client/render/palette.js` (`COLORS`, grupperade: himmel och
+hav, terräng, figurer, boningar, resurser, markeringar), utom terrängtypernas och resursernas
+egna färger (`look` i `src/shared/terrain.js` och `resources.js`) och spelarnas färger
+(`PLAYER_COLORS` i `src/shared/game.js`). `SURFACES` anger hur matta eller blanka ytorna är.
+`TONE` ändrar hela spelets färgton på en gång: `saturation` (mättnad), `brightness` (ljushet)
+och `warmth` (kallare/varmare); 1, 1 och 0 betyder oförändrat. Markeringar, gränser, skyltar
+och knappar påverkas inte av `TONE`.
 
 ## Byta en figur mot en 3D-modell
 

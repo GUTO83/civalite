@@ -1,0 +1,104 @@
+// Spelets färger och material på ett ställe. Ändra en färg här så ändras den överallt.
+// Terrängtypernas och resursernas egna färger står i src/shared/terrain.js och resources.js
+// (look), spelarnas färger i src/shared/game.js (PLAYER_COLORS). Listor med flera färger
+// betyder att varje sak slumpar en av dem, så att det inte ser likadant ut överallt.
+import * as THREE from "three";
+
+// Hela spelets färgton: 1 = oförändrat. Gäller allt som ritas med ljus och skugga (terräng,
+// figurer, boningar, resurser, himmel), men inte markeringar, gränser, skyltar och knappar.
+//   saturation  mättnad: under 1 blekare, över 1 klarare färger
+//   brightness  ljushet: under 1 mörkare, över 1 ljusare
+//   warmth      under 0 kallare (blåare), över 0 varmare (gulare), t.ex. ±0,05
+export const TONE = { saturation: 1, brightness: 1, warmth: 0 };
+
+export const COLORS = {
+  // himmel, ljus och hav (scene.js)
+  scene: {
+    sky: 0xa9cde3,
+    skyLight: 0xeaf4ff, groundLight: 0x5b4a36,   // ljuset ovanifrån och det som studsar från marken
+    sun: 0xfff0d6,
+    sea: 0x3c8fbf, seaFloor: 0x24557a,
+  },
+  // terrängens detaljer (terrain.js)
+  terrain: {
+    grass: [0x6f9b3d, 0x7ea646, 0x8aae4a],
+    flowers: [0xf4e27a, 0xffffff, 0xe9a0c8],
+    trunk: 0x6b4a2c,
+    pines: [0x2f6b3a, 0x376f3c, 0x2c6034],
+    leaves: [0x5c9a3e, 0x6aa244, 0x7aa84a],
+    hillRock: 0x8e8a82, hillGrass: 0x93a257,    // kullarnas yta: sten uppe, gräs vid foten
+    hillStones: [0x7d786f, 0x8a857c, 0x6f6a62],
+    hillTufts: [0x55732f, 0x617f35, 0x4b6829],
+    tundraTufts: [0x8d8f5f, 0x9a9466, 0x7f8656],
+    rock: 0x9a968c,
+    ice: [0xf6fafb, 0xeaf2f5, 0xdfe9ee],
+    mountain: [0x7d786e, 0x86817a, 0x726d64], snowCap: 0xf3f3ef,
+    river: 0x4fa3c7,                              // om FEATURES.river.look.color saknas
+    waterFallback: 0x3c8fbf, landFallback: 0x9a9a8e,   // om en terrängtyp saknar färger
+    gridLines: 0x1d2a14,
+    unexplored: [0xe3d5b4, 0xdccdab, 0xe8dbbd], unexploredGlow: 0x5e5444,
+    fogTint: [0.46, 0.5, 0.6],                    // dunkel: färgen gångras med detta (mörkare, blåare)
+    seaFog: 0x0c1622,
+    selection: 0xfff4c2,                          // ramen runt rutan i rutinfon
+  },
+  // figurerna (models.js)
+  figure: {
+    skin: 0xe2b48c, wood: 0x7a5230, dark: 0x3b3026, metal: 0xc3c7cc, cloth: 0xefe6d2,
+    hood: 0x5b6b3a, fur: 0x7a5536, hair: 0x3a2616, clubKnots: 0x5c3c22, quiver: 0x6b4a2c,
+    horse: 0x8a5a36, mane: 0x3d2a1b, apron: 0x8a6a45, dust: 0xc9b99a,
+  },
+  // boningar och städer (models.js)
+  city: {
+    hutWalls: [0x9c7a52, 0x8f6f49, 0xa58258], thatch: [0xcfae62, 0xc4a257, 0xd6b76c],
+    trampled: 0x9d8f68, fireStones: 0x8a8680, fire: 0xe8833a,
+    walls: [0xe3d4b2, 0xd9c7a0, 0xeadcc0], roofs: [0xa64632, 0x9a5a34, 0xb05a3c],
+    plaza: 0xb8a988, tower: 0xd6c6a2,
+  },
+  // resursernas modeller och staketet på förädlade rutor (resources.js)
+  resource: {
+    band: 0x8a5a2b, horn: 0xd9c8a6, tail: 0xf2ece0, splash: 0xffffff, fence: 0x8a5e34,
+    fallback: 0xcccccc,
+  },
+  // markeringar på kartan (markers.js)
+  marker: {
+    reach: 0xfffbe0, attack: 0xe0412f, footRing: 0xffd36b,
+  },
+};
+
+// Ytor: hur matt eller blank något är. Lågpolygonstilen har platta ytor (flatShading).
+export const SURFACES = {
+  ground: { roughness: 0.95, metalness: 0 },      // terräng
+  figure: { roughness: 0.85, metalness: 0 },      // figurer och boningar
+  prop: { roughness: 0.8, metalness: 0 },         // resurser och staket
+  water: { roughness: 0.35, metalness: 0.05 },    // floder och hav
+};
+
+// En färg med spelets färgton (TONE). Ger ett hextal.
+const neutral = () => TONE.saturation === 1 && TONE.brightness === 1 && TONE.warmth === 0;
+const hsl = {};
+export function tone(hex) {
+  if (neutral()) return hex;
+  const c = new THREE.Color(hex).getHSL(hsl);
+  const out = new THREE.Color().setHSL(c.h, Math.min(1, c.s * TONE.saturation), Math.min(1, c.l * TONE.brightness));
+  out.r = Math.min(1, out.r * (1 + TONE.warmth)); out.b = Math.min(1, out.b * (1 - TONE.warmth));
+  return out.getHex();
+}
+
+// Material med ljus och skugga, i spelets färgton. Lika material delas (samma färg och yta).
+// extra: övriga inställningar (t.ex. vertexColors); då delas materialet inte.
+// Material vars färg anges per sak (instanser, hörnfärger) ska ha vit grundfärg: vitt tonas inte,
+// eftersom sakernas egna färger redan tonas.
+const cache = new Map();
+export function material(color, surface = "ground", extra = null) {
+  const make = () => new THREE.MeshStandardMaterial({ color: color === 0xffffff ? color : tone(color), flatShading: true, ...SURFACES[surface], ...extra,
+    ...(extra?.emissive != null ? { emissive: tone(extra.emissive) } : {}) });
+  if (extra) return make();
+  const key = `${color}|${surface}`;
+  if (!cache.has(key)) cache.set(key, make());
+  return cache.get(key);
+}
+
+// Platt, självlysande material för markeringar och gränser (utan ljus och färgton)
+export function overlayMaterial(color, opacity, extra = {}) {
+  return new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, ...extra });
+}

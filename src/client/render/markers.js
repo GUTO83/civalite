@@ -2,6 +2,9 @@
 // och den pulserande guldringen runt den markerade pjäsens fot.
 import * as THREE from "three";
 import { LAND_TOP } from "./terrain.js";
+import { COLORS } from "./palette.js";
+
+const K = COLORS.marker;
 
 const hexShape = (rad, holeRad = 0) => {
   const pts = r => Array.from({ length: 7 }, (_, k) => { const a = Math.PI / 2 + k * Math.PI / 3; return [Math.cos(a) * r, Math.sin(a) * r]; });
@@ -17,8 +20,8 @@ const flat = (color, opacity) => new THREE.MeshBasicMaterial({ color, transparen
 const FILL = hexShape(0.94), EDGE = hexShape(0.94, 0.84);
 // svag fyllning och tydlig ram per sorts markering
 const MARKS = {
-  reach: { fill: flat(0xfffbe0, 0.22), edge: flat(0xfffbe0, 0.85), y: 0.012 },
-  attack: { fill: flat(0xe0412f, 0.2), edge: flat(0xe0412f, 0.95), y: 0.014 },
+  reach: { fill: flat(K.reach, 0.22), edge: flat(K.reach, 0.85), y: 0.012 },
+  attack: { fill: flat(K.attack, 0.2), edge: flat(K.attack, 0.95), y: 0.014 },
 };
 
 // En markerad ruta ("reach" eller "attack") med mitten i (x, z)
@@ -32,7 +35,7 @@ export function makeTileMark(kind, x, z) {
 
 // Guldringen runt den markerade pjäsens fot (sätts på modellen, så den följer med när den går)
 const RING_GEO = new THREE.RingGeometry(0.31, 0.39, 40).rotateX(-Math.PI / 2);
-const RING_MAT = new THREE.MeshBasicMaterial({ color: 0xffd36b, transparent: true, opacity: 0.85, depthWrite: false,
+const RING_MAT = new THREE.MeshBasicMaterial({ color: K.footRing, transparent: true, opacity: 0.85, depthWrite: false,
   polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
 export function makeFootRing() {
   const ring = new THREE.Mesh(RING_GEO, RING_MAT);

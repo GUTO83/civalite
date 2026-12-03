@@ -95,7 +95,7 @@ Läs detta först. Strukturen och hur man lägger till terräng står i README.m
   civil. Ställs på en ruta med resurs inom en egen boningsgräns och förädlar den för en resurs
   (`startImprove`, serveråtgärd `improve`); tar `IMPROVE_ROUNDS` (3) rundor, arbetaren förbrukas inte.
   Går den iväg avbryts arbetet. Förädlade landrutor får ett litet staket. Medan den förädlar svingar
-  den hackan med dammoln (`animateWorker`); andra ser det (`working` i vyn, inte vilken resurs). (Kostnad, 3 rundor och att
+  den hackan med dammoln (`work` i render/motions.js); andra ser det (`working` i vyn, inte vilken resurs). (Kostnad, 3 rundor och att
   den inte förbrukas är Claudes förslag.)
 - Förråd (Gustafs beslut): alla resurser kräver att en arbetare förädlat rutan (`state.improvements`:
   { rutindex: resurs }, en resurs per ruta). Varje förädlad ruta inom gränsen ger 1 enhet per runda
@@ -162,7 +162,8 @@ Läs detta först. Strukturen och hur man lägger till terräng står i README.m
   glTF-fil (laddas vid behov, procedurmodellen som reserv). Rörelser med namn (idle, walk, attack,
   work) i `render/motions.js`: procedurfigurerna som förut (arbetarens hacka), modellfiler med sina
   egna animationer (`clips` i looks.js). Hopp och utfall (animate.js) behålls för alla (Gustafs
-  önskemål). Förslag på nästa steg: en gemensam färg/materialfil.
+  önskemål). Alla färger och material i `render/palette.js` (`COLORS`, `SURFACES`, `material()`),
+  med `TONE` för hela spelets färgton (mättnad, ljushet, värme; markeringar och gränser tonas inte).
 
 ## Nästa steg (föreslagna, i ordning)
 1. Fler teknologier och vad de låser upp; vad förrådets resurser ska användas till; boning → by →
