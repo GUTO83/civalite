@@ -40,7 +40,7 @@ for (let g = 0; g < 60; g++) {
     state = endTurn(endTurn(state, 0).state, 1).state;
   }
   if (state.improvements[tile] !== res) { bad++; console.log("inte förädlad", state.improvements); continue; }
-  if (state.units.find(u => u.id === worker.id)?.work) bad++;
+  if (state.units.some(u => u.id === worker.id)) { bad++; console.log("arbetaren ska vara förbrukad"); }   // Gustafs beslut 2026-12-03
   expectError(() => startImprove(state, 0, worker.id, res), "redan förädlad");
   state = endTurn(endTurn(state, 0).state, 1).state;
   if ((cityResources(state, state.cities[0], START_TECHS)[res] ?? 0) < 1) { bad++; console.log("boningen får inte resursen"); }
@@ -58,7 +58,8 @@ for (let g = 0; g < 60; g++) {
   const other = cityTerritory(state.map, city).find(i => i !== tile && tileResources(state.map, i).length);
   if (other !== undefined) {
     const c = grid.coord(other);
-    state = { ...state, units: state.units.map(u => (u.id === worker.id ? { ...u, q: c.q, r: c.r, mp: 2 } : u)) };
+    // arbetaren förbrukades av förädlingen: en ny med samma id
+    state = { ...state, units: [...state.units, { ...worker, q: c.q, r: c.r, mp: 2 }] };
     state = startImprove(state, 0, worker.id, tileResources(state.map, other)[0]).state;
     state = endTurn(endTurn(state, 0).state, 1).state;
     const step = [...reachableTiles(state, state.units.find(u => u.id === worker.id)).values()][0];

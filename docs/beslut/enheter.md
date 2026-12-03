@@ -7,10 +7,11 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   alltid gå in en ruta (annars kunde ingen gå in på skog/kulle med flod, kostnad 3). Animation när enheter går.
 - Arbetare (`worker`, "Arbetare" – inte "byggare", för att inte förväxlas med nybyggare): kostar 15,
   civil. Ställs på en ruta med resurs inom en egen boningsgräns och förädlar den för en resurs
-  (`startImprove`, serveråtgärd `improve`); tar `IMPROVE_ROUNDS` (3) rundor, arbetaren förbrukas inte.
-  Går den iväg avbryts arbetet. Förädlade landrutor får ett litet staket. Medan den förädlar svingar
-  den hackan med dammoln (`work` i render/motions.js); andra ser det (`working` i vyn, inte vilken resurs). (Kostnad, 3 rundor och att
-  den inte förbrukas är Claudes förslag.)
+  (`startImprove`, serveråtgärd `improve`); tar `IMPROVE_ROUNDS` (3) rundor. När rutan är förädlad är
+  arbetaren förbrukad och försvinner (Gustafs beslut 2026-12-03, ersätter att den inte förbrukades; gäller
+  också gårdar när de kommer). Att bygga vägar och broar förbrukar den inte. Går den iväg avbryts arbetet. Förädlade landrutor får ett litet staket. Medan den förädlar svingar
+  den hackan med dammoln (`work` i render/motions.js); andra ser det (`working` i vyn, inte vilken resurs). (Kostnad och 3 rundor är
+  Claudes förslag.)
 - Vägar (Gustafs beslut): teknologin Vägbygge (12, kräver Träarbete) låter arbetare bygga väg på sin
   ruta (serveråtgärd `build_road`, `startRoad`/`roadProblem` i game.js) på all land man kan gå på,
   även utanför egna gränser. Vid en flod tar vägen stopp; med Brobygge (16, kräver Vägbygge) bygger

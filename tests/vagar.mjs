@@ -108,6 +108,7 @@ for (let g = 0; g < 25; g++) {
     if (r < ROAD_ROUNDS - 1) st = endTurn(st, 1).state;
   }
   ok(st.roads[flat[0]] === 1 && !st.units[0].work, "vägen klar efter " + ROAD_ROUNDS + " rundor");
+  ok(st.units.some(u => u.id === 1 && u.type === "worker"), "arbetaren står kvar efter vägbygget (förbrukas inte)");
   // andra ser vägen bara om de utforskat rutan
   const other = playerView({ ...st, explored: [st.explored[0], []] }, 1);
   if (other.map.roads[flat[0]]) leaks++;

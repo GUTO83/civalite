@@ -479,7 +479,8 @@ function workerControls(unit) {
     const what = unit.work.road ? (hasRiver(pv.map, unit.work.tile) ? "Bygger bro" : "Bygger väg")
       : `Förädlar rutan för ${(resourceInfo(unit.work.resource)?.name ?? unit.work.resource).toLowerCase()}`;
     out.push(span(`${what}: ${when}`));
-    out.push(span("Går arbetaren härifrån avbryts arbetet.", "hint"));
+    out.push(span(unit.work.road ? "Går arbetaren härifrån avbryts arbetet."
+      : "När rutan är förädlad är arbetaren förbrukad. Går den härifrån avbryts arbetet.", "hint"));
   }
   if (!myTurn() || movesLeft(unit) <= 0) return out;
   out.push(...roadControls(unit));
@@ -501,7 +502,7 @@ function workerControls(unit) {
     out.push(btn);
     if (problem && !shownProblem) { out.push(span(problem, "hint")); shownProblem = true; }
   }
-  if (!res.some(r => improveProblem(world, unit, r, pv.techs))) out.push(span(`Tar ${IMPROVE_ROUNDS} rundor; sedan har boningen 1 av resursen så länge rutan är förädlad.`, "hint"));
+  if (!res.some(r => improveProblem(world, unit, r, pv.techs))) out.push(span(`Tar ${IMPROVE_ROUNDS} rundor; sedan är arbetaren förbrukad och boningen har 1 av resursen så länge rutan är förädlad.`, "hint"));
   return out;
 }
 

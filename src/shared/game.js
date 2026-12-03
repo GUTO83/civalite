@@ -236,8 +236,9 @@ export function buildResourceProblem(type, balance) {
 
 // ---- Arbetare ----
 // En arbetare förädlar en ruta inom en egen boningsgräns för en resurs på rutan. Arbetet tar
-// IMPROVE_ROUNDS rundor (räknas när ägaren avslutar turen); arbetaren står kvar och förbrukas
-// inte. Går den därifrån avbryts arbetet. unit.work = { tile, resource, left }.
+// IMPROVE_ROUNDS rundor (räknas när ägaren avslutar turen); när rutan är förädlad är arbetaren
+// förbrukad och försvinner (Gustafs beslut 2026-12-03; vägar och broar förbrukar den inte). Går
+// den därifrån avbryts arbetet. unit.work = { tile, resource, left }.
 export const IMPROVE_ROUNDS = 3;
 
 // Varför arbetaren inte kan förädla sin ruta för resursen, eller null om det går.
@@ -819,7 +820,8 @@ export function endTurn(state, seat) {
     }
     next.cities.push(city);
   }
-  // arbetare som förädlar eller bygger väg: en runda till; klara rutor blir förädlade eller får väg
+  // arbetare som förädlar eller bygger väg: en runda till; klara rutor blir förädlade (arbetaren
+  // förbrukas) eller får väg (arbetaren står kvar)
   const improvements = { ...(state.improvements ?? {}) };
   const improvedFor = { ...(state.improvedFor ?? {}) };
   const roads = { ...(state.roads ?? {}) };
@@ -832,11 +834,12 @@ export function endTurn(state, seat) {
     else {
       improvements[u.work.tile] = u.work.resource;
       if (u.work.city != null) improvedFor[u.work.tile] = u.work.city; else delete improvedFor[u.work.tile];
-      improved.push({ tile: u.work.tile, resource: u.work.resource });
+      improved.push({ tile: u.work.tile, resource: u.work.resource, unitId: u.id });
+      return null;   // förbrukad
     }
     const { work, ...rest } = u;
     return rest;
-  });
+  }).filter(Boolean);
   next.improvements = improvements;
   next.improvedFor = improvedFor;
   next.roads = roads;
