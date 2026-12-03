@@ -128,7 +128,7 @@ export function renderCityWindow(root, o) {
     body.append(el("div", "cw-hint", "Det som blir över när något är klart sparas till nästa bygge."));
   } else {
     // Mat: hela stapeln är det som produceras, den röda delen det som äts, resten överskottet
-    const food = cityFood(map, city, speed);
+    const food = cityFood(map, city, speed, o.units);
     const foodBox = el("div", "cw-food");
     const top = el("div", "cw-row");
     const title = el("span", "amount");
@@ -143,11 +143,11 @@ export function renderCityWindow(root, o) {
     bar.append(eaten, surplus);
     if (food.surplus < 0) { const lack = el("i", "lack"); lack.style.width = `${(-food.surplus / total) * 100}%`; bar.append(lack); }
     const legend = el("div", "cw-row cw-muted");
-    legend.append(el("span", "cw-eaten", `Konsumtion: ${num(food.eaten)}`),
+    legend.append(el("span", "cw-eaten", food.units ? `Konsumtion: ${num(food.eaten)} (enheter ${num(food.units)})` : `Konsumtion: ${num(food.eaten)}`),
       el("span", food.surplus < 0 ? "cw-lack" : "cw-surplus", food.surplus < 0 ? `${num(food.surplus)} underskott` : `+${num(food.surplus)} överskott`));
     // Tillväxt: överskottet samlas tills det når gränsen för nästa storlek
     const size = citySize(city), need = growthNeeded(size), stored = city.food ?? 0;
-    const out = growthOutlook(map, city, speed);
+    const out = growthOutlook(map, city, speed, o.units);
     const growRow = el("div", "cw-row");
     growRow.append(el("span", "", `Tillväxt till storlek ${size + 1}`), el("span", "cw-muted", `${num(stored)} av ${need}`));
     const growBar = el("div", "cw-bar grow");

@@ -41,6 +41,10 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   storlek, som Civ 5 – Claudes förslag); då växer boningen 1 och resten sparas (`growCity`). Vid
   underskott minskar det samlade; när det är slut krymper boningen 1 per runda (minst 1) tills maten
   räcker. Fönstret visar stapeln och "växer/krymper om N rundor" (`growthOutlook`).
+- Enheternas mat (Gustafs beslut 2026-12-03): varje enhet som en boning producerar äter 1 mat per
+  runda (`FOOD_PER_UNIT`) från sin hemboning (`unit.home`) så länge den lever; det räknas in i
+  konsumtionen, tillväxten och krympningen (`cityFood`/`unitUpkeep`). Nya enheter äter från nästa
+  runda. Startenheter utan hemboning äter inget. Fönstret visar "Konsumtion: N (enheter M)".
 - Boningens resurser (Gustafs beslut 2026-12-03, ersätter förrådet): alla resurser kräver att en
   arbetare förädlat rutan (`state.improvements`: { rutindex: resurs }, en resurs per ruta). Resurser
   hör till en boning (Gustafs beslut): varje förädlad ruta ger 1 av resursen till arbetarens
