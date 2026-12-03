@@ -6,7 +6,7 @@ import { COLORS, tone, material } from "./palette.js";
 const S = COLORS.scene;   // färger i palette.js
 
 export function createScene(container) {
-  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  const renderer = new THREE.WebGLRenderer({ antialias: true, stencil: true })   // stencil: gränser ritas inte genom figurer;
   renderer.setPixelRatio(Math.min(1.5, window.devicePixelRatio || 1));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;

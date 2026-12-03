@@ -3,13 +3,13 @@
 // foten, kläderna och flaggorna.
 import * as THREE from "three";
 import { unitLook } from "./looks.js";
-import { COLORS, material } from "./palette.js";
+import { COLORS, material, PIECE_STENCIL } from "./palette.js";
 
 export { PLAYER_COLORS } from "../../shared/game.js";
 export const UNIT_TYPES = ["settler", "warrior", "archer", "horseman", "spearman"];
 
 // färger och material i palette.js
-const mat = color => material(color, "figure");
+const mat = color => Object.assign(material(color, "figure"), PIECE_STENCIL);   // märks så att gränser inte går igenom
 const F = COLORS.figure, C = COLORS.city;
 const SKIN = F.skin, WOOD = F.wood, DARK = F.dark, METAL = F.metal, CLOTH = F.cloth;
 
@@ -175,7 +175,7 @@ export function makeUnit(type, color) {
     m.scale.multiplyScalar(look.scale ?? 1);
     m.traverse(o => {   // spelarens färg på det material looks.js pekar ut
       if (o.isMesh && look.tint && o.material?.name === look.tint) { o.material = o.material.clone(); o.material.color.set(color); }
-      if (o.isMesh) o.castShadow = true;
+      if (o.isMesh) { o.castShadow = true; Object.assign(o.material, PIECE_STENCIL); }
     });
     m.position.y += 0.07;
     root.add(m);

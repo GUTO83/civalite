@@ -158,7 +158,7 @@ function drawBorders(hiddenCities = null) {
   const { view: pv } = shown.data;
   if (shown.borders) { view.scene.remove(shown.borders); disposeBorders(shown.borders); }
   const areas = pv.cities.filter(c => !hiddenCities?.has(c.id)).map(c => ({ tiles: cityTerritory(pv.map, c), color: PLAYER_COLORS[c.owner] }));
-  shown.borders = buildBorders(pv.map, shown.grid, areas);
+  shown.borders = buildBorders(pv.map, shown.grid, areas, (i, lx, lz) => shown.terrain.hillHeight(i, lx, lz));
   view.scene.add(shown.borders);
 }
 

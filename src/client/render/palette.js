@@ -98,6 +98,10 @@ export function material(color, surface = "ground", extra = null) {
   return cache.get(key);
 }
 
+// Figurer och boningar märker sina synliga bildpunkter (stencil = 1). Gränserna ritas ovanpå
+// terrängen men inte där (borders.js), så att en gräns aldrig går genom en figur.
+export const PIECE_STENCIL = { stencilWrite: true, stencilRef: 1, stencilFunc: THREE.AlwaysStencilFunc, stencilZPass: THREE.ReplaceStencilOp };
+
 // Platt, självlysande material för markeringar och gränser (utan ljus och färgton)
 export function overlayMaterial(color, opacity, extra = {}) {
   return new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, ...extra });

@@ -79,6 +79,10 @@ Läs detta först. Strukturen och hur man lägger till terräng står i README.m
   index, sparat så att området kan växa; Gustaf specificerar senare). Gräns i ägarens färg runt
   området. Namnskylt under boningen med storleken längst till höger. Ägaren kan byta namn på sin
   tur (`rename_city`, högst `CITY_NAME_MAX` tecken, unikt); fältet öppnas direkt när boningen anläggs.
+  Gränsen (render/borders.js, Gustafs önskemål) följer kullarnas yta (`terrain.hillHeight`) och
+  ritas alltid ovanpå terrängen och vattnet (ingen djuptest), men aldrig genom figurer och boningar:
+  de märker sina bildpunkter i stencilbufferten (`PIECE_STENCIL` i palette.js) och gränsen hoppar
+  över dem. Markeringar ritas ovanpå gränsen.
 - Boningens fönster (src/client/citywindow.js): dubbelklick (dubbeltryck) på en egen boning öppnar
   ett större fönster med flikarna Översikt (mat som liggande stapel: hela = produceras, röd = äts,
   resten = överskott; tillväxt; produktion per runda, bygge,

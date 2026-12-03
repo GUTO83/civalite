@@ -483,6 +483,13 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1 } = {}) {
     setFog,
     tileAt: instanceId => { const i = tiles[instanceId].i; return { ...grid.coord(i), index: i, terrain: map.terrain[i] }; },
     indexOf: (q, r) => grid.index(q, r),
+    // Kullens yta (höjd i världen) i en punkt på ruta i, (lx, lz) från rutans mitt; null om rutan inte är
+    // en synlig kulle. Används av gränserna, så att de följer kullarna.
+    hillHeight(i, lx, lz) {
+      if (!isHillTile(i)) return null;
+      const { x, z } = grid.pos(grid.coord(i).q, grid.coord(i).r);
+      return LAND_TOP + 0.003 + hillSurface(i, x, z, lx, lz);
+    },
     dispose() {
       group.traverse(o => { if (o.isInstancedMesh) o.dispose(); if (o.isLineSegments || o.userData.ownGeometry) o.geometry.dispose(); });
     },

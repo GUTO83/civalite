@@ -28,7 +28,7 @@ const MARKS = {
 export function makeTileMark(kind, x, z) {
   const k = MARKS[kind];
   const g = new THREE.Group();
-  for (const [geo, mat] of [[FILL, k.fill], [EDGE, k.edge]]) g.add(new THREE.Mesh(geo, mat));
+  for (const [geo, mat] of [[FILL, k.fill], [EDGE, k.edge]]) g.add(Object.assign(new THREE.Mesh(geo, mat), { renderOrder: 3 }));   // ovanpå gränserna
   g.position.set(x, LAND_TOP + k.y, z);
   return g;
 }
