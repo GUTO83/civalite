@@ -69,3 +69,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   har och hur många som är i anspråk). I Översikt visas boningens resurser bara som ikoner med namnet
   under och antalet i ett litet märke i ikonens hörn (`RESOURCE_ICONS` i resourceicons.js); raderna
   "Resurser på marken" och "Boningen har" och den långa förklaringen är borttagna.
+- Produktionsfliken visar rundor kvar som ett fickur med siffran i tavlan, som forskningsfönstret (`watch.js`; Gustafs beslut 2026-12-03).

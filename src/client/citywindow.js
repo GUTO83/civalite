@@ -9,6 +9,8 @@ import { UNIT_TYPES, BUILDABLE, buildProblem, cityYields, cityFood, citySize, bu
   growthNeeded, growthOutlook, cityResourceBalance, buildResourceProblem } from "../shared/game.js";
 import { resourceInfo } from "../shared/resources.js";
 import { RESOURCE_ICONS } from "./resourceicons.js";
+import { watch as watchIcon } from "./watch.js";
+const watch = n => watchIcon(n, "ingen produktion");
 
 // Symboler för mat (ax) och produktion (hammare), ritade som SVG så att de ser likadana ut överallt
 const ICONS = {
@@ -111,7 +113,7 @@ export function renderCityWindow(root, o) {
     if (city.build) {
       const cost = UNIT_TYPES[city.build].cost;
       const top = el("div", "cw-row");
-      top.append(el("b", "", `Bygger ${UNIT_TYPES[city.build].name.toLowerCase()}`), el("span", "cw-muted", whenText(buildTurnsLeft(map, city, speed))));
+      top.append(el("b", "", `Bygger ${UNIT_TYPES[city.build].name.toLowerCase()}`), watch(buildTurnsLeft(map, city, speed)));
       const bar = el("div", "cw-bar");
       const fill = el("i");
       fill.style.width = `${Math.min(100, (stock / cost) * 100)}%`;
@@ -139,7 +141,10 @@ export function renderCityWindow(root, o) {
       const meta = el("span", "cw-meta");
       const needs = UNIT_TYPES[type].needs;
       const needText = needs ? ` · tar 1 ${(resourceInfo(needs)?.name ?? needs).toLowerCase()}` : "";
-      meta.append(amount("production", UNIT_TYPES[type].cost), el("span", "cw-muted", lack ?? ((city.build === type ? "bygger nu" : whenText(turns)) + needText)));
+      // rundor som ett fickur (Gustafs beslut 2026-12-03); text bara om resursen saknas eller behövs
+      meta.append(amount("production", UNIT_TYPES[type].cost));
+      if (lack || needText) meta.append(el("span", "cw-muted", lack ?? needText.replace(/^ · /, "")));
+      meta.append(watch(city.build === type ? buildTurnsLeft(map, city, speed) : turns));
       row.append(name, meta);
       row.addEventListener("click", () => { if (city.build !== type) o.onBuild(type); });
       list.append(row);
