@@ -5,7 +5,7 @@
 // En skadad figur slåss sämre. Når hälsan 0 dör figuren; dör försvararen går anfallaren in på
 // rutan. Civila figurer (nybyggare, arbetare) kan inte strida: går en fiende in på deras ruta
 // förstörs de. Ett anfall tar resten av rundans förflyttning.
-import { UNIT_TYPES, movesLeft, maxHp, unitHp, visibleTiles } from "./game.js";
+import { UNIT_TYPES, movesLeft, maxHp, unitHp, visibleTiles, isFortified, FORTIFY_BONUS } from "./game.js";
 import { gridOf } from "./grid.js";
 import { terrainInfo, FEATURES } from "./terrain.js";
 import { makeRng } from "./rng.js";
@@ -21,13 +21,17 @@ export function tileDefense(map, i) {
   return (terrainInfo(t)?.defense ?? 0) + (map.rivers?.[i]?.length ? FEATURES.river?.defense ?? 0 : 0);
 }
 
+// Försvarsbonus för en figur som försvarar sig: rutans plus förskansningens (FORTIFY_BONUS)
+export function defenseBonus(unit, map) {
+  return tileDefense(map, gridOf(map).index(unit.q, unit.r)) + (isFortified(unit) ? FORTIFY_BONUS : 0);
+}
+
 // Styrkan i en strid: grundstyrka, lägre när figuren är skadad (halv styrka vid nästan 0), och
-// för den som försvarar sig rutans försvarsbonus
+// för den som försvarar sig rutans och förskansningens försvarsbonus
 export function combatStrength(unit, map, defending) {
   const base = UNIT_TYPES[unit.type]?.strength ?? 0;
   const health = 0.5 + 0.5 * (unitHp(unit) / maxHp(unit));
-  const tile = gridOf(map).index(unit.q, unit.r);
-  return base * health * (defending ? 1 + tileDefense(map, tile) : 1);
+  return base * health * (defending ? 1 + defenseBonus(unit, map) : 1);
 }
 
 // Väntad skada (utan slump): { toDefender, toAttacker }
@@ -109,7 +113,10 @@ export function applyAttack(state, seat, unitId, q, r) {
 
   const moved = defenderDied && !attackerDied;
   const units = state.units.filter(u => !gone.has(u.id)).map(u => {
-    if (u.id === unit.id) return { ...u, hp: attHp, mp: 0, acted: true, ...(moved ? { q: target.q, r: target.r } : {}) };
+    if (u.id === unit.id) {   // den som anfaller är inte förskansad längre
+      const { fortify, ...rest } = u;
+      return { ...rest, hp: attHp, mp: 0, acted: true, ...(moved ? { q: target.q, r: target.r } : {}) };
+    }
     if (military && u.id === military.id) return { ...u, hp: defHp };
     return u;
   });

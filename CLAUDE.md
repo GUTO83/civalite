@@ -164,6 +164,13 @@ Läs detta först. Strukturen och hur man lägger till terräng står i README.m
   läker `HEAL` 1 per runda, `HEAL_HOME` 2 inom egen gräns (`acted`). Klienten: röda rutor man kan
   anfalla, bekräftelse med uppskattad skada (räknar med oskadd fiende), utfall, meddelande om
   resultatet; anfall spelas upp för den som såg det.
+- Förskansning (Gustafs beslut): figurer som kan strida kan förskansa sig (serveråtgärd `fortify`,
+  `startFortify` i game.js). Det tar figurens tur (förflyttningen går åt) och blir klart när ägaren
+  avslutar turen (`unit.fortify` "pending" → "done"; Claudes tolkning av "tar en tur"). Förskansad
+  figur får +`FORTIFY_BONUS` (25 %) i styrka när den försvarar sig, utöver terrängens (`defenseBonus`
+  i combat.js), och en sköld i spelarens färg som svävar och vrider sig ovanför den – syns för alla
+  (`fortified` i andras vy; att någon just börjat syns inte). Bryts när figuren går eller anfaller.
+  Knapp "Förskansa" i figurpanelen; anfallsbekräftelsen och rutinfon visar förskansningen.
 - Fields of Fallda (ett tidigare spel) används inte som stridssystem; strid blir Civ-lik med HP.
 - Grafik (Gustaf vill höja den över tid): all grafik i `src/client/render/` (se README), spelvyn
   bestämmer bara vad som visas. Figurernas utseende i `render/looks.js`: procedurmodell eller

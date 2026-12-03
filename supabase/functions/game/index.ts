@@ -15,12 +15,13 @@
 //   set_build   { code, cityId, build }                  -> samma som get_game   (vad boningen bygger: "warrior", "worker", "settler" eller null)
 //   improve     { code, unitId, resource }               -> samma som get_game   (arbetaren börjar förädla sin ruta)
 //   attack      { code, unitId, q, r }                   -> samma som get_game   (anfall en fiende på en granne-ruta)
+//   fortify     { code, unitId }                         -> samma som get_game   (figuren förskansar sig; klar vid turslut)
 //   set_research { code, tech }                          -> samma som get_game   (vad spelaren forskar på, eller null)
 //   end_turn    { code }                                 -> samma som get_game
 //   my_games    {}                                       -> { games: [...] }
 
 import { createClient } from "npm:@supabase/supabase-js@2.119.1";
-import { createGame, checkSettings, applyMove, foundCity, renameCity, setCityBuild, startImprove, setResearch, endTurn, playerView, replayFor, REPLAY_TYPES, PLAYER_COLORS } from "../../../src/shared/game.js";
+import { createGame, checkSettings, applyMove, foundCity, renameCity, setCityBuild, startImprove, startFortify, setResearch, endTurn, playerView, replayFor, REPLAY_TYPES, PLAYER_COLORS } from "../../../src/shared/game.js";
 import { CIVS } from "../../../src/shared/civs.js";
 import { applyAttack } from "../../../src/shared/combat.js";
 
@@ -262,6 +263,8 @@ const setResearchAction = (userId: string, body: any) =>
   playAction(userId, body, (state, seat) => setResearch(state, seat, body?.tech == null ? null : String(body.tech)));
 const attackAction = (userId: string, body: any) =>
   playAction(userId, body, (state, seat) => applyAttack(state, seat, Number(body?.unitId), Number(body?.q), Number(body?.r)));
+const fortifyAction = (userId: string, body: any) =>
+  playAction(userId, body, (state, seat) => startFortify(state, seat, Number(body?.unitId)));
 const endTurnAction = (userId: string, body: any) =>
   playAction(userId, body, (state, seat) => endTurn(state, seat));
 
@@ -315,6 +318,7 @@ Deno.serve(async (req) => {
       case "improve": return json(await improveAction(userId, body));
       case "set_research": return json(await setResearchAction(userId, body));
       case "attack": return json(await attackAction(userId, body));
+      case "fortify": return json(await fortifyAction(userId, body));
       case "end_turn": return json(await endTurnAction(userId, body));
       case "my_games": return json(await myGamesAction(userId));
       default: return json({ error: "Okänd åtgärd" }, 400);

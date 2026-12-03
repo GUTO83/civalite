@@ -246,6 +246,33 @@ export function addHealthBar(model, hp, max) {
   return bar;
 }
 
+// Sköld över en förskansad figur (syns för alla): rund, i spelarens färg med metallkant och
+// buckla. Den svävar ovanför huvudet och vrider sig sakta, så att den syns från alla håll
+// (animateShields varje bildruta).
+const shields = new Set();
+export function addFortifyShield(model, color) {
+  const s = new THREE.Group();
+  s.add(part(cyl(0.085, 0.085, 0.018, 10), color, 0, 0, 0, Math.PI / 2, 0, 0));        // skölden
+  s.add(part(new THREE.TorusGeometry(0.085, 0.011, 4, 14), METAL, 0, 0, 0));            // kant
+  s.add(part(ico(0.026), METAL, 0, 0, 0.014));                                          // buckla fram
+  s.add(part(ico(0.026), METAL, 0, 0, -0.014));                                         // och bak
+  s.position.y = 0.8;
+  s.name = "shield";
+  model.add(s);
+  shields.add(s);
+  return s;
+}
+// t i sekunder: skölden vrider sig sakta och gungar lite
+export function animateShields(t) {
+  for (const s of shields) {
+    let o = s, inScene = false;
+    while (o) { if (o.isScene) { inScene = true; break; } o = o.parent; }
+    if (!inScene) { if (!s.parent) shields.delete(s); continue; }
+    s.rotation.y = t * 1.2;
+    s.position.y = 0.8 + Math.sin(t * 2) * 0.015;
+  }
+}
+
 // Boningens pjäs: hyddorna (lite vridna efter boningens id) och namnskylten under.
 // city: { id, name, size }
 export function makeCityPiece(city, color) {

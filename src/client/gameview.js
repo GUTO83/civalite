@@ -4,15 +4,15 @@
 import * as THREE from "three";
 import { createScene } from "./render/scene.js";
 import { buildTerrain, makeSelectionRing, standHeight, LAND_TOP } from "./render/terrain.js";
-import { makeUnit, makeCityPiece, addHealthBar, onModelsLoaded, PLAYER_COLORS } from "./render/models.js";
+import { makeUnit, makeCityPiece, addHealthBar, addFortifyShield, animateShields, onModelsLoaded, PLAYER_COLORS } from "./render/models.js";
 import { makeTileMark, makeFootRing, pulseFootRing } from "./render/markers.js";
 import { buildBorders, disposeBorders } from "./render/borders.js";
 import { setLoop, updateMotions } from "./render/motions.js";
 import { sleep, glide, stepTo, lunge, growIn, point } from "./render/animate.js";
 import { reachableTiles, movesLeft, maxMoves, UNIT_TYPES, tileYields, tileMoveCost, hasRiver, hasFreshWater,
   foundCityProblem, cityYields, cityTerritory, citySize, CITY_NAME_MAX, buildTurnsLeft, speedFactor,
-  improveProblem, IMPROVE_ROUNDS, researchPerRound, maxHp, unitHp } from "../shared/game.js";
-import { attackTargets, combatStrength, expectedDamage, tileDefense } from "../shared/combat.js";
+  improveProblem, IMPROVE_ROUNDS, researchPerRound, maxHp, unitHp, isFortified, fortifyProblem, FORTIFY_BONUS } from "../shared/game.js";
+import { attackTargets, combatStrength, expectedDamage, tileDefense, defenseBonus } from "../shared/combat.js";
 import { terrainInfo, FEATURES } from "../shared/terrain.js";
 import { resourceInfo, tileResources, RESOURCES } from "../shared/resources.js";
 import { TECHS, techName, availableTechs } from "../shared/techs.js";
@@ -62,6 +62,7 @@ export function showGame(data, { keepCamera = false } = {}) {
     view.onFrame((dt, t) => {
       placeCityBadges();
       updateMotions(dt, t);   // figurernas rörelser (render/motions.js)
+      animateShields(t);      // förskansade figurers sköldar
       if (shown?.lit) pulseFootRing(shown.lit.ring, t);
     });
   }
@@ -180,6 +181,7 @@ function drawUnits(hidden = null, hiddenCities = null) {
       const model = makeUnit(u.type, PLAYER_COLORS[u.owner]);
       setLoop(model, u.work || u.working ? "work" : "idle", u.id);   // arbetare som förädlar svingar hackan
       if (maxHp(u) && u.owner === shown.data.seat) addHealthBar(model, unitHp(u), maxHp(u));   // egen hälsa (inte för civila)
+      if (isFortified(u)) addFortifyShield(model, PLAYER_COLORS[u.owner]);   // förskansad: sköld, syns för alla
       const { x, z } = tilePos(u.q, u.r);
       const shared = list.length > 1;
       const dx = shared ? (n === 0 ? -0.34 : 0.34) : 0;
@@ -334,6 +336,7 @@ function drawHud() {
   if (myTurn() && shown.attacks?.size) kids.push(Object.assign(document.createElement("span"), { className: "hint", textContent: (usingMouse ? "Högerklicka" : "Tryck") + " på en röd ruta för att anfalla." }));
   if (unit.type === "settler" && myTurn() && left > 0) kids.push(...foundCityControls(unit));
   if (unit.type === "worker") kids.push(...workerControls(unit));
+  if (UNIT_TYPES[unit.type]?.strength) kids.push(...fortifyControls(unit));
   panel.replaceChildren(...kids);
   panel.hidden = false;
 }
@@ -351,10 +354,11 @@ function attackConfirm(unit) {
   if (military) {
     const def = { ...military, hp: maxHp(military) };   // antar full hälsa
     const e = expectedDamage(combatStrength(unit, pv.map, false), combatStrength(def, pv.map, true));
-    const bonus = Math.round(tileDefense(pv.map, i) * 100);
+    const terrainPct = Math.round(tileDefense(pv.map, i) * 100), total = Math.round(defenseBonus(military, pv.map) * 100);
+    const parts = [...(terrainPct ? [`terrängen +${terrainPct} %`] : []), ...(isFortified(military) ? [`förskansad +${Math.round(FORTIFY_BONUS * 100)} %`] : [])];
     out.push(span(`Anfall ${UNIT_TYPES[military.type].name.toLowerCase()}, ${playerLabel(military.owner)}?`));
     out.push(span(`Uppskattat: du tar cirka ${Math.round(e.toAttacker)}, fienden cirka ${Math.round(e.toDefender)}`));
-    out.push(span((bonus ? `Fienden försvarar sig med +${bonus} % från terrängen. ` : "") + "Räknar med att fienden är oskadd.", "hint"));
+    out.push(span((total ? `Fienden försvarar sig med +${total} % (${parts.join(", ")}). ` : "") + "Räknar med att fienden är oskadd.", "hint"));
   } else {
     out.push(span(`Förstör ${enemies.map(u => UNIT_TYPES[u.type].name.toLowerCase()).join(" och ")}, ${playerLabel(enemies[0].owner)}?`));
     out.push(span("Civila figurer kan inte försvara sig. Din figur går in på rutan.", "hint"));
@@ -379,6 +383,22 @@ function attackConfirm(unit) {
 }
 
 // Arbetaren: vad den förädlar, och knappar för att förädla rutan för en resurs på den
+// Förskansning: status och knapp för en egen figur som kan strida
+function fortifyControls(unit) {
+  const span = (text, cls = "") => Object.assign(document.createElement("span"), { textContent: text, className: cls });
+  const pct = Math.round(FORTIFY_BONUS * 100);
+  if (unit.fortify === "done") return [span(`Förskansad: +${pct} % i försvar.`), span("Går eller anfaller figuren bryts förskansningen.", "hint")];
+  if (unit.fortify === "pending") return [span("Förskansar sig – klar när du avslutar turen.")];
+  if (!myTurn() || fortifyProblem(unit)) return [];
+  const btn = Object.assign(document.createElement("button"), { type: "button", className: "primary", textContent: `Förskansa (+${pct} % i försvar)` });
+  btn.addEventListener("click", () => {
+    if (!actions || replaying || walking) return;
+    btn.disabled = true;
+    btn.textContent = "Förskansar…";
+    actions.onFortify(unit.id);
+  });
+  return [btn, span("Tar figurens tur; skölden kommer när du avslutat turen.", "hint")];
+}
 function workerControls(unit) {
   const { view: pv } = shown.data;
   const out = [];
@@ -593,7 +613,7 @@ function showTileInfo(panel, i) {
   // andras enheter som syns på rutan
   const { q, r } = shown.grid.coord(i);
   for (const u of pv.units.filter(u => u.q === q && u.r === r && u.owner !== shown.data.seat))
-    kids.push(line(`${UNIT_TYPES[u.type]?.name ?? "Enhet"}, ${playerLabel(u.owner)}`, "hint"));
+    kids.push(line(`${UNIT_TYPES[u.type]?.name ?? "Enhet"}, ${playerLabel(u.owner)}${isFortified(u) ? " – förskansad" : ""}`, "hint"));
   if (!pv.visible.includes(i)) kids.push(line("Utom synhåll just nu", "hint"));
   panel.replaceChildren(...kids);
   panel.hidden = false;

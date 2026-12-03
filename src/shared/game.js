@@ -171,6 +171,35 @@ export function startImprove(state, seat, unitId, resource) {
   return { state: { ...state, units }, event: { type: "improve_start", seat, payload: { unitId, tile, resource } } };
 }
 
+// ---- Förskansning (Gustafs beslut) ----
+// En figur som kan strida kan förskansa sig. Det tar figurens tur (förflyttningen går åt) och blir
+// klart när ägaren avslutar turen; då får figuren en sköld som alla ser och +FORTIFY_BONUS (25 %)
+// i styrka när den försvarar sig (läggs till terrängens försvarsbonus). Förskansningen bryts när
+// figuren rör sig eller anfaller. unit.fortify: "pending" (börjat) eller "done" (förskansad).
+// Andra spelare ser bara färdig förskansning (fortified i vyn).
+export const FORTIFY_BONUS = 0.25;
+export const isFortified = u => u.fortify === "done" || u.fortified === true;
+
+// Varför figuren inte kan förskansa sig, eller null om det går
+export function fortifyProblem(unit) {
+  if (!UNIT_TYPES[unit.type]?.strength) return "Bara figurer som kan strida kan förskansa sig";
+  if (unit.fortify === "done") return "Figuren är redan förskansad";
+  if (unit.fortify === "pending") return "Figuren förskansar sig redan";
+  if (movesLeft(unit) <= 0) return "Figuren har inga förflyttningspoäng kvar";
+  return null;
+}
+
+// Figuren börjar förskansa sig (och har sedan gått klart den här rundan)
+export function startFortify(state, seat, unitId) {
+  if (state.currentSeat !== seat) throw new Error("Det är inte din tur");
+  const unit = state.units.find(u => u.id === unitId);
+  if (!unit || unit.owner !== seat) throw new Error("Det är inte din enhet");
+  const problem = fortifyProblem(unit);
+  if (problem) throw new Error(problem);
+  const units = state.units.map(u => (u.id === unitId ? { ...u, mp: 0, fortify: "pending" } : u));
+  return { state: { ...state, units }, event: { type: "fortify", seat, payload: { unitId } } };
+}
+
 // ---- Forskning ----
 // Varje runda (när spelaren avslutar sin tur) ger spelarens boningar forskning: summan av deras
 // storlek, gånger spelets hastighet. Den samlas tills den når kostnaden för teknologin spelaren
@@ -436,9 +465,11 @@ export function playerView(state, seat) {
     techs: playerTechs(state, seat),
     research: playerResearch(state, seat),
     // andras enheter syns, men inte deras hälsa eller hur mycket förflyttning de har kvar; en arbetare som förädlar
-    // syns som arbetande (working), men inte vilken resurs det gäller
+    // syns som arbetande (working), men inte vilken resurs det gäller; en förskansad figur syns som
+    // förskansad (fortified), men inte en som just börjat
     units: state.units.filter(seen).map(u => (u.owner === seat ? u
-      : { id: u.id, owner: u.owner, type: u.type, q: u.q, r: u.r, ...(u.work ? { working: true } : {}) })),
+      : { id: u.id, owner: u.owner, type: u.type, q: u.q, r: u.r, ...(u.work ? { working: true } : {}),
+        ...(u.fortify === "done" ? { fortified: true } : {}) })),
     // andras boningar syns med namn, storlek och område, men inte vad de har samlat
     cities: state.cities.filter(seen).map(c => (c.owner === seat ? c
       : { id: c.id, owner: c.owner, name: c.name, q: c.q, r: c.r, size: citySize(c), territory: cityTerritory(state.map, c) })),
@@ -513,10 +544,10 @@ export function applyMove(state, seat, unitId, q, r) {
   const seenBy = target.path.map(([pq, pr]) => others.filter(([, vis]) => vis.has(grid.index(pq, pr))).map(([s]) => s));
 
   // målrutans riktiga koordinater (runt jorden kan samma ruta skrivas på två sätt)
-  // en arbetare som går iväg avbryter sitt arbete
+  // en arbetare som går iväg avbryter sitt arbete, och en förskansad figur som går är inte förskansad längre
   const units = state.units.map(u => {
     if (u.id !== unitId) return u;
-    const { work, ...rest } = u;
+    const { work, fortify, ...rest } = u;
     return { ...rest, q: target.q, r: target.r, mp: target.left, acted: true };   // acted: läker inte den här rundan
   });
   const next = { ...state, units };
@@ -575,6 +606,9 @@ export function endTurn(state, seat) {
     return rest;
   });
   next.improvements = improvements;
+
+  // förskansning som spelaren börjat den här turen blir klar
+  next.units = next.units.map(u => (u.owner === seat && u.fortify === "pending" ? { ...u, fortify: "done" } : u));
 
   // läkning: en figur som inte rört sig eller anfallit den här rundan får tillbaka HEAL hälsa
   // (HEAL_HOME inom en egen boningsgräns); sedan börjar en ny runda för spelarens figurer
