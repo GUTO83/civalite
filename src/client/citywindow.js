@@ -87,7 +87,7 @@ export function renderCityWindow(root, o) {
   const have = Object.entries(cityResourceBalance({ map, units: o.units ?? [] }, city, o.techs ?? []));
   // Resurserna som ikoner med namnet under och antalet i ett litet märke i hörnet (Gustafs beslut 2026-12-03)
   const resourceGrid = (detail = false) => {
-    if (!have.length) return el("div", "cw-muted", "Inga resurser än – en arbetare från boningen förädlar en ruta med en resurs.");
+    if (!have.length) return el("div", "cw-muted", "Inga resurser än");
     const grid = el("div", "cw-res");
     for (const [r, b] of have) {
       const item = el("div", "cw-res-item");
