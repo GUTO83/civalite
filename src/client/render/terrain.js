@@ -209,18 +209,50 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1 } = {}) {
     return hillOpen.get(i);
   };
   const hillMask = (i, lx, lz) => openDirs(i).reduce((m, d) => m * smooth(0, HILL_SLOPE, EDGE_R - (lx * EDGE_N[d][0] + lz * EDGE_N[d][1])), 1);
+  // Flod genom en kulle: floden skär en dalgång. riverLines: ruta -> flodens mittlinjer på rutan
+  // (lokala punkter, samma som vattenbandet). Inom VALLEY_IN från mittlinjen ligger dalens botten
+  // (VALLEY_FLOOR av kullens höjd), sedan stiger sluttningen till full höjd vid VALLEY_OUT.
+  const riverLines = new Map();
+  const VALLEY_IN = 0.17, VALLEY_OUT = 0.4, VALLEY_FLOOR = 0.15;
+  const distToLines = (lines, x, z) => {
+    let best = Infinity;
+    for (const pts of lines) for (let k = 0; k < pts.length - 1; k++) {
+      const [ax, az] = pts[k], [bx, bz] = pts[k + 1], dx = bx - ax, dz = bz - az;
+      const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
+      best = Math.min(best, Math.hypot(x - ax - dx * t, z - az - dz * t));
+    }
+    return best;
+  };
+  const valleyAt = (i, lx, lz) => {
+    const lines = riverLines.get(i);
+    return lines ? VALLEY_FLOOR + (1 - VALLEY_FLOOR) * smooth(VALLEY_IN, VALLEY_OUT, distToLines(lines, lx, lz)) : 1;
+  };
   const hillSurface = (i, cx, cz, lx, lz) => {
     const m = hillMask(i, lx, lz);
-    return m * (HILL_H + 0.035 * hillNoise(cx + lx, cz + lz));
+    return m * (HILL_H + 0.035 * hillNoise(cx + lx, cz + lz)) * valleyAt(i, lx, lz);
+  };
+  // Kullar som hänger ihop med en kulle med flod delas finare (12 i stället för 6 steg ut från
+  // mitten), så att dalgången blir mjuk; hela sammanhängande kullområdet får samma delning, så att
+  // ytorna möts utan glipor. Kullar utan flod ser ut som förut.
+  const hillDetailOf = new Map();
+  const hillDetail = i => {
+    if (!hillDetailOf.has(i)) {
+      const area = [i], seen = new Set([i]);
+      for (let k = 0; k < area.length; k++)
+        for (const { j } of grid.neighbors(area[k])) if (isHillTile(j) && !seen.has(j)) { seen.add(j); area.push(j); }
+      const n = area.some(j => map.rivers?.[j]?.length) ? 12 : 6;
+      for (const j of area) hillDetailOf.set(j, n);
+    }
+    return hillDetailOf.get(i);
   };
   // Lägger till kullens yta för en ruta: sexkanten delas i små trianglar (samma delning längs
   // kanterna som grannens, så att ytorna möts)
   const addHill = (i, cx, cz) => {
-    const N = 6;
+    const N = hillDetail(i);
     const corner = k => { const a = Math.PI / 2 + k * Math.PI / 3; return [Math.cos(a), Math.sin(a)]; };
     const vert = (lx, lz) => {
       const m = hillMask(i, lx, lz), h = hillSurface(i, cx, cz, lx, lz), n = hillNoise(cx + lx, cz + lz);
-      const k = smooth(0.05, 0.55, m), shade = 1 + 0.05 * n;
+      const k = smooth(0.05, 0.55, m * valleyAt(i, lx, lz)), shade = 1 + 0.05 * n;   // gräs vid foten och i dalen
       hillPos.push(cx + lx, LAND_TOP + 0.003 + h, cz + lz);
       for (let c = 0; c < 3; c++) hillCol.push((HILL_GRASS[c] + (HILL_ROCK[c] - HILL_GRASS[c]) * k) * shade);
       hillTiles.push(i);
@@ -287,16 +319,20 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1 } = {}) {
       // riktningen genom mitten: från första kanten mot den andra (eller mot den enda kanten)
       const through = ends.length >= 2 ? [ends[1][0] - ends[0][0], ends[1][1] - ends[0][1]] : [ends[0][0] - mid[0], ends[0][1] - mid[1]];
       const tl = Math.hypot(...through) || 1, tan = [through[0] / tl, through[1] / tl];
-      ends.forEach(([ex, ez], n) => {
+      const lines = ends.map(([ex, ez], n) => {
         const inward = [-ex / Math.hypot(ex, ez), -ez / Math.hypot(ex, ez)];   // från kanten in mot mitten
         // tangenten i mitten pekar mot den här kanten (för den första kanten bakåt längs genomgången)
         const t = ends.length === 2 ? (n === 0 ? [-tan[0], -tan[1]] : tan) : [ex - mid[0], ez - mid[1]].map(v => v / (Math.hypot(ex - mid[0], ez - mid[1]) || 1));
         const k1 = 0.2 + rng() * 0.08, k2 = 0.22 + rng() * 0.1;
         const pts = [];
         for (let s = 0; s <= 10; s++) pts.push(bezier(mid, [mid[0] + t[0] * k1, mid[1] + t[1] * k1], [ex + inward[0] * k2, ez + inward[1] * k2], [ex, ez], s / 10));
+        return pts;
+      });
+      if (look.decor === "hills") riverLines.set(i, lines);   // kullen får en dalgång där floden går
+      for (const pts of lines) {
         addRibbon(x, z, pts, () => RIVER_W, surf);
         riverPts.push(...pts);
-      });
+      }
       // källan är en rund prick som floden rinner ut ur; där flera flöden möts en pöl som binder ihop
       if (ends.length !== 2) {
         const pr = RIVER_W * (ends.length === 1 ? 0.8 : 0.55);
@@ -483,6 +519,11 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1 } = {}) {
     setFog,
     tileAt: instanceId => { const i = tiles[instanceId].i; return { ...grid.coord(i), index: i, terrain: map.terrain[i] }; },
     indexOf: (q, r) => grid.index(q, r),
+    // Höjden där en pjäs eller boning står på ruta i: på kullar markens verkliga höjd i mitten
+    // (så att den står i dalen om en flod skär genom kullen), annars terrängens vanliga höjd
+    standAt(i) {
+      return this.hillHeight(i, 0, 0) ?? standHeight(map.terrain[i] ?? "field");
+    },
     // Kullens yta (höjd i världen) i en punkt på ruta i, (lx, lz) från rutans mitt; null om rutan inte är
     // en synlig kulle. Används av gränserna, så att de följer kullarna.
     hillHeight(i, lx, lz) {

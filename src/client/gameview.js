@@ -3,7 +3,7 @@
 // här visas bara vart enheten kan gå (samma regler som servern använder).
 import * as THREE from "three";
 import { createScene } from "./render/scene.js";
-import { buildTerrain, makeSelectionRing, standHeight, LAND_TOP } from "./render/terrain.js";
+import { buildTerrain, makeSelectionRing, LAND_TOP } from "./render/terrain.js";
 import { makeUnit, makeCityPiece, addHealthBar, addFortifyShield, animateShields, onModelsLoaded, PLAYER_COLORS } from "./render/models.js";
 import { makeTileMark, makeFootRing, pulseFootRing } from "./render/markers.js";
 import { buildBorders, disposeBorders } from "./render/borders.js";
@@ -25,6 +25,8 @@ const $ = id => document.getElementById(id);
 // Rutans index och läge i världen, via kartans rutnät (grid.js)
 const tileIndex = (q, r) => shown.grid.index(q, r);
 const tilePos = (q, r) => shown.grid.pos(q, r);
+// Höjden där en pjäs står på rutan (markens verkliga höjd på kullar, t.ex. i en dalgång)
+const standY = (q, r) => shown.terrain.standAt(tileIndex(q, r));
 let view = null, shown = null, actions = null;
 let selectedId = null;     // vald egen enhet
 let selectedTile = null;   // vald ruta (rutinfo), när ingen enhet är vald
@@ -149,7 +151,7 @@ const cityAt = (q, r) => shown.data.view.cities.find(c => tileIndex(c.q, c.r) ==
 function placeSettlement(c) {
   const root = makeCityPiece({ id: c.id, name: c.name, size: citySize(c) }, PLAYER_COLORS[c.owner]);
   const { x, z } = tilePos(c.q, c.r);
-  root.position.set(x, standHeight(shown.data.view.map.terrain[tileIndex(c.q, c.r)] ?? "field"), z);
+  root.position.set(x, standY(c.q, c.r), z);
   root.traverse(o => { o.userData.tileIndex = tileIndex(c.q, c.r); });
   return root;
 }
@@ -185,7 +187,7 @@ function drawUnits(hidden = null, hiddenCities = null) {
       const { x, z } = tilePos(u.q, u.r);
       const shared = list.length > 1;
       const dx = shared ? (n === 0 ? -0.34 : 0.34) : 0;
-      model.position.set(x + dx, standHeight(pv.map.terrain[tileIndex(u.q, u.r)]), z + (shared ? 0.1 : 0));
+      model.position.set(x + dx, standY(u.q, u.r), z + (shared ? 0.1 : 0));
       if (shared) model.scale.multiplyScalar(0.8);
       model.rotation.y = headings.get(headingKey(u.id)) ?? (u.id % 5 - 2) * 0.15;   // dit den gick, annars framsidan (+z) mot kameran
       model.traverse(o => { o.userData.unitId = u.id; o.userData.tileIndex = tileIndex(u.q, u.r); });
@@ -488,7 +490,7 @@ function drawCityBadges() {
     b.setAttribute("aria-label", b.title);
     b.addEventListener("click", () => { if (!replaying && !walking) openCityProduction(c); });
     const { x, z } = tilePos(c.q, c.r);
-    shown.badges.push({ el: b, x, y: standHeight(pv.map.terrain[tileIndex(c.q, c.r)] ?? "field") + 1.0, z });   // ovanför hyddor och pjäser
+    shown.badges.push({ el: b, x, y: standY(c.q, c.r) + 1.0, z });   // ovanför hyddor och pjäser
     els.push(b);
   }
   box.replaceChildren(...els);
@@ -762,7 +764,7 @@ function nearX(p, x) {
 // Rutans mitt, i den höjd en enhet står
 function standPoint([q, r]) {
   const { x, z } = tilePos(q, r);
-  return new THREE.Vector3(x, standHeight(shown.data.view.map.terrain[tileIndex(q, r)] ?? "field"), z);
+  return new THREE.Vector3(x, standY(q, r), z);
 }
 
 // Egen enhet går vägen den valt, medan servern tar emot draget. Svaret från servern

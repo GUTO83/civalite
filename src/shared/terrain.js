@@ -28,7 +28,8 @@
 //               decor (vad som står på rutan: "grass", "trees", "hills", "peaks", "tundra",
 //               "ice" eller inget),
 //               lift (hur mycket högre pjäser står, t.ex. på en kulle)
-//   rivers      false om floder inte får rinna genom typen (standard: alla typer man kan gå på)
+//   rivers      false om floder inte får rinna genom typen (Gustafs beslut: alla landtyper utom berg;
+//               hav och sjöar är där floderna mynnar)
 
 export const TERRAIN = {
   water: {
@@ -47,20 +48,19 @@ export const TERRAIN = {
     food: 0, production: 0, startValue: 0,
     place: { elevation: [0.93, 1] },
     look: { colors: [0x8b877d, 0x837f76], side: 0x5e5a52, decor: "peaks" },
+    rivers: false,
   },
   ice: {
     name: "Is", passable: false,
     food: 0, production: 0, startValue: 0,
     place: { poleRows: 1 },
     look: { colors: [0xe9f1f4, 0xdfeaef, 0xf3f7f8], side: 0xb9c9d1, decor: "ice" },
-    rivers: false,
   },
   hill: {
     name: "Kulle", passable: true, move: 2,
     food: 0, production: 2, startValue: 1.5, defense: 0.25,
     place: { elevation: [0.8, 0.93] },
     look: { colors: [0x93a257, 0x8c9a50], side: 0x5b7235, decor: "hills", lift: 0.27 },
-    rivers: false,
   },
   tundra: {
     name: "Tundra", passable: true, move: 1,

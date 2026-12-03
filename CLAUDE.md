@@ -55,7 +55,10 @@ Läs detta först. Strukturen och hur man lägger till terräng står i README.m
 - Kartan: rektangel som går runt öster–väster (som Civ), inte över polerna. Liten 18×12,
   Mellan 24×15, Stor 30×18. Form: Pangea. Is vid polerna (går inte att passera).
 - Terräng i `src/shared/terrain.js`: hav, sjö, berg, is, kulle, tundra, skog, fält, plus floder
-  (tillägg). Höjd, fukt och temperatur styr placeringen. Floder och sjöar ger färskvatten
+  (tillägg). Floder rinner genom all land utom berg (Gustafs beslut; `rivers: false` på berget),
+  även kullar och is, och mynnar i hav och sjöar. Genom en kulle skär floden en dalgång med grön
+  botten (`riverLines`/`valleyAt` i render/terrain.js; sammanhängande kullar med flod delas finare);
+  pjäser står på markens verkliga höjd (`terrain.standAt`). Höjd, fukt och temperatur styr placeringen. Floder och sjöar ger färskvatten
   (`hasFreshWater`), floder +1 mat, +1 rörelse, +25 % försvar (försvar används när strid finns).
 - Förflyttning som Civ 5 (får alltid gå in om poäng finns kvar). Animation när enheter går.
 - Uppspelning av andras drag (det man kunde se) när ens tur börjar, med Hoppa över och

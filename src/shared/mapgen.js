@@ -234,7 +234,8 @@ function makeRivers(seed, grid, terrain, elev) {
   if (!rule) return {};
   const all = grid.indices();
   const rng = makeRng((seed ^ 0x7a3c19) >>> 0);
-  const canFlow = i => i !== undefined && isPassable(terrain[i]) && TERRAIN[terrain[i]].rivers !== false;
+  // floder rinner genom all land utom typer med rivers: false (berg); hav och sjöar är mynningar
+  const canFlow = i => i !== undefined && !isSea(terrain[i]) && TERRAIN[terrain[i]].rivers !== false;
   const nb = i => grid.neighbors(i);
 
   // Avstånd till havet för varje landruta

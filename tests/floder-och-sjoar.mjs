@@ -1,13 +1,14 @@
 import { generateMap } from "../src/shared/mapgen.js";
 import { gridOf } from "../src/shared/grid.js";
-import { isSea, isPassable } from "../src/shared/terrain.js";
+import { isSea, TERRAIN } from "../src/shared/terrain.js";
 let bad = 0, oneWay = 0, intoLake = 0, lakesAdjRiver = 0, maps = 0;
 for (let s = 1; s <= 300; s++) {
   const m = generateMap({ seed: s * 7777, shape: "pangea", size: ["small", "medium", "large"][s % 3] });
   const g = gridOf(m); maps++;
   for (const [k, dirs] of Object.entries(m.rivers)) {
     const i = +k;
-    if (!isPassable(m.terrain[i])) bad++;
+    // floder rinner genom all land utom berg (Gustafs beslut), aldrig i hav eller sjö
+    if (isSea(m.terrain[i]) || m.terrain[i] === "mountain" || TERRAIN[m.terrain[i]]?.rivers === false) bad++;
     for (const d of dirs) {
       const j = g.neighbors(i)[d].j;
       if (j === undefined || !(isSea(m.terrain[j]) || m.rivers[j])) bad++;
