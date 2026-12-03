@@ -35,7 +35,7 @@ const whenText = n => (n == null ? "ingen produktion" : n === 1 ? "klar när du 
 
 /**
  * @param {HTMLElement} root  fönstrets element
- * @param {object} o  { city, map, units, speed, techs, color, myTurn, tab, renameForm, onTab, onClose, onBuild, onRename, onExpand }
+ * @param {object} o  { city, map, units, speed, techs, color, myTurn, tab, renameForm, onTab, onClose, onBuild, onRename }
  *   units: spelarens enheter (för resurser som de tagit i anspråk)
  */
 export function renderCityWindow(root, o) {
@@ -200,16 +200,6 @@ export function renderCityWindow(root, o) {
     link.addEventListener("click", () => o.onTab("production"));
     buildRow.append(el("span", "", "Bygger"), link);
     facts.append(prodRow, buildRow);
-    // gränsen kan utökas (boningen har vuxit till en storlek som ger en ruta)
-    if (city.expand > 0) {
-      const expRow = el("div", "cw-row");
-      const pickBtn = el("button", "cw-link", myTurn ? "Välj ruta" : "på din tur");
-      pickBtn.type = "button";
-      pickBtn.disabled = !myTurn;
-      pickBtn.addEventListener("click", () => o.onExpand?.());
-      expRow.append(el("span", "", `Gränsen kan utökas med ${city.expand} ${city.expand === 1 ? "ruta" : "rutor"}`), pickBtn);
-      facts.append(expRow);
-    }
     body.append(facts);
     body.append(el("div", "cw-sub", "Resurser"), resourceGrid());
   }

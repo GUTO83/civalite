@@ -12,9 +12,10 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   största storlek, så krympa och växa igen ger ingen ny) får den `city.expand` += 1. Ägaren väljer en
   utforskad ruta intill gränsen som inte hör till någon boning, land eller vatten (`borderCandidates`,
   serveråtgärd `expand_border`/`expandBorder`); rutans mat och produktion går sedan till boningen.
-  Klienten ber om valet när turen börjar (en gång per boning och runda; gula ramar, panelen säger
-  vad man ska göra, "Senare"/Esc/klick någon annanstans avbryter), rött utropstecken under timglaset
-  ("X kan utöka sin gräns") och "Välj ruta" i boningens fönster. Gräns i ägarens färg runt
+  Spelaren måste välja direkt när det blir dennes tur (Gustafs beslut 2026-12-03): valläget startar av
+  sig självt (efter uppspelningen), gula ramar, panelen säger vad man ska göra, och det går inte att
+  lämna eller avsluta turen förrän en ruta är vald (utom när ingen ruta finns: "Stäng"). Valet finns
+  inte längre i boningens fönster. Rött utropstecken under timglaset ("X kan utöka sin gräns"). Gräns i ägarens färg runt
   området. Namnskylt under boningen med storleken längst till höger. Ägaren kan byta namn på sin
   tur (`rename_city`, högst `CITY_NAME_MAX` tecken, unikt); fältet öppnas direkt när boningen anläggs.
   Gränsen (render/borders.js, Gustafs önskemål) följer kullarnas yta (`terrain.hillHeight`) och

@@ -318,6 +318,7 @@ $("startGame").addEventListener("click", async () => {
 });
 $("endTurn").addEventListener("click", () => {
   if (busy) return;
+  if (gameView?.mustExpand()) return;   // en boning måste först välja en gränsruta
   $("endTurn").classList.add("busy");   // timglaset vänder sig tills servern svarat
   play("end_turn", {});
 });

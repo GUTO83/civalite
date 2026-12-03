@@ -45,10 +45,29 @@ let pendingAttack = null;   // { unitId, q, r } – anfall som väntar på att s
 // Bara i den här webbläsarfliken; nya figurer och efter omladdning står de vända mot kameran.
 const headings = new Map();
 const headingKey = unitId => `${shown?.code}:${unitId}`;
-// Boning som spelaren väljer en ny gränsruta åt (gula rutor); askedExpand: boningar man redan
-// blivit ombedd om den här turen ("spel:boning:runda"), så att man inte frågas om och om igen
+// Boning som spelaren väljer en ny gränsruta åt (gula rutor). När en boning får utöka sin gräns
+// måste spelaren välja direkt när det blir dennes tur (Gustafs beslut 2026-12-03): valläget startar
+// av sig självt och går inte att lämna förrän en ruta är vald (utom när ingen ruta finns).
 let expandingCity = null;
-const askedExpand = new Set();
+// den egna boning som måste välja en gränsruta och har en ruta att välja, eller undefined
+function pendingExpand() {
+  if (!shown || !myTurn()) return undefined;
+  const pv = shown.data.view;
+  return pv.cities.find(c => c.owner === shown.data.seat && c.expand > 0
+    && borderCandidates({ map: pv.map, cities: pv.cities }, c).size > 0);
+}
+function promptExpand() {
+  if (replaying || expandingCity != null) return;
+  const c = pendingExpand();
+  if (c) startExpand(c);
+}
+// Före turslut (main.js): måste en gränsruta väljas startas valläget i stället, och då ger den true
+export function mustExpand() {
+  const c = pendingExpand();
+  if (!c) return false;
+  if (expandingCity == null) startExpand(c);
+  return true;
+}
 let replaying = null;   // pågående uppspelning: { stopped }
 let walking = null;     // egen enhet som går: { pending } – ny vy från servern väntar tills den gått klart
 
@@ -143,11 +162,8 @@ export function showGame(data, { keepCamera = false } = {}) {
   // Ny tur med drag som inte spelats upp: spela upp dem
   const last = data.replay?.at(-1)?.id;
   if (myTurn() && last && last > seenReplay(game.code)) playReplay();
-  // en boning har vuxit så att den får utöka sin gräns: be spelaren välja en ruta (en gång per tur)
-  else if (myTurn() && expandingCity == null && cityPanelId == null && !researchOpen) {
-    const c = pv.cities.find(c => c.owner === shown.data.seat && c.expand > 0 && !askedExpand.has(`${game.code}:${c.id}:${game.turn}`));
-    if (c) { askedExpand.add(`${game.code}:${c.id}:${game.turn}`); startExpand(c); }
-  }
+  // en boning har vuxit så att den får utöka sin gräns: spelaren måste välja en ruta direkt
+  else promptExpand();
 }
 
 const myTurn = () => {
@@ -341,7 +357,6 @@ function drawHud() {
       onClose: closeCityWindow,
       onBuild: type => { if (actions) { const id = openCity.id; closeCityWindow(); actions.onSetBuild(id, type); } },   // stängs direkt när man valt
       onRename: () => { renamingId = openCity.id; drawHud(); },
-      onExpand: () => { closeCityWindow(); startExpand(openCity); },
     });
     return;
   }
@@ -776,7 +791,7 @@ function onDoubleTile(tile, opts) {
 // Utöka gränsen: gå in i valläget för boningen (gula rutor), och välj eller avbryt
 function startExpand(city) {
   expandingCity = city.id;
-  selectedId = null; selectedTile = null; pendingAttack = null; cityPanelId = null; alertOpen = false;
+  selectedId = null; selectedTile = null; pendingAttack = null; cityPanelId = null; alertOpen = false; researchOpen = false;
   drawSelection();
   drawHud();
   const p = tilePos(city.q, city.r);
@@ -787,8 +802,8 @@ function stopExpand() {
   expandingCity = null;
   if (shown) { drawSelection(); drawHud(); }
 }
-// Ett klick i valläget: en gul ruta väljs; ett klick någon annanstans avslutar valläget (och
-// gäller sedan som vanligt). Ger true om klicket användes.
+// Ett klick i valläget: en gul ruta väljs; andra klick gör ingenting (man måste välja). Ger true
+// om valläget är igång (klicket används då inte till annat).
 function pickExpand(tile) {
   if (expandingCity == null) return false;
   if (tile && shown.expandTiles?.has(tile.index) && actions) {
@@ -799,8 +814,8 @@ function pickExpand(tile) {
     drawHud();
     return true;
   }
-  stopExpand();
-  return false;
+  if (!shown.expandTiles?.size) { stopExpand(); return false; }   // ingen ruta att välja: valläget släpper
+  return true;
 }
 // Panelen i valläget: vad spelaren ska göra
 function expandPanel(panel) {
@@ -808,17 +823,19 @@ function expandPanel(panel) {
   const city = pv.cities.find(c => c.id === expandingCity);
   if (!city || !(city.expand > 0) || !myTurn()) { expandingCity = null; panel.hidden = true; return; }
   const span = (text, cls = "") => Object.assign(document.createElement("span"), { textContent: text, className: cls });
-  const later = Object.assign(document.createElement("button"), { type: "button", className: "secondary", textContent: "Senare" });
-  later.addEventListener("click", stopExpand);
   const kids = [Object.assign(document.createElement("b"), { textContent: `${city.name} har vuxit` }),
     span(`Välj en av de gula rutorna intill gränsen. Rutans mat och produktion går sedan till ${city.name}.`)];
   if (city.expand > 1) kids.push(span(`${city.name} kan utöka gränsen med ${city.expand} rutor.`, "hint"));
-  if (!shown.expandTiles?.size) kids.push(span("Det finns ingen ledig ruta intill gränsen just nu.", "hint"));
-  kids.push(later);
+  if (!shown.expandTiles?.size) {
+    kids.push(span("Det finns ingen ledig ruta intill gränsen just nu.", "hint"));
+    const close = Object.assign(document.createElement("button"), { type: "button", className: "secondary", textContent: "Stäng" });
+    close.addEventListener("click", stopExpand);
+    kids.push(close);
+  }
   panel.replaceChildren(...kids);
   panel.hidden = false;
 }
-addEventListener("keydown", e => { if (e.key === "Escape" && expandingCity != null) stopExpand(); });
+addEventListener("keydown", e => { if (e.key === "Escape" && expandingCity != null && !shown?.expandTiles?.size) stopExpand(); });
 
 // Order till den valda figuren på rutan: anfalla (röd ruta) eller gå dit (markerad ruta).
 // Ger true om det blev en order.
@@ -1084,6 +1101,7 @@ function endReplay() {
   drawUnits();
   drawSelection();
   drawHud();
+  promptExpand();   // efter uppspelningen: välj gränsruta om en boning har vuxit
 }
 
 // Avbryter en pågående uppspelning (Hoppa över, eller när vyn ritas om)
