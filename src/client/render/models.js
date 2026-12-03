@@ -209,8 +209,10 @@ async function loadModelFile(path) {
 }
 
 // Hälsostapel bredvid en figur: tre rutor staplade vertikalt som visar hälsan i tredjedelar
-// (gröna, gula, röd); tomma rutor är mörka. Stapeln är en bild som alltid vänder sig mot kameran,
-// så att den syns från alla håll.
+// (gröna, gula, röd); tomma rutor är mörka. Stapeln är en bild som alltid vänder sig mot kameran
+// och sitter på figurens mittaxel, förskjuten åt höger i bilden (sprite.center): sett från vilket
+// håll som helst står den till höger om figuren, oavsett hur figuren är vriden. Den ritas ovanpå
+// allt annat (depthTest av), så att figuren själv, en granne på rutan eller hyddor inte skymmer den.
 const HP_COLORS = { 3: "#4fbf4a", 2: "#f2c230", 1: "#e0412f" };
 const hpMats = new Map();   // antal fulla rutor -> material
 function hpMaterial(bars) {
@@ -227,15 +229,18 @@ function hpMaterial(bars) {
     }
     const tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
-    hpMats.set(bars, new THREE.SpriteMaterial({ map: tex, transparent: true }));
+    hpMats.set(bars, new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false }));
   }
   return hpMats.get(bars);
 }
 export function addHealthBar(model, hp, max) {
   const bars = hp / max > 2 / 3 ? 3 : hp / max > 1 / 3 ? 2 : 1;
   const bar = new THREE.Sprite(hpMaterial(bars));
-  bar.scale.set(0.085, 0.24, 1);
-  bar.position.set(0.4, 0.24, 0);
+  const W = 0.085, SIDE = 0.4;   // bredd, och hur långt till höger om figurens mitt (i bilden)
+  bar.scale.set(W, 0.24, 1);
+  bar.position.set(0, 0.24, 0);
+  bar.center.set(0.5 - SIDE / W, 0.5);
+  bar.renderOrder = 10;
   bar.name = "health";
   model.add(bar);
   return bar;

@@ -149,7 +149,8 @@ Läs detta först. Strukturen och hur man lägger till terräng står i README.m
 - Hälsa (Gustafs beslut): enheter som kan strida har `maxHp` och `strength` i UNIT_TYPES (krigare
   10 och 3); civila (nybyggare, arbetare) har ingen. `unit.hp` (saknas = full, `unitHp`). Andra ser
   inte hälsan (playerView skickar den inte). Tre rutor vertikalt bredvid egna figurer visar hälsan i
-  tredjedelar: tre gröna, två gula, en röd (`addHealthBar`; en bild som alltid vänder sig mot kameran).
+  tredjedelar: tre gröna, två gula, en röd (`addHealthBar`; en bild som alltid vänder sig mot kameran,
+  på figurens mittaxel och förskjuten åt höger i bilden, ritad ovanpå allt: syns från alla håll).
 - Strid (Gustafs beslut, src/shared/combat.js): anfall på granne-ruta (serveråtgärd `attack`), tar
   resten av förflyttningen. Båda tar skada: BASE_DAMAGE 3 × √(styrkekvot) åt försvararen och 3 / √
   åt anfallaren, ±1 slump (bestämd av servern: kartans seed + `state.combats`). Skadad figur slåss
