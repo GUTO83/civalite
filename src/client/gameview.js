@@ -486,7 +486,7 @@ function workerControls(unit) {
   out.push(...roadControls(unit));
   const i = tileIndex(unit.q, unit.r);
   const res = tileResources(pv.map, i, pv.techs);
-  if (!res.length) { out.push(span("Ställ arbetaren på en ruta med en resurs inom en egen boningsgräns för att förädla den.", "hint")); return out; }
+  if (!res.length) { out.push(span("Ställ arbetaren på en ruta med en resurs för att förädla den – även utanför gränserna, men inte inom en annan spelares.", "hint")); return out; }
   const world = { map: pv.map, cities: pv.cities };
   let shownProblem = false;
   for (const r of res) {

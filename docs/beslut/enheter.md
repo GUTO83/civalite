@@ -6,7 +6,8 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   ruta om de återstående poängen räcker till rutans kostnad; undantag: med alla poäng kvar får den
   alltid gå in en ruta (annars kunde ingen gå in på skog/kulle med flod, kostnad 3). Animation när enheter går.
 - Arbetare (`worker`, "Arbetare" – inte "byggare", för att inte förväxlas med nybyggare): kostar 15,
-  civil. Ställs på en ruta med resurs inom en egen boningsgräns och förädlar den för en resurs
+  civil. Ställs på en ruta med resurs och förädlar den för en resurs (även utanför gränserna, Gustafs beslut
+  2026-12-03; inte inom en annan spelares gräns, Claudes förslag; resursen går till hemboningen)
   (`startImprove`, serveråtgärd `improve`); tar `IMPROVE_ROUNDS` (3) rundor. När rutan är förädlad är
   arbetaren förbrukad och försvinner (Gustafs beslut 2026-12-03, ersätter att den inte förbrukades; gäller
   också gårdar när de kommer). Att bygga vägar och broar förbrukar den inte. Går den iväg avbryts arbetet. Förädlade landrutor får ett litet staket. Medan den förädlar svingar

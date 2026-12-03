@@ -1,5 +1,5 @@
-// Arbetare: förädlar en ruta inom en egen boningsgräns för en resurs på rutan på IMPROVE_ROUNDS
-// rundor; sedan har boningen resursen. Går arbetaren iväg avbryts arbetet.
+// Arbetare: förädlar en ruta för en resurs på rutan på IMPROVE_ROUNDS rundor (även utanför gränserna,
+// inte inom en annan spelares); sedan har hemboningen resursen. Går arbetaren iväg avbryts arbetet.
 import { createGame, foundCity, endTurn, applyMove, startImprove, improveProblem, reachableTiles, cityTerritory,
   IMPROVE_ROUNDS, UNIT_TYPES, BUILDABLE, cityResources } from "../src/shared/game.js";
 import { tileResources as anyTileResources } from "../src/shared/resources.js";
@@ -8,7 +8,7 @@ import { START_TECHS } from "../src/shared/techs.js";
 const tileResources = (map, i) => anyTileResources(map, i, START_TECHS);
 import { gridOf } from "../src/shared/grid.js";
 
-let games = 0, improved = 0, cancelled = 0, bad = 0;
+let games = 0, improved = 0, cancelled = 0, outsideDone = 0, bad = 0;
 const expectError = (fn, why) => { try { fn(); bad++; console.log("borde ha nekats:", why); } catch { /* rätt */ } };
 if (!BUILDABLE.includes("worker") || UNIT_TYPES.worker.name !== "Arbetare" || !UNIT_TYPES.worker.civilian) bad++;
 
@@ -46,12 +46,23 @@ for (let g = 0; g < 60; g++) {
   if ((cityResources(state, state.cities[0], START_TECHS)[res] ?? 0) < 1) { bad++; console.log("boningen får inte resursen"); }
   improved++;
 
-  // utanför gränsen går inte
+  // utanför gränsen går det (Gustafs beslut 2026-12-03) för en arbetare med hemboning, och resursen går dit;
+  // inte inom en annan spelares gräns, och inte för en arbetare utan hemboning
   const outside = [...Array(grid.count).keys()].find(i => !cityTerritory(state.map, city).includes(i) && tileResources(state.map, i).length);
   if (outside !== undefined) {
-    const c = grid.coord(outside);
-    const away = { ...worker, q: c.q, r: c.r, mp: 2 };
-    if (!improveProblem(state, away, tileResources(state.map, outside)[0])) { bad++; console.log("utanför gränsen gick"); }
+    const c = grid.coord(outside), r0 = tileResources(state.map, outside)[0];
+    const away = { ...worker, id: 900, q: c.q, r: c.r, mp: 2, home: city.id };
+    const p = improveProblem(state, away, r0, START_TECHS);
+    if (p) { bad++; console.log("utanför gränsen gick inte:", p); }
+    else {
+      let st = startImprove({ ...state, units: [...state.units, away] }, 0, 900, r0).state;
+      for (let k = 0; k < IMPROVE_ROUNDS; k++) st = endTurn(endTurn(st, 0).state, 1).state;
+      if ((cityResources(st, city, START_TECHS)[r0] ?? 0) < 1 || st.units.some(u => u.id === 900)) { bad++; console.log("utanför gränsen: hemboningen får inte resursen"); }
+      outsideDone++;
+    }
+    if (!improveProblem(state, { ...away, home: undefined }, r0, START_TECHS)) { bad++; console.log("utan hemboning gick"); }
+    const foreign = { id: 901, owner: 1, name: "Främling", q: c.q, r: c.r, size: 1, territory: [outside] };
+    if (improveProblem({ ...state, cities: [...state.cities, foreign] }, away, r0, START_TECHS) !== "Rutan ligger inom en annan spelares gräns") { bad++; console.log("inom annans gräns gick"); }
   }
 
   // avbryt: börja på en annan ruta och gå iväg
@@ -91,4 +102,5 @@ for (let g = 0; g < 60; g++) {
   } else bad++;
   delete RESOURCES.testmalm;
 }
-console.log({ games, improved, cancelled, bad });
+console.log({ games, improved, cancelled, outsideDone, bad });
+if (outsideDone < 10) { console.log("för få fall utanför gränsen"); bad++; }

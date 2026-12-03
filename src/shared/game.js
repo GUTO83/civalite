@@ -235,7 +235,7 @@ export function buildResourceProblem(type, balance) {
 }
 
 // ---- Arbetare ----
-// En arbetare förädlar en ruta inom en egen boningsgräns för en resurs på rutan. Arbetet tar
+// En arbetare förädlar en ruta (inom eller utanför gränserna, inte inom någon annans) för en resurs på rutan. Arbetet tar
 // IMPROVE_ROUNDS rundor (räknas när ägaren avslutar turen); när rutan är förädlad är arbetaren
 // förbrukad och försvinner (Gustafs beslut 2026-12-03; vägar och broar förbrukar den inte). Går
 // den därifrån avbryts arbetet. unit.work = { tile, resource, left }.
@@ -248,7 +248,11 @@ export function improveProblem(world, unit, resource, techs = []) {
   if (movesLeft(unit) <= 0) return "Arbetaren har inga förflyttningspoäng kvar";
   const i = gridOf(world.map).index(unit.q, unit.r);
   const improvements = world.improvements ?? world.map.improvements ?? {};
-  if (!(world.cities ?? []).some(c => c.owner === unit.owner && cityTerritory(world.map, c).includes(i))) return "Rutan måste ligga inom en egen boningsgräns";
+  // rutor utanför gränserna går också (Gustafs beslut 2026-12-03), men inte inom en annan spelares
+  // gräns (Claudes förslag); resursen går till arbetarens hemboning
+  const cityOf = (world.cities ?? []).find(c => cityTerritory(world.map, c).includes(i));
+  if (cityOf && cityOf.owner !== unit.owner) return "Rutan ligger inom en annan spelares gräns";
+  if (!cityOf && !(world.cities ?? []).some(c => c.owner === unit.owner && c.id === unit.home)) return "Arbetaren hör inte till någon boning";
   if (!tileResources(world.map, i, techs).includes(resource)) return "Rutan har inte den resursen";
   if (improvements[i] === resource) return "Rutan är redan förädlad för den resursen";
   if (unit.work?.tile === i && unit.work.resource === resource) return "Arbetaren förädlar redan rutan";
