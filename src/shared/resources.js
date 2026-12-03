@@ -20,6 +20,8 @@
 //   revealedBy  teknologin som krävs för resursen: när spelaren forskat fram den syns resursen
 //             på kartan för första gången, och arbetare kan förädla rutan för den. Utan fältet
 //             syns resursen alltid och kan förädlas direkt. Teknologierna står i techs.js.
+//   improvement  byggnaden på en förädlad ruta (3D, resources.js i render): "farm", "tent", "lodge",
+//             "quarry" eller "mine"; saknas den ritas ett vanligt staket
 //   look      utseende: model (form: "sheaf", "fish", "stones", "shards", "deer") och color (huvudfärg)
 //
 // En ruta har högst en utströdd resurs (plus de som följer terrängen). De utströdda prövas i
@@ -30,30 +32,35 @@ export const RESOURCES = {
     name: "Trä",
     place: { terrains: ["forest"], always: true },
     revealedBy: "woodworking",
+    improvement: "lodge",
     look: null,   // skogens träd syns redan
   },
   wheat: {
     name: "Vete",
     place: { terrains: ["field"], chance: 0.1 },
     revealedBy: "agriculture",
+    improvement: "farm",
     look: { model: "sheaf", color: 0xe0bd4f },
   },
   deer: {
     name: "Vilt",
     place: { terrains: ["forest", "tundra"], chance: 0.1 },
     revealedBy: "hunting",
+    improvement: "tent",
     look: { model: "deer", color: 0x9a6a3e },
   },
   stone: {
     name: "Sten",
     place: { terrains: ["hill"], chance: 0.25 },
     revealedBy: "masonry",
+    improvement: "quarry",
     look: { model: "stones", color: 0xa7a39a },
   },
   flint: {
     name: "Flinta",
     place: { terrains: ["hill", "tundra"], chance: 0.08 },
     revealedBy: "flintknapping",
+    improvement: "mine",
     look: { model: "shards", color: 0x3f454d },
   },
   fish: {

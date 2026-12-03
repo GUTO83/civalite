@@ -26,3 +26,10 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   efter omladdning, i uppspelningen och hos andra spelare. Utan sparad riktning: framsidan mot kameran.
 - Havet är stilla: vågorna på havsytan är borttagna (Gustafs beslut 2026-12-03).
 - Kullar utan de små grästuvorna (såg ut som små träd); bara stenar (Gustafs beslut 2026-12-03).
+
+## Resurser och förädlade rutor (2026-12-03)
+- Gustafs beslut 2026-12-03: resurserna var svåra att se (fisk, vilt) – varje resurs ritas som en klunga av flera
+  figurer och större (två–fyra kärvar, tre hjortar, flera fiskar, större sten- och flintblock), uppe till vänster på rutan som förut.
+- Gustafs beslut 2026-12-03: en förädlad ruta ska synas mycket tydligare. Byggnaden står på en jordplatta bredvid resursen:
+  gård (vete), jägartält med hägn (vilt), skogshuggarstuga (trä), stenbrott (sten), gruva (flinta). Vilken byggnad som
+  hör till vilken resurs står i `improvement` på resursens rad i `src/shared/resources.js`; färgerna i `COLORS.building` (palette.js).

@@ -60,6 +60,12 @@ export const COLORS = {
     band: 0x8a5a2b, horn: 0xd9c8a6, tail: 0xf2ece0, splash: 0xffffff, fence: 0x8a5e34,
     fallback: 0xcccccc,
   },
+  // byggnaderna på förädlade rutor (resources.js)
+  building: {
+    plot: 0x9b7b4c, fence: 0x8a5e34, barn: 0xa8452f, roofDark: 0x6b3f26, hay: 0xe0bd4f, furrow: 0x7a9a3e,
+    hide: 0xd8c3a0, door: 0x2b2118, logs: 0x8a5a33, roofLog: 0x5e7a3a, stump: 0xb08a5a, metal: 0x6a6f75,
+    pit: 0x6f6a60, cut: 0xd2cdc2, rockHill: 0x7d7a74,
+  },
   // markeringar på kartan (markers.js)
   marker: {
     reach: 0xfffbe0, attack: 0xe0412f, footRing: 0xffd36b, expand: 0xf1c15b,

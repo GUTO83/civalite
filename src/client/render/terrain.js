@@ -479,16 +479,16 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
     group.add(model);
   }
 
-  // Förädlade rutor: ett litet staket bredvid resursen
-  for (const k of Object.keys(map.improvements ?? {})) {
+  // Förädlade rutor: en byggnad bredvid resursen (gård, tält med hägn, stuga, stenbrott, gruva)
+  for (const [k, res] of Object.entries(map.improvements ?? {})) {
     const i = Number(k), t = map.terrain[i];
     if (t == null || !isShown(i) || isSea(t)) continue;
     const { q, r: row } = grid.coord(i);
     const { x, z } = grid.pos(q, row);
-    const fence = makeImprovementMarker();
-    fence.position.set(x - 0.15, standHeight(t), z - 0.6);
-    fence.userData.fogTile = i;
-    group.add(fence);
+    const building = makeImprovementMarker(resourceInfo(res)?.improvement);
+    building.position.set(x + 0.22, standHeight(t), z - 0.34);
+    building.userData.fogTile = i;
+    group.add(building);
   }
 
   // Tunna rutnätslinjer på land, så att rutorna går att räkna

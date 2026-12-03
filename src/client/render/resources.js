@@ -18,7 +18,8 @@ function part(g, color, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) {
 }
 const darker = (c, k = 0.7) => new THREE.Color(c).multiplyScalar(k).getHex();
 
-const MODELS = {
+// Enstaka figurer; MODELS längre ned ställer flera av dem i en klunga så att resursen syns
+const ONE = {
   // Kärve: strån bundna på mitten, med ett band
   sheaf(color) {
     const g = new THREE.Group();
@@ -93,16 +94,122 @@ const MODELS = {
   },
 };
 
-// Markering för en förädlad ruta: ett litet trästaket med en grind
-export function makeImprovementMarker() {
+// Flera exemplar av en form i en klunga: [x, z, skala, vridning]
+function cluster(one, color, spots) {
   const g = new THREE.Group();
-  const WOODC = R.fence;
-  const post = geo("fencePost", () => new THREE.BoxGeometry(0.025, 0.11, 0.025));
-  const rail = geo("fenceRail", () => new THREE.BoxGeometry(0.2, 0.016, 0.016));
-  for (const x of [-0.1, 0, 0.1]) g.add(part(post, WOODC, x, 0.055, 0));
-  g.add(part(rail, darker(WOODC, 0.9), 0, 0.08, 0.01));
-  g.add(part(rail, darker(WOODC, 0.9), 0, 0.04, 0.01));
-  g.rotation.y = 0.5;
+  for (const [x, z, s, ry] of spots) {
+    const m = one(color);
+    m.position.set(x, 0, z);
+    m.scale.setScalar(s);
+    m.rotation.y += ry;
+    g.add(m);
+  }
+  return g;
+}
+
+const MODELS = {
+  sheaf: c => cluster(ONE.sheaf, c, [[0, 0, 1.4, 0], [0.22, 0.1, 1.2, 1], [-0.1, 0.22, 1.1, 2], [0.12, -0.2, 1.25, 3]]),
+  deer: c => cluster(ONE.deer, c, [[0, 0, 1.6, 0], [0.24, 0.12, 1.35, -0.9], [-0.08, 0.26, 1, 0.8]]),
+  stones: c => cluster(ONE.stones, c, [[0, 0, 1.9, 0], [0.26, 0.12, 1.3, 1.2]]),
+  shards: c => cluster(ONE.shards, c, [[0, 0, 1.9, 0], [0.26, 0.12, 1.3, 1.2]]),
+  fish: c => cluster(ONE.fish, c, [[0, 0, 1.7, 0], [0.22, 0.14, 1.4, 2.2], [-0.14, 0.2, 1.2, 4]]),
+};
+
+// ---- Byggnader på förädlade rutor ----
+// En förädlad ruta får en byggnad på en jordplatta bredvid resursen, större än resursen så att
+// det syns på håll: gård (vete), jägartält med hägn (vilt), skogshuggarstuga (trä), stenbrott
+// (sten), gruva (flinta). Färgerna står i palette.js (COLORS.building).
+const B = COLORS.building;
+const box = (w, h, d) => geo(`b${w},${h},${d}`, () => new THREE.BoxGeometry(w, h, d));
+const cyl = (r1, r2, h, n) => geo(`c${r1},${r2},${h},${n}`, () => new THREE.CylinderGeometry(r1, r2, h, n));
+const cone = (r, h, n) => geo(`k${r},${h},${n}`, () => new THREE.ConeGeometry(r, h, n));
+
+// Hus med sadeltak; bredden längs x
+function house(g, x, z, w, h, d, wall, roof, ry = 0) {
+  const h0 = new THREE.Group();
+  h0.add(part(box(w, h, d), wall, 0, h / 2, 0));
+  const rg = new THREE.Group();
+  const r = d * 0.62;
+  const prism = part(cyl(r, r, w + 0.04, 3), roof, 0, 0, 0, -Math.PI / 2, 0, 0);   // ås längs z
+  rg.add(prism);
+  rg.rotation.y = Math.PI / 2;
+  rg.position.set(0, h + r * 0.45, 0);
+  h0.add(rg);
+  h0.position.set(x, 0, z);
+  h0.rotation.y = ry;
+  g.add(h0);
+}
+
+// Staket mellan två punkter
+function fence(g, x0, z0, x1, z1) {
+  const len = Math.hypot(x1 - x0, z1 - z0), ang = Math.atan2(x1 - x0, z1 - z0);
+  const rail = part(box(0.016, 0.016, len), darker(B.fence, 0.9), (x0 + x1) / 2, 0.075, (z0 + z1) / 2);
+  const rail2 = part(box(0.016, 0.016, len), darker(B.fence, 0.9), (x0 + x1) / 2, 0.04, (z0 + z1) / 2);
+  rail.rotation.y = rail2.rotation.y = ang;
+  g.add(rail, rail2);
+  const n = Math.max(2, Math.round(len / 0.1));
+  for (let k = 0; k <= n; k++)
+    g.add(part(box(0.028, 0.105, 0.028), B.fence, x0 + (x1 - x0) * k / n, 0.052, z0 + (z1 - z0) * k / n));
+}
+
+const BUILDINGS = {
+  // Gård: röd lada, höbal och några åkerrader
+  farm(g) {
+    house(g, -0.06, -0.04, 0.22, 0.12, 0.16, B.barn, B.roofDark, 0.2);
+    g.add(part(cyl(0.045, 0.045, 0.07, 8), B.hay, 0.17, 0.045, 0.08, 0, 0, Math.PI / 2));
+    for (let k = 0; k < 3; k++) g.add(part(box(0.3, 0.012, 0.035), k % 2 ? B.furrow : B.hay, 0.02, 0.016, 0.16 + k * 0.07));
+    fence(g, -0.25, 0.12, -0.25, 0.34);
+  },
+  // Jägartält av skinn med hägn
+  tent(g) {
+    g.add(part(cone(0.17, 0.27, 5), B.hide, -0.02, 0.135, -0.02, 0, 0.4, 0));
+    g.add(part(cone(0.07, 0.1, 3), B.door, -0.02, 0.05, 0.12, 0.1, 0.4, 0));          // ingång
+    for (const s of [-1, 1]) g.add(part(cyl(0.007, 0.007, 0.12, 3), B.fence, -0.02 + s * 0.012, 0.3, -0.02, 0.3 * s, 0, 0.35 * s));  // stakar
+    fence(g, -0.26, -0.26, 0.26, -0.26);
+    fence(g, 0.26, -0.26, 0.26, 0.24);
+    fence(g, -0.26, -0.26, -0.26, 0.24);
+    fence(g, -0.26, 0.24, -0.08, 0.24);
+    fence(g, 0.12, 0.24, 0.26, 0.24);                                                    // grind i mitten
+  },
+  // Skogshuggarstuga: timmerstuga, vedtrave och huggkubbe med yxa
+  lodge(g) {
+    house(g, -0.04, -0.04, 0.24, 0.13, 0.17, B.logs, B.roofLog, 0.15);
+    for (let k = 0; k < 3; k++) g.add(part(cyl(0.022, 0.022, 0.16, 6), darker(B.logs, 0.85 + k * 0.08), 0.05 + (k % 2) * 0.04, 0.025 + Math.floor(k / 2) * 0.04, 0.2, 0, 0, Math.PI / 2));
+    g.add(part(cyl(0.028, 0.032, 0.05, 6), B.stump, -0.22, 0.025, 0.18));
+    g.add(part(box(0.012, 0.07, 0.012), B.fence, -0.22, 0.08, 0.18, 0, 0, 0.5));
+    g.add(part(box(0.04, 0.025, 0.008), B.metal, -0.2, 0.105, 0.18, 0, 0, 0.5));
+  },
+  // Stenbrott: grop, tillhuggna block och en träkran
+  quarry(g) {
+    g.add(part(cyl(0.22, 0.24, 0.012, 9), B.pit, 0, 0.014, 0));
+    for (const [x, z, y] of [[-0.12, 0.14, 0.03], [-0.04, 0.17, 0.03], [-0.08, 0.16, 0.085]])
+      g.add(part(box(0.07, 0.055, 0.06), B.cut, x, y + 0.015, z, 0, 0.2, 0));
+    for (const s of [-1, 1]) g.add(part(box(0.016, 0.3, 0.016), B.fence, 0.12 + s * 0.05, 0.15, -0.05, 0, 0, -s * 0.25));
+    g.add(part(box(0.02, 0.02, 0.2), B.fence, 0.12, 0.3, -0.05, 0, 0, 0));
+    g.add(part(box(0.005, 0.1, 0.005), B.metal, 0.12, 0.24, 0.02));
+    g.add(part(box(0.06, 0.05, 0.05), B.cut, 0.12, 0.17, 0.02));
+  },
+  // Gruva: berg med timrad ingång och en vagn
+  mine(g) {
+    g.add(part(cone(0.24, 0.26, 6), B.rockHill, -0.02, 0.13, -0.08, 0, 0.3, 0));
+    g.add(part(box(0.13, 0.12, 0.03), B.door, -0.02, 0.06, 0.1));
+    for (const s of [-1, 1]) g.add(part(box(0.022, 0.14, 0.022), B.fence, -0.02 + s * 0.075, 0.07, 0.115));
+    g.add(part(box(0.19, 0.025, 0.03), B.fence, -0.02, 0.145, 0.115));
+    g.add(part(box(0.1, 0.05, 0.07), B.metal, 0.17, 0.065, 0.2, 0, 0.3, 0));
+    for (const x of [0.13, 0.21]) g.add(part(cyl(0.022, 0.022, 0.012, 8), B.door, x, 0.03, 0.2, 0, 0, Math.PI / 2));
+  },
+  // Reserv: ett enkelt staket
+  fallback(g) {
+    fence(g, -0.15, 0, 0.15, 0);
+  },
+};
+
+// Byggnaden för en förädlad ruta (look-fältet improvement i resources.js; okänd form: ett staket)
+export function makeImprovementMarker(kind) {
+  const g = new THREE.Group();
+  g.add(part(cyl(0.3, 0.32, 0.012, 10), B.plot, 0, 0.006, 0));   // jordplatta
+  (BUILDINGS[kind] ?? BUILDINGS.fallback)(g);
+  g.rotation.y = 0.3;
   return g;
 }
 
