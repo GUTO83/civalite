@@ -8,7 +8,9 @@ let games = 0, learned = 0, bad = 0, leaks = 0;
 const expectError = (fn, why) => { try { fn(); bad++; console.log("borde ha nekats:", why); } catch { /* rätt */ } };
 if (JSON.stringify(START_TECHS) !== '["woodworking"]') bad++;
 for (const r of Object.values(RESOURCES)) if (r.revealedBy && !TECHS[r.revealedBy]) { bad++; console.log("okänd teknologi", r.revealedBy); }
-if (JSON.stringify(availableTechs(START_TECHS)) !== '["hunting","fishing","agriculture","flintknapping"]') { bad++; console.log("fel val", availableTechs(START_TECHS)); }
+if (JSON.stringify(availableTechs(START_TECHS)) !== '["hunting","fishing","agriculture","flintknapping","roadbuilding"]') { bad++; console.log("fel val", availableTechs(START_TECHS)); }
+// Brobygge kräver Vägbygge
+if (availableTechs(START_TECHS).includes("bridgebuilding") || !availableTechs([...START_TECHS, "roadbuilding"]).includes("bridgebuilding")) { bad++; console.log("Brobygge ska kräva Vägbygge"); }
 if (RESOURCES.flint.revealedBy !== "flintknapping" || RESOURCES.stone.revealedBy !== "masonry") bad++;
 
 for (let g = 0; g < 30; g++) {

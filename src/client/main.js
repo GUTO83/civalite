@@ -283,6 +283,7 @@ async function loadGameView() {
     onSetResearch: tech => play("set_research", { tech }),
     onAttack: (unitId, q, r) => play("attack", { unitId, q, r }),
     onFortify: unitId => play("fortify", { unitId }),
+    onBuildRoad: unitId => play("build_road", { unitId }),
   });
   return m;
 }

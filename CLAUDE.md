@@ -170,6 +170,15 @@ Läs detta först. Strukturen och hur man lägger till terräng står i README.m
   läker `HEAL` 1 per runda, `HEAL_HOME` 2 inom egen gräns (`acted`). Klienten: röda rutor man kan
   anfalla, bekräftelse med uppskattad skada (räknar med oskadd fiende), utfall, meddelande om
   resultatet; anfall spelas upp för den som såg det.
+- Vägar (Gustafs beslut): teknologin Vägbygge (12, kräver Träarbete) låter arbetare bygga väg på sin
+  ruta (serveråtgärd `build_road`, `startRoad`/`roadProblem` i game.js) på all land man kan gå på,
+  även utanför egna gränser; en ruta med flod kräver Brobygge (16, kräver Vägbygge). Tar
+  `ROAD_ROUNDS` (2) rundor, avbryts om arbetaren går. `state.roads` { rutindex: 1 }, syns för alla
+  på utforskade rutor (`view.map.roads`), alla får gå på dem. Väg till väg kostar `ROAD_MOVE` (⅓, som
+  Civ 4) oavsett terräng och flod; en boning räknas som väg. Förflyttningen hålls i exakta
+  tredjedelar och visas som 1⅓ osv. Ritas som grusband från rutans mitt mot grannar med väg/boning,
+  med en träbro över floden (render/terrain.js). (Kostnader och 2 rundor: Claudes förslag.)
+  Teknologier kan ha `effect` (text om vad de låter en göra) i techs.js.
 - Förskansning (Gustafs beslut): figurer som kan strida kan förskansa sig (serveråtgärd `fortify`,
   `startFortify` i game.js). Det tar figurens tur (förflyttningen går åt) och blir klart när ägaren
   avslutar turen (`unit.fortify` "pending" → "done"; Claudes tolkning av "tar en tur"). Förskansad

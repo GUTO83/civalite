@@ -11,7 +11,8 @@ import { setLoop, updateMotions } from "./render/motions.js";
 import { sleep, glide, stepTo, lunge, growIn, point } from "./render/animate.js";
 import { reachableTiles, movesLeft, maxMoves, UNIT_TYPES, tileYields, tileMoveCost, hasRiver, hasFreshWater,
   foundCityProblem, cityYields, cityTerritory, citySize, CITY_NAME_MAX, buildTurnsLeft, speedFactor,
-  improveProblem, IMPROVE_ROUNDS, researchPerRound, maxHp, unitHp, isFortified, fortifyProblem, FORTIFY_BONUS } from "../shared/game.js";
+  improveProblem, IMPROVE_ROUNDS, researchPerRound, maxHp, unitHp, isFortified, fortifyProblem, FORTIFY_BONUS,
+  roadProblem, hasRoad, ROAD_ROUNDS, ROAD_TECH } from "../shared/game.js";
 import { attackTargets, combatStrength, expectedDamage, tileDefense, defenseBonus } from "../shared/combat.js";
 import { terrainInfo, FEATURES } from "../shared/terrain.js";
 import { resourceInfo, tileResources, RESOURCES } from "../shared/resources.js";
@@ -71,14 +72,16 @@ export function showGame(data, { keepCamera = false } = {}) {
   stopReplay();
   const fresh = shown?.code !== game.code;   // första gången spelet visas: kameran till egna enheter
 
-  // kartan ritas om när man utforskat nya rutor, och när resurser (ny teknologi) eller förädlade
-  // rutor ändrats
+  // kartan ritas om när man utforskat nya rutor, och när resurser (ny teknologi), förädlade rutor,
+  // vägar eller boningar (vägarna går in i dem) ändrats
+  const cityTiles = pv.cities.map(c => gridOf(pv.map).index(c.q, c.r)).sort((a, b) => a - b);
   const exploredKey = pv.map.terrain.map(t => (t == null ? 0 : 1)).join("")
-    + JSON.stringify(pv.map.resources ?? {}) + JSON.stringify(pv.map.improvements ?? {});
+    + JSON.stringify(pv.map.resources ?? {}) + JSON.stringify(pv.map.improvements ?? {})
+    + JSON.stringify(pv.map.roads ?? {}) + cityTiles.join(",");
   if (!shown || shown.exploredKey !== exploredKey || shown.code !== game.code) {
     if (shown?.terrain) { view.scene.remove(shown.terrain.group); shown.terrain.dispose(); }
     const revealed = new Set(pv.map.terrain.map((t, i) => (t == null ? -1 : i)).filter(i => i >= 0));
-    const terrain = buildTerrain(pv.map, { revealed, decoSalt: pv.decoSalt });
+    const terrain = buildTerrain(pv.map, { revealed, decoSalt: pv.decoSalt, cityTiles: new Set(cityTiles) });
     view.scene.add(terrain.group);
     view.fitToMap(terrain.extent);
     view.controls.maxDistance = 18;   // inte så långt ut att molnens kant syns
@@ -92,7 +95,8 @@ export function showGame(data, { keepCamera = false } = {}) {
     const learned = (pv.techs ?? []).filter(t => !shown.techs.includes(t));
     if (learned.length) showToast(learned.map(t => {
       const unlocks = Object.keys(RESOURCES).filter(r => RESOURCES[r].revealedBy === t).map(r => RESOURCES[r].name.toLowerCase());
-      return `Ny teknologi: ${techName(t)}` + (unlocks.length ? ` – nu syns ${unlocks.join(" och ")} på kartan` : "");
+      return `Ny teknologi: ${techName(t)}` + (unlocks.length ? ` – nu syns ${unlocks.join(" och ")} på kartan` : "")
+        + (TECHS[t]?.effect ? ` – ${TECHS[t].effect}` : "");
     }).join(". "));
   }
   shown.techs = [...(pv.techs ?? [])];
@@ -326,7 +330,7 @@ function drawHud() {
   const title = document.createElement("b");
   title.textContent = UNIT_TYPES[unit.type]?.name ?? unit.type;
   const mp = document.createElement("span");
-  mp.textContent = `Förflyttning ${left} av ${max}`;
+  mp.textContent = `Förflyttning ${moves(left)} av ${max}`;
   const hint = document.createElement("span");
   hint.className = "hint";
   hint.textContent = !myTurn() ? "Du kan flytta när det är din tur."
@@ -402,16 +406,41 @@ function fortifyControls(unit) {
   });
   return [btn, span("Tar figurens tur; skölden kommer när du avslutat turen.", "hint")];
 }
+// Förflyttning med tredjedelar (vägar): 1⅓ i stället för 1.3333
+const moves = n => { const w = Math.floor(n + 1e-9), t = Math.round((n - w) * 3); return t === 0 ? String(w) : `${w || ""}${t === 1 ? "⅓" : "⅔"}`; };
+
+// Vägbygge: knapp för arbetaren på sin ruta (när spelaren har Vägbygge)
+function roadControls(unit) {
+  const { view: pv } = shown.data;
+  if (!(pv.techs ?? []).includes(ROAD_TECH)) return [];
+  const span = (text, cls = "") => Object.assign(document.createElement("span"), { textContent: text, className: cls });
+  const i = tileIndex(unit.q, unit.r);
+  const problem = roadProblem({ map: pv.map, cities: pv.cities }, unit, pv.techs);
+  if (problem === "Rutan har redan en väg" || problem === "Boningen räknas redan som väg" || problem === "Arbetaren bygger redan en väg här") return [];
+  const river = hasRiver(pv.map, i);
+  const btn = Object.assign(document.createElement("button"), { type: "button", className: "primary",
+    textContent: river ? "Bygg väg med bro" : "Bygg väg", disabled: !!problem });
+  btn.addEventListener("click", () => {
+    if (!actions || replaying || walking) return;
+    btn.disabled = true;
+    btn.textContent = "Börjar…";
+    actions.onBuildRoad(unit.id);
+  });
+  return [btn, span(problem ?? `Tar ${ROAD_ROUNDS} rundor; från väg till väg kostar det en tredjedel att gå.`, "hint")];
+}
 function workerControls(unit) {
   const { view: pv } = shown.data;
   const out = [];
   const span = (text, cls = "") => Object.assign(document.createElement("span"), { textContent: text, className: cls });
   if (unit.work) {
-    const name = resourceInfo(unit.work.resource)?.name ?? unit.work.resource;
-    out.push(span(`Förädlar rutan för ${name.toLowerCase()}: ${unit.work.left === 1 ? "klar när du avslutar turen" : `klar om ${unit.work.left} rundor`}`));
+    const when = unit.work.left === 1 ? "klar när du avslutar turen" : `klar om ${unit.work.left} rundor`;
+    const what = unit.work.road ? `Bygger väg${hasRiver(pv.map, unit.work.tile) ? " med bro" : ""}`
+      : `Förädlar rutan för ${(resourceInfo(unit.work.resource)?.name ?? unit.work.resource).toLowerCase()}`;
+    out.push(span(`${what}: ${when}`));
     out.push(span("Går arbetaren härifrån avbryts arbetet.", "hint"));
   }
   if (!myTurn() || movesLeft(unit) <= 0) return out;
+  out.push(...roadControls(unit));
   const i = tileIndex(unit.q, unit.r);
   const res = tileResources(pv.map, i, pv.techs);
   if (!res.length) { out.push(span("Ställ arbetaren på en ruta med en resurs inom en egen boningsgräns för att förädla den.", "hint")); return out; }
@@ -610,6 +639,7 @@ function showTileInfo(panel, i) {
   }
   const cost = tileMoveCost(pv.map, i);
   kids.push(line(cost == null ? "Går inte att gå på" : `Rörelse ${cost}`));
+  if (hasRoad(pv, i)) kids.push(line(`Väg${river ? " med bro" : ""}: från väg till väg kostar det en tredjedel`, "hint"));
   if (terrainInfo(t).freshWater) kids.push(line("Ger färskvatten åt rutorna runt omkring", "hint"));
   else if (river) kids.push(line(`Färskvatten (bra för en boning) · floden ger +${Math.round((FEATURES.river.defense ?? 0) * 100)} % försvar`, "hint"));
   else if (cost != null && hasFreshWater(pv.map, i)) kids.push(line("Färskvatten (bra för en boning)", "hint"));

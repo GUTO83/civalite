@@ -12,10 +12,12 @@ function el(tag, cls = "", text = "") {
   if (text) e.textContent = text;
   return e;
 }
-// Vad en teknologi låser upp: "Vilt" eller "Sten och flinta"
+// Vad en teknologi låser upp: "Vilt", "Sten och flinta" eller vad den låter spelaren göra
+// ("Arbetare kan bygga vägar", effect i techs.js)
 function unlocksText(tech) {
-  const names = Object.keys(RESOURCES).filter(r => RESOURCES[r].revealedBy === tech).map(r => RESOURCES[r].name);
-  return names.length ? names.map((n, i) => (i ? n.toLowerCase() : n)).join(" och ") : "";
+  const names = [...Object.keys(RESOURCES).filter(r => RESOURCES[r].revealedBy === tech).map(r => RESOURCES[r].name),
+    ...(TECHS[tech]?.effect ? [TECHS[tech].effect] : [])];
+  return names.length ? names.map((n, i) => (i ? n.toLowerCase() : n[0].toUpperCase() + n.slice(1))).join(" och ") : "";
 }
 const whenText = n => (n == null ? "ingen forskning" : n === 1 ? "klar när du avslutar turen" : `klar om ${n} rundor`);
 

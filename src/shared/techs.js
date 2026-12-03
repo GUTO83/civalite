@@ -10,6 +10,7 @@
 //             storlek, gånger spelets hastighet – se game.js, researchPerRound)
 //   requires  teknologier spelaren måste ha innan den kan forska på den här
 //   available false = finns men går inte att forska på än (kommer senare)
+//   effect    vad teknologin låter spelaren göra, utöver resurser (visas i forskningsfönstret)
 //   icon      symbol (SVG-innehåll i en ruta 24×24, färg currentColor) som visas på forskningsknappen
 
 export const TECHS = {
@@ -31,6 +32,16 @@ export const TECHS = {
   flintknapping: { name: "Flintarbete", cost: 10, requires: ["woodworking"],
     icon: `<path d="M12 2l5.5 9.5L12 22l-5.5-10.5z" fill="currentColor"/>
       <path d="M12 2v20M6.5 11.5l11 0" stroke="#000" stroke-opacity=".25" stroke-width="1"/>` },   // flintspets
+  // Vägar (Gustafs beslut; kostnaderna Claudes förslag): arbetare bygger vägar, och över floder
+  // behövs Brobygge (se game.js, roadProblem)
+  roadbuilding: { name: "Vägbygge", cost: 12, requires: ["woodworking"], effect: "arbetare kan bygga vägar",
+    icon: `<path d="M9 2.5L5 21.5M15 2.5l4 19" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M12 3.5v3M12 10.5v3M12 17.5v3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>` },   // väg
+  bridgebuilding: { name: "Brobygge", cost: 16, requires: ["roadbuilding"], effect: "vägar över floder",
+    icon: `<path d="M2 11.5h20" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M3.5 11.5c3-5 14-5 17 0" fill="none" stroke="currentColor" stroke-width="1.8"/>
+      <path d="M6 11.5v4M12 11.5v4M18 11.5v4" stroke="currentColor" stroke-width="1.6"/>
+      <path d="M2 18.5c2.5-1.6 5-1.6 7.5 0s5 1.6 7.5 0 3.5-1 5-.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" opacity=".7"/>` },   // bro över vatten
   masonry: { name: "Stenhuggning", cost: 10, requires: ["woodworking"], available: false,   // kommer senare
     icon: `<g fill="currentColor"><rect x="2.5" y="14" width="9" height="6" rx="1"/><rect x="12.5" y="14" width="9" height="6" rx="1"/>
       <rect x="7.5" y="7" width="9" height="6" rx="1"/></g>` },   // stenblock

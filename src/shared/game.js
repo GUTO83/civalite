@@ -171,6 +171,46 @@ export function startImprove(state, seat, unitId, resource) {
   return { state: { ...state, units }, event: { type: "improve_start", seat, payload: { unitId, tile, resource } } };
 }
 
+// ---- Vägar (Gustafs beslut) ----
+// En arbetare bygger en väg på sin ruta när spelaren har Vägbygge: på all land man kan gå på
+// (inte berg och is), även utanför egna gränser. En ruta med flod kräver Brobygge. Vägen tar
+// ROAD_ROUNDS rundor (räknas när ägaren avslutar turen, som förädling); går arbetaren iväg avbryts
+// den. Vägar syns för alla på utforskade rutor och alla får gå på dem. Att gå från väg till väg
+// kostar ROAD_MOVE (en tredjedel, som i Civ 4), oavsett terräng och flod; en boning räknas som väg
+// (Claudes förslag, som i Civ). state.roads: { rutindex: 1 } (map.roads i spelarens vy).
+export const ROAD_TECH = "roadbuilding", BRIDGE_TECH = "bridgebuilding";
+export const ROAD_ROUNDS = 2;      // Claudes förslag
+export const ROAD_MOVE = 1 / 3;
+export const roadsOf = world => world.roads ?? world.map.roads ?? {};
+export const hasRoad = (world, i) => !!roadsOf(world)[i];
+
+// Varför arbetaren inte kan bygga väg på sin ruta, eller null om det går.
+// world = tillståndet eller spelarens vy; techs = ägarens teknologier.
+export function roadProblem(world, unit, techs = []) {
+  if (unit.type !== "worker") return "Bara en arbetare kan bygga vägar";
+  if (!techs.includes(ROAD_TECH)) return `Kräver ${TECHS[ROAD_TECH].name}`;
+  const i = gridOf(world.map).index(unit.q, unit.r);
+  if (tileMoveCost(world.map, i) == null) return "Det går inte att bygga väg här";
+  if (hasRoad(world, i)) return "Rutan har redan en väg";
+  if ((world.cities ?? []).some(c => gridOf(world.map).index(c.q, c.r) === i)) return "Boningen räknas redan som väg";
+  if (hasRiver(world.map, i) && !techs.includes(BRIDGE_TECH)) return `Floden kräver ${TECHS[BRIDGE_TECH].name}`;
+  if (unit.work?.road && unit.work.tile === i) return "Arbetaren bygger redan en väg här";
+  if (movesLeft(unit) <= 0) return "Arbetaren har inga förflyttningspoäng kvar";
+  return null;
+}
+
+// Arbetaren börjar bygga väg på sin ruta (och har sedan gått klart den här rundan)
+export function startRoad(state, seat, unitId) {
+  if (state.currentSeat !== seat) throw new Error("Det är inte din tur");
+  const unit = state.units.find(u => u.id === unitId);
+  if (!unit || unit.owner !== seat) throw new Error("Det är inte din enhet");
+  const problem = roadProblem(state, unit, playerTechs(state, seat));
+  if (problem) throw new Error(problem);
+  const tile = gridOf(state.map).index(unit.q, unit.r);
+  const units = state.units.map(u => (u.id === unitId ? { ...u, mp: 0, work: { tile, road: true, left: ROAD_ROUNDS } } : u));
+  return { state: { ...state, units }, event: { type: "road_start", seat, payload: { unitId, tile } } };
+}
+
 // ---- Förskansning (Gustafs beslut) ----
 // En figur som kan strida kan förskansa sig. Det tar figurens tur (förflyttningen går åt) och blir
 // klart när ägaren avslutar turen; då får figuren en sköld som alla ser och +FORTIFY_BONUS (25 %)
@@ -406,6 +446,7 @@ export function createGame({ settings, seed, decoSalt = 1, civs = [] }) {
     units,
     cities: [],
     improvements: {},                 // { rutindex: resurs } – rutor som en arbetare förädlat (för en resurs)
+    roads: {},                        // { rutindex: 1 } – rutor med väg
     techs: starts.map(() => [...START_TECHS]),   // per spelare: teknologier (techs.js)
     research: starts.map(() => ({ tech: null, points: 0 })),   // per spelare: vad man forskar på och insamlad forskning
     explored: starts.map(() => []),   // per spelare: index för rutor man sett
@@ -458,6 +499,8 @@ export function playerView(state, seat) {
       // förädlade rutor (som spelaren har utforskat och vars resurs spelaren ser)
       improvements: Object.fromEntries(Object.entries(state.improvements ?? {})
         .filter(([i, r]) => explored.has(Number(i)) && resourceVisible(r, playerTechs(state, seat)))),
+      // vägar på utforskade rutor (vem som byggt dem syns inte)
+      roads: Object.fromEntries(Object.entries(state.roads ?? {}).filter(([i]) => explored.has(Number(i)))),
     },
     decoSalt: state.decoSalt,
     civs: state.civs,
@@ -498,6 +541,13 @@ export function reachableTiles(world, unit) {
     occupants.get(i).push(u);
   }
   const foreignCities = new Set((world.cities ?? []).filter(c => c.owner !== unit.owner).map(c => grid.index(c.q, c.r)));
+  // väg till väg (en boning räknas som väg) kostar ROAD_MOVE, annars rutans vanliga kostnad
+  const cityTiles = new Set((world.cities ?? []).map(c => grid.index(c.q, c.r)));
+  const roads = roadsOf(world);
+  const roadLike = i => !!roads[i] || cityTiles.has(i);
+  // förflyttningen hålls i exakta tredjedelar (vägsteg), utan avrundningsfel som växer
+  const thirds = x => { const t = Math.round(x * 3); return Math.abs(x * 3 - t) < 1e-6 ? t / 3 : x; };
+  const stepCost = (from, to) => (roadLike(from) && roadLike(to) ? ROAD_MOVE : tileMoveCost(world.map, to));
   const canPass = i => {
     const t = world.map.terrain[i];
     if (t == null || tileMoveCost(world.map, i) == null || foreignCities.has(i)) return false;
@@ -514,7 +564,7 @@ export function reachableTiles(world, unit) {
     if (cur.left <= 0) continue;
     for (const { j } of grid.neighbors(cur.i)) {
       if (j === undefined || !canPass(j)) continue;
-      const left = Math.max(0, cur.left - tileMoveCost(world.map, j));
+      const left = Math.max(0, thirds(cur.left - stepCost(cur.i, j)));
       if (best.has(j) && best.get(j).left >= left) continue;
       const { q, r } = grid.coord(j);
       const step = { i: j, q, r, left, path: [...cur.path, [q, r]] };
@@ -593,19 +643,21 @@ export function endTurn(state, seat) {
     }
     next.cities.push(city);
   }
-  // arbetare som förädlar: en runda till; klara rutor blir förädlade
+  // arbetare som förädlar eller bygger väg: en runda till; klara rutor blir förädlade eller får väg
   const improvements = { ...(state.improvements ?? {}) };
-  const improved = [];
+  const roads = { ...(state.roads ?? {}) };
+  const improved = [], roadsBuilt = [];
   next.units = next.units.map(u => {
     if (u.owner !== seat || !u.work) return u;
     const left = u.work.left - 1;
     if (left > 0) return { ...u, work: { ...u.work, left } };
-    improvements[u.work.tile] = u.work.resource;
-    improved.push({ tile: u.work.tile, resource: u.work.resource });
+    if (u.work.road) { roads[u.work.tile] = 1; roadsBuilt.push(u.work.tile); }
+    else { improvements[u.work.tile] = u.work.resource; improved.push({ tile: u.work.tile, resource: u.work.resource }); }
     const { work, ...rest } = u;
     return rest;
   });
   next.improvements = improvements;
+  next.roads = roads;
 
   // förskansning som spelaren börjat den här turen blir klar
   next.units = next.units.map(u => (u.owner === seat && u.fortify === "pending" ? { ...u, fortify: "done" } : u));
@@ -644,7 +696,7 @@ export function endTurn(state, seat) {
   const units = next.units.map(u => (u.owner === nextSeat ? { ...u, mp: maxMoves(u) } : u));
   return {
     state: { ...next, units, currentSeat: nextSeat, turn },
-    event: { type: "end_turn", seat, payload: { nextSeat, turn, ...(built.length ? { built } : {}), ...(improved.length ? { improved } : {}), ...(learned ? { learned } : {}) } },
+    event: { type: "end_turn", seat, payload: { nextSeat, turn, ...(built.length ? { built } : {}), ...(improved.length ? { improved } : {}), ...(roadsBuilt.length ? { roads: roadsBuilt } : {}), ...(learned ? { learned } : {}) } },
   };
 }
 
