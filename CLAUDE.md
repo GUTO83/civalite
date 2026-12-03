@@ -93,7 +93,11 @@ Läs detta först. Strukturen och hur man lägger till terräng står i README.m
   ett större fönster med flikarna Översikt (mat som liggande stapel: hela = produceras, röd = äts,
   resten = överskott; tillväxt; produktion per runda, bygge,
   resurser inom gränsen; pennan bredvid namnet byter namn) och Produktion (förlopp och val, i kategorierna
-  Enheter och Byggnader – Gustafs önskemål; inga byggnader finns än, Gustaf bestämmer vilka). Esc/tryck utanför stänger.
+  Enheter och Byggnader – Gustafs önskemål; inga byggnader finns än, Gustaf bestämmer vilka).
+  Teknologikrav (Gustafs beslut): vissa enheter och byggnader kräver en teknologi (`requires`) för att
+  både synas och kunna produceras – utan den syns de inte i produktionslistan (`buildProblem`;
+  servern nekar `set_build`). Forskningsfönstret visar vad en teknologi låser upp. Byggnader ska
+  följa samma regel när de läggs till. Esc/tryck utanför stänger.
   Ett klick visar kort info.
 - Produktion: En sak byggs i taget (`city.build`); kostnad `cost` i
   UNIT_TYPES (krigare 10, nybyggare 20 – Gustaf kan justera). Förrådets produktion går till bygget;
@@ -183,8 +187,7 @@ Läs detta först. Strukturen och hur man lägger till terräng står i README.m
   avstånd krävs fri sikt: en ruta med `blocksSight` (kulle, skog – Gustafs beslut; berg – Claudes
   tillägg) emellan begränsar till 1 ruta; ligger målet snett räcker det att en av de två rutorna
   emellan är fri (Claudes tolkning). Anfallen försvarar den sig med närstridsstyrkan.
-  `hasLineOfSight`/`attackProblem`/`attackTargets` i combat.js. Byggval som kräver teknologi visas
-  låsta ("Kräver Jakt", `buildProblem`). Klienten: bågen lyfts och siktar och en pil flyger i en
+  `hasLineOfSight`/`attackProblem`/`attackTargets` i combat.js. Klienten: bågen lyfts och siktar och en pil flyger i en
   båge till målet (`shoot` i animate.js, `makeArrow`, `archer` i motions.js); anfallsrutan säger
   "Skjuta?", "tar ingen skada" och bedömer skottets verkan.
 - Vägar (Gustafs beslut): teknologin Vägbygge (12, kräver Träarbete) låter arbetare bygga väg på sin

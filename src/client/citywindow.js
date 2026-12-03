@@ -100,18 +100,18 @@ export function renderCityWindow(root, o) {
     }
     body.append(now);
 
-    // Valen, i kategorier: enheter och byggnader (byggnader finns inte än – Gustaf bestämmer vilka)
+    // Valen, i kategorier: enheter och byggnader (byggnader finns inte än – Gustaf bestämmer vilka).
+    // Det som kräver en teknologi spelaren inte har syns inte (Gustafs beslut; buildProblem).
     body.append(el("div", "cw-sub", "Enheter"));
     const list = el("div", "cw-choices");
-    for (const type of BUILDABLE) {
-      const locked = buildProblem(type, o.techs ?? []);   // t.ex. "Kräver Jakt"
-      const row = el("button", "cw-choice" + (city.build === type ? " on" : "") + (locked ? " locked" : ""));
+    for (const type of BUILDABLE.filter(t => !buildProblem(t, o.techs ?? []))) {
+      const row = el("button", "cw-choice" + (city.build === type ? " on" : ""));
       row.type = "button";
-      row.disabled = !myTurn || !!locked;
+      row.disabled = !myTurn;
       const name = el("span", "cw-name", UNIT_TYPES[type].name);
       const turns = buildTurnsLeft(map, { ...city, build: type }, speed);
       const meta = el("span", "cw-meta");
-      meta.append(amount("production", UNIT_TYPES[type].cost), el("span", "cw-muted", locked ?? (city.build === type ? "bygger nu" : whenText(turns))));
+      meta.append(amount("production", UNIT_TYPES[type].cost), el("span", "cw-muted", city.build === type ? "bygger nu" : whenText(turns)));
       row.append(name, meta);
       row.addEventListener("click", () => { if (city.build !== type) o.onBuild(type); });
       list.append(row);
