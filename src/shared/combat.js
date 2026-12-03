@@ -5,7 +5,7 @@
 // En skadad figur slåss sämre. Når hälsan 0 dör figuren; dör försvararen går anfallaren in på
 // rutan. Civila figurer (nybyggare, arbetare) kan inte strida: går en fiende in på deras ruta
 // förstörs de. Ett anfall tar resten av rundans förflyttning.
-import { UNIT_TYPES, movesLeft, maxHp, unitHp, visibleTiles, isFortified, FORTIFY_BONUS, isRanged } from "./game.js";
+import { UNIT_TYPES, movesLeft, maxHp, unitHp, visibleTiles, isFortified, FORTIFY_BONUS, isRanged, facingAngle } from "./game.js";
 import { gridOf } from "./grid.js";
 import { terrainInfo, FEATURES } from "./terrain.js";
 import { makeRng } from "./rng.js";
@@ -182,7 +182,7 @@ export function applyAttack(state, seat, unitId, q, r) {
   const units = state.units.filter(u => !gone.has(u.id)).map(u => {
     if (u.id === unit.id) {   // den som anfaller är inte förskansad längre
       const { fortify, ...rest } = u;
-      return { ...rest, hp: attHp, mp: 0, acted: true, ...(moved ? { q: target.q, r: target.r } : {}) };
+      return { ...rest, hp: attHp, mp: 0, acted: true, facing: facingAngle(grid, unit, target), ...(moved ? { q: target.q, r: target.r } : {}) };   // vänd mot fienden
     }
     if (military && u.id === military.id) return { ...u, hp: defHp };
     return u;

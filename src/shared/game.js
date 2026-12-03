@@ -666,7 +666,7 @@ export function playerView(state, seat) {
     // syns som arbetande (working), men inte vilken resurs det gäller; en förskansad figur syns som
     // förskansad (fortified), men inte en som just börjat
     units: state.units.filter(seen).map(u => (u.owner === seat ? u
-      : { id: u.id, owner: u.owner, type: u.type, q: u.q, r: u.r, ...(u.hp != null ? { hp: u.hp } : {}), ...(u.work ? { working: true } : {}),
+      : { id: u.id, owner: u.owner, type: u.type, q: u.q, r: u.r, ...(u.hp != null ? { hp: u.hp } : {}), ...(u.facing != null ? { facing: u.facing } : {}), ...(u.work ? { working: true } : {}),
         ...(u.fortify === "done" ? { fortified: true } : {}) })),
     // andras boningar syns med namn, storlek och område, men inte vad de har samlat
     cities: state.cities.filter(seen).map(c => (c.owner === seat ? c
@@ -741,6 +741,16 @@ export function reachableTiles(world, unit) {
 // Flyttar en enhet. Kastar ett fel om draget inte är tillåtet. Ger nytt tillstånd och en
 // händelse för uppspelningen: vägen steg för steg och, för varje steg, vilka andra spelare
 // som såg den rutan i just det ögonblicket.
+// Åt vilket håll en figur är vänd (Gustafs beslut 2026-12-03): vinkeln (rotation kring höjdaxeln,
+// framsidan +z) från ruta a mot ruta b, avrundad. Sparas på enheten (unit.facing) när den går eller
+// anfaller, så att den står kvar vänd åt det hållet – efter omladdning och för alla spelare.
+export function facingAngle(grid, a, b) {
+  const p = grid.pos(a.q, a.r), t = grid.pos(b.q, b.r);
+  let dx = t.x - p.x;
+  if (grid.wrapWidth) dx -= Math.round(dx / grid.wrapWidth) * grid.wrapWidth;   // kortaste vägen runt jorden
+  return Math.round(Math.atan2(dx, t.z - p.z) * 100) / 100;
+}
+
 export function applyMove(state, seat, unitId, q, r) {
   if (state.currentSeat !== seat) throw new Error("Det är inte din tur");
   const unit = state.units.find(u => u.id === unitId);
@@ -759,7 +769,8 @@ export function applyMove(state, seat, unitId, q, r) {
   const units = state.units.map(u => {
     if (u.id !== unitId) return u;
     const { work, fortify, ...rest } = u;
-    return { ...rest, q: target.q, r: target.r, mp: target.left, acted: true };   // acted: läker inte den här rundan
+    const [a, b] = target.path.slice(-2).map(([pq, pr]) => ({ q: pq, r: pr }));
+    return { ...rest, q: target.q, r: target.r, mp: target.left, acted: true, facing: facingAngle(grid, a, b) };   // acted: läker inte den här rundan
   });
   const next = { ...state, units };
   const explored = new Set(state.explored[seat]);

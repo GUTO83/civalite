@@ -205,7 +205,8 @@ function drawUnits(hidden = null, hiddenCities = null) {
       const dx = shared ? (n === 0 ? -0.34 : 0.34) : 0;
       model.position.set(x + dx, standY(u.q, u.r), z + (shared ? 0.1 : 0));
       if (shared) model.scale.multiplyScalar(0.8);
-      model.rotation.y = headings.get(headingKey(u.id)) ?? (u.id % 5 - 2) * 0.15;   // dit den gick, annars framsidan (+z) mot kameran
+      // dit den senast gick eller anföll (unit.facing från servern), annars framsidan (+z) mot kameran
+      model.rotation.y = u.facing ?? headings.get(headingKey(u.id)) ?? (u.id % 5 - 2) * 0.15;
       model.traverse(o => { o.userData.unitId = u.id; o.userData.tileIndex = tileIndex(u.q, u.r); });
       pieces.add(model);
     });
@@ -1013,7 +1014,7 @@ async function showAttack(ev, token) {
     const p = standPoint([q, r]);
     model.position.set(p.x + dx, p.y, p.z + (dx ? 0.1 : 0));
     if (dx) model.scale.multiplyScalar(0.8);
-    model.rotation.y = 0;   // mot kameran
+    model.rotation.y = units.find(x => x.id === u.id)?.facing ?? 0;   // som den står nu, annars mot kameran
     model.userData.unit = u;
     view.scene.add(model);
     token.extras.push(model);
