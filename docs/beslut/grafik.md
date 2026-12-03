@@ -24,3 +24,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   eller anföll, hela tiden. Servern sparar vinkeln på enheten (`unit.facing`, `facingAngle` i game.js)
   vid förflyttning och anfall och skickar den till alla som ser figuren, så att riktningen finns kvar
   efter omladdning, i uppspelningen och hos andra spelare. Utan sparad riktning: framsidan mot kameran.
+- Havet är stilla: vågorna på havsytan är borttagna (Gustafs beslut 2026-12-03).

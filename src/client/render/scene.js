@@ -40,16 +40,10 @@ export function createScene(container) {
   sun.shadow.normalBias = 0.03;
   scene.add(sun, sun.target);
 
-  // Havet: en stor yta med låga, kantiga vågor (räknas i shadern)
-  const time = { value: 0 };
+  // Havet: en stor, stilla yta (vågorna togs bort, Gustafs beslut 2026-12-03)
+  const time = { value: 0 };   // speltid för frameHooks
   const seaMat = material(S.sea, "water", { transparent: true, opacity: 0.82 });
-  seaMat.onBeforeCompile = sh => {
-    sh.uniforms.uTime = time;
-    sh.vertexShader = "uniform float uTime;\n" + sh.vertexShader.replace("#include <begin_vertex>", `#include <begin_vertex>
-      vec4 wp = modelMatrix * vec4(transformed, 1.0);
-      transformed.z += 0.035 * sin(uTime * 1.1 + wp.x * 1.7) + 0.025 * sin(uTime * 1.6 + wp.z * 2.3 + wp.x * 0.6);`);
-  };
-  const sea = new THREE.Mesh(new THREE.PlaneGeometry(420, 420, 180, 180), seaMat);
+  const sea = new THREE.Mesh(new THREE.PlaneGeometry(420, 420), seaMat);
   sea.rotation.x = -Math.PI / 2;
   sea.position.y = 0.12;
   sea.receiveShadow = true;
