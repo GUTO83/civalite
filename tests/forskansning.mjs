@@ -56,7 +56,7 @@ for (let g = 0; g < 20; g++) {
   ok(unit(state, 2).fortify === "done" && isFortified(unit(state, 2)), "klar när ägaren avslutat turen");
   const seen = playerView(state, 0).units.find(u => u.id === 2);
   ok(seen.fortified === true && isFortified(seen), "andra ser skölden");
-  if ("fortify" in seen || "hp" in seen) leaks++;
+  if ("fortify" in seen) leaks++;   // hälsan syns (Gustafs beslut 2026-12-03)
 
   // +25 % i försvar, utöver terrängens
   const def = unit(state, 2), plain = { ...def, fortify: undefined };

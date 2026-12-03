@@ -40,8 +40,8 @@ for (let g = 0; g < 60; g++) {
   sumA += tA; sumD += tD; n++; fights++;
   // samma tillstånd ger samma resultat (slumpen är bestämd av servern)
   if (JSON.stringify(applyAttack(s.state, 0, 1, d.q, d.r).state.units) !== JSON.stringify(res.state.units)) bad++;
-  // andra ser inte hälsan
-  for (const u of playerView(res.state, 1).units) if (u.owner === 0 && "hp" in u) leaks++;
+  // andra ser hälsan (Gustafs beslut 2026-12-03)
+  for (const u of playerView(res.state, 1).units) { const real = res.state.units.find(x => x.id === u.id); if (u.owner === 0 && u.hp !== real.hp) { bad++; console.log("fel hälsa i vyn", u, real); } }
   // den anfallne ser anfallet i uppspelningen, med sin skada
   const rep = replayFor([{ id: 1, ...res.event }], 1);
   if (rep.length !== 1 || rep[0].type !== "attack" || rep[0].yourDamage !== tD) { bad++; console.log("fel uppspelning", rep); }

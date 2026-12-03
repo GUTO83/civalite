@@ -4,7 +4,8 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 
 - Hälsa (Gustafs beslut): enheter som kan strida har `maxHp` och `strength` i UNIT_TYPES (krigare
   10 och 3); civila (nybyggare, arbetare) har ingen. `unit.hp` (saknas = full, `unitHp`). Andra ser
-  inte hälsan (playerView skickar den inte). Tre rutor vertikalt bredvid egna figurer visar hälsan i
+  hälsan (Gustafs beslut 2026-12-03, ersätter att den var dold; playerView skickar `hp`). Tre rutor
+  vertikalt bredvid alla stridande figurer, egna och andras, visar hälsan i
   tredjedelar: tre gröna, två gula, en röd (`addHealthBar`; en bild som alltid vänder sig mot kameran,
   på figurens mittaxel och förskjuten åt höger i bilden, ritad ovanpå allt: syns från alla håll).
 - Strid (Gustafs beslut, src/shared/combat.js): anfall på granne-ruta (serveråtgärd `attack`), tar
@@ -18,8 +19,8 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   båda sidornas stridsstyrka och vad den består av (grundstyrka, hälsa, terräng, flod,
   förskansning), en delad stapel med styrkeförhållandet och en bedömning (stor fördel … stor
   nackdel); knapparna centrerade längst ned. Tabellen "Sannolikt utfall" (skada och chans att falla)
-  är borttagen (Gustafs beslut 2026-12-03). Siffrorna från `predictAttack` i combat.js (samma regler och slump som servern; fiendens hälsa
-  okänd, räknas som full). Esc/tryck utanför/Avbryt stänger. Sedan utfall, meddelande om
+  är borttagen (Gustafs beslut 2026-12-03). Siffrorna från `predictAttack` i combat.js (samma regler och slump som servern; fiendens
+  hälsa syns). Esc/tryck utanför/Avbryt stänger. Sedan utfall, meddelande om
   resultatet; anfall spelas upp för den som såg det.
 - Närstrid och distans (Gustafs beslut): bågskytten (`archer`, kräver Jakt, kostar 14, närstrid 2,
   distans 3, hälsa 10, `requires`/`rangedStrength`/`range` i UNIT_TYPES) gör distansanfall: skjuter

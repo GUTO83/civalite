@@ -611,11 +611,11 @@ export function playerView(state, seat) {
     visible: [...visible].sort((a, b) => a - b),
     techs: playerTechs(state, seat),
     research: playerResearch(state, seat),
-    // andras enheter syns, men inte deras hälsa eller hur mycket förflyttning de har kvar; en arbetare som förädlar
+    // andras enheter syns med sin hälsa (Gustafs beslut 2026-12-03), men inte hur mycket förflyttning de har kvar; en arbetare som förädlar
     // syns som arbetande (working), men inte vilken resurs det gäller; en förskansad figur syns som
     // förskansad (fortified), men inte en som just börjat
     units: state.units.filter(seen).map(u => (u.owner === seat ? u
-      : { id: u.id, owner: u.owner, type: u.type, q: u.q, r: u.r, ...(u.work ? { working: true } : {}),
+      : { id: u.id, owner: u.owner, type: u.type, q: u.q, r: u.r, ...(u.hp != null ? { hp: u.hp } : {}), ...(u.work ? { working: true } : {}),
         ...(u.fortify === "done" ? { fortified: true } : {}) })),
     // andras boningar syns med namn, storlek och område, men inte vad de har samlat
     cities: state.cities.filter(seen).map(c => (c.owner === seat ? c

@@ -198,7 +198,7 @@ function drawUnits(hidden = null, hiddenCities = null) {
     list.forEach((u, n) => {
       const model = makeUnit(u.type, PLAYER_COLORS[u.owner]);
       setLoop(model, u.work || u.working ? "work" : "idle", u.id);   // arbetare som förädlar svingar hackan
-      if (maxHp(u) && u.owner === shown.data.seat) addHealthBar(model, unitHp(u), maxHp(u));   // egen hälsa (inte för civila)
+      if (maxHp(u)) addHealthBar(model, unitHp(u), maxHp(u));   // hälsa, egna och andras (inte för civila)
       if (isFortified(u)) addFortifyShield(model, PLAYER_COLORS[u.owner]);   // förskansad: sköld, syns för alla
       const { x, z } = tilePos(u.q, u.r);
       const shared = list.length > 1;

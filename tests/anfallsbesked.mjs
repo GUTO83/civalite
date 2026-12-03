@@ -37,7 +37,7 @@ for (let g = 0; g < 40; g++) {
   if (Math.abs(defFell / N - pred.defenderFalls) > 0.07) { bad++; console.log("fel chans att fienden faller", defFell / N, pred.defenderFalls); }
   if (Math.abs(attFell / N - pred.attackerFalls) > 0.07) { bad++; console.log("fel risk att anfallaren faller", attFell / N, pred.attackerFalls); }
 }
-// fiendens hälsa okänd (som i vyn): räknas som full
+// fiendens hälsa syns; saknas den är figuren oskadd
 {
   const st = createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 9 });
   const grid = gridOf(st.map);
@@ -45,7 +45,9 @@ for (let g = 0; g < 40; g++) {
   const j = grid.neighbors(i).find(({ j }) => j !== undefined && st.map.terrain[j] === "field").j;
   const world = { map: st.map, cities: [], units: [{ id: 1, owner: 0, type: "warrior", ...grid.coord(i), hp: 10 }, { id: 2, owner: 1, type: "warrior", ...grid.coord(j) }] };
   const p = predictAttack(world, world.units[0], grid.coord(j).q, grid.coord(j).r);
-  if (p.defender.hp !== 10 || p.defender.hpKnown !== false || p.attacker.hpKnown !== true) { bad++; console.log("okänd hälsa ska räknas som full"); }
+  if (p.defender.hp !== 10) { bad++; console.log("saknad hälsa ska räknas som full"); }
+  const hurt = predictAttack({ ...world, units: [world.units[0], { ...world.units[1], hp: 4 }] }, world.units[0], grid.coord(j).q, grid.coord(j).r);
+  if (hurt.defender.hp !== 4 || hurt.defender.strength >= p.defender.strength) { bad++; console.log("fiendens hälsa ska räknas"); }
   const civ = predictAttack({ ...world, units: [world.units[0], { id: 3, owner: 1, type: "worker", ...grid.coord(j) }] }, world.units[0], grid.coord(j).q, grid.coord(j).r);
   if (civ.military !== null || civ.civilians.length !== 1) { bad++; console.log("civila"); }
 }

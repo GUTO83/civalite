@@ -31,7 +31,7 @@ function sideCard(s, { title, color, defending, ranged }) {
   card.append(el("div", "aw-who", title));
   const facts = el("div", "cw-facts");
   facts.append(row(ranged ? "Distansstyrka" : "Grundstyrka", num(s.base)));
-  facts.append(row("Hälsa", s.hpKnown ? `${s.hp} av ${s.maxHp} · ×${String(Math.round(s.health * 100) / 100).replace(".", ",")}` : "okänd · räknas som full"));
+  facts.append(row("Hälsa", `${s.hp} av ${s.maxHp} · ×${String(Math.round(s.health * 100) / 100).replace(".", ",")}`));
   if (defending) {
     if (s.bonuses.length) for (const b of s.bonuses) facts.append(row(b.name, `+${pct(b.value)}`));
     else facts.append(row("Försvar", "ingen bonus"));
@@ -87,7 +87,6 @@ export function renderAttackWindow(root, o) {
     label.append(el("span", "", `${num(p.attacker.strength)} mot ${num(p.defender.strength)}`), el("b", `aw-verdict ${v.cls}`, v.text));
     balance.append(bar, label);
     body.append(balance);
-    if (!p.defender.hpKnown) body.append(el("p", "cw-hint", "Fiendens hälsa syns inte; räknat med att den är oskadd. Är den skadad går det bättre för dig."));
     if (p.civilians.length && !p.ranged) body.append(el("p", "cw-hint", "Faller fienden förstörs också de civila figurerna på rutan."));
   }
 

@@ -43,8 +43,8 @@ export function expectedDamage(attStrength, defStrength) {
 
 // Förhandsbesked om ett anfall, med samma regler som applyAttack: båda sidornas styrka och vad den
 // består av, väntad skada, och utfallets sannolikheter (slumpen ±DAMAGE_SPREAD är lika sannolik åt
-// båda hållen och oberoende för de två sidorna). Fiendens hälsa skickas inte till anfallaren
-// (playerView); saknas den räknas med full hälsa (hpKnown: false).
+// båda hållen och oberoende för de två sidorna). Fiendens hälsa syns (playerView skickar den);
+// saknas den är figuren oskadd.
 // Ger { military: null, civilians } om det bara står civila på rutan.
 export function predictAttack(world, unit, q, r) {
   const grid = gridOf(world.map), at = grid.index(q, r);
@@ -57,9 +57,8 @@ export function predictAttack(world, unit, q, r) {
       { name: "Flod", value: world.map.rivers?.[tile]?.length ? FEATURES.river?.defense ?? 0 : 0 },
       { name: "Förskansad", value: isFortified(u) ? FORTIFY_BONUS : 0 },
     ].filter(b => b.value);
-    // anfallaren är ens egen figur (hälsan känd); fiendens hälsa saknas i vyn
     const base = !defending && isRanged(u) ? UNIT_TYPES[u.type].rangedStrength : UNIT_TYPES[u.type].strength;
-    return { unit: u, base, hp: unitHp(u), maxHp: maxHp(u), hpKnown: !defending || u.hp != null,
+    return { unit: u, base, hp: unitHp(u), maxHp: maxHp(u),
       health: 0.5 + 0.5 * (unitHp(u) / maxHp(u)), bonuses, strength: combatStrength(u, world.map, defending) };
   };
   const ranged = isRanged(unit);
