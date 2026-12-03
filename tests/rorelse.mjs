@@ -1,6 +1,6 @@
 // Förflyttning (Gustafs beslut 2026-12-03): en enhet går bara in på en ruta om poängen räcker,
 // utom första steget med alla poäng kvar (skog/kulle med flod kostar 3, enheterna har 2).
-import { createGame, reachableTiles, tileMoveCost, hasRiver, applyMove, playerView, facingAngle } from "../src/shared/game.js";
+import { createGame, reachableTiles, tileMoveCost, hasRiver, applyMove, playerView, facingAngle, hasFreshWater } from "../src/shared/game.js";
 import { gridOf } from "../src/shared/grid.js";
 
 let checks = 0, bad = 0, dear3 = 0;
@@ -11,6 +11,11 @@ for (let g = 0; g < 30; g++) {
   const state = { ...base, cities: [], units: [], roads: {} };
   const cost = i => tileMoveCost(base.map, i);
   const all = [...Array(grid.count).keys()];
+  // färskvatten intill en flod, som intill en sjö (Gustafs beslut 2026-12-03)
+  const byRiver = all.find(i => cost(i) != null && !hasRiver(base.map, i) && grid.neighbors(i).some(({ j }) => j !== undefined && hasRiver(base.map, j)));
+  if (byRiver !== undefined) ok(hasFreshWater(base.map, byRiver), "färskvatten intill en flod");
+  const dry = all.find(i => cost(i) != null && !hasRiver(base.map, i) && grid.neighbors(i).every(({ j }) => j === undefined || (!hasRiver(base.map, j) && base.map.terrain[j] !== "lake")));
+  if (dry !== undefined) ok(!hasFreshWater(base.map, dry), "inget färskvatten långt från floder och sjöar");
   // från en flodlös ruta in på en granne som kostar 2 (inte flod till flod)
   for (const want of [2, 3]) {
     const start = all.find(i => cost(i) != null && !hasRiver(base.map, i) &&

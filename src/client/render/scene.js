@@ -2,6 +2,7 @@
 import * as THREE from "three";
 import { MapControls } from "three/addons/controls/MapControls.js";
 import { COLORS, tone, material } from "./palette.js";
+import { SEA_LEVEL } from "./terrain.js";
 
 const S = COLORS.scene;   // färger i palette.js
 
@@ -45,7 +46,7 @@ export function createScene(container) {
   const seaMat = material(S.sea, "water", { transparent: true, opacity: 0.82 });
   const sea = new THREE.Mesh(new THREE.PlaneGeometry(420, 420), seaMat);
   sea.rotation.x = -Math.PI / 2;
-  sea.position.y = 0.12;
+  sea.position.y = SEA_LEVEL;
   sea.receiveShadow = true;
   scene.add(sea);
   const seaFloor = new THREE.Mesh(new THREE.PlaneGeometry(420, 420), material(S.seaFloor, "ground", { roughness: 1, flatShading: false }));

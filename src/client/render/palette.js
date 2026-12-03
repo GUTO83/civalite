@@ -40,6 +40,7 @@ export const COLORS = {
     unexplored: [0xe3d5b4, 0xdccdab, 0xe8dbbd], unexploredGlow: 0x5e5444,
     fogTint: [0.46, 0.5, 0.6],                    // dunkel: färgen gångras med detta (mörkare, blåare)
     seaFog: 0x0c1622,
+    lakeSurface: 0x6cc3bd,                        // sjöar: ljusare och grönare än havet
     selection: 0xfff4c2,                          // ramen runt rutan i rutinfon
   },
   // figurerna (models.js)

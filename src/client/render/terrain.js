@@ -13,12 +13,15 @@ const T = COLORS.terrain;   // färger i palette.js
 
 const SQ3 = Math.sqrt(3);
 export const LAND_TOP = 0.3;
-const WATER_TOP = { shallow: -0.06, deep: -0.22 };
+// Havsytan (scene.js) ligger strax under marken, så att vattenrutor inte ser nedsjunkna ut
+// (Gustafs beslut 2026-12-03: höjd från 0,12 till 0,22); botten syns genom det genomskinliga vattnet
+export const SEA_LEVEL = 0.22;
+const WATER_TOP = { shallow: 0.1, deep: -0.06 };
 
 // Höjden där en pjäs eller stad står på en ruta (look.lift i terrain.js, t.ex. på kullar)
-// Ytans höjd på en ruta, t.ex. för gränser som ritas på marken. På vatten: ovanför havsytans
-// tidigare vågor (havet i scene.js ligger på 0,12; vågorna är borttagna, höjden står kvar).
-const SEA_SURFACE = 0.19;
+// Ytans höjd på en ruta, t.ex. för gränser som ritas på marken. På vatten: lite ovanför havsytan.
+const SEA_SURFACE = SEA_LEVEL + 0.07;
+const FOG_ON_SEA = SEA_LEVEL + 0.08;   // dunklet över havsrutor
 export const surfaceHeight = terrain => (terrainInfo(terrain).sea ? SEA_SURFACE : LAND_TOP);
 export const standHeight = terrain => LAND_TOP + (terrainInfo(terrain).look?.lift ?? 0);
 
@@ -74,6 +77,8 @@ const MAT = {
   riverByVertex: mat(FEATURES.river?.look?.color ?? T.river, { water: true, vertexColors: true }),
   peak: mat(0xffffff),
   seaFog: overlayMaterial(T.seaFog, 0.5),
+  // sjöarnas egen yta ovanpå havet, i en ljusare, grönare ton än havet (Gustafs beslut 2026-12-03)
+  lake: material(T.lakeSurface, "water", { transparent: true, opacity: 0.9 }),
   // det outforskade lyser lite av sig självt, så att sidorna inte blir mörka som klippor
   cloud: mat(0xffffff, { roughness: 1, emissive: T.unexploredGlow }),
 };
@@ -164,6 +169,7 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
   const isLand = i => map.terrain[i] != null && !isSea(map.terrain[i]);
   const touchesLand = i => grid.neighbors(i).some(({ j }) => j !== undefined && isLand(j));
 
+  const lakes = [];   // sjörutor (får en egen yta)
   const tiles = [], tufts = [], flowers = [], trunks = [], pinesLow = [], pinesHigh = [], crowns = [], mounds = [], rocks = [], peaks = [];
   const hillPos = [], hillCol = [], hillTiles = [];   // kullarnas yta: trianglar, färg per hörn, ruta per hörn
   const roadPos = [], roadCol = [], roadTiles = [];   // vägarna, likadant
@@ -321,6 +327,7 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
     if (isSea(t)) {
       const kind = touchesLand(i) ? "shallow" : "deep";
       tiles.push({ i, m: matrix(x, -0.3, z, 1, WATER_TOP[kind] + 0.3, 1), c: pick(look[kind] ?? [T.waterFallback]) });
+      if (terrainInfo(t).freshWater) lakes.push(i);
       continue;
     }
     tiles.push({ i, m: matrix(x, -0.3, z, 1, LAND_TOP + 0.3, 1), c: pick(look.colors ?? [T.landFallback]) });
@@ -474,8 +481,14 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
   seaFog.count = seaTiles.length;
   seaFog.renderOrder = 3;
   seaFog.userData.seaTiles = seaTiles;
-  seaTiles.forEach((i, k) => { const { q, r } = grid.coord(i); const { x, z } = grid.pos(q, r); seaFog.setMatrixAt(k, matrix(x, 0.2, z, 0, 1, 0)); });
+  seaTiles.forEach((i, k) => { const { q, r } = grid.coord(i); const { x, z } = grid.pos(q, r); seaFog.setMatrixAt(k, matrix(x, FOG_ON_SEA, z, 0, 1, 0)); });
   group.add(seaFog);
+  // sjöarnas yta (under dunklet, som täcker dem som andra havsrutor)
+  if (lakes.length) {
+    const lakeTop = new THREE.InstancedMesh(GEO.fogCap, MAT.lake, lakes.length);
+    lakes.forEach((i, k) => { const { q, r } = grid.coord(i); const { x, z } = grid.pos(q, r); lakeTop.setMatrixAt(k, matrix(x, SEA_LEVEL + 0.005, z)); });
+    group.add(lakeTop);
+  }
 
   // Resurser: en liten modell uppe till vänster på rutan (mitten är för pjäserna)
   for (const [k, r] of Object.entries(map.resources ?? {})) {
@@ -485,7 +498,7 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
     if (!model) continue;
     const { q, r: row } = grid.coord(i);
     const { x, z } = grid.pos(q, row);
-    model.position.set(x - 0.42, isSea(t) ? 0.13 : standHeight(t), z - 0.3);
+    model.position.set(x - 0.42, isSea(t) ? SEA_LEVEL + 0.01 : standHeight(t), z - 0.3);
     model.userData.fogTile = i;
     group.add(model);
   }
@@ -545,7 +558,7 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
         o.userData.seaTiles.forEach((t, k) => {
           const { q, r } = grid.coord(t); const { x, z } = grid.pos(q, r);
           const s = dim(t) ? 1 : 0;
-          o.setMatrixAt(k, matrix(x, 0.2, z, s, 1, s));
+          o.setMatrixAt(k, matrix(x, FOG_ON_SEA, z, s, 1, s));
         });
         o.instanceMatrix.needsUpdate = true;
       } else if (o.userData.fogTile != null) {
