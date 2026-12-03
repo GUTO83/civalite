@@ -1,9 +1,9 @@
 // Vägar: vem och var man får bygga (teknologi; bro på flod kräver Brobygge; inte på vatten, berg,
 // is eller boning), att
 // vägen blir klar efter ROAD_ROUNDS och syns för andra på utforskade rutor, och att det kostar en
-// tredjedel att gå från väg till väg (en boning räknas som väg) och längs floden (men inte mellan
-// flodrutor som inte hänger ihop).
-import { createGame, endTurn, playerView, roadProblem, startRoad, reachableTiles, hasRiver, alongRiver, tileMoveCost, ROAD_ROUNDS, ROAD_MOVE } from "../src/shared/game.js";
+// tredjedel att gå från väg till väg (en boning räknas som väg), och att ett steg längs floden kostar
+// som ett vanligt fält (men inte mellan flodrutor som inte hänger ihop).
+import { createGame, endTurn, playerView, roadProblem, startRoad, reachableTiles, hasRiver, alongRiver, tileMoveCost, ROAD_ROUNDS, ROAD_MOVE, RIVER_MOVE } from "../src/shared/game.js";
 import { gridOf } from "../src/shared/grid.js";
 import { isSea } from "../src/shared/terrain.js";
 
@@ -55,7 +55,7 @@ for (let g = 0; g < 25; g++) {
       ok(noBridge.get(river)?.left === Math.max(0, 2 - tileMoveCost(state.map, river)), "utan bro stannar man upp vid floden");
       bridges++;
     }
-    // längs floden kostar en tredjedel (stegen följer flodens sträckning)
+    // längs floden kostar som ett vanligt fält, 1 (stegen följer flodens sträckning; Gustafs beslut 2026-12-03)
     const chain = [river];
     while (chain.length < 4) {
       const c = chain[chain.length - 1];
@@ -70,8 +70,8 @@ for (let g = 0; g < 25; g++) {
       // kortaste antal steg inom kedjan (floden kan vika så att det finns genvägar)
       const hops = new Map([[chain[0], 0]]), queue = [chain[0]];
       while (queue.length) { const c = queue.shift(); for (const { j, d } of grid.neighbors(c)) if (chain.includes(j) && alongRiver(state.map, c, d) && !hops.has(j)) { hops.set(j, hops.get(c) + 1); queue.push(j); } }
-      const want = 2 - hops.get(chain[3]) / 3;
-      ok(Math.abs((reach.get(chain[3])?.left ?? -9) - want) < 1e-9, `${hops.get(chain[3])} steg längs floden kostar ${hops.get(chain[3])}/3 (${reach.get(chain[3])?.left})`);
+      const k = chain.find(c => hops.get(c) === 2) ?? chain[2], want = 2 - hops.get(k) * RIVER_MOVE;
+      ok(Math.abs((reach.get(k)?.left ?? -9) - want) < 1e-9, `${hops.get(k)} steg längs floden kostar ${hops.get(k)} (${reach.get(k)?.left})`);
       riverMoves++;
     }
     // två flodrutor bredvid varandra som inte hänger ihop: kostar som vanligt

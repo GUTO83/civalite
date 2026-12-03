@@ -71,6 +71,8 @@ export const hasRiver = (map, i) => !!map.rivers?.[i]?.length;
 // Följer steget från rutan i riktning d flodens sträckning? (floden länkar åt båda hållen; en
 // riktning ut i havet leder till en ruta man inte kan gå på)
 export const alongRiver = (map, i, d) => !!map.rivers?.[i]?.includes(d);
+// Ett steg längs floden kostar som ett vanligt fält (Gustafs beslut 2026-12-03)
+export const RIVER_MOVE = TERRAIN.field.move;
 export function tileMoveCost(map, i) {
   const base = moveCost(map.terrain[i]);
   if (base == null) return null;
@@ -288,7 +290,7 @@ export function startImprove(state, seat, unitId, resource) {
 // som förädling); går arbetaren iväg avbryts den. Vägar syns för alla på utforskade rutor och alla
 // får gå på dem. Att gå från väg till väg kostar ROAD_MOVE (en tredjedel, som i Civ 4), oavsett
 // terräng; en boning räknas som väg (Claudes förslag, som i Civ). Längs floden (steget följer
-// flodens egen sträckning, map.rivers) kostar det också ROAD_MOVE (Gustafs beslut); mellan två
+// flodens egen sträckning, map.rivers) kostar det som ett vanligt fält (RIVER_MOVE); mellan två
 // flodrutor som inte hänger ihop kostar det som vanligt (Gustafs beslut 2026-12-03). state.roads: { rutindex: 1 } (map.roads i spelarens vy).
 export const ROAD_TECH = "roadbuilding", BRIDGE_TECH = "bridgebuilding";
 export const ROAD_ROUNDS = 2;      // Claudes förslag
@@ -714,15 +716,17 @@ export function reachableTiles(world, unit) {
     occupants.get(i).push(u);
   }
   const foreignCities = new Set((world.cities ?? []).filter(c => c.owner !== unit.owner).map(c => grid.index(c.q, c.r)));
-  // väg till väg (en boning räknas som väg) och längs floden kostar ROAD_MOVE, annars rutans
-  // vanliga kostnad. Längs floden = rivers[från] har riktningen d mot grannen (floden rinner dit);
+  // väg till väg (en boning räknas som väg) kostar ROAD_MOVE, längs floden RIVER_MOVE (som ett fält),
+  // annars rutans vanliga kostnad. Längs floden = rivers[från] har riktningen d mot grannen (floden rinner dit);
   // två flodrutor bredvid varandra som inte hänger ihop räknas inte.
   const cityTiles = new Set((world.cities ?? []).map(c => grid.index(c.q, c.r)));
   const roads = roadsOf(world);
   const roadLike = i => !!roads[i] || cityTiles.has(i);
   // förflyttningen hålls i exakta tredjedelar (vägsteg), utan avrundningsfel som växer
   const thirds = x => { const t = Math.round(x * 3); return Math.abs(x * 3 - t) < 1e-6 ? t / 3 : x; };
-  const stepCost = (from, to, d) => ((roadLike(from) && roadLike(to)) || alongRiver(world.map, from, d) ? ROAD_MOVE : tileMoveCost(world.map, to));
+  // längs floden: som ett vanligt fält, oavsett terräng och flodens extra kostnad (Gustafs beslut 2026-12-03)
+  const stepCost = (from, to, d) => (roadLike(from) && roadLike(to) ? ROAD_MOVE
+    : alongRiver(world.map, from, d) ? RIVER_MOVE : tileMoveCost(world.map, to));
   const canPass = i => {
     const t = world.map.terrain[i];
     if (t == null || tileMoveCost(world.map, i) == null || foreignCities.has(i)) return false;
