@@ -4,9 +4,10 @@
 import * as THREE from "three";
 import { createScene } from "./render/scene.js";
 import { buildTerrain, makeSelectionRing, standHeight, LAND_TOP } from "./render/terrain.js";
-import { makeUnit, makeCityPiece, animateWorker, addHealthBar, onModelsLoaded, PLAYER_COLORS } from "./render/models.js";
+import { makeUnit, makeCityPiece, addHealthBar, onModelsLoaded, PLAYER_COLORS } from "./render/models.js";
 import { makeTileMark, makeFootRing, pulseFootRing } from "./render/markers.js";
 import { buildBorders, disposeBorders } from "./render/borders.js";
+import { setLoop, updateMotions } from "./render/motions.js";
 import { sleep, glide, stepTo, lunge, growIn, point } from "./render/animate.js";
 import { reachableTiles, movesLeft, maxMoves, UNIT_TYPES, tileYields, tileMoveCost, hasRiver, hasFreshWater,
   foundCityProblem, cityYields, cityTerritory, citySize, CITY_NAME_MAX, buildTurnsLeft, speedFactor,
@@ -56,7 +57,7 @@ export function showGame(data, { keepCamera = false } = {}) {
     onModelsLoaded(() => { if (shown && !replaying && !walking) { drawUnits(); drawSelection(); } });   // looks.js: modellfil klar
     view.onFrame((dt, t) => {
       placeCityBadges();
-      for (const w of shown?.workers ?? []) animateWorker(w.model, t, w.seed);
+      updateMotions(dt, t);   // figurernas rörelser (render/motions.js)
       if (shown?.lit) pulseFootRing(shown.lit.ring, t);
     });
   }
@@ -170,11 +171,10 @@ function drawUnits(hidden = null, hiddenCities = null) {
   const byTile = new Map();
   for (const u of pv.units) {
     if (hidden?.has(u.id)) continue; const k = tileIndex(u.q, u.r); byTile.set(k, [...(byTile.get(k) ?? []), u]); }
-  shown.workers = [];   // arbetare som förädlar: animeras varje bildruta (se workAnimation)
   for (const [, list] of byTile) {
     list.forEach((u, n) => {
       const model = makeUnit(u.type, PLAYER_COLORS[u.owner]);
-      if (u.work || u.working) shown.workers.push({ model, seed: u.id });
+      setLoop(model, u.work || u.working ? "work" : "idle", u.id);   // arbetare som förädlar svingar hackan
       if (maxHp(u) && u.owner === shown.data.seat) addHealthBar(model, unitHp(u), maxHp(u));   // egen hälsa (inte för civila)
       const { x, z } = tilePos(u.q, u.r);
       const shared = list.length > 1;

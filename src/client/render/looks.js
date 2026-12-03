@@ -7,14 +7,17 @@
 //           går att ladda) visas procedurmodellen. null = bara procedurmodellen.
 //   scale   storlek på modellfilen (procedurmodellerna är ungefär 0,6 höga)
 //   tint    namn på material i modellfilen som ska få spelarens färg (t.ex. kläder eller sköld)
-//
-// Modellfilernas animationer (t.ex. "gå", "anfall") sparas på figuren (userData.clips) så att
-// de kan spelas upp senare.
+//   clips   vilken animation i modellfilen som spelas för varje rörelse (se motions.js):
+//           idle = står, walk = går, attack = anfaller, work = arbetar. En rörelse som saknas
+//           spelas inte (figuren står still); förflyttningen (hoppet fram, utfallet) sker ändå.
 
 export const UNIT_LOOKS = {
-  warrior: { build: "warrior", model: null, scale: 1, tint: "Spelarfarg" },
-  worker: { build: "worker", model: null, scale: 1, tint: "Spelarfarg" },
-  settler: { build: "settler", model: null, scale: 1, tint: "Spelarfarg" },
+  warrior: { build: "warrior", model: null, scale: 1, tint: "Spelarfarg",
+    clips: { idle: "Idle", walk: "Walk", attack: "Attack" } },
+  worker: { build: "worker", model: null, scale: 1, tint: "Spelarfarg",
+    clips: { idle: "Idle", walk: "Walk", work: "Work" } },
+  settler: { build: "settler", model: null, scale: 1, tint: "Spelarfarg",
+    clips: { idle: "Idle", walk: "Walk" } },
 };
 
 export const unitLook = type => UNIT_LOOKS[type] ?? { build: type, model: null };

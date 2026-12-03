@@ -32,7 +32,8 @@ src/client/             webbläsaren
     resources.js        resursernas små modeller, staket på förädlade rutor
     markers.js          rutor man kan gå till/anfalla, ringen runt markerad pjäs
     borders.js          gränserna runt boningarnas områden
-    animate.js          animationer: steg, utfall, växa fram, glida
+    animate.js          förflyttning: hoppa fram, utfall, växa fram, glida
+    motions.js          figurernas rörelser (står, går, anfaller, arbetar)
 supabase/functions/game/ servern (Edge Function): partier, lobby, förflyttning, boningar, produktion och turbyte
 ```
 
@@ -98,14 +99,18 @@ ingen modell. Formerna (`look.model`) finns i `src/client/render/resources.js`: 
 Figurernas utseende står i `src/client/render/looks.js`, en rad per enhetstyp:
 
 ```js
-warrior: { build: "warrior", model: "assets/units/warrior.glb", scale: 1, tint: "Spelarfarg" },
+warrior: { build: "warrior", model: "assets/units/warrior.glb", scale: 1, tint: "Spelarfarg",
+  clips: { idle: "Idle", walk: "Walk", attack: "Attack" } },
 ```
 
 `build` är procedurmodellen i `models.js`, som alltid finns som reserv. `model` är en glTF-fil
 (.glb) som laddas första gången figuren behövs; tills den laddats, eller om den inte går att
 ladda, visas procedurmodellen, och när den är klar ritas figurerna om. `scale` justerar
 storleken (procedurfigurerna är ungefär 0,6 höga, med fötterna i 0), och materialet som heter
-som `tint` får spelarens färg. Modellfilens animationer sparas på figuren (`userData.clips`).
+som `tint` får spelarens färg. `clips` anger vilken animation i filen som spelas för varje
+rörelse (`idle` står, `walk` går, `attack` anfaller, `work` arbetar); rörelserna styrs av
+`render/motions.js`. Hoppet fram när en figur går och utfallet vid anfall (`animate.js`) är
+desamma för alla figurer; modellfilens animation spelas ovanpå och anpassas till samma tid.
 
 ## Köra lokalt
 

@@ -159,8 +159,10 @@ Läs detta först. Strukturen och hur man lägger till terräng står i README.m
 - Fields of Fallda (ett tidigare spel) används inte som stridssystem; strid blir Civ-lik med HP.
 - Grafik (Gustaf vill höja den över tid): all grafik i `src/client/render/` (se README), spelvyn
   bestämmer bara vad som visas. Figurernas utseende i `render/looks.js`: procedurmodell eller
-  glTF-fil (laddas vid behov, procedurmodellen som reserv). Förslag på senare steg: en
-  animationsmodul för modellfilernas animationer och en gemensam färg/materialfil.
+  glTF-fil (laddas vid behov, procedurmodellen som reserv). Rörelser med namn (idle, walk, attack,
+  work) i `render/motions.js`: procedurfigurerna som förut (arbetarens hacka), modellfiler med sina
+  egna animationer (`clips` i looks.js). Hopp och utfall (animate.js) behålls för alla (Gustafs
+  önskemål). Förslag på nästa steg: en gemensam färg/materialfil.
 
 ## Nästa steg (föreslagna, i ordning)
 1. Fler teknologier och vad de låser upp; vad förrådets resurser ska användas till; boning → by →

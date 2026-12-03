@@ -2,6 +2,7 @@
 // ({ stopped, wake }) så att en uppspelning kan avbrytas med Hoppa över: stopped avbryter, och
 // wake avslutar en pågående väntan direkt. Spelvyn (gameview.js) bestämmer vad som animeras.
 import * as THREE from "three";
+import { playOnce } from "./motions.js";
 
 export const smooth = k => k * k * (3 - 2 * k);
 
@@ -41,6 +42,7 @@ export const STEP_MS = 300, STEP_HOP = 0.22;
 export function stepTo(model, to, token, follow = null) {
   const from = model.position.clone();
   model.rotation.y = Math.atan2(-(to.x - from.x), -(to.z - from.z));
+  playOnce(model, "walk", STEP_MS);   // benen (modellfiler); hoppet fram är detsamma för alla
   return glide(model, from, to, STEP_MS, token, { hop: STEP_HOP, follow });
 }
 
@@ -48,6 +50,7 @@ export function stepTo(model, to, token, follow = null) {
 export function lunge(model, to, token = {}) {
   const from = model.position.clone();
   const mid = from.clone().lerp(to, 0.45);
+  playOnce(model, "attack", 520);   // slaget (modellfiler); utfallet fram och tillbaka är detsamma för alla
   return tween(520, k => {
     const out = k < 0.45 ? k / 0.45 : 1 - (k - 0.45) / 0.55;
     model.position.lerpVectors(from, mid, smooth(out));
