@@ -322,12 +322,12 @@ function drawHud() {
   hint.className = "hint";
   hint.textContent = !myTurn() ? "Du kan flytta när det är din tur."
     : left <= 0 ? "Har gått klart den här rundan."
-    : shown.reach.size ? "Tryck på en markerad ruta för att gå dit." : "Kan inte gå någonstans härifrån.";
+    : shown.reach.size ? (usingMouse ? "Högerklicka" : "Tryck") + " på en markerad ruta för att gå dit." : "Kan inte gå någonstans härifrån.";
   const kids = [title, mp];
   if (maxHp(unit)) kids.push(Object.assign(document.createElement("span"), { textContent: `Hälsa ${unitHp(unit)} av ${maxHp(unit)} · styrka ${UNIT_TYPES[unit.type].strength}` }));
   if (pendingAttack?.unitId === unit.id) { kids.push(...attackConfirm(unit)); panel.replaceChildren(...kids); panel.hidden = false; return; }
   kids.push(hint);
-  if (myTurn() && shown.attacks?.size) kids.push(Object.assign(document.createElement("span"), { className: "hint", textContent: "Tryck på en röd ruta för att anfalla." }));
+  if (myTurn() && shown.attacks?.size) kids.push(Object.assign(document.createElement("span"), { className: "hint", textContent: (usingMouse ? "Högerklicka" : "Tryck") + " på en röd ruta för att anfalla." }));
   if (unit.type === "settler" && myTurn() && left > 0) kids.push(...foundCityControls(unit));
   if (unit.type === "worker") kids.push(...workerControls(unit));
   panel.replaceChildren(...kids);
@@ -596,13 +596,24 @@ function showTileInfo(panel, i) {
 }
 
 // ---- Klick på kartan ----
+// Med mus (dator): vänsterklick väljer figur och visar rutinfo, högerklick ger order (gå, anfalla).
+// Högerdrag vrider fortfarande kameran; bara ett kort högerklick utan att dra räknas.
+// Med finger: ett tryck gör både och, som förut.
+let usingMouse = matchMedia("(hover: hover) and (pointer: fine)").matches;
 function setupPicking() {
   const ray = new THREE.Raycaster(), pointer = new THREE.Vector2();
   const canvas = view.renderer.domElement;
   let down = null, lastTap = null;
-  canvas.addEventListener("pointerdown", e => { down = { x: e.clientX, y: e.clientY, t: performance.now() }; });
+  canvas.addEventListener("contextmenu", e => e.preventDefault());
+  canvas.addEventListener("pointerdown", e => {
+    down = { x: e.clientX, y: e.clientY, t: performance.now(), button: e.button };
+    const mouse = e.pointerType === "mouse";
+    if (mouse !== usingMouse) { usingMouse = mouse; if (shown) drawHud(); }   // tipsen säger klicka eller tryck
+  });
   canvas.addEventListener("pointerup", e => {
-    if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 7 || performance.now() - down.t > 450) return;
+    if (!down || e.button !== down.button || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 7 || performance.now() - down.t > 450) return;
+    const mouse = e.pointerType === "mouse";
+    if (mouse && e.button !== 0 && e.button !== 2) return;
     const r = canvas.getBoundingClientRect();
     pointer.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     ray.setFromCamera(pointer, view.camera);
@@ -621,19 +632,20 @@ function setupPicking() {
     // en träff på en enhet eller boning gäller rutan den står på
     const hitIndex = unitHit?.object.userData.tileIndex;
     if (hitIndex != null) tile = { ...shown.grid.coord(hitIndex), index: hitIndex };
+    if (mouse && e.button === 2) return onOrder(tile);   // högerklick: order
     // två tryck på samma ruta i snabb följd: dubbelklick
     const now = performance.now();
     const double = tile && lastTap?.index === tile.index && now - lastTap.t < 400;
     lastTap = double ? null : { index: tile?.index, t: now };
-    if (double) onDoubleTile(tile); else onTile(tile);
+    if (double) onDoubleTile(tile, { orders: !mouse }); else onTile(tile, { orders: !mouse });
   });
 }
 
 // Dubbelklick på en egen boning öppnar dess panel; annars som ett vanligt klick
-function onDoubleTile(tile) {
+function onDoubleTile(tile, opts) {
   if (!shown || replaying || walking) return;
   const city = cityAt(tile.q, tile.r);
-  if (!city || city.owner !== shown.data.seat) return onTile(tile);
+  if (!city || city.owner !== shown.data.seat) return onTile(tile, opts);
   selectedId = null;
   selectedTile = tile.index;
   cityPanelId = city.id;
@@ -644,31 +656,44 @@ function onDoubleTile(tile) {
   drawHud();
 }
 
-function onTile(tile) {
+// Order till den valda figuren på rutan: anfalla (röd ruta) eller gå dit (markerad ruta).
+// Ger true om det blev en order.
+function giveOrder(tile) {
+  if (!tile || !selectedId || !actions) return false;
+  // Röd ruta: fråga om anfall (bekräftas i panelen)
+  if (shown.attacks?.has(tile.index)) {
+    pendingAttack = { unitId: selectedId, q: tile.q, r: tile.r };
+    drawHud();
+    return true;
+  }
+  // Markerad ruta: gå dit
+  const target = shown.reach.get(tile.index);
+  if (target) {
+    const unitId = selectedId;
+    pendingAttack = null;
+    shown.reach = new Map();
+    walkOwn(unitId, target.path);
+    actions.onMove(unitId, target.q, target.r);
+    return true;
+  }
+  return false;
+}
+// Högerklick (mus): bara order; annars händer inget
+function onOrder(tile) {
+  if (!shown || replaying || walking) return;
+  if (giveOrder(tile)) { renamingId = null; cityPanelId = null; alertOpen = false; }
+}
+// Vänsterklick eller tryck. orders: tryck på en markerad eller röd ruta ger order (finger);
+// med mus ger bara högerklick order.
+function onTile(tile, { orders = true } = {}) {
   if (!shown || replaying || walking) return;
   const { seat, view: pv } = shown.data;
   renamingId = null;
   cityPanelId = null;
   alertOpen = false;
-  if (!tile) { selectedId = null; selectedTile = null; drawSelection(); drawHud(); return; }
-
-  // Röd ruta: fråga om anfall (bekräftas i panelen)
-  if (selectedId && shown.attacks?.has(tile.index) && actions) {
-    pendingAttack = { unitId: selectedId, q: tile.q, r: tile.r };
-    drawHud();
-    return;
-  }
+  if (!tile) { selectedId = null; selectedTile = null; pendingAttack = null; drawSelection(); drawHud(); return; }
+  if (orders && giveOrder(tile)) return;
   pendingAttack = null;
-
-  // Markerad ruta: gå dit
-  const target = shown.reach.get(tile.index);
-  if (target && selectedId && actions) {
-    const unitId = selectedId;
-    shown.reach = new Map();
-    walkOwn(unitId, target.path);
-    actions.onMove(unitId, target.q, target.r);
-    return;
-  }
 
   // Egen enhet: välj den. Står två på samma ruta växlar man mellan dem, och i en boning
   // kommer boningens info efter enheterna.

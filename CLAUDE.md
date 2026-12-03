@@ -60,7 +60,10 @@ Läs detta först. Strukturen och hur man lägger till terräng står i README.m
 - Förflyttning som Civ 5 (får alltid gå in om poäng finns kvar). Animation när enheter går.
 - Uppspelning av andras drag (det man kunde se) när ens tur börjar, med Hoppa över och
   "▶ Förra rundan".
-- Kameran: dra, nyp, W/A/S/D; går runt jorden sömlöst. Rutinfo vid tryck på en ruta. Lutningen är
+- Kameran: dra, nyp, W/A/S/D; går runt jorden sömlöst. Rutinfo vid tryck på en ruta.
+  Med mus (Gustafs önskemål): vänsterklick väljer figur och visar rutinfo, högerklick ger order
+  (gå till markerad ruta, anfalla röd ruta); högerdrag vrider kameran. Med finger gör ett tryck
+  både och. Tipsen säger "Högerklicka" eller "Tryck" efter vad man använder (`usingMouse`). Lutningen är
   begränsad (`maxPolarAngle` 0,9) så att horisonten och kartans andra varv inte syns.
 - Markerad pjäs (Gustafs önskemål): en pulserande guldring ligger runt pjäsens fot (`highlightPiece`),
   inget sken på pjäsen; rutan ramas inte in. Sexkantsramen används bara för rutinfo.
