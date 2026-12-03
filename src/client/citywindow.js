@@ -100,8 +100,8 @@ export function renderCityWindow(root, o) {
     }
     body.append(now);
 
-    // Valen
-    body.append(el("div", "cw-sub", "Välj vad boningen ska bygga"));
+    // Valen, i kategorier: enheter och byggnader (byggnader finns inte än – Gustaf bestämmer vilka)
+    body.append(el("div", "cw-sub", "Enheter"));
     const list = el("div", "cw-choices");
     for (const type of BUILDABLE) {
       const locked = buildProblem(type, o.techs ?? []);   // t.ex. "Kräver Jakt"
@@ -117,6 +117,8 @@ export function renderCityWindow(root, o) {
       list.append(row);
     }
     body.append(list);
+    body.append(el("div", "cw-sub", "Byggnader"));
+    body.append(el("div", "cw-hint", "Inga byggnader att bygga än – de kommer senare."));
     if (!myTurn) body.append(el("div", "cw-hint", "Du kan välja vad den ska bygga när det är din tur."));
     body.append(el("div", "cw-hint", "Det som blir över när något är klart sparas till nästa bygge."));
   } else {

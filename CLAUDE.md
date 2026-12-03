@@ -92,7 +92,8 @@ Läs detta först. Strukturen och hur man lägger till terräng står i README.m
 - Boningens fönster (src/client/citywindow.js): dubbelklick (dubbeltryck) på en egen boning öppnar
   ett större fönster med flikarna Översikt (mat som liggande stapel: hela = produceras, röd = äts,
   resten = överskott; tillväxt; produktion per runda, bygge,
-  resurser inom gränsen; pennan bredvid namnet byter namn) och Produktion (förlopp och val). Esc/tryck utanför stänger.
+  resurser inom gränsen; pennan bredvid namnet byter namn) och Produktion (förlopp och val, i kategorierna
+  Enheter och Byggnader – Gustafs önskemål; inga byggnader finns än, Gustaf bestämmer vilka). Esc/tryck utanför stänger.
   Ett klick visar kort info.
 - Produktion: En sak byggs i taget (`city.build`); kostnad `cost` i
   UNIT_TYPES (krigare 10, nybyggare 20 – Gustaf kan justera). Förrådets produktion går till bygget;
