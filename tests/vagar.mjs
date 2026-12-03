@@ -1,4 +1,5 @@
-// Vägar: vem och var man får bygga (teknologi; inte på flod, vatten, berg, is eller boning), att
+// Vägar: vem och var man får bygga (teknologi; bro på flod kräver Brobygge; inte på vatten, berg,
+// is eller boning), att
 // vägen blir klar efter ROAD_ROUNDS och syns för andra på utforskade rutor, och att det kostar en
 // tredjedel att gå från väg till väg (en boning räknas som väg) och från flod till flod.
 import { createGame, endTurn, playerView, roadProblem, startRoad, reachableTiles, hasRiver, tileMoveCost, ROAD_ROUNDS, ROAD_MOVE } from "../src/shared/game.js";
@@ -13,7 +14,7 @@ const ROADS = ["woodworking", "roadbuilding"], BRIDGES = [...ROADS, "bridgebuild
 const only = (map, keep) => ({ ...map, terrain: map.terrain.map((t, i) => (keep.includes(i) ? t : "mountain")) });
 const worker = (id, i, grid, owner = 0) => ({ id, owner, type: "worker", ...grid.coord(i), mp: 2 });
 
-let games = 0, riverChecked = 0, moveChecked = 0, riverMoves = 0;
+let games = 0, riverChecked = 0, moveChecked = 0, riverMoves = 0, bridges = 0;
 for (let g = 0; g < 25; g++) {
   let state = createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 500 + g });
   const grid = gridOf(state.map);
@@ -36,9 +37,23 @@ for (let g = 0; g < 25; g++) {
   ok(roadProblem({ ...state, cities: [{ id: 9, owner: 0, q: c.q, r: c.r }] }, worker(1, flat[0], grid), ROADS) !== null, "inte på en boning");
   if (river != null) {
     riverChecked++;
-    ok(roadProblem(state, worker(1, river, grid), ROADS) !== null, "ingen väg på flod");
-    ok(roadProblem(state, worker(1, river, grid), BRIDGES) !== null, "ingen väg på flod, inte heller med Brobygge");
-    expectError(() => startRoad({ ...state, units: [worker(1, river, grid)], currentSeat: 0, techs: [BRIDGES, BRIDGES] }, 0, 1), "väg på flod");
+    ok(roadProblem(state, worker(1, river, grid), ROADS) !== null, "vägen tar stopp vid floden utan Brobygge");
+    expectError(() => startRoad({ ...state, units: [worker(1, river, grid)], currentSeat: 0 }, 0, 1), "väg på flod utan Brobygge");
+    ok(roadProblem(state, worker(1, river, grid), BRIDGES) === null, "bro med Brobygge");
+    // bron räknas som väg: väg – bro – väg korsar floden för en tredjedel per steg
+    const sides = grid.neighbors(river).map(({ j }) => j).filter(j => j !== undefined && !hasRiver(state.map, j) && tileMoveCost(state.map, j) != null);
+    if (sides.length >= 2) {
+      const [a, b] = sides;
+      const w = { id: 7, owner: 0, type: "warrior", ...grid.coord(a), mp: 2 };
+      const world = { ...state, map: only(state.map, [a, river, b]), units: [w] };
+      const withBridge = reachableTiles({ ...world, roads: { [a]: 1, [river]: 1, [b]: 1 } }, w);
+      const steps = grid.neighbors(a).some(({ j }) => j === b) ? 1 : 2;   // ligger sidorna intill varandra går vägen direkt
+      ok(Math.abs((withBridge.get(b)?.left ?? -9) - (2 - steps / 3)) < 1e-9, "över bron för en tredjedel per steg (" + withBridge.get(b)?.left + ")");
+      ok(Math.abs((withBridge.get(river)?.left ?? -9) - (2 - 1 / 3)) < 1e-9, "upp på bron för en tredjedel");
+      const noBridge = reachableTiles({ ...world, roads: { [a]: 1, [b]: 1 } }, w);
+      ok(noBridge.get(river)?.left === Math.max(0, 2 - tileMoveCost(state.map, river)), "utan bro stannar man upp vid floden");
+      bridges++;
+    }
     // från flod till flod kostar en tredjedel: gå längs floden (grannar med flod)
     const chain = [river];
     while (chain.length < 4) {
@@ -111,6 +126,6 @@ for (let g = 0; g < 25; g++) {
     if (moveChecked >= games) break;
   }
 }
-console.log(`vägar: ${games} spel, ${checks} kontroller (flod ${riverChecked}, längs flod ${riverMoves}, förflyttning ${moveChecked}), bad ${bad}, leaks ${leaks}`);
-if (games < 10 || riverChecked < 3 || moveChecked < 3 || riverMoves < 3) { console.log("för få fall"); bad++; }
+console.log(`vägar: ${games} spel, ${checks} kontroller (flod ${riverChecked}, broar ${bridges}, längs flod ${riverMoves}, förflyttning ${moveChecked}), bad ${bad}, leaks ${leaks}`);
+if (games < 10 || riverChecked < 3 || moveChecked < 3 || riverMoves < 3 || bridges < 3) { console.log("för få fall"); bad++; }
 process.exitCode = bad || leaks ? 1 : 0;

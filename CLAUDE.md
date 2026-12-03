@@ -172,9 +172,10 @@ Läs detta först. Strukturen och hur man lägger till terräng står i README.m
   resultatet; anfall spelas upp för den som såg det.
 - Vägar (Gustafs beslut): teknologin Vägbygge (12, kräver Träarbete) låter arbetare bygga väg på sin
   ruta (serveråtgärd `build_road`, `startRoad`/`roadProblem` i game.js) på all land man kan gå på,
-  även utanför egna gränser, men aldrig på en ruta med flod: floden fungerar som väg – från flod
-  till flod kostar det också `ROAD_MOVE` (Gustafs beslut, `RIVER_IS_ROAD`). Brobygge (16, kräver
-  Vägbygge) finns men är stängd (`available: false`) tills Gustaf bestämt vad den ska ge. Tar
+  även utanför egna gränser. Vid en flod tar vägen stopp; med Brobygge (16, kräver Vägbygge) bygger
+  arbetaren en bro på flodrutan ("Bygg bro"; sparas som väg på flodrutan, `BRIDGE_NEEDED` annars),
+  som räknas som väg så att vägen fortsätter på andra sidan och man korsar floden utan att stanna
+  (Gustafs beslut). Från flod till flod kostar det också `ROAD_MOVE` (Gustafs beslut). Tar
   `ROAD_ROUNDS` (2) rundor, avbryts om arbetaren går. `state.roads` { rutindex: 1 }, syns för alla
   på utforskade rutor (`view.map.roads`), alla får gå på dem. Väg till väg kostar `ROAD_MOVE` (⅓, som
   Civ 4) oavsett terräng; en boning räknas som väg. Förflyttningen hålls i exakta

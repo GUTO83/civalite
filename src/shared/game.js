@@ -173,8 +173,10 @@ export function startImprove(state, seat, unitId, resource) {
 
 // ---- Vägar (Gustafs beslut) ----
 // En arbetare bygger en väg på sin ruta när spelaren har Vägbygge: på all land man kan gå på
-// (inte berg och is), även utanför egna gränser, men inte på en ruta med flod (Gustafs beslut:
-// floden fungerar redan som väg). Vägen tar ROAD_ROUNDS rundor (räknas när ägaren avslutar turen,
+// (inte berg och is), även utanför egna gränser. På en ruta med flod tar vägen stopp: där behövs en
+// bro, som kräver Brobygge (Gustafs beslut). Bron räknas som väg, så vägen kan fortsätta på andra
+// sidan och man korsar floden utan att stanna (bron sparas som en väg på flodrutan). Bygget tar
+// ROAD_ROUNDS rundor (räknas när ägaren avslutar turen,
 // som förädling); går arbetaren iväg avbryts den. Vägar syns för alla på utforskade rutor och alla
 // får gå på dem. Att gå från väg till väg kostar ROAD_MOVE (en tredjedel, som i Civ 4), oavsett
 // terräng; en boning räknas som väg (Claudes förslag, som i Civ). Från flod till flod kostar det
@@ -182,7 +184,7 @@ export function startImprove(state, seat, unitId, resource) {
 export const ROAD_TECH = "roadbuilding", BRIDGE_TECH = "bridgebuilding";
 export const ROAD_ROUNDS = 2;      // Claudes förslag
 export const ROAD_MOVE = 1 / 3;
-export const RIVER_IS_ROAD = "Floden fungerar redan som väg: från flod till flod kostar det en tredjedel";
+export const BRIDGE_NEEDED = "Över floden behövs en bro, som kräver Brobygge";
 export const roadsOf = world => world.roads ?? world.map.roads ?? {};
 export const hasRoad = (world, i) => !!roadsOf(world)[i];
 
@@ -193,10 +195,10 @@ export function roadProblem(world, unit, techs = []) {
   if (!techs.includes(ROAD_TECH)) return `Kräver ${TECHS[ROAD_TECH].name}`;
   const i = gridOf(world.map).index(unit.q, unit.r);
   if (tileMoveCost(world.map, i) == null) return "Det går inte att bygga väg här";
-  if (hasRoad(world, i)) return "Rutan har redan en väg";
+  if (hasRoad(world, i)) return hasRiver(world.map, i) ? "Rutan har redan en bro" : "Rutan har redan en väg";
   if ((world.cities ?? []).some(c => gridOf(world.map).index(c.q, c.r) === i)) return "Boningen räknas redan som väg";
-  if (hasRiver(world.map, i)) return RIVER_IS_ROAD;
-  if (unit.work?.road && unit.work.tile === i) return "Arbetaren bygger redan en väg här";
+  if (hasRiver(world.map, i) && !techs.includes(BRIDGE_TECH)) return BRIDGE_NEEDED;
+  if (unit.work?.road && unit.work.tile === i) return "Arbetaren bygger redan här";
   if (movesLeft(unit) <= 0) return "Arbetaren har inga förflyttningspoäng kvar";
   return null;
 }

@@ -32,13 +32,12 @@ export const TECHS = {
   flintknapping: { name: "Flintarbete", cost: 10, requires: ["woodworking"],
     icon: `<path d="M12 2l5.5 9.5L12 22l-5.5-10.5z" fill="currentColor"/>
       <path d="M12 2v20M6.5 11.5l11 0" stroke="#000" stroke-opacity=".25" stroke-width="1"/>` },   // flintspets
-  // Vägar (Gustafs beslut; kostnaderna Claudes förslag): arbetare bygger vägar (se game.js,
-  // roadProblem). Vägar byggs inte på floder (floden fungerar som väg), så Brobygge ger inget än:
-  // stängd tills Gustaf bestämt vad den ska ge.
+  // Vägar (Gustafs beslut; kostnaderna Claudes förslag): arbetare bygger vägar, som tar stopp vid
+  // floder; med Brobygge kan de bygga en bro över floden så att vägen fortsätter (game.js, roadProblem)
   roadbuilding: { name: "Vägbygge", cost: 12, requires: ["woodworking"], effect: "arbetare kan bygga vägar",
     icon: `<path d="M9 2.5L5 21.5M15 2.5l4 19" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
       <path d="M12 3.5v3M12 10.5v3M12 17.5v3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>` },   // väg
-  bridgebuilding: { name: "Brobygge", cost: 16, requires: ["roadbuilding"], available: false,   // vad den ger: Gustaf bestämmer
+  bridgebuilding: { name: "Brobygge", cost: 16, requires: ["roadbuilding"], effect: "broar över floder, så att vägen kan fortsätta",
     icon: `<path d="M2 11.5h20" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
       <path d="M3.5 11.5c3-5 14-5 17 0" fill="none" stroke="currentColor" stroke-width="1.8"/>
       <path d="M6 11.5v4M12 11.5v4M18 11.5v4" stroke="currentColor" stroke-width="1.6"/>
