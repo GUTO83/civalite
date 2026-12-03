@@ -405,15 +405,14 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
         }
       }
     } else if (look.decor === "hills") {
-      // upphöjd, stenig yta som växer samman med grannkullar (addHill), med kantiga stenar och högt gräs
+      // upphöjd, stenig yta som växer samman med grannkullar (addHill), med kantiga stenar (grästuvorna,
+      // som såg ut som små träd, är borttagna – Gustafs beslut 2026-12-03)
       addHill(i, x, z);
       const heightAt = (dx, dz) => hillSurface(i, x, z, dx, dz);
       for (const [dx, dz] of spots(4 + Math.floor(rng() * 3), 0.25, 0.85)) {
         const s = 0.55 + rng() * 0.6;
         rocks.push({ m: matrix(x + dx, y + heightAt(dx, dz) - 0.01, z + dz, s, s * 0.8, s, rng() * 6), c: pick(T.hillStones) });
       }
-      for (const [dx, dz] of spots(12, 0.2, 0.9))
-        tufts.push({ m: matrix(x + dx, y + heightAt(dx, dz) - 0.01, z + dz, 0.6 + rng() * 0.3, 1 + rng() * 0.8, 0.6 + rng() * 0.3, rng() * 6), c: pick(T.hillTufts) });
     } else if (look.decor === "tundra") {
       // glest, brunaktigt gräs och några stenar
       for (const [dx, dz] of spots(4, 0.3, 0.88))

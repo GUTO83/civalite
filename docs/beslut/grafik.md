@@ -25,3 +25,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   vid förflyttning och anfall och skickar den till alla som ser figuren, så att riktningen finns kvar
   efter omladdning, i uppspelningen och hos andra spelare. Utan sparad riktning: framsidan mot kameran.
 - Havet är stilla: vågorna på havsytan är borttagna (Gustafs beslut 2026-12-03).
+- Kullar utan de små grästuvorna (såg ut som små träd); bara stenar (Gustafs beslut 2026-12-03).
