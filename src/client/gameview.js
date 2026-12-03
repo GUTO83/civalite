@@ -12,7 +12,7 @@ import { sleep, glide, stepTo, lunge, growIn, point } from "./render/animate.js"
 import { reachableTiles, movesLeft, maxMoves, UNIT_TYPES, tileYields, tileMoveCost, hasRiver, hasFreshWater,
   foundCityProblem, cityYields, cityTerritory, citySize, CITY_NAME_MAX, buildTurnsLeft, speedFactor,
   improveProblem, IMPROVE_ROUNDS, researchPerRound, maxHp, unitHp, isFortified, fortifyProblem, FORTIFY_BONUS,
-  roadProblem, hasRoad, ROAD_ROUNDS, ROAD_TECH } from "../shared/game.js";
+  roadProblem, hasRoad, ROAD_ROUNDS, ROAD_TECH, RIVER_IS_ROAD } from "../shared/game.js";
 import { attackTargets, combatStrength, expectedDamage, tileDefense, defenseBonus } from "../shared/combat.js";
 import { terrainInfo, FEATURES } from "../shared/terrain.js";
 import { resourceInfo, tileResources, RESOURCES } from "../shared/resources.js";
@@ -417,9 +417,9 @@ function roadControls(unit) {
   const i = tileIndex(unit.q, unit.r);
   const problem = roadProblem({ map: pv.map, cities: pv.cities }, unit, pv.techs);
   if (problem === "Rutan har redan en väg" || problem === "Boningen räknas redan som väg" || problem === "Arbetaren bygger redan en väg här") return [];
-  const river = hasRiver(pv.map, i);
+  if (problem === RIVER_IS_ROAD) return [span(`Ingen väg på floder. ${RIVER_IS_ROAD}.`, "hint")];
   const btn = Object.assign(document.createElement("button"), { type: "button", className: "primary",
-    textContent: river ? "Bygg väg med bro" : "Bygg väg", disabled: !!problem });
+    textContent: "Bygg väg", disabled: !!problem });
   btn.addEventListener("click", () => {
     if (!actions || replaying || walking) return;
     btn.disabled = true;
@@ -640,6 +640,7 @@ function showTileInfo(panel, i) {
   const cost = tileMoveCost(pv.map, i);
   kids.push(line(cost == null ? "Går inte att gå på" : `Rörelse ${cost}`));
   if (hasRoad(pv, i)) kids.push(line(`Väg${river ? " med bro" : ""}: från väg till väg kostar det en tredjedel`, "hint"));
+  else if (river) kids.push(line("Floden fungerar som väg: från flod till flod kostar det en tredjedel", "hint"));
   if (terrainInfo(t).freshWater) kids.push(line("Ger färskvatten åt rutorna runt omkring", "hint"));
   else if (river) kids.push(line(`Färskvatten (bra för en boning) · floden ger +${Math.round((FEATURES.river.defense ?? 0) * 100)} % försvar`, "hint"));
   else if (cost != null && hasFreshWater(pv.map, i)) kids.push(line("Färskvatten (bra för en boning)", "hint"));

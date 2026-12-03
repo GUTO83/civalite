@@ -173,14 +173,16 @@ export function startImprove(state, seat, unitId, resource) {
 
 // ---- Vägar (Gustafs beslut) ----
 // En arbetare bygger en väg på sin ruta när spelaren har Vägbygge: på all land man kan gå på
-// (inte berg och is), även utanför egna gränser. En ruta med flod kräver Brobygge. Vägen tar
-// ROAD_ROUNDS rundor (räknas när ägaren avslutar turen, som förädling); går arbetaren iväg avbryts
-// den. Vägar syns för alla på utforskade rutor och alla får gå på dem. Att gå från väg till väg
-// kostar ROAD_MOVE (en tredjedel, som i Civ 4), oavsett terräng och flod; en boning räknas som väg
-// (Claudes förslag, som i Civ). state.roads: { rutindex: 1 } (map.roads i spelarens vy).
+// (inte berg och is), även utanför egna gränser, men inte på en ruta med flod (Gustafs beslut:
+// floden fungerar redan som väg). Vägen tar ROAD_ROUNDS rundor (räknas när ägaren avslutar turen,
+// som förädling); går arbetaren iväg avbryts den. Vägar syns för alla på utforskade rutor och alla
+// får gå på dem. Att gå från väg till väg kostar ROAD_MOVE (en tredjedel, som i Civ 4), oavsett
+// terräng; en boning räknas som väg (Claudes förslag, som i Civ). Från flod till flod kostar det
+// också ROAD_MOVE (Gustafs beslut). state.roads: { rutindex: 1 } (map.roads i spelarens vy).
 export const ROAD_TECH = "roadbuilding", BRIDGE_TECH = "bridgebuilding";
 export const ROAD_ROUNDS = 2;      // Claudes förslag
 export const ROAD_MOVE = 1 / 3;
+export const RIVER_IS_ROAD = "Floden fungerar redan som väg: från flod till flod kostar det en tredjedel";
 export const roadsOf = world => world.roads ?? world.map.roads ?? {};
 export const hasRoad = (world, i) => !!roadsOf(world)[i];
 
@@ -193,7 +195,7 @@ export function roadProblem(world, unit, techs = []) {
   if (tileMoveCost(world.map, i) == null) return "Det går inte att bygga väg här";
   if (hasRoad(world, i)) return "Rutan har redan en väg";
   if ((world.cities ?? []).some(c => gridOf(world.map).index(c.q, c.r) === i)) return "Boningen räknas redan som väg";
-  if (hasRiver(world.map, i) && !techs.includes(BRIDGE_TECH)) return `Floden kräver ${TECHS[BRIDGE_TECH].name}`;
+  if (hasRiver(world.map, i)) return RIVER_IS_ROAD;
   if (unit.work?.road && unit.work.tile === i) return "Arbetaren bygger redan en väg här";
   if (movesLeft(unit) <= 0) return "Arbetaren har inga förflyttningspoäng kvar";
   return null;
@@ -541,13 +543,15 @@ export function reachableTiles(world, unit) {
     occupants.get(i).push(u);
   }
   const foreignCities = new Set((world.cities ?? []).filter(c => c.owner !== unit.owner).map(c => grid.index(c.q, c.r)));
-  // väg till väg (en boning räknas som väg) kostar ROAD_MOVE, annars rutans vanliga kostnad
+  // väg till väg (en boning räknas som väg) och flod till flod kostar ROAD_MOVE, annars rutans
+  // vanliga kostnad
   const cityTiles = new Set((world.cities ?? []).map(c => grid.index(c.q, c.r)));
   const roads = roadsOf(world);
   const roadLike = i => !!roads[i] || cityTiles.has(i);
   // förflyttningen hålls i exakta tredjedelar (vägsteg), utan avrundningsfel som växer
   const thirds = x => { const t = Math.round(x * 3); return Math.abs(x * 3 - t) < 1e-6 ? t / 3 : x; };
-  const stepCost = (from, to) => (roadLike(from) && roadLike(to) ? ROAD_MOVE : tileMoveCost(world.map, to));
+  const riverStep = (from, to) => hasRiver(world.map, from) && hasRiver(world.map, to);
+  const stepCost = (from, to) => ((roadLike(from) && roadLike(to)) || riverStep(from, to) ? ROAD_MOVE : tileMoveCost(world.map, to));
   const canPass = i => {
     const t = world.map.terrain[i];
     if (t == null || tileMoveCost(world.map, i) == null || foreignCities.has(i)) return false;
