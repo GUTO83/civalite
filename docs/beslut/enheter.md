@@ -16,7 +16,9 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   även utanför egna gränser. Vid en flod tar vägen stopp; med Brobygge (16, kräver Vägbygge) bygger
   arbetaren en bro på flodrutan ("Bygg bro"; sparas som väg på flodrutan, `BRIDGE_NEEDED` annars),
   som räknas som väg så att vägen fortsätter på andra sidan och man korsar floden utan att stanna
-  (Gustafs beslut). Från flod till flod kostar det också `ROAD_MOVE` (Gustafs beslut). Tar
+  (Gustafs beslut). Längs floden kostar det också `ROAD_MOVE` (Gustafs beslut); bara om steget följer
+  flodens sträckning (`alongRiver`, riktningarna i `map.rivers`) – två flodrutor bredvid varandra som inte
+  hänger ihop kostar som vanligt (Gustafs beslut 2026-12-03). Tar
   `ROAD_ROUNDS` (2) rundor, avbryts om arbetaren går. `state.roads` { rutindex: 1 }, syns för alla
   på utforskade rutor (`view.map.roads`), alla får gå på dem. Väg till väg kostar `ROAD_MOVE` (⅓, som
   Civ 4) oavsett terräng; en boning räknas som väg. Förflyttningen hålls i exakta

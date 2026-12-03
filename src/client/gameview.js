@@ -662,7 +662,7 @@ function showTileInfo(panel, i) {
   const cost = tileMoveCost(pv.map, i);
   kids.push(line(cost == null ? "Går inte att gå på" : `Rörelse ${cost}`));
   if (hasRoad(pv, i)) kids.push(line(river ? "Bro: räknas som väg, från väg till väg kostar det en tredjedel" : "Väg: från väg till väg kostar det en tredjedel", "hint"));
-  if (river) kids.push(line("Från flod till flod kostar det en tredjedel att gå", "hint"));
+  if (river) kids.push(line("Längs floden kostar det en tredjedel att gå", "hint"));
   if (terrainInfo(t).freshWater) kids.push(line("Ger färskvatten åt rutorna runt omkring", "hint"));
   else if (river) kids.push(line(`Färskvatten (bra för en boning) · floden ger +${Math.round((FEATURES.river.defense ?? 0) * 100)} % försvar`, "hint"));
   else if (cost != null && hasFreshWater(pv.map, i)) kids.push(line("Färskvatten (bra för en boning)", "hint"));

@@ -1,8 +1,9 @@
 // Vägar: vem och var man får bygga (teknologi; bro på flod kräver Brobygge; inte på vatten, berg,
 // is eller boning), att
 // vägen blir klar efter ROAD_ROUNDS och syns för andra på utforskade rutor, och att det kostar en
-// tredjedel att gå från väg till väg (en boning räknas som väg) och från flod till flod.
-import { createGame, endTurn, playerView, roadProblem, startRoad, reachableTiles, hasRiver, tileMoveCost, ROAD_ROUNDS, ROAD_MOVE } from "../src/shared/game.js";
+// tredjedel att gå från väg till väg (en boning räknas som väg) och längs floden (men inte mellan
+// flodrutor som inte hänger ihop).
+import { createGame, endTurn, playerView, roadProblem, startRoad, reachableTiles, hasRiver, alongRiver, tileMoveCost, ROAD_ROUNDS, ROAD_MOVE } from "../src/shared/game.js";
 import { gridOf } from "../src/shared/grid.js";
 import { isSea } from "../src/shared/terrain.js";
 
@@ -14,7 +15,7 @@ const ROADS = ["woodworking", "roadbuilding"], BRIDGES = [...ROADS, "bridgebuild
 const only = (map, keep) => ({ ...map, terrain: map.terrain.map((t, i) => (keep.includes(i) ? t : "mountain")) });
 const worker = (id, i, grid, owner = 0) => ({ id, owner, type: "worker", ...grid.coord(i), mp: 2 });
 
-let games = 0, riverChecked = 0, moveChecked = 0, riverMoves = 0, bridges = 0;
+let games = 0, riverChecked = 0, moveChecked = 0, riverMoves = 0, bridges = 0, separateRivers = 0;
 for (let g = 0; g < 25; g++) {
   let state = createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 500 + g });
   const grid = gridOf(state.map);
@@ -54,11 +55,12 @@ for (let g = 0; g < 25; g++) {
       ok(noBridge.get(river)?.left === Math.max(0, 2 - tileMoveCost(state.map, river)), "utan bro stannar man upp vid floden");
       bridges++;
     }
-    // från flod till flod kostar en tredjedel: gå längs floden (grannar med flod)
+    // längs floden kostar en tredjedel (stegen följer flodens sträckning)
     const chain = [river];
     while (chain.length < 4) {
-      const n = grid.neighbors(chain[chain.length - 1]).map(({ j }) => j)
-        .find(j => j !== undefined && hasRiver(state.map, j) && tileMoveCost(state.map, j) != null && !chain.includes(j));
+      const c = chain[chain.length - 1];
+      const n = grid.neighbors(c).filter(({ d }) => alongRiver(state.map, c, d)).map(({ j }) => j)
+        .find(j => j !== undefined && tileMoveCost(state.map, j) != null && !chain.includes(j));
       if (n === undefined) break;
       chain.push(n);
     }
@@ -67,10 +69,24 @@ for (let g = 0; g < 25; g++) {
       const reach = reachableTiles({ ...state, map: only(state.map, chain), units: [w] }, w);
       // kortaste antal steg inom kedjan (floden kan vika så att det finns genvägar)
       const hops = new Map([[chain[0], 0]]), queue = [chain[0]];
-      while (queue.length) { const c = queue.shift(); for (const { j } of grid.neighbors(c)) if (chain.includes(j) && !hops.has(j)) { hops.set(j, hops.get(c) + 1); queue.push(j); } }
+      while (queue.length) { const c = queue.shift(); for (const { j, d } of grid.neighbors(c)) if (chain.includes(j) && alongRiver(state.map, c, d) && !hops.has(j)) { hops.set(j, hops.get(c) + 1); queue.push(j); } }
       const want = 2 - hops.get(chain[3]) / 3;
       ok(Math.abs((reach.get(chain[3])?.left ?? -9) - want) < 1e-9, `${hops.get(chain[3])} steg längs floden kostar ${hops.get(chain[3])}/3 (${reach.get(chain[3])?.left})`);
       riverMoves++;
+    }
+    // två flodrutor bredvid varandra som inte hänger ihop: kostar som vanligt
+    {
+      const all = [...Array(grid.count).keys()];
+      for (const a of all) {
+        if (!hasRiver(state.map, a) || tileMoveCost(state.map, a) == null) continue;
+        const nb = grid.neighbors(a).find(({ j, d }) => j !== undefined && hasRiver(state.map, j) && tileMoveCost(state.map, j) != null && !alongRiver(state.map, a, d));
+        if (!nb) continue;
+        const w = { id: 7, owner: 0, type: "warrior", ...grid.coord(a), mp: 9 };
+        const reach = reachableTiles({ ...state, map: only(state.map, [a, nb.j]), units: [w] }, w);
+        ok(reach.get(nb.j)?.left === 9 - tileMoveCost(state.map, nb.j), "mellan två floder som inte hänger ihop kostar det som vanligt");
+        separateRivers++;
+        break;
+      }
     }
     // från land utan flod in på floden kostar som vanligt (flodens extra rörelse)
     const dry = grid.neighbors(river).map(({ j }) => j).find(j => j !== undefined && !hasRiver(state.map, j) && tileMoveCost(state.map, j) != null);
@@ -126,6 +142,6 @@ for (let g = 0; g < 25; g++) {
     if (moveChecked >= games) break;
   }
 }
-console.log(`vägar: ${games} spel, ${checks} kontroller (flod ${riverChecked}, broar ${bridges}, längs flod ${riverMoves}, förflyttning ${moveChecked}), bad ${bad}, leaks ${leaks}`);
+console.log(`vägar: ${games} spel, ${checks} kontroller (flod ${riverChecked}, broar ${bridges}, längs flod ${riverMoves}, skilda floder ${separateRivers}, förflyttning ${moveChecked}), bad ${bad}, leaks ${leaks}`);
 if (games < 10 || riverChecked < 3 || moveChecked < 3 || riverMoves < 3 || bridges < 3) { console.log("för få fall"); bad++; }
 process.exitCode = bad || leaks ? 1 : 0;
