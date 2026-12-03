@@ -284,6 +284,7 @@ async function loadGameView() {
     onAttack: (unitId, q, r) => play("attack", { unitId, q, r }),
     onFortify: unitId => play("fortify", { unitId }),
     onBuildRoad: unitId => play("build_road", { unitId }),
+    onExpandBorder: (cityId, q, r) => play("expand_border", { cityId, q, r }),
   });
   return m;
 }

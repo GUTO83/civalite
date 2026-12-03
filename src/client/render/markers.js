@@ -22,6 +22,7 @@ const FILL = hexShape(0.94), EDGE = hexShape(0.94, 0.84);
 const MARKS = {
   reach: { fill: flat(K.reach, 0.22), edge: flat(K.reach, 0.85), y: 0.012 },
   attack: { fill: flat(K.attack, 0.2), edge: flat(K.attack, 0.95), y: 0.014 },
+  expand: { fill: flat(K.expand, 0.28), edge: flat(K.expand, 0.95), y: 0.016 },   // rutor boningen kan utöka gränsen med
 };
 
 // En markerad ruta ("reach" eller "attack") med mitten i (x, z)

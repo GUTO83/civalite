@@ -81,8 +81,14 @@ Läs detta först. Strukturen och hur man lägger till terräng står i README.m
   och samlar mat (tillväxt) och produktion när ägaren avslutar turen; andra ser inte vad den samlat.
   Fiender kan inte gå in i en boning. Namn ur civilisationens lista (`cityNames` i civs.js).
   Andra spelare ser anläggningen i uppspelningen om de såg rutan.
-- Boningen har `size` (börjar på 1; hur den växer bestämmer Gustaf senare) och `territory` (rutornas
-  index, sparat så att området kan växa; Gustaf specificerar senare). Gräns i ägarens färg runt
+- Boningen har `size` (börjar på 1) och `territory` (rutornas index). Gränsen växer (Gustafs
+  beslut): första gången boningen når storlek 2, 4, 6 … (`growsBorderAt`, varannan; `city.peak` =
+  största storlek, så krympa och växa igen ger ingen ny) får den `city.expand` += 1. Ägaren väljer en
+  utforskad ruta intill gränsen som inte hör till någon boning, land eller vatten (`borderCandidates`,
+  serveråtgärd `expand_border`/`expandBorder`); rutans mat och produktion går sedan till boningen.
+  Klienten ber om valet när turen börjar (en gång per boning och runda; gula ramar, panelen säger
+  vad man ska göra, "Senare"/Esc/klick någon annanstans avbryter), rött utropstecken under timglaset
+  ("X kan utöka sin gräns") och "Välj ruta" i boningens fönster. Gräns i ägarens färg runt
   området. Namnskylt under boningen med storleken längst till höger. Ägaren kan byta namn på sin
   tur (`rename_city`, högst `CITY_NAME_MAX` tecken, unikt); fältet öppnas direkt när boningen anläggs.
   Gränsen (render/borders.js, Gustafs önskemål) följer kullarnas yta (`terrain.hillHeight`) och

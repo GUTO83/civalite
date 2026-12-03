@@ -111,6 +111,40 @@ export function cityTiles(map, city) {
   return cityTerritory(map, city).filter(i => map.terrain[i] != null);
 }
 
+// ---- Gränsen växer (Gustafs beslut) ----
+// När en boning för första gången växer till en storlek där growsBorderAt är sann (varannan:
+// 2, 4, 6 …) får den utöka sin gräns med en ruta (city.expand: antal rutor att välja; city.peak:
+// största storleken den haft, så att den inte får en ruta igen om den krymper och växer). Ägaren
+// väljer en utforskad ruta intill gränsen som inte hör till någon boning, land eller vatten
+// (serveråtgärd expand_border); rutans mat och produktion går sedan till boningen.
+export const growsBorderAt = size => size >= 2 && size % 2 === 0;
+
+// Rutor boningen kan utöka gränsen med (index). explored: rutor ägaren utforskat (Set), eller null
+// i spelarens vy (där är okända rutor null i map.terrain).
+export function borderCandidates(world, city, explored = null) {
+  const grid = gridOf(world.map);
+  const own = new Set(cityTerritory(world.map, city));
+  const taken = new Set((world.cities ?? []).flatMap(c => cityTerritory(world.map, c)));
+  const out = new Set();
+  for (const i of own) for (const { j } of grid.neighbors(i)) {
+    if (j === undefined || taken.has(j) || world.map.terrain[j] == null) continue;
+    if (explored && !explored.has(j)) continue;
+    out.add(j);
+  }
+  return out;
+}
+
+export function expandBorder(state, seat, cityId, q, r) {
+  if (state.currentSeat !== seat) throw new Error("Det är inte din tur");
+  const city = state.cities.find(c => c.id === cityId);
+  if (!city || city.owner !== seat) throw new Error("Det är inte din boning");
+  if (!(city.expand > 0)) throw new Error("Boningen kan inte utöka sin gräns nu");
+  const i = gridOf(state.map).index(q, r);
+  if (!borderCandidates(state, city, new Set(state.explored[seat])).has(i)) throw new Error("Rutan ligger inte intill gränsen, eller hör redan till en boning");
+  const cities = state.cities.map(c => (c.id === cityId ? { ...c, territory: [...cityTerritory(state.map, c), i], expand: c.expand - 1 } : c));
+  return { state: { ...state, cities }, event: { type: "expand_border", seat, payload: { cityId, tile: i } } };
+}
+
 // Boningens egen ruta ger alltid minst så här mycket (som stadsrutan i Civ), så att en
 // boning bland bara fält också kan bygga något
 export const CITY_CENTER_MIN = { food: 0, production: 1 };
@@ -693,6 +727,12 @@ export function endTurn(state, seat) {
     const y = cityYields(state.map, c, speedFactor(state.settings));
     const { surplus } = cityFood(state.map, c, speedFactor(state.settings));
     let city = { ...c, ...growCity(c, surplus), production: round1((c.production ?? 0) + y.production) };
+    // ny största storlek som ger en ruta till gränsen
+    const peak = Math.max(c.peak ?? citySize(c), citySize(c));
+    if (city.size > peak) {
+      city.peak = city.size;
+      if (growsBorderAt(city.size)) city.expand = (c.expand ?? 0) + 1;
+    }
     const cost = city.build ? UNIT_TYPES[city.build].cost : null;
     // kräver bygget en resurs som inte längre är ledig väntar det (produktionen sparas)
     const lacks = city.build ? buildResourceProblem(city.build, cityResourceBalance({ ...next, cities: state.cities }, city, playerTechs(state, seat))) : null;

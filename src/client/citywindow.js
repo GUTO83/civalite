@@ -31,7 +31,7 @@ const whenText = n => (n == null ? "ingen produktion" : n === 1 ? "klar när du 
 
 /**
  * @param {HTMLElement} root  fönstrets element
- * @param {object} o  { city, map, units, speed, techs, color, myTurn, tab, renameForm, onTab, onClose, onBuild, onRename }
+ * @param {object} o  { city, map, units, speed, techs, color, myTurn, tab, renameForm, onTab, onClose, onBuild, onRename, onExpand }
  *   units: spelarens enheter (för resurser som de tagit i anspråk)
  */
 export function renderCityWindow(root, o) {
@@ -185,6 +185,16 @@ export function renderCityWindow(root, o) {
     resRow.append(el("span", "", "Resurser på marken"), el("span", "cw-right",
       counts.size ? [...counts].map(([r, n]) => `${resourceInfo(r)?.name ?? r}${n > 1 ? ` ×${n}` : ""}`).join(", ") : "Inga"));
     facts.append(prodRow, buildRow, resRow, haveRow);
+    // gränsen kan utökas (boningen har vuxit till en storlek som ger en ruta)
+    if (city.expand > 0) {
+      const expRow = el("div", "cw-row");
+      const pickBtn = el("button", "cw-link", myTurn ? "Välj ruta" : "på din tur");
+      pickBtn.type = "button";
+      pickBtn.disabled = !myTurn;
+      pickBtn.addEventListener("click", () => o.onExpand?.());
+      expRow.append(el("span", "", `Gränsen kan utökas med ${city.expand} ${city.expand === 1 ? "ruta" : "rutor"}`), pickBtn);
+      facts.append(expRow);
+    }
     body.append(facts);
     body.append(el("div", "cw-hint", "Boningen brukar rutorna innanför gränsen och samlar när du avslutar turen. Överskottet av mat får den att växa. Varje ruta som en arbetare från boningen förädlat ger boningen 1 av resursen; vissa enheter och byggnader tar 1 i anspråk."));
   }

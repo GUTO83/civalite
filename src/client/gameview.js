@@ -12,7 +12,7 @@ import { sleep, glide, stepTo, lunge, shoot, growIn, point } from "./render/anim
 import { reachableTiles, movesLeft, maxMoves, UNIT_TYPES, tileYields, tileMoveCost, hasRiver, hasFreshWater,
   foundCityProblem, cityYields, cityTerritory, citySize, CITY_NAME_MAX, buildTurnsLeft, speedFactor,
   improveProblem, IMPROVE_ROUNDS, researchPerRound, maxHp, unitHp, isFortified, fortifyProblem, FORTIFY_BONUS,
-  roadProblem, hasRoad, ROAD_ROUNDS, BUILDABLE, ROAD_TECH, BRIDGE_NEEDED, isRanged } from "../shared/game.js";
+  roadProblem, hasRoad, ROAD_ROUNDS, BUILDABLE, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, isRanged } from "../shared/game.js";
 import { attackTargets, predictAttack } from "../shared/combat.js";
 import { renderAttackWindow } from "./attackwindow.js";
 import { terrainInfo, FEATURES } from "../shared/terrain.js";
@@ -45,6 +45,10 @@ let pendingAttack = null;   // { unitId, q, r } – anfall som väntar på att s
 // Bara i den här webbläsarfliken; nya figurer och efter omladdning står de vända mot kameran.
 const headings = new Map();
 const headingKey = unitId => `${shown?.code}:${unitId}`;
+// Boning som spelaren väljer en ny gränsruta åt (gula rutor); askedExpand: boningar man redan
+// blivit ombedd om den här turen ("spel:boning:runda"), så att man inte frågas om och om igen
+let expandingCity = null;
+const askedExpand = new Set();
 let replaying = null;   // pågående uppspelning: { stopped }
 let walking = null;     // egen enhet som går: { pending } – ny vy från servern väntar tills den gått klart
 
@@ -139,6 +143,11 @@ export function showGame(data, { keepCamera = false } = {}) {
   // Ny tur med drag som inte spelats upp: spela upp dem
   const last = data.replay?.at(-1)?.id;
   if (myTurn() && last && last > seenReplay(game.code)) playReplay();
+  // en boning har vuxit så att den får utöka sin gräns: be spelaren välja en ruta (en gång per tur)
+  else if (myTurn() && expandingCity == null && cityPanelId == null && !researchOpen) {
+    const c = pv.cities.find(c => c.owner === shown.data.seat && c.expand > 0 && !askedExpand.has(`${game.code}:${c.id}:${game.turn}`));
+    if (c) { askedExpand.add(`${game.code}:${c.id}:${game.turn}`); startExpand(c); }
+  }
 }
 
 const myTurn = () => {
@@ -224,6 +233,10 @@ function drawSelection() {
   shown.attacks = new Set();
   const { view: pv } = shown.data;
   const unit = pv.units.find(u => u.id === selectedId);
+  // rutor boningen kan utöka gränsen med: gula ramar
+  const expCity = expandingCity != null && myTurn() ? pv.cities.find(c => c.id === expandingCity && c.expand > 0) : null;
+  shown.expandTiles = expCity ? borderCandidates({ map: pv.map, cities: pv.cities }, expCity) : new Set();
+  for (const i of shown.expandTiles) { const { q, r } = shown.grid.coord(i), p = tilePos(q, r); marks.add(makeTileMark("expand", p.x, p.z)); }
   if (!unit && selectedTile != null) {
     const ring = makeSelectionRing();
     const { q, r } = shown.grid.coord(selectedTile);
@@ -289,6 +302,8 @@ function drawHud() {
     warnings.push({ text: "Du forskar inte på någon teknologi", open: () => { researchOpen = true; cityPanelId = null; } });
   for (const c of pv.cities.filter(c => c.owner === seat && !c.build))
     warnings.push({ text: `${c.name} producerar inget`, open: () => { openCityProduction(c, true); } });
+  for (const c of pv.cities.filter(c => c.owner === seat && c.expand > 0))
+    warnings.push({ text: `${c.name} kan utöka sin gräns`, open: () => { startExpand(c); } });
   const showAlert = game.status === "active" && myTurn() && !replaying && warnings.length > 0;
   if (!showAlert) alertOpen = false;
   $("turnAlert").hidden = !showAlert;
@@ -323,10 +338,12 @@ function drawHud() {
       onClose: closeCityWindow,
       onBuild: type => { if (actions) { win.querySelectorAll(".cw-choice").forEach(b => { b.disabled = true; }); actions.onSetBuild(openCity.id, type); } },
       onRename: () => { renamingId = openCity.id; drawHud(); },
+      onExpand: () => { closeCityWindow(); startExpand(openCity); },
     });
     return;
   }
   win.hidden = true;
+  if (expandingCity != null && !replaying) { expandPanel(panel); return; }
   if (!unit && !replaying && selectedTile != null) { showTileInfo(panel, selectedTile); return; }
   if (!unit) { panel.hidden = true; return; }
   const left = movesLeft(unit), max = maxMoves(unit);
@@ -724,6 +741,53 @@ function onDoubleTile(tile, opts) {
   drawHud();
 }
 
+// Utöka gränsen: gå in i valläget för boningen (gula rutor), och välj eller avbryt
+function startExpand(city) {
+  expandingCity = city.id;
+  selectedId = null; selectedTile = null; pendingAttack = null; cityPanelId = null; alertOpen = false;
+  drawSelection();
+  drawHud();
+  const p = tilePos(city.q, city.r);
+  view.lookAt(p.x, p.z, 9);
+}
+function stopExpand() {
+  if (expandingCity == null) return;
+  expandingCity = null;
+  if (shown) { drawSelection(); drawHud(); }
+}
+// Ett klick i valläget: en gul ruta väljs; ett klick någon annanstans avslutar valläget (och
+// gäller sedan som vanligt). Ger true om klicket användes.
+function pickExpand(tile) {
+  if (expandingCity == null) return false;
+  if (tile && shown.expandTiles?.has(tile.index) && actions) {
+    const cityId = expandingCity;
+    expandingCity = null;
+    actions.onExpandBorder(cityId, tile.q, tile.r);
+    drawSelection();
+    drawHud();
+    return true;
+  }
+  stopExpand();
+  return false;
+}
+// Panelen i valläget: vad spelaren ska göra
+function expandPanel(panel) {
+  const { view: pv } = shown.data;
+  const city = pv.cities.find(c => c.id === expandingCity);
+  if (!city || !(city.expand > 0) || !myTurn()) { expandingCity = null; panel.hidden = true; return; }
+  const span = (text, cls = "") => Object.assign(document.createElement("span"), { textContent: text, className: cls });
+  const later = Object.assign(document.createElement("button"), { type: "button", className: "secondary", textContent: "Senare" });
+  later.addEventListener("click", stopExpand);
+  const kids = [Object.assign(document.createElement("b"), { textContent: `${city.name} har vuxit` }),
+    span(`Välj en av de gula rutorna intill gränsen. Rutans mat och produktion går sedan till ${city.name}.`)];
+  if (city.expand > 1) kids.push(span(`${city.name} kan utöka gränsen med ${city.expand} rutor.`, "hint"));
+  if (!shown.expandTiles?.size) kids.push(span("Det finns ingen ledig ruta intill gränsen just nu.", "hint"));
+  kids.push(later);
+  panel.replaceChildren(...kids);
+  panel.hidden = false;
+}
+addEventListener("keydown", e => { if (e.key === "Escape" && expandingCity != null) stopExpand(); });
+
 // Order till den valda figuren på rutan: anfalla (röd ruta) eller gå dit (markerad ruta).
 // Ger true om det blev en order.
 function giveOrder(tile) {
@@ -749,12 +813,14 @@ function giveOrder(tile) {
 // Högerklick (mus): bara order; annars händer inget
 function onOrder(tile) {
   if (!shown || replaying || walking) return;
+  if (pickExpand(tile)) return;
   if (giveOrder(tile)) { renamingId = null; cityPanelId = null; alertOpen = false; }
 }
 // Vänsterklick eller tryck. orders: tryck på en markerad eller röd ruta ger order (finger);
 // med mus ger bara högerklick order. hitUnitId: figuren man träffade (null = marken eller en boning).
 function onTile(tile, { orders = true, hitUnitId = null } = {}) {
   if (!shown || replaying || walking) return;
+  if (pickExpand(tile)) return;
   const { seat, view: pv } = shown.data;
   renamingId = null;
   cityPanelId = null;
