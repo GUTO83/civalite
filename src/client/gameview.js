@@ -319,7 +319,8 @@ function drawHud() {
   }));
   if (researchOpen && !replaying) {
     renderResearchWindow(rwin, { research, techs: pv.techs ?? [], perRound, myTurn: myTurn(),
-      onChoose: tech => { if (actions) { rwin.querySelectorAll(".cw-choice").forEach(b => { b.disabled = true; }); actions.onSetResearch(tech); } },
+      // fönstret stängs direkt när man valt (Gustafs beslut 2026-12-03)
+      onChoose: tech => { if (actions) { closeResearchWindow(); actions.onSetResearch(tech); } },
       onClose: closeResearchWindow });
     panel.hidden = true;
     $("cityWindow").hidden = true;
@@ -338,7 +339,7 @@ function drawHud() {
       renameForm: renamingId === openCity.id && myTurn() ? renameForm(openCity) : null,
       onTab: t => { cityTab = t; renamingId = null; drawHud(); },
       onClose: closeCityWindow,
-      onBuild: type => { if (actions) { win.querySelectorAll(".cw-choice").forEach(b => { b.disabled = true; }); actions.onSetBuild(openCity.id, type); } },
+      onBuild: type => { if (actions) { const id = openCity.id; closeCityWindow(); actions.onSetBuild(id, type); } },   // stängs direkt när man valt
       onRename: () => { renamingId = openCity.id; drawHud(); },
       onExpand: () => { closeCityWindow(); startExpand(openCity); },
     });

@@ -13,3 +13,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   forskning räknas, inget "Låser upp:"-prefix, kortare effekttexter). Antalet rundor kvar visas som ett
   runt fickur med siffran i tavlan (`watch` i researchwindow.js), ett streck när ingen forskning sker;
   kostnaden visas bara i förloppet för det man forskar på.
+- Forskningsfönstret stängs direkt när man valt en teknologi (Gustafs beslut 2026-12-03).

@@ -63,3 +63,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   resursmodell på boningsrutan (terrain.js, cityTiles). Regler: resursen och en förädling på rutan tas
   bort i `foundCity` (ett arbete där avbryts), och `resourcesOnTile` ger inga resurser på en boningsruta
   (inte heller sådana som alltid hör till terrängen). Rutans mat och produktion räknas som förut.
+- Boningsfönstret stängs direkt när man valt vad som ska produceras (Gustafs beslut 2026-12-03).
