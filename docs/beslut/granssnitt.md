@@ -15,7 +15,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Spelvyn: ingen inforuta överst (bara bakåtpilen). Uppe till höger en rund knapp med timglas som
   avslutar turen; när det inte är ens tur visas en klocka i den spelarens färg med "Väntar på" och
   namnet under. Versionsnumret står i mitten överst i spelvyn.
-- Produktionsknapp (Gustafs önskemål): rund knapp ovanför varje egen boning (HTML som följer kameran,
+- Produktionsknapp (Gustafs önskemål): rund knapp till höger om namnskylten på varje egen boning (Gustafs beslut 2026-12-03, tidigare ovanför; HTML som följer kameran,
   `drawCityBadges`/`placeCityBadges`): hammare + rött utropstecken när den inte bygger något, annars
   enhetens symbol (`icon` i UNIT_TYPES) med en ring som sluts med produktionen. Trycket öppnar
   boningens Produktion.

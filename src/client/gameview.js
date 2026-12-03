@@ -4,7 +4,7 @@
 import * as THREE from "three";
 import { createScene } from "./render/scene.js";
 import { buildTerrain, makeSelectionRing, LAND_TOP } from "./render/terrain.js";
-import { makeUnit, makeCityPiece, addHealthBar, addFortifyShield, animateShields, onModelsLoaded, makeArrow, PLAYER_COLORS } from "./render/models.js";
+import { makeUnit, makeCityPiece, makeNamePlate, addHealthBar, addFortifyShield, animateShields, onModelsLoaded, makeArrow, PLAYER_COLORS } from "./render/models.js";
 import { makeTileMark, makeFootRing, pulseFootRing } from "./render/markers.js";
 import { buildBorders, disposeBorders } from "./render/borders.js";
 import { setLoop, updateMotions } from "./render/motions.js";
@@ -562,27 +562,35 @@ function drawCityBadges() {
     b.title = c.build ? `${c.name} bygger ${UNIT_TYPES[c.build].name.toLowerCase()} – ${buildStatus(c).split(", ")[1]}` : `${c.name} producerar inget`;
     b.setAttribute("aria-label", b.title);
     b.addEventListener("click", () => { if (!replaying && !walking) openCityProduction(c); });
+    // till höger om namnskylten (Gustafs beslut 2026-12-03): skyltens mitt (som i makeCityPiece) och halva bredden
     const { x, z } = tilePos(c.q, c.r);
-    shown.badges.push({ el: b, x, y: standY(c.q, c.r) + 1.0, z });   // ovanför hyddor och pjäser
+    const half = makeNamePlate(c.name, citySize(c), PLAYER_COLORS[c.owner]).scale.x / 2;
+    shown.badges.push({ el: b, x, y: standY(c.q, c.r) + 0.1, z: z + 0.86, half });
     els.push(b);
   }
   box.replaceChildren(...els);
 }
 const HAMMER_ICON = `<path d="M5 20.5l8.5-8.5" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
   <path d="M10.2 6.6l4.6-3.3 6.4 6.4-3.3 4.6-2.2-2.2-1.3 1.3-2.9-2.9 1.3-1.3z" fill="currentColor"/>`;
-const badgeVec = new THREE.Vector3();
+const badgeVec = new THREE.Vector3(), badgeEdge = new THREE.Vector3(), camRight = new THREE.Vector3();
+const BADGE_GAP = 6, BADGE_R = 20;   // px mellan skylten och knappen, knappens radie
 function placeCityBadges() {
   if (!shown?.badges) return;
   const hide = !!replaying || $("gameView").hidden;
   $("cityBadges").hidden = hide;
   if (hide) return;
   const canvas = view.renderer.domElement, w = canvas.clientWidth, h = canvas.clientHeight;
+  camRight.setFromMatrixColumn(view.camera.matrixWorld, 0);   // skylten är vänd mot kameran: dess bredd ligger längs kamerans högerled
   for (const b of shown.badges) {
     const p = nearX({ x: b.x, z: b.z }, view.controls.target.x);
-    badgeVec.set(p.x, b.y, b.z).project(view.camera);
+    badgeVec.set(p.x, b.y, b.z);
+    badgeEdge.copy(badgeVec).addScaledVector(camRight, b.half).project(view.camera);
+    badgeVec.project(view.camera);
     const off = badgeVec.z > 1 || Math.abs(badgeVec.x) > 1.2 || Math.abs(badgeVec.y) > 1.2;
     b.el.style.display = off ? "none" : "";
-    if (!off) b.el.style.transform = `translate(${((badgeVec.x + 1) / 2) * w}px, ${((1 - badgeVec.y) / 2) * h}px) translate(-50%, -50%)`;
+    if (off) continue;
+    const sx = ((badgeEdge.x + 1) / 2) * w + BADGE_GAP + BADGE_R, sy = ((1 - badgeEdge.y) / 2) * h;
+    b.el.style.transform = `translate(${sx}px, ${sy}px) translate(-50%, -50%)`;
   }
 }
 
