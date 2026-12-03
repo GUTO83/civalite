@@ -246,6 +246,14 @@
   .cw-bar.grow i { background: #7cc35a; }
   .cw-food .cw-row + .cw-bar.grow { margin-top: -2px; }
   .cw-sub { font-weight: 600; color: var(--gold); margin-top: 4px; }
+  /* boningens resurser: ikon med namnet under och antalet i ett märke i hörnet */
+  .cw-res { display: flex; flex-wrap: wrap; gap: 14px; }
+  .cw-res-item { display: grid; justify-items: center; gap: 4px; width: 64px; font-size: 13px; text-align: center; }
+  .cw-res-icon { position: relative; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 12px;
+    background: rgba(255, 255, 255, .06); border: 1px solid var(--line); }
+  .cw-res-icon svg { width: 34px; height: 34px; }
+  .cw-res-count { position: absolute; right: -6px; bottom: -6px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px;
+    background: var(--gold); color: #1a1408; font-size: 12px; line-height: 20px; text-align: center; }
   .cw-choices { display: grid; gap: 8px; }
   .cw-choice { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding: 0 14px; border-radius: 12px;
     background: rgba(255, 255, 255, .04); border: 1px solid var(--line); text-align: left; }
@@ -340,7 +348,7 @@
 </script>
 </head>
 <body>
-<div class="version" id="version">v0.84</div>
+<div class="version" id="version">v0.85</div>
 <section id="start" class="sea">
   <div class="start-inner">
     <svg id="startArt" class="art" role="img" aria-label="En ö med fält, skogar, kullar och berg"></svg>

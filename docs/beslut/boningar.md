@@ -64,3 +64,8 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   bort i `foundCity` (ett arbete där avbryts), och `resourcesOnTile` ger inga resurser på en boningsruta
   (inte heller sådana som alltid hör till terrängen). Rutans mat och produktion räknas som förut.
 - Boningsfönstret stängs direkt när man valt vad som ska produceras (Gustafs beslut 2026-12-03).
+- Boningsfönstrets resurser (Gustafs beslut 2026-12-03): en tredje flik "Resurser" bredvid Produktion
+  (senare ska man där kunna föra över resurser till andra boningar; än så länge visar den vad boningen
+  har och hur många som är i anspråk). I Översikt visas boningens resurser bara som ikoner med namnet
+  under och antalet i ett litet märke i ikonens hörn (`RESOURCE_ICONS` i resourceicons.js); raderna
+  "Resurser på marken" och "Boningen har" och den långa förklaringen är borttagna.

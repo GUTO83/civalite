@@ -1,13 +1,14 @@
-// Boningens fönster (dubbelklick på en egen boning): namn och storlek överst, och två flikar.
+// Boningens fönster (dubbelklick på en egen boning): namn och storlek överst, och tre flikar.
 //   Översikt:   mat som en liggande stapel (hela stapeln = det som produceras, röd del = det
 //               invånarna äter, resten = överskottet) och tillväxten, produktion per runda, vad
-//               som byggs, resurser inom gränsen och de resurser boningen har (förädlade rutor)
+//               som byggs och boningens resurser som ikoner (förädlade rutor)
 //   Produktion: pågående bygge med förlopp, och valen med kostnad och hur lång tid de tar
+//   Resurser:   vad boningen har (senare: föra över till andra boningar)
 // Fönstret ritas om från grunden varje gång (render); gameview.js håller reda på läget.
-import { UNIT_TYPES, BUILDABLE, buildProblem, cityYields, cityFood, citySize, cityTerritory, buildTurnsLeft,
+import { UNIT_TYPES, BUILDABLE, buildProblem, cityYields, cityFood, citySize, buildTurnsLeft,
   growthNeeded, growthOutlook, cityResourceBalance, buildResourceProblem } from "../shared/game.js";
-import { resourceInfo, tileResources } from "../shared/resources.js";
-import { gridOf } from "../shared/grid.js";
+import { resourceInfo } from "../shared/resources.js";
+import { RESOURCE_ICONS } from "./resourceicons.js";
 
 // Symboler för mat (ax) och produktion (hammare), ritade som SVG så att de ser likadana ut överallt
 const ICONS = {
@@ -71,7 +72,7 @@ export function renderCityWindow(root, o) {
   // Flikar
   const tabs = el("div", "cw-tabs");
   tabs.setAttribute("role", "tablist");
-  for (const [id, label] of [["overview", "Översikt"], ["production", "Produktion"]]) {
+  for (const [id, label] of [["overview", "Översikt"], ["production", "Produktion"], ["resources", "Resurser"]]) {
     const b = el("button", id === tab ? "on" : "", label);
     b.type = "button";
     b.setAttribute("role", "tab");
@@ -82,8 +83,29 @@ export function renderCityWindow(root, o) {
 
   const body = el("div", "cw-body");
   const y = cityYields(map, city, speed);
+  // boningens resurser: 1 per förädlad ruta (inom eller utanför gränsen), och hur många som är i anspråk
+  const have = Object.entries(cityResourceBalance({ map, units: o.units ?? [] }, city, o.techs ?? []));
+  // Resurserna som ikoner med namnet under och antalet i ett litet märke i hörnet (Gustafs beslut 2026-12-03)
+  const resourceGrid = (detail = false) => {
+    if (!have.length) return el("div", "cw-muted", "Inga resurser än – en arbetare från boningen förädlar en ruta med en resurs.");
+    const grid = el("div", "cw-res");
+    for (const [r, b] of have) {
+      const item = el("div", "cw-res-item");
+      const pic = el("span", "cw-res-icon");
+      pic.innerHTML = RESOURCE_ICONS[r] ?? "";
+      pic.append(el("b", "cw-res-count", String(b.total)));
+      item.append(pic, el("span", "", resourceInfo(r)?.name ?? r));
+      if (detail) item.append(el("small", "cw-muted", b.used ? `${b.used} i anspråk` : "alla lediga"));
+      grid.append(item);
+    }
+    return grid;
+  };
   const stock = city.production ?? 0;
-  if (tab === "production") {
+  if (tab === "resources") {
+    // Senare: föra över resurser till andra boningar (Gustafs beslut 2026-12-03); än så länge bara vad boningen har
+    body.append(resourceGrid(true));
+    body.append(el("div", "cw-hint", "Här kommer du senare kunna föra över resurser till andra boningar."));
+  } else if (tab === "production") {
     // Pågående bygge
     const now = el("div", "cw-now");
     if (city.build) {
@@ -172,21 +194,7 @@ export function renderCityWindow(root, o) {
     link.type = "button";
     link.addEventListener("click", () => o.onTab("production"));
     buildRow.append(el("span", "", "Bygger"), link);
-    // boningens resurser: 1 per förädlad ruta inom gränsen, och hur många enheter tagit i anspråk
-    const resName = r => resourceInfo(r)?.name ?? r;
-    const have = Object.entries(cityResourceBalance({ map, units: o.units ?? [] }, city, o.techs ?? []));
-    const haveRow = el("div", "cw-row");
-    haveRow.append(el("span", "", "Boningen har"), el("span", have.length ? "cw-right" : "cw-right cw-muted",
-      have.length ? have.map(([r, b]) => `${resName(r)} ${b.total}${b.used ? ` (${b.used} i anspråk)` : ""}`).join(" · ")
-        : "Inget – en arbetare från boningen måste förädla en ruta med en resurs"));
-    // resurser inom gränsen
-    const counts = new Map();
-    const center = gridOf(map).index(city.q, city.r);   // boningens egen ruta har inga resurser
-    for (const i of cityTerritory(map, city)) if (i !== center) for (const r of tileResources(map, i, o.techs)) counts.set(r, (counts.get(r) ?? 0) + 1);
-    const resRow = el("div", "cw-row");
-    resRow.append(el("span", "", "Resurser på marken"), el("span", "cw-right",
-      counts.size ? [...counts].map(([r, n]) => `${resourceInfo(r)?.name ?? r}${n > 1 ? ` ×${n}` : ""}`).join(", ") : "Inga"));
-    facts.append(prodRow, buildRow, resRow, haveRow);
+    facts.append(prodRow, buildRow);
     // gränsen kan utökas (boningen har vuxit till en storlek som ger en ruta)
     if (city.expand > 0) {
       const expRow = el("div", "cw-row");
@@ -198,7 +206,7 @@ export function renderCityWindow(root, o) {
       facts.append(expRow);
     }
     body.append(facts);
-    body.append(el("div", "cw-hint", "Boningen brukar rutorna innanför gränsen och samlar när du avslutar turen. Överskottet av mat får den att växa. Varje ruta som en arbetare från boningen förädlat ger boningen 1 av resursen; vissa enheter och byggnader tar 1 i anspråk."));
+    body.append(el("div", "cw-sub", "Resurser"), resourceGrid());
   }
 
   box.append(head, tabs, body);

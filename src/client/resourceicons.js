@@ -1,0 +1,21 @@
+// Ikoner för resurserna (boningsfönstret): enkla platta bilder i resursens färg, 24×24
+const SVG = body => `<svg viewBox="0 0 24 24" aria-hidden="true">${body}</svg>`;
+export const RESOURCE_ICONS = {
+  // stock med årsringar
+  wood: SVG(`<rect x="3" y="8" width="15" height="9" rx="1.5" fill="#a0703f"/>
+    <ellipse cx="18" cy="12.5" rx="3.2" ry="4.5" fill="#d9a86a"/><ellipse cx="18" cy="12.5" rx="1.6" ry="2.3" fill="none" stroke="#a0703f" stroke-width="1"/>`),
+  // kärve
+  wheat: SVG(`<path d="M12 22V9M12 15l-4-5M12 15l4-5" stroke="#c99a2e" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+    <g fill="#e0bd4f"><ellipse cx="12" cy="5.5" rx="2" ry="3.4"/><ellipse cx="7.4" cy="8.4" rx="1.8" ry="3" transform="rotate(-35 7.4 8.4)"/>
+    <ellipse cx="16.6" cy="8.4" rx="1.8" ry="3" transform="rotate(35 16.6 8.4)"/></g>`),
+  // hjorthuvud med horn
+  deer: SVG(`<path d="M8 3v4l-3-2M8 7l4 3 4-3M16 3v4l3-2" stroke="#c9a273" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+    <path d="M9 10h6l-1.2 8.5a1.8 1.8 0 01-3.6 0z" fill="#9a6a3e"/><circle cx="12" cy="18.6" r="1.2" fill="#3a2718"/>`),
+  // staplade stenar
+  stone: SVG(`<ellipse cx="9" cy="17" rx="6" ry="3.6" fill="#8d8a82"/><ellipse cx="16.5" cy="17.5" rx="4.5" ry="3" fill="#a7a39a"/>
+    <ellipse cx="12" cy="10.5" rx="4.6" ry="3.4" fill="#bdb9b0"/>`),
+  // kantig flintskärva
+  flint: SVG(`<path d="M12 2.5l6.5 7.5-3 11.5H8.5L5.5 10z" fill="#3f454d"/><path d="M12 2.5l-1.5 9 5 10" stroke="#6b737d" stroke-width="1.1" fill="none"/>`),
+  // fisk
+  fish: SVG(`<path d="M3 12c3-4.5 8.5-5.5 13-2.5l4.5-3v11l-4.5-3C11.5 17.5 6 16.5 3 12z" fill="#c9d6de"/><circle cx="7.5" cy="11.2" r="1" fill="#2a3640"/>`),
+};

@@ -35,7 +35,7 @@ let selectedTile = null;   // vald ruta (rutinfo), när ingen enhet är vald
 let foundingAt = null;     // ruta där spelaren just anlägger en boning: visa den när servern svarat
 let renamingId = null;     // egen boning vars namn spelaren håller på att ändra
 let cityPanelId = null;    // egen boning vars fönster är öppet (dubbelklick på boningen)
-let cityTab = "overview";  // fliken i boningens fönster: "overview" eller "production"
+let cityTab = "overview";  // fliken i boningens fönster: "overview", "production" eller "resources"
 let researchOpen = false;  // forskningsfönstret är öppet
 let alertOpen = false;     // listan med det som väntar på spelaren (utropstecknet under timglaset) är öppen
 
