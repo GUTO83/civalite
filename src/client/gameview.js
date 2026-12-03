@@ -11,7 +11,7 @@ import { setLoop, updateMotions } from "./render/motions.js";
 import { sleep, glide, stepTo, lunge, shoot, growIn, point, tween } from "./render/animate.js";
 import { reachableTiles, movesLeft, maxMoves, UNIT_TYPES, tileYields, tileMoveCost, hasRiver, hasFreshWater,
   foundCityProblem, cityYields, cityTerritory, citySize, CITY_NAME_MAX, buildTurnsLeft, speedFactor,
-  improveProblem, IMPROVE_ROUNDS, researchPerRound, maxHp, unitHp, isFortified, fortifyProblem, FORTIFY_BONUS,
+  improveProblem, IMPROVE_ROUNDS, researchPerRound, maxHp, unitHp, isFortified, fortifyProblem, FORTIFY_BONUS, UPGRADES, upgradeProblem,
   roadProblem, hasRoad, ROAD_ROUNDS, BUILDABLE, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, isRanged } from "../shared/game.js";
 import { attackTargets, predictAttack } from "../shared/combat.js";
 import { renderAttackWindow } from "./attackwindow.js";
@@ -366,6 +366,7 @@ function drawHud() {
   if (unit.type === "settler" && myTurn() && left > 0) kids.push(...foundCityControls(unit));
   if (unit.type === "worker") kids.push(...workerControls(unit));
   if (UNIT_TYPES[unit.type]?.strength) kids.push(...fortifyControls(unit));
+  if (UPGRADES[unit.type]) kids.push(...upgradeControls(unit));
   panel.replaceChildren(...kids);
   panel.hidden = false;
 }
@@ -422,6 +423,25 @@ function fortifyControls(unit) {
     actions.onFortify(unit.id);
   });
   return [btn, span("Tar figurens tur; skölden kommer när du avslutat turen.", "hint")];
+}
+// Uppgradering (krigare → yxkrigare): knapp när spelaren har teknologin; grå med skälet om det inte går
+function upgradeControls(unit) {
+  const { view: pv } = shown.data;
+  const to = UPGRADES[unit.type], ut = UNIT_TYPES[to];
+  if (!myTurn() || (ut.requires && !(pv.techs ?? []).includes(ut.requires))) return [];
+  const span = (text, cls = "") => Object.assign(document.createElement("span"), { textContent: text, className: cls });
+  const problem = upgradeProblem({ map: pv.map, units: pv.units, cities: pv.cities }, unit, pv.techs ?? []);
+  const needs = ut.needs ? ` – tar 1 ${(RESOURCES[ut.needs]?.name ?? ut.needs).toLowerCase()}` : "";
+  const btn = Object.assign(document.createElement("button"), { type: "button", className: "primary",
+    textContent: `Uppgradera till ${ut.name.toLowerCase()}${needs}` });
+  btn.disabled = !!problem;
+  btn.addEventListener("click", () => {
+    if (!actions || replaying || walking || problem) return;
+    btn.disabled = true;
+    btn.textContent = "Uppgraderar…";
+    actions.onUpgrade(unit.id);
+  });
+  return [btn, span(problem ?? `Styrka ${ut.strength}. Tar figurens tur.`, "hint")];
 }
 // Förflyttning med tredjedelar (vägar): 1⅓ i stället för 1.3333
 const moves = n => { const w = Math.floor(n + 1e-9), t = Math.round((n - w) * 3); return t === 0 ? String(w) : `${w || ""}${t === 1 ? "⅓" : "⅔"}`; };

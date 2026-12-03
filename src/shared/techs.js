@@ -29,7 +29,7 @@ export const TECHS = {
       <g fill="currentColor"><ellipse cx="12" cy="4.6" rx="2.1" ry="3.1"/>
       <ellipse cx="8.7" cy="9.4" rx="1.9" ry="3" transform="rotate(-38 8.7 9.4)"/><ellipse cx="15.3" cy="9.4" rx="1.9" ry="3" transform="rotate(38 15.3 9.4)"/>
       <ellipse cx="8.7" cy="14.6" rx="1.9" ry="3" transform="rotate(-38 8.7 14.6)"/><ellipse cx="15.3" cy="14.6" rx="1.9" ry="3" transform="rotate(38 15.3 14.6)"/></g>` },   // ax
-  flintknapping: { name: "Flintarbete", cost: 10, requires: ["woodworking"],
+  flintknapping: { name: "Flintarbete", cost: 10, requires: ["woodworking"], effect: "krigare kan uppgraderas till yxkrigare (tar 1 flinta)",
     icon: `<path d="M12 2l5.5 9.5L12 22l-5.5-10.5z" fill="currentColor"/>
       <path d="M12 2v20M6.5 11.5l11 0" stroke="#000" stroke-opacity=".25" stroke-width="1"/>` },   // flintspets
   // Vägar (Gustafs beslut; kostnaderna Claudes förslag): arbetare bygger vägar, som tar stopp vid

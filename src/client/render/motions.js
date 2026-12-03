@@ -64,6 +64,8 @@ const PROCEDURAL = {
       turn(model, "legR", "x", -0.25 * phase3(k, 0.4, 0.6));
     },
   },
+  // Yxkrigaren rör sig som krigaren (yxan svingas som klubban)
+  get axeman() { return PROCEDURAL.warrior; },
   // Bågskytten: lätta steg med bågen i handen; när den skjuter lyfts bågen och siktar framåt, och
   // efter skottet (k ≈ 0,45, då pilen släpps – se shoot i animate.js) fjädrar den tillbaka.
   archer: {

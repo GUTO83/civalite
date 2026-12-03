@@ -6,7 +6,7 @@ import { unitLook } from "./looks.js";
 import { COLORS, material, PIECE_STENCIL } from "./palette.js";
 
 export { PLAYER_COLORS } from "../../shared/game.js";
-export const UNIT_TYPES = ["settler", "warrior", "archer", "horseman", "spearman"];
+export const UNIT_TYPES = ["settler", "warrior", "axeman", "archer", "horseman", "spearman"];
 
 // färger och material i palette.js
 const mat = color => Object.assign(material(color, "figure"), PIECE_STENCIL);   // märks så att gränser inte går igenom
@@ -57,44 +57,65 @@ function figure(color, { x = 0, z = 0, hat = null } = {}) {
   return g;
 }
 
+// Grottmänniskan (krigare och yxkrigare) med ett vapen i höger hand (handtaget nedtill vid y = 0)
+function caveman(color, weapon) {
+  const g = new THREE.Group();
+  const FUR = F.fur, HAIR = F.hair;
+  g.add(joint("legL", -0.038, 0.21, 0, part(cyl(0.04, 0.046, 0.14, 6), SKIN, 0, -0.07, 0)));   // bara ben, led i höften
+  g.add(joint("legR", 0.038, 0.21, 0, part(cyl(0.04, 0.046, 0.14, 6), SKIN, 0, -0.07, 0)));
+  g.add(part(cyl(0.085, 0.115, 0.1, 7), FUR, 0, 0.2, 0));                              // pälshöftskynke
+  g.add(part(cyl(0.089, 0.089, 0.026, 8), color, 0, 0.255, 0));                        // bälte
+  g.add(part(cyl(0.1, 0.078, 0.17, 7), SKIN, 0, 0.33, 0));                             // bar överkropp
+  g.add(part(box(0.03, 0.21, 0.014), color, 0, 0.33, 0.086, 0, 0, 0.62));              // rem över bröstet
+  // vänster arm: fäst i axeln (överänden inne i bålen) och hänger lite utåt, med en hand
+  g.add(joint("armL", -0.088, 0.392, 0,                                                // led i axeln
+    part(ico(0.03), SKIN, 0, 0, 0),                                                     // axel
+    part(cyl(0.026, 0.022, 0.15, 5), SKIN, -0.014, -0.072, 0, 0, 0, -0.18),             // vänster arm
+    part(ico(0.026), SKIN, -0.028, -0.149, 0)));                                        // hand
+  g.add(part(ico(0.068), SKIN, 0, 0.465, 0));                                          // huvud
+  const hair = part(ico(0.078), HAIR, 0, 0.49, -0.018);                                // rufsigt hår
+  hair.scale.set(1.05, 0.85, 1);
+  g.add(hair);
+  g.add(part(cone(0.05, 0.085, 6), HAIR, 0, 0.405, 0.04, Math.PI, 0, 0));               // skägg
+  // vapnet (klubba eller yxa) i handen
+  const club = weapon;
+  club.position.set(0.168 - 0.097, 0.252 - 0.402, 0.034 - 0.028);
+  club.rotation.z = -0.32;
+  // höger arm med knytnäven och klubban, led i högra axeln
+  g.add(joint("armR", 0.097, 0.402, 0.028,
+    part(cyl(0.028, 0.024, 0.14, 5), SKIN, 0.138 - 0.097, 0.345 - 0.402, 0, 0, 0, 0.63),   // höger arm mot klubban
+    part(ico(0.03), SKIN, 0.18 - 0.097, 0.29 - 0.402, 0.034 - 0.028),                     // knytnäve runt handtaget
+    club));
+  return [g];
+}
+
+// Klubban: tjock knölig ände uppe, smalt handtag i handen
+function clubWeapon() {
+  const club = new THREE.Group();
+  club.add(part(cyl(0.046, 0.018, 0.32, 6), WOOD, 0, 0.16, 0));
+  club.add(part(ico(0.05), WOOD, 0, 0.32, 0));
+  club.add(part(ico(0.022), F.clubKnots, 0.04, 0.27, 0.02));
+  club.add(part(ico(0.02), F.clubKnots, -0.035, 0.24, -0.02));
+  club.add(part(ico(0.02), F.clubKnots, 0.01, 0.3, -0.045));
+  return club;
+}
+// Flintyxan: rakt träskaft med ett mörkt, kantigt flintblad som är surrat fast upptill
+function axeWeapon() {
+  const axe = new THREE.Group();
+  axe.add(part(cyl(0.02, 0.018, 0.34, 6), WOOD, 0, 0.17, 0));                    // skaft
+  const blade = part(new THREE.CylinderGeometry(0.075, 0.03, 0.012, 3), F.flint, 0.055, 0.29, 0, Math.PI / 2, 0, -Math.PI / 2);
+  blade.scale.set(1, 1, 1.25);
+  axe.add(blade);                                                                    // flintblad åt ena sidan
+  axe.add(part(cyl(0.027, 0.027, 0.05, 6), F.lashing, 0, 0.29, 0));                // surrning
+  return axe;
+}
+
 const BUILDERS = {
   // Grottmänniska: bar överkropp, pälshöftskynke, hår och skägg, stor klubba över axeln.
   // Spelarfärgen syns på remmen över bröstet och på bältet.
-  warrior(color) {
-    const g = new THREE.Group();
-    const FUR = F.fur, HAIR = F.hair;
-    g.add(joint("legL", -0.038, 0.21, 0, part(cyl(0.04, 0.046, 0.14, 6), SKIN, 0, -0.07, 0)));   // bara ben, led i höften
-    g.add(joint("legR", 0.038, 0.21, 0, part(cyl(0.04, 0.046, 0.14, 6), SKIN, 0, -0.07, 0)));
-    g.add(part(cyl(0.085, 0.115, 0.1, 7), FUR, 0, 0.2, 0));                              // pälshöftskynke
-    g.add(part(cyl(0.089, 0.089, 0.026, 8), color, 0, 0.255, 0));                        // bälte
-    g.add(part(cyl(0.1, 0.078, 0.17, 7), SKIN, 0, 0.33, 0));                             // bar överkropp
-    g.add(part(box(0.03, 0.21, 0.014), color, 0, 0.33, 0.086, 0, 0, 0.62));              // rem över bröstet
-    // vänster arm: fäst i axeln (överänden inne i bålen) och hänger lite utåt, med en hand
-    g.add(joint("armL", -0.088, 0.392, 0,                                                // led i axeln
-      part(ico(0.03), SKIN, 0, 0, 0),                                                     // axel
-      part(cyl(0.026, 0.022, 0.15, 5), SKIN, -0.014, -0.072, 0, 0, 0, -0.18),             // vänster arm
-      part(ico(0.026), SKIN, -0.028, -0.149, 0)));                                        // hand
-    g.add(part(ico(0.068), SKIN, 0, 0.465, 0));                                          // huvud
-    const hair = part(ico(0.078), HAIR, 0, 0.49, -0.018);                                // rufsigt hår
-    hair.scale.set(1.05, 0.85, 1);
-    g.add(hair);
-    g.add(part(cone(0.05, 0.085, 6), HAIR, 0, 0.405, 0.04, Math.PI, 0, 0));               // skägg
-    // klubban: tjock knölig ände uppe, smalt handtag i handen
-    const club = new THREE.Group();
-    club.add(part(cyl(0.046, 0.018, 0.32, 6), WOOD, 0, 0.16, 0));
-    club.add(part(ico(0.05), WOOD, 0, 0.32, 0));
-    club.add(part(ico(0.022), F.clubKnots, 0.04, 0.27, 0.02));
-    club.add(part(ico(0.02), F.clubKnots, -0.035, 0.24, -0.02));
-    club.add(part(ico(0.02), F.clubKnots, 0.01, 0.3, -0.045));
-    club.position.set(0.168 - 0.097, 0.252 - 0.402, 0.034 - 0.028);
-    club.rotation.z = -0.32;
-    // höger arm med knytnäven och klubban, led i högra axeln
-    g.add(joint("armR", 0.097, 0.402, 0.028,
-      part(cyl(0.028, 0.024, 0.14, 5), SKIN, 0.138 - 0.097, 0.345 - 0.402, 0, 0, 0, 0.63),   // höger arm mot klubban
-      part(ico(0.03), SKIN, 0.18 - 0.097, 0.29 - 0.402, 0.034 - 0.028),                     // knytnäve runt handtaget
-      club));
-    return [g];
-  },
+  warrior(color) { return caveman(color, clubWeapon()); },
+  // Yxkrigaren: samma grottmänniska, med en flintyxa i stället för klubban
+  axeman(color) { return caveman(color, axeWeapon()); },
   archer(color) {
     const g = figure(color, { hat: "hood" });
     // bågen med strängen i en led vid handen, så att den kan lyftas och siktas (motions.js)

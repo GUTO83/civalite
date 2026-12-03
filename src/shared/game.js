@@ -42,17 +42,22 @@ export const UNIT_TYPES = {
   // långt den skjuter (2, men bara 1 om något som skymmer sikten står emellan). requires: teknologin
   // som behövs för att bygga den.
   // needs: resurs som enheten kräver 1 av (tas i anspråk när den är klar, se cityResourceBalance);
-  // ingen enhet kräver någon än (Gustafs beslut: bågskytten gör det inte)
+  // yxkrigaren kräver flinta (bågskytten inget, Gustafs beslut)
   archer: { name: "Bågskytt", moves: 2, civilian: false, cost: 14, maxHp: 10, strength: 2, rangedStrength: 3, range: 2, requires: "hunting",
     icon: `<path d="M7 2.5c7.5 4 7.5 15 0 19" fill="none" stroke="currentColor" stroke-width="2"/>
       <path d="M7 2.5v19" stroke="currentColor" stroke-width="1" opacity=".7"/>
       <path d="M3 12h17.5M20.5 12l-3.2-2.6M20.5 12l-3.2 2.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>` },   // pilbåge
+  // Yxkrigare (Gustafs beslut 2026-12-03): krigare med flintyxa. Kräver Flintarbete och 1 flinta;
+  // en krigare kan uppgraderas till den (UPGRADES, upgradeUnit). Kostnaden 14 är Claudes förslag.
+  axeman: { name: "Yxkrigare", moves: 2, civilian: false, cost: 14, maxHp: 10, strength: 4, requires: "flintknapping", needs: "flint",
+    icon: `<path d="M7 21.5l9.5-15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M13.2 4.2l6.6 4.2-3.1 4.4c-2.7-.3-5-1.8-6.2-4.2z" fill="currentColor"/>` },   // flintyxa
   worker: { name: "Arbetare", moves: 2, civilian: true, cost: 15,
     icon: `<path d="M12 9v12.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
       <path d="M3 8.5c3-3.2 6-4.4 9-4.4s6 1.2 9 4.4c-3-1.4-6-2-9-2s-6 .6-9 2z" fill="currentColor"/>` },   // hacka
 };
 // Det boningar kan bygga, i den ordning valen visas
-export const BUILDABLE = ["warrior", "archer", "worker", "settler"];
+export const BUILDABLE = ["warrior", "axeman", "archer", "worker", "settler"];
 // Figurer med distansanfall (bågskytt)
 export const isRanged = u => !!UNIT_TYPES[u.type]?.rangedStrength;
 // Varför spelaren inte kan bygga typen (saknar teknologin), eller null
@@ -337,6 +342,48 @@ export function startFortify(state, seat, unitId) {
   return { state: { ...state, units }, event: { type: "fortify", seat, payload: { unitId } } };
 }
 
+// ---- Uppgradering (Gustafs beslut 2026-12-03) ----
+// En figur kan uppgraderas till en bättre typ (krigare → yxkrigare) när ägaren har teknologin.
+// Figuren måste stå inom en egen gräns och ha förflyttning kvar; resursen den nya typen kräver tas
+// från hemboningen (boningen styr vilka enheter som kan uppgraderas) och måste vara ledig där.
+// Efteråt kan figuren inte göra något mer den rundan. Hälsan behålls.
+export const UPGRADES = { warrior: "axeman" };
+// Figurens hemboning: unit.home, och för en startkrigare utan hemboning spelarens första boning
+// (den får hemboningen när boningen anläggs; det här gäller spel som startade före det)
+export function unitHomeCity(world, unit) {
+  const own = (world.cities ?? []).filter(c => c.owner === unit.owner);
+  if (unit.home != null) return own.find(c => c.id === unit.home) ?? null;
+  return unit.type === "warrior" ? own.reduce((a, c) => (!a || c.id < a.id ? c : a), null) : null;
+}
+// Varför figuren inte kan uppgraderas, eller null. world = tillståndet eller ägarens vy.
+export function upgradeProblem(world, unit, techs = []) {
+  const to = UPGRADES[unit.type];
+  if (!to) return "Figuren kan inte uppgraderas";
+  const tech = buildProblem(to, techs);
+  if (tech) return tech;
+  if (movesLeft(unit) <= 0) return "Figuren har inga förflyttningspoäng kvar";
+  const i = gridOf(world.map).index(unit.q, unit.r);
+  if (!(world.cities ?? []).some(c => c.owner === unit.owner && cityTerritory(world.map, c).includes(i))) return "Figuren måste stå inom en egen gräns";
+  const home = unitHomeCity(world, unit);
+  if (!home) return "Figuren hör inte till någon boning";
+  const needs = UNIT_TYPES[to].needs;
+  if (needs && (cityResourceBalance(world, home, techs)[needs]?.free ?? 0) < 1)
+    return `Kräver 1 ${(resourceInfo(needs)?.name ?? needs).toLowerCase()} i ${home.name} (ingen ledig)`;
+  return null;
+}
+export function upgradeUnit(state, seat, unitId) {
+  if (state.currentSeat !== seat) throw new Error("Det är inte din tur");
+  const unit = state.units.find(u => u.id === unitId);
+  if (!unit || unit.owner !== seat) throw new Error("Det är inte din enhet");
+  const problem = upgradeProblem(state, unit, playerTechs(state, seat));
+  if (problem) throw new Error(problem);
+  const to = UPGRADES[unit.type], needs = UNIT_TYPES[to].needs, home = unitHomeCity(state, unit);
+  const { fortify, work, ...rest } = unit;   // en förskansning bryts
+  const units = state.units.map(u => (u.id !== unitId ? u
+    : { ...rest, type: to, home: home.id, mp: 0, ...(needs ? { uses: { city: home.id, resource: needs } } : {}) }));
+  return { state: { ...state, units }, event: { type: "upgrade", seat, payload: { unitId, from: unit.type, to } } };
+}
+
 // ---- Forskning ----
 // Varje runda (när spelaren avslutar sin tur) ger spelarens boningar forskning: summan av deras
 // storlek, gånger spelets hastighet. Den samlas tills den når kostnaden för teknologin spelaren
@@ -417,7 +464,11 @@ export function foundCity(state, seat, unitId) {
 
   const city = { id: state.nextId, owner: seat, name: nextCityName(state, seat), q: unit.q, r: unit.r, size: 1,
     territory: tilesAround(state.map, unit, CITY_WORK_RADIUS), food: 0, production: 0 };
-  const next = { ...state, nextId: state.nextId + 1, units: state.units.filter(u => u.id !== unitId), cities: [...state.cities, city] };
+  // spelarens första boning blir hemboning för startkrigaren (Gustafs beslut 2026-12-03)
+  const first = !state.cities.some(c => c.owner === seat);
+  const units = state.units.filter(u => u.id !== unitId)
+    .map(u => (first && u.owner === seat && u.type === "warrior" && u.home == null ? { ...u, home: city.id } : u));
+  const next = { ...state, nextId: state.nextId + 1, units, cities: [...state.cities, city] };
   const explored = new Set(state.explored[seat]);
   for (const i of visibleTiles(next, seat)) explored.add(i);
   next.explored = state.explored.map((e, s) => (s === seat ? [...explored].sort((a, b) => a - b) : e));
