@@ -64,6 +64,9 @@ Läs detta först. Strukturen och hur man lägger till terräng står i README.m
 - Uppspelning av andras drag (det man kunde se) när ens tur börjar, med Hoppa över och
   "▶ Förra rundan".
 - Kameran: dra, nyp, W/A/S/D; går runt jorden sömlöst. Rutinfo vid tryck på en ruta.
+  En figur väljs bara när man träffar figuren själv (eller dess fot, sköld, hälsostapel); trycker
+  man på marken runt den visas rutinfon, som listar figurerna på rutan (Gustafs önskemål).
+  Trycker man på en vald figur som delar ruta med en annan egen figur växlar man till den.
   Med mus (Gustafs önskemål): vänsterklick väljer figur och visar rutinfo, högerklick ger order
   (gå till markerad ruta, anfalla röd ruta); högerdrag vrider kameran. Med finger gör ett tryck
   både och. Tipsen säger "Högerklicka" eller "Tryck" efter vad man använder (`usingMouse`). Lutningen är

@@ -205,6 +205,7 @@ function highlightPiece(unitId) {
   const model = unitId == null ? null : shown.pieces?.children.find(m => m.userData.unitId === unitId && m.userData.type);
   if (!model) return;
   const ring = makeFootRing();
+  Object.assign(ring.userData, { unitId: model.userData.unitId, tileIndex: model.userData.tileIndex });   // klick på ringen = klick på figuren
   model.add(ring);
   shown.lit = { ring };
 }
@@ -612,10 +613,13 @@ function showTileInfo(panel, i) {
   if (terrainInfo(t).freshWater) kids.push(line("Ger färskvatten åt rutorna runt omkring", "hint"));
   else if (river) kids.push(line(`Färskvatten (bra för en boning) · floden ger +${Math.round((FEATURES.river.defense ?? 0) * 100)} % försvar`, "hint"));
   else if (cost != null && hasFreshWater(pv.map, i)) kids.push(line("Färskvatten (bra för en boning)", "hint"));
-  // andras enheter som syns på rutan
+  // figurerna som syns på rutan (egna först); tryck på figuren själv för att välja den
   const { q, r } = shown.grid.coord(i);
-  for (const u of pv.units.filter(u => u.q === q && u.r === r && u.owner !== shown.data.seat))
-    kids.push(line(`${UNIT_TYPES[u.type]?.name ?? "Enhet"}, ${playerLabel(u.owner)}${isFortified(u) ? " – förskansad" : ""}`, "hint"));
+  const here = pv.units.filter(u => u.q === q && u.r === r).sort((a, b) => (b.owner === shown.data.seat) - (a.owner === shown.data.seat));
+  for (const u of here) {
+    const whose = u.owner === shown.data.seat ? "din" : playerLabel(u.owner);
+    kids.push(line(`${UNIT_TYPES[u.type]?.name ?? "Enhet"}, ${whose}${isFortified(u) ? " – förskansad" : ""}`, "hint"));
+  }
   if (!pv.visible.includes(i)) kids.push(line("Utom synhåll just nu", "hint"));
   panel.replaceChildren(...kids);
   panel.hidden = false;
@@ -655,15 +659,17 @@ function setupPicking() {
       if (t && (!tileHit || t.distance < tileHit.distance)) tileHit = t;
     }
     let tile = tileHit ? shown.terrain.tileAt(tileHit.instanceId) : null;
-    // en träff på en enhet eller boning gäller rutan den står på
+    // en träff på en enhet eller boning gäller rutan den står på; träffade man själva figuren
+    // (inte marken runt den) väljs figuren, annars visas rutans info
     const hitIndex = unitHit?.object.userData.tileIndex;
     if (hitIndex != null) tile = { ...shown.grid.coord(hitIndex), index: hitIndex };
+    const hitUnitId = unitHit?.object.userData.unitId ?? null;
     if (mouse && e.button === 2) return onOrder(tile);   // högerklick: order
     // två tryck på samma ruta i snabb följd: dubbelklick
     const now = performance.now();
     const double = tile && lastTap?.index === tile.index && now - lastTap.t < 400;
     lastTap = double ? null : { index: tile?.index, t: now };
-    if (double) onDoubleTile(tile, { orders: !mouse }); else onTile(tile, { orders: !mouse });
+    if (double) onDoubleTile(tile, { orders: !mouse, hitUnitId }); else onTile(tile, { orders: !mouse, hitUnitId });
   });
 }
 
@@ -710,8 +716,8 @@ function onOrder(tile) {
   if (giveOrder(tile)) { renamingId = null; cityPanelId = null; alertOpen = false; }
 }
 // Vänsterklick eller tryck. orders: tryck på en markerad eller röd ruta ger order (finger);
-// med mus ger bara högerklick order.
-function onTile(tile, { orders = true } = {}) {
+// med mus ger bara högerklick order. hitUnitId: figuren man träffade (null = marken eller en boning).
+function onTile(tile, { orders = true, hitUnitId = null } = {}) {
   if (!shown || replaying || walking) return;
   const { seat, view: pv } = shown.data;
   renamingId = null;
@@ -721,16 +727,16 @@ function onTile(tile, { orders = true } = {}) {
   if (orders && giveOrder(tile)) return;
   pendingAttack = null;
 
-  // Egen enhet: välj den. Står två på samma ruta växlar man mellan dem, och i en boning
-  // kommer boningens info efter enheterna.
+  // Träffade man en egen figur: välj den. Står två på samma ruta och man trycker på den som redan
+  // är vald, växlar man till den andra (om den skulle skymmas).
   const mine = pv.units.filter(u => u.owner === seat && u.q === tile.q && u.r === tile.r);
-  if (mine.length) {
-    const order = [...mine.map(u => u.id), ...(cityAt(tile.q, tile.r) ? [null] : [])];
-    const cur = selectedId != null ? order.indexOf(selectedId) : selectedTile === tile.index ? order.length - 1 : -1;
-    selectedId = order[(cur + 1) % order.length];
-    selectedTile = selectedId == null ? tile.index : null;
+  if (hitUnitId != null && mine.some(u => u.id === hitUnitId)) {
+    const ids = mine.map(u => u.id);
+    selectedId = selectedId === hitUnitId && ids.length > 1 ? ids[(ids.indexOf(hitUnitId) + 1) % ids.length] : hitUnitId;
+    selectedTile = null;
   } else {
-    // annan ruta: visa rutinfo (ett nytt tryck på samma ruta stänger den)
+    // marken (även runt en figur), en boning eller en annans figur: visa rutinfo (ett nytt tryck
+    // på samma ruta stänger den)
     selectedId = null;
     selectedTile = selectedTile === tile.index || pv.map.terrain[tile.index] == null ? null : tile.index;
   }
