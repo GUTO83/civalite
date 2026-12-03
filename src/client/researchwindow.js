@@ -3,7 +3,7 @@
 // Ritas om från grunden varje gång; gameview.js håller reda på om det är öppet.
 import { TECHS, availableTechs, techName } from "../shared/techs.js";
 import { RESOURCES } from "../shared/resources.js";
-import { researchTurnsLeft } from "../shared/game.js";
+import { researchTurnsLeft, UNIT_TYPES, BUILDABLE } from "../shared/game.js";
 
 const num = n => String(n).replace(".", ",");
 function el(tag, cls = "", text = "") {
@@ -16,7 +16,8 @@ function el(tag, cls = "", text = "") {
 // ("Arbetare kan bygga vägar", effect i techs.js)
 function unlocksText(tech) {
   const names = [...Object.keys(RESOURCES).filter(r => RESOURCES[r].revealedBy === tech).map(r => RESOURCES[r].name),
-    ...(TECHS[tech]?.effect ? [TECHS[tech].effect] : [])];
+    ...(TECHS[tech]?.effect ? [TECHS[tech].effect] : []),
+    ...BUILDABLE.filter(u => UNIT_TYPES[u].requires === tech).map(u => UNIT_TYPES[u].name.toLowerCase())];
   return names.length ? names.map((n, i) => (i ? n.toLowerCase() : n[0].toUpperCase() + n.slice(1))).join(" och ") : "";
 }
 const whenText = n => (n == null ? "ingen forskning" : n === 1 ? "klar när du avslutar turen" : `klar om ${n} rundor`);

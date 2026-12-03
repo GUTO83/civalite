@@ -14,6 +14,8 @@
 export const UNIT_LOOKS = {
   warrior: { build: "warrior", model: null, scale: 1, tint: "Spelarfarg",
     clips: { idle: "Idle", walk: "Walk", attack: "Attack" } },
+  archer: { build: "archer", model: null, scale: 1, tint: "Spelarfarg",
+    clips: { idle: "Idle", walk: "Walk", attack: "Shoot" } },
   worker: { build: "worker", model: null, scale: 1, tint: "Spelarfarg",
     clips: { idle: "Idle", walk: "Walk", work: "Work" } },
   settler: { build: "settler", model: null, scale: 1, tint: "Spelarfarg",

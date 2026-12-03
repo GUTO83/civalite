@@ -4,7 +4,7 @@
 //               som byggs, resurser inom gränsen och förrådet
 //   Produktion: pågående bygge med förlopp, och valen med kostnad och hur lång tid de tar
 // Fönstret ritas om från grunden varje gång (render); gameview.js håller reda på läget.
-import { UNIT_TYPES, BUILDABLE, cityYields, cityFood, citySize, cityTerritory, buildTurnsLeft,
+import { UNIT_TYPES, BUILDABLE, buildProblem, cityYields, cityFood, citySize, cityTerritory, buildTurnsLeft,
   growthNeeded, growthOutlook, cityStorageIncome } from "../shared/game.js";
 import { resourceInfo, tileResources } from "../shared/resources.js";
 
@@ -104,13 +104,14 @@ export function renderCityWindow(root, o) {
     body.append(el("div", "cw-sub", "Välj vad boningen ska bygga"));
     const list = el("div", "cw-choices");
     for (const type of BUILDABLE) {
-      const row = el("button", "cw-choice" + (city.build === type ? " on" : ""));
+      const locked = buildProblem(type, o.techs ?? []);   // t.ex. "Kräver Jakt"
+      const row = el("button", "cw-choice" + (city.build === type ? " on" : "") + (locked ? " locked" : ""));
       row.type = "button";
-      row.disabled = !myTurn;
+      row.disabled = !myTurn || !!locked;
       const name = el("span", "cw-name", UNIT_TYPES[type].name);
       const turns = buildTurnsLeft(map, { ...city, build: type }, speed);
       const meta = el("span", "cw-meta");
-      meta.append(amount("production", UNIT_TYPES[type].cost), el("span", "cw-muted", city.build === type ? "bygger nu" : whenText(turns)));
+      meta.append(amount("production", UNIT_TYPES[type].cost), el("span", "cw-muted", locked ?? (city.build === type ? "bygger nu" : whenText(turns))));
       row.append(name, meta);
       row.addEventListener("click", () => { if (city.build !== type) o.onBuild(type); });
       list.append(row);

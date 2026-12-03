@@ -71,6 +71,29 @@ export async function lunge(model, to, token = {}) {
   }, token);
 }
 
+// Skott (bågskytt): vrid sig mot målet, spänn bågen och skjut en pil i en båge dit. arrow: pilens
+// modell (models.js, makeArrow), läggs i parent (scenen) under flygningen och tas bort efteråt.
+export async function shoot(model, to, arrow, parent, token = {}) {
+  await turnTowards(model, to, token);
+  if (token.stopped) return;
+  const DRAW = 620;
+  playOnce(model, "attack", DRAW);
+  await sleep(DRAW * 0.45, token);
+  const from = model.position.clone().add(new THREE.Vector3(0, 0.55, 0));
+  const end = to.clone().add(new THREE.Vector3(0, 0.35, 0));
+  const dist = from.distanceTo(end), arc = 0.25 + dist * 0.12;
+  parent.add(arrow);
+  const prev = new THREE.Vector3();
+  await tween(180 + dist * 140, k => {
+    prev.copy(arrow.position);
+    arrow.position.lerpVectors(from, end, k);
+    arrow.position.y += Math.sin(Math.PI * k) * arc;
+    if (k > 0) arrow.lookAt(arrow.position.clone().add(arrow.position.clone().sub(prev)));   // pekar dit den flyger
+  }, token);
+  arrow.removeFromParent();
+  await sleep(DRAW * 0.25, token);
+}
+
 // Något som växer fram (t.ex. en ny boning i uppspelningen)
 export function growIn(model, token = {}, ms = 600) {
   model.scale.setScalar(0.05);

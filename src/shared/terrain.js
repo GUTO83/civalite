@@ -28,6 +28,8 @@
 //               decor (vad som står på rutan: "grass", "trees", "hills", "peaks", "tundra",
 //               "ice" eller inget),
 //               lift (hur mycket högre pjäser står, t.ex. på en kulle)
+//   blocksSight true om typen skymmer sikten för distansanfall: en bågskytt kan inte skjuta över
+//               den (Gustafs beslut: kulle och skog; berg är Claudes tillägg)
 //   rivers      false om floder inte får rinna genom typen (Gustafs beslut: alla landtyper utom berg;
 //               hav och sjöar är där floderna mynnar)
 
@@ -48,7 +50,7 @@ export const TERRAIN = {
     food: 0, production: 0, startValue: 0,
     place: { elevation: [0.93, 1] },
     look: { colors: [0x8b877d, 0x837f76], side: 0x5e5a52, decor: "peaks" },
-    rivers: false,
+    rivers: false, blocksSight: true,
   },
   ice: {
     name: "Is", passable: false,
@@ -58,7 +60,7 @@ export const TERRAIN = {
   },
   hill: {
     name: "Kulle", passable: true, move: 2,
-    food: 0, production: 2, startValue: 1.5, defense: 0.25,
+    food: 0, production: 2, startValue: 1.5, defense: 0.25, blocksSight: true,
     place: { elevation: [0.8, 0.93] },
     look: { colors: [0x93a257, 0x8c9a50], side: 0x5b7235, decor: "hills", lift: 0.27 },
   },
@@ -70,7 +72,7 @@ export const TERRAIN = {
   },
   forest: {
     name: "Skog", passable: true, move: 2,
-    food: 1, production: 1, startValue: 1.5, defense: 0.25,
+    food: 1, production: 1, startValue: 1.5, defense: 0.25, blocksSight: true,
     place: { moisture: [0.65, 1] },
     look: { colors: [0x5f8c44, 0x6a9449], side: 0x3f6230, decor: "trees" },
   },

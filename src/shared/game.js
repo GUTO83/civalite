@@ -37,12 +37,25 @@ export const UNIT_TYPES = {
   warrior: { name: "Krigare", moves: 2, civilian: false, cost: 10, maxHp: 10, strength: 3,
     icon: `<path d="M6 20.5l9-11" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
       <ellipse cx="16.6" cy="7" rx="3.6" ry="4.6" transform="rotate(40 16.6 7)" fill="currentColor"/>` },   // klubba
+  // Bågskytt (Gustafs beslut): distansanfall – skjuter på fienden utan att själv ta skada (combat.js).
+  // rangedStrength = styrkan när den skjuter, strength = när den själv blir anfallen; range = hur
+  // långt den skjuter (2, men bara 1 om något som skymmer sikten står emellan). requires: teknologin
+  // som behövs för att bygga den.
+  archer: { name: "Bågskytt", moves: 2, civilian: false, cost: 14, maxHp: 10, strength: 2, rangedStrength: 3, range: 2, requires: "hunting",
+    icon: `<path d="M7 2.5c7.5 4 7.5 15 0 19" fill="none" stroke="currentColor" stroke-width="2"/>
+      <path d="M7 2.5v19" stroke="currentColor" stroke-width="1" opacity=".7"/>
+      <path d="M3 12h17.5M20.5 12l-3.2-2.6M20.5 12l-3.2 2.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>` },   // pilbåge
   worker: { name: "Arbetare", moves: 2, civilian: true, cost: 15,
     icon: `<path d="M12 9v12.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
       <path d="M3 8.5c3-3.2 6-4.4 9-4.4s6 1.2 9 4.4c-3-1.4-6-2-9-2s-6 .6-9 2z" fill="currentColor"/>` },   // hacka
 };
 // Det boningar kan bygga, i den ordning valen visas
-export const BUILDABLE = ["warrior", "worker", "settler"];
+export const BUILDABLE = ["warrior", "archer", "worker", "settler"];
+// Figurer med distansanfall (bågskytt)
+export const isRanged = u => !!UNIT_TYPES[u.type]?.rangedStrength;
+// Varför spelaren inte kan bygga typen (saknar teknologin), eller null
+export const buildProblem = (type, techs = []) =>
+  (UNIT_TYPES[type]?.requires && !techs.includes(UNIT_TYPES[type].requires) ? `Kräver ${TECHS[UNIT_TYPES[type].requires]?.name ?? UNIT_TYPES[type].requires}` : null);
 // Vad det kostar att gå in på en ruta (från terrain.js). Typer som saknas går inte att gå på.
 export const MOVE_COST = Object.fromEntries(Object.keys(TERRAIN).filter(isPassable).map(t => [t, moveCost(t)]));
 
@@ -344,6 +357,7 @@ export function setCityBuild(state, seat, cityId, build) {
   const city = state.cities.find(c => c.id === cityId);
   if (!city || city.owner !== seat) throw new Error("Det är inte din boning");
   if (build != null && !BUILDABLE.includes(build)) throw new Error("Det går inte att bygga");
+  if (build != null && buildProblem(build, playerTechs(state, seat))) throw new Error(buildProblem(build, playerTechs(state, seat)));
   const cities = state.cities.map(c => (c.id === cityId ? { ...c, build: build ?? null } : c));
   return { state: { ...state, cities }, event: { type: "set_build", seat, payload: { cityId, build: build ?? null } } };
 }

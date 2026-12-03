@@ -97,10 +97,10 @@ const BUILDERS = {
   },
   archer(color) {
     const g = figure(color, { hat: "hood" });
+    // bågen med strängen i en led vid handen, så att den kan lyftas och siktas (motions.js)
     const bow = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.012, 4, 10, Math.PI), mat(WOOD));
-    bow.position.set(0.12, 0.32, 0.04); bow.rotation.set(0, Math.PI / 2, -Math.PI / 2); bow.castShadow = true;
-    g.add(bow);
-    g.add(part(cyl(0.004, 0.004, 0.32, 3), CLOTH, 0.12, 0.32, 0.04));                 // sträng
+    bow.rotation.set(0, Math.PI / 2, -Math.PI / 2); bow.castShadow = true;
+    g.add(joint("bow", 0.12, 0.32, 0.04, bow, part(cyl(0.004, 0.004, 0.32, 3), CLOTH, 0, 0, 0)));   // båge och sträng
     g.add(part(cyl(0.035, 0.03, 0.18, 6), F.quiver, -0.06, 0.34, -0.08, 0.3, 0, 0.2));  // koger
     return [g];
   },
@@ -244,6 +244,16 @@ export function addHealthBar(model, hp, max) {
   bar.name = "health";
   model.add(bar);
   return bar;
+}
+
+// Pil för bågskyttens skott (animate.js, shoot): skaft, spets och fjädrar, pekar åt +z
+export function makeArrow() {
+  const a = new THREE.Group();
+  a.add(part(cyl(0.006, 0.006, 0.26, 4), WOOD, 0, 0, 0, Math.PI / 2, 0, 0));
+  a.add(part(cone(0.016, 0.05, 4), METAL, 0, 0, 0.15, Math.PI / 2, 0, 0));
+  a.add(part(box(0.03, 0.004, 0.05), CLOTH, 0, 0, -0.11));
+  a.add(part(box(0.004, 0.03, 0.05), CLOTH, 0, 0, -0.11));
+  return a;
 }
 
 // Sköld över en förskansad figur (syns för alla): rund, i spelarens färg med metallkant och

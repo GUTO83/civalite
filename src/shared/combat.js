@@ -5,7 +5,7 @@
 // En skadad figur slåss sämre. Når hälsan 0 dör figuren; dör försvararen går anfallaren in på
 // rutan. Civila figurer (nybyggare, arbetare) kan inte strida: går en fiende in på deras ruta
 // förstörs de. Ett anfall tar resten av rundans förflyttning.
-import { UNIT_TYPES, movesLeft, maxHp, unitHp, visibleTiles, isFortified, FORTIFY_BONUS } from "./game.js";
+import { UNIT_TYPES, movesLeft, maxHp, unitHp, visibleTiles, isFortified, FORTIFY_BONUS, isRanged } from "./game.js";
 import { gridOf } from "./grid.js";
 import { terrainInfo, FEATURES } from "./terrain.js";
 import { makeRng } from "./rng.js";
@@ -26,10 +26,11 @@ export function defenseBonus(unit, map) {
   return tileDefense(map, gridOf(map).index(unit.q, unit.r)) + (isFortified(unit) ? FORTIFY_BONUS : 0);
 }
 
-// Styrkan i en strid: grundstyrka, lägre när figuren är skadad (halv styrka vid nästan 0), och
-// för den som försvarar sig rutans och förskansningens försvarsbonus
+// Styrkan i en strid: grundstyrka (distansstyrkan när en bågskytt skjuter), lägre när figuren är
+// skadad (halv styrka vid nästan 0), och för den som försvarar sig rutans och förskansningens
+// försvarsbonus. En bågskytt som själv blir anfallen försvarar sig med sin vanliga styrka.
 export function combatStrength(unit, map, defending) {
-  const base = UNIT_TYPES[unit.type]?.strength ?? 0;
+  const base = (!defending && isRanged(unit) ? UNIT_TYPES[unit.type].rangedStrength : UNIT_TYPES[unit.type]?.strength) ?? 0;
   const health = 0.5 + 0.5 * (unitHp(unit) / maxHp(unit));
   return base * health * (defending ? 1 + defenseBonus(unit, map) : 1);
 }
@@ -57,22 +58,26 @@ export function predictAttack(world, unit, q, r) {
       { name: "Förskansad", value: isFortified(u) ? FORTIFY_BONUS : 0 },
     ].filter(b => b.value);
     // anfallaren är ens egen figur (hälsan känd); fiendens hälsa saknas i vyn
-    return { unit: u, base: UNIT_TYPES[u.type].strength, hp: unitHp(u), maxHp: maxHp(u), hpKnown: !defending || u.hp != null,
+    const base = !defending && isRanged(u) ? UNIT_TYPES[u.type].rangedStrength : UNIT_TYPES[u.type].strength;
+    return { unit: u, base, hp: unitHp(u), maxHp: maxHp(u), hpKnown: !defending || u.hp != null,
       health: 0.5 + 0.5 * (unitHp(u) / maxHp(u)), bonuses, strength: combatStrength(u, world.map, defending) };
   };
+  const ranged = isRanged(unit);
   const attacker = side(unit, false), defender = side(military, true);
   const expected = expectedDamage(attacker.strength, defender.strength);
+  if (ranged) expected.toAttacker = 0;
   const rolls = Array.from({ length: 2 * DAMAGE_SPREAD + 1 }, (_, k) => k - DAMAGE_SPREAD);
   const outcomes = [];
   for (const a of rolls) for (const b of rolls) {
-    const toDefender = Math.max(0, Math.round(expected.toDefender) + a), toAttacker = Math.max(0, Math.round(expected.toAttacker) + b);
+    const toDefender = Math.max(0, Math.round(expected.toDefender) + a);
+    const toAttacker = ranged ? 0 : Math.max(0, Math.round(expected.toAttacker) + b);
     let defHp = defender.hp - toDefender, attHp = attacker.hp - toAttacker;
     if (defHp <= 0 && attHp <= 0) attHp = 1;   // som i applyAttack: båda kan inte falla
     outcomes.push({ toDefender, toAttacker, defenderFalls: defHp <= 0, attackerFalls: attHp <= 0, p: 1 / rolls.length ** 2 });
   }
   const range = k => [Math.min(...outcomes.map(o => o[k])), Math.max(...outcomes.map(o => o[k]))];
   const chance = k => outcomes.filter(o => o[k]).reduce((s, o) => s + o.p, 0);
-  return { military, civilians, attacker, defender, expected, outcomes,
+  return { military, civilians, ranged, attacker, defender, expected, outcomes,
     toDefender: range("toDefender"), toAttacker: range("toAttacker"),
     defenderFalls: chance("defenderFalls"), attackerFalls: chance("attackerFalls") };
 }
@@ -84,28 +89,52 @@ function enemiesAt(world, seat, i) {
   return { military: here.find(isMilitary) ?? null, civilians: here.filter(u => !isMilitary(u)) };
 }
 
+// Distansanfall (Gustafs beslut): en bågskytt skjuter på en fiende inom sin räckvidd (range) och tar
+// själv ingen skada; bara försvararen skadas. Den går inte in på rutan om fienden faller, och den
+// skjuter bara på figurer som kan strida (civila på rutan klarar sig). På två rutors avstånd krävs fri
+// sikt: står en ruta som skymmer sikten (blocksSight i terrain.js: kulle, skog, berg) emellan når den
+// bara en ruta. Ligger målet snett finns två rutor emellan; det räcker att en av dem är fri
+// (Claudes tolkning).
+export function hasLineOfSight(map, from, to) {
+  const grid = gridOf(map);
+  const d = grid.dist(grid.coord(from), grid.coord(to));
+  if (d <= 1) return true;
+  const near = new Set(grid.neighbors(from).map(n => n.j).filter(j => j !== undefined));
+  const between = grid.neighbors(to).map(n => n.j).filter(j => j !== undefined && near.has(j));
+  return between.some(j => !terrainInfo(map.terrain[j])?.blocksSight);
+}
+
 // Varför figuren inte kan anfalla rutan, eller null om det går
 export function attackProblem(world, unit, q, r) {
   if (!isMilitary(unit)) return "Bara figurer som kan strida kan anfalla";
   if (movesLeft(unit) <= 0) return "Figuren har inga förflyttningspoäng kvar";
   const grid = gridOf(world.map);
-  if (grid.dist(unit, { q, r }) !== 1) return "Man kan bara anfalla en granne-ruta";
+  const dist = grid.dist(unit, { q, r });
+  const ranged = isRanged(unit);
+  if (!ranged && dist !== 1) return "Man kan bara anfalla en granne-ruta";
+  if (ranged && (dist < 1 || dist > UNIT_TYPES[unit.type].range)) return "Utom räckhåll";
   const i = grid.index(q, r);
+  if (ranged && !hasLineOfSight(world.map, grid.index(unit.q, unit.r), i)) return "Ingen fri sikt (kulle, skog eller berg emellan)";
   if ((world.cities ?? []).some(c => c.owner !== unit.owner && grid.index(c.q, c.r) === i)) return "Boningar kan inte anfallas än";
   const { military, civilians } = enemiesAt(world, unit.owner, i);
   if (!military && !civilians.length) return "Det finns ingen fiende där";
+  if (ranged && !military) return "Distansanfall träffar bara figurer som kan strida";
   return null;
 }
 
-// Rutor figuren kan anfalla just nu (index)
+// Rutor figuren kan anfalla just nu (index): granne-rutor, eller för en bågskytt alla rutor inom räckhåll
 export function attackTargets(world, unit) {
   const grid = gridOf(world.map);
   const out = new Set();
   if (!isMilitary(unit) || movesLeft(unit) <= 0) return out;
-  for (const { j } of grid.neighbors(grid.index(unit.q, unit.r))) {
-    if (j === undefined) continue;
-    const { q, r } = grid.coord(j);
-    if (!attackProblem(world, unit, q, r)) out.add(j);
+  const reach = isRanged(unit) ? UNIT_TYPES[unit.type].range : 1;
+  let ring = [grid.index(unit.q, unit.r)];
+  const seen = new Set(ring);
+  for (let d = 0; d < reach; d++) {
+    const next = [];
+    for (const i of ring) for (const { j } of grid.neighbors(i)) if (j !== undefined && !seen.has(j)) { seen.add(j); next.push(j); }
+    for (const j of next) { const { q, r } = grid.coord(j); if (!attackProblem(world, unit, q, r)) out.add(j); }
+    ring = next;
   }
   return out;
 }
@@ -132,23 +161,25 @@ export function applyAttack(state, seat, unitId, q, r) {
   const rng = makeRng(((state.map.seed ?? 1) ^ Math.imul(combats + 1, 0x9e3779b1)) >>> 0);
   const roll = () => Math.floor(rng() * (2 * DAMAGE_SPREAD + 1)) - DAMAGE_SPREAD;
 
+  const ranged = isRanged(unit);
   let attHp = unitHp(unit), defHp = military ? unitHp(military) : 0;
   let toAttacker = 0, toDefender = 0;
   if (military) {
     const exp = expectedDamage(combatStrength(unit, state.map, false), combatStrength(military, state.map, true));
     toDefender = Math.max(0, Math.round(exp.toDefender) + roll());
-    toAttacker = Math.max(0, Math.round(exp.toAttacker) + roll());
+    toAttacker = ranged ? 0 : Math.max(0, Math.round(exp.toAttacker) + roll());   // den som skjuter skadas inte
     defHp -= toDefender;
     attHp -= toAttacker;
     if (defHp <= 0 && attHp <= 0) attHp = 1;   // båda kan inte falla: anfallaren klarar sig knappt
   }
   const defenderDied = !military || defHp <= 0;
   const attackerDied = attHp <= 0;
-  const destroyed = defenderDied ? [...(military ? [military] : []), ...civilians] : [];
+  // civila på rutan förstörs när anfallaren går in (inte när en bågskytt skjuter)
+  const destroyed = defenderDied ? [...(military ? [military] : []), ...(ranged ? [] : civilians)] : [];
   const gone = new Set(destroyed.map(u => u.id));
   if (attackerDied) gone.add(unit.id);
 
-  const moved = defenderDied && !attackerDied;
+  const moved = defenderDied && !attackerDied && !ranged;
   const units = state.units.filter(u => !gone.has(u.id)).map(u => {
     if (u.id === unit.id) {   // den som anfaller är inte förskansad längre
       const { fortify, ...rest } = u;
@@ -168,7 +199,7 @@ export function applyAttack(state, seat, unitId, q, r) {
     event: { type: "attack", seat, payload: {
       attacker: { ...info(unit), from: [unit.q, unit.r] }, at: [target.q, target.r],
       defender: military ? info(military) : null, civilians: civilians.map(info),
-      toAttacker, toDefender, attackerDied, defenderDied: !!military && defenderDied, moved, seenBy,
+      toAttacker, toDefender, attackerDied, defenderDied: !!military && defenderDied, moved, ranged, seenBy,
     } },
   };
 }

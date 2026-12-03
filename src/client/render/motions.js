@@ -64,6 +64,22 @@ const PROCEDURAL = {
       turn(model, "legR", "x", -0.25 * phase3(k, 0.4, 0.6));
     },
   },
+  // Bågskytten: lätta steg med bågen i handen; när den skjuter lyfts bågen och siktar framåt, och
+  // efter skottet (k ≈ 0,45, då pilen släpps – se shoot i animate.js) fjädrar den tillbaka.
+  archer: {
+    walk(model, k) {
+      stride(model, k, 0.45);
+      turn(model, "bow", "z", Math.sin(4 * Math.PI * k) * 0.08);
+    },
+    attack(model, k) {
+      const aim = phase3(k, 0.3, 0.55);
+      turn(model, "bow", "x", -0.5 * aim);
+      lift(model, "bow", 0.06 * aim);
+      const recoil = k > 0.45 && k < 0.65 ? Math.sin(Math.PI * (k - 0.45) / 0.2) : 0;
+      turn(model, "body", "x", -0.1 * aim + 0.12 * recoil);   // lutar bakåt när den spänner, rycker fram vid skottet
+      turn(model, "legL", "x", 0.25 * aim); turn(model, "legR", "x", -0.15 * aim);   // stadig ställning
+    },
+  },
   // Arbetaren: korta, lugna steg med hackan som gungar på axeln; i arbete hugger han i marken.
   worker: {
     walk(model, k) {

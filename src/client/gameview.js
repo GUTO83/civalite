@@ -4,15 +4,15 @@
 import * as THREE from "three";
 import { createScene } from "./render/scene.js";
 import { buildTerrain, makeSelectionRing, LAND_TOP } from "./render/terrain.js";
-import { makeUnit, makeCityPiece, addHealthBar, addFortifyShield, animateShields, onModelsLoaded, PLAYER_COLORS } from "./render/models.js";
+import { makeUnit, makeCityPiece, addHealthBar, addFortifyShield, animateShields, onModelsLoaded, makeArrow, PLAYER_COLORS } from "./render/models.js";
 import { makeTileMark, makeFootRing, pulseFootRing } from "./render/markers.js";
 import { buildBorders, disposeBorders } from "./render/borders.js";
 import { setLoop, updateMotions } from "./render/motions.js";
-import { sleep, glide, stepTo, lunge, growIn, point } from "./render/animate.js";
+import { sleep, glide, stepTo, lunge, shoot, growIn, point } from "./render/animate.js";
 import { reachableTiles, movesLeft, maxMoves, UNIT_TYPES, tileYields, tileMoveCost, hasRiver, hasFreshWater,
   foundCityProblem, cityYields, cityTerritory, citySize, CITY_NAME_MAX, buildTurnsLeft, speedFactor,
   improveProblem, IMPROVE_ROUNDS, researchPerRound, maxHp, unitHp, isFortified, fortifyProblem, FORTIFY_BONUS,
-  roadProblem, hasRoad, ROAD_ROUNDS, ROAD_TECH, BRIDGE_NEEDED } from "../shared/game.js";
+  roadProblem, hasRoad, ROAD_ROUNDS, BUILDABLE, ROAD_TECH, BRIDGE_NEEDED, isRanged } from "../shared/game.js";
 import { attackTargets, predictAttack } from "../shared/combat.js";
 import { renderAttackWindow } from "./attackwindow.js";
 import { terrainInfo, FEATURES } from "../shared/terrain.js";
@@ -97,7 +97,8 @@ export function showGame(data, { keepCamera = false } = {}) {
     if (learned.length) showToast(learned.map(t => {
       const unlocks = Object.keys(RESOURCES).filter(r => RESOURCES[r].revealedBy === t).map(r => RESOURCES[r].name.toLowerCase());
       return `Ny teknologi: ${techName(t)}` + (unlocks.length ? ` – nu syns ${unlocks.join(" och ")} på kartan` : "")
-        + (TECHS[t]?.effect ? ` – ${TECHS[t].effect}` : "");
+        + (TECHS[t]?.effect ? ` – ${TECHS[t].effect}` : "")
+        + (BUILDABLE.filter(u => UNIT_TYPES[u].requires === t).map(u => ` – nu kan du bygga ${UNIT_TYPES[u].name.toLowerCase()}`).join(""));
     }).join(". "));
   }
   shown.techs = [...(pv.techs ?? [])];
@@ -108,6 +109,7 @@ export function showGame(data, { keepCamera = false } = {}) {
     const me = pv.units.find(u => u.id === a.unitId);
     const parts = [];
     if (!me) parts.push("Din figur föll i striden");
+    else if (isRanged(me)) parts.push("Din bågskytt sköt utan att skadas");
     else if (a.enemy != null) parts.push(`Din figur tog ${a.hp - unitHp(me)} i skada`);
     if (a.enemy != null) parts.push(pv.units.some(u => u.id === a.enemy) ? "fienden står kvar" : `fiendens ${UNIT_TYPES[a.enemyType]?.name.toLowerCase() ?? "figur"} föll`);
     else parts.push("fiendens civila figurer förstördes");
@@ -338,10 +340,12 @@ function drawHud() {
     : left <= 0 ? "Har gått klart den här rundan."
     : shown.reach.size ? (usingMouse ? "Högerklicka" : "Tryck") + " på en markerad ruta för att gå dit." : "Kan inte gå någonstans härifrån.";
   const kids = [title, mp];
-  if (maxHp(unit)) kids.push(Object.assign(document.createElement("span"), { textContent: `Hälsa ${unitHp(unit)} av ${maxHp(unit)} · styrka ${UNIT_TYPES[unit.type].strength}` }));
+  const ut = UNIT_TYPES[unit.type];
+  if (maxHp(unit)) kids.push(Object.assign(document.createElement("span"), { textContent: `Hälsa ${unitHp(unit)} av ${maxHp(unit)} · styrka ${ut.strength}`
+    + (isRanged(unit) ? ` · distans ${ut.rangedStrength} (räckvidd ${ut.range})` : "") }));
   if (pendingAttack?.unitId === unit.id && !replaying) showAttackWindow(unit); else if (!$("attackWindow").hidden) $("attackWindow").hidden = true;
   kids.push(hint);
-  if (myTurn() && shown.attacks?.size) kids.push(Object.assign(document.createElement("span"), { className: "hint", textContent: (usingMouse ? "Högerklicka" : "Tryck") + " på en röd ruta för att anfalla." }));
+  if (myTurn() && shown.attacks?.size) kids.push(Object.assign(document.createElement("span"), { className: "hint", textContent: (usingMouse ? "Högerklicka" : "Tryck") + (isRanged(unit) ? " på en röd ruta för att skjuta – bågskytten tar ingen skada." : " på en röd ruta för att anfalla.") }));
   if (unit.type === "settler" && myTurn() && left > 0) kids.push(...foundCityControls(unit));
   if (unit.type === "worker") kids.push(...workerControls(unit));
   if (UNIT_TYPES[unit.type]?.strength) kids.push(...fortifyControls(unit));
@@ -819,14 +823,18 @@ async function walkOwn(unitId, path) {
   if (pending) showGame(...pending);
 }
 
-// Anfall: figuren gör ett utfall mot fienden och tillbaka medan servern räknar ut striden
+// Anfall: figuren gör ett utfall mot fienden och tillbaka (en bågskytt skjuter en pil) medan
+// servern räknar ut striden
 async function lungeOwn(unitId, q, r) {
   const model = shown.pieces?.children.find(m => m.userData.unitId === unitId);
   if (shown.marks) view.scene.remove(shown.marks);
   $("unitPanel").hidden = true;
   if (!model) return;
   walking = { pending: null };
-  await lunge(model, nearX(standPoint([q, r]), model.position.x));
+  const target = nearX(standPoint([q, r]), model.position.x);
+  const unit = shown.data.view.units.find(u => u.id === unitId);
+  if (unit && isRanged(unit)) await shoot(model, target, makeArrow(), view.scene);
+  else await lunge(model, target);
   headings.set(headingKey(unitId), model.rotation.y);   // står kvar vänd mot fienden
   const pending = walking.pending;
   walking = null;

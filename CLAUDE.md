@@ -175,6 +175,17 @@ Läs detta först. Strukturen och hur man lägger till terräng står i README.m
   Siffrorna från `predictAttack` i combat.js (samma regler och slump som servern; fiendens hälsa
   okänd, räknas som full). Esc/tryck utanför/Avbryt stänger. Sedan utfall, meddelande om
   resultatet; anfall spelas upp för den som såg det.
+- Närstrid och distans (Gustafs beslut): bågskytten (`archer`, kräver Jakt, kostar 14, närstrid 2,
+  distans 3, hälsa 10, `requires`/`rangedStrength`/`range` i UNIT_TYPES) gör distansanfall: skjuter
+  på en fiende inom räckvidd 2 och tar själv ingen skada, bara försvararen skadas; går inte in på
+  rutan om fienden faller och skjuter bara på figurer som kan strida (civila klarar sig). På 2 rutors
+  avstånd krävs fri sikt: en ruta med `blocksSight` (kulle, skog – Gustafs beslut; berg – Claudes
+  tillägg) emellan begränsar till 1 ruta; ligger målet snett räcker det att en av de två rutorna
+  emellan är fri (Claudes tolkning). Anfallen försvarar den sig med närstridsstyrkan.
+  `hasLineOfSight`/`attackProblem`/`attackTargets` i combat.js. Byggval som kräver teknologi visas
+  låsta ("Kräver Jakt", `buildProblem`). Klienten: bågen lyfts och siktar och en pil flyger i en
+  båge till målet (`shoot` i animate.js, `makeArrow`, `archer` i motions.js); anfallsrutan säger
+  "Skjuta?", "tar ingen skada" och bedömer skottets verkan.
 - Vägar (Gustafs beslut): teknologin Vägbygge (12, kräver Träarbete) låter arbetare bygga väg på sin
   ruta (serveråtgärd `build_road`, `startRoad`/`roadProblem` i game.js) på all land man kan gå på,
   även utanför egna gränser. Vid en flod tar vägen stopp; med Brobygge (16, kräver Vägbygge) bygger
