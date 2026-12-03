@@ -14,3 +14,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   Snabb 1,4. Bara Medel går att välja än (`available`). Faktorn multipliceras med produktionen
   (`cityYields(map, city, speedFactor(settings))`), senare även forskning m.m. Mat påverkas inte (än).
   Produktionen avrundas till en decimal. Spel utan `speed` räknas som Medel.
+- Lobbyns spelarlista (Gustafs beslut 2026-12-03): ingen numrering och ingen etikett "värd" – värden är
+  alltid den som står överst. Etiketten "du" finns kvar.

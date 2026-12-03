@@ -99,7 +99,6 @@ function seatList(game, { mySeat = null, onCiv = null, onJoin = null } = {}) {
     if (p) dot.style.background = p.color;
     const who = el("span", { className: "name" }, dot,
       el("b", { textContent: p ? p.name : "Ledig plats" }),
-      ...(p && seat === game.hostSeat ? [el("small", { textContent: "värd" })] : []),
       ...(p && seat === mySeat ? [el("small", { textContent: "du" })] : []));
     let civ;
     if (p && seat === mySeat && onCiv) {
@@ -120,7 +119,8 @@ function seatList(game, { mySeat = null, onCiv = null, onJoin = null } = {}) {
     } else {
       civ = el("span", { className: "civ muted", textContent: "" });
     }
-    list.append(el("li", { className: p ? "" : "open" }, el("span", { className: "num", textContent: seat + 1 }), who, civ));
+    // ingen numrering och ingen värd-etikett: värden är alltid den överst (Gustafs beslut 2026-12-03)
+    list.append(el("li", { className: p ? "" : "open" }, who, civ));
   }
   return list;
 }
