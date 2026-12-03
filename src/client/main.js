@@ -152,7 +152,7 @@ function showLobby(game, seat) {
   if (stamp === showLobby.last && !$("gamePanel").hidden) return;
   showLobby.last = stamp;
   const isHost = seat === game.hostSeat;
-  const joined = game.players.length, total = game.settings.players;
+  const joined = game.players.length;
   const host = game.players.find(p => p.seat === game.hostSeat);
   const link = location.origin + location.pathname + "#spel-" + game.code;
 
@@ -172,7 +172,6 @@ function showLobby(game, seat) {
   const kids = [
     el("h3", { textContent: "Lobby" }),
     el("div", { className: "coderow" }, el("div", { className: "code", textContent: game.code }), copy),
-    el("p", { textContent: `${joined} av ${total} platser fyllda. Ge koden eller länken till de andra spelarna.` }),
     seatList(game, { mySeat: seat, onCiv: chooseCiv }),
   ];
   if (isHost) {
@@ -183,9 +182,9 @@ function showLobby(game, seat) {
       try { await call("start_game", { code: game.code }); openGame(game.code, { quiet: true }); }
       catch (err) { showPanel(...kids, el("div", { className: "error", textContent: err.message })); }
     });
-    kids.push(start, el("p", { textContent: joined < 2 ? "Minst två spelare behövs. När du börjar kan ingen fler gå med."
-      : !allChosen ? "Alla spelare måste välja civilisation innan du kan börja."
-      : "När du börjar skapas världen och spelarna placeras ut på slumpade platser. Sedan kan ingen fler gå med." }));
+    // ingen förklaring under knappen (Gustafs beslut 2026-12-03); bara varför den är grå
+    kids.push(start);
+    if (joined < 2 || !allChosen) kids.push(el("p", { textContent: joined < 2 ? "Minst två spelare behövs." : "Alla måste välja civilisation." }));
   } else {
     kids.push(el("p", { textContent: `Väntar på att ${host?.name ?? "värden"} startar spelet.` }));
   }

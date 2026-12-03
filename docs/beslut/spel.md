@@ -16,3 +16,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   Produktionen avrundas till en decimal. Spel utan `speed` räknas som Medel.
 - Lobbyns spelarlista (Gustafs beslut 2026-12-03): ingen numrering och ingen etikett "värd" – värden är
   alltid den som står överst. Etiketten "du" finns kvar.
+- Lobbyn utan texterna om hur många platser som är fyllda och utan förklaringen under "Börja spela";
+  bara en kort rad om varför knappen är grå (Gustafs beslut 2026-12-03).
