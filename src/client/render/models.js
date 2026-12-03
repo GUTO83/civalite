@@ -179,28 +179,33 @@ export function animateWorker(model, t, seed = 0) {
   }
 }
 // Hälsostapel bredvid en figur: tre rutor staplade vertikalt som visar hälsan i tredjedelar
-// (gröna, gula, röd); tomma rutor är mörka. Färgerna är oskuggade så att de syns tydligt.
-const HP_COLORS = { 3: 0x4fbf4a, 2: 0xf2c230, 1: 0xe0412f };
-const hpMats = new Map();
-const hpMat = c => { if (!hpMats.has(c)) hpMats.set(c, new THREE.MeshBasicMaterial({ color: c })); return hpMats.get(c); };
-const HP_SEG = new THREE.BoxGeometry(0.06, 0.07, 0.03), HP_BACK = new THREE.BoxGeometry(0.085, 1, 0.02);
-export function addHealthBar(model, hp, max) {
-  const bar = new THREE.Group();
-  const step = 0.085, h = 3 * step + 0.012;
-  const back = new THREE.Mesh(HP_BACK, hpMat(0x141a20));
-  back.scale.y = h;
-  back.position.y = h / 2;
-  bar.add(back);
-  // tre rutor oavsett hur mycket hälsa typen har: över två tredjedelar = tre gröna, över en
-  // tredjedel = två gula, annars en röd
-  const bars = hp / max > 2 / 3 ? 3 : hp / max > 1 / 3 ? 2 : 1;
-  const full = HP_COLORS[bars];
-  for (let k = 0; k < 3; k++) {
-    const seg = new THREE.Mesh(HP_SEG, hpMat(k < bars ? full : 0x3a4048));
-    seg.position.set(0, 0.006 + step * (k + 0.5), 0.012);
-    bar.add(seg);
+// (gröna, gula, röd); tomma rutor är mörka. Stapeln är en bild som alltid vänder sig mot kameran,
+// så att den syns från alla håll.
+const HP_COLORS = { 3: "#4fbf4a", 2: "#f2c230", 1: "#e0412f" };
+const hpMats = new Map();   // antal fulla rutor -> material
+function hpMaterial(bars) {
+  if (!hpMats.has(bars)) {
+    const S = 4, w = 14 * S, h = 40 * S, pad = 2 * S, gap = 1.5 * S;
+    const c = Object.assign(document.createElement("canvas"), { width: w, height: h });
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = "rgba(20, 26, 32, 0.92)";
+    ctx.beginPath(); ctx.roundRect(0, 0, w, h, 3 * S); ctx.fill();
+    const segH = (h - 2 * pad - 2 * gap) / 3;
+    for (let k = 0; k < 3; k++) {   // nerifrån och upp
+      ctx.fillStyle = k < bars ? HP_COLORS[bars] : "#3a4048";
+      ctx.beginPath(); ctx.roundRect(pad, h - pad - (k + 1) * segH - k * gap, w - 2 * pad, segH, 1.5 * S); ctx.fill();
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    hpMats.set(bars, new THREE.SpriteMaterial({ map: tex, transparent: true }));
   }
-  bar.position.set(0.4, 0.1, 0);
+  return hpMats.get(bars);
+}
+export function addHealthBar(model, hp, max) {
+  const bars = hp / max > 2 / 3 ? 3 : hp / max > 1 / 3 ? 2 : 1;
+  const bar = new THREE.Sprite(hpMaterial(bars));
+  bar.scale.set(0.085, 0.24, 1);
+  bar.position.set(0.4, 0.24, 0);
   bar.name = "health";
   model.add(bar);
   return bar;
