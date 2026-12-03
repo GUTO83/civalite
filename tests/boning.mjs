@@ -100,12 +100,5 @@ console.log({ games, second, bad, fails, leaks });
   c = { size: 1, food: 0 };
   c = { ...c, ...growCity(c, -1) };
   if (c.size !== 1 || c.food !== 0) b2++;
-  // varje enhet som boningen byggt äter 1 mat per runda; andras och hemlösa enheter äter inget
-  const map = { width: 3, height: 1, wrapX: false, terrain: [0, 0, 0], rivers: {} };
-  const city = { id: 7, owner: 0, q: 1, r: 0, size: 1, territory: [] };
-  const base = cityFood(map, city);
-  const units = [{ owner: 0, home: 7 }, { owner: 0, home: 7 }, { owner: 0 }, { owner: 1, home: 7 }, { owner: 0, home: 8 }];
-  const fed = cityFood(map, city, 1, units);
-  if (fed.units !== 2 || fed.eaten !== base.eaten + 2 || fed.surplus !== base.surplus - 2) { b2++; console.log("enheternas mat fel", base, fed); }
   console.log({ growth: "klar", bad: b2 });
 }
