@@ -433,6 +433,9 @@ function workerControls(unit) {
   const { view: pv } = shown.data;
   const out = [];
   const span = (text, cls = "") => Object.assign(document.createElement("span"), { textContent: text, className: cls });
+  // hemboningen: dit går resurserna från rutor arbetaren förädlar
+  const home = pv.cities.find(c => c.id === (unit.work?.city ?? unit.home));
+  if (home) out.push(span(`Från ${home.name} – rutor arbetaren förädlar ger sin resurs dit.`, "hint"));
   if (unit.work) {
     const when = unit.work.left === 1 ? "klar när du avslutar turen" : `klar om ${unit.work.left} rundor`;
     const what = unit.work.road ? (hasRiver(pv.map, unit.work.tile) ? "Bygger bro" : "Bygger väg")
@@ -635,7 +638,8 @@ function showTileInfo(panel, i) {
   const res = tileResources(pv.map, i, pv.techs);
   if (res.length) {
     const improved = pv.map.improvements?.[i];
-    kids.push(line(`${res.length > 1 ? "Resurser" : "Resurs"}: ${res.map(r => resourceInfo(r).name + (improved === r ? " (förädlad)" : "")).join(", ")}`));
+    const forCity = improved ? pv.cities.find(c => c.id === pv.map.improvedFor?.[i]) : null;   // bara egna boningar syns
+    kids.push(line(`${res.length > 1 ? "Resurser" : "Resurs"}: ${res.map(r => resourceInfo(r).name + (improved === r ? (forCity ? ` (förädlad för ${forCity.name})` : " (förädlad)") : "")).join(", ")}`));
     if (!improved) kids.push(line("En arbetare kan förädla rutan för en resurs; då har boningen 1 av resursen.", "hint"));
   }
   const cost = tileMoveCost(pv.map, i);

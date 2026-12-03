@@ -177,7 +177,7 @@ export function renderCityWindow(root, o) {
     const haveRow = el("div", "cw-row");
     haveRow.append(el("span", "", "Boningen har"), el("span", have.length ? "cw-right" : "cw-right cw-muted",
       have.length ? have.map(([r, b]) => `${resName(r)} ${b.total}${b.used ? ` (${b.used} i anspråk)` : ""}`).join(" · ")
-        : "Inget – en arbetare måste förädla en ruta med en resurs"));
+        : "Inget – en arbetare från boningen måste förädla en ruta med en resurs"));
     // resurser inom gränsen
     const counts = new Map();
     for (const i of cityTerritory(map, city)) for (const r of tileResources(map, i, o.techs)) counts.set(r, (counts.get(r) ?? 0) + 1);
@@ -186,7 +186,7 @@ export function renderCityWindow(root, o) {
       counts.size ? [...counts].map(([r, n]) => `${resourceInfo(r)?.name ?? r}${n > 1 ? ` ×${n}` : ""}`).join(", ") : "Inga"));
     facts.append(prodRow, buildRow, resRow, haveRow);
     body.append(facts);
-    body.append(el("div", "cw-hint", "Boningen brukar rutorna innanför gränsen och samlar när du avslutar turen. Överskottet av mat får den att växa. Varje ruta som en arbetare förädlat ger boningen 1 av resursen; vissa enheter och byggnader tar 1 i anspråk."));
+    body.append(el("div", "cw-hint", "Boningen brukar rutorna innanför gränsen och samlar när du avslutar turen. Överskottet av mat får den att växa. Varje ruta som en arbetare från boningen förädlat ger boningen 1 av resursen; vissa enheter och byggnader tar 1 i anspråk."));
   }
 
   box.append(head, tabs, body);

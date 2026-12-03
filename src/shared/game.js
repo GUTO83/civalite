@@ -142,17 +142,30 @@ export function cityFood(map, city, speed = 1) {
 }
 
 // ---- Boningens resurser (Gustafs beslut) ----
-// Varje ruta inom gränsen som en arbetare förädlat för en resurs ger boningen 1 av resursen, så
-// länge rutan är förädlad (inget samlas per runda; två förädlade skogsrutor = 2 trä).
-// improvements: { rutindex: resurs } (state.improvements, eller map.improvements i en vy).
+// Varje ruta som en arbetare förädlat för en resurs ger 1 av resursen till arbetarens hemboning
+// (den boning som byggde arbetaren, unit.home), så länge rutan är förädlad (inget samlas per runda;
+// två förädlade skogsrutor = 2 trä). Resurser hör till en boning; att flytta dem mellan boningar ska
+// kräva en handelsman (kommer senare). state.improvements: { rutindex: resurs }; state.improvedFor:
+// { rutindex: boningens id } (map.improvements / map.improvedFor i spelarens vy). Rutor utan
+// improvedFor (äldre spel, arbetare utan hemboning) räknas till boningen vars gräns de ligger inom.
 // Vissa enheter (och senare byggnader) kräver 1 av en resurs (`needs` i UNIT_TYPES): de kan bara
 // väljas när boningen har en ledig, och när de är klara tas 1 i anspråk (unit.uses = { city,
 // resource }). Dör enheten blir resursen ledig igen (Gustafs beslut).
-export function cityResources(map, city, improvements = {}, techs = []) {
+// world = tillståndet eller ägarens vy (map, improvements, improvedFor, cities)
+export function improvementCity(world, i) {
+  const owner = (world.improvedFor ?? world.map.improvedFor ?? {})[i];
+  if (owner != null) return owner;
+  return (world.cities ?? []).find(c => cityTerritory(world.map, c).includes(Number(i)))?.id ?? null;
+}
+export function cityResources(world, city, techs = []) {
   const out = {};
-  for (const i of cityTerritory(map, city)) {
-    const r = improvements[i];
-    if (r && tileResources(map, i, techs).includes(r)) out[r] = (out[r] ?? 0) + 1;
+  const improvements = world.improvements ?? world.map.improvements ?? {};
+  // boningarna för äldre rutor utan improvedFor (boningen själv är alltid med)
+  const cities = (world.cities ?? []).some(c => c.id === city.id) ? world.cities : [...(world.cities ?? []), city];
+  for (const [k, r] of Object.entries(improvements)) {
+    const i = Number(k);
+    if (improvementCity({ ...world, cities }, i) !== city.id) continue;
+    if (tileResources(world.map, i, techs).includes(r)) out[r] = (out[r] ?? 0) + 1;
   }
   return out;
 }
@@ -165,7 +178,7 @@ export function resourcesInUse(units, city) {
 }
 // Boningens resurser: { resurs: { total, used, free } }. world = tillståndet eller ägarens vy.
 export function cityResourceBalance(world, city, techs = []) {
-  const total = cityResources(world.map, city, world.improvements ?? world.map.improvements ?? {}, techs);
+  const total = cityResources(world, city, techs);
   const used = resourcesInUse(world.units ?? [], city);
   const out = {};
   for (const r of new Set([...Object.keys(total), ...Object.keys(used)]))
@@ -207,7 +220,9 @@ export function startImprove(state, seat, unitId, resource) {
   const problem = improveProblem(state, unit, resource, playerTechs(state, seat));
   if (problem) throw new Error(problem);
   const tile = gridOf(state.map).index(unit.q, unit.r);
-  const units = state.units.map(u => (u.id === unitId ? { ...u, mp: 0, work: { tile, resource, left: IMPROVE_ROUNDS } } : u));
+  // resursen går till arbetarens hemboning (äldre arbetare utan hemboning: boningen vars gräns rutan ligger inom)
+  const city = unit.home ?? state.cities.find(c => c.owner === seat && cityTerritory(state.map, c).includes(tile))?.id ?? null;
+  const units = state.units.map(u => (u.id === unitId ? { ...u, mp: 0, work: { tile, resource, left: IMPROVE_ROUNDS, city } } : u));
   return { state: { ...state, units }, event: { type: "improve_start", seat, payload: { unitId, tile, resource } } };
 }
 
@@ -493,6 +508,7 @@ export function createGame({ settings, seed, decoSalt = 1, civs = [] }) {
     units,
     cities: [],
     improvements: {},                 // { rutindex: resurs } – rutor som en arbetare förädlat (för en resurs)
+    improvedFor: {},                  // { rutindex: boningens id } – boningen som får resursen (arbetarens hemboning)
     roads: {},                        // { rutindex: 1 } – rutor med väg
     techs: starts.map(() => [...START_TECHS]),   // per spelare: teknologier (techs.js)
     research: starts.map(() => ({ tech: null, points: 0 })),   // per spelare: vad man forskar på och insamlad forskning
@@ -546,6 +562,9 @@ export function playerView(state, seat) {
       // förädlade rutor (som spelaren har utforskat och vars resurs spelaren ser)
       improvements: Object.fromEntries(Object.entries(state.improvements ?? {})
         .filter(([i, r]) => explored.has(Number(i)) && resourceVisible(r, playerTechs(state, seat)))),
+      // vilken av spelarens egna boningar en förädlad ruta ger sin resurs till (andras syns inte)
+      improvedFor: Object.fromEntries(Object.entries(state.improvedFor ?? {})
+        .filter(([, c]) => state.cities.some(x => x.id === c && x.owner === seat))),
       // vägar på utforskade rutor (vem som byggt dem syns inte)
       roads: Object.fromEntries(Object.entries(state.roads ?? {}).filter(([i]) => explored.has(Number(i)))),
     },
@@ -676,12 +695,13 @@ export function endTurn(state, seat) {
     let city = { ...c, ...growCity(c, surplus), production: round1((c.production ?? 0) + y.production) };
     const cost = city.build ? UNIT_TYPES[city.build].cost : null;
     // kräver bygget en resurs som inte längre är ledig väntar det (produktionen sparas)
-    const lacks = city.build ? buildResourceProblem(city.build, cityResourceBalance(next, city, playerTechs(state, seat))) : null;
+    const lacks = city.build ? buildResourceProblem(city.build, cityResourceBalance({ ...next, cities: state.cities }, city, playerTechs(state, seat))) : null;
     if (cost != null && city.production >= cost && !lacks) {
       const at = placeForNewUnit(next, city, city.build);
       if (at) {
         const needs = UNIT_TYPES[city.build].needs;
-        next.units.push({ ...newUnit(next.nextId, seat, city.build, at.q, at.r), ...(needs ? { uses: { city: city.id, resource: needs } } : {}) });
+        next.units.push({ ...newUnit(next.nextId, seat, city.build, at.q, at.r), home: city.id,   // hemboning
+          ...(needs ? { uses: { city: city.id, resource: needs } } : {}) });
         built.push({ cityId: city.id, unitId: next.nextId, type: city.build });
         next.nextId++;
         city = { ...city, production: round1(city.production - cost), build: null };
@@ -691,6 +711,7 @@ export function endTurn(state, seat) {
   }
   // arbetare som förädlar eller bygger väg: en runda till; klara rutor blir förädlade eller får väg
   const improvements = { ...(state.improvements ?? {}) };
+  const improvedFor = { ...(state.improvedFor ?? {}) };
   const roads = { ...(state.roads ?? {}) };
   const improved = [], roadsBuilt = [];
   next.units = next.units.map(u => {
@@ -698,11 +719,16 @@ export function endTurn(state, seat) {
     const left = u.work.left - 1;
     if (left > 0) return { ...u, work: { ...u.work, left } };
     if (u.work.road) { roads[u.work.tile] = 1; roadsBuilt.push(u.work.tile); }
-    else { improvements[u.work.tile] = u.work.resource; improved.push({ tile: u.work.tile, resource: u.work.resource }); }
+    else {
+      improvements[u.work.tile] = u.work.resource;
+      if (u.work.city != null) improvedFor[u.work.tile] = u.work.city; else delete improvedFor[u.work.tile];
+      improved.push({ tile: u.work.tile, resource: u.work.resource });
+    }
     const { work, ...rest } = u;
     return rest;
   });
   next.improvements = improvements;
+  next.improvedFor = improvedFor;
   next.roads = roads;
 
   // förskansning som spelaren börjat den här turen blir klar

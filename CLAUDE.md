@@ -116,9 +116,14 @@ Läs detta först. Strukturen och hur man lägger till terräng står i README.m
   den hackan med dammoln (`work` i render/motions.js); andra ser det (`working` i vyn, inte vilken resurs). (Kostnad, 3 rundor och att
   den inte förbrukas är Claudes förslag.)
 - Boningens resurser (Gustafs beslut 2026-12-03, ersätter förrådet): alla resurser kräver att en
-  arbetare förädlat rutan (`state.improvements`: { rutindex: resurs }, en resurs per ruta). Varje
-  förädlad ruta inom gränsen ger boningen 1 av resursen så länge den är förädlad – inget samlas per
-  runda (`cityResources`; två förädlade skogsrutor = 2 trä). Vissa enheter och byggnader kräver 1 av
+  arbetare förädlat rutan (`state.improvements`: { rutindex: resurs }, en resurs per ruta). Resurser
+  hör till en boning (Gustafs beslut): varje förädlad ruta ger 1 av resursen till arbetarens
+  hemboning (boningen som byggde den, `unit.home`; sparas i `state.improvedFor` { rutindex: boning },
+  även om rutan ligger inom en annan egen boningsgräns) så länge den är förädlad – inget samlas per
+  runda (`cityResources`/`improvementCity`; två förädlade skogsrutor = 2 trä). Äldre rutor och
+  arbetare utan hemboning räknas till boningen vars gräns rutan ligger inom. Att flytta resurser
+  mellan boningar ska kräva en handelsman (enhet, kommer senare – Gustaf specificerar). Andra ser
+  inte `improvedFor`. Vissa enheter och byggnader kräver 1 av
   en resurs (`needs` i UNIT_TYPES; ingen enhet kräver något än – bågskytten inte, Gustafs beslut):
   de kan bara väljas när boningen har en ledig (`buildResourceProblem`, servern nekar), och när de är
   klara tas 1 i anspråk (`unit.uses = { city, resource }`; bygget väntar om ingen längre är ledig).

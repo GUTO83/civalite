@@ -3,7 +3,7 @@
 // boningen har en ledig; när den är klar tas 1 i anspråk, och dör den blir resursen ledig igen.
 // Andra spelare ser inte vem som använder vad.
 import { createGame, foundCity, endTurn, playerView, cityResources, cityResourceBalance, cityTerritory,
-  setCityBuild, UNIT_TYPES, BUILDABLE } from "../src/shared/game.js";
+  setCityBuild, startImprove, UNIT_TYPES, BUILDABLE } from "../src/shared/game.js";
 import { tileResources as anyTileResources } from "../src/shared/resources.js";
 import { START_TECHS } from "../src/shared/techs.js";
 import { gridOf } from "../src/shared/grid.js";
@@ -25,7 +25,7 @@ for (let g = 0; g < 60; g++) {
   state = foundCity(state, 0, state.units.find(u => u.owner === 0 && u.type === "settler").id).state;
   const city = state.cities[0];
   const grid = gridOf(state.map);
-  ok(Object.keys(cityResources(state.map, city, state.improvements, START_TECHS)).length === 0, "inga resurser utan förädling");
+  ok(Object.keys(cityResources(state, city, START_TECHS)).length === 0, "inga resurser utan förädling");
 
   // förädla alla rutor med resurser inom gränsen, plus en ruta utanför och en med fel resurs
   const improvements = {}, want = {};
@@ -40,10 +40,10 @@ for (let g = 0; g < 60; g++) {
   const plain = cityTerritory(state.map, city).find(i => !tileResources(state.map, i).length);
   if (plain !== undefined) improvements[plain] = "wheat";   // rutan har inget vete: ger inget
   state = { ...state, improvements };
-  ok(JSON.stringify(cityResources(state.map, state.cities[0], improvements, START_TECHS)) === JSON.stringify(want), "en per förädlad ruta");
+  ok(JSON.stringify(cityResources(state, state.cities[0], START_TECHS)) === JSON.stringify(want), "en per förädlad ruta");
   // inget samlas per runda
   state = rounds(state, 3);
-  ok(JSON.stringify(cityResources(state.map, state.cities[0], state.improvements, START_TECHS)) === JSON.stringify(want), "samma antal efter tre rundor");
+  ok(JSON.stringify(cityResources(state, state.cities[0], START_TECHS)) === JSON.stringify(want), "samma antal efter tre rundor");
   ok(!state.cities[0].storage, "inget förråd samlas");
   if (Object.keys(want).length) checked++;
 
@@ -73,6 +73,45 @@ for (let g = 0; g < 60; g++) {
   ok(cityResourceBalance(after, after.cities[0], START_TECHS).wood.free === 1, "ledigt igen när enheten dör");
   ok(setCityBuild(after, 0, city.id, "testare").state.cities[0].build === "testare", "kan väljas igen");
 }
-console.log({ games, checked, needsChecked, bad, leaks });
+// Resursen går till arbetarens hemboning, även när rutan ligger inom en annan egen boningsgräns
+let homeChecked = 0;
+for (let g = 0; g < 40 && homeChecked < 8; g++) {
+  let st = createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 6000 + g });
+  const grid = gridOf(st.map);
+  st = foundCity(st, 0, st.units.find(u => u.owner === 0 && u.type === "settler").id).state;
+  const A = st.cities[0];
+  // en andra egen boning B på 3 rutors avstånd, med en resursruta inom B:s gräns som inte ligger inom A:s
+  const spot = [...Array(grid.count).keys()].find(i => grid.dist(grid.coord(i), A) === 3 && st.map.terrain[i] === "field"
+    && cityTerritory(st.map, { q: grid.coord(i).q, r: grid.coord(i).r }).some(j => tileResources(st.map, j).length && !cityTerritory(st.map, A).includes(j)));
+  if (spot === undefined) continue;
+  const B = { id: 77, owner: 0, name: "B", ...grid.coord(spot), size: 1 };
+  st = { ...st, cities: [...st.cities, B], currentSeat: 0 };
+  const tile = cityTerritory(st.map, B).find(j => tileResources(st.map, j).length && !cityTerritory(st.map, A).includes(j));
+  const res = tileResources(st.map, tile)[0];
+  // arbetare byggd i A (hemboning A) ställs på rutan inom B:s gräns och förädlar
+  const worker = { id: 500, owner: 0, type: "worker", ...grid.coord(tile), mp: 2, home: A.id };
+  st = { ...st, units: [...st.units, worker] };
+  st = startImprove(st, 0, 500, res).state;
+  for (let r = 0; r < 3; r++) st = endTurn(endTurn(st, 0).state, 1).state;
+  ok(st.improvedFor[tile] === A.id, "rutan förädlad för hemboningen");
+  ok((cityResources(st, st.cities.find(c => c.id === A.id), START_TECHS)[res] ?? 0) >= 1, "resursen går till hemboningen A");
+  ok(!(cityResources(st, st.cities.find(c => c.id === B.id), START_TECHS)[res] ?? 0), "inte till B, vars gräns rutan ligger inom");
+  // andra spelare ser inte vem rutan förädlats för
+  ok(Object.keys(playerView(st, 1).map.improvedFor).length === 0, "andra ser inte hemboningen");
+  ok(playerView(st, 0).map.improvedFor[tile] === A.id, "ägaren ser det");
+  homeChecked++;
+}
+// byggda enheter får sin boning som hemboning
+{
+  let st = createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 31 });
+  st = foundCity(st, 0, st.units.find(u => u.owner === 0 && u.type === "settler").id).state;
+  const c = st.cities[0];
+  st = setCityBuild({ ...st, currentSeat: 0 }, 0, c.id, "worker").state;
+  st = { ...st, cities: st.cities.map(x => ({ ...x, production: 50 })) };
+  st = endTurn(st, 0).state;
+  ok(st.units.some(u => u.type === "worker" && u.home === c.id), "ny arbetare har boningen som hemboning");
+}
+console.log({ games, checked, needsChecked, homeChecked, bad, leaks });
+if (homeChecked < 5) { console.log("för få fall med hemboning"); bad++; }
 if (needsChecked < 5) { console.log("för få fall med trä"); bad++; }
 process.exitCode = bad || leaks ? 1 : 0;

@@ -43,7 +43,7 @@ for (let g = 0; g < 60; g++) {
   if (state.units.find(u => u.id === worker.id)?.work) bad++;
   expectError(() => startImprove(state, 0, worker.id, res), "redan förädlad");
   state = endTurn(endTurn(state, 0).state, 1).state;
-  if ((cityResources(state.map, state.cities[0], state.improvements, START_TECHS)[res] ?? 0) < 1) { bad++; console.log("boningen får inte resursen"); }
+  if ((cityResources(state, state.cities[0], START_TECHS)[res] ?? 0) < 1) { bad++; console.log("boningen får inte resursen"); }
   improved++;
 
   // utanför gränsen går inte
