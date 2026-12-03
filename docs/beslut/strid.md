@@ -1,0 +1,41 @@
+# Strid: hälsa, anfall, distans, förskansning
+
+Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skrivs här.
+
+- Hälsa (Gustafs beslut): enheter som kan strida har `maxHp` och `strength` i UNIT_TYPES (krigare
+  10 och 3); civila (nybyggare, arbetare) har ingen. `unit.hp` (saknas = full, `unitHp`). Andra ser
+  inte hälsan (playerView skickar den inte). Tre rutor vertikalt bredvid egna figurer visar hälsan i
+  tredjedelar: tre gröna, två gula, en röd (`addHealthBar`; en bild som alltid vänder sig mot kameran,
+  på figurens mittaxel och förskjuten åt höger i bilden, ritad ovanpå allt: syns från alla håll).
+- Strid (Gustafs beslut, src/shared/combat.js): anfall på granne-ruta (serveråtgärd `attack`), tar
+  resten av förflyttningen. Båda tar skada: BASE_DAMAGE 3 × √(styrkekvot) åt försvararen och 3 / √
+  åt anfallaren, ±1 slump (bestämd av servern: kartans seed + `state.combats`). Skadad figur slåss
+  sämre (styrka × (0,5 + 0,5 × hälsa/max)). Försvararen får rutans `defense` (kulle +25 %, skog +25 %,
+  flod +25 %; Claudes förslag). 0 i hälsa = död; dör försvararen går anfallaren in. Civila på rutan
+  förstörs. Boningar kan inte anfallas än. Läkning (Gustafs beslut): figur som inte rört sig/anfallit
+  läker `HEAL` 1 per runda, `HEAL_HOME` 2 inom egen gräns (`acted`). Klienten: röda rutor man kan
+  anfalla; väljer man anfall öppnas anfallsrutan (Gustafs önskemål, src/client/attackwindow.js):
+  båda sidornas stridsstyrka och vad den består av (grundstyrka, hälsa, terräng, flod,
+  förskansning), en delad stapel med styrkeförhållandet och en bedömning (stor fördel … stor
+  nackdel), och det sannolika utfallet: skada åt båda hållen (spann) och chansen att någon faller.
+  Siffrorna från `predictAttack` i combat.js (samma regler och slump som servern; fiendens hälsa
+  okänd, räknas som full). Esc/tryck utanför/Avbryt stänger. Sedan utfall, meddelande om
+  resultatet; anfall spelas upp för den som såg det.
+- Närstrid och distans (Gustafs beslut): bågskytten (`archer`, kräver Jakt, kostar 14, närstrid 2,
+  distans 3, hälsa 10, `requires`/`rangedStrength`/`range` i UNIT_TYPES) gör distansanfall: skjuter
+  på en fiende inom räckvidd 2 och tar själv ingen skada, bara försvararen skadas; går inte in på
+  rutan om fienden faller och skjuter bara på figurer som kan strida (civila klarar sig). På 2 rutors
+  avstånd krävs fri sikt: en ruta med `blocksSight` (kulle, skog – Gustafs beslut; berg – Claudes
+  tillägg) emellan begränsar till 1 ruta; ligger målet snett räcker det att en av de två rutorna
+  emellan är fri (Claudes tolkning). Anfallen försvarar den sig med närstridsstyrkan.
+  `hasLineOfSight`/`attackProblem`/`attackTargets` i combat.js. Klienten: bågen lyfts och siktar och en pil flyger i en
+  båge till målet (`shoot` i animate.js, `makeArrow`, `archer` i motions.js); anfallsrutan säger
+  "Skjuta?", "tar ingen skada" och bedömer skottets verkan.
+- Förskansning (Gustafs beslut): figurer som kan strida kan förskansa sig (serveråtgärd `fortify`,
+  `startFortify` i game.js). Det tar figurens tur (förflyttningen går åt) och blir klart när ägaren
+  avslutar turen (`unit.fortify` "pending" → "done"; Claudes tolkning av "tar en tur"). Förskansad
+  figur får +`FORTIFY_BONUS` (25 %) i styrka när den försvarar sig, utöver terrängens (`defenseBonus`
+  i combat.js), och en sköld i spelarens färg som svävar och vrider sig ovanför den – syns för alla
+  (`fortified` i andras vy; att någon just börjat syns inte). Bryts när figuren går eller anfaller.
+  Knapp "Förskansa" i figurpanelen; anfallsbekräftelsen och rutinfon visar förskansningen.
+- Fields of Fallda (ett tidigare spel) används inte som stridssystem; strid blir Civ-lik med HP.

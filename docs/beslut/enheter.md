@@ -1,0 +1,23 @@
+# Enheter: förflyttning, arbetare, vägar
+
+Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skrivs här.
+
+- Förflyttning som Civ 5 (får alltid gå in om poäng finns kvar). Animation när enheter går.
+- Arbetare (`worker`, "Arbetare" – inte "byggare", för att inte förväxlas med nybyggare): kostar 15,
+  civil. Ställs på en ruta med resurs inom en egen boningsgräns och förädlar den för en resurs
+  (`startImprove`, serveråtgärd `improve`); tar `IMPROVE_ROUNDS` (3) rundor, arbetaren förbrukas inte.
+  Går den iväg avbryts arbetet. Förädlade landrutor får ett litet staket. Medan den förädlar svingar
+  den hackan med dammoln (`work` i render/motions.js); andra ser det (`working` i vyn, inte vilken resurs). (Kostnad, 3 rundor och att
+  den inte förbrukas är Claudes förslag.)
+- Vägar (Gustafs beslut): teknologin Vägbygge (12, kräver Träarbete) låter arbetare bygga väg på sin
+  ruta (serveråtgärd `build_road`, `startRoad`/`roadProblem` i game.js) på all land man kan gå på,
+  även utanför egna gränser. Vid en flod tar vägen stopp; med Brobygge (16, kräver Vägbygge) bygger
+  arbetaren en bro på flodrutan ("Bygg bro"; sparas som väg på flodrutan, `BRIDGE_NEEDED` annars),
+  som räknas som väg så att vägen fortsätter på andra sidan och man korsar floden utan att stanna
+  (Gustafs beslut). Från flod till flod kostar det också `ROAD_MOVE` (Gustafs beslut). Tar
+  `ROAD_ROUNDS` (2) rundor, avbryts om arbetaren går. `state.roads` { rutindex: 1 }, syns för alla
+  på utforskade rutor (`view.map.roads`), alla får gå på dem. Väg till väg kostar `ROAD_MOVE` (⅓, som
+  Civ 4) oavsett terräng; en boning räknas som väg. Förflyttningen hålls i exakta
+  tredjedelar och visas som 1⅓ osv. Ritas som grusband från rutans mitt mot grannar med väg/boning,
+  med en träbro över floden (render/terrain.js). (Kostnader och 2 rundor: Claudes förslag.)
+  Teknologier kan ha `effect` (text om vad de låter en göra) i techs.js.

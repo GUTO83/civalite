@@ -1,0 +1,60 @@
+# Boningar: gränser, mat, produktion, resurser, fönster
+
+Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skrivs här.
+
+- Boning: nybyggaren anlägger den på sin ruta (behöver förflyttning kvar) och försvinner. Minst två
+  rutor till närmaste boning (`CITY_MIN_DIST`). Brukar sin ruta + rutorna runt (`CITY_WORK_RADIUS`)
+  och samlar mat (tillväxt) och produktion när ägaren avslutar turen; andra ser inte vad den samlat.
+  Fiender kan inte gå in i en boning. Namn ur civilisationens lista (`cityNames` i civs.js).
+  Andra spelare ser anläggningen i uppspelningen om de såg rutan.
+- Boningen har `size` (börjar på 1) och `territory` (rutornas index). Gränsen växer (Gustafs
+  beslut): första gången boningen når storlek 2, 4, 6 … (`growsBorderAt`, varannan; `city.peak` =
+  största storlek, så krympa och växa igen ger ingen ny) får den `city.expand` += 1. Ägaren väljer en
+  utforskad ruta intill gränsen som inte hör till någon boning, land eller vatten (`borderCandidates`,
+  serveråtgärd `expand_border`/`expandBorder`); rutans mat och produktion går sedan till boningen.
+  Klienten ber om valet när turen börjar (en gång per boning och runda; gula ramar, panelen säger
+  vad man ska göra, "Senare"/Esc/klick någon annanstans avbryter), rött utropstecken under timglaset
+  ("X kan utöka sin gräns") och "Välj ruta" i boningens fönster. Gräns i ägarens färg runt
+  området. Namnskylt under boningen med storleken längst till höger. Ägaren kan byta namn på sin
+  tur (`rename_city`, högst `CITY_NAME_MAX` tecken, unikt); fältet öppnas direkt när boningen anläggs.
+  Gränsen (render/borders.js, Gustafs önskemål) följer kullarnas yta (`terrain.hillHeight`) och
+  ritas alltid ovanpå terrängen och vattnet (ingen djuptest), men aldrig genom figurer och boningar:
+  de märker sina bildpunkter i stencilbufferten (`PIECE_STENCIL` i palette.js) och gränsen hoppar
+  över dem. Markeringar ritas ovanpå gränsen.
+- Boningens fönster (src/client/citywindow.js): dubbelklick (dubbeltryck) på en egen boning öppnar
+  ett större fönster med flikarna Översikt (mat som liggande stapel: hela = produceras, röd = äts,
+  resten = överskott; tillväxt; produktion per runda, bygge,
+  resurser inom gränsen; pennan bredvid namnet byter namn) och Produktion (förlopp och val, i kategorierna
+  Enheter och Byggnader – Gustafs önskemål; inga byggnader finns än, Gustaf bestämmer vilka).
+  Teknologikrav (Gustafs beslut): vissa enheter och byggnader kräver en teknologi (`requires`) för att
+  både synas och kunna produceras – utan den syns de inte i produktionslistan (`buildProblem`;
+  servern nekar `set_build`). Forskningsfönstret visar vad en teknologi låser upp. Byggnader ska
+  följa samma regel när de läggs till. Esc/tryck utanför stänger.
+  Ett klick visar kort info.
+- Produktion: En sak byggs i taget (`city.build`); kostnad `cost` i
+  UNIT_TYPES (krigare 10, nybyggare 20 – Gustaf kan justera). Förrådets produktion går till bygget;
+  enheten blir klar när ägaren avslutar turen och ställs i boningen (eller på en ledig ruta inom
+  området), överskottet sparas och spelaren väljer nytt. Nybyggare minskar inte storleken (än).
+  Boningens egen ruta ger minst 1 produktion (`CITY_CENTER_MIN`, som i Civ).
+- Mat och tillväxt (Gustafs beslut): invånarna äter `FOOD_PER_SIZE` (2) mat per storlek och runda
+  (`cityFood`). Överskottet samlas i `city.food` tills det når `growthNeeded(storlek)` (15 + 6 per
+  storlek, som Civ 5 – Claudes förslag); då växer boningen 1 och resten sparas (`growCity`). Vid
+  underskott minskar det samlade; när det är slut krymper boningen 1 per runda (minst 1) tills maten
+  räcker. Fönstret visar stapeln och "växer/krymper om N rundor" (`growthOutlook`).
+- Boningens resurser (Gustafs beslut 2026-12-03, ersätter förrådet): alla resurser kräver att en
+  arbetare förädlat rutan (`state.improvements`: { rutindex: resurs }, en resurs per ruta). Resurser
+  hör till en boning (Gustafs beslut): varje förädlad ruta ger 1 av resursen till arbetarens
+  hemboning (boningen som byggde den, `unit.home`; sparas i `state.improvedFor` { rutindex: boning },
+  även om rutan ligger inom en annan egen boningsgräns) så länge den är förädlad – inget samlas per
+  runda (`cityResources`/`improvementCity`; två förädlade skogsrutor = 2 trä). Äldre rutor och
+  arbetare utan hemboning räknas till boningen vars gräns rutan ligger inom. Att flytta resurser
+  mellan boningar ska kräva en handelsman (enhet, kommer senare – Gustaf specificerar). Andra ser
+  inte `improvedFor`. Vissa enheter och byggnader kräver 1 av
+  en resurs (`needs` i UNIT_TYPES; ingen enhet kräver något än – bågskytten inte, Gustafs beslut):
+  de kan bara väljas när boningen har en ledig (`buildResourceProblem`, servern nekar), och när de är
+  klara tas 1 i anspråk (`unit.uses = { city, resource }`; bygget väntar om ingen längre är ledig).
+  Dör enheten blir resursen ledig igen (Gustafs beslut; `cityResourceBalance` räknar total/i
+  anspråk/ledig). Fönstret visar "Boningen har: Trä 2 (1 i anspråk)"; produktionslistan "tar 1 trä"
+  eller "Kräver 1 trä". Andra ser inte vem som använder vad; förädlade rutor syns på utforskade
+  rutor (`view.map.improvements`). Gamla spels `city.storage` används inte längre.
+  Boning → by → stad (namn per storlek) är inte bestämt.

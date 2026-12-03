@@ -1,0 +1,25 @@
+# Gränssnitt: kamera, klick, knappar, utropstecken
+
+Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skrivs här.
+
+- Kameran: dra, nyp, W/A/S/D; går runt jorden sömlöst. Rutinfo vid tryck på en ruta.
+  En figur väljs bara när man träffar figuren själv (eller dess fot, sköld, hälsostapel); trycker
+  man på marken runt den visas rutinfon, som listar figurerna på rutan (Gustafs önskemål).
+  Trycker man på en vald figur som delar ruta med en annan egen figur växlar man till den.
+  Med mus (Gustafs önskemål): vänsterklick väljer figur och visar rutinfo, högerklick ger order
+  (gå till markerad ruta, anfalla röd ruta); högerdrag vrider kameran. Med finger gör ett tryck
+  både och. Tipsen säger "Högerklicka" eller "Tryck" efter vad man använder (`usingMouse`). Lutningen är
+  begränsad (`maxPolarAngle` 0,9) så att horisonten och kartans andra varv inte syns.
+- Markerad pjäs (Gustafs önskemål): en pulserande guldring ligger runt pjäsens fot (`highlightPiece`),
+  inget sken på pjäsen; rutan ramas inte in. Sexkantsramen används bara för rutinfo.
+- Spelvyn: ingen inforuta överst (bara bakåtpilen). Uppe till höger en rund knapp med timglas som
+  avslutar turen; när det inte är ens tur visas en klocka i den spelarens färg med "Väntar på" och
+  namnet under. Versionsnumret står i mitten överst i spelvyn.
+- Produktionsknapp (Gustafs önskemål): rund knapp ovanför varje egen boning (HTML som följer kameran,
+  `drawCityBadges`/`placeCityBadges`): hammare + rött utropstecken när den inte bygger något, annars
+  enhetens symbol (`icon` i UNIT_TYPES) med en ring som sluts med produktionen. Trycket öppnar
+  boningens Produktion.
+- Röda utropstecken (Gustafs önskemål): på forskningsknappen när man inte forskar på något (och kan),
+  på produktionsknappen för en egen boning som inte bygger något, och under timglaset (på ens tur) om något
+  av detta gäller. Trycket på det under timglaset visar skälen; ett skäl öppnar forskningsfönstret
+  eller boningens Produktion.

@@ -1,0 +1,22 @@
+# Grafik: render-mappen, utseende, rörelser, färger
+
+Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skrivs här.
+
+- Outforskade rutor: upphöjda beige sexkanter (inga molntussar), Gustafs önskemål.
+- Utseende: kullar (som i Fields of Fallda) är ett sammanhängande upphöjt, grått och stenigt
+  landskap: intill varandra växer de samman, mot andra rutor sluttar de ned och går över i gräs
+  (`addHill`/`hillSurface` i render/terrain.js, ojämnhet i världskoordinater), kantiga stenar och högt gräs;
+  floder slingrande band (Bezierkurvor som går vinkelrätt in i rutornas kanter, följer kullar) som
+  börjar i en rund källa (prick).
+- Grafik (Gustaf vill höja den över tid): all grafik i `src/client/render/` (se README), spelvyn
+  bestämmer bara vad som visas. Figurernas utseende i `render/looks.js`: procedurmodell eller
+  glTF-fil (laddas vid behov, procedurmodellen som reserv). Rörelser med namn (idle, walk, attack,
+  work) i `render/motions.js`, unika per figurtyp (Gustafs önskemål; `PROCEDURAL`, en rad per typ):
+  krigaren kliver med pendlande arm och slår med klubban vid anfall, arbetaren går med hackan på
+  axeln och hugger i arbete, nybyggarens gubbe drar och vagnens hjul rullar. Armar, ben och hjul
+  sitter i leder (`joint` i models.js). Modellfiler använder sina egna animationer (`clips` i
+  looks.js). Hopp och utfall (animate.js) behålls för alla (Gustafs önskemål). Figurernas framsida
+  är +z. När man klickat för att gå eller anfalla vrider sig figuren mjukt mot rutan först
+  (`turnTowards`, Gustafs önskemål) och står sedan kvar vänd åt det hållet (`headings` i gameview,
+  bara i webbläsarfliken); nya figurer och efter omladdning står de vända mot kameran. Alla färger och material i `render/palette.js` (`COLORS`, `SURFACES`, `material()`),
+  med `TONE` för hela spelets färgton (mättnad, ljushet, värme; markeringar och gränser tonas inte).

@@ -1,0 +1,28 @@
+# Kartan: terräng, floder, resurser, sikt
+
+Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skrivs här.
+
+- Kartan: rektangel som går runt öster–väster (som Civ), inte över polerna. Liten 18×12,
+  Mellan 24×15, Stor 30×18. Form: Pangea. Is vid polerna (går inte att passera).
+- Terräng i `src/shared/terrain.js`: hav, sjö, berg, is, kulle, tundra, skog, fält, plus floder
+  (tillägg). Floder rinner genom all land utom berg (Gustafs beslut; `rivers: false` på berget),
+  även kullar och is, och mynnar i hav och sjöar. Genom en kulle skär floden en dalgång med grön
+  botten (`riverLines`/`valleyAt` i render/terrain.js; sammanhängande kullar med flod delas finare);
+  pjäser står på markens verkliga höjd (`terrain.standAt`). Höjd, fukt och temperatur styr placeringen. Floder och sjöar ger färskvatten
+  (`hasFreshWater`), floder +1 mat, +1 rörelse, +25 % försvar (försvar används när strid finns).
+- Resurser i `src/shared/resources.js` (som terrain.js, en rad per resurs): Trä (all skog, `always`:
+  följer terrängen, sparas inte i kartan, kommer utöver en utströdd resurs, ingen modell), Vete
+  (fält), Vilt (skog, tundra), Sten (kulle), Flinta (kulle, tundra), Fisk (hav/sjö vid kusten) –
+  Gustaf lägger till fler. Resurser ger ingen extra mat/produktion på rutan (Gustafs beslut), bara
+  förrådet när rutan förädlats. `revealedBy` (Gustafs beslut): teknologin som både visar resursen på
+  kartan och låter arbetare förädla den (playerView döljer den, improveProblem nekar). Teknologier
+  i `src/shared/techs.js` (name, cost, requires). Alla har Träarbete från början (`START_TECHS`,
+  `state.techs` per spelare; äldre spel via `playerTechs`). Forskas fram (Gustafs beslut; namn och
+  kostnad Claudes förslag): Jakt 8 → Vilt, Fiske 8 → Fisk, Jordbruk 10 → Vete, Flintarbete 10 →
+  Flinta (alla kräver Träarbete). Stenhuggning → Sten finns men `available: false` (kommer senare),
+  så Sten är dold. Trä kräver Träarbete. Kartgeneratorn strör ut
+  dem (`map.resources`, egen slump från kartans seed). `tileResources(map, i, techs)` ger alla resurser på en ruta. Syns på utforskade rutor, i rutinfon och som
+  en liten modell uppe till vänster på rutan (former i render/resources.js).
+- Sikt (Gustafs beslut): pjäser och boningar ser `SIGHT` = 3 rutor åt alla håll. Utforskat men inte
+  synligt just nu ligger i dunkel (`setFog` i render/terrain.js, mörkare och blåare ton; över havet
+  ett mörkt lager). Andras pjäser och boningar syns bara inom sikt (playerView).
