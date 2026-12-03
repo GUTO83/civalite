@@ -193,6 +193,12 @@ export function cityFood(map, city, speed = 1) {
 // Vissa enheter (och senare byggnader) kräver 1 av en resurs (`needs` i UNIT_TYPES): de kan bara
 // väljas när boningen har en ledig, och när de är klara tas 1 i anspråk (unit.uses = { city,
 // resource }). Dör enheten blir resursen ledig igen (Gustafs beslut).
+// Resurserna på en ruta: inga på en boningsruta (där står bara boningen, Gustafs beslut 2026-12-03)
+export function resourcesOnTile(world, i, techs = []) {
+  const grid = gridOf(world.map);
+  if ((world.cities ?? []).some(c => grid.index(c.q, c.r) === Number(i))) return [];
+  return tileResources(world.map, i, techs);
+}
 // world = tillståndet eller ägarens vy (map, improvements, improvedFor, cities)
 export function improvementCity(world, i) {
   const owner = (world.improvedFor ?? world.map.improvedFor ?? {})[i];
@@ -207,7 +213,7 @@ export function cityResources(world, city, techs = []) {
   for (const [k, r] of Object.entries(improvements)) {
     const i = Number(k);
     if (improvementCity({ ...world, cities }, i) !== city.id) continue;
-    if (tileResources(world.map, i, techs).includes(r)) out[r] = (out[r] ?? 0) + 1;
+    if (resourcesOnTile(world, i, techs).includes(r)) out[r] = (out[r] ?? 0) + 1;
   }
   return out;
 }
@@ -253,7 +259,7 @@ export function improveProblem(world, unit, resource, techs = []) {
   const cityOf = (world.cities ?? []).find(c => cityTerritory(world.map, c).includes(i));
   if (cityOf && cityOf.owner !== unit.owner) return "Rutan ligger inom en annan spelares gräns";
   if (!cityOf && !(world.cities ?? []).some(c => c.owner === unit.owner && c.id === unit.home)) return "Arbetaren hör inte till någon boning";
-  if (!tileResources(world.map, i, techs).includes(resource)) return "Rutan har inte den resursen";
+  if (!resourcesOnTile(world, i, techs).includes(resource)) return "Rutan har inte den resursen";
   if (improvements[i] === resource) return "Rutan är redan förädlad för den resursen";
   if (unit.work?.tile === i && unit.work.resource === resource) return "Arbetaren förädlar redan rutan";
   return null;
@@ -471,9 +477,15 @@ export function foundCity(state, seat, unitId) {
     territory: tilesAround(state.map, unit, CITY_WORK_RADIUS), food: 0, production: 0 };
   // spelarens första boning blir hemboning för startkrigaren (Gustafs beslut 2026-12-03)
   const first = !state.cities.some(c => c.owner === seat);
+  // på boningens ruta försvinner resursen och förädlingen (Gustafs beslut 2026-12-03); ett arbete där avbryts
   const units = state.units.filter(u => u.id !== unitId)
-    .map(u => (first && u.owner === seat && u.type === "warrior" && u.home == null ? { ...u, home: city.id } : u));
-  const next = { ...state, nextId: state.nextId + 1, units, cities: [...state.cities, city] };
+    .map(u => (first && u.owner === seat && u.type === "warrior" && u.home == null ? { ...u, home: city.id } : u))
+    .map(u => (u.work?.tile === tile ? (({ work, ...rest }) => rest)(u) : u));
+  const without = obj => (obj && tile in obj ? Object.fromEntries(Object.entries(obj).filter(([k]) => Number(k) !== tile)) : obj);
+  const map = { ...state.map, resources: without(state.map.resources) };
+  const next = { ...state, map, nextId: state.nextId + 1, units, cities: [...state.cities, city],
+    ...(state.improvements ? { improvements: without(state.improvements) } : {}),
+    ...(state.improvedFor ? { improvedFor: without(state.improvedFor) } : {}) };
   const explored = new Set(state.explored[seat]);
   for (const i of visibleTiles(next, seat)) explored.add(i);
   next.explored = state.explored.map((e, s) => (s === seat ? [...explored].sort((a, b) => a - b) : e));

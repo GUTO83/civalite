@@ -1,7 +1,7 @@
 // Arbetare: förädlar en ruta för en resurs på rutan på IMPROVE_ROUNDS rundor (även utanför gränserna,
 // inte inom en annan spelares); sedan har hemboningen resursen. Går arbetaren iväg avbryts arbetet.
 import { createGame, foundCity, endTurn, applyMove, startImprove, improveProblem, reachableTiles, cityTerritory,
-  IMPROVE_ROUNDS, UNIT_TYPES, BUILDABLE, cityResources } from "../src/shared/game.js";
+  IMPROVE_ROUNDS, UNIT_TYPES, BUILDABLE, cityResources, resourcesOnTile } from "../src/shared/game.js";
 import { tileResources as anyTileResources } from "../src/shared/resources.js";
 import { START_TECHS } from "../src/shared/techs.js";
 // resurser som en spelare med startteknologierna ser
@@ -16,8 +16,14 @@ for (let g = 0; g < 60; g++) {
   let state = createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 6100 + g });
   games++;
   const grid = gridOf(state.map);
-  state = foundCity(state, 0, state.units.find(u => u.owner === 0 && u.type === "settler").id).state;
+  // en resurs under nybyggaren försvinner när boningen anläggs, och boningsrutan har inga resurser (Gustafs beslut 2026-12-03)
+  const settler = state.units.find(u => u.owner === 0 && u.type === "settler");
+  const under = grid.index(settler.q, settler.r);
+  state = { ...state, map: { ...state.map, resources: { ...(state.map.resources ?? {}), [under]: "flint" } } };
+  state = foundCity(state, 0, settler.id).state;
   const city = state.cities[0];
+  if (state.map.resources?.[under] || resourcesOnTile(state, under, ["flintknapping"]).length) { bad++; console.log("resurs kvar på boningsrutan"); }
+  if (!improveProblem(state, { id: 999, owner: 0, type: "worker", q: settler.q, r: settler.r, mp: 2, home: city.id }, "flint", ["flintknapping"])) { bad++; console.log("förädling på boningsrutan gick"); }
   // en ruta med resurs inom gränsen
   const tile = cityTerritory(state.map, city).find(i => tileResources(state.map, i).length);
   if (tile === undefined) continue;
@@ -90,7 +96,7 @@ for (let g = 0; g < 60; g++) {
   let state = createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 6900 });
   state = foundCity(state, 0, state.units.find(u => u.owner === 0 && u.type === "settler").id).state;
   const grid = gridOf(state.map), city = state.cities[0];
-  const tile = cityTerritory(state.map, city).find(i => !tileResources(state.map, i).length && state.map.terrain[i] !== "water" && state.map.terrain[i] !== "lake");
+  const tile = cityTerritory(state.map, city).find(i => i !== grid.index(city.q, city.r) && !tileResources(state.map, i).length && state.map.terrain[i] !== "water" && state.map.terrain[i] !== "lake");
   if (tile !== undefined) {
     state = { ...state, map: { ...state.map, resources: { ...state.map.resources, [tile]: "testmalm" } } };
     const { q, r } = grid.coord(tile);

@@ -11,7 +11,7 @@ import { setLoop, updateMotions } from "./render/motions.js";
 import { sleep, glide, stepTo, lunge, shoot, growIn, point, tween } from "./render/animate.js";
 import { reachableTiles, movesLeft, maxMoves, UNIT_TYPES, tileYields, tileMoveCost, hasRiver, hasFreshWater,
   foundCityProblem, cityYields, cityTerritory, citySize, CITY_NAME_MAX, buildTurnsLeft, speedFactor,
-  improveProblem, IMPROVE_ROUNDS, researchPerRound, maxHp, unitHp, isFortified, fortifyProblem, FORTIFY_BONUS, UPGRADES, upgradeProblem,
+  improveProblem, IMPROVE_ROUNDS, researchPerRound, maxHp, unitHp, isFortified, fortifyProblem, FORTIFY_BONUS, UPGRADES, upgradeProblem, resourcesOnTile,
   roadProblem, hasRoad, ROAD_ROUNDS, BUILDABLE, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, isRanged } from "../shared/game.js";
 import { attackTargets, predictAttack } from "../shared/combat.js";
 import { renderAttackWindow } from "./attackwindow.js";
@@ -485,7 +485,7 @@ function workerControls(unit) {
   if (!myTurn() || movesLeft(unit) <= 0) return out;
   out.push(...roadControls(unit));
   const i = tileIndex(unit.q, unit.r);
-  const res = tileResources(pv.map, i, pv.techs);
+  const res = resourcesOnTile(pv, i, pv.techs);
   if (!res.length) { out.push(span("Ställ arbetaren på en ruta med en resurs för att förädla den – även utanför gränserna, men inte inom en annan spelares.", "hint")); return out; }
   const world = { map: pv.map, cities: pv.cities };
   let shownProblem = false;
@@ -682,7 +682,7 @@ function showTileInfo(panel, i) {
   kids.push(title);
   const y = tileYields(pv.map, i);
   kids.push(line(`${y.food} mat · ${y.production} produktion`));
-  const res = tileResources(pv.map, i, pv.techs);
+  const res = resourcesOnTile(pv, i, pv.techs);
   if (res.length) {
     const improved = pv.map.improvements?.[i];
     const forCity = improved ? pv.cities.find(c => c.id === pv.map.improvedFor?.[i]) : null;   // bara egna boningar syns

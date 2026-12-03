@@ -384,6 +384,8 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
       }
     }
 
+    // på en boningsruta står bara boningen: ingen dekor (Gustafs beslut 2026-12-03)
+    if (cityTiles.has(i)) continue;
     if (look.decor === "grass") {
       for (const [dx, dz] of spots(7, 0.3, 0.88))
         tufts.push({ m: matrix(x + dx, y, z + dz, 0.8 + rng() * 0.6, 0.7 + rng() * 0.8, 0.8 + rng() * 0.6, rng() * 6), c: pick(T.grass) });
@@ -478,7 +480,7 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
   // Resurser: en liten modell uppe till vänster på rutan (mitten är för pjäserna)
   for (const [k, r] of Object.entries(map.resources ?? {})) {
     const i = Number(k), t = map.terrain[i];
-    if (t == null || !isShown(i)) continue;
+    if (t == null || !isShown(i) || cityTiles.has(i)) continue;   // äldre spel: resurs under en boning ritas inte
     const model = makeResourceModel(resourceInfo(r)?.look);
     if (!model) continue;
     const { q, r: row } = grid.coord(i);

@@ -7,6 +7,7 @@
 import { UNIT_TYPES, BUILDABLE, buildProblem, cityYields, cityFood, citySize, cityTerritory, buildTurnsLeft,
   growthNeeded, growthOutlook, cityResourceBalance, buildResourceProblem } from "../shared/game.js";
 import { resourceInfo, tileResources } from "../shared/resources.js";
+import { gridOf } from "../shared/grid.js";
 
 // Symboler för mat (ax) och produktion (hammare), ritade som SVG så att de ser likadana ut överallt
 const ICONS = {
@@ -180,7 +181,8 @@ export function renderCityWindow(root, o) {
         : "Inget – en arbetare från boningen måste förädla en ruta med en resurs"));
     // resurser inom gränsen
     const counts = new Map();
-    for (const i of cityTerritory(map, city)) for (const r of tileResources(map, i, o.techs)) counts.set(r, (counts.get(r) ?? 0) + 1);
+    const center = gridOf(map).index(city.q, city.r);   // boningens egen ruta har inga resurser
+    for (const i of cityTerritory(map, city)) if (i !== center) for (const r of tileResources(map, i, o.techs)) counts.set(r, (counts.get(r) ?? 0) + 1);
     const resRow = el("div", "cw-row");
     resRow.append(el("span", "", "Resurser på marken"), el("span", "cw-right",
       counts.size ? [...counts].map(([r, n]) => `${resourceInfo(r)?.name ?? r}${n > 1 ? ` ×${n}` : ""}`).join(", ") : "Inga"));

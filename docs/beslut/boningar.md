@@ -58,3 +58,8 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   eller "Kräver 1 trä". Andra ser inte vem som använder vad; förädlade rutor syns på utforskade
   rutor (`view.map.improvements`). Gamla spels `city.storage` används inte längre.
   Boning → by → stad (namn per storlek) är inte bestämt.
+- Boningens ruta (Gustafs beslut 2026-12-03): när en boning anläggs försvinner all terräng och alla
+  resurser från rutan – kvar står bara boningen. Utseende: ingen dekor (träd, gräs, stenar) och ingen
+  resursmodell på boningsrutan (terrain.js, cityTiles). Regler: resursen och en förädling på rutan tas
+  bort i `foundCity` (ett arbete där avbryts), och `resourcesOnTile` ger inga resurser på en boningsruta
+  (inte heller sådana som alltid hör till terrängen). Rutans mat och produktion räknas som förut.

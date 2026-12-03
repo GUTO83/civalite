@@ -27,7 +27,7 @@ for (let g = 0; g < 30; g++) {
   ok(/flinta/.test(upgradeProblem(state, warrior(), FLINT) ?? ""), "kräver en ledig flinta");
   expectError(() => upgradeUnit(state, 0, wid), "utan flinta");
   // en förädlad flintruta åt boningen
-  const tile = terr.find(i => i !== inside);
+  const tile = terr.find(i => i !== inside && i !== grid.index(city.q, city.r));   // inte boningsrutan (där finns inga resurser)
   state = { ...state, map: { ...state.map, resources: { ...(state.map.resources ?? {}), [tile]: "flint" } },
     improvements: { ...(state.improvements ?? {}), [tile]: "flint" }, improvedFor: { ...(state.improvedFor ?? {}), [tile]: city.id } };
   ok(cityResourceBalance(state, city, FLINT).flint?.free === 1, "boningen har en ledig flinta");
