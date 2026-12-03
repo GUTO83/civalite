@@ -158,11 +158,11 @@
     box-shadow: 0 10px 28px rgba(0, 0, 0, .35); }
   /* Turknappen uppe till höger */
   .turnbox { position: fixed; top: 10px; right: 10px; z-index: 2; display: grid; justify-items: center; }
-  /* kamerareglage (bara på pekskärm): två lodräta reglage på höger sida, vrida överst och vinkla under */
+  /* kamerareglage (bara på pekskärm): två lodräta reglage på vänster sida, vrida överst och vinkla under */
   .camdials { display: none; }
   @media (pointer: coarse) {
-    .camdials:not([hidden]) { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); z-index: 4;
-      display: grid; gap: 14px; padding: 10px 4px; border-radius: 24px; background: rgba(16, 27, 38, .55); }
+    .camdials:not([hidden]) { position: absolute; left: 8px; top: 50%; transform: translateY(-50%); z-index: 4;
+      display: grid; gap: 14px; padding: 10px 4px; opacity: .55; }   /* genomskinliga, till vänster */
   }
   .dial { position: relative; display: block; width: 40px; height: 150px; color: #e9eef2; font-size: 16px; }
   .dial span { position: absolute; top: 0; left: 0; right: 0; text-align: center; line-height: 18px; }
@@ -358,7 +358,7 @@
 </script>
 </head>
 <body>
-<div class="version" id="version">v0.91</div>
+<div class="version" id="version">v0.92</div>
 <section id="start" class="sea">
   <div class="start-inner">
     <svg id="startArt" class="art" role="img" aria-label="En ö med fält, skogar, kullar och berg"></svg>
@@ -429,7 +429,7 @@
       <span class="alertdot" aria-hidden="true">!</span>
     </button>
   </div>
-  <!-- Mobil: reglage till höger för att vrida spelplanen och, under det, vinkla kameran (Gustafs beslut 2026-12-03) -->
+  <!-- Mobil: reglage till vänster för att vrida spelplanen och, under det, vinkla kameran (Gustafs beslut 2026-12-03) -->
   <div id="camDials" class="camdials" hidden>
     <label class="dial" title="Vrid spelplanen"><span aria-hidden="true">⟳</span>
       <input id="camTurn" type="range" min="-180" max="180" step="1" value="0" aria-label="Vrid spelplanen"></label>

@@ -23,7 +23,7 @@ export function createScene(container) {
 
   // Karta: ett finger/vänster musknapp flyttar, höger musknapp vrider. Att nypa med två fingrar
   // zoomar bara (inget vridande eller vinklande; Gustafs beslut 2026-12-03, se pinchZoom nedan) –
-  // på mobilen vrids och vinklas kameran med reglagen till höger (setOrbit). På datorn flyttar
+  // på mobilen vrids och vinklas kameran med reglagen till vänster (setOrbit). På datorn flyttar
   // även W/A/S/D (se keyPan nedan).
   const controls = new MapControls(camera, renderer.domElement);
   controls.enableDamping = true;
