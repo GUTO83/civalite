@@ -168,7 +168,9 @@ Läs detta först. Strukturen och hur man lägger till terräng står i README.m
   axeln och hugger i arbete, nybyggarens gubbe drar och vagnens hjul rullar. Armar, ben och hjul
   sitter i leder (`joint` i models.js). Modellfiler använder sina egna animationer (`clips` i
   looks.js). Hopp och utfall (animate.js) behålls för alla (Gustafs önskemål). Figurernas framsida
-  är +z; de vänds mot målet när de går och anfaller (`faceTowards`) och mot kameran när de står. Alla färger och material i `render/palette.js` (`COLORS`, `SURFACES`, `material()`),
+  är +z. När man klickat för att gå eller anfalla vrider sig figuren mjukt mot rutan först
+  (`turnTowards`, Gustafs önskemål) och står sedan kvar vänd åt det hållet (`headings` i gameview,
+  bara i webbläsarfliken); nya figurer och efter omladdning står de vända mot kameran. Alla färger och material i `render/palette.js` (`COLORS`, `SURFACES`, `material()`),
   med `TONE` för hela spelets färgton (mättnad, ljushet, värme; markeringar och gränser tonas inte).
 
 ## Nästa steg (föreslagna, i ordning)

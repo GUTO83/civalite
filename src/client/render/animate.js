@@ -37,24 +37,31 @@ export function glide(model, a, b, ms, token, { hop = 0, follow = null } = {}) {
   }, token);
 }
 
-// Vänd figuren mot punkten. Figurerna har framsidan åt +z (skägg, förkläde, slag och hugg).
-export function faceTowards(model, to) {
+// Figurerna har framsidan åt +z (skägg, förkläde, slag och hugg).
+// Vrid figuren mjukt mot punkten, kortaste vägen runt; ett halvt varv tar ungefär en kvarts sekund
+export function turnTowards(model, to, token = {}) {
   const dx = to.x - model.position.x, dz = to.z - model.position.z;
-  if (dx || dz) model.rotation.y = Math.atan2(dx, dz);
+  if (!dx && !dz) return Promise.resolve();
+  const goal = Math.atan2(dx, dz), from = model.rotation.y;
+  const diff = Math.atan2(Math.sin(goal - from), Math.cos(goal - from));
+  if (Math.abs(diff) < 0.05) { model.rotation.y = goal; return Promise.resolve(); }
+  return tween(80 + 170 * Math.abs(diff) / Math.PI, k => { model.rotation.y = from + diff * smooth(k); }, token);
 }
 
-// Ett steg till en grannruta: vänd sig dit och hoppa fram (to är redan rätt sida om kartans kant)
+// Ett steg till en grannruta: vrid sig dit och hoppa fram (to är redan rätt sida om kartans kant)
 export const STEP_MS = 300, STEP_HOP = 0.22;
-export function stepTo(model, to, token, follow = null) {
+export async function stepTo(model, to, token, follow = null) {
+  await turnTowards(model, to, token);
+  if (token.stopped) return;
   const from = model.position.clone();
-  faceTowards(model, to);
   playOnce(model, "walk", STEP_MS);   // benen (modellfiler); hoppet fram är detsamma för alla
   return glide(model, from, to, STEP_MS, token, { hop: STEP_HOP, follow });
 }
 
 // Anfall: ett utfall en bit mot målet, snabbt fram och lugnt tillbaka
-export function lunge(model, to, token = {}) {
-  faceTowards(model, to);
+export async function lunge(model, to, token = {}) {
+  await turnTowards(model, to, token);   // vrid sig mot fienden först
+  if (token.stopped) return;
   const from = model.position.clone();
   const mid = from.clone().lerp(to, 0.45);
   playOnce(model, "attack", 520);   // slaget (modellfiler); utfallet fram och tillbaka är detsamma för alla

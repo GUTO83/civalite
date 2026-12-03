@@ -37,6 +37,10 @@ let alertOpen = false;     // listan med det som väntar på spelaren (utropstec
 
 let pendingAttack = null;   // { unitId, q, r } – anfall som väntar på att spelaren bekräftar
 
+// Åt vilket håll figurerna står vända efter att ha gått eller anfallit ("spel:enhet" -> vinkel).
+// Bara i den här webbläsarfliken; nya figurer och efter omladdning står de vända mot kameran.
+const headings = new Map();
+const headingKey = unitId => `${shown?.code}:${unitId}`;
 let replaying = null;   // pågående uppspelning: { stopped }
 let walking = null;     // egen enhet som går: { pending } – ny vy från servern väntar tills den gått klart
 
@@ -181,7 +185,7 @@ function drawUnits(hidden = null, hiddenCities = null) {
       const dx = shared ? (n === 0 ? -0.34 : 0.34) : 0;
       model.position.set(x + dx, standHeight(pv.map.terrain[tileIndex(u.q, u.r)]), z + (shared ? 0.1 : 0));
       if (shared) model.scale.multiplyScalar(0.8);
-      model.rotation.y = (u.id % 5 - 2) * 0.15;   // framsidan (+z) mot kameran, lite olika
+      model.rotation.y = headings.get(headingKey(u.id)) ?? (u.id % 5 - 2) * 0.15;   // dit den gick, annars framsidan (+z) mot kameran
       model.traverse(o => { o.userData.unitId = u.id; o.userData.tileIndex = tileIndex(u.q, u.r); });
       pieces.add(model);
     });
@@ -753,6 +757,7 @@ async function walkOwn(unitId, path) {
   walking = { pending: null };
   model.scale.setScalar(1.3);   // full storlek om den delade ruta
   for (const step of path.slice(1)) await stepTo(model, nearX(standPoint(step), model.position.x), token);
+  headings.set(headingKey(unitId), model.rotation.y);   // står kvar vänd åt det hållet den gick
   const pending = walking.pending;
   walking = null;
   if (pending) showGame(...pending);
@@ -766,6 +771,7 @@ async function lungeOwn(unitId, q, r) {
   if (!model) return;
   walking = { pending: null };
   await lunge(model, nearX(standPoint([q, r]), model.position.x));
+  headings.set(headingKey(unitId), model.rotation.y);   // står kvar vänd mot fienden
   const pending = walking.pending;
   walking = null;
   if (pending) showGame(...pending);
@@ -829,6 +835,7 @@ async function playReplay() {
         await sleep(300, token);
       } else {
         await stepTo(model, nearX(to.clone(), model.position.x), token, followCam);
+        headings.set(headingKey(ev.unit.id), model.rotation.y);
       }
       prev = to;
     }
