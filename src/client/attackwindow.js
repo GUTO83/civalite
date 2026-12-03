@@ -1,11 +1,10 @@
 // Anfallsrutan: när spelaren valt att anfalla visas en ruta med styrkeförhållandet mellan figurerna
-// (vad varje sidas styrka består av) och det sannolika utfallet, med knapparna Anfall och Avbryt.
+// (vad varje sidas styrka består av), med knapparna Anfall och Avbryt (centrerade).
 // Siffrorna kommer från predictAttack i src/shared/combat.js (samma regler som servern använder).
 // Fönstret ritas om från grunden varje gång; gameview.js håller reda på läget.
 
 const pct = v => `${Math.round(v * 100)} %`;
 const num = n => (Math.round(n * 10) / 10).toString().replace(".", ",");
-const span = (a, b) => (a === b ? `${a}` : `${a}–${b}`);
 function el(tag, cls = "", text = "") {
   const e = document.createElement(tag);
   if (cls) e.className = cls;
@@ -88,17 +87,6 @@ export function renderAttackWindow(root, o) {
     label.append(el("span", "", `${num(p.attacker.strength)} mot ${num(p.defender.strength)}`), el("b", `aw-verdict ${v.cls}`, v.text));
     balance.append(bar, label);
     body.append(balance);
-    // det sannolika utfallet
-    const out = el("div", "cw-now");
-    out.append(el("b", "", "Sannolikt utfall"));
-    const facts = el("div", "cw-facts");
-    facts.append(row("Fienden tar i skada", `${span(...p.toDefender)} av ${p.defender.hp}`));
-    facts.append(row("Du tar i skada", p.ranged ? "ingen (distansanfall)" : `${span(...p.toAttacker)} av ${p.attacker.hp}`));
-    facts.append(row("Chans att fienden faller", pct(p.defenderFalls), p.defenderFalls > 0 ? "good" : ""));
-    facts.append(row("Risk att din figur faller", pct(p.attackerFalls), p.attackerFalls > 0 ? "bad" : ""));
-    out.append(facts);
-    if (p.defenderFalls > 0) out.append(el("span", "cw-hint", p.ranged ? "Faller fienden står din bågskytt kvar." : "Faller fienden går din figur in på rutan."));
-    body.append(out);
     if (!p.defender.hpKnown) body.append(el("p", "cw-hint", "Fiendens hälsa syns inte; räknat med att den är oskadd. Är den skadad går det bättre för dig."));
     if (p.civilians.length && !p.ranged) body.append(el("p", "cw-hint", "Faller fienden förstörs också de civila figurerna på rutan."));
   }

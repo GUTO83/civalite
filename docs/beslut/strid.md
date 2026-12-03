@@ -17,8 +17,8 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   anfalla; väljer man anfall öppnas anfallsrutan (Gustafs önskemål, src/client/attackwindow.js):
   båda sidornas stridsstyrka och vad den består av (grundstyrka, hälsa, terräng, flod,
   förskansning), en delad stapel med styrkeförhållandet och en bedömning (stor fördel … stor
-  nackdel), och det sannolika utfallet: skada åt båda hållen (spann) och chansen att någon faller.
-  Siffrorna från `predictAttack` i combat.js (samma regler och slump som servern; fiendens hälsa
+  nackdel); knapparna centrerade längst ned. Tabellen "Sannolikt utfall" (skada och chans att falla)
+  är borttagen (Gustafs beslut 2026-12-03). Siffrorna från `predictAttack` i combat.js (samma regler och slump som servern; fiendens hälsa
   okänd, räknas som full). Esc/tryck utanför/Avbryt stänger. Sedan utfall, meddelande om
   resultatet; anfall spelas upp för den som såg det.
 - Närstrid och distans (Gustafs beslut): bågskytten (`archer`, kräver Jakt, kostar 14, närstrid 2,
