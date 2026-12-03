@@ -1,6 +1,7 @@
 // Figurernas rörelser, med namn: "idle" (står), "work" (arbetar), "walk" (går), "attack" (anfaller).
-// Spelvyn säger bara vilken rörelse en figur ska göra; här bestäms hur:
-//   - procedurfigurer: rörelserna i PROCEDURAL nedan (t.ex. arbetarens hacka)
+// Varje figurtyp har sina egna rörelser. Spelvyn säger bara vilken rörelse en figur ska göra; här
+// bestäms hur:
+//   - procedurfigurer: PROCEDURAL nedan, en rad per figurtyp (krigarens klubbslag, arbetarens hacka …)
 //   - figurer från en modellfil (looks.js): modellfilens egna animationer, enligt `clips` i looks.js
 // "idle" och "work" pågår tills något annat väljs (setLoop); "walk" och "attack" spelas en gång
 // (playOnce) och sedan återgår figuren till sin pågående rörelse.
@@ -10,31 +11,100 @@ import { unitLook } from "./looks.js";
 
 const smooth = k => k * k * (3 - 2 * k);
 
-// Procedurfigurernas rörelser: loop(model, t, seed) anropas varje bildruta, t i sekunder
+// Delar som rörs (leder och namngivna delar i models.js). Varje rörelse sätter delarnas läge som
+// vila + ändring, så att figuren alltid kan återgå till vila.
+function joint(model, name) {
+  const m = motionOf(model);
+  if (!(name in m.parts)) {
+    const o = model.getObjectByName(name);
+    if (o) o.userData.rest = { rot: o.rotation.clone(), pos: o.position.clone() };
+    m.parts[name] = o ?? null;
+  }
+  return m.parts[name];
+}
+const turn = (model, name, axis, delta) => { const o = joint(model, name); if (o) o.rotation[axis] = o.userData.rest.rot[axis] + delta; };
+const lift = (model, name, dy) => { const o = joint(model, name); if (o) o.position.y = o.userData.rest.pos.y + dy; };
+function restPose(model) {
+  for (const o of Object.values(motionOf(model).parts)) {
+    if (!o) continue;
+    o.rotation.copy(o.userData.rest.rot); o.position.copy(o.userData.rest.pos);
+  }
+}
+// Kliv: benen pendlar i otakt, ett helt steg på rörelsen (k från 0 till 1)
+function stride(model, k, amount) {
+  const s = Math.sin(2 * Math.PI * k) * amount;
+  turn(model, "legL", "x", s); turn(model, "legR", "x", -s);
+  return s;
+}
+// Rörelse i tre delar: 0 → a (till), b (håll) → 1 (tillbaka), med mjuka övergångar
+const phase3 = (k, a, b) => (k < a ? smooth(k / a) : k < b ? 1 : 1 - smooth((k - b) / (1 - b)));
+
+// Procedurfigurernas rörelser, unika per figur. Engångsrörelser (walk, attack) får k från 0 till 1
+// under förflyttningen i animate.js (hoppet fram, utfallet); pågående (work) får tiden t i
+// sekunder och seed, som sprider takten mellan figurer. Framåt = +z (rotation.x > 0 lutar framåt).
 const PROCEDURAL = {
-  // Arbetare som förädlar: hackan lyfts långsamt och slås ned framför arbetaren, och ett litet
-  // dammoln yr upp vid hugget. seed sprider takten mellan arbetare.
-  work: {
-    loop(model, t, seed) {
-      const tool = model.getObjectByName("tool"), dust = model.getObjectByName("dust");
-      if (!tool) return;
-      const phase = (t * 0.9 + seed * 0.37) % 1;
-      // 0–0,7: lyfts bakåt; 0,7–0,82: slås ned; sedan vilar den i marken
-      tool.rotation.x = phase < 0.7 ? 0.25 - 1.05 * smooth(phase / 0.7)
-        : phase < 0.82 ? -0.8 + 1.85 * ((phase - 0.7) / 0.12) : 1.05;
-      if (dust) {
-        const k = phase >= 0.8 ? (phase - 0.8) / 0.2 : -1;
-        dust.material.opacity = k < 0 ? 0 : 0.75 * (1 - k);
-        dust.scale.setScalar(k < 0 ? 0.3 : 0.4 + 1.1 * k);
-        dust.position.y = 0.04 + (k < 0 ? 0 : 0.05 * k);
-      }
+  // Grottmänniskan: stora kliv med fri arm som pendlar och klubban som gungar på axeln; vid anfall
+  // lyfts klubban bakåt över huvudet och slås ned framför sig när utfallet är som längst.
+  warrior: {
+    walk(model, k) {
+      const s = stride(model, k, 0.55);
+      turn(model, "armL", "x", -s * 0.8);
+      turn(model, "armR", "x", Math.sin(4 * Math.PI * k) * 0.12);
+      turn(model, "body", "z", Math.sin(2 * Math.PI * k) * 0.06);
+    },
+    attack(model, k) {
+      // 0–0,3 lyft bakåt, 0,3–0,45 slag framåt, håll, sedan tillbaka
+      const club = k < 0.3 ? -1.5 * smooth(k / 0.3)
+        : k < 0.45 ? -1.5 + 2.6 * smooth((k - 0.3) / 0.15)
+        : 1.1 * (1 - smooth(Math.max(0, k - 0.6) / 0.4));
+      turn(model, "armR", "x", club);
+      turn(model, "armL", "x", -0.7 * phase3(k, 0.3, 0.6));          // fria armen bakåt som motvikt
+      turn(model, "body", "x", k < 0.3 ? -0.12 * smooth(k / 0.3) : 0.22 * phase3(k, 0.45, 0.6));   // svank, sedan framåt
+      turn(model, "legL", "x", 0.35 * phase3(k, 0.4, 0.6));          // kliv fram i slaget
+      turn(model, "legR", "x", -0.25 * phase3(k, 0.4, 0.6));
+    },
+  },
+  // Arbetaren: korta, lugna steg med hackan som gungar på axeln; i arbete hugger han i marken.
+  worker: {
+    walk(model, k) {
+      stride(model, k, 0.4);
+      turn(model, "tool", "x", Math.sin(4 * Math.PI * k) * 0.1);
+      lift(model, "tool", Math.abs(Math.sin(2 * Math.PI * k)) * 0.008);
+    },
+    // hackan lyfts långsamt och slås ned framför arbetaren, och ett litet dammoln yr upp vid hugget
+    work: {
+      loop(model, t, seed) {
+        const tool = joint(model, "tool"), dust = model.getObjectByName("dust");
+        if (!tool) return;
+        const p = (t * 0.9 + seed * 0.37) % 1;
+        // 0–0,7: lyfts bakåt; 0,7–0,82: slås ned; sedan vilar den i marken
+        tool.rotation.x = p < 0.7 ? 0.25 - 1.05 * smooth(p / 0.7)
+          : p < 0.82 ? -0.8 + 1.85 * ((p - 0.7) / 0.12) : 1.05;
+        if (dust) {
+          const d = p >= 0.8 ? (p - 0.8) / 0.2 : -1;
+          dust.material.opacity = d < 0 ? 0 : 0.75 * (1 - d);
+          dust.scale.setScalar(d < 0 ? 0.3 : 0.4 + 1.1 * d);
+          dust.position.y = 0.04 + (d < 0 ? 0 : 0.05 * d);
+        }
+      },
+    },
+  },
+  // Nybyggaren: gubben kliver och drar, hjulen rullar och flaket skumpar.
+  settler: {
+    walk(model, k) {
+      stride(model, k, 0.45);
+      const wheel = Math.PI * smooth(k);   // ett halvt varv per ruta (åttakantiga hjul: syns inte när det börjar om)
+      model.traverse(o => { if (o.name === "wheel") { o.userData.rest ??= { rot: o.rotation.clone(), pos: o.position.clone() }; o.rotation.x = o.userData.rest.rot.x + wheel; } });
+      lift(model, "cart", Math.abs(Math.sin(3 * Math.PI * k)) * 0.012);
+      turn(model, "body", "x", 0.08 * Math.sin(Math.PI * k));   // lutar sig fram i dragningen
     },
   },
 };
 
 const active = new Set();   // figurer med en pågående rörelse eller modellfilsanimation
 
-const motionOf = model => (model.userData.motion ??= { loop: "idle", seed: 0, mixer: null, actions: new Map(), once: null });
+const motionOf = model => (model.userData.motion ??= { loop: "idle", seed: 0, mixer: null, actions: new Map(), once: null, parts: {} });
+const procedural = (model, name) => PROCEDURAL[model.userData.type]?.[name];
 
 // Modellfilens animation för rörelsen (null om figuren är en procedurfigur eller saknar den)
 function clipAction(model, name) {
@@ -58,15 +128,21 @@ export function setLoop(model, name, seed = 0) {
   const action = clipAction(model, name);
   for (const [n, a] of m.actions) if (a && n !== name && a !== m.once) a.fadeOut(0.2);
   if (action) action.reset().setLoop(THREE.LoopRepeat, Infinity).fadeIn(0.2).play();
-  if (action || PROCEDURAL[name]) active.add(model);
+  if (action || procedural(model, name)) active.add(model);
 }
 
 // En rörelse som spelas en gång: "walk" eller "attack" (ms: hur länge förflyttningen pågår).
-// Procedurfigurerna har ingen egen sådan; deras hopp och utfall är förflyttningen i animate.js.
+// Hoppet fram och utfallet (animate.js) sker ändå; rörelsen här är armar, ben och hjul ovanpå.
 export function playOnce(model, name, ms) {
-  const action = clipAction(model, name);
-  if (!action) return;
   const m = motionOf(model);
+  const action = clipAction(model, name);
+  if (!action) {
+    const fn = procedural(model, name);
+    if (!fn) return;
+    m.once = { fn, ms, start: null };   // procedurrörelse: körs av updateMotions
+    active.add(model);
+    return;
+  }
   m.once = action;
   action.reset().setLoop(THREE.LoopOnce, 1);
   action.clampWhenFinished = true;
@@ -90,7 +166,14 @@ export function updateMotions(dt, t) {
   for (const model of active) {
     if (!inScene(model)) { active.delete(model); continue; }
     const m = model.userData.motion;
-    if (m.mixer) m.mixer.update(dt);
-    else PROCEDURAL[m.loop]?.loop(model, t, m.seed);
+    if (m.mixer) { m.mixer.update(dt); continue; }
+    if (m.once?.fn) {   // engångsrörelse för procedurfigur
+      m.once.start ??= t;
+      const k = Math.min(1, (t - m.once.start) / (m.once.ms / 1000));
+      m.once.fn(model, k);
+      if (k >= 1) { m.once = null; restPose(model); }
+      continue;
+    }
+    procedural(model, m.loop)?.loop(model, t, m.seed);
   }
 }

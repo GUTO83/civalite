@@ -25,6 +25,16 @@ const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const ico = r => new THREE.IcosahedronGeometry(r, 0);
 const cone = (r, h, seg = 6) => new THREE.ConeGeometry(r, h, seg);
 
+// En led: en grupp som vrids kring punkten (x, y, z), så att en arm, ett ben eller ett hjul kan röras
+// (motions.js hittar den på namnet). Delarna läggs in med koordinater relativt leden.
+function joint(name, x, y, z, ...parts) {
+  const j = new THREE.Group();
+  j.name = name;
+  j.position.set(x, y, z);
+  j.add(...parts);
+  return j;
+}
+
 // Fot i spelarens färg med en ljus kant, så att det syns vems pjäsen är
 function base(color) {
   const g = new THREE.Group();
@@ -36,8 +46,8 @@ function base(color) {
 // En gubbe: ben, kropp i spelarfärg, huvud. Står på y = 0.07 (ovanpå foten).
 function figure(color, { x = 0, z = 0, hat = null } = {}) {
   const g = new THREE.Group();
-  g.add(part(cyl(0.045, 0.05, 0.14, 5), DARK, -0.035, 0.14, 0));
-  g.add(part(cyl(0.045, 0.05, 0.14, 5), DARK, 0.035, 0.14, 0));
+  g.add(joint("legL", -0.035, 0.21, 0, part(cyl(0.045, 0.05, 0.14, 5), DARK, 0, -0.07, 0)));   // ben, led i höften
+  g.add(joint("legR", 0.035, 0.21, 0, part(cyl(0.045, 0.05, 0.14, 5), DARK, 0, -0.07, 0)));
   g.add(part(cyl(0.075, 0.1, 0.18, 6), color, 0, 0.29, 0));
   g.add(part(ico(0.065), SKIN, 0, 0.43, 0));
   if (hat === "helmet") g.add(part(cone(0.075, 0.08, 6), METAL, 0, 0.49, 0));
@@ -53,18 +63,17 @@ const BUILDERS = {
   warrior(color) {
     const g = new THREE.Group();
     const FUR = F.fur, HAIR = F.hair;
-    g.add(part(cyl(0.04, 0.046, 0.14, 6), SKIN, -0.038, 0.14, 0));                      // bara ben
-    g.add(part(cyl(0.04, 0.046, 0.14, 6), SKIN, 0.038, 0.14, 0));
+    g.add(joint("legL", -0.038, 0.21, 0, part(cyl(0.04, 0.046, 0.14, 6), SKIN, 0, -0.07, 0)));   // bara ben, led i höften
+    g.add(joint("legR", 0.038, 0.21, 0, part(cyl(0.04, 0.046, 0.14, 6), SKIN, 0, -0.07, 0)));
     g.add(part(cyl(0.085, 0.115, 0.1, 7), FUR, 0, 0.2, 0));                              // pälshöftskynke
     g.add(part(cyl(0.089, 0.089, 0.026, 8), color, 0, 0.255, 0));                        // bälte
     g.add(part(cyl(0.1, 0.078, 0.17, 7), SKIN, 0, 0.33, 0));                             // bar överkropp
     g.add(part(box(0.03, 0.21, 0.014), color, 0, 0.33, 0.086, 0, 0, 0.62));              // rem över bröstet
     // vänster arm: fäst i axeln (överänden inne i bålen) och hänger lite utåt, med en hand
-    g.add(part(ico(0.03), SKIN, -0.088, 0.392, 0));                                       // axel
-    g.add(part(cyl(0.026, 0.022, 0.15, 5), SKIN, -0.102, 0.32, 0, 0, 0, -0.18));          // vänster arm
-    g.add(part(ico(0.026), SKIN, -0.116, 0.243, 0));                                      // hand
-    g.add(part(cyl(0.028, 0.024, 0.14, 5), SKIN, 0.138, 0.345, 0.028, 0, 0, 0.63));       // höger arm mot klubban
-    g.add(part(ico(0.03), SKIN, 0.18, 0.29, 0.034));                                     // knytnäve runt handtaget
+    g.add(joint("armL", -0.088, 0.392, 0,                                                // led i axeln
+      part(ico(0.03), SKIN, 0, 0, 0),                                                     // axel
+      part(cyl(0.026, 0.022, 0.15, 5), SKIN, -0.014, -0.072, 0, 0, 0, -0.18),             // vänster arm
+      part(ico(0.026), SKIN, -0.028, -0.149, 0)));                                        // hand
     g.add(part(ico(0.068), SKIN, 0, 0.465, 0));                                          // huvud
     const hair = part(ico(0.078), HAIR, 0, 0.49, -0.018);                                // rufsigt hår
     hair.scale.set(1.05, 0.85, 1);
@@ -77,9 +86,13 @@ const BUILDERS = {
     club.add(part(ico(0.022), F.clubKnots, 0.04, 0.27, 0.02));
     club.add(part(ico(0.02), F.clubKnots, -0.035, 0.24, -0.02));
     club.add(part(ico(0.02), F.clubKnots, 0.01, 0.3, -0.045));
-    club.position.set(0.168, 0.252, 0.034);
+    club.position.set(0.168 - 0.097, 0.252 - 0.402, 0.034 - 0.028);
     club.rotation.z = -0.32;
-    g.add(club);
+    // höger arm med knytnäven och klubban, led i högra axeln
+    g.add(joint("armR", 0.097, 0.402, 0.028,
+      part(cyl(0.028, 0.024, 0.14, 5), SKIN, 0.138 - 0.097, 0.345 - 0.402, 0, 0, 0, 0.63),   // höger arm mot klubban
+      part(ico(0.03), SKIN, 0.18 - 0.097, 0.29 - 0.402, 0.034 - 0.028),                     // knytnäve runt handtaget
+      club));
     return [g];
   },
   archer(color) {
@@ -139,9 +152,9 @@ const BUILDERS = {
   },
   settler(color) {
     const g = new THREE.Group();
-    g.add(part(box(0.2, 0.08, 0.3), WOOD, 0.04, 0.17, -0.02));                         // vagnens flak
+    g.add(Object.assign(part(box(0.2, 0.08, 0.3), WOOD, 0.04, 0.17, -0.02), { name: "cart" }));   // vagnens flak
     for (const [wx, wz] of [[-0.07, 0.08], [0.15, 0.08], [-0.07, -0.12], [0.15, -0.12]])
-      g.add(part(cyl(0.055, 0.055, 0.025, 8), DARK, wx, 0.11, wz, 0, 0, Math.PI / 2));   // hjul
+      g.add(Object.assign(part(cyl(0.055, 0.055, 0.025, 8), DARK, wx, 0.11, wz, 0, 0, Math.PI / 2), { name: "wheel" }));   // hjul
     g.add(part(box(0.2, 0.025, 0.03), color, 0.04, 0.215, 0.135));                     // färgad list
     const walker = figure(color, { x: -0.16, z: 0.12, hat: "cap" });
     walker.scale.setScalar(0.85);
@@ -169,7 +182,7 @@ export function makeUnit(type, color) {
     root.userData.clips = file.clips;
   } else {
     if (look.model && !file) loadModelFile(look.model);
-    for (const p of (BUILDERS[look.build ?? type] ?? BUILDERS.warrior)(color)) { p.position.y += 0.07; root.add(p); }
+    for (const p of (BUILDERS[look.build ?? type] ?? BUILDERS.warrior)(color)) { p.position.y += 0.07; p.name ||= "body"; root.add(p); }
   }
   root.scale.setScalar(1.3);
   root.userData.type = type;

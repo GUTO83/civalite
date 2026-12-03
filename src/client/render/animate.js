@@ -37,17 +37,24 @@ export function glide(model, a, b, ms, token, { hop = 0, follow = null } = {}) {
   }, token);
 }
 
+// Vänd figuren mot punkten. Figurerna har framsidan åt +z (skägg, förkläde, slag och hugg).
+export function faceTowards(model, to) {
+  const dx = to.x - model.position.x, dz = to.z - model.position.z;
+  if (dx || dz) model.rotation.y = Math.atan2(dx, dz);
+}
+
 // Ett steg till en grannruta: vänd sig dit och hoppa fram (to är redan rätt sida om kartans kant)
 export const STEP_MS = 300, STEP_HOP = 0.22;
 export function stepTo(model, to, token, follow = null) {
   const from = model.position.clone();
-  model.rotation.y = Math.atan2(-(to.x - from.x), -(to.z - from.z));
+  faceTowards(model, to);
   playOnce(model, "walk", STEP_MS);   // benen (modellfiler); hoppet fram är detsamma för alla
   return glide(model, from, to, STEP_MS, token, { hop: STEP_HOP, follow });
 }
 
 // Anfall: ett utfall en bit mot målet, snabbt fram och lugnt tillbaka
 export function lunge(model, to, token = {}) {
+  faceTowards(model, to);
   const from = model.position.clone();
   const mid = from.clone().lerp(to, 0.45);
   playOnce(model, "attack", 520);   // slaget (modellfiler); utfallet fram och tillbaka är detsamma för alla

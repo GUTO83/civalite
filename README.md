@@ -120,7 +120,9 @@ ladda, visas procedurmodellen, och när den är klar ritas figurerna om. `scale`
 storleken (procedurfigurerna är ungefär 0,6 höga, med fötterna i 0), och materialet som heter
 som `tint` får spelarens färg. `clips` anger vilken animation i filen som spelas för varje
 rörelse (`idle` står, `walk` går, `attack` anfaller, `work` arbetar); rörelserna styrs av
-`render/motions.js`. Hoppet fram när en figur går och utfallet vid anfall (`animate.js`) är
+`render/motions.js`, där varje figurtyp också har sina egna procedurrörelser (`PROCEDURAL`).
+En ny figur får egna rörelser genom en rad där; armar och ben som ska röras läggs i leder
+(`joint` i models.js) med namn som rörelserna använder. Hoppet fram när en figur går och utfallet vid anfall (`animate.js`) är
 desamma för alla figurer; modellfilens animation spelas ovanpå och anpassas till samma tid.
 
 ## Köra lokalt

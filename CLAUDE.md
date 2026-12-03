@@ -160,9 +160,12 @@ Läs detta först. Strukturen och hur man lägger till terräng står i README.m
 - Grafik (Gustaf vill höja den över tid): all grafik i `src/client/render/` (se README), spelvyn
   bestämmer bara vad som visas. Figurernas utseende i `render/looks.js`: procedurmodell eller
   glTF-fil (laddas vid behov, procedurmodellen som reserv). Rörelser med namn (idle, walk, attack,
-  work) i `render/motions.js`: procedurfigurerna som förut (arbetarens hacka), modellfiler med sina
-  egna animationer (`clips` i looks.js). Hopp och utfall (animate.js) behålls för alla (Gustafs
-  önskemål). Alla färger och material i `render/palette.js` (`COLORS`, `SURFACES`, `material()`),
+  work) i `render/motions.js`, unika per figurtyp (Gustafs önskemål; `PROCEDURAL`, en rad per typ):
+  krigaren kliver med pendlande arm och slår med klubban vid anfall, arbetaren går med hackan på
+  axeln och hugger i arbete, nybyggarens gubbe drar och vagnens hjul rullar. Armar, ben och hjul
+  sitter i leder (`joint` i models.js). Modellfiler använder sina egna animationer (`clips` i
+  looks.js). Hopp och utfall (animate.js) behålls för alla (Gustafs önskemål). Figurernas framsida
+  är +z; de vänds mot målet när de går och anfaller (`faceTowards`) och mot kameran när de står. Alla färger och material i `render/palette.js` (`COLORS`, `SURFACES`, `material()`),
   med `TONE` för hela spelets färgton (mättnad, ljushet, värme; markeringar och gränser tonas inte).
 
 ## Nästa steg (föreslagna, i ordning)

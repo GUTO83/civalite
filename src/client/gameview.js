@@ -181,7 +181,7 @@ function drawUnits(hidden = null, hiddenCities = null) {
       const dx = shared ? (n === 0 ? -0.34 : 0.34) : 0;
       model.position.set(x + dx, standHeight(pv.map.terrain[tileIndex(u.q, u.r)]), z + (shared ? 0.1 : 0));
       if (shared) model.scale.multiplyScalar(0.8);
-      model.rotation.y = Math.PI + (u.id % 5 - 2) * 0.15;   // mot kameran, lite olika
+      model.rotation.y = (u.id % 5 - 2) * 0.15;   // framsidan (+z) mot kameran, lite olika
       model.traverse(o => { o.userData.unitId = u.id; o.userData.tileIndex = tileIndex(u.q, u.r); });
       pieces.add(model);
     });
@@ -788,7 +788,7 @@ async function playReplay() {
     $("replayText").textContent = `${playerLabel(ev.seat)} flyttar ${(UNIT_TYPES[ev.unit.type]?.name ?? "enhet").toLowerCase()}${count}`;
     const model = makeUnit(ev.unit.type, PLAYER_COLORS[ev.unit.owner]);
     model.visible = false;
-    model.rotation.y = Math.PI;
+    model.rotation.y = 0;   // mot kameran
     view.scene.add(model);
     token.model = model;
     let prev = null;
