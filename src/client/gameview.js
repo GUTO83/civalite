@@ -3,12 +3,14 @@
 // här visas bara vart enheten kan gå (samma regler som servern använder).
 import * as THREE from "three";
 import { createScene } from "./render/scene.js";
-import { buildTerrain, makeSelectionRing, standHeight, surfaceHeight, LAND_TOP } from "./render/terrain.js";
-import { makeUnit, makeSettlement, makeNamePlate, animateWorker, addHealthBar, PLAYER_COLORS } from "./render/models.js";
+import { buildTerrain, makeSelectionRing, standHeight, LAND_TOP } from "./render/terrain.js";
+import { makeUnit, makeCityPiece, animateWorker, addHealthBar, onModelsLoaded, PLAYER_COLORS } from "./render/models.js";
+import { makeTileMark, makeFootRing, pulseFootRing } from "./render/markers.js";
+import { buildBorders, disposeBorders } from "./render/borders.js";
+import { sleep, glide, stepTo, lunge, growIn, point } from "./render/animate.js";
 import { reachableTiles, movesLeft, maxMoves, UNIT_TYPES, tileYields, tileMoveCost, hasRiver, hasFreshWater,
   foundCityProblem, cityYields, cityTerritory, citySize, CITY_NAME_MAX, buildTurnsLeft, speedFactor,
   improveProblem, IMPROVE_ROUNDS, researchPerRound, maxHp, unitHp } from "../shared/game.js";
-import { DIRS, toWorld } from "../shared/hex.js";
 import { attackTargets, combatStrength, expectedDamage, tileDefense } from "../shared/combat.js";
 import { terrainInfo, FEATURES } from "../shared/terrain.js";
 import { resourceInfo, tileResources, RESOURCES } from "../shared/resources.js";
@@ -32,26 +34,6 @@ let cityTab = "overview";  // fliken i boningens fönster: "overview" eller "pro
 let researchOpen = false;  // forskningsfönstret är öppet
 let alertOpen = false;     // listan med det som väntar på spelaren (utropstecknet under timglaset) är öppen
 
-// Rutor enheten kan gå till: svag ljus fyllning och en tydlig ljus ram, under enheterna
-const hexShape = (rad, holeRad = 0) => {
-  const pts = r => Array.from({ length: 7 }, (_, k) => { const a = Math.PI / 2 + k * Math.PI / 3; return [Math.cos(a) * r, Math.sin(a) * r]; });
-  const shape = new THREE.Shape();
-  pts(rad).forEach(([x, z], k) => (k ? shape.lineTo(x, z) : shape.moveTo(x, z)));
-  if (holeRad) { const hole = new THREE.Path(); pts(holeRad).forEach(([x, z], k) => (k ? hole.lineTo(x, z) : hole.moveTo(x, z))); shape.holes.push(hole); }
-  const g = new THREE.ShapeGeometry(shape);
-  g.rotateX(Math.PI / 2);
-  return g;
-};
-const reachFillGeo = hexShape(0.94), reachEdgeGeo = hexShape(0.94, 0.84);
-const reachFillMat = new THREE.MeshBasicMaterial({ color: 0xfffbe0, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false,
-  polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-const reachEdgeMat = new THREE.MeshBasicMaterial({ color: 0xfffbe0, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false,
-  polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-// rutor man kan anfalla: röd ram
-const attackFillMat = new THREE.MeshBasicMaterial({ color: 0xe0412f, transparent: true, opacity: 0.2, side: THREE.DoubleSide, depthWrite: false,
-  polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-const attackEdgeMat = new THREE.MeshBasicMaterial({ color: 0xe0412f, transparent: true, opacity: 0.95, side: THREE.DoubleSide, depthWrite: false,
-  polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
 let pendingAttack = null;   // { unitId, q, r } – anfall som väntar på att spelaren bekräftar
 
 let replaying = null;   // pågående uppspelning: { stopped }
@@ -71,14 +53,11 @@ export function showGame(data, { keepCamera = false } = {}) {
     setupPicking();
     // arbetare som förädlar svingar hackan, ringen runt den markerade pjäsen pulserar, och
     // boningarnas produktionsknappar följer kameran
+    onModelsLoaded(() => { if (shown && !replaying && !walking) { drawUnits(); drawSelection(); } });   // looks.js: modellfil klar
     view.onFrame((dt, t) => {
       placeCityBadges();
       for (const w of shown?.workers ?? []) animateWorker(w.model, t, w.seed);
-      if (shown?.lit) {
-        const k = 0.5 + 0.5 * Math.sin(t * 3.2);
-        shown.lit.ring.scale.setScalar(1 + 0.07 * k);
-        footRingMat.opacity = 0.55 + 0.4 * k;
-      }
+      if (shown?.lit) pulseFootRing(shown.lit.ring, t);
     });
   }
   stopReplay();
@@ -160,63 +139,22 @@ const speed = () => speedFactor(shown.data.view.settings);
 // Boningen på en ruta, om det finns någon
 const cityAt = (q, r) => shown.data.view.cities.find(c => tileIndex(c.q, c.r) === tileIndex(q, r));
 
-// Boningen med namnskylten under sig
+// Boningen med namnskylten under sig (pjäsen byggs i render/models.js)
 function placeSettlement(c) {
-  const root = new THREE.Group();
-  const huts = makeSettlement(PLAYER_COLORS[c.owner]);
-  huts.rotation.y = (c.id % 6) * Math.PI / 3;
-  const plate = makeNamePlate(c.name, citySize(c), PLAYER_COLORS[c.owner]);
-  plate.position.set(0, 0.1, 0.86);
-  root.add(huts, plate);
+  const root = makeCityPiece({ id: c.id, name: c.name, size: citySize(c) }, PLAYER_COLORS[c.owner]);
   const { x, z } = tilePos(c.q, c.r);
   root.position.set(x, standHeight(shown.data.view.map.terrain[tileIndex(c.q, c.r)] ?? "field"), z);
   root.traverse(o => { o.userData.tileIndex = tileIndex(c.q, c.r); });
   return root;
 }
 
-// Gränsen runt boningarnas områden: ett band i ägarens färg längs områdets ytterkanter,
-// på insidan. Ritas bara på rutor man känner till.
-const BORDER_IN = 0.86;
-const edgeCorners = DIRS.map(([dq, dr]) => {
-  const w = toWorld(dq, dr), a = Math.atan2(w.z, w.x);
-  return [a - Math.PI / 6, a + Math.PI / 6].map(b => [Math.cos(b), Math.sin(b)]);
-});
-const borderMats = new Map();
-const borderMat = color => {
-  if (!borderMats.has(color)) borderMats.set(color, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.9, side: THREE.DoubleSide,
-    depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
-  return borderMats.get(color);
-};
+// Gränsen runt boningarnas områden (byggs i render/borders.js)
 function drawBorders(hiddenCities = null) {
   const { view: pv } = shown.data;
-  if (shown.borders) { view.scene.remove(shown.borders); shown.borders.traverse(o => o.geometry?.dispose()); }
-  const group = new THREE.Group();
-  for (const c of pv.cities) {
-    if (hiddenCities?.has(c.id)) continue;
-    const area = new Set(cityTerritory(pv.map, c));
-    const pts = [];
-    for (const i of area) {
-      const t = pv.map.terrain[i];
-      if (t == null) continue;
-      const { q, r } = shown.grid.coord(i);
-      const { x, z } = tilePos(q, r), y = surfaceHeight(t) + 0.014;
-      for (const { d, j } of shown.grid.neighbors(i)) {
-        if (j !== undefined && area.has(j)) continue;
-        const [[ax, az], [bx, bz]] = edgeCorners[d];
-        const A = [x + ax, y, z + az], B = [x + bx, y, z + bz];
-        const a = [x + ax * BORDER_IN, y, z + az * BORDER_IN], b = [x + bx * BORDER_IN, y, z + bz * BORDER_IN];
-        pts.push(...A, ...B, ...b, ...A, ...b, ...a);
-      }
-    }
-    if (!pts.length) continue;
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute("position", new THREE.Float32BufferAttribute(pts, 3));
-    const band = new THREE.Mesh(geo, borderMat(PLAYER_COLORS[c.owner]));
-    band.renderOrder = 2;   // efter den genomskinliga havsytan, så att gränsen inte dämpas av vattnet
-    group.add(band);
-  }
-  view.scene.add(group);
-  shown.borders = group;
+  if (shown.borders) { view.scene.remove(shown.borders); disposeBorders(shown.borders); }
+  const areas = pv.cities.filter(c => !hiddenCities?.has(c.id)).map(c => ({ tiles: cityTerritory(pv.map, c), color: PLAYER_COLORS[c.owner] }));
+  shown.borders = buildBorders(pv.map, shown.grid, areas);
+  view.scene.add(shown.borders);
 }
 
 // Enheter och boningar. hidden: enheter som inte ska ritas (de som spelas upp);
@@ -252,18 +190,13 @@ function drawUnits(hidden = null, hiddenCities = null) {
   shown.pieces = pieces;
 }
 
-// Markerad pjäs: en pulserande guldring ligger på marken runt dess fot. Ringen sitter på
+// Markerad pjäs: en pulserande guldring runt dess fot (render/markers.js). Ringen sitter på
 // modellen, så den följer med när pjäsen går.
-const footRingGeo = new THREE.RingGeometry(0.31, 0.39, 40).rotateX(-Math.PI / 2);
-const footRingMat = new THREE.MeshBasicMaterial({ color: 0xffd36b, transparent: true, opacity: 0.85, depthWrite: false,
-  polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
 function highlightPiece(unitId) {
   if (shown.lit) { shown.lit.ring.removeFromParent(); shown.lit = null; }
   const model = unitId == null ? null : shown.pieces?.children.find(m => m.userData.unitId === unitId && m.userData.type);
   if (!model) return;
-  const ring = new THREE.Mesh(footRingGeo, footRingMat);
-  ring.position.y = 0.012;
-  ring.renderOrder = 3;
+  const ring = makeFootRing();
   model.add(ring);
   shown.lit = { ring };
 }
@@ -287,24 +220,10 @@ function drawSelection() {
   if (unit) {
     if (myTurn()) {
       shown.reach = reachableTiles({ map: pv.map, units: pv.units, cities: pv.cities }, unit);
-      for (const t of shown.reach.values()) {
-        const p = tilePos(t.q, t.r);
-        for (const [geo, mat] of [[reachFillGeo, reachFillMat], [reachEdgeGeo, reachEdgeMat]]) {
-          const m = new THREE.Mesh(geo, mat);
-          m.position.set(p.x, LAND_TOP + 0.012, p.z);
-          marks.add(m);
-        }
-      }
+      for (const t of shown.reach.values()) { const p = tilePos(t.q, t.r); marks.add(makeTileMark("reach", p.x, p.z)); }
       // fiender på granne-rutor som figuren kan anfalla: röd ram
       shown.attacks = attackTargets({ map: pv.map, units: pv.units, cities: pv.cities }, unit);
-      for (const i of shown.attacks) {
-        const { q, r } = shown.grid.coord(i), p = tilePos(q, r);
-        for (const [geo, mat] of [[reachFillGeo, attackFillMat], [reachEdgeGeo, attackEdgeMat]]) {
-          const m = new THREE.Mesh(geo, mat);
-          m.position.set(p.x, LAND_TOP + 0.014, p.z);
-          marks.add(m);
-        }
-      }
+      for (const i of shown.attacks) { const { q, r } = shown.grid.coord(i), p = tilePos(q, r); marks.add(makeTileMark("attack", p.x, p.z)); }
     }
   }
   view.scene.add(marks);
@@ -780,26 +699,8 @@ function markReplaySeen(code, id) {
   try { localStorage.setItem(replayKey(code), String(id)); } catch { /* utan lagring spelas det upp igen nästa gång */ }
 }
 
-const sleep = (ms, token) => new Promise(res => {
-  const t = setTimeout(res, ms);
-  token.wake = () => { clearTimeout(t); res(); };
-});
-// Rör en enhet från a till b. hop: hur högt den hoppar på vägen; follow: kameran följer med.
-function glide(model, a, b, ms, token, { hop = 0, follow = true } = {}) {
-  return new Promise(res => {
-    const t0 = performance.now();
-    token.wake = res;
-    const step = now => {
-      if (token.stopped) return res();
-      const k = Math.min(1, (now - t0) / ms), e = k * k * (3 - 2 * k);
-      model.position.lerpVectors(a, b, e);
-      model.position.y += Math.sin(Math.PI * k) * hop;
-      if (follow) view.panTo(model.position.x, model.position.z);
-      if (k < 1) requestAnimationFrame(step); else res();
-    };
-    requestAnimationFrame(step);
-  });
-}
+// kameran följer en pjäs eller punkt som glider (animationerna finns i render/animate.js)
+const followCam = (x, z) => view.panTo(x, z);
 
 // Runt jorden: flytta punkten ett varv åt sidan om det gör den närmare x (så att en enhet
 // som går över kartans kant tar det korta steget, inte hela vägen tillbaka över kartan)
@@ -807,15 +708,6 @@ function nearX(p, x) {
   const w = view.wrapWidth;
   if (w) while (Math.abs(p.x - x) > w / 2) p.x += p.x > x ? -w : w;
   return p;
-}
-
-// Ett steg till en grannruta: vänd sig dit och hoppa fram
-const STEP_MS = 300, STEP_HOP = 0.22;
-function stepTo(model, to, token, follow) {
-  const from = model.position.clone();
-  to = nearX(to.clone(), from.x);
-  model.rotation.y = Math.atan2(-(to.x - from.x), -(to.z - from.z));
-  return glide(model, from, to, STEP_MS, token, { hop: STEP_HOP, follow });
 }
 
 // Rutans mitt, i den höjd en enhet står
@@ -835,7 +727,7 @@ async function walkOwn(unitId, path) {
   const token = {};
   walking = { pending: null };
   model.scale.setScalar(1.3);   // full storlek om den delade ruta
-  for (const step of path.slice(1)) await stepTo(model, standPoint(step), token, false);
+  for (const step of path.slice(1)) await stepTo(model, nearX(standPoint(step), model.position.x), token);
   const pending = walking.pending;
   walking = null;
   if (pending) showGame(...pending);
@@ -848,19 +740,7 @@ async function lungeOwn(unitId, q, r) {
   $("unitPanel").hidden = true;
   if (!model) return;
   walking = { pending: null };
-  const from = model.position.clone();
-  const to = nearX(standPoint([q, r]), from.x);
-  const mid = from.clone().lerp(to, 0.45);
-  await new Promise(res => {
-    const t0 = performance.now();
-    const step = now => {
-      const k = Math.min(1, (now - t0) / 520);
-      const out = k < 0.45 ? k / 0.45 : 1 - (k - 0.45) / 0.55;   // fram snabbt, tillbaka lugnt
-      model.position.lerpVectors(from, mid, out * out * (3 - 2 * out));
-      if (k < 1) requestAnimationFrame(step); else res();
-    };
-    requestAnimationFrame(step);
-  });
+  await lunge(model, nearX(standPoint([q, r]), model.position.x));
   const pending = walking.pending;
   walking = null;
   if (pending) showGame(...pending);
@@ -896,7 +776,7 @@ async function playReplay() {
       if (ev.attackerDied) text += ", och anfallaren föll";
       $("replayText").textContent = text + count;
       const to = nearX(standPoint(ev.at), view.controls.target.x);
-      await glide({ position: new THREE.Vector3() }, view.controls.target.clone(), to, 500, token);
+      await glide(point(), view.controls.target.clone(), to, 500, token, { follow: followCam });
       await sleep(1600, token);
       continue;
     }
@@ -920,10 +800,10 @@ async function playReplay() {
         nearX(to, view.controls.target.x);   // den kopia av rutan som ligger närmast kameran
         model.position.copy(to);
         model.visible = true;
-        await glide({ position: new THREE.Vector3() }, view.controls.target.clone(), to, 500, token);   // kameran dit
+        await glide(point(), view.controls.target.clone(), to, 500, token, { follow: followCam });   // kameran dit
         await sleep(300, token);
       } else {
-        await stepTo(model, to, token, true);
+        await stepTo(model, nearX(to.clone(), model.position.x), token, followCam);
       }
       prev = to;
     }
@@ -936,24 +816,13 @@ async function playReplay() {
 // Uppspelning: kameran till rutan och boningen växer fram där
 async function showFounding(city, token) {
   const to = nearX(standPoint([city.q, city.r]), view.controls.target.x);
-  await glide({ position: new THREE.Vector3() }, view.controls.target.clone(), to, 500, token);
+  await glide(point(), view.controls.target.clone(), to, 500, token, { follow: followCam });
   if (token.stopped) return;
   const model = placeSettlement(city);
   shown.pieces.add(model);   // står kvar resten av uppspelningen, med sin gräns
   token.hiddenCities?.delete(city.id);
   drawBorders(token.hiddenCities);
-  model.scale.setScalar(0.05);
-  await new Promise(res => {
-    const t0 = performance.now();
-    token.wake = res;
-    const step = now => {
-      if (token.stopped) return res();
-      const k = Math.min(1, (now - t0) / 600);
-      model.scale.setScalar(0.05 + 0.95 * k * k * (3 - 2 * k));
-      if (k < 1) requestAnimationFrame(step); else res();
-    };
-    requestAnimationFrame(step);
-  });
+  await growIn(model, token);
   await sleep(900, token);
 }
 

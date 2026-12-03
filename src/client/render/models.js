@@ -2,6 +2,7 @@
 // och är ungefär 0,6 hög; placera den på rutans standHeight. Spelarens färg syns på
 // foten, kläderna och flaggorna.
 import * as THREE from "three";
+import { unitLook } from "./looks.js";
 
 export { PLAYER_COLORS } from "../../shared/game.js";
 export const UNIT_TYPES = ["settler", "warrior", "archer", "horseman", "spearman"];
@@ -151,13 +152,49 @@ const BUILDERS = {
   },
 };
 
+// En figur: sockel i spelarens färg och figuren ovanpå. Vilken figur står i utseendetabellen
+// (looks.js): en modellfil om en sådan har laddats, annars procedurmodellen nedan.
 export function makeUnit(type, color) {
+  const look = unitLook(type);
   const root = new THREE.Group();
   root.add(base(color));
-  for (const p of BUILDERS[type](color)) { p.position.y += 0.07; root.add(p); }
+  const file = look.model ? modelFiles.get(look.model) : null;
+  if (file?.status === "ready") {
+    const m = file.clone(file.scene);
+    m.scale.multiplyScalar(look.scale ?? 1);
+    m.traverse(o => {   // spelarens färg på det material looks.js pekar ut
+      if (o.isMesh && look.tint && o.material?.name === look.tint) { o.material = o.material.clone(); o.material.color.set(color); }
+      if (o.isMesh) o.castShadow = true;
+    });
+    m.position.y += 0.07;
+    root.add(m);
+    root.userData.clips = file.clips;
+  } else {
+    if (look.model && !file) loadModelFile(look.model);
+    for (const p of (BUILDERS[look.build ?? type] ?? BUILDERS.warrior)(color)) { p.position.y += 0.07; root.add(p); }
+  }
   root.scale.setScalar(1.3);
   root.userData.type = type;
   return root;
+}
+
+// Modellfiler (glTF) från looks.js: laddas första gången de behövs. När en fil har laddats
+// anropas lyssnarna (onModelsLoaded), så att spelvyn kan rita om figurerna.
+const modelFiles = new Map();   // sökväg -> { status: "loading" | "ready" | "failed", scene, clips, clone }
+const modelListeners = new Set();
+export const onModelsLoaded = f => modelListeners.add(f);
+async function loadModelFile(path) {
+  modelFiles.set(path, { status: "loading" });
+  try {
+    const [{ GLTFLoader }, { clone }] = await Promise.all([
+      import("three/addons/loaders/GLTFLoader.js"), import("three/addons/utils/SkeletonUtils.js")]);
+    const gltf = await new GLTFLoader().loadAsync(path);
+    modelFiles.set(path, { status: "ready", scene: gltf.scene, clips: gltf.animations, clone });
+    for (const f of modelListeners) f();
+  } catch (e) {
+    console.warn("Kunde inte ladda modellen", path, e);
+    modelFiles.set(path, { status: "failed" });   // procedurmodellen används i stället
+  }
 }
 
 // Arbetare som förädlar: hackan lyfts långsamt och slås ned framför arbetaren, och ett litet
@@ -209,6 +246,18 @@ export function addHealthBar(model, hp, max) {
   bar.name = "health";
   model.add(bar);
   return bar;
+}
+
+// Boningens pjäs: hyddorna (lite vridna efter boningens id) och namnskylten under.
+// city: { id, name, size }
+export function makeCityPiece(city, color) {
+  const root = new THREE.Group();
+  const huts = makeSettlement(color);
+  huts.rotation.y = (city.id % 6) * Math.PI / 3;
+  const plate = makeNamePlate(city.name, city.size, color);
+  plate.position.set(0, 0.1, 0.86);
+  root.add(huts, plate);
+  return root;
 }
 
 // Boning: några runda hyddor med halmtak runt en eldstad, och en stång med flagga i

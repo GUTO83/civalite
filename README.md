@@ -23,8 +23,16 @@ src/client/             webbläsaren
   main.js               växlar mellan sidorna
   api.js                anrop till servern (anonym inloggning via Supabase)
   newgame.js            valen för nytt spel
-  gameview.js           spelvyn
-  render/               3D: scen, terräng och outforskade rutor, modeller för enheter och städer
+  gameview.js           spelvyn: bestämmer *vad* som visas och när (ingen grafik här)
+  render/               all grafik, *hur* det ser ut:
+    scene.js            scen, kamera, ljus, hav
+    terrain.js          terräng, kullar, floder, outforskade rutor, dunkel
+    models.js           figurer, boningar, namnskyltar, hälsa
+    looks.js            figurernas utseendetabell (procedurmodell eller glTF-fil)
+    resources.js        resursernas små modeller, staket på förädlade rutor
+    markers.js          rutor man kan gå till/anfalla, ringen runt markerad pjäs
+    borders.js          gränserna runt boningarnas områden
+    animate.js          animationer: steg, utfall, växa fram, glida
 supabase/functions/game/ servern (Edge Function): partier, lobby, förflyttning, boningar, produktion och turbyte
 ```
 
@@ -84,6 +92,20 @@ spelaren har forskat fram teknologin (utan fältet syns den alltid och kan för�
 En ruta har högst en utströdd resurs; resurserna prövas uppifrån och ned. `look: null` ritar
 ingen modell. Formerna (`look.model`) finns i `src/client/render/resources.js`: `sheaf`, `deer`, `stones`,
 `shards`, `fish`. Nya resurser hamnar på kartor som skapas efter ändringen.
+
+## Byta en figur mot en 3D-modell
+
+Figurernas utseende står i `src/client/render/looks.js`, en rad per enhetstyp:
+
+```js
+warrior: { build: "warrior", model: "assets/units/warrior.glb", scale: 1, tint: "Spelarfarg" },
+```
+
+`build` är procedurmodellen i `models.js`, som alltid finns som reserv. `model` är en glTF-fil
+(.glb) som laddas första gången figuren behövs; tills den laddats, eller om den inte går att
+ladda, visas procedurmodellen, och när den är klar ritas figurerna om. `scale` justerar
+storleken (procedurfigurerna är ungefär 0,6 höga, med fötterna i 0), och materialet som heter
+som `tint` får spelarens färg. Modellfilens animationer sparas på figuren (`userData.clips`).
 
 ## Köra lokalt
 

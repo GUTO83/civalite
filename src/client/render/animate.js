@@ -1,0 +1,64 @@
+// Animationer för pjäser (och kameran när den följer en pjäs). Alla tar en token
+// ({ stopped, wake }) så att en uppspelning kan avbrytas med Hoppa över: stopped avbryter, och
+// wake avslutar en pågående väntan direkt. Spelvyn (gameview.js) bestämmer vad som animeras.
+import * as THREE from "three";
+
+export const smooth = k => k * k * (3 - 2 * k);
+
+// Vänta ms millisekunder (avbryts av token.wake)
+export const sleep = (ms, token = {}) => new Promise(res => {
+  const t = setTimeout(res, ms);
+  token.wake = () => { clearTimeout(t); res(); };
+});
+
+// Kör onFrame(k) varje bildruta med k från 0 till 1 under ms millisekunder
+export function tween(ms, onFrame, token = {}) {
+  return new Promise(res => {
+    const t0 = performance.now();
+    token.wake = res;
+    const step = now => {
+      if (token.stopped) return res();
+      const k = Math.min(1, (now - t0) / ms);
+      onFrame(k);
+      if (k < 1) requestAnimationFrame(step); else res();
+    };
+    requestAnimationFrame(step);
+  });
+}
+
+// Rör en modell från a till b. hop: hur högt den hoppar på vägen; follow(x, z): anropas varje
+// bildruta (t.ex. kameran som följer med)
+export function glide(model, a, b, ms, token, { hop = 0, follow = null } = {}) {
+  return tween(ms, k => {
+    model.position.lerpVectors(a, b, smooth(k));
+    model.position.y += Math.sin(Math.PI * k) * hop;
+    follow?.(model.position.x, model.position.z);
+  }, token);
+}
+
+// Ett steg till en grannruta: vänd sig dit och hoppa fram (to är redan rätt sida om kartans kant)
+export const STEP_MS = 300, STEP_HOP = 0.22;
+export function stepTo(model, to, token, follow = null) {
+  const from = model.position.clone();
+  model.rotation.y = Math.atan2(-(to.x - from.x), -(to.z - from.z));
+  return glide(model, from, to, STEP_MS, token, { hop: STEP_HOP, follow });
+}
+
+// Anfall: ett utfall en bit mot målet, snabbt fram och lugnt tillbaka
+export function lunge(model, to, token = {}) {
+  const from = model.position.clone();
+  const mid = from.clone().lerp(to, 0.45);
+  return tween(520, k => {
+    const out = k < 0.45 ? k / 0.45 : 1 - (k - 0.45) / 0.55;
+    model.position.lerpVectors(from, mid, smooth(out));
+  }, token);
+}
+
+// Något som växer fram (t.ex. en ny boning i uppspelningen)
+export function growIn(model, token = {}, ms = 600) {
+  model.scale.setScalar(0.05);
+  return tween(ms, k => model.scale.setScalar(0.05 + 0.95 * smooth(k)), token);
+}
+
+// En punkt som en kamera eller pjäs ska glida mot (för glide utan modell, t.ex. kameran)
+export const point = () => ({ position: new THREE.Vector3() });

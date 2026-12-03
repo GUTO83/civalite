@@ -157,6 +157,10 @@ Läs detta först. Strukturen och hur man lägger till terräng står i README.m
   anfalla, bekräftelse med uppskattad skada (räknar med oskadd fiende), utfall, meddelande om
   resultatet; anfall spelas upp för den som såg det.
 - Fields of Fallda (ett tidigare spel) används inte som stridssystem; strid blir Civ-lik med HP.
+- Grafik (Gustaf vill höja den över tid): all grafik i `src/client/render/` (se README), spelvyn
+  bestämmer bara vad som visas. Figurernas utseende i `render/looks.js`: procedurmodell eller
+  glTF-fil (laddas vid behov, procedurmodellen som reserv). Förslag på senare steg: en
+  animationsmodul för modellfilernas animationer och en gemensam färg/materialfil.
 
 ## Nästa steg (föreslagna, i ordning)
 1. Fler teknologier och vad de låser upp; vad förrådets resurser ska användas till; boning → by →
