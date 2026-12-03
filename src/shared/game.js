@@ -838,7 +838,7 @@ export function replayFor(events, seat) {
       const p = e.payload ?? {};
       if (!Array.isArray(p.seenBy) || !p.seenBy.includes(seat)) continue;
       out.push({ id: e.id, seat: e.seat, type: "attack", attacker: p.attacker, at: p.at, defender: p.defender, civilians: p.civilians ?? [],
-        attackerDied: p.attackerDied, defenderDied: p.defenderDied, moved: p.moved,
+        attackerDied: p.attackerDied, defenderDied: p.defenderDied, moved: p.moved, ranged: !!p.ranged,
         ...(p.defender?.owner === seat ? { yourDamage: p.toDefender } : {}) });
       continue;
     }

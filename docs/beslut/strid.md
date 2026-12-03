@@ -21,7 +21,10 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   nackdel); knapparna centrerade längst ned. Tabellen "Sannolikt utfall" (skada och chans att falla)
   är borttagen (Gustafs beslut 2026-12-03). Siffrorna från `predictAttack` i combat.js (samma regler och slump som servern; fiendens
   hälsa syns). Esc/tryck utanför/Avbryt stänger. Sedan utfall, meddelande om
-  resultatet; anfall spelas upp för den som såg det.
+  resultatet; anfall spelas upp för den som såg det: anfallaren och den anfallne ställs ut, anfallaren
+  gör utfallet (bågskytten skjuter), den som faller sjunker ned i marken och anfallaren går in om den
+  gjorde det; de som står kvar syns resten av uppspelningen med hälsan de har nu (`showAttack` i
+  gameview.js; tidigare visades bara texten – rättat 2026-12-03).
 - Närstrid och distans (Gustafs beslut): bågskytten (`archer`, kräver Jakt, kostar 14, närstrid 2,
   distans 3, hälsa 10, `requires`/`rangedStrength`/`range` i UNIT_TYPES) gör distansanfall: skjuter
   på en fiende inom räckvidd 2 och tar själv ingen skada, bara försvararen skadas; går inte in på

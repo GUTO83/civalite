@@ -8,7 +8,7 @@ import { makeUnit, makeCityPiece, addHealthBar, addFortifyShield, animateShields
 import { makeTileMark, makeFootRing, pulseFootRing } from "./render/markers.js";
 import { buildBorders, disposeBorders } from "./render/borders.js";
 import { setLoop, updateMotions } from "./render/motions.js";
-import { sleep, glide, stepTo, lunge, shoot, growIn, point } from "./render/animate.js";
+import { sleep, glide, stepTo, lunge, shoot, growIn, point, tween } from "./render/animate.js";
 import { reachableTiles, movesLeft, maxMoves, UNIT_TYPES, tileYields, tileMoveCost, hasRiver, hasFreshWater,
   foundCityProblem, cityYields, cityTerritory, citySize, CITY_NAME_MAX, buildTurnsLeft, speedFactor,
   improveProblem, IMPROVE_ROUNDS, researchPerRound, maxHp, unitHp, isFortified, fortifyProblem, FORTIFY_BONUS,
@@ -922,7 +922,11 @@ async function playReplay() {
   selectedId = null;
   drawSelection();
   token.hiddenCities = new Set(list.filter(e => e.type === "found_city").map(e => e.city.id));
-  drawUnits(new Set(list.filter(e => e.type === "move").map(e => e.unit.id)), token.hiddenCities);
+  token.extras = [];   // figurer från anfallen som står kvar resten av uppspelningen
+  // figurer som går eller strider i uppspelningen visas först när det är deras tur
+  const involved = list.flatMap(e => (e.type === "move" ? [e.unit.id]
+    : e.type === "attack" ? [e.attacker.id, e.defender?.id, ...(e.civilians ?? []).map(c => c.id)] : []));
+  drawUnits(new Set(involved.filter(id => id != null)), token.hiddenCities);
   drawHud();
 
   const at = standPoint;
@@ -940,9 +944,7 @@ async function playReplay() {
       else if (ev.yourDamage != null) text += ` – den tog ${ev.yourDamage} i skada`;
       if (ev.attackerDied) text += ", och anfallaren föll";
       $("replayText").textContent = text + count;
-      const to = nearX(standPoint(ev.at), view.controls.target.x);
-      await glide(point(), view.controls.target.clone(), to, 500, token, { follow: followCam });
-      await sleep(1600, token);
+      await showAttack(ev, token);
       continue;
     }
     if (ev.type === "found_city") {
@@ -952,6 +954,7 @@ async function playReplay() {
     }
     $("replayText").textContent = `${playerLabel(ev.seat)} flyttar ${(UNIT_TYPES[ev.unit.type]?.name ?? "enhet").toLowerCase()}${count}`;
     const model = makeUnit(ev.unit.type, PLAYER_COLORS[ev.unit.owner]);
+    setLoop(model, "idle", ev.unit.id);
     model.visible = false;
     model.rotation.y = 0;   // mot kameran
     view.scene.add(model);
@@ -979,6 +982,56 @@ async function playReplay() {
   if (replaying === token) endReplay();
 }
 
+// Uppspelning av ett anfall: anfallaren och den anfallne ställs ut, anfallaren gör ett utfall (en
+// bågskytt skjuter), den som faller sjunker bort och anfallaren går in på rutan om den gjorde det.
+// De som står kvar behåller sin plats resten av uppspelningen, med hälsan de har nu.
+async function showAttack(ev, token) {
+  const units = shown.data.view.units;
+  const place = (u, [q, r], dx = 0) => {
+    const model = makeUnit(u.type, PLAYER_COLORS[u.owner]);
+    setLoop(model, "idle", u.id);
+    const p = standPoint([q, r]);
+    model.position.set(p.x + dx, p.y, p.z + (dx ? 0.1 : 0));
+    if (dx) model.scale.multiplyScalar(0.8);
+    model.rotation.y = 0;   // mot kameran
+    model.userData.unit = u;
+    view.scene.add(model);
+    token.extras.push(model);
+    return model;
+  };
+  const cam = nearX(standPoint(ev.at), view.controls.target.x);
+  await glide(point(), view.controls.target.clone(), cam, 500, token, { follow: followCam });
+  if (token.stopped) return;
+  const shared = ev.defender && ev.civilians?.length;
+  const attacker = place(ev.attacker, ev.attacker.from ?? ev.at);
+  const defender = ev.defender ? place(ev.defender, ev.at, shared ? -0.34 : 0) : null;
+  const civilians = (ev.civilians ?? []).map(c => place(c, ev.at, ev.defender ? 0.34 : 0));
+  for (const m of [attacker, defender, ...civilians]) if (m) nearX(m.position, cam.x);
+  await sleep(350, token);
+  const target = (defender ?? civilians[0])?.position.clone() ?? cam.clone();
+  if (ev.ranged) await shoot(attacker, target, makeArrow(), view.scene, token);
+  else await lunge(attacker, target, token);
+  if (token.stopped) return;
+  headings.set(headingKey(ev.attacker.id), attacker.rotation.y);
+  const fallen = [...(ev.defenderDied || !ev.defender ? [defender] : []), ...(ev.attackerDied ? [attacker] : []),
+    ...(ev.defenderDied || !ev.defender) && !ev.ranged ? civilians : []].filter(Boolean);
+  await Promise.all(fallen.map(m => sinkAway(m, token)));
+  if (ev.moved && !ev.attackerDied && !token.stopped) await stepTo(attacker, nearX(standPoint(ev.at), attacker.position.x), token);
+  // hälsan de har nu (de kan ha tagit skada eller läkt senare, men det är den bästa gissningen)
+  for (const m of [attacker, defender]) {
+    const now = m && !fallen.includes(m) ? units.find(u => u.id === m.userData.unit.id) : null;
+    if (now && maxHp(now)) addHealthBar(m, unitHp(now), maxHp(now));
+  }
+  await sleep(900, token);
+}
+
+// En figur som faller: sjunker ned i marken och försvinner
+async function sinkAway(model, token) {
+  const y = model.position.y, s = model.scale.x;
+  await tween(600, k => { model.position.y = y - 0.4 * k; model.scale.setScalar(s * (1 - 0.6 * k)); }, token);
+  model.removeFromParent();
+}
+
 // Uppspelning: kameran till rutan och boningen växer fram där
 async function showFounding(city, token) {
   const to = nearX(standPoint([city.q, city.r]), view.controls.target.x);
@@ -994,6 +1047,7 @@ async function showFounding(city, token) {
 
 function endReplay() {
   if (replaying?.model) view.scene.remove(replaying.model);
+  for (const m of replaying?.extras ?? []) m.removeFromParent();
   replaying = null;
   drawUnits();
   drawSelection();
