@@ -37,3 +37,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   "<namn> växer! Klicka på en ruta för att expandera gränsen." Den stängs bara med en OK-knapp; valläget (gula rutor) startar som förut.
 - Gustafs beslut 2026-12-04: kamerans vinkel och vridning som spelaren ställt in bibehålls. Tidigare återställdes de när kameran
   flyttades till en boning (ny tur, växande boning); `lookAt` i render/scene.js flyttar nu bara blicken och avståndet.
+- Gustafs beslut 2026-12-04: lilla rutan för en figur visar bara typen och vilken boning den hör hemma i (arbetaren och
+  krigaren har en hemboning), plus knapparna. Förklarande text ersätts av en liten infosymbol (i): bredvid boningens
+  namn, och uppe i högra hörnet på varje knapp; ett tryck ger en liten ruta med texten. Förklaringar som inte hör till en
+  knapp (vad arbetaren gör just nu, varför vägen stannar vid floden m.m.) står i den stora rutan vid dubbelklick.

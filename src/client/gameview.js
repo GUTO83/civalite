@@ -405,15 +405,60 @@ function drawHud() {
   if (pendingAttack?.unitId === unit.id && !replaying) showAttackWindow(unit); else if (!$("attackWindow").hidden) $("attackWindow").hidden = true;
   details.push(hint);
   if (myTurn() && shown.attacks?.size) details.push(Object.assign(document.createElement("span"), { className: "hint", textContent: (usingMouse ? "Högerklicka" : "Tryck") + (isRanged(unit) ? " på en röd ruta för att skjuta – bågskytten tar ingen skada." : " på en röd ruta för att anfalla.") }));
-  showInfoWindow(title.textContent, details, "unit:" + unit.id);
+  // Lilla rutan: typen och hemboningen (med en infosymbol) samt knapparna, varje knapp med sin egen
+  // infosymbol (Gustafs beslut 2026-12-04). Förklaringar utan knapp hamnar i den stora rutan.
+  hideInfoPop();
+  panelHints.length = 0;
   const kids = [title];
+  const home = pv.cities.find(c => c.id === (unit.work?.city ?? unit.home));
+  if (home) {
+    const row = document.createElement("span");
+    row.className = "homeline";
+    row.append(home.name, infoDot(unit.type === "worker" ? "Rutor arbetaren förädlar ger sin resurs dit."
+      : "Enhetens hemboning. Resurser som enheten tar i anspråk (till exempel flinta för en yxkrigare) räknas från den."));
+    kids.push(row);
+  }
   if (unit.type === "settler" && myTurn() && left > 0) kids.push(...foundCityControls(unit));
   if (unit.type === "worker") kids.push(...workerControls(unit));
   if (UNIT_TYPES[unit.type]?.strength) kids.push(...fortifyControls(unit));
   if (UPGRADES[unit.type]) kids.push(...upgradeControls(unit));
+  details.push(...panelHints.map(t => Object.assign(document.createElement("span"), { className: "hint", textContent: t })));
+  showInfoWindow(title.textContent, details, "unit:" + unit.id);
   panel.replaceChildren(...kids);
   panel.hidden = false;
 }
+
+// Infosymbol: ett litet i som ger en liten ruta med förklaringen när man trycker på det
+const panelHints = [];   // förklaringar som saknar knapp; visas i den stora rutan vid dubbelklick
+let infoPopFor = null;
+function hideInfoPop() { infoPopFor = null; $("infoPop").hidden = true; }
+function toggleInfoPop(anchor, text) {
+  const pop = $("infoPop");
+  if (infoPopFor === anchor) { hideInfoPop(); return; }
+  infoPopFor = anchor;
+  pop.textContent = text;
+  pop.hidden = false;
+  const a = anchor.getBoundingClientRect(), w = Math.min(260, innerWidth - 16);
+  pop.style.width = w + "px";
+  const h = pop.offsetHeight;
+  pop.style.left = Math.max(8, Math.min(innerWidth - w - 8, a.right - w)) + "px";
+  pop.style.top = Math.max(8, a.top - h - 8 > 8 ? a.top - h - 8 : a.bottom + 8) + "px";
+}
+function infoDot(text) {
+  const b = Object.assign(document.createElement("button"), { type: "button", className: "infodot", textContent: "i" });
+  b.setAttribute("aria-label", "Mer info");
+  b.addEventListener("click", e => { e.stopPropagation(); toggleInfoPop(b, text); });
+  return b;
+}
+// En knapp med infosymbolen uppe i högra hörnet
+function withInfo(btn, text) {
+  const wrap = document.createElement("span");
+  wrap.className = "act";
+  wrap.append(btn, infoDot(text));
+  return wrap;
+}
+addEventListener("click", e => { if (infoPopFor && !$("infoPop").contains(e.target)) hideInfoPop(); });
+addEventListener("keydown", e => { if (e.key === "Escape" && infoPopFor) hideInfoPop(); });
 
 // Bekräfta ett anfall: vem som anfalls och ungefär vilken skada båda tar (fiendens hälsa syns
 // inte, så uppskattningen räknar med att fienden är oskadd)
@@ -456,7 +501,7 @@ addEventListener("keydown", e => { if (e.key === "Escape" && pendingAttack) canc
 function fortifyControls(unit) {
   const span = (text, cls = "") => Object.assign(document.createElement("span"), { textContent: text, className: cls });
   const pct = Math.round(FORTIFY_BONUS * 100);
-  if (unit.fortify === "done") return [span(`Förskansad: +${pct} % i försvar.`), span("Går eller anfaller figuren bryts förskansningen.", "hint")];
+  if (unit.fortify === "done") { panelHints.push("Går eller anfaller figuren bryts förskansningen."); return [span(`Förskansad: +${pct} % i försvar.`)]; }
   if (unit.fortify === "pending") return [span("Förskansar sig – klar när du avslutar turen.")];
   if (!myTurn() || fortifyProblem(unit)) return [];
   const btn = Object.assign(document.createElement("button"), { type: "button", className: "primary", textContent: `Förskansa (+${pct} % i försvar)` });
@@ -466,7 +511,7 @@ function fortifyControls(unit) {
     btn.textContent = "Förskansar…";
     actions.onFortify(unit.id);
   });
-  return [btn, span("Tar figurens tur; skölden kommer när du avslutat turen.", "hint")];
+  return [withInfo(btn, "Tar figurens tur; skölden kommer när du avslutat turen.")];
 }
 // Uppgradering (krigare → yxkrigare): knapp när spelaren har teknologin; grå med skälet om det inte går
 function upgradeControls(unit) {
@@ -485,7 +530,7 @@ function upgradeControls(unit) {
     btn.textContent = "Uppgraderar…";
     actions.onUpgrade(unit.id);
   });
-  return [btn, span(problem ?? `Styrka ${ut.strength}. Tar figurens tur.`, "hint")];
+  return [withInfo(btn, problem ?? `Styrka ${ut.strength}. Tar figurens tur.`)];
 }
 // Förflyttning med tredjedelar (vägar): 1⅓ i stället för 1.3333
 const moves = n => { const w = Math.floor(n + 1e-9), t = Math.round((n - w) * 3); return t === 0 ? String(w) : `${w || ""}${t === 1 ? "⅓" : "⅔"}`; };
@@ -497,7 +542,7 @@ function roadControls(unit) {
   const span = (text, cls = "") => Object.assign(document.createElement("span"), { textContent: text, className: cls });
   const problem = roadProblem({ map: pv.map, cities: pv.cities }, unit, pv.techs);
   if (["Rutan har redan en väg", "Rutan har redan en bro", "Boningen räknas redan som väg", "Arbetaren bygger redan här"].includes(problem)) return [];
-  if (problem === BRIDGE_NEEDED) return [span(`Vägen tar stopp vid floden. ${BRIDGE_NEEDED}.`, "hint")];
+  if (problem === BRIDGE_NEEDED) { panelHints.push(`Vägen tar stopp vid floden. ${BRIDGE_NEEDED}.`); return []; }
   const bridge = hasRiver(pv.map, tileIndex(unit.q, unit.r));
   const btn = Object.assign(document.createElement("button"), { type: "button", className: "primary",
     textContent: bridge ? "Bygg bro" : "Bygg väg", disabled: !!problem });
@@ -507,31 +552,27 @@ function roadControls(unit) {
     btn.textContent = "Börjar…";
     actions.onBuildRoad(unit.id);
   });
-  return [btn, span(problem ?? (bridge ? `Tar ${ROAD_ROUNDS} rundor; bron räknas som väg, så vägen kan fortsätta på andra sidan.`
-    : `Tar ${ROAD_ROUNDS} rundor; från väg till väg kostar det en tredjedel att gå.`), "hint")];
+  return [withInfo(btn, problem ?? (bridge ? `Tar ${ROAD_ROUNDS} rundor; bron räknas som väg, så vägen kan fortsätta på andra sidan.`
+    : `Tar ${ROAD_ROUNDS} rundor; från väg till väg kostar det en tredjedel att gå.`))];
 }
 function workerControls(unit) {
   const { view: pv } = shown.data;
   const out = [];
-  const span = (text, cls = "") => Object.assign(document.createElement("span"), { textContent: text, className: cls });
-  // hemboningen: dit går resurserna från rutor arbetaren förädlar
-  const home = pv.cities.find(c => c.id === (unit.work?.city ?? unit.home));
-  if (home) out.push(span(`Från ${home.name} – rutor arbetaren förädlar ger sin resurs dit.`, "hint"));
+  // vad arbetaren gör och övriga förklaringar hamnar i den stora rutan (dubbelklick)
   if (unit.work) {
     const when = unit.work.left === 1 ? "klar när din nästa tur börjar" : `klar om ${unit.work.left} rundor`;
     const what = unit.work.road ? (hasRiver(pv.map, unit.work.tile) ? "Bygger bro" : "Bygger väg")
       : `Förädlar rutan för ${(resourceInfo(unit.work.resource)?.name ?? unit.work.resource).toLowerCase()}`;
-    out.push(span(`${what}: ${when}`));
-    out.push(span(unit.work.road ? "Går arbetaren härifrån avbryts arbetet."
-      : "När rutan är förädlad är arbetaren förbrukad. Går den härifrån avbryts arbetet.", "hint"));
+    panelHints.push(`${what}: ${when}`);
+    panelHints.push(unit.work.road ? "Går arbetaren härifrån avbryts arbetet."
+      : "När rutan är förädlad är arbetaren förbrukad. Går den härifrån avbryts arbetet.");
   }
   if (!myTurn() || movesLeft(unit) <= 0) return out;
   out.push(...roadControls(unit));
   const i = tileIndex(unit.q, unit.r);
   const res = resourcesOnTile(pv, i, pv.techs);
-  if (!res.length) { out.push(span("Ställ arbetaren på en ruta med en resurs för att förädla den – även utanför gränserna, men inte inom en annan spelares.", "hint")); return out; }
+  if (!res.length) { panelHints.push("Ställ arbetaren på en ruta med en resurs för att förädla den – även utanför gränserna, men inte inom en annan spelares."); return out; }
   const world = { map: pv.map, cities: pv.cities };
-  let shownProblem = false;
   for (const r of res) {
     const problem = improveProblem(world, unit, r, pv.techs);
     const btn = Object.assign(document.createElement("button"), { type: "button", className: "primary",
@@ -542,10 +583,8 @@ function workerControls(unit) {
       btn.textContent = "Börjar…";
       actions.onImprove(unit.id, r);
     });
-    out.push(btn);
-    if (problem && !shownProblem) { out.push(span(problem, "hint")); shownProblem = true; }
+    out.push(withInfo(btn, problem ?? `Tar ${IMPROVE_ROUNDS} rundor; sedan är arbetaren förbrukad och boningen har 1 av resursen så länge rutan är förädlad.`));
   }
-  if (!res.some(r => improveProblem(world, unit, r, pv.techs))) out.push(span(`Tar ${IMPROVE_ROUNDS} rundor; sedan är arbetaren förbrukad och boningen har 1 av resursen så länge rutan är förädlad.`, "hint"));
   return out;
 }
 
@@ -554,8 +593,7 @@ function foundCityControls(unit) {
   const { view: pv } = shown.data;
   const problem = foundCityProblem({ map: pv.map, units: pv.units, cities: pv.cities }, unit);
   const y = cityYields(pv.map, unit, speed());
-  const here = Object.assign(document.createElement("span"), { className: "hint",
-    textContent: problem ?? `En boning här samlar ${y.food} mat och ${num(y.production)} produktion per runda` + (hasFreshWater(pv.map, tileIndex(unit.q, unit.r)) ? " · färskvatten" : "") });
+  const here = problem ?? `En boning här samlar ${y.food} mat och ${num(y.production)} produktion per runda` + (hasFreshWater(pv.map, tileIndex(unit.q, unit.r)) ? " · färskvatten" : "");
   const btn = Object.assign(document.createElement("button"), { type: "button", className: "primary", textContent: "Anlägg boning", disabled: !!problem });
   btn.addEventListener("click", () => {
     if (!actions || replaying || walking) return;
@@ -564,7 +602,7 @@ function foundCityControls(unit) {
     foundingAt = tileIndex(unit.q, unit.r);
     actions.onFoundCity(unit.id);
   });
-  return [here, btn];
+  return [withInfo(btn, here)];
 }
 
 // Vad boningen bygger, kort: "bygger Krigare, klar om 2 rundor"
