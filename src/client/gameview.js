@@ -4,8 +4,8 @@
 import * as THREE from "three";
 import { createScene } from "./render/scene.js";
 import { buildTerrain, makeSelectionRing, LAND_TOP, surfaceHeight } from "./render/terrain.js";
-import { makeUnit, makeCityPiece, makeNamePlate, addHealthBar, addFortifyShield, animateShields, onModelsLoaded, makeArrow, PLAYER_COLORS } from "./render/models.js";
-import { makeTileMark, makeFootRing, pulseFootRing } from "./render/markers.js";
+import { makeUnit, makeCityPiece, makeNamePlate, addHealthBar, addStrengthBadge, addFortifyShield, animateShields, onModelsLoaded, makeArrow, PLAYER_COLORS } from "./render/models.js";
+import { makeTileMark, makeFootRing, pulseFootRing, makeMoveGlow, pulseMoveGlow } from "./render/markers.js";
 import { buildBorders, disposeBorders } from "./render/borders.js";
 import { setLoop, updateMotions } from "./render/motions.js";
 import { sleep, glide, stepTo, lunge, shoot, growIn, point, tween } from "./render/animate.js";
@@ -112,6 +112,7 @@ export function showGame(data, { keepCamera = false } = {}) {
       updateMotions(dt, t);   // figurernas rörelser (render/motions.js)
       animateShields(t);      // förskansade figurers sköldar
       if (shown?.lit) pulseFootRing(shown.lit.ring, t);
+      pulseMoveGlow(t);
     });
   }
   stopReplay();
@@ -236,6 +237,8 @@ function drawUnits(hidden = null, hiddenCities = null) {
       const model = makeUnit(u.type, PLAYER_COLORS[u.owner]);
       setLoop(model, u.work || u.working ? "work" : "idle", u.id);   // arbetare som förädlar svingar hackan
       if (maxHp(u)) addHealthBar(model, unitHp(u), maxHp(u));   // hälsa, egna och andras (inte för civila)
+      if (UNIT_TYPES[u.type]?.strength) addStrengthBadge(model, UNIT_TYPES[u.type].strength);   // styrkan vid foten
+      if (u.owner === shown.data.seat && myTurn() && movesLeft(u) >= 1) model.add(makeMoveGlow());   // kan gå: grönt sken
       if (isFortified(u)) addFortifyShield(model, PLAYER_COLORS[u.owner]);   // förskansad: sköld, syns för alla
       const { x, z } = tilePos(u.q, u.r);
       const shared = list.length > 1;

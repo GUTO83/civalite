@@ -36,3 +36,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs beslut 2026-12-04: fog of war tydligare – rutor utom synhåll mörkare (`fogTint` i palette.js från [0.46, 0.5, 0.6] till [0.27, 0.3, 0.38]).
 - Gustafs beslut 2026-12-04: flinta ritas som en stor hög med många små, kantiga, ljusa stenar; sten som en hög med större,
   rektangulära, ljusa block (två lager och en topp). Båda ljusa (flinta 0xe8e2d0, sten 0xd9d3c3 i resources.js).
+- Gustafs beslut 2026-12-04: figurer som kan strida har sin styrka som en siffra i en liten rund bricka vid foten (till vänster
+  i bilden; inte arbetare och nybyggare). Hälsostapeln är en enda stapel (inte tre rutor) vars fyllda höjd är hälsan och som
+  sjunker när figuren tar skada (grön, gul under 2/3, röd under 1/3). Egna figurer med minst 1 förflyttningspoäng kvar på
+  ens egen tur har ett lätt pulserande grönt sken under sig (`makeMoveGlow` i markers.js).

@@ -229,34 +229,34 @@ async function loadModelFile(path) {
   }
 }
 
-// Hälsostapel bredvid en figur: tre rutor staplade vertikalt som visar hälsan i tredjedelar
-// (gröna, gula, röd); tomma rutor är mörka. Stapeln är en bild som alltid vänder sig mot kameran
-// och sitter på figurens mittaxel, förskjuten åt höger i bilden (sprite.center): sett från vilket
-// håll som helst står den till höger om figuren, oavsett hur figuren är vriden. Den ritas ovanpå
-// allt annat (depthTest av), så att figuren själv, en granne på rutan eller hyddor inte skymmer den.
-const HP_COLORS = { 3: "#4fbf4a", 2: "#f2c230", 1: "#e0412f" };
-const hpMats = new Map();   // antal fulla rutor -> material
-function hpMaterial(bars) {
-  if (!hpMats.has(bars)) {
-    const S = 4, w = 14 * S, h = 40 * S, pad = 2 * S, gap = 1.5 * S;
+// Hälsostapel bredvid en figur (Gustafs beslut 2026-12-04): en enda stapel vars fyllda höjd är
+// hälsan (hp/max) och som sjunker när figuren tar skada; grön, gul under 2/3, röd under 1/3.
+// Stapeln är en bild som alltid vänder sig mot kameran och sitter på figurens mittaxel, förskjuten
+// åt höger i bilden (sprite.center): sett från vilket håll som helst står den till höger om figuren.
+// Den ritas ovanpå allt annat (depthTest av), så att inget skymmer den.
+const hpMats = new Map();   // fyllnad i procent -> material
+function hpMaterial(pct) {
+  if (!hpMats.has(pct)) {
+    const S = 4, w = 14 * S, h = 40 * S, pad = 2 * S;
     const c = Object.assign(document.createElement("canvas"), { width: w, height: h });
     const ctx = c.getContext("2d");
     ctx.fillStyle = "rgba(20, 26, 32, 0.92)";
     ctx.beginPath(); ctx.roundRect(0, 0, w, h, 3 * S); ctx.fill();
-    const segH = (h - 2 * pad - 2 * gap) / 3;
-    for (let k = 0; k < 3; k++) {   // nerifrån och upp
-      ctx.fillStyle = k < bars ? HP_COLORS[bars] : "#3a4048";
-      ctx.beginPath(); ctx.roundRect(pad, h - pad - (k + 1) * segH - k * gap, w - 2 * pad, segH, 1.5 * S); ctx.fill();
-    }
+    ctx.fillStyle = "#3a4048";
+    ctx.beginPath(); ctx.roundRect(pad, pad, w - 2 * pad, h - 2 * pad, 1.5 * S); ctx.fill();
+    const full = h - 2 * pad, fill = Math.max(1.5 * S, full * pct / 100);
+    ctx.fillStyle = pct > 200 / 3 ? "#4fbf4a" : pct > 100 / 3 ? "#f2c230" : "#e0412f";
+    ctx.beginPath(); ctx.roundRect(pad, h - pad - fill, w - 2 * pad, fill, 1.5 * S); ctx.fill();
     const tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
-    hpMats.set(bars, new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false }));
+    hpMats.set(pct, new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false }));
   }
-  return hpMats.get(bars);
+  return hpMats.get(pct);
 }
 export function addHealthBar(model, hp, max) {
-  const bars = hp / max > 2 / 3 ? 3 : hp / max > 1 / 3 ? 2 : 1;
-  const bar = new THREE.Sprite(hpMaterial(bars));
+  model.getObjectByName("health")?.removeFromParent();
+  const pct = Math.max(0, Math.min(100, Math.round(100 * hp / max)));
+  const bar = new THREE.Sprite(hpMaterial(pct));
   const W = 0.085, SIDE = 0.4;   // bredd, och hur långt till höger om figurens mitt (i bilden)
   bar.scale.set(W, 0.24, 1);
   bar.position.set(0, 0.24, 0);
@@ -265,6 +265,39 @@ export function addHealthBar(model, hp, max) {
   bar.name = "health";
   model.add(bar);
   return bar;
+}
+
+// Styrkan som en siffra vid figurens fot (Gustafs beslut 2026-12-04; inte för arbetare och
+// nybyggare): en liten rund bricka som vänder sig mot kameran, nere till vänster om figuren i bilden.
+const strengthMats = new Map();
+function strengthMaterial(n) {
+  if (!strengthMats.has(n)) {
+    const S = 64;
+    const c = Object.assign(document.createElement("canvas"), { width: S, height: S });
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = "rgba(20, 26, 32, 0.92)";
+    ctx.beginPath(); ctx.arc(S / 2, S / 2, S / 2 - 2, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "#f1c15b"; ctx.lineWidth = 3; ctx.stroke();
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 38px Georgia, serif";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(String(n), S / 2, S / 2 + 2);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    strengthMats.set(n, new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false }));
+  }
+  return strengthMats.get(n);
+}
+export function addStrengthBadge(model, strength) {
+  const b = new THREE.Sprite(strengthMaterial(strength));
+  const W = 0.13, SIDE = 0.3;
+  b.scale.set(W, W, 1);
+  b.position.set(0, 0.04, 0);
+  b.center.set(0.5 + SIDE / W, 0.5);   // till vänster om figuren i bilden
+  b.renderOrder = 10;
+  b.name = "strength";
+  model.add(b);
+  return b;
 }
 
 // Pil för bågskyttens skott (animate.js, shoot): skaft, spets och fjädrar, pekar åt +z
