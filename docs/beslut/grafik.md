@@ -54,3 +54,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs beslut 2026-12-04: det gröna skenet syntes inte (för likt gräset och för svagt utanför foten). Nu radie 0,42 (sticker precis ut under foten, radie 0,32), fullt sken ut till fotens kant, ljus blekgrön 0xd2f7a8 och starkare puls.
 - Gustafs beslut 2026-12-04: flintyxan ritas som en klassisk stenyxa: rakt skaft och ett stort platt stenblad (smalt vid skaftet, bred böjd egg), ljust grå sten, surrat med läderremmar i kors.
 - Gustafs beslut 2026-12-04: gränserna ritas inte över resurser och byggnader på förädlade rutor (de märker sina bildpunkter som figurerna, PIECE_STENCIL).
+- Gustafs beslut 2026-12-04: det gröna skenet lite grönare (0xa8ec7a i stället för 0xd2f7a8).
