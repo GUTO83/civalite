@@ -18,3 +18,10 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   alltid den som står överst. Etiketten "du" finns kvar.
 - Lobbyn utan texterna om hur många platser som är fyllda och utan förklaringen under "Börja spela";
   bara en kort rad om varför knappen är grå (Gustafs beslut 2026-12-03).
+
+## Resultat vid turens början (2026-12-04)
+- Gustafs beslut 2026-12-04: färdigforskade teknologier, klar produktion, tillväxt, arbetares arbete (förädling, vägar)
+  m.m. ska dyka upp först när det blir spelarens tur igen, inte direkt när hen trycker på avsluta tur. Servern räknar
+  därför det här i `endTurn` för spelaren som får turen (`p = nextSeat`): boningar samlar, byggen blir klara, arbetare
+  räknas ned, forskningen räknas. Förskansning, läkning och ny förflyttning ligger kvar vid turens slut. Antalet egna
+  turer det tar är oförändrat; texterna säger "klar när din nästa tur börjar". Test: `tests/turstart.mjs`.

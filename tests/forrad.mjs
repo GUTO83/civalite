@@ -57,7 +57,7 @@ for (let g = 0; g < 60; g++) {
   needsChecked++;
   let st = setCityBuild(st0, 0, city.id, "testare").state;
   st = { ...st, cities: st.cities.map(c => (c.id === city.id ? { ...c, production: 5 } : c)) };
-  st = endTurn(st, 0).state;
+  st = endTurn(endTurn(st, 0).state, 1).state;   // bygget blir klart när ägarens nästa tur börjar
   const made = st.units.filter(u => u.type === "testare");
   ok(made.length === 1 && made[0].uses?.city === city.id && made[0].uses.resource === "wood", "enheten tar trä i anspråk");
   const bal = cityResourceBalance(st, st.cities[0], START_TECHS);
@@ -108,7 +108,7 @@ for (let g = 0; g < 40 && homeChecked < 8; g++) {
   const c = st.cities[0];
   st = setCityBuild({ ...st, currentSeat: 0 }, 0, c.id, "worker").state;
   st = { ...st, cities: st.cities.map(x => ({ ...x, production: 50 })) };
-  st = endTurn(st, 0).state;
+  st = endTurn(endTurn(st, 0).state, 1).state;
   ok(st.units.some(u => u.type === "worker" && u.home === c.id), "ny arbetare har boningen som hemboning");
 }
 console.log({ games, checked, needsChecked, homeChecked, bad, leaks });

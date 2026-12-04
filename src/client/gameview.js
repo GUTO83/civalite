@@ -518,7 +518,7 @@ function workerControls(unit) {
   const home = pv.cities.find(c => c.id === (unit.work?.city ?? unit.home));
   if (home) out.push(span(`Från ${home.name} – rutor arbetaren förädlar ger sin resurs dit.`, "hint"));
   if (unit.work) {
-    const when = unit.work.left === 1 ? "klar när du avslutar turen" : `klar om ${unit.work.left} rundor`;
+    const when = unit.work.left === 1 ? "klar när din nästa tur börjar" : `klar om ${unit.work.left} rundor`;
     const what = unit.work.road ? (hasRiver(pv.map, unit.work.tile) ? "Bygger bro" : "Bygger väg")
       : `Förädlar rutan för ${(resourceInfo(unit.work.resource)?.name ?? unit.work.resource).toLowerCase()}`;
     out.push(span(`${what}: ${when}`));
@@ -571,7 +571,7 @@ function foundCityControls(unit) {
 function buildStatus(city) {
   if (!city.build) return "bygger inget";
   const n = buildTurnsLeft(shown.data.view.map, city, speed());
-  const when = n == null ? "ingen produktion" : n === 1 ? "klar när du avslutar turen" : `klar om ${n} rundor`;
+  const when = n == null ? "ingen produktion" : n === 1 ? "klar när din nästa tur börjar" : `klar om ${n} rundor`;
   return `bygger ${(UNIT_TYPES[city.build]?.name ?? city.build).toLowerCase()}, ${when}`;
 }
 

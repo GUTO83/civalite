@@ -31,7 +31,7 @@ function el(tag, cls = "", text = "") {
 const icon = kind => { const s = el("span", `ico ${kind}`); s.innerHTML = ICONS[kind]; return s; };
 // "12 [ax]" – ett tal med sin symbol
 const amount = (kind, n) => { const s = el("span", "amount"); s.append(icon(kind), el("b", "", num(n))); return s; };
-const whenText = n => (n == null ? "ingen produktion" : n === 1 ? "klar när du avslutar turen" : `klar om ${n} rundor`);
+const whenText = n => (n == null ? "ingen produktion" : n === 1 ? "klar när din nästa tur börjar" : `klar om ${n} rundor`);
 
 /**
  * @param {HTMLElement} root  fönstrets element
@@ -182,8 +182,8 @@ export function renderCityWindow(root, o) {
     const growFill = el("i");
     growFill.style.width = `${Math.min(100, (stored / need) * 100)}%`;
     growBar.append(growFill);
-    const growText = out.kind === "grow" ? (out.rounds === 1 ? "Växer när du avslutar turen" : `Växer om ${out.rounds} rundor`)
-      : out.kind === "shrink" ? (out.rounds === 1 ? "Krymper när du avslutar turen – maten räcker inte" : `Krymper om ${out.rounds} rundor – maten räcker inte`)
+    const growText = out.kind === "grow" ? (out.rounds === 1 ? "Växer när din nästa tur börjar" : `Växer om ${out.rounds} rundor`)
+      : out.kind === "shrink" ? (out.rounds === 1 ? "Krymper när din nästa tur börjar – maten räcker inte" : `Krymper om ${out.rounds} rundor – maten räcker inte`)
       : food.surplus < 0 ? "Maten räcker inte, men storlek 1 är minst" : "Står still – inget överskott";
     foodBox.append(top, bar, legend, growRow, growBar, el("div", out.kind === "shrink" ? "cw-lack" : "cw-muted", growText));
     body.append(foodBox);

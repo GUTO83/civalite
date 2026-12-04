@@ -3,7 +3,7 @@
 export function watch(n, none = "går inte framåt") {
   const w = document.createElement("span");
   w.className = "cw-watch";
-  w.setAttribute("aria-label", n == null ? none : n === 1 ? "klar när du avslutar turen" : `klar om ${n} rundor`);
+  w.setAttribute("aria-label", n == null ? none : n === 1 ? "klar när din nästa tur börjar" : `klar om ${n} rundor`);
   w.title = w.getAttribute("aria-label");
   w.innerHTML = `<svg viewBox="0 0 40 46" aria-hidden="true">
     <circle cx="20" cy="4.5" r="3" fill="none" stroke="currentColor" stroke-width="2"/>

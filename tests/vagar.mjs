@@ -96,7 +96,7 @@ for (let g = 0; g < 25; g++) {
       ok(reach.get(river)?.left === 9 - tileMoveCost(state.map, river), "in på floden från torra land kostar som vanligt");
     }
   }
-  // bygga: tar turen, klar efter ROAD_ROUNDS av ägarens turslut
+  // bygga: tar turen, klar efter ROAD_ROUNDS av ägarens turstart
   let st = { ...state, units: [worker(1, flat[0], grid)], currentSeat: 0 };
   expectError(() => startRoad(st, 1, 1), "inte ens tur");
   st = startRoad(st, 0, 1).state;
@@ -104,8 +104,7 @@ for (let g = 0; g < 25; g++) {
   expectError(() => startRoad({ ...st, units: [{ ...st.units[0], mp: 2 }] }, 0, 1), "bygger redan väg här");
   for (let r = 0; r < ROAD_ROUNDS; r++) {
     ok(!st.roads?.[flat[0]], "inte klar för tidigt");
-    st = endTurn(st, 0).state;
-    if (r < ROAD_ROUNDS - 1) st = endTurn(st, 1).state;
+    st = endTurn(endTurn(st, 0).state, 1).state;   // arbetet räknas när ägarens tur börjar (Gustafs beslut 2026-12-04)
   }
   ok(st.roads[flat[0]] === 1 && !st.units[0].work, "vägen klar efter " + ROAD_ROUNDS + " rundor");
   ok(st.units.some(u => u.id === 1 && u.type === "worker"), "arbetaren står kvar efter vägbygget (förbrukas inte)");

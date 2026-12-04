@@ -818,11 +818,15 @@ export function endTurn(state, seat) {
   if (state.currentSeat !== seat) throw new Error("Det är inte din tur");
   const nextSeat = (seat + 1) % state.settings.players;
   const turn = nextSeat === 0 ? state.turn + 1 : state.turn;
+  // Det som händer när en tur börjar (Gustafs beslut 2026-12-04): boningar samlar, byggen och arbetares arbete blir klara
+  // och forskningen räknas för spelaren som står på tur (p), så att resultaten syns först då och inte direkt när
+  // föregående spelare avslutar sin tur. Förskansning och läkning hör till turens slut (seat) och sker nedan.
+  const p = nextSeat;
   // boningarna samlar, och byggen som är betalda blir klara (om det finns plats för enheten)
   let next = { ...state, units: [...state.units], cities: [] };
   const built = [];
   for (const c of state.cities) {
-    if (c.owner !== seat) { next.cities.push(c); continue; }
+    if (c.owner !== p) { next.cities.push(c); continue; }
     const y = cityYields(state.map, c, speedFactor(state.settings));
     const { surplus } = cityFood(state.map, c, speedFactor(state.settings));
     let city = { ...c, ...growCity(c, surplus), production: round1((c.production ?? 0) + y.production) };
@@ -834,12 +838,12 @@ export function endTurn(state, seat) {
     }
     const cost = city.build ? UNIT_TYPES[city.build].cost : null;
     // kräver bygget en resurs som inte längre är ledig väntar det (produktionen sparas)
-    const lacks = city.build ? buildResourceProblem(city.build, cityResourceBalance({ ...next, cities: state.cities }, city, playerTechs(state, seat))) : null;
+    const lacks = city.build ? buildResourceProblem(city.build, cityResourceBalance({ ...next, cities: state.cities }, city, playerTechs(state, p))) : null;
     if (cost != null && city.production >= cost && !lacks) {
       const at = placeForNewUnit(next, city, city.build);
       if (at) {
         const needs = UNIT_TYPES[city.build].needs;
-        next.units.push({ ...newUnit(next.nextId, seat, city.build, at.q, at.r), home: city.id,   // hemboning
+        next.units.push({ ...newUnit(next.nextId, p, city.build, at.q, at.r), home: city.id,   // hemboning
           ...(needs ? { uses: { city: city.id, resource: needs } } : {}) });
         built.push({ cityId: city.id, unitId: next.nextId, type: city.build });
         next.nextId++;
@@ -855,7 +859,7 @@ export function endTurn(state, seat) {
   const roads = { ...(state.roads ?? {}) };
   const improved = [], roadsBuilt = [];
   next.units = next.units.map(u => {
-    if (u.owner !== seat || !u.work) return u;
+    if (u.owner !== p || !u.work) return u;
     const left = u.work.left - 1;
     if (left > 0) return { ...u, work: { ...u.work, left } };
     if (u.work.road) { roads[u.work.tile] = 1; roadsBuilt.push(u.work.tile); }
@@ -890,21 +894,21 @@ export function endTurn(state, seat) {
   // forskning: boningarnas storlek ger poäng; när de räcker får spelaren teknologin
   const research = Array.from({ length: state.settings.players }, (_, s) => playerResearch(state, s));
   const techs = Array.from({ length: state.settings.players }, (_, s) => playerTechs(state, s));
-  let mine = { ...research[seat], points: round1(research[seat].points + researchPerRound(state.cities, seat, speedFactor(state.settings))) };
+  let mine = { ...research[p], points: round1(research[p].points + researchPerRound(state.cities, p, speedFactor(state.settings))) };
   let learned = null;
   if (mine.tech && TECHS[mine.tech] && TECHS[mine.tech].available !== false && mine.points >= TECHS[mine.tech].cost
-    && !techs[seat].includes(mine.tech)) {
+    && !techs[p].includes(mine.tech)) {
     learned = mine.tech;
-    techs[seat] = [...techs[seat], mine.tech];
+    techs[p] = [...techs[p], mine.tech];
     mine = { tech: null, points: round1(mine.points - TECHS[learned].cost) };
   }
-  research[seat] = mine;
+  research[p] = mine;
   next.research = research;
   next.techs = techs;
   if (built.length) {
-    const explored = new Set(state.explored[seat]);
-    for (const i of visibleTiles(next, seat)) explored.add(i);
-    next.explored = state.explored.map((e, s) => (s === seat ? [...explored].sort((a, b) => a - b) : e));
+    const explored = new Set(state.explored[p]);
+    for (const i of visibleTiles(next, p)) explored.add(i);
+    next.explored = state.explored.map((e, s) => (s === p ? [...explored].sort((a, b) => a - b) : e));
   }
   const units = next.units.map(u => { if (u.owner !== nextSeat) return u; const { riverStep, ...rest } = u; return { ...rest, mp: maxMoves(u) }; });
   return {
