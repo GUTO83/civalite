@@ -18,7 +18,7 @@ import { renderAttackWindow } from "./attackwindow.js";
 import { terrainInfo, FEATURES } from "../shared/terrain.js";
 import { resourceInfo, tileResources, RESOURCES } from "../shared/resources.js";
 import { TECHS, techName, availableTechs } from "../shared/techs.js";
-import { renderResearchWindow } from "./researchwindow.js";
+import { renderResearchWindow, unlocksText } from "./researchwindow.js";
 import { renderCityWindow } from "./citywindow.js";
 import { gridOf } from "../shared/grid.js";
 import { civName, CIVS } from "../shared/civs.js";
@@ -57,23 +57,49 @@ function pendingExpand() {
     && borderCandidates({ map: pv.map, cities: pv.cities }, c).size > 0);
 }
 function promptExpand() {
-  if (replaying || expandingCity != null) return;
+  if (replaying) return;
+  announceTechs();
+  if (expandingCity != null) return;
   const c = pendingExpand();
   if (!c) return;
   startExpand(c);
-  showExpandNotice(c);
+  showNotice(`${c.name} växer! Klicka på en ruta för att expandera gränsen.`);
 }
-// Ruta som berättar att en boning växer (Gustafs beslut 2026-12-04); stängs bara med OK
-function showExpandNotice(city) {
+// Färdigforskad teknologi (Gustafs beslut 2026-12-04): en ruta som förklarar vad den innebär, stängs med OK.
+// Vilka teknologier spelaren redan sett sparas i webbläsaren per spel; första gången ett spel öppnas
+// visas inget för det som redan fanns.
+function announceTechs() {
+  if (!shown || shown.data.game.status !== "active") return;
+  const key = `civalite:techs:${shown.code}:${shown.data.seat}`;
+  const now = shown.data.view.techs ?? [];
+  let seen = null;
+  try { seen = JSON.parse(localStorage.getItem(key)); } catch { /* inget sparat */ }
+  try { localStorage.setItem(key, JSON.stringify(now)); } catch { /* går inte att spara */ }
+  if (!Array.isArray(seen)) return;
+  for (const t of now.filter(t => !seen.includes(t))) {
+    const what = unlocksText(t);
+    showNotice(`${TECHS[t]?.name ?? t} är färdigforskad!`, what ? `Den låser upp: ${what}.` : "");
+  }
+}
+// Ruta mitt på skärmen med en text och OK (växande boning, färdig teknologi); flera visas efter varandra
+const notices = [];
+function showNotice(title, more = "") {
+  notices.push([title, more]);
+  if (notices.length === 1) showNextNotice();
+}
+function showNextNotice() {
   const win = $("expandNotice");
+  if (!notices.length) { win.hidden = true; return; }
+  const [title, more] = notices[0];
   const box = document.createElement("div");
   box.className = "cw-box info";
   box.setAttribute("role", "alertdialog");
   const body = Object.assign(document.createElement("div"), { className: "cw-body" });
-  const text = Object.assign(document.createElement("p"), { textContent: `${city.name} växer! Klicka på en ruta för att expandera gränsen.` });
+  const text = Object.assign(document.createElement("p"), { textContent: title });
   text.style.margin = "0";
+  if (more) text.append(document.createElement("br"), more);
   const ok = Object.assign(document.createElement("button"), { type: "button", textContent: "OK" });
-  ok.addEventListener("click", () => { win.hidden = true; });
+  ok.addEventListener("click", () => { notices.shift(); showNextNotice(); });
   body.append(text, ok);
   box.append(body);
   win.replaceChildren(box);

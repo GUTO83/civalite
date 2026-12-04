@@ -15,7 +15,7 @@ function el(tag, cls = "", text = "") {
 }
 // Vad en teknologi låser upp, kort: "Vilt och bågskytt", "Flinta och flintyxa till krigare"
 // (resurser, effect i techs.js och enheter som inte redan nämns i effect)
-function unlocksText(tech) {
+export function unlocksText(tech) {
   const effect = TECHS[tech]?.effect ?? "";
   const names = [...Object.keys(RESOURCES).filter(r => RESOURCES[r].revealedBy === tech).map(r => RESOURCES[r].name),
     ...(effect ? [effect] : []),
