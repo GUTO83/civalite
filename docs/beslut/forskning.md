@@ -14,3 +14,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   runt fickur med siffran i tavlan (`watch` i researchwindow.js), ett streck när ingen forskning sker;
   kostnaden visas bara i förloppet för det man forskar på.
 - Forskningsfönstret stängs direkt när man valt en teknologi (Gustafs beslut 2026-12-03).
+- Gustafs beslut 2026-12-04: ny teknologi Ridning (kräver Jakt, kostnad 10 – Claudes förslag): visar hästar och ger häst till
+  stridande figurer. Flintarbete ger nu flintyxa till krigare (inte uppgradering till yxkrigare).

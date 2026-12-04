@@ -33,13 +33,16 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   tredjedelar och visas som 1⅓ osv. Ritas som grusband från rutans mitt mot grannar med väg/boning,
   med en träbro över floden (render/terrain.js). (Kostnader och 2 rundor: Claudes förslag.)
   Teknologier kan ha `effect` (text om vad de låter en göra) i techs.js.
-- Uppgradering och yxkrigare (Gustafs beslut 2026-12-03): med Flintarbete kan en krigare uppgraderas
-  till yxkrigare (`axeman`, "Yxkrigare", styrka 4, hälsa 10; `UPGRADES`, `upgradeProblem`/`upgradeUnit`,
-  serveråtgärd `upgrade`). Kräver 1 ledig flinta i figurens hemboning (boningen styr vilka enheter som
-  kan uppgraderas), som tas i anspråk (`unit.uses`) och blir ledig igen om figuren dör. Bara inom egna
-  gränser och med förflyttning kvar; efteråt kan figuren inte göra något mer den rundan (förskansning
-  bryts). Hälsan behålls. Startkrigaren får spelarens första boning som hemboning när den anläggs
-  (`foundCity`; äldre spel: `unitHomeCity`). Yxkrigaren kan också byggas direkt (kostnad 14, Claudes
-  förslag). Utseende: samma grottmänniska med en flintyxa (träskaft, mörkt flintblad, surrning) i
-  stället för klubban (`caveman`/`axeWeapon` i models.js); rör sig som krigaren. Knapp "Uppgradera till
-  yxkrigare – tar 1 flinta" i figurpanelen (grå med skälet när det inte går).
+- Utrustning (Gustafs beslut 2026-12-04, ersätter uppgradering till yxkrigare från 2026-12-03; yxkrigaren finns inte
+  längre som enhetstyp): resurser ger inte nya enhetstyper som i Civilization, utan utrustning till stridande figurer
+  (`EQUIPMENT` i game.js, `equipProblem`/`equipUnit`, serveråtgärd `equip`). Flintyxa: +1 styrka, krigaren, kräver
+  Flintarbete och 1 flinta. Häst: +1 förflyttning, krigare och bågskytt ("alla stridande"), kräver Ridning och 1 hästar.
+  En figur kan ha båda. Figuren måste stå inom sin hembonings gräns och hemboningen ha resursen ledig; den tas i anspråk
+  (`unit.gear` = { sak: { city, ready, lost? } }) och blir ledig igen om figuren dör. Att utrusta tar figurens tur
+  (förskansning bryts) och är klart när ägarens nästa tur börjar. Räcker hembonings resurser inte längre (resursen
+  försvinner eller fråntas) börjar en nedräkning på `GEAR_LOSS_ROUNDS` (3) av ägarens turer; sedan försvinner
+  utrustningen. Kommer resursen tillbaka innan dess avbryts nedräkningen. Andra spelare ser färdig utrustning.
+  Startkrigaren får spelarens första boning som hemboning när den anläggs (`foundCity`; äldre spel: `unitHomeCity`).
+  Utseende: krigaren med flintyxa i stället för klubban (`axeWeapon`); med häst sitter figuren på en låg brun häst.
+  Styrkan på brickan vid foten räknar med utrustningen. Knappar "Flintyxa (+1 styrka)" och "Häst (+1 förflyttning)"
+  med infosymbol (grå med skälet när det inte går); vad figuren har och nedräkningen står i den stora rutan.

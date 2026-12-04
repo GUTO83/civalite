@@ -5,7 +5,7 @@
 // En skadad figur slåss sämre. Når hälsan 0 dör figuren; dör försvararen går anfallaren in på
 // rutan. Civila figurer (nybyggare, arbetare) kan inte strida: går en fiende in på deras ruta
 // förstörs de. Ett anfall tar resten av rundans förflyttning.
-import { UNIT_TYPES, movesLeft, maxHp, unitHp, visibleTiles, isFortified, FORTIFY_BONUS, isRanged, facingAngle } from "./game.js";
+import { UNIT_TYPES, unitStrength, unitRangedStrength, movesLeft, maxHp, unitHp, visibleTiles, isFortified, FORTIFY_BONUS, isRanged, facingAngle } from "./game.js";
 import { gridOf } from "./grid.js";
 import { terrainInfo, FEATURES } from "./terrain.js";
 import { makeRng } from "./rng.js";
@@ -30,7 +30,7 @@ export function defenseBonus(unit, map) {
 // skadad (halv styrka vid nästan 0), och för den som försvarar sig rutans och förskansningens
 // försvarsbonus. En bågskytt som själv blir anfallen försvarar sig med sin vanliga styrka.
 export function combatStrength(unit, map, defending) {
-  const base = (!defending && isRanged(unit) ? UNIT_TYPES[unit.type].rangedStrength : UNIT_TYPES[unit.type]?.strength) ?? 0;
+  const base = !defending && isRanged(unit) ? unitRangedStrength(unit) : unitStrength(unit);   // med utrustning (flintyxa)
   const health = 0.5 + 0.5 * (unitHp(unit) / maxHp(unit));
   return base * health * (defending ? 1 + defenseBonus(unit, map) : 1);
 }
@@ -57,7 +57,7 @@ export function predictAttack(world, unit, q, r) {
       { name: "Flod", value: world.map.rivers?.[tile]?.length ? FEATURES.river?.defense ?? 0 : 0 },
       { name: "Förskansad", value: isFortified(u) ? FORTIFY_BONUS : 0 },
     ].filter(b => b.value);
-    const base = !defending && isRanged(u) ? UNIT_TYPES[u.type].rangedStrength : UNIT_TYPES[u.type].strength;
+    const base = !defending && isRanged(u) ? unitRangedStrength(u) : unitStrength(u);
     return { unit: u, base, hp: unitHp(u), maxHp: maxHp(u),
       health: 0.5 + 0.5 * (unitHp(u) / maxHp(u)), bonuses, strength: combatStrength(u, world.map, defending) };
   };

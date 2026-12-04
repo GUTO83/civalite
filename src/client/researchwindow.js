@@ -13,7 +13,7 @@ function el(tag, cls = "", text = "") {
   if (text) e.textContent = text;
   return e;
 }
-// Vad en teknologi låser upp, kort: "Vilt och bågskytt", "Flinta och uppgradering till yxkrigare"
+// Vad en teknologi låser upp, kort: "Vilt och bågskytt", "Flinta och flintyxa till krigare"
 // (resurser, effect i techs.js och enheter som inte redan nämns i effect)
 function unlocksText(tech) {
   const effect = TECHS[tech]?.effect ?? "";

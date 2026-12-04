@@ -282,7 +282,7 @@ async function loadGameView() {
     onSetResearch: tech => play("set_research", { tech }),
     onAttack: (unitId, q, r) => play("attack", { unitId, q, r }),
     onFortify: unitId => play("fortify", { unitId }),
-    onUpgrade: unitId => play("upgrade", { unitId }),
+    onEquip: (unitId, item) => play("equip", { unitId, item }),
     onBuildRoad: unitId => play("build_road", { unitId }),
     onExpandBorder: (cityId, q, r) => play("expand_border", { cityId, q, r }),
   });

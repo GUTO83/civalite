@@ -83,6 +83,20 @@ const ONE = {
     }
     return g;
   },
+  // Häst: en liten häst med man och svans (Gustafs beslut 2026-12-04)
+  horse(color) {
+    const g = new THREE.Group();
+    const bx = (w, h, d) => geo(`hb${w},${h},${d}`, () => new THREE.BoxGeometry(w, h, d));
+    const dark = darker(color, 0.5);
+    g.add(part(bx(0.06, 0.06, 0.15), color, 0, 0.11, 0));
+    for (const [x, z] of [[-0.02, 0.055], [0.02, 0.055], [-0.02, -0.055], [0.02, -0.055]]) g.add(part(bx(0.016, 0.09, 0.016), color, x, 0.045, z));
+    g.add(part(bx(0.035, 0.08, 0.035), color, 0, 0.16, 0.08, -0.5, 0, 0));
+    g.add(part(bx(0.032, 0.032, 0.07), color, 0, 0.2, 0.115));
+    g.add(part(bx(0.01, 0.06, 0.04), dark, 0, 0.18, 0.07, -0.5, 0, 0));
+    g.add(part(bx(0.012, 0.07, 0.012), dark, 0, 0.1, -0.08, 0.35, 0, 0));
+    g.rotation.y = -0.5;
+    return g;
+  },
   // Fisk: en fisk som hoppar ur vattnet
   fish(color) {
     const g = new THREE.Group();
@@ -119,13 +133,14 @@ const MODELS = {
   deer: c => cluster(ONE.deer, c, [[0, 0, 1.6, 0], [0.24, 0.12, 1.35, -0.9], [-0.08, 0.26, 1, 0.8]]),
   stones: c => cluster(ONE.stones, c, [[0, 0, 1.6, 0]]),
   shards: c => cluster(ONE.shards, c, [[0, 0, 1.7, 0]]),
+  horse: c => cluster(ONE.horse, c, [[0, 0, 1.6, 0], [0.24, 0.12, 1.35, 0.9], [-0.08, 0.26, 1.15, -0.7]]),
   fish: c => cluster(ONE.fish, c, [[0, 0, 1.7, 0], [0.22, 0.14, 1.4, 2.2], [-0.14, 0.2, 1.2, 4]]),
 };
 
 // ---- Byggnader på förädlade rutor ----
 // En förädlad ruta får en byggnad på en jordplatta bredvid resursen, större än resursen så att
 // det syns på håll: gård (vete), jägartält med hägn (vilt), skogshuggarstuga (trä), stenbrott
-// (sten), gruva (flinta). Färgerna står i palette.js (COLORS.building).
+// (sten), gruva (flinta), hage (hästar). Färgerna står i palette.js (COLORS.building).
 const B = COLORS.building;
 const box = (w, h, d) => geo(`b${w},${h},${d}`, () => new THREE.BoxGeometry(w, h, d));
 const cyl = (r1, r2, h, n) => geo(`c${r1},${r2},${h},${n}`, () => new THREE.CylinderGeometry(r1, r2, h, n));
@@ -204,6 +219,17 @@ const BUILDINGS = {
     g.add(part(box(0.19, 0.025, 0.03), B.fence, -0.02, 0.145, 0.115));
     g.add(part(box(0.1, 0.05, 0.07), B.metal, 0.17, 0.065, 0.2, 0, 0.3, 0));
     for (const x of [0.13, 0.21]) g.add(part(cyl(0.022, 0.022, 0.012, 8), B.door, x, 0.03, 0.2, 0, 0, Math.PI / 2));
+  },
+  // Hage för hästar: rund inhägnad med ett vattentråg
+  pasture(g) {
+    const n = 8, R = 0.26;
+    for (let k = 0; k < n; k++) {
+      const a0 = k / n * Math.PI * 2, a1 = (k + 1) / n * Math.PI * 2;
+      if (k === 2) continue;   // öppning
+      fence(g, Math.cos(a0) * R, Math.sin(a0) * R, Math.cos(a1) * R, Math.sin(a1) * R);
+    }
+    g.add(part(box(0.14, 0.04, 0.05), B.fence, -0.06, 0.02, -0.06));
+    g.add(part(box(0.12, 0.006, 0.035), 0x5c9fc4, -0.06, 0.042, -0.06));
   },
   // Reserv: ett enkelt staket
   fallback(g) {

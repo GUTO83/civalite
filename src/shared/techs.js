@@ -21,6 +21,9 @@ export const TECHS = {
     icon: `<path d="M7 2.5c7.5 4 7.5 15 0 19" fill="none" stroke="currentColor" stroke-width="2"/>
       <path d="M7 2.5v19" stroke="currentColor" stroke-width="1" opacity=".7"/>
       <path d="M3 12h17.5M20.5 12l-3.2-2.6M20.5 12l-3.2 2.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>` },   // pilbåge
+  // Ridning (Gustafs beslut 2026-12-04): visar hästar; stridande figurer kan få en häst (+1 förflyttning)
+  horseriding: { name: "Ridning", cost: 10, requires: ["hunting"], effect: "häst till stridande figurer (+1 förflyttning)",
+    icon: `<path d="M5 21.5l2.5-8c-1-3 .5-7 4-9l1.5-2 1 2.5c2.5.5 5 2.5 6 5.5l-2 1.5-2.5-1-1.5 2 1.5 8.5z" fill="currentColor"/>` },   // hästhuvud
   fishing: { name: "Fiske", cost: 8, requires: ["woodworking"],
     icon: `<path d="M2.5 12c3.5-6 11-6.5 15-0.2-4 6.3-11.5 5.8-15 .2z" fill="currentColor"/>
       <path d="M17 11.8l4.5-4v8.4z" fill="currentColor"/>` },   // fisk
@@ -29,7 +32,7 @@ export const TECHS = {
       <g fill="currentColor"><ellipse cx="12" cy="4.6" rx="2.1" ry="3.1"/>
       <ellipse cx="8.7" cy="9.4" rx="1.9" ry="3" transform="rotate(-38 8.7 9.4)"/><ellipse cx="15.3" cy="9.4" rx="1.9" ry="3" transform="rotate(38 15.3 9.4)"/>
       <ellipse cx="8.7" cy="14.6" rx="1.9" ry="3" transform="rotate(-38 8.7 14.6)"/><ellipse cx="15.3" cy="14.6" rx="1.9" ry="3" transform="rotate(38 15.3 14.6)"/></g>` },   // ax
-  flintknapping: { name: "Flintarbete", cost: 10, requires: ["woodworking"], effect: "uppgradering till yxkrigare",
+  flintknapping: { name: "Flintarbete", cost: 10, requires: ["woodworking"], effect: "flintyxa till krigare (+1 styrka)",
     icon: `<path d="M12 2l5.5 9.5L12 22l-5.5-10.5z" fill="currentColor"/>
       <path d="M12 2v20M6.5 11.5l11 0" stroke="#000" stroke-opacity=".25" stroke-width="1"/>` },   // flintspets
   // Vägar (Gustafs beslut; kostnaderna Claudes förslag): arbetare bygger vägar, som tar stopp vid

@@ -21,8 +21,8 @@
 //             på kartan för första gången, och arbetare kan förädla rutan för den. Utan fältet
 //             syns resursen alltid och kan förädlas direkt. Teknologierna står i techs.js.
 //   improvement  byggnaden på en förädlad ruta (3D, resources.js i render): "farm", "tent", "lodge",
-//             "quarry" eller "mine"; saknas den ritas ett vanligt staket
-//   look      utseende: model (form: "sheaf", "fish", "stones", "shards", "deer") och color (huvudfärg)
+//             "quarry", "mine" eller "pasture"; saknas den ritas ett vanligt staket
+//   look      utseende: model (form: "sheaf", "fish", "stones", "shards", "deer", "horse") och color (huvudfärg)
 //
 // En ruta har högst en utströdd resurs (plus de som följer terrängen). De utströdda prövas i
 // den ordning de står här.
@@ -62,6 +62,14 @@ export const RESOURCES = {
     revealedBy: "flintknapping",
     improvement: "mine",
     look: { model: "shards", color: 0xe8e2d0 },
+  },
+  // Hästar (Gustafs beslut 2026-12-04): ger stridande figurer en häst (+1 förflyttning, game.js EQUIPMENT)
+  horse: {
+    name: "Hästar",
+    place: { terrains: ["field", "tundra"], chance: 0.06 },
+    revealedBy: "horseriding",
+    improvement: "pasture",
+    look: { model: "horse", color: 0x7a5236 },
   },
   fish: {
     name: "Fisk",

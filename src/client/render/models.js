@@ -6,7 +6,7 @@ import { unitLook } from "./looks.js";
 import { COLORS, material, PIECE_STENCIL } from "./palette.js";
 
 export { PLAYER_COLORS } from "../../shared/game.js";
-export const UNIT_TYPES = ["settler", "warrior", "axeman", "archer", "horseman", "spearman"];
+export const UNIT_TYPES = ["settler", "warrior", "archer", "horseman", "spearman"];
 
 // färger och material i palette.js
 const mat = color => Object.assign(material(color, "figure"), PIECE_STENCIL);   // märks så att gränser inte går igenom
@@ -57,7 +57,7 @@ function figure(color, { x = 0, z = 0, hat = null } = {}) {
   return g;
 }
 
-// Grottmänniskan (krigare och yxkrigare) med ett vapen i höger hand (handtaget nedtill vid y = 0)
+// Grottmänniskan (krigare, med klubba eller flintyxa) med ett vapen i höger hand (handtaget nedtill vid y = 0)
 function caveman(color, weapon) {
   const g = new THREE.Group();
   const FUR = F.fur, HAIR = F.hair;
@@ -114,7 +114,7 @@ const BUILDERS = {
   // Grottmänniska: bar överkropp, pälshöftskynke, hår och skägg, stor klubba över axeln.
   // Spelarfärgen syns på remmen över bröstet och på bältet.
   warrior(color) { return caveman(color, clubWeapon()); },
-  // Yxkrigaren: samma grottmänniska, med en flintyxa i stället för klubban
+  // Krigare med flintyxa (utrustning, Gustafs beslut 2026-12-04): samma grottmänniska, med yxan i stället för klubban
   axeman(color) { return caveman(color, axeWeapon()); },
   archer(color) {
     const g = figure(color);   // utan mössa (Gustafs beslut 2026-12-04)
@@ -186,7 +186,23 @@ const BUILDERS = {
 
 // En figur: sockel i spelarens färg och figuren ovanpå. Vilken figur står i utseendetabellen
 // (looks.js): en modellfil om en sådan har laddats, annars procedurmodellen nedan.
-export function makeUnit(type, color) {
+// Häst (utrustning, Gustafs beslut 2026-12-04): låg brun häst med huvudet framåt (+z); ryttaren sitter ovanpå
+const HORSE_UP = 0.17;   // så mycket högre ryttaren sitter
+function horse() {
+  const h = new THREE.Group();
+  const C = F.horse, D = F.mane;
+  h.add(part(box(0.13, 0.11, 0.3), C, 0, 0.2, 0));                                     // kropp
+  for (const [x, z] of [[-0.045, 0.11], [0.045, 0.11], [-0.045, -0.11], [0.045, -0.11]])
+    h.add(part(box(0.035, 0.16, 0.035), C, x, 0.08, z));                               // ben
+  h.add(part(box(0.07, 0.15, 0.07), C, 0, 0.3, 0.16, -0.5, 0, 0));                     // hals
+  h.add(part(box(0.065, 0.065, 0.14), C, 0, 0.36, 0.23));                              // huvud
+  h.add(part(box(0.02, 0.12, 0.08), D, 0, 0.33, 0.14, -0.5, 0, 0));                    // man
+  h.add(part(box(0.025, 0.13, 0.025), D, 0, 0.17, -0.16, 0.35, 0, 0));                 // svans
+  h.name = "horse";
+  return h;
+}
+
+export function makeUnit(type, color, gear = {}) {
   const look = unitLook(type);
   const root = new THREE.Group();
   root.add(base(color));
@@ -203,8 +219,11 @@ export function makeUnit(type, color) {
     root.userData.clips = file.clips;
   } else {
     if (look.model && !file) loadModelFile(look.model);
-    for (const p of (BUILDERS[look.build ?? type] ?? BUILDERS.warrior)(color)) { p.position.y += 0.07; p.name ||= "body"; root.add(p); }
+    // en krigare med flintyxa har yxan i stället för klubban
+    const build = type === "warrior" && gear.flintaxe ? "axeman" : look.build ?? type;
+    for (const p of (BUILDERS[build] ?? BUILDERS.warrior)(color)) { p.position.y += 0.07 + (gear.horse ? HORSE_UP : 0); p.name ||= "body"; root.add(p); }
   }
+  if (gear.horse) { const h = horse(); h.position.y = 0.05; root.add(h); }
   root.scale.setScalar(1.3);
   root.userData.type = type;
   return root;

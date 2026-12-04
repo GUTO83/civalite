@@ -51,7 +51,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   arbetare utan hemboning räknas till boningen vars gräns rutan ligger inom. Att flytta resurser
   mellan boningar ska kräva en handelsman (enhet, kommer senare – Gustaf specificerar). Andra ser
   inte `improvedFor`. Vissa enheter och byggnader kräver 1 av
-  en resurs (`needs` i UNIT_TYPES; yxkrigaren kräver flinta – bågskytten inget, Gustafs beslut):
+  en resurs (`needs` i UNIT_TYPES; ingen enhet kräver någon nu – resurser ger utrustning, se enheter.md, Gustafs beslut 2026-12-04):
   de kan bara väljas när boningen har en ledig (`buildResourceProblem`, servern nekar), och när de är
   klara tas 1 i anspråk (`unit.uses = { city, resource }`; bygget väntar om ingen längre är ledig).
   Dör enheten blir resursen ledig igen (Gustafs beslut; `cityResourceBalance` räknar total/i

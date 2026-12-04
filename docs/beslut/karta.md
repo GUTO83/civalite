@@ -31,3 +31,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   och med rutnät som andra rutor. Färger (look i terrain.js): hav mörkblått, kustvatten (havsruta intill
   land) klarblått, sjöar ljusblått. Havsytan i scene.js syns bara utanför kartan, i det djupa havets färg.
   Färskvatten finns också på rutor intill en flod, precis som intill en sjö (`hasFreshWater`).
+- Gustafs beslut 2026-12-04: ny resurs Hästar (`horse`) på fält och tundra (andel 0,06, Claudes förslag), syns med den nya
+  teknologin Ridning (`horseriding`, kostnad 10, kräver Jakt). Förädlad ruta: en rund hage med vattentråg.

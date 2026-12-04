@@ -17,5 +17,6 @@ export const RESOURCE_ICONS = {
   // kantig flintskärva
   flint: SVG(`<path d="M12 2.5l6.5 7.5-3 11.5H8.5L5.5 10z" fill="#3f454d"/><path d="M12 2.5l-1.5 9 5 10" stroke="#6b737d" stroke-width="1.1" fill="none"/>`),
   // fisk
+  horse: SVG(`<path d="M6 21.5l2-7.5c-1-3 .5-7 4-9l1.5-2.5 1 2.6c2.6.6 5 2.6 6 5.4l-2 1.6-2.6-1-1.4 2 1.5 8.4z" fill="#8a5a36"/><path d="M12.3 5.5c-1.6 2-2.4 4.4-2.2 7" stroke="#3d2a1b" stroke-width="1.6" fill="none" stroke-linecap="round"/>`),
   fish: SVG(`<path d="M3 12c3-4.5 8.5-5.5 13-2.5l4.5-3v11l-4.5-3C11.5 17.5 6 16.5 3 12z" fill="#c9d6de"/><circle cx="7.5" cy="11.2" r="1" fill="#2a3640"/>`),
 };

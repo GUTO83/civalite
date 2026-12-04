@@ -42,22 +42,17 @@ export const UNIT_TYPES = {
   // långt den skjuter (2, men bara 1 om något som skymmer sikten står emellan). requires: teknologin
   // som behövs för att bygga den.
   // needs: resurs som enheten kräver 1 av (tas i anspråk när den är klar, se cityResourceBalance);
-  // yxkrigaren kräver flinta (bågskytten inget, Gustafs beslut)
+  // ingen enhet kräver någon just nu – resurser ger i stället utrustning (EQUIPMENT, Gustafs beslut 2026-12-04)
   archer: { name: "Bågskytt", moves: 2, civilian: false, cost: 14, maxHp: 10, strength: 2, rangedStrength: 3, range: 2, requires: "hunting",
     icon: `<path d="M7 2.5c7.5 4 7.5 15 0 19" fill="none" stroke="currentColor" stroke-width="2"/>
       <path d="M7 2.5v19" stroke="currentColor" stroke-width="1" opacity=".7"/>
       <path d="M3 12h17.5M20.5 12l-3.2-2.6M20.5 12l-3.2 2.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>` },   // pilbåge
-  // Yxkrigare (Gustafs beslut 2026-12-03): krigare med flintyxa. Kräver Flintarbete och 1 flinta;
-  // en krigare kan uppgraderas till den (UPGRADES, upgradeUnit). Kostnaden 14 är Claudes förslag.
-  axeman: { name: "Yxkrigare", moves: 2, civilian: false, cost: 14, maxHp: 10, strength: 4, requires: "flintknapping", needs: "flint",
-    icon: `<path d="M7 21.5l9.5-15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
-      <path d="M13.2 4.2l6.6 4.2-3.1 4.4c-2.7-.3-5-1.8-6.2-4.2z" fill="currentColor"/>` },   // flintyxa
   worker: { name: "Arbetare", moves: 2, civilian: true, cost: 15,
     icon: `<path d="M12 9v12.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
       <path d="M3 8.5c3-3.2 6-4.4 9-4.4s6 1.2 9 4.4c-3-1.4-6-2-9-2s-6 .6-9 2z" fill="currentColor"/>` },   // hacka
 };
 // Det boningar kan bygga, i den ordning valen visas
-export const BUILDABLE = ["warrior", "axeman", "archer", "worker", "settler"];
+export const BUILDABLE = ["warrior", "archer", "worker", "settler"];
 // Figurer med distansanfall (bågskytt)
 export const isRanged = u => !!UNIT_TYPES[u.type]?.rangedStrength;
 // Varför spelaren inte kan bygga typen (saknar teknologin), eller null
@@ -223,7 +218,11 @@ export function cityResources(world, city, techs = []) {
 // Resurser som boningens enheter har tagit i anspråk: { resurs: antal }
 export function resourcesInUse(units, city) {
   const out = {};
-  for (const u of units) if (u.uses?.city === city.id) out[u.uses.resource] = (out[u.uses.resource] ?? 0) + 1;
+  for (const u of units) {
+    if (u.uses?.city === city.id) out[u.uses.resource] = (out[u.uses.resource] ?? 0) + 1;
+    for (const [g, v] of Object.entries(u.gear ?? {}))   // utrustning (flintyxa, häst) tar 1 var
+      if (v?.city === city.id && EQUIPMENT[g]) out[EQUIPMENT[g].resource] = (out[EQUIPMENT[g].resource] ?? 0) + 1;
+  }
   return out;
 }
 // Boningens resurser: { resurs: { total, used, free } }. world = tillståndet eller ägarens vy.
@@ -355,12 +354,23 @@ export function startFortify(state, seat, unitId) {
   return { state: { ...state, units }, event: { type: "fortify", seat, payload: { unitId } } };
 }
 
-// ---- Uppgradering (Gustafs beslut 2026-12-03) ----
-// En figur kan uppgraderas till en bättre typ (krigare → yxkrigare) när ägaren har teknologin.
-// Figuren måste stå inom en egen gräns och ha förflyttning kvar; resursen den nya typen kräver tas
-// från hemboningen (boningen styr vilka enheter som kan uppgraderas) och måste vara ledig där.
-// Efteråt kan figuren inte göra något mer den rundan. Hälsan behålls.
-export const UPGRADES = { warrior: "axeman" };
+// ---- Utrustning (Gustafs beslut 2026-12-04, ersätter uppgradering till yxkrigare) ----
+// Resurser ger inte nya enhetstyper utan utrustning till stridande figurer: en flintyxa (+1 styrka)
+// och en häst (+1 förflyttning); en figur kan ha båda. Att utrusta tar figurens tur och är klart när
+// ägarens nästa tur börjar. Figuren måste stå inom sin hembonings gräns, och hemboningen måste ha en
+// ledig av resursen, som sedan är i anspråk så länge figuren har utrustningen (dör figuren blir den
+// ledig). Räcker hemboningens resurser inte längre (rutan förlorad m.m.) börjar en nedräkning på
+// GEAR_LOSS_ROUNDS av ägarens turer; sedan försvinner utrustningen (kommer resursen tillbaka innan
+// dess avbryts nedräkningen). unit.gear = { flintaxe: { city, ready, lost? } }.
+export const EQUIPMENT = {
+  flintaxe: { name: "Flintyxa", resource: "flint", tech: "flintknapping", strength: 1, units: ["warrior"] },
+  horse: { name: "Häst", resource: "horse", tech: "horseriding", moves: 1, units: ["warrior", "archer"] },
+};
+export const GEAR_LOSS_ROUNDS = 3;
+// Det figuren får av sin färdiga utrustning (key: "strength" eller "moves")
+export const gearBonus = (u, key) => Object.entries(u.gear ?? {}).reduce((s, [g, v]) => s + (v?.ready ? EQUIPMENT[g]?.[key] ?? 0 : 0), 0);
+export const unitStrength = u => (UNIT_TYPES[u.type]?.strength ?? 0) + gearBonus(u, "strength");
+export const unitRangedStrength = u => (UNIT_TYPES[u.type]?.rangedStrength ?? 0) + gearBonus(u, "strength");
 // Figurens hemboning: unit.home, och för en startkrigare utan hemboning spelarens första boning
 // (den får hemboningen när boningen anläggs; det här gäller spel som startade före det)
 export function unitHomeCity(world, unit) {
@@ -368,33 +378,69 @@ export function unitHomeCity(world, unit) {
   if (unit.home != null) return own.find(c => c.id === unit.home) ?? null;
   return unit.type === "warrior" ? own.reduce((a, c) => (!a || c.id < a.id ? c : a), null) : null;
 }
-// Varför figuren inte kan uppgraderas, eller null. world = tillståndet eller ägarens vy.
-export function upgradeProblem(world, unit, techs = []) {
-  const to = UPGRADES[unit.type];
-  if (!to) return "Figuren kan inte uppgraderas";
-  const tech = buildProblem(to, techs);
-  if (tech) return tech;
+// Varför figuren inte kan få utrustningen, eller null. world = tillståndet eller ägarens vy.
+export function equipProblem(world, unit, item, techs = []) {
+  const e = EQUIPMENT[item];
+  if (!e || !e.units.includes(unit.type)) return "Figuren kan inte få den utrustningen";
+  if (!techs.includes(e.tech)) return `Kräver ${TECHS[e.tech]?.name ?? e.tech}`;
+  if (unit.gear?.[item]) return `Figuren har redan ${e.name.toLowerCase()}`;
   if (movesLeft(unit) <= 0) return "Figuren har inga förflyttningspoäng kvar";
-  const i = gridOf(world.map).index(unit.q, unit.r);
-  if (!(world.cities ?? []).some(c => c.owner === unit.owner && cityTerritory(world.map, c).includes(i))) return "Figuren måste stå inom en egen gräns";
   const home = unitHomeCity(world, unit);
   if (!home) return "Figuren hör inte till någon boning";
-  const needs = UNIT_TYPES[to].needs;
-  if (needs && (cityResourceBalance(world, home, techs)[needs]?.free ?? 0) < 1)
-    return `Kräver 1 ${(resourceInfo(needs)?.name ?? needs).toLowerCase()} i ${home.name} (ingen ledig)`;
+  if (!cityTerritory(world.map, home).includes(gridOf(world.map).index(unit.q, unit.r))) return `Figuren måste stå inom ${home.name}s gräns`;
+  if ((cityResourceBalance(world, home, techs)[e.resource]?.free ?? 0) < 1)
+    return `Kräver 1 ${(resourceInfo(e.resource)?.name ?? e.resource).toLowerCase()} i ${home.name} (ingen ledig)`;
   return null;
 }
-export function upgradeUnit(state, seat, unitId) {
+export function equipUnit(state, seat, unitId, item) {
   if (state.currentSeat !== seat) throw new Error("Det är inte din tur");
   const unit = state.units.find(u => u.id === unitId);
   if (!unit || unit.owner !== seat) throw new Error("Det är inte din enhet");
-  const problem = upgradeProblem(state, unit, playerTechs(state, seat));
+  const problem = equipProblem(state, unit, item, playerTechs(state, seat));
   if (problem) throw new Error(problem);
-  const to = UPGRADES[unit.type], needs = UNIT_TYPES[to].needs, home = unitHomeCity(state, unit);
+  const home = unitHomeCity(state, unit);
   const { fortify, work, ...rest } = unit;   // en förskansning bryts
   const units = state.units.map(u => (u.id !== unitId ? u
-    : { ...rest, type: to, home: home.id, mp: 0, ...(needs ? { uses: { city: home.id, resource: needs } } : {}) }));
-  return { state: { ...state, units }, event: { type: "upgrade", seat, payload: { unitId, from: unit.type, to } } };
+    : { ...rest, home: home.id, mp: 0, acted: true, gear: { ...(unit.gear ?? {}), [item]: { city: home.id, ready: false } } }));
+  return { state: { ...state, units }, event: { type: "equip", seat, payload: { unitId, item } } };
+}
+// När spelarens tur börjar (endTurn): påbörjad utrustning blir klar, och utrustning som hemboningen
+// inte längre har resurser till räknar ned och försvinner
+function settleGear(state, seat) {
+  const techs = playerTechs(state, seat);
+  let units = state.units.map(u => (u.owner === seat && u.gear
+    ? { ...u, gear: Object.fromEntries(Object.entries(u.gear).map(([g, v]) => [g, { ...v, ready: true }])) } : u));
+  // per boning och resurs: utrustning som får plats behåller den, resten räknar ned
+  const holders = new Map();   // "boning|resurs" -> [[enhetens index, utrustning]]
+  units.forEach((u, k) => {
+    if (u.owner !== seat) return;
+    for (const [g, v] of Object.entries(u.gear ?? {})) {
+      const key = `${v.city}|${EQUIPMENT[g]?.resource}`;
+      if (!holders.has(key)) holders.set(key, []);
+      holders.get(key).push([k, g]);
+    }
+  });
+  for (const [key, list] of holders) {
+    const [cityId, res] = key.split("|");
+    const city = state.cities.find(c => String(c.id) === cityId && c.owner === seat);
+    const total = city ? cityResources(state, city, techs)[res] ?? 0 : 0;
+    const builtUses = city ? units.filter(u => u.uses?.city === city.id && u.uses.resource === res).length : 0;
+    let room = total - builtUses;
+    // de som inte räknar ned behåller först, sedan de som räknat ned minst
+    const lostOf = ([k, g]) => units[k].gear[g].lost ?? 99;
+    list.sort((a, b) => lostOf(b) - lostOf(a));
+    for (const [k, g] of list) {
+      const u = units[k], v = u.gear[g];
+      let next;
+      if (room > 0) { room--; const { lost, ...keep } = v; next = keep; }
+      else next = v.lost == null ? { ...v, lost: GEAR_LOSS_ROUNDS } : v.lost > 1 ? { ...v, lost: v.lost - 1 } : null;
+      const gear = { ...u.gear };
+      if (next) gear[g] = next; else delete gear[g];
+      units[k] = { ...u, gear };
+    }
+  }
+  units = units.map(u => (u.gear && !Object.keys(u.gear).length ? (({ gear, ...r }) => r)(u) : u));
+  return units;
 }
 
 // ---- Forskning ----
@@ -554,7 +600,7 @@ export function renameCity(state, seat, cityId, name) {
   return { state: { ...state, cities }, event: { type: "rename_city", seat, payload: { cityId, from: city.name, name: clean } } };
 }
 
-export const maxMoves = u => UNIT_TYPES[u.type]?.moves ?? 1;
+export const maxMoves = u => (UNIT_TYPES[u.type]?.moves ?? 1) + gearBonus(u, "moves");
 // Hälsa: maxHp för typen (null för civila), och enhetens nuvarande (full om den saknas)
 export const maxHp = u => UNIT_TYPES[u.type]?.maxHp ?? null;
 export const unitHp = u => (maxHp(u) == null ? null : Math.min(u.hp ?? maxHp(u), maxHp(u)));
@@ -686,6 +732,8 @@ export function playerView(state, seat) {
     // förskansad (fortified), men inte en som just börjat
     units: state.units.filter(seen).map(u => (u.owner === seat ? u
       : { id: u.id, owner: u.owner, type: u.type, q: u.q, r: u.r, ...(u.hp != null ? { hp: u.hp } : {}), ...(u.facing != null ? { facing: u.facing } : {}), ...(u.work ? { working: true } : {}),
+        // färdig utrustning syns för alla (yxan, hästen), men inte varifrån resursen kommer
+        ...(Object.values(u.gear ?? {}).some(v => v.ready) ? { gear: Object.fromEntries(Object.entries(u.gear).filter(([, v]) => v.ready).map(([g]) => [g, { ready: true }])) } : {}),
         ...(u.fortify === "done" ? { fortified: true } : {}) })),
     // andras boningar syns med namn, storlek och område, men inte vad de har samlat
     cities: state.cities.filter(seen).map(c => (c.owner === seat ? c
@@ -878,6 +926,9 @@ export function endTurn(state, seat) {
   next.improvements = improvements;
   next.improvedFor = improvedFor;
   next.roads = roads;
+
+  // utrustning för spelaren som får turen: blir klar, eller räknar ned när resursen saknas
+  next.units = settleGear(next, p);
 
   // förskansning som spelaren börjat den här turen blir klar
   next.units = next.units.map(u => (u.owner === seat && u.fortify === "pending" ? { ...u, fortify: "done" } : u));

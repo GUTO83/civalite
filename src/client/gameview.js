@@ -11,7 +11,7 @@ import { setLoop, updateMotions } from "./render/motions.js";
 import { sleep, glide, stepTo, lunge, shoot, growIn, point, tween } from "./render/animate.js";
 import { reachableTiles, movesLeft, maxMoves, UNIT_TYPES, tileYields, tileMoveCost, hasRiver, hasFreshWater,
   foundCityProblem, cityYields, cityTerritory, citySize, CITY_NAME_MAX, buildTurnsLeft, speedFactor,
-  improveProblem, IMPROVE_ROUNDS, researchPerRound, maxHp, unitHp, isFortified, fortifyProblem, FORTIFY_BONUS, UPGRADES, upgradeProblem, resourcesOnTile,
+  improveProblem, IMPROVE_ROUNDS, researchPerRound, maxHp, unitHp, isFortified, fortifyProblem, FORTIFY_BONUS, EQUIPMENT, equipProblem, unitStrength, unitRangedStrength, unitHomeCity, resourcesOnTile,
   roadProblem, hasRoad, ROAD_ROUNDS, BUILDABLE, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, isRanged } from "../shared/game.js";
 import { attackTargets, predictAttack } from "../shared/combat.js";
 import { renderAttackWindow } from "./attackwindow.js";
@@ -219,6 +219,9 @@ function drawBorders(hiddenCities = null) {
   view.scene.add(shown.borders);
 }
 
+// Färdig utrustning som syns på figuren (yxa, häst)
+const readyGear = u => Object.fromEntries(Object.entries(u?.gear ?? {}).filter(([, v]) => v?.ready).map(([g]) => [g, true]));
+
 // Enheter och boningar. hidden: enheter som inte ska ritas (de som spelas upp);
 // hiddenCities: boningar som anläggs i uppspelningen och visas först då.
 function drawUnits(hidden = null, hiddenCities = null) {
@@ -234,10 +237,10 @@ function drawUnits(hidden = null, hiddenCities = null) {
     if (hidden?.has(u.id)) continue; const k = tileIndex(u.q, u.r); byTile.set(k, [...(byTile.get(k) ?? []), u]); }
   for (const [, list] of byTile) {
     list.forEach((u, n) => {
-      const model = makeUnit(u.type, PLAYER_COLORS[u.owner]);
+      const model = makeUnit(u.type, PLAYER_COLORS[u.owner], readyGear(u));
       setLoop(model, u.work || u.working ? "work" : "idle", u.id);   // arbetare som förädlar svingar hackan
       if (maxHp(u)) addHealthBar(model, unitHp(u), maxHp(u));   // hälsa, egna och andras (inte för civila)
-      if (UNIT_TYPES[u.type]?.strength) addStrengthBadge(model, UNIT_TYPES[u.type].strength);   // styrkan vid foten
+      if (UNIT_TYPES[u.type]?.strength) addStrengthBadge(model, unitStrength(u));   // styrkan vid foten (med utrustning)
       if (u.owner === shown.data.seat && myTurn() && movesLeft(u) >= 1) model.add(makeMoveGlow());   // kan gå: grönt sken
       if (isFortified(u)) addFortifyShield(model, PLAYER_COLORS[u.owner]);   // förskansad: sköld, syns för alla
       const { x, z } = tilePos(u.q, u.r);
@@ -403,8 +406,8 @@ function drawHud() {
   // (Gustafs beslut 2026-12-03)
   const details = [mp];
   const ut = UNIT_TYPES[unit.type];
-  if (maxHp(unit)) details.push(Object.assign(document.createElement("span"), { textContent: `Hälsa ${unitHp(unit)} av ${maxHp(unit)} · styrka ${ut.strength}`
-    + (isRanged(unit) ? ` · distans ${ut.rangedStrength} (räckvidd ${ut.range})` : "") }));
+  if (maxHp(unit)) details.push(Object.assign(document.createElement("span"), { textContent: `Hälsa ${unitHp(unit)} av ${maxHp(unit)} · styrka ${unitStrength(unit)}`
+    + (isRanged(unit) ? ` · distans ${unitRangedStrength(unit)} (räckvidd ${ut.range})` : "") }));
   if (pendingAttack?.unitId === unit.id && !replaying) showAttackWindow(unit); else if (!$("attackWindow").hidden) $("attackWindow").hidden = true;
   details.push(hint);
   if (myTurn() && shown.attacks?.size) details.push(Object.assign(document.createElement("span"), { className: "hint", textContent: (usingMouse ? "Högerklicka" : "Tryck") + (isRanged(unit) ? " på en röd ruta för att skjuta – bågskytten tar ingen skada." : " på en röd ruta för att anfalla.") }));
@@ -418,13 +421,13 @@ function drawHud() {
     const row = document.createElement("span");
     row.className = "homeline";
     row.append(home.name, infoDot(unit.type === "worker" ? "Rutor arbetaren förädlar ger sin resurs dit."
-      : "Enhetens hemboning. Resurser som enheten tar i anspråk (till exempel flinta för en yxkrigare) räknas från den."));
+      : "Enhetens hemboning. Resurser som enheten tar i anspråk (flinta till en flintyxa, hästar till en häst) räknas från den."));
     kids.push(row);
   }
   if (unit.type === "settler" && myTurn() && left > 0) kids.push(...foundCityControls(unit));
   if (unit.type === "worker") kids.push(...workerControls(unit));
   if (UNIT_TYPES[unit.type]?.strength) kids.push(...fortifyControls(unit));
-  if (UPGRADES[unit.type]) kids.push(...upgradeControls(unit));
+  if (UNIT_TYPES[unit.type]?.strength) kids.push(...equipControls(unit));
   details.push(...panelHints.map(t => Object.assign(document.createElement("span"), { className: "hint", textContent: t })));
   showInfoWindow(title.textContent, details, "unit:" + unit.id);
   panel.replaceChildren(...kids);
@@ -516,24 +519,37 @@ function fortifyControls(unit) {
   });
   return [withInfo(btn, "Tar figurens tur; skölden kommer när du avslutat turen.")];
 }
-// Uppgradering (krigare → yxkrigare): knapp när spelaren har teknologin; grå med skälet om det inte går
-function upgradeControls(unit) {
+// Utrustning (Gustafs beslut 2026-12-04): flintyxa och häst. Knapp per sak när spelaren har teknologin
+// (grå med skälet i infosymbolen om det inte går); det figuren redan har står i den stora rutan.
+function equipControls(unit) {
   const { view: pv } = shown.data;
-  const to = UPGRADES[unit.type], ut = UNIT_TYPES[to];
-  if (!myTurn() || (ut.requires && !(pv.techs ?? []).includes(ut.requires))) return [];
-  const span = (text, cls = "") => Object.assign(document.createElement("span"), { textContent: text, className: cls });
-  const problem = upgradeProblem({ map: pv.map, units: pv.units, cities: pv.cities }, unit, pv.techs ?? []);
-  const needs = ut.needs ? ` – tar 1 ${(RESOURCES[ut.needs]?.name ?? ut.needs).toLowerCase()}` : "";
-  const btn = Object.assign(document.createElement("button"), { type: "button", className: "primary",
-    textContent: `Uppgradera till ${ut.name.toLowerCase()}${needs}` });
-  btn.disabled = !!problem;
-  btn.addEventListener("click", () => {
-    if (!actions || replaying || walking || problem) return;
-    btn.disabled = true;
-    btn.textContent = "Uppgraderar…";
-    actions.onUpgrade(unit.id);
-  });
-  return [withInfo(btn, problem ?? `Styrka ${ut.strength}. Tar figurens tur.`)];
+  const techs = pv.techs ?? [];
+  const home = unitHomeCity({ cities: pv.cities }, unit);
+  const out = [];
+  for (const [g, e] of Object.entries(EQUIPMENT)) {
+    if (!e.units.includes(unit.type)) continue;
+    const have = unit.gear?.[g];
+    const what = e.strength ? `+${e.strength} styrka` : `+${e.moves} förflyttning`;
+    const resName = (RESOURCES[e.resource]?.name ?? e.resource).toLowerCase();
+    if (have) {
+      panelHints.push(have.lost != null
+        ? `${e.name}: ${home?.name ?? "hemboningen"} har ingen ${resName} till den – försvinner om ${have.lost} ${have.lost === 1 ? "runda" : "rundor"}.`
+        : have.ready ? `${e.name}: ${what}.` : `${e.name}: klar när din nästa tur börjar.`);
+      continue;
+    }
+    if (!myTurn() || !techs.includes(e.tech)) continue;
+    const problem = equipProblem({ map: pv.map, units: pv.units, cities: pv.cities }, unit, g, techs);
+    const btn = Object.assign(document.createElement("button"), { type: "button", className: "primary",
+      textContent: `${e.name} (${what})`, disabled: !!problem });
+    btn.addEventListener("click", () => {
+      if (!actions || replaying || walking || problem) return;
+      btn.disabled = true;
+      btn.textContent = "Utrustar…";
+      actions.onEquip(unit.id, g);
+    });
+    out.push(withInfo(btn, problem ?? `Tar figurens tur; klar när din nästa tur börjar. Tar 1 ${resName} från ${home?.name ?? "hemboningen"} så länge figuren har den.`));
+  }
+  return out;
 }
 // Förflyttning med tredjedelar (vägar): 1⅓ i stället för 1.3333
 const moves = n => { const w = Math.floor(n + 1e-9), t = Math.round((n - w) * 3); return t === 0 ? String(w) : `${w || ""}${t === 1 ? "⅓" : "⅔"}`; };
@@ -1135,7 +1151,7 @@ async function playReplay() {
       continue;
     }
     $("replayText").textContent = `${playerLabel(ev.seat)} flyttar ${(UNIT_TYPES[ev.unit.type]?.name ?? "enhet").toLowerCase()}${count}`;
-    const model = makeUnit(ev.unit.type, PLAYER_COLORS[ev.unit.owner]);
+    const model = makeUnit(ev.unit.type, PLAYER_COLORS[ev.unit.owner], readyGear(shown.data.view.units.find(u => u.id === ev.unit.id)));
     setLoop(model, "idle", ev.unit.id);
     model.visible = false;
     model.rotation.y = 0;   // mot kameran
@@ -1170,7 +1186,7 @@ async function playReplay() {
 async function showAttack(ev, token) {
   const units = shown.data.view.units;
   const place = (u, [q, r], dx = 0) => {
-    const model = makeUnit(u.type, PLAYER_COLORS[u.owner]);
+    const model = makeUnit(u.type, PLAYER_COLORS[u.owner], readyGear(units.find(x => x.id === u.id) ?? u));
     setLoop(model, "idle", u.id);
     const p = standPoint([q, r]);
     model.position.set(p.x + dx, p.y, p.z + (dx ? 0.1 : 0));
