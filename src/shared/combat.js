@@ -5,7 +5,7 @@
 // En skadad figur slåss sämre. Når hälsan 0 dör figuren; dör försvararen går anfallaren in på
 // rutan. Civila figurer (nybyggare, arbetare) kan inte strida: går en fiende in på deras ruta
 // förstörs de. Ett anfall tar resten av rundans förflyttning.
-import { UNIT_TYPES, unitStrength, unitRangedStrength, movesLeft, maxHp, unitHp, visibleTiles, isFortified, FORTIFY_BONUS, isRanged, facingAngle } from "./game.js";
+import { reachableTiles, UNIT_TYPES, unitStrength, unitRangedStrength, movesLeft, maxHp, unitHp, visibleTiles, isFortified, FORTIFY_BONUS, isRanged, facingAngle } from "./game.js";
 import { gridOf } from "./grid.js";
 import { terrainInfo, FEATURES } from "./terrain.js";
 import { makeRng } from "./rng.js";
@@ -118,6 +118,11 @@ export function attackProblem(world, unit, q, r) {
   const { military, civilians } = enemiesAt(world, unit.owner, i);
   if (!military && !civilians.length) return "Det finns ingen fiende där";
   if (ranged && !military) return "Distansanfall träffar bara figurer som kan strida";
+  // närstrid: figuren måste ha kunnat gå in på rutan om fienden inte stått där (Gustafs beslut 2026-12-04)
+  if (!ranged) {
+    const empty = { ...world, units: (world.units ?? []).filter(u => u.owner === unit.owner || grid.index(u.q, u.r) !== i) };
+    if (!reachableTiles(empty, unit).has(i)) return "Figuren har inte förflyttning nog för att gå in på rutan";
+  }
   return null;
 }
 

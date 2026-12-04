@@ -92,4 +92,27 @@ for (const t of ["hill", "forest"]) {
   if (state.units.some(u => "acted" in u)) bad++;
   if (HEAL_HOME <= HEAL) bad++;
 }
+// närstrid kräver att figuren hade kunnat gå in på rutan (Gustafs beslut 2026-12-04)
+let enterChecks = 0;
+for (let seed = 500; seed < 560 && enterChecks < 10; seed++) {
+  const base = createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed });
+  const grid = gridOf(base.map);
+  for (let i = 0; i < grid.count; i++) {
+    if (base.map.terrain[i] !== "field" || base.map.rivers?.[i]?.length) continue;
+    const n = grid.neighbors(i).find(({ j }) => j !== undefined && base.map.terrain[j] === "forest" && !base.map.rivers?.[j]?.length);
+    if (!n) continue;
+    const me = { id: 1, owner: 0, type: "warrior", ...grid.coord(i), mp: 1 };
+    const foe = { id: 2, owner: 1, type: "warrior", ...grid.coord(n.j) };
+    const st = { ...base, cities: [], roads: {}, units: [me, foe], currentSeat: 0 };
+    const { q, r } = grid.coord(n.j);
+    if (!/förflyttning nog/.test(attackProblem(st, me, q, r) ?? "")) { bad++; console.log("1 poäng räcker inte in i skog – borde nekas"); }
+    if (attackTargets(st, me).has(n.j)) { bad++; console.log("rutan borde inte vara röd"); }
+    const full = { ...me, mp: 2 };
+    if (attackProblem({ ...st, units: [full, foe] }, full, q, r)) { bad++; console.log("fulla poäng: borde gå"); }
+    enterChecks++;
+    break;
+  }
+}
+if (enterChecks < 5) { bad++; console.log("för få fall för närstridsvillkoret"); }
+
 console.log({ fights, avgTaken: n ? [(sumA / n).toFixed(2), (sumD / n).toFixed(2)] : null, bad, leaks });

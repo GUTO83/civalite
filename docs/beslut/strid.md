@@ -43,3 +43,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   (`fortified` i andras vy; att någon just börjat syns inte). Bryts när figuren går eller anfaller.
   Knapp "Förskansa" i figurpanelen; anfallsbekräftelsen och rutinfon visar förskansningen.
 - Fields of Fallda (ett tidigare spel) används inte som stridssystem; strid blir Civ-lik med HP.
+- Gustafs beslut 2026-12-04: för att få anfalla en annan spelares enhet (stridande eller civil) i närstrid måste ens figur ha kunnat
+  gå in på rutan om enheten inte stått där (samma förflyttningsregler: poängen räcker, eller första steget med alla poäng, eller
+  extrasteget längs flod/väg; `attackProblem` i combat.js). Distansanfall (bågskytt) påverkas inte (Claudes tolkning).
