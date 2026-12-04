@@ -902,7 +902,9 @@ function setupPicking() {
   const ray = new THREE.Raycaster(), pointer = new THREE.Vector2();
   const canvas = view.renderer.domElement;
   let down = null, lastTap = null;
-  canvas.addEventListener("contextmenu", e => e.preventDefault());
+  // högerklick ger order: webbläsarens meny stängs av i hela spelvyn, även över knappar och namn som
+  // ligger ovanpå kartan (inte i textfält, där man kan vilja klistra in)
+  $("gameView").addEventListener("contextmenu", e => { if (!e.target.closest("input, textarea")) e.preventDefault(); });
   canvas.addEventListener("pointerdown", e => {
     down = { x: e.clientX, y: e.clientY, t: performance.now(), button: e.button };
     const mouse = e.pointerType === "mouse";

@@ -45,3 +45,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   (+25 % i försvar, +1 styrka …) står bara i infosymbolens ruta.
 - Gustafs beslut 2026-12-04: civilisationsknapparna fylls med flaggan (Sverige, England, Ryssland; Rom purpur med SPQR i guld,
   `flag` i civs.js), med en kant i civilisationens gränsfärg (spelarens färg).
+- Gustafs beslut 2026-12-04: webbläsarens högerklicksmeny är avstängd i hela spelvyn (inte bara på kartan), utom i textfält.
