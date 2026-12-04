@@ -741,15 +741,23 @@ export function reachableTiles(world, unit) {
   while (queue.length) {
     queue.sort((a, b) => b.left - a.left);
     const cur = queue.shift();
-    if (cur.left <= 0) continue;
+    // extrasteget längs floden (Gustafs beslut 2026-12-04): ett steg utöver poängen, en gång per tur,
+    // och det blir alltid det sista steget (poängen är då slut)
+    const bonusFree = !unit.riverStep && !cur.bonus;
+    if (cur.left <= 0 && !bonusFree) continue;
     for (const { j, d } of grid.neighbors(cur.i)) {
       if (j === undefined || !canPass(j)) continue;
       const cost = stepCost(cur.i, j, d);
-      if (cost > cur.left + 1e-6 && !(fullMoves && cur.i === startIdx)) continue;   // poängen räcker inte
+      let bonus = false;
+      if (cost > cur.left + 1e-6 && !(fullMoves && cur.i === startIdx)) {   // poängen räcker inte
+        if (!(bonusFree && alongRiver(world.map, cur.i, d))) continue;
+        bonus = true;
+      }
       const left = Math.max(0, thirds(cur.left - cost));
-      if (best.has(j) && best.get(j).left >= left) continue;
+      const old = best.get(j);
+      if (old && (old.left > left || (old.left === left && (!old.bonus || bonus)))) continue;
       const { q, r } = grid.coord(j);
-      const step = { i: j, q, r, left, path: [...cur.path, [q, r]] };
+      const step = { i: j, q, r, left, bonus, path: [...cur.path, [q, r]] };
       best.set(j, step);
       queue.push(step);
     }
@@ -776,7 +784,7 @@ export function applyMove(state, seat, unitId, q, r) {
   if (state.currentSeat !== seat) throw new Error("Det är inte din tur");
   const unit = state.units.find(u => u.id === unitId);
   if (!unit || unit.owner !== seat) throw new Error("Det är inte din enhet");
-  if (movesLeft(unit) <= 0) throw new Error("Enheten har inga förflyttningspoäng kvar");
+  if (movesLeft(unit) <= 0 && unit.riverStep) throw new Error("Enheten har inga förflyttningspoäng kvar");
   const grid = gridOf(state.map);
   const target = reachableTiles(state, unit).get(grid.index(q, r));
   if (!target) throw new Error("Enheten kan inte gå dit");
@@ -791,7 +799,7 @@ export function applyMove(state, seat, unitId, q, r) {
     if (u.id !== unitId) return u;
     const { work, fortify, ...rest } = u;
     const [a, b] = target.path.slice(-2).map(([pq, pr]) => ({ q: pq, r: pr }));
-    return { ...rest, q: target.q, r: target.r, mp: target.left, acted: true, facing: facingAngle(grid, a, b) };   // acted: läker inte den här rundan
+    return { ...rest, q: target.q, r: target.r, mp: target.left, ...(target.bonus ? { riverStep: true } : {}), acted: true, facing: facingAngle(grid, a, b) };   // acted: läker inte den här rundan
   });
   const next = { ...state, units };
   const explored = new Set(state.explored[seat]);
@@ -898,7 +906,7 @@ export function endTurn(state, seat) {
     for (const i of visibleTiles(next, seat)) explored.add(i);
     next.explored = state.explored.map((e, s) => (s === seat ? [...explored].sort((a, b) => a - b) : e));
   }
-  const units = next.units.map(u => (u.owner === nextSeat ? { ...u, mp: maxMoves(u) } : u));
+  const units = next.units.map(u => { if (u.owner !== nextSeat) return u; const { riverStep, ...rest } = u; return { ...rest, mp: maxMoves(u) }; });
   return {
     state: { ...next, units, currentSeat: nextSeat, turn },
     event: { type: "end_turn", seat, payload: { nextSeat, turn, ...(built.length ? { built } : {}), ...(improved.length ? { improved } : {}), ...(roadsBuilt.length ? { roads: roadsBuilt } : {}), ...(learned ? { learned } : {}) } },

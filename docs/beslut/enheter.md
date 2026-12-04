@@ -21,7 +21,10 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   (Gustafs beslut). Längs floden kostar ett steg som ett vanligt fält, `RIVER_MOVE` = 1, oavsett terräng och
   flodens extra kostnad (Gustafs beslut 2026-12-03, ersätter att det kostade `ROAD_MOVE`); bara om steget följer
   flodens sträckning (`alongRiver`, riktningarna i `map.rivers`) – två flodrutor bredvid varandra som inte
-  hänger ihop kostar som vanligt (Gustafs beslut 2026-12-03). Tar
+  hänger ihop kostar som vanligt (Gustafs beslut 2026-12-03). Extrasteg (Gustafs beslut 2026-12-04): längs
+  floden får figuren ta ett steg till utöver sina poäng, en gång per tur, och det blir det sista steget
+  (poängen är då slut). Det går även med 0 poäng kvar om extrasteget inte är använt. Servern sparar
+  `unit.riverStep` när det är använt; det nollställs när ägarens tur börjar. Tar
   `ROAD_ROUNDS` (2) rundor, avbryts om arbetaren går. `state.roads` { rutindex: 1 }, syns för alla
   på utforskade rutor (`view.map.roads`), alla får gå på dem. Väg till väg kostar `ROAD_MOVE` (⅓, som
   Civ 4) oavsett terräng; en boning räknas som väg. Förflyttningen hålls i exakta
