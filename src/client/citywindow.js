@@ -6,7 +6,7 @@
 //   Resurser:   vad boningen har (senare: föra över till andra boningar)
 // Fönstret ritas om från grunden varje gång (render); gameview.js håller reda på läget.
 import { UNIT_TYPES, BUILDABLE, buildProblem, cityYields, cityFood, citySize, buildTurnsLeft,
-  growthNeeded, growthOutlook, cityResourceBalance, buildResourceProblem } from "../shared/game.js";
+  growthNeeded, growthOutlook, cityResourceBalance, cityResources, buildResourceProblem } from "../shared/game.js";
 import { resourceInfo } from "../shared/resources.js";
 import { RESOURCE_ICONS } from "./resourceicons.js";
 import { watch as watchIcon } from "./watch.js";
@@ -84,7 +84,8 @@ export function renderCityWindow(root, o) {
   }
 
   const body = el("div", "cw-body");
-  const y = cityYields(map, city, speed);
+  const res = cityResources({ map }, city, o.techs ?? []);   // vilt och vete ger mat
+  const y = cityYields(map, city, speed, res);
   // boningens resurser: 1 per förädlad ruta (inom eller utanför gränsen), och hur många som är i anspråk
   const have = Object.entries(cityResourceBalance({ map, units: o.units ?? [] }, city, o.techs ?? []));
   // Resurserna som ikoner med namnet under och antalet i ett litet märke i hörnet (Gustafs beslut 2026-12-03)
@@ -156,7 +157,7 @@ export function renderCityWindow(root, o) {
     body.append(el("div", "cw-hint", "Det som blir över när något är klart sparas till nästa bygge."));
   } else {
     // Mat: hela stapeln är det som produceras, den röda delen det som äts, resten överskottet
-    const food = cityFood(map, city, speed);
+    const food = cityFood(map, city, speed, res);
     const foodBox = el("div", "cw-food");
     const top = el("div", "cw-row");
     const title = el("span", "amount");
@@ -175,7 +176,7 @@ export function renderCityWindow(root, o) {
       el("span", food.surplus < 0 ? "cw-lack" : "cw-surplus", food.surplus < 0 ? `${num(food.surplus)} underskott` : `+${num(food.surplus)} överskott`));
     // Tillväxt: överskottet samlas tills det når gränsen för nästa storlek
     const size = citySize(city), need = growthNeeded(size), stored = city.food ?? 0;
-    const out = growthOutlook(map, city, speed);
+    const out = growthOutlook(map, city, speed, res);
     const growRow = el("div", "cw-row");
     growRow.append(el("span", "", `Tillväxt till storlek ${size + 1}`), el("span", "cw-muted", `${num(stored)} av ${need}`));
     const growBar = el("div", "cw-bar grow");

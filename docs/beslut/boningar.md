@@ -73,3 +73,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Produktionsfliken visar rundor kvar som ett fickur med siffran i tavlan, som forskningsfönstret (`watch.js`; Gustafs beslut 2026-12-03).
 - Gustafs beslut 2026-12-04: alla enheter kostar dubbelt så mycket produktion (nybyggare 40, krigare 20, bågskytt 28, arbetare 30);
   kalibreras mer senare.
+- Gustafs beslut 2026-12-04: Vilt och Vete ger boningen +1 mat per runda för varje sådan resurs den har tillgänglig (förädlad
+  ruta som hör till boningen; `cityFood` på resursens rad i resources.js, `cityYields(map, city, speed, resources)`). Ersätter att
+  resurser inte ger någon mat (de ger fortfarande inget på själva rutan).

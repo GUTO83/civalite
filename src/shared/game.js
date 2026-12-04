@@ -156,9 +156,12 @@ export const CITY_CENTER_MIN = { food: 0, production: 1 };
 
 // Vad boningen samlar per runda. speed: spelets hastighetsfaktor (speedFactor), som
 // produktionen multipliceras med.
-export function cityYields(map, city, speed = 1) {
+// resources: boningens resurser { resurs: antal } (cityResources); resurser med cityFood ger mat
+// per styck (vilt och vete +1, Gustafs beslut 2026-12-04)
+export function cityYields(map, city, speed = 1, resources = null) {
   const center = gridOf(map).index(city.q, city.r);
   let food = 0, production = 0;
+  for (const [r, n] of Object.entries(resources ?? {})) food += (resourceInfo(r)?.cityFood ?? 0) * n;
   for (const i of cityTiles(map, city)) {
     const y = tileYields(map, i);
     food += i === center ? Math.max(y.food, CITY_CENTER_MIN.food) : y.food;
@@ -174,8 +177,8 @@ export function cityYields(map, city, speed = 1) {
 // runda (aldrig under 1) tills maten räcker.
 export const FOOD_PER_SIZE = 2;
 export const growthNeeded = size => 15 + 6 * (size - 1);   // som i Civ 5: 15, 21, 27 …
-export function cityFood(map, city, speed = 1) {
-  const produced = cityYields(map, city, speed).food;
+export function cityFood(map, city, speed = 1, resources = null) {
+  const produced = cityYields(map, city, speed, resources).food;
   const eaten = citySize(city) * FOOD_PER_SIZE;
   return { produced, eaten, surplus: produced - eaten };
 }
@@ -524,8 +527,8 @@ export function growCity(city, surplus) {
 
 // Hur det går för boningen: { kind: "grow" | "shrink" | "still", rounds } – rounds är antalet
 // rundor tills den växer eller krymper (null om den står still)
-export function growthOutlook(map, city, speed = 1) {
-  const { surplus } = cityFood(map, city, speed);
+export function growthOutlook(map, city, speed = 1, resources = null) {
+  const { surplus } = cityFood(map, city, speed, resources);
   const food = city.food ?? 0, size = citySize(city);
   if (surplus > 0) return { kind: "grow", rounds: Math.max(1, Math.ceil((growthNeeded(size) - food) / surplus)) };
   if (surplus < 0 && size > 1) return { kind: "shrink", rounds: Math.floor(food / -surplus) + 1 };
@@ -957,8 +960,9 @@ export function endTurn(state, seat) {
   const built = [];
   for (const c of state.cities) {
     if (c.owner !== p) { next.cities.push(c); continue; }
-    const y = cityYields(state.map, c, speedFactor(state.settings));
-    const { surplus } = cityFood(state.map, c, speedFactor(state.settings));
+    const res = cityResources(state, c, playerTechs(state, p));   // vilt och vete ger mat
+    const y = cityYields(state.map, c, speedFactor(state.settings), res);
+    const { surplus } = cityFood(state.map, c, speedFactor(state.settings), res);
     let city = { ...c, ...growCity(c, surplus), production: round1((c.production ?? 0) + y.production) };
     // ny största storlek som ger en ruta till gränsen
     const peak = Math.max(c.peak ?? citySize(c), citySize(c));

@@ -22,6 +22,7 @@
 //             syns resursen alltid och kan förädlas direkt. Teknologierna står i techs.js.
 //   improvement  byggnaden på en förädlad ruta (3D, resources.js i render): "farm", "tent", "lodge",
 //             "quarry", "mine" eller "pasture"; saknas den ritas ett vanligt staket
+//   cityFood  mat per runda som boningen får för varje sådan resurs den har (Gustafs beslut 2026-12-04)
 //   look      utseende: model (form: "sheaf", "fish", "stones", "shards", "deer", "horse") och color (huvudfärg)
 //
 // En ruta har högst en utströdd resurs (plus de som följer terrängen). De utströdda prövas i
@@ -39,6 +40,7 @@ export const RESOURCES = {
     name: "Vete",
     place: { terrains: ["field"], chance: 0.1 },
     revealedBy: "agriculture",
+    cityFood: 1,
     improvement: "farm",
     look: { model: "sheaf", color: 0xe0bd4f },
   },
@@ -46,6 +48,7 @@ export const RESOURCES = {
     name: "Vilt",
     place: { terrains: ["forest", "tundra"], chance: 0.1 },
     revealedBy: "hunting",
+    cityFood: 1,
     improvement: "tent",
     look: { model: "deer", color: 0x9a6a3e },
   },

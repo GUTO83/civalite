@@ -3,7 +3,7 @@
 // boningen har en ledig; när den är klar tas 1 i anspråk, och dör den blir resursen ledig igen.
 // Andra spelare ser inte vem som använder vad.
 import { createGame, foundCity, endTurn, playerView, cityResources, cityResourceBalance, cityTerritory,
-  setCityBuild, startImprove, UNIT_TYPES, BUILDABLE } from "../src/shared/game.js";
+  setCityBuild, startImprove, UNIT_TYPES, BUILDABLE, cityYields } from "../src/shared/game.js";
 import { tileResources as anyTileResources } from "../src/shared/resources.js";
 import { START_TECHS } from "../src/shared/techs.js";
 import { gridOf } from "../src/shared/grid.js";
@@ -110,6 +110,18 @@ for (let g = 0; g < 40 && homeChecked < 8; g++) {
   st = { ...st, cities: st.cities.map(x => ({ ...x, production: 50 })) };
   st = endTurn(endTurn(st, 0).state, 1).state;
   ok(st.units.some(u => u.type === "worker" && u.home === c.id), "ny arbetare har boningen som hemboning");
+}
+// vilt och vete ger +1 mat per resurs boningen har (Gustafs beslut 2026-12-04)
+{
+  let st = createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 77 });
+  st = foundCity(st, 0, st.units.find(u => u.owner === 0 && u.type === "settler").id).state;
+  const c = st.cities[0], before = cityYields(st.map, c, 1, cityResources(st, c, ["agriculture", "hunting"])).food;
+  const tiles = cityTerritory(st.map, c).filter(i => i !== gridOf(st.map).index(c.q, c.r)).slice(0, 2);
+  st = { ...st, map: { ...st.map, resources: { ...st.map.resources, [tiles[0]]: "wheat", [tiles[1]]: "deer" } },
+    improvements: { [tiles[0]]: "wheat", [tiles[1]]: "deer" }, improvedFor: { [tiles[0]]: c.id, [tiles[1]]: c.id } };
+  const after = cityYields(st.map, c, 1, cityResources(st, c, ["agriculture", "hunting"])).food;
+  ok(after === before + 2, `vete och vilt ger +2 mat (${before} -> ${after})`);
+  ok(cityYields(st.map, c, 1, cityResources(st, c, [])).food === before, "utan teknologierna ingen extra mat");
 }
 console.log({ games, checked, needsChecked, homeChecked, bad, leaks });
 if (homeChecked < 5) { console.log("för få fall med hemboning"); bad++; }
