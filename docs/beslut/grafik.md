@@ -50,3 +50,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   ägaren och är större än foten så att det syns runt den. Markeringsringen ritas över skenet, och båda ligger över boningens mark
   så att de syns när figuren står på en boning.
 - Gustafs beslut 2026-12-04: vägarna mörkare och tydligare (`road` i palette.js från 0xb39a6c till 0x8a7148).
+- Gustafs beslut 2026-12-04: det gröna skenet mindre neon (dämpad grön 0x8fcf72, vanlig blandning, lägre styrka) och mindre (radie 0,46).

@@ -53,7 +53,7 @@ export function pulseFootRing(ring, t) {
 
 // Grönt sken under en egen figur som har minst 1 förflyttningspoäng kvar (Gustafs beslut 2026-12-04):
 // en mjuk skiva som pulserar lätt (pulseMoveGlow varje bildruta)
-const GLOW_GEO = new THREE.CircleGeometry(0.58, 40).rotateX(-Math.PI / 2);   // större än foten, så att skenet syns runt den
+const GLOW_GEO = new THREE.CircleGeometry(0.46, 40).rotateX(-Math.PI / 2);   // större än foten, så att skenet syns runt den
 const GLOW_TEX = (() => {
   const c = Object.assign(document.createElement("canvas"), { width: 64, height: 64 });
   const ctx = c.getContext("2d");
@@ -63,7 +63,7 @@ const GLOW_TEX = (() => {
   return new THREE.CanvasTexture(c);
 })();
 const GLOW_MAT = new THREE.MeshBasicMaterial({ color: K.moveGlow, map: GLOW_TEX, transparent: true, opacity: 0.6, depthWrite: false,
-  blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
 export function makeMoveGlow() {
   const m = new THREE.Mesh(GLOW_GEO, GLOW_MAT);
   m.position.y = 0.04;   // över boningens nertrampade mark (0,04 hög), så att det syns även på en boning
@@ -72,5 +72,5 @@ export function makeMoveGlow() {
   return m;
 }
 export function pulseMoveGlow(t) {
-  GLOW_MAT.opacity = 0.45 + 0.35 * (0.5 + 0.5 * Math.sin(t * 2.2));
+  GLOW_MAT.opacity = 0.35 + 0.25 * (0.5 + 0.5 * Math.sin(t * 2.2));
 }
