@@ -3,10 +3,13 @@
 // mitten syns. Formen väljs med look.model och huvudfärgen med look.color, så att en ny
 // resurs kan låna en befintlig form med en annan färg.
 import * as THREE from "three";
-import { COLORS, material, overlayMaterial } from "./palette.js";
+import { COLORS, material, overlayMaterial, PIECE_STENCIL } from "./palette.js";
 
 const R = COLORS.resource;
-const mat = color => material(color, "prop");   // färger och material i palette.js
+// färger och material i palette.js; märks som figurerna (stencil), så att gränserna inte ritas över
+// resurser och byggnader (Gustafs beslut 2026-12-04)
+const mats = new Map();
+const mat = color => { if (!mats.has(color)) mats.set(color, material(color, "prop", PIECE_STENCIL)); return mats.get(color); };
 const geos = new Map();
 const geo = (k, make) => { if (!geos.has(k)) geos.set(k, make()); return geos.get(k); };
 function part(g, color, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) {
