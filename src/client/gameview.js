@@ -368,7 +368,9 @@ function drawHud() {
   }
   $("replayBar").hidden = !replaying;
   drawContacts();
-  $("replayAgain").hidden = !myTurn() || !!replaying || !shown.data.replay?.length;
+  // förra rundan kan spelas upp igen bara tills spelaren börjat flytta figurer (Gustafs beslut 2026-12-04)
+  const started = shown.data.view.units.some(u => u.owner === shown.data.seat && (u.acted || movesLeft(u) < maxMoves(u)));
+  $("replayAgain").hidden = !myTurn() || !!replaying || !shown.data.replay?.length || started;
   const unit = replaying ? null : pv.units.find(u => u.id === selectedId);
   const panel = $("unitPanel");
   // Forskningen: knappen uppe till vänster (lyser när man kan välja något), och fönstret

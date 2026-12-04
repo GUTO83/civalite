@@ -36,3 +36,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   färg, civilisationens begynnelsebokstav; namn och relation när man håller över). På sikt öppnar den en dialog; nu händer inget.
 - Gustafs beslut 2026-12-04 (rättning): i uppspelningen står en figur som gått kvar där den slutade (om det är inom synhåll)
   resten av uppspelningen, i stället för att försvinna när nästa figur spelas upp. Går eller strider den igen ersätts den.
+- Gustafs beslut 2026-12-04: knappen "▶ Förra rundan" försvinner när spelaren börjat flytta figurer (någon egen figur har gått eller handlat den här turen).
