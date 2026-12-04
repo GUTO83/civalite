@@ -1145,7 +1145,9 @@ async function playReplay() {
   selectedId = null;
   drawSelection();
   token.hiddenCities = new Set(list.filter(e => e.type === "found_city").map(e => e.city.id));
-  token.extras = [];   // figurer från anfallen som står kvar resten av uppspelningen
+  token.extras = [];   // figurer från anfallen och förflyttningarna som står kvar resten av uppspelningen
+  token.kept = new Map();   // enhetens id -> figuren som står kvar där den slutade gå (tas bort om den går eller strider igen)
+  token.release = id => { const m = token.kept.get(id); if (m) { m.removeFromParent(); token.kept.delete(id); } };
   // figurer som går eller strider i uppspelningen visas först när det är deras tur
   const involved = list.flatMap(e => (e.type === "move" ? [e.unit.id]
     : e.type === "attack" ? [e.attacker.id, e.defender?.id, ...(e.civilians ?? []).map(c => c.id)] : []));
@@ -1176,6 +1178,7 @@ async function playReplay() {
       continue;
     }
     $("replayText").textContent = `${playerLabel(ev.seat)} flyttar ${(UNIT_TYPES[ev.unit.type]?.name ?? "enhet").toLowerCase()}${count}`;
+    token.release(ev.unit.id);   // går den igen: den gamla figuren tas bort
     const model = makeUnit(ev.unit.type, PLAYER_COLORS[ev.unit.owner], readyGear(shown.data.view.units.find(u => u.id === ev.unit.id)), civOf(ev.unit.owner));
     setLoop(model, "idle", ev.unit.id);
     model.visible = false;
@@ -1200,7 +1203,9 @@ async function playReplay() {
       prev = to;
     }
     await sleep(450, token);
-    view.scene.remove(model);
+    // står den kvar inom synhåll där den slutade: låt figuren stå kvar resten av uppspelningen
+    if (ev.path.at(-1) && model.visible) { token.kept.set(ev.unit.id, model); token.extras.push(model); token.model = null; }
+    else view.scene.remove(model);
   }
   if (replaying === token) endReplay();
 }
@@ -1220,12 +1225,14 @@ async function showAttack(ev, token) {
     model.userData.unit = u;
     view.scene.add(model);
     token.extras.push(model);
+    token.kept.set(u.id, model);   // går den senare i uppspelningen ersätts den
     return model;
   };
   const cam = nearX(standPoint(ev.at), view.controls.target.x);
   await glide(point(), view.controls.target.clone(), cam, 500, token, { follow: followCam });
   if (token.stopped) return;
   const shared = ev.defender && ev.civilians?.length;
+  for (const id of [ev.attacker.id, ev.defender?.id, ...(ev.civilians ?? []).map(c => c.id)]) token.release(id);   // kvarstående figurer ersätts
   const attacker = place(ev.attacker, ev.attacker.from ?? ev.at);
   const defender = ev.defender ? place(ev.defender, ev.at, shared ? -0.34 : 0) : null;
   const civilians = (ev.civilians ?? []).map(c => place(c, ev.at, ev.defender ? 0.34 : 0));

@@ -34,3 +34,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   båda träffats (`state.met`, `updateContacts`, körs av servern efter varje drag). Vyn skickar `contacts` [{ seat, relation }].
 - Gustafs beslut 2026-12-04: en upptäckt civilisation får en rund knapp uppe till höger, till vänster om turknappen (spelarens
   färg, civilisationens begynnelsebokstav; namn och relation när man håller över). På sikt öppnar den en dialog; nu händer inget.
+- Gustafs beslut 2026-12-04 (rättning): i uppspelningen står en figur som gått kvar där den slutade (om det är inom synhåll)
+  resten av uppspelningen, i stället för att försvinna när nästa figur spelas upp. Går eller strider den igen ersätts den.
