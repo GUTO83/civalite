@@ -316,7 +316,7 @@
     font-size: 15px; color: #fff; box-shadow: 0 12px 30px rgba(6, 28, 46, .3); }
   .replaybar button { min-height: 44px; padding: 0 16px; border-radius: 10px; background: var(--gold); color: #1d1a12; border: 0; font-weight: 600; white-space: nowrap; }
   @media (max-width: 600px) {
-    .replayagain { right: 8px; bottom: auto; top: 50%; transform: translateY(-50%); }   /* mitt på höger kant, så att inforutan kan ligga längst ned */
+    .replayagain { right: 8px; bottom: calc(10px + env(safe-area-inset-bottom)); }   /* längst ned till höger (Gustafs beslut 2026-12-04); inforutan läggs ovanpå när en figur är vald */
     .replaybar { left: 8px; right: 8px; transform: none; max-width: none; justify-content: space-between; }
     .unitpanel { left: 8px; right: 8px; bottom: max(8px, env(safe-area-inset-bottom)); max-width: none; }   /* längst ned (Gustafs beslut 2026-12-03) */
   }
@@ -387,7 +387,7 @@
 </script>
 </head>
 <body>
-<div class="version" id="version">v0.141</div>
+<div class="version" id="version">v0.142</div>
 <section id="start" class="sea">
   <div class="start-inner">
     <svg id="startArt" class="art" role="img" aria-label="En ö med fält, skogar, kullar och berg"></svg>
