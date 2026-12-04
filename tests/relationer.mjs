@@ -1,6 +1,7 @@
 // Relationer (Gustafs beslut 2026-12-04): fem stadier, alla börjar neutrala; spelare upptäcker varandra
 // ömsesidigt när någon av dem ser den andras enhet eller boning; vyn visar bara upptäckta civilisationer.
-import { createGame, updateContacts, relationBetween, hasMet, playerView, RELATIONS, START_RELATION } from "../src/shared/game.js";
+import { createGame, updateContacts, relationBetween, hasMet, playerView, RELATIONS, START_RELATION, applyMove, cityTerritory, reachableTiles } from "../src/shared/game.js";
+import { applyAttack } from "../src/shared/combat.js";
 import { gridOf } from "../src/shared/grid.js";
 let checks = 0, bad = 0;
 const ok = (c, why) => { checks++; if (!c) { bad++; console.log("FEL:", why); } };
@@ -26,5 +27,42 @@ for (let g = 0; g < 20; g++) {
   st = { ...st, units: st.units.map(u => (u.id === theirs.id ? theirs : u)) };
   ok(hasMet(updateContacts(st), 0, 1), "kontakten finns kvar");
 }
+// anfall och intrång (Gustafs beslut 2026-12-04)
+let fights = 0;
+for (let g = 0; g < 40 && fights < 10; g++) {
+  const base = createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 3500 + g });
+  const grid = gridOf(base.map);
+  const land = [...Array(grid.count).keys()].filter(i => base.map.terrain[i] === "field" && !base.map.rivers?.[i]?.length);
+  const c = land[0];
+  const city = { id: 1, owner: 1, name: "B", ...grid.coord(c), size: 1 };
+  const terr = new Set(cityTerritory(base.map, city));
+  // en ruta precis utanför gränsen med en granne längre ut (fältrutor)
+  const out1 = land.find(i => !terr.has(i) && grid.neighbors(i).some(({ j }) => terr.has(j)));
+  if (out1 === undefined) continue;
+  const out2 = grid.neighbors(out1).map(({ j }) => j).find(j => j !== undefined && land.includes(j) && !terr.has(j) && !grid.neighbors(j).some(({ j: k }) => terr.has(k)));
+  const in1 = grid.neighbors(out1).map(({ j }) => j).find(j => j !== undefined && terr.has(j) && land.includes(j) && j !== c);
+  if (out2 === undefined || in1 === undefined) continue;
+  fights++;
+  const me = { id: 1, owner: 0, type: "warrior", ...grid.coord(out2), mp: 2, hp: 10 };
+  const foe = { id: 2, owner: 1, type: "warrior", ...grid.coord(out1), hp: 10 };
+  const st = { ...base, cities: [city], roads: {}, units: [me, foe], currentSeat: 0, relations: {}, met: [[], []] };
+  const a1 = applyAttack(st, 0, 1, foe.q, foe.r).state;
+  ok(relationBetween(a1, 0, 1) === "hostile" && hasMet(a1, 0, 1), "anfall utanför gränsen: fientlig");
+  // anfall inom gränsen: krig
+  const me2 = { ...me, ...grid.coord(out1) }, foe2 = { ...foe, ...grid.coord(in1) };
+  const a2 = applyAttack({ ...st, units: [me2, foe2] }, 0, 1, foe2.q, foe2.r).state;
+  ok(relationBetween(a2, 0, 1) === "war", "anfall inom gränsen: krig");
+  // gå in på området: krig; går man bara utanför: oförändrat
+  const walker = { id: 3, owner: 0, type: "worker", ...grid.coord(out1), mp: 2 };
+  const st2 = { ...st, units: [walker] };
+  const m1 = applyMove(st2, 0, 3, grid.coord(in1).q, grid.coord(in1).r).state;
+  ok(relationBetween(m1, 0, 1) === "war", "in på annans område: krig");
+  const m2 = applyMove(st2, 0, 3, grid.coord(out2).q, grid.coord(out2).r).state;
+  ok(relationBetween(m2, 0, 1) === "neutral", "utanför gränsen: oförändrad");
+  // krig blir inte bättre av ett anfall utanför
+  const a3 = applyAttack({ ...st, relations: { "0-1": "war" } }, 0, 1, foe.q, foe.r).state;
+  ok(relationBetween(a3, 0, 1) === "war", "krig blir inte fientlig");
+}
+if (fights < 5) { bad++; console.log("för få fall för anfall och intrång"); }
 console.log(`relationer: ${checks} kontroller, bad ${bad}`);
 process.exitCode = bad ? 1 : 0;

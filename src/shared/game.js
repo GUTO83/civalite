@@ -740,6 +740,26 @@ export const START_RELATION = "neutral";
 const pairKey = (a, b) => (a < b ? `${a}-${b}` : `${b}-${a}`);
 export const relationBetween = (state, a, b) => state.relations?.[pairKey(a, b)] ?? START_RELATION;
 export const hasMet = (state, a, b) => !!state.met?.[a]?.includes(b);
+// Vems gräns rutorna ligger inom: Map(rutindex -> ägarens plats)
+export function borderOwners(state) {
+  const out = new Map();
+  for (const c of state.cities ?? []) for (const i of cityTerritory(state.map, c)) out.set(i, c.owner);
+  return out;
+}
+// Försämrar relationen mellan a och b till rel om den är bättre än så (blir aldrig bättre härav); de har då
+// också träffats. Gustafs beslut 2026-12-04: anfall utanför den anfallnas gränser → fientlig; att gå in
+// på en annan spelares område eller anfalla inom dennes gränser → krig.
+export function worsenRelation(state, a, b, rel) {
+  if (a === b || a == null || b == null) return state;
+  const cur = relationBetween(state, a, b);
+  const met = Array.from({ length: state.settings.players }, (_, s) => [...(state.met?.[s] ?? [])]);
+  if (!met[a].includes(b)) met[a].push(b);
+  if (!met[b].includes(a)) met[b].push(a);
+  const next = { ...state, met: met.map(m => m.sort((x, y) => x - y)) };
+  if (RELATIONS.indexOf(rel) >= RELATIONS.indexOf(cur)) return next;
+  return { ...next, relations: { ...(state.relations ?? {}), [pairKey(a, b)]: rel } };
+}
+
 export function updateContacts(state) {
   const players = state.settings.players;
   const met = Array.from({ length: players }, (_, s) => [...(state.met?.[s] ?? [])]);
@@ -939,8 +959,15 @@ export function applyMove(state, seat, unitId, q, r) {
   for (const i of visibleTiles(next, seat)) explored.add(i);
   next.explored = state.explored.map((e, s) => (s === seat ? [...explored].sort((a, b) => a - b) : e));
 
+  // in på en annan spelares område utan lov: krig (Gustafs beslut 2026-12-04; lov finns inte än)
+  const owners = borderOwners(state);
+  let out = next;
+  for (const [pq, pr] of target.path.slice(1)) {
+    const o = owners.get(grid.index(pq, pr));
+    if (o != null && o !== seat) out = worsenRelation(out, seat, o, "war");
+  }
   return {
-    state: next,
+    state: out,
     event: { type: "move", seat, payload: { unit: { id: unit.id, type: unit.type, owner: unit.owner }, path: target.path, seenBy } },
   };
 }

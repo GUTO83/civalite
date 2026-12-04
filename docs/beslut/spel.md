@@ -37,3 +37,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs beslut 2026-12-04 (rättning): i uppspelningen står en figur som gått kvar där den slutade (om det är inom synhåll)
   resten av uppspelningen, i stället för att försvinna när nästa figur spelas upp. Går eller strider den igen ersätts den.
 - Gustafs beslut 2026-12-04: knappen "▶ Förra rundan" försvinner när spelaren börjat flytta figurer (någon egen figur har gått eller handlat den här turen).
+- Gustafs beslut 2026-12-04: anfall mot en annan spelares enhet utanför dennes gränser → relationen blir Fientlig (för båda).
+  Att gå in på en ruta inom en annan spelares gräns (utan lov – lov finns inte än) eller anfalla dennes enheter inom gränsen
+  → Krig. Relationen blir aldrig bättre av detta (krig förblir krig); de två räknas också som upptäckta (`worsenRelation`,
+  `borderOwners` i game.js; i applyMove och applyAttack). Hur man blir vänner igen bestäms senare.

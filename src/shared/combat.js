@@ -5,7 +5,7 @@
 // En skadad figur slåss sämre. Når hälsan 0 dör figuren; dör försvararen går anfallaren in på
 // rutan. Civila figurer (nybyggare, arbetare) kan inte strida: går en fiende in på deras ruta
 // förstörs de. Ett anfall tar resten av rundans förflyttning.
-import { reachableTiles, UNIT_TYPES, unitStrength, unitRangedStrength, movesLeft, maxHp, unitHp, visibleTiles, isFortified, FORTIFY_BONUS, isRanged, facingAngle } from "./game.js";
+import { reachableTiles, UNIT_TYPES, unitStrength, unitRangedStrength, movesLeft, maxHp, unitHp, visibleTiles, isFortified, FORTIFY_BONUS, isRanged, facingAngle, borderOwners, worsenRelation } from "./game.js";
 import { gridOf } from "./grid.js";
 import { terrainInfo, FEATURES } from "./terrain.js";
 import { makeRng } from "./rng.js";
@@ -198,8 +198,12 @@ export function applyAttack(state, seat, unitId, q, r) {
   next.explored = state.explored.map((e, s) => (s === seat ? [...explored].sort((a, b) => a - b) : e));
 
   const info = u => ({ id: u.id, type: u.type, owner: u.owner });
+  // relationen (Gustafs beslut 2026-12-04): anfall inom den anfallnas gränser → krig, annars fientlig
+  const victim = state.units.find(u => u.owner !== seat && grid.index(u.q, u.r) === to)?.owner;
+  const inside = borderOwners(state).get(to) === victim;
+  const after = victim == null ? next : worsenRelation(next, seat, victim, inside ? "war" : "hostile");
   return {
-    state: next,
+    state: after,
     event: { type: "attack", seat, payload: {
       attacker: { ...info(unit), from: [unit.q, unit.r] }, at: [target.q, target.r],
       defender: military ? info(military) : null, civilians: civilians.map(info),
