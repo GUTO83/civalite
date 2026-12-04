@@ -24,11 +24,13 @@
 //   transfer    { code, unitId, cityId }                 -> samma som get_game   (arbetaren får boningen som hemboning)
 //   equip       { code, unitId, item }                   -> samma som get_game   (flintyxa eller häst; tar 1 av resursen från hemboningen)
 //   set_research { code, tech }                          -> samma som get_game   (vad spelaren forskar på, eller null)
+//   choose_capture { code, choice }                      -> samma som get_game   ("take"/"raze": intagen boning efter vunnen närstrid;
+//                                                                       inga andra drag tas emot förrän spelaren valt)
 //   end_turn    { code }                                 -> samma som get_game
 //   my_games    {}                                       -> { games: [...] }
 
 import { createClient } from "npm:@supabase/supabase-js@2.119.1";
-import { createGame, checkSettings, applyMove, foundCity, renameCity, setCityBuild, startImprove, startRoad, startFortify, equipUnit, transferUnit, applyDiplomacy, respondProposal, expandBorder, setResearch, endTurn, updateContacts, playerView, replayFor, REPLAY_TYPES, PLAYER_COLORS } from "../../../src/shared/game.js";
+import { createGame, checkSettings, applyMove, foundCity, renameCity, setCityBuild, startImprove, startRoad, startFortify, equipUnit, transferUnit, applyDiplomacy, respondProposal, chooseCapture, expandBorder, setResearch, endTurn, updateContacts, playerView, replayFor, REPLAY_TYPES, PLAYER_COLORS } from "../../../src/shared/game.js";
 import { CIVS } from "../../../src/shared/civs.js";
 import { applyAttack } from "../../../src/shared/combat.js";
 
@@ -240,11 +242,13 @@ async function saveState(game: any, state: any, events: any[]) {
 
 // Gemensamt för alla drag: kontrollera att spelet pågår och att spelaren är med,
 // kör regeln, spara och svara med spelarens nya vy.
-async function playAction(userId: string, body: any, rule: (state: any, seat: number) => { state: any; event: any }) {
+async function playAction(userId: string, body: any, rule: (state: any, seat: number) => { state: any; event: any }, capture = false) {
   const { game, players } = await loadGame(body?.code);
   const me = players.find(p => p.user_id === userId);
   if (!me) throw new UserError("Du är inte med i det här spelet", 403);
   if (game.status !== "active") throw new UserError(game.status === "lobby" ? "Spelet har inte börjat än" : "Spelet är slut");
+  // en intagen boning väntar på valet ta över/rasera: inget annat drag tas emot (Gustafs beslut 2026-12-04)
+  if (!capture && game.state?.pendingCapture?.seat === me.seat) throw new UserError("Välj först om du vill ta över eller rasera boningen");
   let result;
   try {
     result = rule(game.state, me.seat);
@@ -271,7 +275,9 @@ const improveAction = (userId: string, body: any) =>
 const setResearchAction = (userId: string, body: any) =>
   playAction(userId, body, (state, seat) => setResearch(state, seat, body?.tech == null ? null : String(body.tech)));
 const attackAction = (userId: string, body: any) =>
-  playAction(userId, body, (state, seat) => applyAttack(state, seat, Number(body?.unitId), Number(body?.q), Number(body?.r), body?.choice ?? null));
+  playAction(userId, body, (state, seat) => applyAttack(state, seat, Number(body?.unitId), Number(body?.q), Number(body?.r)));
+const chooseCaptureAction = (userId: string, body: any) =>
+  playAction(userId, body, (state, seat) => chooseCapture(state, seat, String(body?.choice ?? "")), true);
 const expandBorderAction = (userId: string, body: any) =>
   playAction(userId, body, (state, seat) => expandBorder(state, seat, Number(body?.cityId), Number(body?.q), Number(body?.r)));
 const buildRoadAction = (userId: string, body: any) =>
@@ -346,6 +352,7 @@ Deno.serve(async (req) => {
       case "transfer": return json(await transferAction(userId, body));
       case "diplomacy": return json(await diplomacyAction(userId, body));
       case "respond": return json(await respondAction(userId, body));
+      case "choose_capture": return json(await chooseCaptureAction(userId, body));
       case "end_turn": return json(await endTurnAction(userId, body));
       case "my_games": return json(await myGamesAction(userId));
       default: return json({ error: "Okänd åtgärd" }, 400);

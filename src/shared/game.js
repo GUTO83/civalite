@@ -873,6 +873,8 @@ export function playerView(state, seat) {
     // civilisationer spelaren har upptäckt och relationen till dem
     contacts: (state.met?.[seat] ?? []).map(s => ({ seat: s, relation: relationBetween(state, seat, s), ...(state.eliminated?.includes(s) ? { out: true } : {}) })),
     eliminated: state.eliminated ?? [],   // spelare som är ute (har förlorat alla boningar)
+    // intagen boning där spelaren ska välja att ta över eller rasera (efter en vunnen närstrid)
+    ...(state.pendingCapture?.seat === seat ? { pendingCapture: (({ q, r }) => ({ q, r }))(gridOf(state.map).coord(state.pendingCapture.tile)) } : {}),
     // begäran till och från spelaren som väntar på svar
     proposals: openProposals(state).filter(p => p.from === seat || p.to === seat).map(({ id, from, to, choice }) => ({ id, from, to, choice })),
     visible: [...visible].sort((a, b) => a - b),
@@ -996,7 +998,7 @@ export function facingAngle(grid, a, b) {
 // återstår, state.ruins { rutindex: { name, owner } }).
 export const CAPTURE_CHOICES = ["take", "raze"];
 // Boningen på ruta ti blir spelarens (take) eller ruiner (raze); används när en figur går in i den och när
-// en figur vinner ett närstridsanfall mot den. Ger { state, captured } (captured följer med i händelsen).
+// spelaren valt efter ett vunnet närstridsanfall mot den (chooseCapture). Ger { state, captured } (captured följer med i händelsen).
 export function captureCity(state, seat, ti, choice) {
   const grid = gridOf(state.map);
   const city = state.cities.find(c => grid.index(c.q, c.r) === ti);
@@ -1018,6 +1020,18 @@ export function captureCity(state, seat, ti, choice) {
     captured.eliminated = true;
   }
   return { state: next, captured };
+}
+// Vunnen närstrid mot en boning (Gustafs beslut 2026-12-04): figuren går in och först då väljer spelaren
+// att ta över eller rasera. Tills dess står valet i state.pendingCapture { seat, tile } och spelaren kan
+// inte göra något annat (servern nekar andra drag, turen kan inte avslutas).
+export function chooseCapture(state, seat, choice) {
+  const pc = state.pendingCapture;
+  if (!pc || pc.seat !== seat) throw new Error("Det finns ingen boning att ta över");
+  if (!CAPTURE_CHOICES.includes(choice)) throw new Error("Välj att ta över eller rasera boningen");
+  const { pendingCapture: _done, ...rest } = state;
+  const { state: next, captured } = captureCity(rest, seat, pc.tile, choice);
+  const { q, r } = gridOf(state.map).coord(pc.tile);
+  return { state: next, event: { type: "capture", seat, payload: { at: [q, r], captured } } };
 }
 export function applyMove(state, seat, unitId, q, r, choice = null) {
   if (state.currentSeat !== seat) throw new Error("Det är inte din tur");
@@ -1065,6 +1079,7 @@ export function applyMove(state, seat, unitId, q, r, choice = null) {
 // och full förflyttning. Efter sista spelaren börjar en ny runda.
 export function endTurn(state, seat) {
   if (state.currentSeat !== seat) throw new Error("Det är inte din tur");
+  if (state.pendingCapture?.seat === seat) throw new Error("Välj först om du vill ta över eller rasera boningen");
   // spelare som är ute (har förlorat alla boningar) hoppas över (Gustafs beslut 2026-12-04)
   let nextSeat = seat;
   do nextSeat = (nextSeat + 1) % state.settings.players; while (state.eliminated?.includes(nextSeat) && nextSeat !== seat);
@@ -1180,8 +1195,9 @@ export function endTurn(state, seat) {
 // Ger [{ id, seat, type: "move", unit: { id, type, owner }, path: [[q, r] | null, …] }
 //    | { id, seat, type: "found_city", unitId, city: { id, owner, name, q, r } }
 //    | { id, seat, type: "diplomacy", choice, relation }   (bara till den valet gällde)
+//    | { id, seat, type: "captured", name, choice }   (bara till den som förlorade boningen)
 //    | { id, seat, type: "attack", attacker, at, defender, civilians, attackerDied, defenderDied, moved, yourDamage? }].
-export const REPLAY_TYPES = ["move", "found_city", "attack", "diplomacy"];
+export const REPLAY_TYPES = ["move", "found_city", "attack", "diplomacy", "capture"];
 export function replayFor(events, seat) {
   const out = [];
   for (const e of events) {
@@ -1194,6 +1210,12 @@ export function replayFor(events, seat) {
       out.push({ id: e.id, seat: e.seat, type: "attack", attacker: p.attacker, at: p.at, defender: p.defender, civilians: p.civilians ?? [],
         attackerDied: p.attackerDied, defenderDied: p.defenderDied, moved: p.moved, ranged: !!p.ranged,
         ...(p.defender?.owner === seat ? { yourDamage: p.toDefender } : {}) });
+      continue;
+    }
+    // valet efter en vunnen närstrid mot en boning: den förra ägaren får veta det
+    if (e.type === "capture") {
+      const c = e.payload?.captured;
+      if (c?.from === seat) out.push({ id: e.id, seat: e.seat, type: "captured", name: c.name, choice: c.choice });
       continue;
     }
     // diplomati riktad till spelaren (förolämpning, krigsförklaring …): visas som en ruta, spelas inte upp

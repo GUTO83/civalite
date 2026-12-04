@@ -69,6 +69,7 @@ function promptExpand() {
   announceDiplomacy();
   announceProposals();
   announceTechs();
+  if (pendingCaptureChoice()) { askCaptureChoice(); return; }
   if (expandingCity != null) return;
   const c = pendingExpand();
   if (!c) return;
@@ -160,6 +161,7 @@ function showNextNotice() {
 }
 // Före turslut (main.js): måste en gränsruta väljas startas valläget i stället, och då ger den true
 export function mustExpand() {
+  if (pendingCaptureChoice()) { askCaptureChoice(); return true; }   // först valet för en intagen boning
   const c = pendingExpand();
   if (!c) return false;
   if (expandingCity == null) startExpand(c);
@@ -688,7 +690,7 @@ function showAttackWindow(unit) {
     defenderOwner: playerLabel(enemy.owner),
     myColor: PLAYER_COLORS[unit.owner], theirColor: PLAYER_COLORS[enemy.owner],
     cityName: (c => (c && c.owner !== unit.owner ? c.name : null))(cityAt(q, r)),
-    onAttack: choice => {
+    onAttack: () => {
       const a = pendingAttack;
       pendingAttack = null;
       $("attackWindow").hidden = true;
@@ -696,7 +698,7 @@ function showAttackWindow(unit) {
       const military = prediction.military;
       shown.attackFrom = { unitId: a.unitId, hp: unitHp(unit), enemy: military?.id ?? null, enemyType: military?.type };
       lungeOwn(a.unitId, a.q, a.r);
-      actions.onAttack(a.unitId, a.q, a.r, choice);
+      actions.onAttack(a.unitId, a.q, a.r);
     },
     onCancel: cancelAttack,
   });
@@ -1250,6 +1252,36 @@ function askCapture(unitId, target) {
   box.append(body);
   win.replaceChildren(box);
   win.hidden = false;
+}
+// Intagen boning efter en vunnen närstrid (Gustafs beslut 2026-12-04): spelaren måste välja att ta över eller
+// rasera den innan något annat görs; rutan har ingen Avbryt och visas igen tills valet är gjort
+const pendingCaptureChoice = () => (shown && myTurn() ? shown.data.view.pendingCapture : null);
+function askCaptureChoice() {
+  const pc = pendingCaptureChoice();
+  if (!pc) return;
+  const city = cityAt(pc.q, pc.r);
+  const win = $("expandNotice");
+  const box = Object.assign(document.createElement("div"), { className: "cw-box info" });
+  box.setAttribute("role", "alertdialog");
+  const body = Object.assign(document.createElement("div"), { className: "cw-body" });
+  const text = Object.assign(document.createElement("p"), { textContent: `Du har intagit ${city?.name ?? "boningen"}!` });
+  text.style.margin = "0";
+  text.append(document.createElement("br"), "Ta över: boningen blir din. Rasera: bara ruiner återstår.");
+  const btn = (label, choice) => {
+    const b = Object.assign(document.createElement("button"), { type: "button", className: "primary", textContent: label });
+    b.addEventListener("click", () => {
+      if (!actions || replaying || walking) return;
+      win.hidden = true;
+      actions.onChooseCapture(choice);
+    });
+    return b;
+  };
+  const buttons = [btn("Ta över", "take"), btn("Rasera", "raze")];
+  body.append(text, ...buttons);
+  box.append(body);
+  win.replaceChildren(box);
+  win.hidden = false;
+  buttons[0].focus();
 }
 // Högerklick (mus): bara order; annars händer inget
 function onOrder(tile) {

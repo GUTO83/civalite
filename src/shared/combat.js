@@ -5,7 +5,7 @@
 // En skadad figur slåss sämre. Når hälsan 0 dör figuren; dör försvararen går anfallaren in på
 // rutan. Civila figurer (nybyggare, arbetare) kan inte strida: går en fiende in på deras ruta
 // förstörs de. Ett anfall tar resten av rundans förflyttning.
-import { reachableTiles, UNIT_TYPES, unitStrength, unitRangedStrength, movesLeft, maxHp, unitHp, visibleTiles, isFortified, FORTIFY_BONUS, isRanged, facingAngle, borderOwners, worsenRelation, captureCity, CAPTURE_CHOICES } from "./game.js";
+import { reachableTiles, UNIT_TYPES, unitStrength, unitRangedStrength, movesLeft, maxHp, unitHp, visibleTiles, isFortified, FORTIFY_BONUS, isRanged, facingAngle, borderOwners, worsenRelation } from "./game.js";
 import { gridOf } from "./grid.js";
 import { terrainInfo, FEATURES } from "./terrain.js";
 import { makeRng } from "./rng.js";
@@ -148,9 +148,9 @@ export function attackTargets(world, unit) {
 }
 
 // Anfallet. Ger nytt tillstånd och en händelse (med vilka andra spelare som såg det).
-// choice ("take"/"raze"): krävs vid närstrid mot en annan spelares boning; faller försvararen går
-// anfallaren in direkt och tar över eller raserar den (Gustafs beslut 2026-12-04)
-export function applyAttack(state, seat, unitId, q, r, choice = null) {
+// Vid närstrid mot en annan spelares boning: faller försvararen går anfallaren in, och först då väljer
+// spelaren att ta över eller rasera den (state.pendingCapture, chooseCapture i game.js; Gustafs beslut 2026-12-04)
+export function applyAttack(state, seat, unitId, q, r) {
   if (state.currentSeat !== seat) throw new Error("Det är inte din tur");
   const unit = state.units.find(u => u.id === unitId);
   if (!unit || unit.owner !== seat) throw new Error("Det är inte din enhet");
@@ -161,7 +161,6 @@ export function applyAttack(state, seat, unitId, q, r, choice = null) {
   const from = grid.index(unit.q, unit.r), to = grid.index(q, r);
   const target = grid.coord(to);
   const cityHere = (state.cities ?? []).some(c => c.owner !== seat && grid.index(c.q, c.r) === to);
-  if (cityHere && !isRanged(unit) && !CAPTURE_CHOICES.includes(choice)) throw new Error("Välj att ta över eller rasera boningen");
   const seenBy = [];
   for (let s = 0; s < state.settings.players; s++) {
     if (s === seat) continue;
@@ -192,7 +191,7 @@ export function applyAttack(state, seat, unitId, q, r, choice = null) {
   if (attackerDied) gone.add(unit.id);
 
   const moved = defenderDied && !attackerDied && !ranged;
-  // in i en annan spelares boning: den tas över eller raseras direkt
+  // in i en annan spelares boning: spelaren väljer sedan att ta över eller rasera den
   const capturing = moved && cityHere && !state.units.some(u => u.owner !== seat && !gone.has(u.id) && grid.index(u.q, u.r) === to);
   const units = state.units.filter(u => !gone.has(u.id)).map(u => {
     if (u.id === unit.id) {   // den som anfaller är inte förskansad längre
@@ -203,8 +202,7 @@ export function applyAttack(state, seat, unitId, q, r, choice = null) {
     return u;
   });
   let next = { ...state, units, combats: combats + 1 };
-  let captured = null;
-  if (capturing) ({ state: next, captured } = captureCity(next, seat, to, choice));
+  if (capturing) next.pendingCapture = { seat, tile: to };
   const explored = new Set(state.explored[seat]);
   for (const i of visibleTiles(next, seat)) explored.add(i);
   next.explored = state.explored.map((e, s) => (s === seat ? [...explored].sort((a, b) => a - b) : e));
@@ -219,7 +217,7 @@ export function applyAttack(state, seat, unitId, q, r, choice = null) {
     event: { type: "attack", seat, payload: {
       attacker: { ...info(unit), from: [unit.q, unit.r] }, at: [target.q, target.r],
       defender: military ? info(military) : null, civilians: civilians.map(info),
-      toAttacker, toDefender, attackerDied, defenderDied: !!military && defenderDied, moved, ranged, seenBy, ...(captured ? { captured } : {}),
+      toAttacker, toDefender, attackerDied, defenderDied: !!military && defenderDied, moved, ranged, seenBy,
     } },
   };
 }

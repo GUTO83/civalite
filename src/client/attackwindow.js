@@ -47,8 +47,8 @@ function sideCard(s, { title, color, defending, ranged }) {
 
 /**
  * @param {HTMLElement} root  fönstrets element
- * @param {object} o  { prediction, attackerName, defenderName, defenderOwner, myColor, theirColor, onAttack(choice), onCancel,
- *                     cityName (närstrid mot en boning: två knappar, ta över eller rasera om försvararen faller) }
+ * @param {object} o  { prediction, attackerName, defenderName, defenderOwner, myColor, theirColor, onAttack(), onCancel,
+ *                     cityName (närstrid mot en boning: figuren går in om försvararen faller) }
  *   prediction: från predictAttack. Bara civila på rutan: prediction.military är null.
  */
 export function renderAttackWindow(root, o) {
@@ -94,11 +94,10 @@ export function renderAttackWindow(root, o) {
   const buttons = el("div", "choices aw-buttons");
   const cancel = el("button", "secondary", "Avbryt");
   cancel.type = "button";
-  // mot en boning i närstrid väljer man först vad som händer med den om försvararen faller (Gustafs beslut 2026-12-04)
-  const gos = o.cityName && !p.ranged
-    ? [["Anfall och ta över", "take"], ["Anfall och rasera", "raze"]]
-    : [[!p.military ? "Förstör" : p.ranged ? "Skjut" : "Anfall", null]];
-  if (o.cityName && !p.ranged) body.append(el("p", "cw-hint", `Faller försvararen går figuren in i ${o.cityName} direkt.`));
+  // mot en boning i närstrid: faller försvararen går figuren in, och sedan väljer man att ta över eller rasera
+  // den (Gustafs beslut 2026-12-04)
+  const gos = [[!p.military ? "Förstör" : p.ranged ? "Skjut" : "Anfall", null]];
+  if (o.cityName && !p.ranged) body.append(el("p", "cw-hint", `Faller försvararen går figuren in i ${o.cityName}.`));
   const goButtons = gos.map(([label, choice]) => {
     const b = el("button", "primary attack", label);
     b.type = "button";
@@ -112,5 +111,5 @@ export function renderAttackWindow(root, o) {
   box.append(head, body);
   root.replaceChildren(box);
   root.hidden = false;
-  go.focus();
+  goButtons[0].focus();
 }

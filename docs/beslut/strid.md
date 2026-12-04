@@ -52,7 +52,12 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   storlek kvar, bygget nollställs) eller "Rasera" (boningen försvinner, ruiner återstår: `state.ruins`, syns på utforskade
   rutor). `applyMove(..., choice)`, `capture` i reachableTiles. Den förra ägarens enheter med boningen som hemboning förlorar
   den; förra ägaren får en ruta ("England har tagit över/raserat Rom!"). Vinner man ett närstridsanfall mot en boning går man in
-  direkt och tar över eller raserar den (Gustafs beslut 2026-12-04, ersätter Claudes förslag om ett eget drag): anfallsrutan har
-  då knapparna "Anfall och ta över" och "Anfall och rasera" (`applyAttack(..., choice)`, `captureCity`). Bågskytten går inte in.
+  direkt (Gustafs beslut 2026-12-04, ersätter Claudes förslag om ett eget drag). Bågskytten går inte in.
+- Gustafs beslut 2026-12-04 (v0.150, ersätter knapparna "Anfall och ta över"/"Anfall och rasera"): valet att ta över eller rasera
+  görs först när boningen intagits, inte i anfallsrutan. Anfallsrutan har bara "Anfall". Faller försvararen går figuren in och
+  boningen väntar på valet (`state.pendingCapture { seat, tile }`, i vyn `pendingCapture { q, r }`); en ruta "Du har intagit X!"
+  med "Ta över" och "Rasera" (ingen Avbryt) visas direkt och igen tills valet är gjort. Servern tar inte emot andra drag och
+  turen kan inte avslutas förrän spelaren valt (serveråtgärd `choose_capture`, `chooseCapture` i game.js; Claudes lösning).
+  Den förra ägaren får rutan när valet är gjort. Att gå in i en tom boning frågar som förut innan figuren går.
 - Gustafs beslut 2026-12-04: enheter i andra spelares boningar kan anfallas. En boning försvarar som ett fält: ingen bonus för
   terrängen eller en flod på boningens ruta (förskansning gäller). Kommande: byggnaden pallisad (trämur) ska ge försvar.

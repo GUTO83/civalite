@@ -1,6 +1,6 @@
 // Ta över eller rasera en annan spelares boning (Gustafs beslut 2026-12-04): en stridande figur kan gå in
 // på en boning där ingen av ägarens enheter står (som sista steg) och väljer då att ta över eller rasera.
-import { createGame, reachableTiles, applyMove, playerView, replayFor, relationBetween, endTurn } from "../src/shared/game.js";
+import { createGame, reachableTiles, applyMove, playerView, replayFor, relationBetween, endTurn, chooseCapture } from "../src/shared/game.js";
 import { gridOf } from "../src/shared/grid.js";
 import { applyAttack, attackProblem, combatStrength } from "../src/shared/combat.js";
 let checks = 0, bad = 0, cases = 0;
@@ -47,17 +47,23 @@ for (let g = 0; g < 30 && cases < 10; g++) {
   ok(combatStrength(def, hillMap, true, []) > combatStrength(def, hillMap, true, [city]), "utan boning ger kullen försvar");
   const strong = { ...me, gear: { flintaxe: { city: 0, ready: true } } };
   const fs = { ...ws, units: [strong, { ...def, hp: 1 }] };
-  expectError(() => applyAttack(fs, 0, 1, q, r), "närstrid mot boning kräver val");
-  // vunnen närstrid: in direkt och boningen tas över / raseras (Gustafs beslut 2026-12-04)
-  const won = applyAttack(fs, 0, 1, q, r, "take");
+  // vunnen närstrid: in i boningen, och först sedan väljer spelaren ta över / rasera (Gustafs beslut 2026-12-04)
+  const won = applyAttack(fs, 0, 1, q, r);
   const at = won.state.units.find(u => u.id === 1);
   ok(!won.state.units.some(u => u.id === 8) && at && grid.index(at.q, at.r) === c, "försvararen faller, segraren går in");
-  ok(won.state.cities.find(x => x.id === 7)?.owner === 0 && won.event.payload.captured?.choice === "take", "boningen tas över direkt");
-  ok(replayFor([{ id: 4, ...won.event }], 1).some(e => e.type === "captured"), "förra ägaren får veta");
-  const razed = applyAttack(fs, 0, 1, q, r, "raze").state;
-  ok(!razed.cities.some(x => x.id === 7) && razed.ruins?.[c], "rasera vid vunnen närstrid");
-  const lostFight = applyAttack({ ...ws, units: [{ ...me, hp: 1 }, def] }, 0, 1, q, r, "take").state;
-  ok(lostFight.cities.find(x => x.id === 7)?.owner === 1, "faller inte försvararen: boningen kvar");
+  ok(won.state.cities.find(x => x.id === 7)?.owner === 1 && won.state.pendingCapture?.tile === c, "boningen väntar på valet");
+  ok(playerView(won.state, 0).pendingCapture?.q === grid.coord(c).q && !playerView(won.state, 1).pendingCapture, "bara anfallaren ser valet");
+  expectError(() => endTurn(won.state, 0), "turen kan inte avslutas före valet");
+  expectError(() => chooseCapture(won.state, 1, "take"), "bara den som intog väljer");
+  expectError(() => chooseCapture(won.state, 0, "keep"), "okänt val");
+  const took = chooseCapture(won.state, 0, "take");
+  ok(took.state.cities.find(x => x.id === 7)?.owner === 0 && !took.state.pendingCapture, "ta över efter intagandet");
+  ok(replayFor([{ id: 4, ...took.event }], 1).some(e => e.type === "captured" && e.choice === "take"), "förra ägaren får veta");
+  ok(!!endTurn(took.state, 0).state, "turen kan avslutas efter valet");
+  const razed = chooseCapture(won.state, 0, "raze").state;
+  ok(!razed.cities.some(x => x.id === 7) && razed.ruins?.[c] && !razed.pendingCapture, "rasera efter intagandet");
+  const lostFight = applyAttack({ ...ws, units: [{ ...me, hp: 1 }, def] }, 0, 1, q, r).state;
+  ok(lostFight.cities.find(x => x.id === 7)?.owner === 1 && !lostFight.pendingCapture, "faller inte försvararen: boningen kvar");
   // sista boningen förlorad: ute (Gustafs beslut 2026-12-04)
   const lost = applyMove({ ...st, cities: [city], met: [[1], [0]] }, 0, 1, q, r, "raze").state;
   ok(lost.eliminated?.includes(1) && !lost.units.some(u => u.owner === 1), "ute: enheterna försvinner");
