@@ -1106,8 +1106,9 @@ export function endTurn(state, seat) {
 // så att inget utanför synhåll avslöjas; drag där inget steg syntes tas bort.
 // Ger [{ id, seat, type: "move", unit: { id, type, owner }, path: [[q, r] | null, …] }
 //    | { id, seat, type: "found_city", unitId, city: { id, owner, name, q, r } }
+//    | { id, seat, type: "diplomacy", choice, relation }   (bara till den valet gällde)
 //    | { id, seat, type: "attack", attacker, at, defender, civilians, attackerDied, defenderDied, moved, yourDamage? }].
-export const REPLAY_TYPES = ["move", "found_city", "attack"];
+export const REPLAY_TYPES = ["move", "found_city", "attack", "diplomacy"];
 export function replayFor(events, seat) {
   const out = [];
   for (const e of events) {
@@ -1119,6 +1120,12 @@ export function replayFor(events, seat) {
       out.push({ id: e.id, seat: e.seat, type: "attack", attacker: p.attacker, at: p.at, defender: p.defender, civilians: p.civilians ?? [],
         attackerDied: p.attackerDied, defenderDied: p.defenderDied, moved: p.moved, ranged: !!p.ranged,
         ...(p.defender?.owner === seat ? { yourDamage: p.toDefender } : {}) });
+      continue;
+    }
+    // diplomati riktad till spelaren (förolämpning, krigsförklaring …): visas som en ruta, spelas inte upp
+    if (e.type === "diplomacy") {
+      const { other, choice, relation } = e.payload ?? {};
+      if (other === seat) out.push({ id: e.id, seat: e.seat, type: "diplomacy", choice, relation });
       continue;
     }
     if (e.type === "found_city") {

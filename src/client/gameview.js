@@ -58,6 +58,7 @@ function pendingExpand() {
 }
 function promptExpand() {
   if (replaying) return;
+  announceDiplomacy();
   announceTechs();
   if (expandingCity != null) return;
   const c = pendingExpand();
@@ -79,6 +80,26 @@ function announceTechs() {
   for (const t of now.filter(t => !seen.includes(t))) {
     const what = unlocksText(t);
     showNotice(`${TECHS[t]?.name ?? t} är färdigforskad!`, what ? `Den låser upp: ${what}.` : "");
+  }
+}
+// Diplomati som andra riktat mot spelaren sedan förra turen (Gustafs beslut 2026-12-04): en ruta per val,
+// t.ex. "England har förklarat krig mot dig!". Vilka som visats sparas i webbläsaren per spel.
+const DIPLOMACY_NOTICE = {
+  insult: who => [`${who} har förolämpat dig!`],
+  declareWar: who => [`${who} har förklarat krig mot dig!`],
+};
+function announceDiplomacy() {
+  if (!shown?.data?.diplomacy?.length) return;
+  const key = `civalite:diplomacy:${shown.code}:${shown.data.seat}`;
+  let seen = 0;
+  try { seen = Number(localStorage.getItem(key)) || 0; } catch { /* inget sparat */ }
+  const list = shown.data.diplomacy.filter(e => e.id > seen);
+  if (!list.length) return;
+  try { localStorage.setItem(key, String(list.at(-1).id)); } catch { /* går inte att spara */ }
+  for (const e of list) {
+    const who = civName(shown.data.view.civs?.[e.seat]) || playerLabel(e.seat);
+    const [title] = DIPLOMACY_NOTICE[e.choice]?.(who) ?? [`${who} har ändrat er relation.`];
+    showNotice(title, `Relationen är nu ${(RELATION_NAMES[e.relation] ?? e.relation).toLowerCase()}.`);
   }
 }
 // Ruta mitt på skärmen med en text och OK (växande boning, färdig teknologi); flera visas efter varandra
@@ -124,6 +145,10 @@ export function setActions(a) { actions = a; }
 // data: { game, seat, view }. keepCamera: uppdatering efter ett drag (kameran står kvar).
 export function showGame(data, { keepCamera = false } = {}) {
   if (walking) { walking.pending = [data, { keepCamera }]; return; }   // visas när enheten gått klart
+  // diplomati spelas inte upp utan visas som rutor när turen börjar (Gustafs beslut 2026-12-04)
+  if (data.replay?.some(e => e.type === "diplomacy")) {
+    data = { ...data, diplomacy: data.replay.filter(e => e.type === "diplomacy"), replay: data.replay.filter(e => e.type !== "diplomacy") };
+  }
   const { game, seat, view: pv } = data;
   if (!view) {
     view = createScene($("gameCanvas"));

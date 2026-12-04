@@ -1,6 +1,6 @@
 // Relationer (Gustafs beslut 2026-12-04): fem stadier, alla börjar neutrala; spelare upptäcker varandra
 // ömsesidigt när någon av dem ser den andras enhet eller boning; vyn visar bara upptäckta civilisationer.
-import { createGame, updateContacts, relationBetween, hasMet, playerView, RELATIONS, START_RELATION, applyMove, cityTerritory, reachableTiles, applyDiplomacy, diplomacyChoices } from "../src/shared/game.js";
+import { createGame, updateContacts, relationBetween, hasMet, playerView, RELATIONS, START_RELATION, applyMove, cityTerritory, reachableTiles, applyDiplomacy, diplomacyChoices, replayFor } from "../src/shared/game.js";
 import { applyAttack } from "../src/shared/combat.js";
 import { gridOf } from "../src/shared/grid.js";
 let checks = 0, bad = 0;
@@ -72,6 +72,10 @@ for (let g = 0; g < 40 && fights < 10; g++) {
   let threw = 0;
   for (const f of [() => applyDiplomacy({ ...st, met: [[], []] }, 0, 1, "insult"), () => applyDiplomacy(st, 1, 0, "insult"),
     () => applyDiplomacy({ ...st, relations: { "0-1": "war" } }, 0, 1, "insult"), () => applyDiplomacy(st, 0, 1, "hej")]) { try { f(); } catch { threw++; } }
+  const ev = { id: 5, ...applyDiplomacy(st, 0, 1, "declareWar").event };
+  const r1 = replayFor([ev], 1), r0 = replayFor([ev], 0);
+  ok(r1.length === 1 && r1[0].type === "diplomacy" && r1[0].choice === "declareWar" && r1[0].relation === "war", "den andra får veta");
+  ok(r0.length === 0 && replayFor([{ ...ev, payload: { ...ev.payload, other: 2 } }], 1).length === 0, "bara den valet gällde");
   ok(threw === 4, "nekas: inte träffats, inte ens tur, valet finns inte vid krig, okänt val");
 }
 if (fights < 5) { bad++; console.log("för få fall för anfall och intrång"); }

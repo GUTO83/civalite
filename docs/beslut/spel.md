@@ -44,3 +44,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs beslut 2026-12-04: ingen chatt i dialogrutan, bara val som beror på relationen (`DIPLOMACY` i game.js, fylls på
   över tid; `applyDiplomacy`, serveråtgärd `diplomacy`, bara på den egna turen). Neutral: "Förolämpning" → Fientlig,
   "Förklara krig" → Krig. Infosymbolen på valet säger vad relationen blir.
+- Gustafs beslut 2026-12-04: den som ett diplomatival riktas mot får en ruta när hens tur börjar ("England har förklarat krig
+  mot dig!" / "… har förolämpat dig!", med den nya relationen), stängs med OK. Händelsen följer med uppspelningen
+  (`replayFor`, bara till den valet gällde) men spelas inte upp; visade val sparas i webbläsaren per spel.
