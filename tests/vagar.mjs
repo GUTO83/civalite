@@ -129,6 +129,12 @@ for (let g = 0; g < 25; g++) {
       const reach = reachableTiles({ ...state, roads, units: [w] }, w);
       ok(reach.get(line[3])?.left === 1, "tre vägsteg kostar 1 (" + reach.get(line[3])?.left + ")");
       ok(reach.get(line[6])?.left === 0, "sex vägsteg kostar 2 (" + reach.get(line[6])?.left + ")");
+      // extrasteget längs vägen (Gustafs beslut 2026-12-04): ett vägsteg till utöver poängen, men bara ett
+      const roads8 = Object.fromEntries(line.map(i => [i, 1]));
+      const r8 = reachableTiles({ ...state, roads: roads8, units: [w] }, w);
+      ok(r8.get(line[7])?.bonus === true, "ett extra vägsteg utöver poängen");
+      ok(!reachableTiles({ ...state, roads: roads8, units: [{ ...w, riverStep: true }] }, { ...w, riverStep: true }).has(line[7]), "extrasteget redan använt");
+      ok(!reach.has(line[7]) || reach.get(line[7]).bonus !== true, "inte från väg ut på mark utan väg");
       const noRoad = reachableTiles({ ...state, roads: {}, units: [w] }, w);
       ok(!noRoad.has(line[6]), "utan väg når den inte lika långt");
       // en boning räknas som väg: boning på andra rutan i stället för väg

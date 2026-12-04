@@ -826,8 +826,8 @@ export function reachableTiles(world, unit) {
   while (queue.length) {
     queue.sort((a, b) => b.left - a.left);
     const cur = queue.shift();
-    // extrasteget längs floden (Gustafs beslut 2026-12-04): ett steg utöver poängen, en gång per tur,
-    // och det blir alltid det sista steget (poängen är då slut)
+    // extrasteget längs floden eller vägen (Gustafs beslut 2026-12-04): ett steg utöver poängen, ett per tur
+    // (floden och vägen delar på det), och det blir alltid det sista steget (poängen är då slut)
     const bonusFree = !unit.riverStep && !cur.bonus && cur.viaRiver;
     if (cur.left <= 0 && !bonusFree) continue;
     for (const { j, d } of grid.neighbors(cur.i)) {
@@ -835,7 +835,7 @@ export function reachableTiles(world, unit) {
       const cost = stepCost(cur.i, j, d);
       let bonus = false;
       if (cost > cur.left + 1e-6 && !(fullMoves && cur.i === startIdx)) {   // poängen räcker inte
-        if (!(bonusFree && alongRiver(world.map, cur.i, d))) continue;
+        if (!(bonusFree && (alongRiver(world.map, cur.i, d) || (roadLike(cur.i) && roadLike(j))))) continue;
         bonus = true;
       }
       const left = Math.max(0, thirds(cur.left - cost));
