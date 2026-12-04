@@ -135,6 +135,11 @@ for (let g = 0; g < 25; g++) {
       ok(r8.get(line[7])?.bonus === true, "ett extra vägsteg utöver poängen");
       ok(!reachableTiles({ ...state, roads: roads8, units: [{ ...w, riverStep: true }] }, { ...w, riverStep: true }).has(line[7]), "extrasteget redan använt");
       ok(!reach.has(line[7]) || reach.get(line[7]).bonus !== true, "inte från väg ut på mark utan väg");
+      // in på vägen utifrån med sista poängen: extrasteget längs vägen går ändå (Gustafs beslut 2026-12-04)
+      const offRoad = { ...roads8 }; delete offRoad[line[0]];
+      const w1 = { ...w, mp: tileMoveCost(state.map, line[1]) };   // går in på vägen med sina sista poäng
+      const r1 = reachableTiles({ ...state, roads: offRoad, units: [w1] }, w1);
+      ok(r1.get(line[1])?.left === 0 && r1.get(line[2])?.bonus === true, "in på vägen utifrån spärrar inte extrasteget" + JSON.stringify([r1.get(line[1]), r1.get(line[2])?.bonus, state.map.terrain[line[1]]]));
       const noRoad = reachableTiles({ ...state, roads: {}, units: [w] }, w);
       ok(!noRoad.has(line[6]), "utan väg når den inte lika långt");
       // en boning räknas som väg: boning på andra rutan i stället för väg

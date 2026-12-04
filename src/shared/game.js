@@ -839,7 +839,9 @@ export function reachableTiles(world, unit) {
         bonus = true;
       }
       const left = Math.max(0, thirds(cur.left - cost));
-      const viaRiver = alongRiver(world.map, cur.i, d) || (roadLike(cur.i) && roadLike(j));
+      // spärr för extrasteget bara efter ett steg in på en flodruta utifrån; att gå in på en väg utifrån
+      // spärrar inte (Gustafs beslut 2026-12-04)
+      const viaRiver = !hasRiver(world.map, j) || alongRiver(world.map, cur.i, d) || (roadLike(cur.i) && roadLike(j));
       const old = best.get(j);
       if (old && (old.left > left || (old.left === left && (!old.bonus || bonus) && (old.viaRiver || !viaRiver)))) continue;
       const { q, r } = grid.coord(j);
