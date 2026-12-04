@@ -1,6 +1,6 @@
 // Relationer (Gustafs beslut 2026-12-04): fem stadier, alla börjar neutrala; spelare upptäcker varandra
 // ömsesidigt när någon av dem ser den andras enhet eller boning; vyn visar bara upptäckta civilisationer.
-import { createGame, updateContacts, relationBetween, hasMet, playerView, RELATIONS, START_RELATION, applyMove, cityTerritory, reachableTiles } from "../src/shared/game.js";
+import { createGame, updateContacts, relationBetween, hasMet, playerView, RELATIONS, START_RELATION, applyMove, cityTerritory, reachableTiles, applyDiplomacy, diplomacyChoices } from "../src/shared/game.js";
 import { applyAttack } from "../src/shared/combat.js";
 import { gridOf } from "../src/shared/grid.js";
 let checks = 0, bad = 0;
@@ -62,6 +62,17 @@ for (let g = 0; g < 40 && fights < 10; g++) {
   // krig blir inte bättre av ett anfall utanför
   const a3 = applyAttack({ ...st, relations: { "0-1": "war" } }, 0, 1, foe.q, foe.r).state;
   ok(relationBetween(a3, 0, 1) === "war", "krig blir inte fientlig");
+}
+// diplomati (Gustafs beslut 2026-12-04): val beroende på relationen
+{
+  const st = { ...createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 9 }), currentSeat: 0, met: [[1], [0]], relations: {} };
+  ok(diplomacyChoices("neutral").map(c => c.id).join() === "insult,declareWar", "neutral: förolämpning och krigsförklaring");
+  ok(relationBetween(applyDiplomacy(st, 0, 1, "insult").state, 1, 0) === "hostile", "förolämpning ger fientlig");
+  ok(relationBetween(applyDiplomacy(st, 0, 1, "declareWar").state, 0, 1) === "war", "krigsförklaring ger krig");
+  let threw = 0;
+  for (const f of [() => applyDiplomacy({ ...st, met: [[], []] }, 0, 1, "insult"), () => applyDiplomacy(st, 1, 0, "insult"),
+    () => applyDiplomacy({ ...st, relations: { "0-1": "war" } }, 0, 1, "insult"), () => applyDiplomacy(st, 0, 1, "hej")]) { try { f(); } catch { threw++; } }
+  ok(threw === 4, "nekas: inte träffats, inte ens tur, valet finns inte vid krig, okänt val");
 }
 if (fights < 5) { bad++; console.log("för få fall för anfall och intrång"); }
 console.log(`relationer: ${checks} kontroller, bad ${bad}`);

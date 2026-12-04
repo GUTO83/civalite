@@ -760,6 +760,24 @@ export function worsenRelation(state, a, b, rel) {
   return { ...next, relations: { ...(state.relations ?? {}), [pairKey(a, b)]: rel } };
 }
 
+// Diplomati (Gustafs beslut 2026-12-04): ingen chatt, bara val i dialogrutan, och vilka val som finns beror
+// på relationen. Fylls på över tid. to: relationen valet leder till.
+export const DIPLOMACY = {
+  neutral: [
+    { id: "insult", name: "Förolämpning", to: "hostile" },
+    { id: "declareWar", name: "Förklara krig", to: "war" },
+  ],
+};
+export const diplomacyChoices = relation => DIPLOMACY[relation] ?? [];
+export function applyDiplomacy(state, seat, other, choiceId) {
+  if (state.currentSeat !== seat) throw new Error("Det är inte din tur");
+  if (other === seat || !hasMet(state, seat, other)) throw new Error("Ni har inte träffats");
+  const choice = diplomacyChoices(relationBetween(state, seat, other)).find(c => c.id === choiceId);
+  if (!choice) throw new Error("Det valet finns inte just nu");
+  const next = { ...state, relations: { ...(state.relations ?? {}), [pairKey(seat, other)]: choice.to } };
+  return { state: next, event: { type: "diplomacy", seat, payload: { other, choice: choice.id, relation: choice.to } } };
+}
+
 export function updateContacts(state) {
   const players = state.settings.players;
   const met = Array.from({ length: players }, (_, s) => [...(state.met?.[s] ?? [])]);

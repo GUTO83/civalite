@@ -41,3 +41,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   Att gå in på en ruta inom en annan spelares gräns (utan lov – lov finns inte än) eller anfalla dennes enheter inom gränsen
   → Krig. Relationen blir aldrig bättre av detta (krig förblir krig); de två räknas också som upptäckta (`worsenRelation`,
   `borderOwners` i game.js; i applyMove och applyAttack). Hur man blir vänner igen bestäms senare.
+- Gustafs beslut 2026-12-04: ingen chatt i dialogrutan, bara val som beror på relationen (`DIPLOMACY` i game.js, fylls på
+  över tid; `applyDiplomacy`, serveråtgärd `diplomacy`, bara på den egna turen). Neutral: "Förolämpning" → Fientlig,
+  "Förklara krig" → Krig. Infosymbolen på valet säger vad relationen blir.

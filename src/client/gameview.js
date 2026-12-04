@@ -12,7 +12,7 @@ import { sleep, glide, stepTo, lunge, shoot, growIn, point, tween } from "./rend
 import { reachableTiles, movesLeft, maxMoves, UNIT_TYPES, tileYields, tileMoveCost, hasRiver, hasFreshWater,
   foundCityProblem, cityYields, cityTerritory, citySize, CITY_NAME_MAX, buildTurnsLeft, speedFactor,
   improveProblem, IMPROVE_ROUNDS, researchPerRound, maxHp, unitHp, isFortified, fortifyProblem, FORTIFY_BONUS, EQUIPMENT, equipTech, equipProblem, transferTargets, unitStrength, unitRangedStrength, unitHomeCity, resourcesOnTile,
-  roadProblem, hasRoad, ROAD_ROUNDS, BUILDABLE, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, isRanged, RELATION_NAMES } from "../shared/game.js";
+  roadProblem, hasRoad, ROAD_ROUNDS, BUILDABLE, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, isRanged, RELATION_NAMES, diplomacyChoices } from "../shared/game.js";
 import { attackTargets, predictAttack } from "../shared/combat.js";
 import { renderAttackWindow } from "./attackwindow.js";
 import { terrainInfo, FEATURES } from "../shared/terrain.js";
@@ -387,7 +387,20 @@ function openDialog(seat) {
   const face = Object.assign(document.createElement("span"), { className: "dlg-mood" });
   face.innerHTML = moodFace(contact.relation);
   rel.append(face, `${playerLabel(seat)} · ${RELATION_NAMES[contact.relation] ?? contact.relation}`);
-  body.append(rel, Object.assign(document.createElement("p"), { className: "cw-muted", textContent: "Här kommer ni kunna föra dialog." }));
+  body.append(rel);
+  // valen beror på relationen (ingen chatt); bara på den egna turen
+  const choices = diplomacyChoices(contact.relation);
+  if (!choices.length) body.append(Object.assign(document.createElement("p"), { className: "cw-muted", textContent: "Inga val just nu." }));
+  else if (!myTurn()) body.append(Object.assign(document.createElement("p"), { className: "cw-muted", textContent: "Du kan välja något när det är din tur." }));
+  else for (const c of choices) {
+    const btn = Object.assign(document.createElement("button"), { type: "button", className: "primary", textContent: c.name });
+    btn.addEventListener("click", () => {
+      if (!actions) return;
+      closeDialog();
+      actions.onDiplomacy(seat, c.id);
+    });
+    body.append(withInfo(btn, `Relationen blir ${(RELATION_NAMES[c.to] ?? c.to).toLowerCase()}.`));
+  }
   box.append(head, body);
   win.replaceChildren(box);
   win.hidden = false;
