@@ -466,9 +466,24 @@ export function researchTurnsLeft(research, tech, perRound) {
 }
 
 // Spelaren väljer vad hen forskar på (på sin tur). null = inget.
+// Forskningsval (Gustafs beslut 2026-12-04): varje gång spelaren ska välja dras slumpmässigt RESEARCH_CHOICES
+// teknologier bland dem spelaren kan forska på (alla förutsättningar klara). Dragningen beror bara på
+// spelaren och hur många teknologier hen har, så valen står kvar tills en teknologi blir klar och dras
+// sedan om. state.researchSalt är spelets hemliga slump för detta (skickas inte till spelarna).
+export const RESEARCH_CHOICES = 3;
+export function researchOffer(state, seat) {
+  const known = playerTechs(state, seat);
+  const options = availableTechs(known);
+  if (options.length <= RESEARCH_CHOICES) return options;
+  const rng = makeRng((((state.researchSalt ?? state.decoSalt ?? 1) >>> 0) ^ Math.imul(seat + 1, 0x9e3779b1) ^ Math.imul(known.length + 1, 0x85ebca6b)) >>> 0);
+  const pool = [...options];
+  for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+  return pool.slice(0, RESEARCH_CHOICES);
+}
 export function setResearch(state, seat, tech) {
   if (state.currentSeat !== seat) throw new Error("Det är inte din tur");
   if (tech != null && !availableTechs(playerTechs(state, seat)).includes(tech)) throw new Error("Det går inte att forska på den teknologin");
+  if (tech != null && !researchOffer(state, seat).includes(tech)) throw new Error("Den teknologin finns inte bland valen just nu");
   const research = Array.from({ length: state.settings.players }, (_, s) => playerResearch(state, s));
   research[seat] = { ...research[seat], tech: tech ?? null };
   return { state: { ...state, research }, event: { type: "set_research", seat, payload: { tech: tech ?? null } } };
@@ -659,6 +674,7 @@ export function createGame({ settings, seed, decoSalt = 1, civs = [] }) {
     settings: { shape, size, players, speed },
     map,
     decoSalt: decoSalt >>> 0,
+    researchSalt: Math.floor(rng() * 4294967296) >>> 0,   // slumpen för forskningsvalen (hemlig, researchOffer)
     civs: civs.length ? [...civs] : undefined,
     turn: 1,
     currentSeat: 0,
@@ -762,6 +778,7 @@ export function playerView(state, seat) {
     visible: [...visible].sort((a, b) => a - b),
     techs: playerTechs(state, seat),
     research: playerResearch(state, seat),
+    researchOptions: researchOffer(state, seat),   // de slumpade teknologierna spelaren kan välja mellan
     // andras enheter syns med sin hälsa (Gustafs beslut 2026-12-03), men inte hur mycket förflyttning de har kvar; en arbetare som förädlar
     // syns som arbetande (working), men inte vilken resurs det gäller; en förskansad figur syns som
     // förskansad (fortified), men inte en som just börjat

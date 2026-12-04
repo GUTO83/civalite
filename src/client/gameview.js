@@ -383,7 +383,7 @@ function drawHud() {
     return b;
   }));
   if (researchOpen && !replaying) {
-    renderResearchWindow(rwin, { research, techs: pv.techs ?? [], perRound, myTurn: myTurn(),
+    renderResearchWindow(rwin, { research, techs: pv.techs ?? [], options: pv.researchOptions, perRound, myTurn: myTurn(),
       // fönstret stängs direkt när man valt (Gustafs beslut 2026-12-03)
       onChoose: tech => { if (actions) { closeResearchWindow(); actions.onSetResearch(tech); } },
       onClose: closeResearchWindow });

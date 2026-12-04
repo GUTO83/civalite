@@ -17,3 +17,8 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs beslut 2026-12-04 (ersätter Ridning samma dag): Hästtämjning (`horsetaming`, kräver Jakt, kostnad 10) visar hästar och
   låter arbetare förädla dem; Hästridning (`horseriding`, kräver Hästtämjning, 14) ger krigare häst; Skjuta från hästryggen
   (`horsearchery`, kräver Hästridning, 18) ger bågskyttar häst. Kostnaderna är Claudes förslag. Utrustning kräver alltid sin teknologi. Flintarbete ger nu flintyxa till krigare (inte uppgradering till yxkrigare).
+- Gustafs beslut 2026-12-04: forskningsvalen slumpas. Varje gång spelaren ska välja dras `RESEARCH_CHOICES` (3) teknologier
+  bland dem spelaren kan forska på (alla förutsättningar klara); finns färre visas alla. Valen står kvar tills en teknologi
+  blir klar och dras då om (`researchOffer` i game.js; beror på spelaren och antalet teknologier hen har, Claudes lösning så att
+  de inte går att slumpa om genom att ladda om). Bara de tre kan väljas (servern nekar andra); man kan byta mellan dem.
+  Spelets hemliga slump `state.researchSalt` skickas inte till spelarna (äldre spel använder decoSalt). Vyn: `researchOptions`.

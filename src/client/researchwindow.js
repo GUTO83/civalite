@@ -26,7 +26,7 @@ const watch = n => watchIcon(n, "ingen forskning");
 
 /**
  * @param {HTMLElement} root
- * @param {object} o  { research: { tech, points }, techs, perRound, myTurn, onChoose(tech), onClose }
+ * @param {object} o  { research: { tech, points }, techs, options (de slumpade valen), perRound, myTurn, onChoose(tech), onClose }
  */
 export function renderResearchWindow(root, o) {
   const { research, techs, perRound, myTurn } = o;
@@ -68,7 +68,8 @@ export function renderResearchWindow(root, o) {
   body.append(now);
 
   // Valen
-  const options = availableTechs(techs);
+  // de slumpade valen från servern (Gustafs beslut 2026-12-04); äldre vy: alla man kan forska på
+  const options = o.options ?? availableTechs(techs);
   if (options.length) {
     body.append(el("div", "cw-sub", "Välj forskning"));
     const list = el("div", "cw-choices");
