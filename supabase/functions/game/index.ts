@@ -20,6 +20,7 @@
 //   fortify     { code, unitId }                         -> samma som get_game   (figuren förskansar sig; klar vid turslut)
 //   diplomacy   { code, other, choice }                  -> samma som get_game   (val i dialogrutan; ändrar relationen)
 //   respond     { code, proposalId, accept }             -> samma som get_game   (svar på en begäran i diplomatin)
+//   move: { code, unitId, q, r, choice? }  choice "take"/"raze" när figuren går in i en annan spelares boning
 //   transfer    { code, unitId, cityId }                 -> samma som get_game   (arbetaren får boningen som hemboning)
 //   equip       { code, unitId, item }                   -> samma som get_game   (flintyxa eller häst; tar 1 av resursen från hemboningen)
 //   set_research { code, tech }                          -> samma som get_game   (vad spelaren forskar på, eller null)
@@ -258,7 +259,7 @@ async function playAction(userId: string, body: any, rule: (state: any, seat: nu
 }
 
 const moveAction = (userId: string, body: any) =>
-  playAction(userId, body, (state, seat) => applyMove(state, seat, Number(body?.unitId), Number(body?.q), Number(body?.r)));
+  playAction(userId, body, (state, seat) => applyMove(state, seat, Number(body?.unitId), Number(body?.q), Number(body?.r), body?.choice ?? null));
 const foundCityAction = (userId: string, body: any) =>
   playAction(userId, body, (state, seat) => foundCity(state, seat, Number(body?.unitId)));
 const renameCityAction = (userId: string, body: any) =>

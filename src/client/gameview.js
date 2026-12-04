@@ -4,7 +4,7 @@
 import * as THREE from "three";
 import { createScene } from "./render/scene.js";
 import { buildTerrain, makeSelectionRing, LAND_TOP, surfaceHeight } from "./render/terrain.js";
-import { makeUnit, makeCityPiece, makeNamePlate, addHealthBar, addStrengthBadge, addFortifyShield, animateShields, onModelsLoaded, makeArrow, PLAYER_COLORS } from "./render/models.js";
+import { makeUnit, makeCityPiece, makeRuins, makeNamePlate, addHealthBar, addStrengthBadge, addFortifyShield, animateShields, onModelsLoaded, makeArrow, PLAYER_COLORS } from "./render/models.js";
 import { makeTileMark, makeFootRing, pulseFootRing, makeMoveGlow, pulseMoveGlow } from "./render/markers.js";
 import { buildBorders, disposeBorders } from "./render/borders.js";
 import { setLoop, updateMotions } from "./render/motions.js";
@@ -118,6 +118,7 @@ function announceDiplomacy() {
   try { localStorage.setItem(key, String(list.at(-1).id)); } catch { /* går inte att spara */ }
   for (const e of list) {
     const who = civName(shown.data.view.civs?.[e.seat]) || playerLabel(e.seat);
+    if (e.type === "captured") { showNotice(e.choice === "take" ? `${who} har tagit över ${e.name}!` : `${who} har raserat ${e.name}!`); continue; }
     const [title] = DIPLOMACY_NOTICE[e.answer ? `${e.choice}:${e.answer}` : e.choice]?.(who) ?? [`${who} har ändrat er relation.`];
     showNotice(title, `Relationen är nu ${(RELATION_NAMES[e.relation] ?? e.relation).toLowerCase()}.`);
   }
@@ -168,9 +169,8 @@ export function setActions(a) { actions = a; }
 export function showGame(data, { keepCamera = false } = {}) {
   if (walking) { walking.pending = [data, { keepCamera }]; return; }   // visas när enheten gått klart
   // diplomati spelas inte upp utan visas som rutor när turen börjar (Gustafs beslut 2026-12-04)
-  if (data.replay?.some(e => e.type === "diplomacy")) {
-    data = { ...data, diplomacy: data.replay.filter(e => e.type === "diplomacy"), replay: data.replay.filter(e => e.type !== "diplomacy") };
-  }
+  const note = e => e.type === "diplomacy" || e.type === "captured";   // förlorad boning visas också som ruta
+  if (data.replay?.some(note)) data = { ...data, diplomacy: data.replay.filter(note), replay: data.replay.filter(e => !note(e)) };
   const { game, seat, view: pv } = data;
   if (!view) {
     view = createScene($("gameCanvas"));
@@ -305,6 +305,12 @@ function drawUnits(hidden = null, hiddenCities = null) {
   if (shown.pieces) view.scene.remove(shown.pieces);
   const pieces = new THREE.Group();
   for (const c of pv.cities) if (!hiddenCities?.has(c.id)) pieces.add(placeSettlement(c));
+  for (const k of Object.keys(pv.ruins ?? {})) {   // ruiner efter raserade boningar
+    const { q, r } = gridOf(pv.map).coord(Number(k)), { x, z } = tilePos(q, r);
+    const ruin = makeRuins();
+    ruin.position.set(x, standY(q, r), z);
+    pieces.add(ruin);
+  }
   drawBorders(hiddenCities);
   drawCityBadges();
   // på en ruta kan det stå en militär och en civil enhet: ställ dem bredvid varandra
@@ -1201,6 +1207,7 @@ function giveOrder(tile) {
   }
   // Markerad ruta: gå dit
   const target = shown.reach.get(tile.index);
+  if (target?.capture) { askCapture(selectedId, target); return true; }
   if (target) {
     const unitId = selectedId;
     pendingAttack = null;
@@ -1210,6 +1217,30 @@ function giveOrder(tile) {
     return true;
   }
   return false;
+}
+// In i en annan spelares boning: välj att ta över eller rasera den (Gustafs beslut 2026-12-04)
+function askCapture(unitId, target) {
+  const city = cityAt(target.q, target.r);
+  const win = $("expandNotice");
+  const box = Object.assign(document.createElement("div"), { className: "cw-box info" });
+  box.setAttribute("role", "alertdialog");
+  const body = Object.assign(document.createElement("div"), { className: "cw-body" });
+  const text = Object.assign(document.createElement("p"), { textContent: `Gå in i ${city?.name ?? "boningen"}?` });
+  text.style.margin = "0";
+  text.append(document.createElement("br"), "Ta över: boningen blir din. Rasera: bara ruiner återstår.");
+  const btn = (label, cls, fn) => { const b = Object.assign(document.createElement("button"), { type: "button", className: cls, textContent: label }); b.addEventListener("click", fn); return b; };
+  const go = choice => () => {
+    win.hidden = true;
+    if (!actions || replaying || walking) return;
+    pendingAttack = null;
+    shown.reach = new Map();
+    walkOwn(unitId, target.path);
+    actions.onMove(unitId, target.q, target.r, choice);
+  };
+  body.append(text, btn("Ta över", "primary", go("take")), btn("Rasera", "primary", go("raze")), btn("Avbryt", "secondary", () => { win.hidden = true; }));
+  box.append(body);
+  win.replaceChildren(box);
+  win.hidden = false;
 }
 // Högerklick (mus): bara order; annars händer inget
 function onOrder(tile) {

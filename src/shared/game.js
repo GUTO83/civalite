@@ -886,6 +886,8 @@ export function playerView(state, seat) {
         // färdig utrustning syns för alla (yxan, hästen), men inte varifrån resursen kommer
         ...(Object.values(u.gear ?? {}).some(v => v.ready) ? { gear: Object.fromEntries(Object.entries(u.gear).filter(([, v]) => v.ready).map(([g]) => [g, { ready: true }])) } : {}),
         ...(u.fortify === "done" ? { fortified: true } : {}) })),
+    // ruiner efter raserade boningar, på rutor spelaren känner till
+    ruins: Object.fromEntries(Object.entries(state.ruins ?? {}).filter(([i]) => explored.has(Number(i)))),
     // andras boningar syns med namn, storlek och område, men inte vad de har samlat
     cities: state.cities.filter(seen).map(c => (c.owner === seat ? c
       : { id: c.id, owner: c.owner, name: c.name, q: c.q, r: c.r, size: citySize(c), territory: cityTerritory(state.map, c) })),
@@ -926,9 +928,12 @@ export function reachableTiles(world, unit) {
   // längs floden: som ett vanligt fält, oavsett terräng och flodens extra kostnad (Gustafs beslut 2026-12-03)
   const stepCost = (from, to, d) => (roadLike(from) && roadLike(to) ? ROAD_MOVE
     : alongRiver(world.map, from, d) ? RIVER_MOVE : tileMoveCost(world.map, to));
+  // en stridande figur får gå in på en annan spelares boning där ingen av dennes enheter står, som sista
+  // steg (capture: ta över eller rasera, Gustafs beslut 2026-12-04); andra går inte in på andras boningar
+  const military = !civilian && !!UNIT_TYPES[unit.type]?.strength;
   const canPass = i => {
     const t = world.map.terrain[i];
-    if (t == null || tileMoveCost(world.map, i) == null || foreignCities.has(i)) return false;
+    if (t == null || tileMoveCost(world.map, i) == null || (foreignCities.has(i) && !military)) return false;
     return !(occupants.get(i) ?? []).some(o => o.owner !== unit.owner);
   };
   const canStop = i => !(occupants.get(i) ?? []).some(o => !!UNIT_TYPES[o.type]?.civilian === civilian);
@@ -962,6 +967,7 @@ export function reachableTiles(world, unit) {
       if (old && (old.left > left || (old.left === left && (!old.bonus || bonus) && (old.viaRiver || !viaRiver)))) continue;
       const { q, r } = grid.coord(j);
       const step = { i: j, q, r, left, bonus, viaRiver, path: [...cur.path, [q, r]] };
+      if (foreignCities.has(j)) { best.set(j, { ...step, capture: true }); continue; }   // in i boningen, inte igenom
       best.set(j, step);
       queue.push(step);
     }
@@ -984,7 +990,11 @@ export function facingAngle(grid, a, b) {
   return Math.round(Math.atan2(dx, t.z - p.z) * 100) / 100;
 }
 
-export function applyMove(state, seat, unitId, q, r) {
+// Erövrade boningar (Gustafs beslut 2026-12-04): går en stridande figur in på en annan spelares boning väljer
+// spelaren att ta över den (choice "take": boningen blir ens egen) eller rasera den ("raze": bara ruiner
+// återstår, state.ruins { rutindex: { name, owner } }).
+export const CAPTURE_CHOICES = ["take", "raze"];
+export function applyMove(state, seat, unitId, q, r, choice = null) {
   if (state.currentSeat !== seat) throw new Error("Det är inte din tur");
   const unit = state.units.find(u => u.id === unitId);
   if (!unit || unit.owner !== seat) throw new Error("Det är inte din enhet");
@@ -992,6 +1002,7 @@ export function applyMove(state, seat, unitId, q, r) {
   const grid = gridOf(state.map);
   const target = reachableTiles(state, unit).get(grid.index(q, r));
   if (!target) throw new Error("Enheten kan inte gå dit");
+  if (target.capture && !CAPTURE_CHOICES.includes(choice)) throw new Error("Välj att ta över eller rasera boningen");
 
   const others = [];
   for (let s = 0; s < state.settings.players; s++) if (s !== seat) others.push([s, visibleTiles(state, s)]);
@@ -1005,7 +1016,21 @@ export function applyMove(state, seat, unitId, q, r) {
     const [a, b] = target.path.slice(-2).map(([pq, pr]) => ({ q: pq, r: pr }));
     return { ...rest, q: target.q, r: target.r, mp: target.left, ...(target.bonus ? { riverStep: true } : {}), ...(target.viaRiver ? {} : { viaRiver: false }), acted: true, facing: facingAngle(grid, a, b) };   // acted: läker inte den här rundan
   });
-  const next = { ...state, units };
+  let next = { ...state, units };
+  let captured = null;
+  if (target.capture) {
+    const ti = grid.index(target.q, target.r);
+    const city = state.cities.find(c => grid.index(c.q, c.r) === ti);
+    captured = { cityId: city.id, name: city.name, from: city.owner, choice };
+    // den förra ägarens enheter som hörde hemma där förlorar sin hemboning
+    next.units = next.units.map(u => (u.home === city.id && u.owner !== seat ? (({ home, ...r }) => r)(u) : u));
+    if (choice === "take") {
+      next.cities = state.cities.map(c => (c.id !== city.id ? c : { ...c, owner: seat, build: null, production: 0, expand: 0 }));
+    } else {
+      next.cities = state.cities.filter(c => c.id !== city.id);
+      next.ruins = { ...(state.ruins ?? {}), [ti]: { name: city.name, owner: city.owner } };
+    }
+  }
   const explored = new Set(state.explored[seat]);
   for (const i of visibleTiles(next, seat)) explored.add(i);
   next.explored = state.explored.map((e, s) => (s === seat ? [...explored].sort((a, b) => a - b) : e));
@@ -1019,7 +1044,7 @@ export function applyMove(state, seat, unitId, q, r) {
   }
   return {
     state: out,
-    event: { type: "move", seat, payload: { unit: { id: unit.id, type: unit.type, owner: unit.owner }, path: target.path, seenBy } },
+    event: { type: "move", seat, payload: { unit: { id: unit.id, type: unit.type, owner: unit.owner }, path: target.path, seenBy, ...(captured ? { captured } : {}) } },
   };
 }
 
@@ -1167,7 +1192,9 @@ export function replayFor(events, seat) {
       continue;
     }
     if (e.type !== "move") continue;
-    const { unit, path, seenBy } = e.payload ?? {};
+    const { unit, path, seenBy, captured } = e.payload ?? {};
+    // den som förlorade en boning får veta det (en ruta, spelas inte upp)
+    if (captured?.from === seat) out.push({ id: e.id, seat: e.seat, type: "captured", name: captured.name, choice: captured.choice });
     if (!Array.isArray(path) || !Array.isArray(seenBy)) continue;
     const seen = path.map((step, i) => (seenBy[i]?.includes(seat) ? step : null));
     if (seen.every(step => step == null)) continue;

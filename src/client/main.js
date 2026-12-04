@@ -274,7 +274,7 @@ async function play(action, data) {
 async function loadGameView() {
   const m = await import("./gameview.js");
   m.setActions({
-    onMove: (unitId, q, r) => play("move", { unitId, q, r }),
+    onMove: (unitId, q, r, choice = null) => play("move", { unitId, q, r, ...(choice ? { choice } : {}) }),
     onFoundCity: unitId => play("found_city", { unitId }),
     onRenameCity: (cityId, name) => play("rename_city", { cityId, name }),
     onSetBuild: (cityId, build) => play("set_build", { cityId, build }),

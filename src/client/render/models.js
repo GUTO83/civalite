@@ -375,6 +375,22 @@ export function animateShields(t) {
 
 // Boningens pjäs: hyddorna (lite vridna efter boningens id) och namnskylten under.
 // city: { id, name, size }
+// Ruiner efter en raserad boning (Gustafs beslut 2026-12-04): nertrampad mark, kullfallna och svedda
+// väggrester och en stenhög, i gråbrunt
+export function makeRuins() {
+  const g = new THREE.Group();
+  const ground = 0x7d6e58, burnt = 0x3b3129, stone = 0x8a8478, wood = 0x5b4632;
+  g.add(part(cyl(0.6, 0.64, 0.04, 9), ground, 0, 0.02, 0));
+  for (const [x, z, ry, h] of [[-0.25, -0.1, 0.4, 0.14], [0.2, -0.22, -0.7, 0.09], [0.05, 0.25, 1.4, 0.11]]) {
+    g.add(part(box(0.2, h, 0.04), burnt, x, 0.04 + h / 2, z, 0, ry, 0));                         // svedda väggrester
+    g.add(part(box(0.18, 0.03, 0.035), wood, x + 0.06, 0.06, z + 0.08, 0.2, ry + 0.9, 0.3));      // kullfallen bjälke
+  }
+  for (const [x, z, s] of [[0.28, 0.12, 0.05], [0.33, 0.04, 0.035], [0.24, 0.02, 0.04], [-0.1, 0.12, 0.03], [-0.32, 0.2, 0.04]])
+    g.add(part(new THREE.DodecahedronGeometry(s, 0), stone, x, 0.04 + s * 0.6, z));               // stenar
+  g.traverse(o => { if (o.isMesh) Object.assign(o.material, PIECE_STENCIL); });
+  return g;
+}
+
 // Boningarnas procedurmodeller, efter namn (looks.js, settlementLook): standard är hyddorna
 const SETTLEMENT_BUILDERS = { huts: color => makeSettlement(color) };
 // civ: spelarens civilisation (civilisationsspecifikt utseende, looks.js)

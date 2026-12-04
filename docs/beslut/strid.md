@@ -47,3 +47,9 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   gå in på rutan om enheten inte stått där (samma förflyttningsregler: poängen räcker, eller första steget med alla poäng, eller
   extrasteget längs flod/väg; `attackProblem` i combat.js). Distansanfall (bågskytt) påverkas inte (Claudes tolkning).
 - Gustafs beslut 2026-12-04: förskansningen träder i kraft (och skölden syns) först när ägarens nästa tur börjar, inte när hen avslutar turen.
+- Gustafs beslut 2026-12-04: en stridande figur kan gå in i en annan spelares boning där ingen av ägarens enheter står (som sista
+  steg, enligt vanliga förflyttningsregler; civila kan inte). Spelaren väljer då "Ta över" (boningen blir ens egen, namn och
+  storlek kvar, bygget nollställs) eller "Rasera" (boningen försvinner, ruiner återstår: `state.ruins`, syns på utforskade
+  rutor). `applyMove(..., choice)`, `capture` i reachableTiles. Den förra ägarens enheter med boningen som hemboning förlorar
+  den; förra ägaren får en ruta ("England har tagit över/raserat Rom!"). Enheter i boningar kan fortfarande inte anfallas, så
+  en boning med en försvarare går inte att ta än. Vinner man ett anfall mot en boning går man inte in direkt (Claudes förslag).

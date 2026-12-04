@@ -183,7 +183,10 @@ export function applyAttack(state, seat, unitId, q, r) {
   const gone = new Set(destroyed.map(u => u.id));
   if (attackerDied) gone.add(unit.id);
 
-  const moved = defenderDied && !attackerDied && !ranged;
+  // i en annan spelares boning går segraren inte in direkt: boningen tas över eller raseras med ett
+  // eget drag in i den (applyMove med val, Gustafs beslut 2026-12-04)
+  const inCity = (state.cities ?? []).some(c => c.owner !== seat && grid.index(c.q, c.r) === to);
+  const moved = defenderDied && !attackerDied && !ranged && !inCity;
   const units = state.units.filter(u => !gone.has(u.id)).map(u => {
     if (u.id === unit.id) {   // den som anfaller är inte förskansad längre
       const { fortify, ...rest } = u;

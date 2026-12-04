@@ -1,0 +1,40 @@
+// Ta över eller rasera en annan spelares boning (Gustafs beslut 2026-12-04): en stridande figur kan gå in
+// på en boning där ingen av ägarens enheter står (som sista steg) och väljer då att ta över eller rasera.
+import { createGame, reachableTiles, applyMove, playerView, replayFor, relationBetween } from "../src/shared/game.js";
+import { gridOf } from "../src/shared/grid.js";
+let checks = 0, bad = 0, cases = 0;
+const ok = (c, why) => { checks++; if (!c) { bad++; console.log("FEL:", why); } };
+const expectError = (fn, why) => { checks++; try { fn(); bad++; console.log("borde ha nekats:", why); } catch { /* rätt */ } };
+for (let g = 0; g < 30 && cases < 10; g++) {
+  const base = createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 6100 + g });
+  const grid = gridOf(base.map);
+  const field = i => base.map.terrain[i] === "field" && !base.map.rivers?.[i]?.length;
+  const c = [...Array(grid.count).keys()].find(i => field(i) && grid.neighbors(i).filter(({ j }) => j !== undefined && field(j)).length >= 2);
+  if (c === undefined) continue;
+  const [n1, n2] = grid.neighbors(c).filter(({ j }) => j !== undefined && field(j)).map(({ j }) => j);
+  cases++;
+  const city = { id: 7, owner: 1, name: "Rom", ...grid.coord(c), size: 1, food: 3, production: 5, build: "warrior" };
+  const me = { id: 1, owner: 0, type: "warrior", ...grid.coord(n1), mp: 2, hp: 10 };
+  const st = { ...base, currentSeat: 0, roads: {}, cities: [city], units: [me, { id: 9, owner: 1, type: "worker", ...grid.coord(n2), home: 7 }] };
+  const reach = reachableTiles(st, me);
+  ok(reach.get(c)?.capture === true, "stridande figur når boningen");
+  ok([...reach.values()].every(t => t.i === c || !t.path.slice(1, -1).some(([q, r]) => grid.index(q, r) === c)), "inte igenom boningen");
+  const worker = { id: 2, owner: 0, type: "worker", ...grid.coord(n1), mp: 2 };
+  ok(!reachableTiles({ ...st, units: [worker] }, worker).has(c), "civila går inte in");
+  const guarded = { ...st, units: [...st.units, { id: 8, owner: 1, type: "warrior", ...grid.coord(c), hp: 10 }] };
+  ok(!reachableTiles(guarded, me).has(c), "inte in när ägaren har en enhet där");
+  const { q, r } = grid.coord(c);
+  expectError(() => applyMove(st, 0, 1, q, r), "utan val");
+  const take = applyMove(st, 0, 1, q, r, "take");
+  const tc = take.state.cities.find(x => x.id === 7);
+  ok(tc.owner === 0 && tc.name === "Rom" && tc.build == null, "tagen: blir ens egen");
+  ok(take.state.units.find(u => u.id === 9).home == null, "förra ägarens enhet förlorar hemboningen");
+  ok(relationBetween(take.state, 0, 1) === "war", "intåg ger krig");
+  ok(replayFor([{ id: 3, ...take.event }], 1).some(e => e.type === "captured" && e.choice === "take" && e.name === "Rom"), "förra ägaren får veta");
+  const raze = applyMove(st, 0, 1, q, r, "raze").state;
+  ok(!raze.cities.length && raze.ruins?.[c]?.name === "Rom", "raserad: ruiner");
+  ok(playerView(raze, 0).ruins?.[c] && playerView(raze, 1).ruins?.[c], "båda ser ruinerna");
+}
+console.log(`erövring: ${cases} fall, ${checks} kontroller, bad ${bad}`);
+if (cases < 5) { bad++; console.log("för få fall"); }
+process.exitCode = bad ? 1 : 0;
