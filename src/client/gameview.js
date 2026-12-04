@@ -532,14 +532,14 @@ function fortifyControls(unit) {
   if (unit.fortify === "done") { panelHints.push("Går eller anfaller figuren bryts förskansningen."); return [span(`Förskansad: +${pct} % i försvar.`)]; }
   if (unit.fortify === "pending") return [span("Förskansar sig – klar när du avslutar turen.")];
   if (!myTurn() || fortifyProblem(unit)) return [];
-  const btn = Object.assign(document.createElement("button"), { type: "button", className: "primary", textContent: `Förskansa (+${pct} % i försvar)` });
+  const btn = Object.assign(document.createElement("button"), { type: "button", className: "primary", textContent: "Förskansa" });
   btn.addEventListener("click", () => {
     if (!actions || replaying || walking) return;
     btn.disabled = true;
     btn.textContent = "Förskansar…";
     actions.onFortify(unit.id);
   });
-  return [withInfo(btn, "Tar figurens tur; skölden kommer när du avslutat turen.")];
+  return [withInfo(btn, `+${pct} % i försvar. Tar figurens tur; skölden kommer när du avslutat turen.`)];
 }
 // Utrustning (Gustafs beslut 2026-12-04): flintyxa och häst. Knapp per sak när spelaren har teknologin
 // (grå med skälet i infosymbolen om det inte går); det figuren redan har står i den stora rutan.
@@ -562,14 +562,14 @@ function equipControls(unit) {
     if (!myTurn() || !techs.includes(equipTech(g, unit.type))) continue;   // knappen syns först med teknologin
     const problem = equipProblem({ map: pv.map, units: pv.units, cities: pv.cities }, unit, g, techs);
     const btn = Object.assign(document.createElement("button"), { type: "button", className: "primary",
-      textContent: `${e.name} (${what})`, disabled: !!problem });
+      textContent: e.name, disabled: !!problem });
     btn.addEventListener("click", () => {
       if (!actions || replaying || walking || problem) return;
       btn.disabled = true;
       btn.textContent = "Utrustar…";
       actions.onEquip(unit.id, g);
     });
-    out.push(withInfo(btn, problem ?? `Tar figurens tur; klar när din nästa tur börjar. Tar 1 ${resName} från ${home?.name ?? "hemboningen"} så länge figuren har den.`));
+    out.push(withInfo(btn, (problem ? problem + " " : "") + `${e.name}: ${what}. Tar figurens tur; klar när din nästa tur börjar. Tar 1 ${resName} från ${home?.name ?? "hemboningen"} så länge figuren har den.`));
   }
   return out;
 }

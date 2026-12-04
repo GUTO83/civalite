@@ -41,3 +41,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   krigaren har en hemboning), plus knapparna. Förklarande text ersätts av en liten infosymbol (i): bredvid boningens
   namn, och uppe i högra hörnet på varje knapp; ett tryck ger en liten ruta med texten. Förklaringar som inte hör till en
   knapp (vad arbetaren gör just nu, varför vägen stannar vid floden m.m.) står i den stora rutan vid dubbelklick.
+- Gustafs beslut 2026-12-04: knapparna för figurernas handlingar visar bara handlingen ("Förskansa", "Flintyxa", "Häst"); vad den ger
+  (+25 % i försvar, +1 styrka …) står bara i infosymbolens ruta.
