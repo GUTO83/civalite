@@ -22,3 +22,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   blir klar och dras då om (`researchOffer` i game.js; beror på spelaren och antalet teknologier hen har, Claudes lösning så att
   de inte går att slumpa om genom att ladda om). Bara de tre kan väljas (servern nekar andra); man kan byta mellan dem.
   Spelets hemliga slump `state.researchSalt` skickas inte till spelarna (äldre spel använder decoSalt). Vyn: `researchOptions`.
+- Gustafs beslut 2026-12-04: Fiske är gömd (available: false) tills fisk kan förädlas; fisken syns därför inte på kartan så länge.
