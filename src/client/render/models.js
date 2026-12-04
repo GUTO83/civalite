@@ -289,17 +289,17 @@ export function addHealthBar(model, hp, max) {
 }
 
 // Styrkan som en siffra vid figurens fot (Gustafs beslut 2026-12-04; inte för arbetare och
-// nybyggare): en liten rund bricka som vänder sig mot kameran, nere till vänster om figuren i bilden.
+// nybyggare): en liten rund bricka som vänder sig mot kameran, mitt på foten (framkanten i bilden).
 const strengthMats = new Map();
 function strengthMaterial(n) {
   if (!strengthMats.has(n)) {
     const S = 64;
     const c = Object.assign(document.createElement("canvas"), { width: S, height: S });
     const ctx = c.getContext("2d");
-    ctx.fillStyle = "rgba(20, 26, 32, 0.92)";
-    ctx.beginPath(); ctx.arc(S / 2, S / 2, S / 2 - 2, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = "#f1c15b"; ctx.lineWidth = 3; ctx.stroke();
-    ctx.fillStyle = "#ffffff";
+    ctx.fillStyle = "#ffffff";   // vit bricka med svart siffra (Gustafs beslut 2026-12-04)
+    ctx.beginPath(); ctx.arc(S / 2, S / 2, S / 2 - 3, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "rgba(0, 0, 0, 0.55)"; ctx.lineWidth = 3; ctx.stroke();
+    ctx.fillStyle = "#111111";
     ctx.font = "bold 38px Georgia, serif";
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.fillText(String(n), S / 2, S / 2 + 2);
@@ -311,10 +311,10 @@ function strengthMaterial(n) {
 }
 export function addStrengthBadge(model, strength) {
   const b = new THREE.Sprite(strengthMaterial(strength));
-  const W = 0.13, SIDE = 0.3;
+  const W = 0.13, DOWN = 0.2;
   b.scale.set(W, W, 1);
   b.position.set(0, 0.04, 0);
-  b.center.set(0.5 + SIDE / W, 0.5);   // till vänster om figuren i bilden
+  b.center.set(0.5, 0.5 + DOWN / W);   // mitt på foten, på dess framkant i bilden (Gustafs beslut 2026-12-04)
   b.renderOrder = 10;
   b.name = "strength";
   model.add(b);

@@ -45,3 +45,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   `CIV_LOOKS` i render/looks.js (per civilisation: `units` som ersätter fält i UNIT_LOOKS, `settlement` för boningen; tomma nu),
   `unitLook(type, civ)` och `settlementLook(civ)`. makeUnit och makeCityPiece får spelarens civilisation (`civOf` i gameview.js,
   från `view.civs`). Nya procedurmodeller läggs i BUILDERS / SETTLEMENT_BUILDERS i models.js; rörelserna följer enhetstypen.
+- Gustafs beslut 2026-12-04: styrkebrickan mitt på foten (framkanten i bilden), vit med svart siffra, i stället för mörk nere till vänster.
