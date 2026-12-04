@@ -124,11 +124,17 @@ export function createScene(container) {
   // Karta som går runt öster–väster: { width (ett varv i världen), halfZ }, eller null
   function setWrap(w) { wrap = w; }
 
+  let aimed = false;   // har lookAt riktat kameran någon gång
   function lookAt(x, z, distance = 15) {
     // smala skärmar (mobil på höjden) behöver backa längre för att se lika mycket i sidled
     distance *= Math.min(1.5, Math.max(1, 1 / (camera.aspect * 1.5)));
+    // behåller kamerans vridning och vinkel som spelaren ställt in (Gustafs beslut 2026-12-04);
+    // bara första gången, innan kameran har riktats, används grundvinkeln
+    const dir = camera.position.clone().sub(controls.target);
+    if (!aimed || dir.lengthSq() < 1e-6) dir.set(0, 0.78, 0.62);
+    aimed = true;
     controls.target.set(x, 0.3, z);
-    camera.position.set(x, 0.3 + distance * 0.78, z + distance * 0.62);
+    camera.position.copy(controls.target).add(dir.setLength(distance));
     controls.update();
   }
 

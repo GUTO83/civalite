@@ -35,3 +35,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   som förut boningens fönster.
 - Gustafs beslut 2026-12-04: när en boning växer och får utöka gränsen visas i början av turen en ruta med texten
   "<namn> växer! Klicka på en ruta för att expandera gränsen." Den stängs bara med en OK-knapp; valläget (gula rutor) startar som förut.
+- Gustafs beslut 2026-12-04: kamerans vinkel och vridning som spelaren ställt in bibehålls. Tidigare återställdes de när kameran
+  flyttades till en boning (ny tur, växande boning); `lookAt` i render/scene.js flyttar nu bara blicken och avståndet.
