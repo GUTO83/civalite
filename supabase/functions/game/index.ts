@@ -271,7 +271,7 @@ const improveAction = (userId: string, body: any) =>
 const setResearchAction = (userId: string, body: any) =>
   playAction(userId, body, (state, seat) => setResearch(state, seat, body?.tech == null ? null : String(body.tech)));
 const attackAction = (userId: string, body: any) =>
-  playAction(userId, body, (state, seat) => applyAttack(state, seat, Number(body?.unitId), Number(body?.q), Number(body?.r)));
+  playAction(userId, body, (state, seat) => applyAttack(state, seat, Number(body?.unitId), Number(body?.q), Number(body?.r), body?.choice ?? null));
 const expandBorderAction = (userId: string, body: any) =>
   playAction(userId, body, (state, seat) => expandBorder(state, seat, Number(body?.cityId), Number(body?.q), Number(body?.r)));
 const buildRoadAction = (userId: string, body: any) =>

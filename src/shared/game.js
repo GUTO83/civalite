@@ -995,6 +995,30 @@ export function facingAngle(grid, a, b) {
 // spelaren att ta över den (choice "take": boningen blir ens egen) eller rasera den ("raze": bara ruiner
 // återstår, state.ruins { rutindex: { name, owner } }).
 export const CAPTURE_CHOICES = ["take", "raze"];
+// Boningen på ruta ti blir spelarens (take) eller ruiner (raze); används när en figur går in i den och när
+// en figur vinner ett närstridsanfall mot den. Ger { state, captured } (captured följer med i händelsen).
+export function captureCity(state, seat, ti, choice) {
+  const grid = gridOf(state.map);
+  const city = state.cities.find(c => grid.index(c.q, c.r) === ti);
+  const captured = { cityId: city.id, name: city.name, from: city.owner, choice };
+  const next = { ...state };
+  // den förra ägarens enheter som hörde hemma där förlorar sin hemboning
+  next.units = state.units.map(u => (u.home === city.id && u.owner !== seat ? (({ home, ...r }) => r)(u) : u));
+  if (choice === "take") {
+    next.cities = state.cities.map(c => (c.id !== city.id ? c : { ...c, owner: seat, build: null, production: 0, expand: 0 }));
+  } else {
+    next.cities = state.cities.filter(c => c.id !== city.id);
+    next.ruins = { ...(state.ruins ?? {}), [ti]: { name: city.name, owner: city.owner } };
+  }
+  // har den förra ägaren inga boningar kvar är hen ute: Game over, enheterna försvinner och turerna
+  // hoppas över (Gustafs beslut 2026-12-04)
+  if (!next.cities.some(c => c.owner === city.owner)) {
+    next.eliminated = [...new Set([...(state.eliminated ?? []), city.owner])].sort((a, b) => a - b);
+    next.units = next.units.filter(u => u.owner !== city.owner);
+    captured.eliminated = true;
+  }
+  return { state: next, captured };
+}
 export function applyMove(state, seat, unitId, q, r, choice = null) {
   if (state.currentSeat !== seat) throw new Error("Det är inte din tur");
   const unit = state.units.find(u => u.id === unitId);
@@ -1019,26 +1043,7 @@ export function applyMove(state, seat, unitId, q, r, choice = null) {
   });
   let next = { ...state, units };
   let captured = null;
-  if (target.capture) {
-    const ti = grid.index(target.q, target.r);
-    const city = state.cities.find(c => grid.index(c.q, c.r) === ti);
-    captured = { cityId: city.id, name: city.name, from: city.owner, choice };
-    // den förra ägarens enheter som hörde hemma där förlorar sin hemboning
-    next.units = next.units.map(u => (u.home === city.id && u.owner !== seat ? (({ home, ...r }) => r)(u) : u));
-    if (choice === "take") {
-      next.cities = state.cities.map(c => (c.id !== city.id ? c : { ...c, owner: seat, build: null, production: 0, expand: 0 }));
-    } else {
-      next.cities = state.cities.filter(c => c.id !== city.id);
-      next.ruins = { ...(state.ruins ?? {}), [ti]: { name: city.name, owner: city.owner } };
-    }
-    // har den förra ägaren inga boningar kvar är hen ute: Game over, enheterna försvinner och turerna
-    // hoppas över (Gustafs beslut 2026-12-04)
-    if (!next.cities.some(c => c.owner === city.owner)) {
-      next.eliminated = [...new Set([...(state.eliminated ?? []), city.owner])].sort((a, b) => a - b);
-      next.units = next.units.filter(u => u.owner !== city.owner);
-      captured.eliminated = true;
-    }
-  }
+  if (target.capture) ({ state: next, captured } = captureCity(next, seat, grid.index(target.q, target.r), choice));
   const explored = new Set(state.explored[seat]);
   for (const i of visibleTiles(next, seat)) explored.add(i);
   next.explored = state.explored.map((e, s) => (s === seat ? [...explored].sort((a, b) => a - b) : e));
@@ -1184,6 +1189,7 @@ export function replayFor(events, seat) {
     if (e.type === "attack") {
       // anfall: den som såg det får veta vad som hände; hälsa visas bara för egna figurer
       const p = e.payload ?? {};
+      if (p.captured?.from === seat) out.push({ id: e.id, seat: e.seat, type: "captured", name: p.captured.name, choice: p.captured.choice });
       if (!Array.isArray(p.seenBy) || !p.seenBy.includes(seat)) continue;
       out.push({ id: e.id, seat: e.seat, type: "attack", attacker: p.attacker, at: p.at, defender: p.defender, civilians: p.civilians ?? [],
         attackerDied: p.attackerDied, defenderDied: p.defenderDied, moved: p.moved, ranged: !!p.ranged,

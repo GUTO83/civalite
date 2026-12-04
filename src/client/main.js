@@ -280,7 +280,7 @@ async function loadGameView() {
     onSetBuild: (cityId, build) => play("set_build", { cityId, build }),
     onImprove: (unitId, resource) => play("improve", { unitId, resource }),
     onSetResearch: tech => play("set_research", { tech }),
-    onAttack: (unitId, q, r) => play("attack", { unitId, q, r }),
+    onAttack: (unitId, q, r, choice = null) => play("attack", { unitId, q, r, ...(choice ? { choice } : {}) }),
     onFortify: unitId => play("fortify", { unitId }),
     onEquip: (unitId, item) => play("equip", { unitId, item }),
     onTransfer: (unitId, cityId) => play("transfer", { unitId, cityId }),

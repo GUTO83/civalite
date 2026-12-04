@@ -687,7 +687,8 @@ function showAttackWindow(unit) {
     defenderName: prediction.military ? name(prediction.military.type) : civs[0].toUpperCase() + civs.slice(1),
     defenderOwner: playerLabel(enemy.owner),
     myColor: PLAYER_COLORS[unit.owner], theirColor: PLAYER_COLORS[enemy.owner],
-    onAttack: () => {
+    cityName: (c => (c && c.owner !== unit.owner ? c.name : null))(cityAt(q, r)),
+    onAttack: choice => {
       const a = pendingAttack;
       pendingAttack = null;
       $("attackWindow").hidden = true;
@@ -695,7 +696,7 @@ function showAttackWindow(unit) {
       const military = prediction.military;
       shown.attackFrom = { unitId: a.unitId, hp: unitHp(unit), enemy: military?.id ?? null, enemyType: military?.type };
       lungeOwn(a.unitId, a.q, a.r);
-      actions.onAttack(a.unitId, a.q, a.r);
+      actions.onAttack(a.unitId, a.q, a.r, choice);
     },
     onCancel: cancelAttack,
   });

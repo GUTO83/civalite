@@ -46,9 +46,18 @@ for (let g = 0; g < 30 && cases < 10; g++) {
   ok(combatStrength(def, hillMap, true, [city]) === combatStrength(def, st.map, true, []), "boning på kulle med flod: som fält");
   ok(combatStrength(def, hillMap, true, []) > combatStrength(def, hillMap, true, [city]), "utan boning ger kullen försvar");
   const strong = { ...me, gear: { flintaxe: { city: 0, ready: true } } };
-  const fight = applyAttack({ ...ws, units: [strong, { ...def, hp: 1 }] }, 0, 1, q, r).state;
-  const after = fight.units.find(u => u.id === 1);
-  ok(!fight.units.some(u => u.id === 8) && after && grid.index(after.q, after.r) !== c, "försvararen faller, segraren går inte in direkt");
+  const fs = { ...ws, units: [strong, { ...def, hp: 1 }] };
+  expectError(() => applyAttack(fs, 0, 1, q, r), "närstrid mot boning kräver val");
+  // vunnen närstrid: in direkt och boningen tas över / raseras (Gustafs beslut 2026-12-04)
+  const won = applyAttack(fs, 0, 1, q, r, "take");
+  const at = won.state.units.find(u => u.id === 1);
+  ok(!won.state.units.some(u => u.id === 8) && at && grid.index(at.q, at.r) === c, "försvararen faller, segraren går in");
+  ok(won.state.cities.find(x => x.id === 7)?.owner === 0 && won.event.payload.captured?.choice === "take", "boningen tas över direkt");
+  ok(replayFor([{ id: 4, ...won.event }], 1).some(e => e.type === "captured"), "förra ägaren får veta");
+  const razed = applyAttack(fs, 0, 1, q, r, "raze").state;
+  ok(!razed.cities.some(x => x.id === 7) && razed.ruins?.[c], "rasera vid vunnen närstrid");
+  const lostFight = applyAttack({ ...ws, units: [{ ...me, hp: 1 }, def] }, 0, 1, q, r, "take").state;
+  ok(lostFight.cities.find(x => x.id === 7)?.owner === 1, "faller inte försvararen: boningen kvar");
   // sista boningen förlorad: ute (Gustafs beslut 2026-12-04)
   const lost = applyMove({ ...st, cities: [city], met: [[1], [0]] }, 0, 1, q, r, "raze").state;
   ok(lost.eliminated?.includes(1) && !lost.units.some(u => u.owner === 1), "ute: enheterna försvinner");
