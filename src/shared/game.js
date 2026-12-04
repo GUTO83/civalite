@@ -356,7 +356,7 @@ export function startFortify(state, seat, unitId) {
 
 // ---- Utrustning (Gustafs beslut 2026-12-04, ersätter uppgradering till yxkrigare) ----
 // Resurser ger inte nya enhetstyper utan utrustning till stridande figurer: en flintyxa (+1 styrka)
-// och en häst (+1 förflyttning); en figur kan ha båda. Att utrusta tar figurens tur och är klart när
+// och en häst (+1 förflyttning); en figur kan ha båda. Varje sak kräver en teknologi (equipTech). Att utrusta tar figurens tur och är klart när
 // ägarens nästa tur börjar. Figuren måste stå inom sin hembonings gräns, och hemboningen måste ha en
 // ledig av resursen, som sedan är i anspråk så länge figuren har utrustningen (dör figuren blir den
 // ledig). Räcker hemboningens resurser inte längre (rutan förlorad m.m.) börjar en nedräkning på
@@ -364,8 +364,11 @@ export function startFortify(state, seat, unitId) {
 // dess avbryts nedräkningen). unit.gear = { flintaxe: { city, ready, lost? } }.
 export const EQUIPMENT = {
   flintaxe: { name: "Flintyxa", resource: "flint", tech: "flintknapping", strength: 1, units: ["warrior"] },
-  horse: { name: "Häst", resource: "horse", tech: "horseriding", moves: 1, units: ["warrior", "archer"] },
+  // teknologin per enhetstyp (Gustafs beslut 2026-12-04): krigare med Hästridning, bågskyttar med Skjuta från hästryggen
+  horse: { name: "Häst", resource: "horse", tech: { warrior: "horseriding", archer: "horsearchery" }, moves: 1, units: ["warrior", "archer"] },
 };
+// Teknologin som krävs för att ge typen utrustningen
+export const equipTech = (item, type) => { const t = EQUIPMENT[item]?.tech; return typeof t === "string" ? t : t?.[type] ?? null; };
 export const GEAR_LOSS_ROUNDS = 3;
 // Det figuren får av sin färdiga utrustning (key: "strength" eller "moves")
 export const gearBonus = (u, key) => Object.entries(u.gear ?? {}).reduce((s, [g, v]) => s + (v?.ready ? EQUIPMENT[g]?.[key] ?? 0 : 0), 0);
@@ -382,7 +385,8 @@ export function unitHomeCity(world, unit) {
 export function equipProblem(world, unit, item, techs = []) {
   const e = EQUIPMENT[item];
   if (!e || !e.units.includes(unit.type)) return "Figuren kan inte få den utrustningen";
-  if (!techs.includes(e.tech)) return `Kräver ${TECHS[e.tech]?.name ?? e.tech}`;
+  const tech = equipTech(item, unit.type);
+  if (!techs.includes(tech)) return `Kräver ${TECHS[tech]?.name ?? tech}`;
   if (unit.gear?.[item]) return `Figuren har redan ${e.name.toLowerCase()}`;
   if (movesLeft(unit) <= 0) return "Figuren har inga förflyttningspoäng kvar";
   const home = unitHomeCity(world, unit);

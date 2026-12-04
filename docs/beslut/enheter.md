@@ -36,7 +36,8 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Utrustning (Gustafs beslut 2026-12-04, ersätter uppgradering till yxkrigare från 2026-12-03; yxkrigaren finns inte
   längre som enhetstyp): resurser ger inte nya enhetstyper som i Civilization, utan utrustning till stridande figurer
   (`EQUIPMENT` i game.js, `equipProblem`/`equipUnit`, serveråtgärd `equip`). Flintyxa: +1 styrka, krigaren, kräver
-  Flintarbete och 1 flinta. Häst: +1 förflyttning, krigare och bågskytt ("alla stridande"), kräver Ridning och 1 hästar.
+  Flintarbete och 1 flinta. Häst: +1 förflyttning, krigare och bågskytt ("alla stridande"), kräver 1 hästar och för krigaren
+  Hästridning, för bågskytten Skjuta från hästryggen (`equipTech`; Gustafs beslut 2026-12-04).
   En figur kan ha båda. Figuren måste stå inom sin hembonings gräns och hemboningen ha resursen ledig; den tas i anspråk
   (`unit.gear` = { sak: { city, ready, lost? } }) och blir ledig igen om figuren dör. Att utrusta tar figurens tur
   (förskansning bryts) och är klart när ägarens nästa tur börjar. Räcker hembonings resurser inte längre (resursen

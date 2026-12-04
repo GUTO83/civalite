@@ -67,7 +67,7 @@ export const RESOURCES = {
   horse: {
     name: "Hästar",
     place: { terrains: ["field", "tundra"], chance: 0.06 },
-    revealedBy: "horseriding",
+    revealedBy: "horsetaming",
     improvement: "pasture",
     look: { model: "horse", color: 0x7a5236 },
   },

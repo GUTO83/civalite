@@ -11,7 +11,7 @@ import { gridOf } from "../src/shared/grid.js";
 let games = 0, checks = 0, bad = 0;
 const ok = (c, why) => { checks++; if (!c) { bad++; console.log("FEL:", why); } };
 const expectError = (fn, why) => { checks++; try { fn(); bad++; console.log("borde ha nekats:", why); } catch { /* rätt */ } };
-const TECHS = [...START_TECHS, "flintknapping", "hunting", "horseriding"];
+const TECHS = [...START_TECHS, "flintknapping", "hunting", "horsetaming", "horseriding", "horsearchery"];
 const round = st => endTurn(endTurn(st, 0).state, 1).state;   // spelare 0:s tur börjar igen
 for (let g = 0; g < 30; g++) {
   let state = createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 7000 + g });
@@ -26,7 +26,8 @@ for (let g = 0; g < 30; g++) {
   const inside = terr.find(i => i !== center && state.map.terrain[i] != null);
   state = { ...state, units: state.units.map(u => (u.id === wid ? { ...u, ...grid.coord(inside), mp: 2, hp: 7 } : u)) };
   ok(equipProblem(state, warrior(), "flintaxe", START_TECHS)?.startsWith("Kräver Flintarbete"), "kräver Flintarbete");
-  ok(equipProblem(state, warrior(), "horse", START_TECHS)?.startsWith("Kräver Ridning"), "kräver Ridning");
+  ok(equipProblem(state, warrior(), "horse", START_TECHS)?.startsWith("Kräver Hästridning"), "kräver Hästridning");
+  ok(equipProblem(state, warrior(), "horse", [...START_TECHS, "hunting", "horsetaming"])?.startsWith("Kräver Hästridning"), "hästtämjning räcker inte för krigaren");
   state = { ...state, techs: [TECHS, START_TECHS] };
   ok(/flinta/.test(equipProblem(state, warrior(), "flintaxe", TECHS) ?? ""), "kräver en ledig flinta");
   expectError(() => equipUnit(state, 0, wid, "flintaxe"), "utan flinta");
@@ -42,6 +43,7 @@ for (let g = 0; g < 30; g++) {
   ok(equipProblem(state, { ...warrior(), mp: 0 }, "flintaxe", TECHS) != null, "kräver förflyttning kvar");
   ok(equipProblem(state, { ...warrior(), type: "archer" }, "flintaxe", TECHS) != null, "bågskytten får ingen flintyxa");
   ok(equipProblem(state, { ...warrior(), type: "archer" }, "horse", TECHS) == null, "bågskytten kan få häst");
+  ok(equipProblem(state, { ...warrior(), type: "archer" }, "horse", TECHS.filter(t => t !== "horsearchery"))?.startsWith("Kräver Skjuta från hästryggen"), "bågskytten kräver Skjuta från hästryggen");
   ok(equipProblem(state, { ...warrior(), type: "worker" }, "horse", TECHS) != null, "arbetaren får ingen häst");
   expectError(() => equipUnit(state, 1, wid, "flintaxe"), "inte ens egen figur");
   const base = UNIT_TYPES.warrior.strength, baseMoves = UNIT_TYPES.warrior.moves;
