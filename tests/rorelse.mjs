@@ -49,6 +49,24 @@ for (let g = 0; g < 30; g++) {
     const back = t0.units.find(u => u.id === 5);
     ok(back && !("riverStep" in back) && back.mp === 2, "ny tur: extrasteget är tillbaka");
   }
+
+  // in på en flodruta utifrån: inget extrasteg efteråt (Gustafs beslut 2026-12-04)
+  for (const a of all) {
+    if (cost(a) == null || hasRiver(base.map, a)) continue;
+    const into = grid.neighbors(a).find(({ j }) => j !== undefined && hasRiver(base.map, j) && cost(j) != null && cost(j) >= 2);
+    if (!into) continue;
+    const there = into.j, mk = (i, mp, extra = {}) => ({ id: 8, owner: 0, type: "warrior", ...grid.coord(i), mp, ...extra });
+    const w = mk(a, 2);
+    const fromOut = reachableTiles({ ...state, units: [w] }, w);
+    ok(fromOut.has(there) && !fromOut.get(there).bonus, "in på flodruta utifrån med alla poäng");
+    // inga fler rutor via den: allt som nås går via rutor som figuren når utan att gå in på flodrutan först
+    ok([...fromOut.values()].every(t => !t.path.slice(1, -1).includes(undefined) && (!t.path.slice(1).some(([q, r]) => grid.index(q, r) === there) || t.i === there)), "inte vidare efter flodrutan");
+    const m = applyMove({ ...state, currentSeat: 0, units: [w] }, 0, 8, grid.coord(there).q, grid.coord(there).r).state.units[0];
+    ok(m.mp === 0 && m.viaRiver === false && !m.riverStep, "står på flodrutan utan poäng");
+    ok(reachableTiles({ ...state, units: [m] }, m).size === 0, "inget extrasteg efter inträde på flodruta");
+    bonusChecks++;
+    break;
+  }
   // från en flodlös ruta in på en granne som kostar 2 (inte flod till flod)
   for (const want of [2, 3]) {
     const start = all.find(i => cost(i) != null && !hasRiver(base.map, i) &&

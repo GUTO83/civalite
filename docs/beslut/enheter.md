@@ -24,7 +24,9 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   hänger ihop kostar som vanligt (Gustafs beslut 2026-12-03). Extrasteg (Gustafs beslut 2026-12-04): längs
   floden får figuren ta ett steg till utöver sina poäng, en gång per tur, och det blir det sista steget
   (poängen är då slut). Det går även med 0 poäng kvar om extrasteget inte är använt. Servern sparar
-  `unit.riverStep` när det är använt; det nollställs när ägarens tur börjar. Tar
+  `unit.riverStep` när det är använt; det nollställs när ägarens tur börjar. Extrasteget går inte efter ett steg in på en
+  flodruta utifrån (inte längs floden, inte över en bro): då är figurens förflyttning slut (Gustafs beslut 2026-12-04;
+  servern sparar `unit.viaRiver` = false tills turen börjar). Tar
   `ROAD_ROUNDS` (2) rundor, avbryts om arbetaren går. `state.roads` { rutindex: 1 }, syns för alla
   på utforskade rutor (`view.map.roads`), alla får gå på dem. Väg till väg kostar `ROAD_MOVE` (⅓, som
   Civ 4) oavsett terräng; en boning räknas som väg. Förflyttningen hålls i exakta

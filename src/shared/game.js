@@ -736,14 +736,16 @@ export function reachableTiles(world, unit) {
 
   const startIdx = grid.index(unit.q, unit.r);
   const fullMoves = movesLeft(unit) >= maxMoves(unit);
-  const best = new Map([[startIdx, { i: startIdx, q: unit.q, r: unit.r, left: movesLeft(unit), path: [[unit.q, unit.r]] }]]);
+  // viaRiver: kom figuren hit längs floden (eller över en bro)? Efter ett steg in på en flodruta utifrån får den
+  // inte gå vidare med extrasteget (Gustafs beslut 2026-12-04); unit.viaRiver === false sparas av applyMove.
+  const best = new Map([[startIdx, { i: startIdx, q: unit.q, r: unit.r, left: movesLeft(unit), viaRiver: unit.viaRiver !== false, path: [[unit.q, unit.r]] }]]);
   const queue = [...best.values()];
   while (queue.length) {
     queue.sort((a, b) => b.left - a.left);
     const cur = queue.shift();
     // extrasteget längs floden (Gustafs beslut 2026-12-04): ett steg utöver poängen, en gång per tur,
     // och det blir alltid det sista steget (poängen är då slut)
-    const bonusFree = !unit.riverStep && !cur.bonus;
+    const bonusFree = !unit.riverStep && !cur.bonus && cur.viaRiver;
     if (cur.left <= 0 && !bonusFree) continue;
     for (const { j, d } of grid.neighbors(cur.i)) {
       if (j === undefined || !canPass(j)) continue;
@@ -754,10 +756,11 @@ export function reachableTiles(world, unit) {
         bonus = true;
       }
       const left = Math.max(0, thirds(cur.left - cost));
+      const viaRiver = alongRiver(world.map, cur.i, d) || (roadLike(cur.i) && roadLike(j));
       const old = best.get(j);
-      if (old && (old.left > left || (old.left === left && (!old.bonus || bonus)))) continue;
+      if (old && (old.left > left || (old.left === left && (!old.bonus || bonus) && (old.viaRiver || !viaRiver)))) continue;
       const { q, r } = grid.coord(j);
-      const step = { i: j, q, r, left, bonus, path: [...cur.path, [q, r]] };
+      const step = { i: j, q, r, left, bonus, viaRiver, path: [...cur.path, [q, r]] };
       best.set(j, step);
       queue.push(step);
     }
@@ -797,9 +800,9 @@ export function applyMove(state, seat, unitId, q, r) {
   // en arbetare som går iväg avbryter sitt arbete, och en förskansad figur som går är inte förskansad längre
   const units = state.units.map(u => {
     if (u.id !== unitId) return u;
-    const { work, fortify, ...rest } = u;
+    const { work, fortify, viaRiver: _prev, ...rest } = u;
     const [a, b] = target.path.slice(-2).map(([pq, pr]) => ({ q: pq, r: pr }));
-    return { ...rest, q: target.q, r: target.r, mp: target.left, ...(target.bonus ? { riverStep: true } : {}), acted: true, facing: facingAngle(grid, a, b) };   // acted: läker inte den här rundan
+    return { ...rest, q: target.q, r: target.r, mp: target.left, ...(target.bonus ? { riverStep: true } : {}), ...(target.viaRiver ? {} : { viaRiver: false }), acted: true, facing: facingAngle(grid, a, b) };   // acted: läker inte den här rundan
   });
   const next = { ...state, units };
   const explored = new Set(state.explored[seat]);
@@ -910,7 +913,7 @@ export function endTurn(state, seat) {
     for (const i of visibleTiles(next, p)) explored.add(i);
     next.explored = state.explored.map((e, s) => (s === p ? [...explored].sort((a, b) => a - b) : e));
   }
-  const units = next.units.map(u => { if (u.owner !== nextSeat) return u; const { riverStep, ...rest } = u; return { ...rest, mp: maxMoves(u) }; });
+  const units = next.units.map(u => { if (u.owner !== nextSeat) return u; const { riverStep, viaRiver, ...rest } = u; return { ...rest, mp: maxMoves(u) }; });
   return {
     state: { ...next, units, currentSeat: nextSeat, turn },
     event: { type: "end_turn", seat, payload: { nextSeat, turn, ...(built.length ? { built } : {}), ...(improved.length ? { improved } : {}), ...(roadsBuilt.length ? { roads: roadsBuilt } : {}), ...(learned ? { learned } : {}) } },
