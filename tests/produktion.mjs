@@ -55,7 +55,7 @@ for (let g = 0; g < 40; g++) {
   }
   // nybyggare: civil, får stå på boningens ruta tillsammans med en krigare
   state = setCityBuild(state, 0, cityId, "settler").state;
-  for (let r = 0; r < 25 && state.cities[0].build; r++) { state = endTurn(state, 0).state; state = endTurn(state, 1).state; }
+  for (let r = 0; r < 60 && state.cities[0].build; r++) { state = endTurn(state, 0).state; state = endTurn(state, 1).state; }
   const s = state.units.filter(u => u.owner === 0 && u.type === "settler");
   if (s.length !== 1) { bad++; console.log("ingen nybyggare", s.length); }
 }

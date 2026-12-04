@@ -30,11 +30,11 @@ const round1 = x => Math.round(x * 10) / 10;
 // maxHp: hälsa och strength: styrka i strid (bara enheter som kan strida; civila har ingen).
 // icon: symbol (SVG-innehåll i en ruta 24×24, färg currentColor) på boningens produktionsknapp.
 export const UNIT_TYPES = {
-  settler: { name: "Nybyggare", moves: 2, civilian: true, cost: 20,
+  settler: { name: "Nybyggare", moves: 2, civilian: true, cost: 40,
     icon: `<path d="M3 14h13v-3H3z" fill="currentColor"/><path d="M4.5 11c0-4 2.5-6 5-6s5 2 5 6" fill="none" stroke="currentColor" stroke-width="1.8"/>
       <circle cx="6" cy="17.5" r="2.3" fill="currentColor"/><circle cx="13.5" cy="17.5" r="2.3" fill="currentColor"/>
       <path d="M16 12.5h4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>` },   // vagn
-  warrior: { name: "Krigare", moves: 2, civilian: false, cost: 10, maxHp: 10, strength: 3,
+  warrior: { name: "Krigare", moves: 2, civilian: false, cost: 20, maxHp: 10, strength: 3,
     icon: `<path d="M6 20.5l9-11" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
       <ellipse cx="16.6" cy="7" rx="3.6" ry="4.6" transform="rotate(40 16.6 7)" fill="currentColor"/>` },   // klubba
   // Bågskytt (Gustafs beslut): distansanfall – skjuter på fienden utan att själv ta skada (combat.js).
@@ -43,11 +43,11 @@ export const UNIT_TYPES = {
   // som behövs för att bygga den.
   // needs: resurs som enheten kräver 1 av (tas i anspråk när den är klar, se cityResourceBalance);
   // ingen enhet kräver någon just nu – resurser ger i stället utrustning (EQUIPMENT, Gustafs beslut 2026-12-04)
-  archer: { name: "Bågskytt", moves: 2, civilian: false, cost: 14, maxHp: 10, strength: 2, rangedStrength: 3, range: 2, requires: "hunting",
+  archer: { name: "Bågskytt", moves: 2, civilian: false, cost: 28, maxHp: 10, strength: 2, rangedStrength: 3, range: 2, requires: "hunting",
     icon: `<path d="M7 2.5c7.5 4 7.5 15 0 19" fill="none" stroke="currentColor" stroke-width="2"/>
       <path d="M7 2.5v19" stroke="currentColor" stroke-width="1" opacity=".7"/>
       <path d="M3 12h17.5M20.5 12l-3.2-2.6M20.5 12l-3.2 2.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>` },   // pilbåge
-  worker: { name: "Arbetare", moves: 2, civilian: true, cost: 15,
+  worker: { name: "Arbetare", moves: 2, civilian: true, cost: 30,
     icon: `<path d="M12 9v12.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
       <path d="M3 8.5c3-3.2 6-4.4 9-4.4s6 1.2 9 4.4c-3-1.4-6-2-9-2s-6 .6-9 2z" fill="currentColor"/>` },   // hacka
 };
