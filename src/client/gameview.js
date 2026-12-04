@@ -59,7 +59,26 @@ function pendingExpand() {
 function promptExpand() {
   if (replaying || expandingCity != null) return;
   const c = pendingExpand();
-  if (c) startExpand(c);
+  if (!c) return;
+  startExpand(c);
+  showExpandNotice(c);
+}
+// Ruta som berättar att en boning växer (Gustafs beslut 2026-12-04); stängs bara med OK
+function showExpandNotice(city) {
+  const win = $("expandNotice");
+  const box = document.createElement("div");
+  box.className = "cw-box info";
+  box.setAttribute("role", "alertdialog");
+  const body = Object.assign(document.createElement("div"), { className: "cw-body" });
+  const text = Object.assign(document.createElement("p"), { textContent: `${city.name} växer! Klicka på en ruta för att expandera gränsen.` });
+  text.style.margin = "0";
+  const ok = Object.assign(document.createElement("button"), { type: "button", textContent: "OK" });
+  ok.addEventListener("click", () => { win.hidden = true; });
+  body.append(text, ok);
+  box.append(body);
+  win.replaceChildren(box);
+  win.hidden = false;
+  ok.focus();
 }
 // Före turslut (main.js): måste en gränsruta väljas startas valläget i stället, och då ger den true
 export function mustExpand() {
