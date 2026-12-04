@@ -12,7 +12,7 @@ import { sleep, glide, stepTo, lunge, shoot, growIn, point, tween } from "./rend
 import { reachableTiles, movesLeft, maxMoves, UNIT_TYPES, tileYields, tileMoveCost, hasRiver, hasFreshWater,
   foundCityProblem, cityYields, cityTerritory, citySize, CITY_NAME_MAX, buildTurnsLeft, speedFactor,
   improveProblem, IMPROVE_ROUNDS, researchPerRound, maxHp, unitHp, isFortified, fortifyProblem, FORTIFY_BONUS, EQUIPMENT, equipTech, equipProblem, transferTargets, unitStrength, unitRangedStrength, unitHomeCity, resourcesOnTile,
-  roadProblem, hasRoad, ROAD_ROUNDS, BUILDABLE, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, isRanged, RELATION_NAMES, diplomacyChoices } from "../shared/game.js";
+  roadProblem, hasRoad, ROAD_ROUNDS, BUILDABLE, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, isRanged, RELATION_NAMES, diplomacyChoices, diplomacyChoice } from "../shared/game.js";
 import { attackTargets, predictAttack } from "../shared/combat.js";
 import { renderAttackWindow } from "./attackwindow.js";
 import { terrainInfo, FEATURES } from "../shared/terrain.js";
@@ -59,6 +59,7 @@ function pendingExpand() {
 function promptExpand() {
   if (replaying) return;
   announceDiplomacy();
+  announceProposals();
   announceTechs();
   if (expandingCity != null) return;
   const c = pendingExpand();
@@ -87,7 +88,23 @@ function announceTechs() {
 const DIPLOMACY_NOTICE = {
   insult: who => [`${who} har förolämpat dig!`],
   declareWar: who => [`${who} har förklarat krig mot dig!`],
+  "requestPeace:accepted": who => [`${who} har accepterat att upphöra med fientligheterna!`],
+  "requestPeace:declined": who => [`${who} har avböjt att upphöra med fientligheterna.`],
 };
+// Begäran till spelaren som väntar på svar: en ruta med Acceptera och Avböj när turen börjar (en gång per
+// begäran och fönster; finns kvar i dialogrutan tills den besvarats)
+const askedProposals = new Set();
+function announceProposals() {
+  if (!shown || !myTurn()) return;
+  for (const pr of (shown.data.view.proposals ?? []).filter(x => x.to === shown.data.seat)) {
+    const key = `${shown.code}:${pr.id}`;
+    if (askedProposals.has(key)) continue;
+    askedProposals.add(key);
+    const who = civName(shown.data.view.civs?.[pr.from]) || playerLabel(pr.from);
+    showNotice(`${who} begär att ${pr.choice === "requestPeace" ? "ni upphör med fientligheterna" : diplomacyChoice(pr.choice)?.name.toLowerCase()}.`,
+      `Accepterar du blir relationen ${(RELATION_NAMES[diplomacyChoice(pr.choice)?.to] ?? "").toLowerCase()}.`, pr);
+  }
+}
 function announceDiplomacy() {
   if (!shown?.data?.diplomacy?.length) return;
   const key = `civalite:diplomacy:${shown.code}:${shown.data.seat}`;
@@ -98,20 +115,20 @@ function announceDiplomacy() {
   try { localStorage.setItem(key, String(list.at(-1).id)); } catch { /* går inte att spara */ }
   for (const e of list) {
     const who = civName(shown.data.view.civs?.[e.seat]) || playerLabel(e.seat);
-    const [title] = DIPLOMACY_NOTICE[e.choice]?.(who) ?? [`${who} har ändrat er relation.`];
+    const [title] = DIPLOMACY_NOTICE[e.answer ? `${e.choice}:${e.answer}` : e.choice]?.(who) ?? [`${who} har ändrat er relation.`];
     showNotice(title, `Relationen är nu ${(RELATION_NAMES[e.relation] ?? e.relation).toLowerCase()}.`);
   }
 }
 // Ruta mitt på skärmen med en text och OK (växande boning, färdig teknologi); flera visas efter varandra
 const notices = [];
-function showNotice(title, more = "") {
-  notices.push([title, more]);
+function showNotice(title, more = "", proposal = null) {
+  notices.push([title, more, proposal]);
   if (notices.length === 1) showNextNotice();
 }
 function showNextNotice() {
   const win = $("expandNotice");
   if (!notices.length) { win.hidden = true; return; }
-  const [title, more] = notices[0];
+  const [title, more, proposal] = notices[0];
   const box = document.createElement("div");
   box.className = "cw-box info";
   box.setAttribute("role", "alertdialog");
@@ -121,11 +138,13 @@ function showNextNotice() {
   if (more) text.append(document.createElement("br"), more);
   const ok = Object.assign(document.createElement("button"), { type: "button", textContent: "OK" });
   ok.addEventListener("click", () => { notices.shift(); showNextNotice(); });
-  body.append(text, ok);
+  // en begäran besvaras med Acceptera eller Avböj i stället för OK
+  const buttons = proposal ? answerButtons(proposal, () => { notices.shift(); showNextNotice(); }) : [ok];
+  body.append(text, ...buttons);
   box.append(body);
   win.replaceChildren(box);
   win.hidden = false;
-  ok.focus();
+  buttons[0].focus();
 }
 // Före turslut (main.js): måste en gränsruta väljas startas valläget i stället, och då ger den true
 export function mustExpand() {
@@ -414,9 +433,19 @@ function openDialog(seat) {
   rel.append(face, `${playerLabel(seat)} · ${RELATION_NAMES[contact.relation] ?? contact.relation}`);
   body.append(rel);
   // valen beror på relationen (ingen chatt); bara på den egna turen
-  const choices = diplomacyChoices(contact.relation);
-  if (!choices.length) body.append(Object.assign(document.createElement("p"), { className: "cw-muted", textContent: "Inga val just nu." }));
-  else if (!myTurn()) body.append(Object.assign(document.createElement("p"), { className: "cw-muted", textContent: "Du kan välja något när det är din tur." }));
+  const props = pv.proposals ?? [];
+  const p = (text, cls = "cw-muted") => Object.assign(document.createElement("p"), { className: cls, textContent: text });
+  // begäran från den andra som väntar på ditt svar
+  for (const pr of props.filter(x => x.from === seat && x.to === shown.data.seat)) {
+    body.append(p(`${playerLabel(seat)} begär: ${diplomacyChoice(pr.choice)?.name.toLowerCase() ?? pr.choice}.`, ""));
+    if (myTurn()) body.append(...answerButtons(pr, closeDialog));
+  }
+  // egen begäran som väntar på svar
+  const waiting = new Set(props.filter(x => x.from === shown.data.seat && x.to === seat).map(x => x.choice));
+  for (const c of waiting) body.append(p(`Väntar på svar: ${diplomacyChoice(c)?.name.toLowerCase() ?? c}.`));
+  const choices = diplomacyChoices(contact.relation).filter(c => !waiting.has(c.id));
+  if (!choices.length) body.append(p("Inga val just nu."));
+  else if (!myTurn()) body.append(p("Du kan välja något när det är din tur."));
   else for (const c of choices) {
     const btn = Object.assign(document.createElement("button"), { type: "button", className: "primary", textContent: c.name });
     btn.addEventListener("click", () => {
@@ -424,13 +453,22 @@ function openDialog(seat) {
       closeDialog();
       actions.onDiplomacy(seat, c.id);
     });
-    body.append(withInfo(btn, `Relationen blir ${(RELATION_NAMES[c.to] ?? c.to).toLowerCase()}.`));
+    body.append(withInfo(btn, c.ask ? `${playerLabel(seat)} måste acceptera; då blir relationen ${(RELATION_NAMES[c.to] ?? c.to).toLowerCase()}.`
+      : `Relationen blir ${(RELATION_NAMES[c.to] ?? c.to).toLowerCase()}.`));
   }
   box.append(head, body);
   win.replaceChildren(box);
   win.hidden = false;
 }
 function closeDialog() { dialogSeat = null; $("dialogWindow").hidden = true; }
+// Knapparna Acceptera och Avböj för en begäran; done körs efter valet
+function answerButtons(pr, done) {
+  return [["Acceptera", true], ["Avböj", false]].map(([label, yes]) => {
+    const b = Object.assign(document.createElement("button"), { type: "button", className: yes ? "primary" : "", textContent: label });
+    b.addEventListener("click", () => { done?.(); actions?.onRespond(pr.id, yes); });
+    return b;
+  });
+}
 $("dialogWindow").addEventListener("click", e => { if (e.target === e.currentTarget) closeDialog(); });
 addEventListener("keydown", e => { if (e.key === "Escape" && dialogSeat != null) closeDialog(); });
 

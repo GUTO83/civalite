@@ -1,6 +1,6 @@
 // Relationer (Gustafs beslut 2026-12-04): fem stadier, alla börjar neutrala; spelare upptäcker varandra
 // ömsesidigt när någon av dem ser den andras enhet eller boning; vyn visar bara upptäckta civilisationer.
-import { createGame, updateContacts, relationBetween, hasMet, playerView, RELATIONS, START_RELATION, applyMove, cityTerritory, reachableTiles, applyDiplomacy, diplomacyChoices, replayFor } from "../src/shared/game.js";
+import { createGame, updateContacts, relationBetween, hasMet, playerView, RELATIONS, START_RELATION, applyMove, cityTerritory, reachableTiles, applyDiplomacy, diplomacyChoices, replayFor, respondProposal } from "../src/shared/game.js";
 import { applyAttack } from "../src/shared/combat.js";
 import { gridOf } from "../src/shared/grid.js";
 let checks = 0, bad = 0;
@@ -76,6 +76,25 @@ for (let g = 0; g < 40 && fights < 10; g++) {
   const r1 = replayFor([ev], 1), r0 = replayFor([ev], 0);
   ok(r1.length === 1 && r1[0].type === "diplomacy" && r1[0].choice === "declareWar" && r1[0].relation === "war", "den andra får veta");
   ok(r0.length === 0 && replayFor([{ ...ev, payload: { ...ev.payload, other: 2 } }], 1).length === 0, "bara den valet gällde");
+  // fientlig: begäran att upphöra (måste accepteras) och krigsförklaring
+  ok(diplomacyChoices("hostile").map(c => c.id).join() === "requestPeace,declareWar", "fientlig: begäran och krigsförklaring");
+  const hs = { ...st, relations: { "0-1": "hostile" } };
+  const asked = applyDiplomacy(hs, 0, 1, "requestPeace").state;
+  ok(relationBetween(asked, 0, 1) === "hostile" && playerView(asked, 1).proposals.length === 1 && playerView(asked, 0).proposals.length === 1, "begäran väntar, båda ser den");
+  let again = 0; try { applyDiplomacy(asked, 0, 1, "requestPeace"); } catch { again++; }
+  ok(again === 1, "inte två likadana begäran");
+  const pid = asked.proposals[0].id, t1 = { ...asked, currentSeat: 1 };
+  let wrong = 0; try { respondProposal(asked, 0, pid, true); } catch { wrong++; }
+  ok(wrong === 1, "bara mottagaren på sin tur");
+  const yes = respondProposal(t1, 1, pid, true);
+  ok(relationBetween(yes.state, 0, 1) === "neutral" && playerView(yes.state, 1).proposals.length === 0, "accepterad: neutral");
+  const ans = replayFor([{ id: 9, ...yes.event }], 0);
+  ok(ans.length === 1 && ans[0].answer === "accepted", "den som begärde får svaret");
+  const no = respondProposal(t1, 1, pid, false).state;
+  ok(relationBetween(no, 0, 1) === "hostile" && playerView(no, 0).proposals.length === 0, "avböjd: fortfarande fientlig");
+  const warNow = { ...t1, relations: { "0-1": "war" } };
+  ok(playerView(warNow, 1).proposals.length === 0, "begäran gäller inte efter krig");
+  ok(replayFor([{ id: 8, seat: 0, type: "diplomacy", payload: { other: 1, choice: "requestPeace", proposal: pid } }], 1).length === 0, "själva begäran spelas inte upp");
   ok(threw === 4, "nekas: inte träffats, inte ens tur, valet finns inte vid krig, okänt val");
 }
 if (fights < 5) { bad++; console.log("för få fall för anfall och intrång"); }

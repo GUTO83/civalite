@@ -767,15 +767,42 @@ export const DIPLOMACY = {
     { id: "insult", name: "Förolämpning", to: "hostile" },
     { id: "declareWar", name: "Förklara krig", to: "war" },
   ],
+  // ask: den andra spelaren måste acceptera (en begäran, state.proposals)
+  hostile: [
+    { id: "requestPeace", name: "Begär att upphöra med fientligheterna", to: "neutral", ask: true },
+    { id: "declareWar", name: "Förklara krig", to: "war" },
+  ],
 };
 export const diplomacyChoices = relation => DIPLOMACY[relation] ?? [];
+export const diplomacyChoice = id => Object.values(DIPLOMACY).flat().find(c => c.id === id) ?? null;
+// Begäran som väntar på svar: state.proposals = [{ id, from, to, choice, at }] (at: relationen när den gjordes;
+// ändras relationen på annat sätt gäller begäran inte längre)
+export const openProposals = state => (state.proposals ?? []).filter(p => relationBetween(state, p.from, p.to) === p.at);
 export function applyDiplomacy(state, seat, other, choiceId) {
   if (state.currentSeat !== seat) throw new Error("Det är inte din tur");
   if (other === seat || !hasMet(state, seat, other)) throw new Error("Ni har inte träffats");
-  const choice = diplomacyChoices(relationBetween(state, seat, other)).find(c => c.id === choiceId);
+  const relation = relationBetween(state, seat, other);
+  const choice = diplomacyChoices(relation).find(c => c.id === choiceId);
   if (!choice) throw new Error("Det valet finns inte just nu");
+  if (choice.ask) {
+    if (openProposals(state).some(p => p.from === seat && p.to === other && p.choice === choice.id)) throw new Error("Begäran väntar redan på svar");
+    const id = (state.proposals ?? []).reduce((m, p) => Math.max(m, p.id), 0) + 1;
+    const proposals = [...openProposals(state), { id, from: seat, to: other, choice: choice.id, at: relation }];
+    return { state: { ...state, proposals }, event: { type: "diplomacy", seat, payload: { other, choice: choice.id, proposal: id } } };
+  }
   const next = { ...state, relations: { ...(state.relations ?? {}), [pairKey(seat, other)]: choice.to } };
   return { state: next, event: { type: "diplomacy", seat, payload: { other, choice: choice.id, relation: choice.to } } };
+}
+// Svar på en begäran (på den egnas tur): accepteras den blir relationen vad valet leder till
+export function respondProposal(state, seat, proposalId, accept) {
+  if (state.currentSeat !== seat) throw new Error("Det är inte din tur");
+  const p = openProposals(state).find(x => x.id === proposalId && x.to === seat);
+  if (!p) throw new Error("Begäran gäller inte längre");
+  const choice = diplomacyChoice(p.choice);
+  const relation = accept ? choice.to : p.at;
+  const next = { ...state, proposals: openProposals(state).filter(x => x.id !== proposalId),
+    ...(accept ? { relations: { ...(state.relations ?? {}), [pairKey(p.from, p.to)]: choice.to } } : {}) };
+  return { state: next, event: { type: "diplomacy", seat, payload: { other: p.from, choice: p.choice, answer: accept ? "accepted" : "declined", relation } } };
 }
 
 export function updateContacts(state) {
@@ -841,6 +868,8 @@ export function playerView(state, seat) {
     civs: state.civs,
     // civilisationer spelaren har upptäckt och relationen till dem
     contacts: (state.met?.[seat] ?? []).map(s => ({ seat: s, relation: relationBetween(state, seat, s) })),
+    // begäran till och från spelaren som väntar på svar
+    proposals: openProposals(state).filter(p => p.from === seat || p.to === seat).map(({ id, from, to, choice }) => ({ id, from, to, choice })),
     visible: [...visible].sort((a, b) => a - b),
     techs: playerTechs(state, seat),
     research: playerResearch(state, seat),
@@ -1124,8 +1153,8 @@ export function replayFor(events, seat) {
     }
     // diplomati riktad till spelaren (förolämpning, krigsförklaring …): visas som en ruta, spelas inte upp
     if (e.type === "diplomacy") {
-      const { other, choice, relation } = e.payload ?? {};
-      if (other === seat) out.push({ id: e.id, seat: e.seat, type: "diplomacy", choice, relation });
+      const { other, choice, relation, answer, proposal } = e.payload ?? {};
+      if (other === seat && !proposal) out.push({ id: e.id, seat: e.seat, type: "diplomacy", choice, relation, ...(answer ? { answer } : {}) });
       continue;
     }
     if (e.type === "found_city") {

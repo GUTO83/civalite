@@ -19,6 +19,7 @@
 //   build_road  { code, unitId }                         -> samma som get_game   (arbetaren börjar bygga väg på sin ruta)
 //   fortify     { code, unitId }                         -> samma som get_game   (figuren förskansar sig; klar vid turslut)
 //   diplomacy   { code, other, choice }                  -> samma som get_game   (val i dialogrutan; ändrar relationen)
+//   respond     { code, proposalId, accept }             -> samma som get_game   (svar på en begäran i diplomatin)
 //   transfer    { code, unitId, cityId }                 -> samma som get_game   (arbetaren får boningen som hemboning)
 //   equip       { code, unitId, item }                   -> samma som get_game   (flintyxa eller häst; tar 1 av resursen från hemboningen)
 //   set_research { code, tech }                          -> samma som get_game   (vad spelaren forskar på, eller null)
@@ -26,7 +27,7 @@
 //   my_games    {}                                       -> { games: [...] }
 
 import { createClient } from "npm:@supabase/supabase-js@2.119.1";
-import { createGame, checkSettings, applyMove, foundCity, renameCity, setCityBuild, startImprove, startRoad, startFortify, equipUnit, transferUnit, applyDiplomacy, expandBorder, setResearch, endTurn, updateContacts, playerView, replayFor, REPLAY_TYPES, PLAYER_COLORS } from "../../../src/shared/game.js";
+import { createGame, checkSettings, applyMove, foundCity, renameCity, setCityBuild, startImprove, startRoad, startFortify, equipUnit, transferUnit, applyDiplomacy, respondProposal, expandBorder, setResearch, endTurn, updateContacts, playerView, replayFor, REPLAY_TYPES, PLAYER_COLORS } from "../../../src/shared/game.js";
 import { CIVS } from "../../../src/shared/civs.js";
 import { applyAttack } from "../../../src/shared/combat.js";
 
@@ -278,6 +279,8 @@ const fortifyAction = (userId: string, body: any) =>
   playAction(userId, body, (state, seat) => startFortify(state, seat, Number(body?.unitId)));
 const diplomacyAction = (userId: string, body: any) =>
   playAction(userId, body, (state, seat) => applyDiplomacy(state, seat, Number(body?.other), String(body?.choice ?? "")));
+const respondAction = (userId: string, body: any) =>
+  playAction(userId, body, (state, seat) => respondProposal(state, seat, Number(body?.proposalId), body?.accept === true));
 const transferAction = (userId: string, body: any) =>
   playAction(userId, body, (state, seat) => transferUnit(state, seat, Number(body?.unitId), Number(body?.cityId)));
 const equipAction = (userId: string, body: any) =>
@@ -341,6 +344,7 @@ Deno.serve(async (req) => {
       case "equip": return json(await equipAction(userId, body));
       case "transfer": return json(await transferAction(userId, body));
       case "diplomacy": return json(await diplomacyAction(userId, body));
+      case "respond": return json(await respondAction(userId, body));
       case "end_turn": return json(await endTurnAction(userId, body));
       case "my_games": return json(await myGamesAction(userId));
       default: return json({ error: "Okänd åtgärd" }, 400);

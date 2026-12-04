@@ -47,3 +47,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs beslut 2026-12-04: den som ett diplomatival riktas mot får en ruta när hens tur börjar ("England har förklarat krig
   mot dig!" / "… har förolämpat dig!", med den nya relationen), stängs med OK. Händelsen följer med uppspelningen
   (`replayFor`, bara till den valet gällde) men spelas inte upp; visade val sparas i webbläsaren per spel.
+- Gustafs beslut 2026-12-04: Fientlig har valen "Begär att upphöra med fientligheterna" (den andra spelaren måste acceptera;
+  då blir relationen Neutral – Claudes tolkning) och "Förklara krig" (→ Krig). En begäran (`ask` i DIPLOMACY, `state.proposals`,
+  `respondProposal`, serveråtgärd `respond`) väntar tills mottagaren svarar på sin tur: en ruta med Acceptera/Avböj när turen
+  börjar, och i dialogrutan. Ändras relationen på annat sätt gäller begäran inte längre. Den som begärde får en ruta med svaret.
