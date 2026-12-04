@@ -11,7 +11,7 @@ import { setLoop, updateMotions } from "./render/motions.js";
 import { sleep, glide, stepTo, lunge, shoot, growIn, point, tween } from "./render/animate.js";
 import { reachableTiles, movesLeft, maxMoves, UNIT_TYPES, tileYields, tileMoveCost, hasRiver, hasFreshWater,
   foundCityProblem, cityYields, cityTerritory, citySize, CITY_NAME_MAX, buildTurnsLeft, speedFactor,
-  improveProblem, IMPROVE_ROUNDS, researchPerRound, maxHp, unitHp, isFortified, fortifyProblem, FORTIFY_BONUS, EQUIPMENT, equipTech, equipProblem, unitStrength, unitRangedStrength, unitHomeCity, resourcesOnTile,
+  improveProblem, IMPROVE_ROUNDS, researchPerRound, maxHp, unitHp, isFortified, fortifyProblem, FORTIFY_BONUS, EQUIPMENT, equipTech, equipProblem, transferTargets, unitStrength, unitRangedStrength, unitHomeCity, resourcesOnTile,
   roadProblem, hasRoad, ROAD_ROUNDS, BUILDABLE, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, isRanged, RELATION_NAMES } from "../shared/game.js";
 import { attackTargets, predictAttack } from "../shared/combat.js";
 import { renderAttackWindow } from "./attackwindow.js";
@@ -610,6 +610,17 @@ function workerControls(unit) {
     panelHints.push(`${what}: ${when}`);
     panelHints.push(unit.work.road ? "Går arbetaren härifrån avbryts arbetet."
       : "När rutan är förädlad är arbetaren förbrukad. Går den härifrån avbryts arbetet.");
+  }
+  // överlåta till en annan egen boning vars gräns arbetaren står inom (Gustafs beslut 2026-12-04; tar ingen förflyttning)
+  if (myTurn()) for (const c of transferTargets({ map: pv.map, cities: pv.cities }, unit)) {
+    const btn = Object.assign(document.createElement("button"), { type: "button", className: "primary", textContent: `Överlåt till ${c.name}` });
+    btn.addEventListener("click", () => {
+      if (!actions || replaying || walking) return;
+      btn.disabled = true;
+      btn.textContent = "Överlåter…";
+      actions.onTransfer(unit.id, c.id);
+    });
+    out.push(withInfo(btn, `Arbetaren hör sedan hemma i ${c.name}: rutor den förädlar ger sin resurs dit, även ett påbörjat arbete. Tar ingen förflyttning.`));
   }
   if (!myTurn() || movesLeft(unit) <= 0) return out;
   out.push(...roadControls(unit));

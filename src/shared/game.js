@@ -280,6 +280,31 @@ export function startImprove(state, seat, unitId, resource) {
   return { state: { ...state, units }, event: { type: "improve_start", seat, payload: { unitId, tile, resource } } };
 }
 
+// ---- Överlåta en arbetare (Gustafs beslut 2026-12-04) ----
+// En arbetare som står inom en annan egen boningsgräns kan överlåtas till den boningen: den blir
+// arbetarens hemboning, och resursen från rutor den förädlar går dit (även ett påbörjat arbete). Det
+// tar ingen förflyttning (Claudes förslag).
+export function transferProblem(world, unit, cityId) {
+  if (unit.type !== "worker") return "Bara arbetare kan överlåtas";
+  const city = (world.cities ?? []).find(c => c.id === cityId);
+  if (!city || city.owner !== unit.owner) return "Det är inte din boning";
+  if (unit.home === cityId) return `Arbetaren hör redan till ${city.name}`;
+  if (!cityTerritory(world.map, city).includes(gridOf(world.map).index(unit.q, unit.r))) return `Arbetaren måste stå inom ${city.name}s gräns`;
+  return null;
+}
+// De egna boningar arbetaren kan överlåtas till där den står
+export const transferTargets = (world, unit) => (world.cities ?? []).filter(c => !transferProblem(world, unit, c.id));
+export function transferUnit(state, seat, unitId, cityId) {
+  if (state.currentSeat !== seat) throw new Error("Det är inte din tur");
+  const unit = state.units.find(u => u.id === unitId);
+  if (!unit || unit.owner !== seat) throw new Error("Det är inte din enhet");
+  const problem = transferProblem(state, unit, cityId);
+  if (problem) throw new Error(problem);
+  const units = state.units.map(u => (u.id !== unitId ? u
+    : { ...u, home: cityId, ...(u.work && !u.work.road ? { work: { ...u.work, city: cityId } } : {}) }));
+  return { state: { ...state, units }, event: { type: "transfer", seat, payload: { unitId, cityId } } };
+}
+
 // ---- Vägar (Gustafs beslut) ----
 // En arbetare bygger en väg på sin ruta när spelaren har Vägbygge: på all land man kan gå på
 // (inte berg och is), även utanför egna gränser. På en ruta med flod tar vägen stopp: där behövs en

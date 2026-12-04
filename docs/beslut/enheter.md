@@ -49,3 +49,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   Utseende: krigaren med flintyxa i stället för klubban (`axeWeapon`); med häst sitter figuren på en låg brun häst.
   Styrkan på brickan vid foten räknar med utrustningen. Knappar "Flintyxa (+1 styrka)" och "Häst (+1 förflyttning)"
   med infosymbol (grå med skälet när det inte går); vad figuren har och nedräkningen står i den stora rutan.
+- Gustafs beslut 2026-12-04: en arbetare som står inom en annan egen boningsgräns kan överlåtas till den boningen (knapp
+  "Överlåt till <namn>", `transferUnit`, serveråtgärd `transfer`). Boningen blir arbetarens hemboning, och resursen från rutor den
+  förädlar går dit, även ett påbörjat arbete. Tar ingen förflyttning och går även när poängen är slut (Claudes förslag).
