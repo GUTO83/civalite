@@ -170,8 +170,9 @@
   /* upptäckta civilisationer, till vänster om turknappen (Gustafs beslut 2026-12-04) */
   .contacts { position: fixed; top: 17px; right: 80px; z-index: 2; display: flex; flex-direction: row-reverse; gap: 8px; }
   .contact { width: 44px; height: 44px; padding: 0; border-radius: 50%; display: grid; place-items: center;
-    background: var(--civ); color: #fff; border: 2px solid rgba(255, 255, 255, .85); box-shadow: 0 3px 10px rgba(0, 0, 0, .35);
+    background: var(--civ); color: #fff; border: 3px solid var(--civ); box-shadow: 0 3px 10px rgba(0, 0, 0, .35); overflow: hidden;
     font: 400 19px/1 Marcellus, Georgia, serif; text-shadow: 0 1px 2px rgba(0, 0, 0, .6); }
+  .contact svg { width: 100%; height: 100%; display: block; }
   /* kamerareglage (bara på pekskärm): två lodräta reglage på vänster sida, vrida överst och vinkla under */
   .camdials { display: none; }
   @media (pointer: coarse) {
@@ -375,7 +376,7 @@
 </script>
 </head>
 <body>
-<div class="version" id="version">v0.114</div>
+<div class="version" id="version">v0.115</div>
 <section id="start" class="sea">
   <div class="start-inner">
     <svg id="startArt" class="art" role="img" aria-label="En ö med fält, skogar, kullar och berg"></svg>

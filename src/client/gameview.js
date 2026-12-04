@@ -21,7 +21,7 @@ import { TECHS, techName, availableTechs } from "../shared/techs.js";
 import { renderResearchWindow } from "./researchwindow.js";
 import { renderCityWindow } from "./citywindow.js";
 import { gridOf } from "../shared/grid.js";
-import { civName } from "../shared/civs.js";
+import { civName, CIVS } from "../shared/civs.js";
 
 const $ = id => document.getElementById(id);
 // Rutans index och läge i världen, via kartans rutnät (grid.js)
@@ -317,7 +317,10 @@ function drawContacts() {
   box.replaceChildren(...list.map(({ seat, relation }) => {
     const b = Object.assign(document.createElement("button"), { type: "button", className: "contact" });
     const label = `${playerLabel(seat)} – ${RELATION_NAMES[relation] ?? relation}`;
-    b.textContent = (civName(pv.civs?.[seat]) || playerLabel(seat)).charAt(0).toUpperCase();
+    // flaggan fyller knappen, kanten i civilisationens gränsfärg (Gustafs beslut 2026-12-04)
+    const flag = CIVS[pv.civs?.[seat]]?.flag;
+    if (flag) b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${flag}</svg>`;
+    else b.textContent = (civName(pv.civs?.[seat]) || playerLabel(seat)).charAt(0).toUpperCase();
     b.title = label;
     b.setAttribute("aria-label", label);
     b.style.setProperty("--civ", PLAYER_COLORS[seat]);

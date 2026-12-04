@@ -43,3 +43,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   knapp (vad arbetaren gör just nu, varför vägen stannar vid floden m.m.) står i den stora rutan vid dubbelklick.
 - Gustafs beslut 2026-12-04: knapparna för figurernas handlingar visar bara handlingen ("Förskansa", "Flintyxa", "Häst"); vad den ger
   (+25 % i försvar, +1 styrka …) står bara i infosymbolens ruta.
+- Gustafs beslut 2026-12-04: civilisationsknapparna fylls med flaggan (Sverige, England, Ryssland; Rom purpur med SPQR i guld,
+  `flag` i civs.js), med en kant i civilisationens gränsfärg (spelarens färg).
