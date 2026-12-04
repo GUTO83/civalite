@@ -683,6 +683,35 @@ export function checkSettings({ shape, size, players, speed = DEFAULT_SPEED }) {
 }
 
 // Rutor som spelaren ser just nu (index i kartans terrain-lista)
+// ---- Relationer mellan civilisationer (Gustafs beslut 2026-12-04) ----
+// Fem stadier, från sämst till bäst; alla börjar på neutral. Vad som flyttar mellan stadierna och vad
+// de innebär bestäms senare. Relationen gäller ett par spelare och är densamma åt båda hållen:
+// state.relations = { "a-b": stadium } (a < b; saknas paret är det neutral). Spelare som har
+// upptäckt varandra: state.met[seat] = [andra platser]. Att upptäcka är ömsesidigt: så fort någon av
+// två spelare ser en enhet eller boning som tillhör den andra har båda träffats (updateContacts,
+// körs av servern efter varje drag).
+export const RELATIONS = ["war", "hostile", "neutral", "friendly", "allied"];
+export const RELATION_NAMES = { war: "Krig", hostile: "Fientlig", neutral: "Neutral", friendly: "Vänlig", allied: "Allierade" };
+export const START_RELATION = "neutral";
+const pairKey = (a, b) => (a < b ? `${a}-${b}` : `${b}-${a}`);
+export const relationBetween = (state, a, b) => state.relations?.[pairKey(a, b)] ?? START_RELATION;
+export const hasMet = (state, a, b) => !!state.met?.[a]?.includes(b);
+export function updateContacts(state) {
+  const players = state.settings.players;
+  const met = Array.from({ length: players }, (_, s) => [...(state.met?.[s] ?? [])]);
+  let changed = false;
+  for (let s = 0; s < players; s++) {
+    const vis = visibleTiles(state, s), grid = gridOf(state.map);
+    for (const o of [...state.units, ...state.cities]) {
+      if (o.owner === s || met[s].includes(o.owner) || !vis.has(grid.index(o.q, o.r))) continue;
+      met[s].push(o.owner);
+      if (!met[o.owner].includes(s)) met[o.owner].push(s);
+      changed = true;
+    }
+  }
+  return changed ? { ...state, met: met.map(m => [...m].sort((a, b) => a - b)) } : state;
+}
+
 export function visibleTiles(state, seat) {
   const grid = gridOf(state.map);
   const seen = new Set();
@@ -728,6 +757,8 @@ export function playerView(state, seat) {
     },
     decoSalt: state.decoSalt,
     civs: state.civs,
+    // civilisationer spelaren har upptäckt och relationen till dem
+    contacts: (state.met?.[seat] ?? []).map(s => ({ seat: s, relation: relationBetween(state, seat, s) })),
     visible: [...visible].sort((a, b) => a - b),
     techs: playerTechs(state, seat),
     research: playerResearch(state, seat),

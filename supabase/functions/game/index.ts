@@ -24,7 +24,7 @@
 //   my_games    {}                                       -> { games: [...] }
 
 import { createClient } from "npm:@supabase/supabase-js@2.119.1";
-import { createGame, checkSettings, applyMove, foundCity, renameCity, setCityBuild, startImprove, startRoad, startFortify, equipUnit, expandBorder, setResearch, endTurn, playerView, replayFor, REPLAY_TYPES, PLAYER_COLORS } from "../../../src/shared/game.js";
+import { createGame, checkSettings, applyMove, foundCity, renameCity, setCityBuild, startImprove, startRoad, startFortify, equipUnit, expandBorder, setResearch, endTurn, updateContacts, playerView, replayFor, REPLAY_TYPES, PLAYER_COLORS } from "../../../src/shared/game.js";
 import { CIVS } from "../../../src/shared/civs.js";
 import { applyAttack } from "../../../src/shared/combat.js";
 
@@ -247,6 +247,8 @@ async function playAction(userId: string, body: any, rule: (state: any, seat: nu
   } catch (e) {
     throw new UserError((e as Error).message);
   }
+  // civilisationer som har sett varandra har träffats (relationer, Gustafs beslut 2026-12-04)
+  result = { ...result, state: updateContacts(result.state) };
   await saveState(game, result.state, [result.event]);
   const after = { ...game, state: result.state, turn: result.state.turn, current_seat: result.state.currentSeat };
   return { game: publicGame(after, players), seat: me.seat, view: playerView(result.state, me.seat) };

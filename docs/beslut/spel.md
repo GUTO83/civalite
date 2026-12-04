@@ -25,3 +25,12 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   därför det här i `endTurn` för spelaren som får turen (`p = nextSeat`): boningar samlar, byggen blir klara, arbetare
   räknas ned, forskningen räknas. Förskansning, läkning och ny förflyttning ligger kvar vid turens slut. Antalet egna
   turer det tar är oförändrat; texterna säger "klar när din nästa tur börjar". Test: `tests/turstart.mjs`.
+
+## Relationer mellan civilisationer (2026-12-04)
+- Gustafs beslut 2026-12-04: fem stadier – Krig, Fientlig, Neutral, Vänlig, Allierade (`RELATIONS`, `RELATION_NAMES` i game.js).
+  Alla börjar på Neutral. Vad som flyttar mellan stadierna och vad de innebär beskriver Gustaf senare.
+- Relationen gäller ett par och är densamma åt båda hållen (`state.relations` { "a-b": stadium }, saknas = neutral; Claudes förslag).
+- Upptäckt (Claudes förslag om hur): ömsesidig – när någon av två spelare ser en enhet eller boning som tillhör den andra har
+  båda träffats (`state.met`, `updateContacts`, körs av servern efter varje drag). Vyn skickar `contacts` [{ seat, relation }].
+- Gustafs beslut 2026-12-04: en upptäckt civilisation får en rund knapp uppe till höger, till vänster om turknappen (spelarens
+  färg, civilisationens begynnelsebokstav; namn och relation när man håller över). På sikt öppnar den en dialog; nu händer inget.

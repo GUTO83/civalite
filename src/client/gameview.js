@@ -12,7 +12,7 @@ import { sleep, glide, stepTo, lunge, shoot, growIn, point, tween } from "./rend
 import { reachableTiles, movesLeft, maxMoves, UNIT_TYPES, tileYields, tileMoveCost, hasRiver, hasFreshWater,
   foundCityProblem, cityYields, cityTerritory, citySize, CITY_NAME_MAX, buildTurnsLeft, speedFactor,
   improveProblem, IMPROVE_ROUNDS, researchPerRound, maxHp, unitHp, isFortified, fortifyProblem, FORTIFY_BONUS, EQUIPMENT, equipTech, equipProblem, unitStrength, unitRangedStrength, unitHomeCity, resourcesOnTile,
-  roadProblem, hasRoad, ROAD_ROUNDS, BUILDABLE, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, isRanged } from "../shared/game.js";
+  roadProblem, hasRoad, ROAD_ROUNDS, BUILDABLE, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, isRanged, RELATION_NAMES } from "../shared/game.js";
 import { attackTargets, predictAttack } from "../shared/combat.js";
 import { renderAttackWindow } from "./attackwindow.js";
 import { terrainInfo, FEATURES } from "../shared/terrain.js";
@@ -307,6 +307,24 @@ function drawSelection() {
   shown.marks = marks;
 }
 
+// Upptäckta civilisationer: en rund knapp per civilisation i spelarens färg med civilisationens
+// begynnelsebokstav. Knapparna ska på sikt öppna en dialog; tills vidare händer inget (Gustafs beslut 2026-12-04).
+function drawContacts() {
+  const box = $("contacts");
+  const { game, view: pv } = shown.data;
+  const list = game.status === "active" && !replaying ? pv.contacts ?? [] : [];
+  box.hidden = !list.length;
+  box.replaceChildren(...list.map(({ seat, relation }) => {
+    const b = Object.assign(document.createElement("button"), { type: "button", className: "contact" });
+    const label = `${playerLabel(seat)} – ${RELATION_NAMES[relation] ?? relation}`;
+    b.textContent = (civName(pv.civs?.[seat]) || playerLabel(seat)).charAt(0).toUpperCase();
+    b.title = label;
+    b.setAttribute("aria-label", label);
+    b.style.setProperty("--civ", PLAYER_COLORS[seat]);
+    return b;
+  }));
+}
+
 function drawHud() {
   const { game, seat, view: pv } = shown.data;
 
@@ -320,6 +338,7 @@ function drawHud() {
     $("waiting").style.setProperty("--who", PLAYER_COLORS[game.currentSeat]);
   }
   $("replayBar").hidden = !replaying;
+  drawContacts();
   $("replayAgain").hidden = !myTurn() || !!replaying || !shown.data.replay?.length;
   const unit = replaying ? null : pv.units.find(u => u.id === selectedId);
   const panel = $("unitPanel");
