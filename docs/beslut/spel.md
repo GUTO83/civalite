@@ -53,3 +53,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   börjar, och i dialogrutan. Ändras relationen på annat sätt gäller begäran inte längre. Den som begärde får en ruta med svaret.
 - Gustafs beslut 2026-12-04: vid Krig finns bara valet "Begär fred", en begäran som den andra måste acceptera (som begäran om
   att upphöra med fientligheterna). Accepterad fred ger Neutral (Gustafs beslut 2026-12-04; först Fientlig).
+- Gustafs beslut 2026-12-04: en spelare som förlorat alla sina boningar (tagna eller raserade) är ute och får en ruta "Game over".
+  Hos de andra blir civilisationens knapp genomskinlig. Claudes förslag (för att spelet inte ska fastna): den utslagnas enheter
+  försvinner och hens turer hoppas över (`state.eliminated`). Vem som vinner är inte bestämt än.

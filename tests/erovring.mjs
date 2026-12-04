@@ -1,6 +1,6 @@
 // Ta över eller rasera en annan spelares boning (Gustafs beslut 2026-12-04): en stridande figur kan gå in
 // på en boning där ingen av ägarens enheter står (som sista steg) och väljer då att ta över eller rasera.
-import { createGame, reachableTiles, applyMove, playerView, replayFor, relationBetween } from "../src/shared/game.js";
+import { createGame, reachableTiles, applyMove, playerView, replayFor, relationBetween, endTurn } from "../src/shared/game.js";
 import { gridOf } from "../src/shared/grid.js";
 import { applyAttack, attackProblem, combatStrength } from "../src/shared/combat.js";
 let checks = 0, bad = 0, cases = 0;
@@ -16,7 +16,10 @@ for (let g = 0; g < 30 && cases < 10; g++) {
   cases++;
   const city = { id: 7, owner: 1, name: "Rom", ...grid.coord(c), size: 1, food: 3, production: 5, build: "warrior" };
   const me = { id: 1, owner: 0, type: "warrior", ...grid.coord(n1), mp: 2, hp: 10 };
-  const st = { ...base, currentSeat: 0, roads: {}, cities: [city], units: [me, { id: 9, owner: 1, type: "worker", ...grid.coord(n2), home: 7 }] };
+  const far = [...Array(grid.count).keys()].find(i => field(i) && grid.dist(grid.coord(i), grid.coord(c)) >= 6);
+  if (far === undefined) { cases--; continue; }
+  const other = { id: 6, owner: 1, name: "Ostia", ...grid.coord(far), size: 1 };   // en boning till, så att hen inte blir ute
+  const st = { ...base, currentSeat: 0, roads: {}, cities: [city, other], units: [me, { id: 9, owner: 1, type: "worker", ...grid.coord(n2), home: 7 }] };
   const reach = reachableTiles(st, me);
   ok(reach.get(c)?.capture === true, "stridande figur når boningen");
   ok([...reach.values()].every(t => t.i === c || !t.path.slice(1, -1).some(([q, r]) => grid.index(q, r) === c)), "inte igenom boningen");
@@ -33,7 +36,7 @@ for (let g = 0; g < 30 && cases < 10; g++) {
   ok(relationBetween(take.state, 0, 1) === "war", "intåg ger krig");
   ok(replayFor([{ id: 3, ...take.event }], 1).some(e => e.type === "captured" && e.choice === "take" && e.name === "Rom"), "förra ägaren får veta");
   const raze = applyMove(st, 0, 1, q, r, "raze").state;
-  ok(!raze.cities.length && raze.ruins?.[c]?.name === "Rom", "raserad: ruiner");
+  ok(!raze.cities.some(x => x.id === 7) && raze.ruins?.[c]?.name === "Rom", "raserad: ruiner");
   ok(playerView(raze, 0).ruins?.[c] && playerView(raze, 1).ruins?.[c], "båda ser ruinerna");
   // anfall mot en försvarare i boningen (Gustafs beslut 2026-12-04): går, utan terräng- och flodbonus
   const def = { id: 8, owner: 1, type: "warrior", ...grid.coord(c), hp: 10 };
@@ -46,6 +49,13 @@ for (let g = 0; g < 30 && cases < 10; g++) {
   const fight = applyAttack({ ...ws, units: [strong, { ...def, hp: 1 }] }, 0, 1, q, r).state;
   const after = fight.units.find(u => u.id === 1);
   ok(!fight.units.some(u => u.id === 8) && after && grid.index(after.q, after.r) !== c, "försvararen faller, segraren går inte in direkt");
+  // sista boningen förlorad: ute (Gustafs beslut 2026-12-04)
+  const lost = applyMove({ ...st, cities: [city], met: [[1], [0]] }, 0, 1, q, r, "raze").state;
+  ok(lost.eliminated?.includes(1) && !lost.units.some(u => u.owner === 1), "ute: enheterna försvinner");
+  ok(playerView(lost, 1).eliminated.includes(1) && playerView(lost, 0).contacts.find(x => x.seat === 1)?.out === true, "vyn visar att hen är ute");
+  const t = endTurn(lost, 0).state;
+  ok(t.currentSeat === 0 && t.turn === lost.turn + 1, "turen hoppar över den som är ute");
+  ok(!raze.eliminated?.length, "med en boning kvar: inte ute");
 }
 console.log(`erövring: ${cases} fall, ${checks} kontroller, bad ${bad}`);
 if (cases < 5) { bad++; console.log("för få fall"); }

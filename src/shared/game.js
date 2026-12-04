@@ -871,7 +871,8 @@ export function playerView(state, seat) {
     decoSalt: state.decoSalt,
     civs: state.civs,
     // civilisationer spelaren har upptäckt och relationen till dem
-    contacts: (state.met?.[seat] ?? []).map(s => ({ seat: s, relation: relationBetween(state, seat, s) })),
+    contacts: (state.met?.[seat] ?? []).map(s => ({ seat: s, relation: relationBetween(state, seat, s), ...(state.eliminated?.includes(s) ? { out: true } : {}) })),
+    eliminated: state.eliminated ?? [],   // spelare som är ute (har förlorat alla boningar)
     // begäran till och från spelaren som väntar på svar
     proposals: openProposals(state).filter(p => p.from === seat || p.to === seat).map(({ id, from, to, choice }) => ({ id, from, to, choice })),
     visible: [...visible].sort((a, b) => a - b),
@@ -1030,6 +1031,13 @@ export function applyMove(state, seat, unitId, q, r, choice = null) {
       next.cities = state.cities.filter(c => c.id !== city.id);
       next.ruins = { ...(state.ruins ?? {}), [ti]: { name: city.name, owner: city.owner } };
     }
+    // har den förra ägaren inga boningar kvar är hen ute: Game over, enheterna försvinner och turerna
+    // hoppas över (Gustafs beslut 2026-12-04)
+    if (!next.cities.some(c => c.owner === city.owner)) {
+      next.eliminated = [...new Set([...(state.eliminated ?? []), city.owner])].sort((a, b) => a - b);
+      next.units = next.units.filter(u => u.owner !== city.owner);
+      captured.eliminated = true;
+    }
   }
   const explored = new Set(state.explored[seat]);
   for (const i of visibleTiles(next, seat)) explored.add(i);
@@ -1052,8 +1060,10 @@ export function applyMove(state, seat, unitId, q, r, choice = null) {
 // och full förflyttning. Efter sista spelaren börjar en ny runda.
 export function endTurn(state, seat) {
   if (state.currentSeat !== seat) throw new Error("Det är inte din tur");
-  const nextSeat = (seat + 1) % state.settings.players;
-  const turn = nextSeat === 0 ? state.turn + 1 : state.turn;
+  // spelare som är ute (har förlorat alla boningar) hoppas över (Gustafs beslut 2026-12-04)
+  let nextSeat = seat;
+  do nextSeat = (nextSeat + 1) % state.settings.players; while (state.eliminated?.includes(nextSeat) && nextSeat !== seat);
+  const turn = nextSeat <= seat ? state.turn + 1 : state.turn;
   // Det som händer när en tur börjar (Gustafs beslut 2026-12-04): boningar samlar, byggen och arbetares arbete blir klara
   // och forskningen räknas för spelaren som står på tur (p), så att resultaten syns först då och inte direkt när
   // föregående spelare avslutar sin tur. Förskansning och läkning hör till turens slut (seat) och sker nedan.

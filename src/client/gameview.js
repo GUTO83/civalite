@@ -56,8 +56,16 @@ function pendingExpand() {
   return pv.cities.find(c => c.owner === shown.data.seat && c.expand > 0
     && borderCandidates({ map: pv.map, cities: pv.cities }, c).size > 0);
 }
+// Game over (Gustafs beslut 2026-12-04): spelaren har förlorat alla sina boningar. Visas en gång per spel och fönster.
+const gameOverShown = new Set();
+function announceGameOver() {
+  if (!shown?.data?.view?.eliminated?.includes(shown.data.seat) || gameOverShown.has(shown.code)) return;
+  gameOverShown.add(shown.code);
+  showNotice("Game over", "Du har förlorat alla dina boningar.");
+}
 function promptExpand() {
   if (replaying) return;
+  announceGameOver();
   announceDiplomacy();
   announceProposals();
   announceTechs();
@@ -391,9 +399,9 @@ function drawSelection() {
 function drawContacts() {
   const box = $("contacts");
   const { game, view: pv } = shown.data;
-  const list = game.status === "active" && !replaying ? pv.contacts ?? [] : [];
+  const list = game.status === "active" && !replaying ? pv.contacts ?? [] : [];   // utslagna blir genomskinliga
   box.hidden = !list.length;
-  box.replaceChildren(...list.map(({ seat, relation }) => {
+  box.replaceChildren(...list.map(({ seat, relation, out }) => {
     const b = Object.assign(document.createElement("button"), { type: "button", className: "contact" });
     const label = `${playerLabel(seat)} – ${RELATION_NAMES[relation] ?? relation}`;
     // flaggan fyller knappen, kanten i civilisationens gränsfärg (Gustafs beslut 2026-12-04)
@@ -404,7 +412,7 @@ function drawContacts() {
     b.setAttribute("aria-label", label);
     b.style.setProperty("--civ", PLAYER_COLORS[seat]);
     // relationen som en smiley i hörnet (Gustafs beslut 2026-12-04)
-    const wrap = Object.assign(document.createElement("span"), { className: "contactwrap" });
+    const wrap = Object.assign(document.createElement("span"), { className: "contactwrap" + (out ? " out" : "") });
     const face = Object.assign(document.createElement("span"), { className: "mood" });
     face.innerHTML = moodFace(relation);
     face.setAttribute("aria-hidden", "true");
