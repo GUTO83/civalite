@@ -244,7 +244,7 @@ function drawUnits(hidden = null, hiddenCities = null) {
       setLoop(model, u.work || u.working ? "work" : "idle", u.id);   // arbetare som förädlar svingar hackan
       if (maxHp(u)) addHealthBar(model, unitHp(u), maxHp(u));   // hälsa, egna och andras (inte för civila)
       if (UNIT_TYPES[u.type]?.strength) addStrengthBadge(model, unitStrength(u));   // styrkan vid foten (med utrustning)
-      if (u.owner === shown.data.seat && myTurn() && movesLeft(u) >= 1) model.add(makeMoveGlow());   // kan gå: grönt sken
+      if (u.owner === shown.data.seat && myTurn() && movesLeft(u) > 0) model.add(makeMoveGlow());   // egna med poäng kvar: grönt sken (andras syns inte)
       if (isFortified(u)) addFortifyShield(model, PLAYER_COLORS[u.owner]);   // förskansad: sköld, syns för alla
       const { x, z } = tilePos(u.q, u.r);
       const shared = list.length > 1;

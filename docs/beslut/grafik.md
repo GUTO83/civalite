@@ -46,3 +46,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   `unitLook(type, civ)` och `settlementLook(civ)`. makeUnit och makeCityPiece får spelarens civilisation (`civOf` i gameview.js,
   från `view.civs`). Nya procedurmodeller läggs i BUILDERS / SETTLEMENT_BUILDERS i models.js; rörelserna följer enhetstypen.
 - Gustafs beslut 2026-12-04: styrkebrickan mitt på foten (framkanten i bilden), vit med svart siffra, i stället för mörk nere till vänster.
+- Gustafs beslut 2026-12-04: det gröna skenet gäller egna figurer med förflyttningspoäng kvar (> 0) på ens egen tur, syns bara för
+  ägaren och är större än foten så att det syns runt den. Markeringsringen ritas över skenet, och båda ligger över boningens mark
+  så att de syns när figuren står på en boning.

@@ -40,8 +40,8 @@ const RING_MAT = new THREE.MeshBasicMaterial({ color: K.footRing, transparent: t
   polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
 export function makeFootRing() {
   const ring = new THREE.Mesh(RING_GEO, RING_MAT);
-  ring.position.y = 0.012;
-  ring.renderOrder = 3;
+  ring.position.y = 0.046;   // över boningens mark och över det gröna skenet (Gustafs beslut 2026-12-04)
+  ring.renderOrder = 4;
   return ring;
 }
 // Pulsen (t = tid i sekunder)
@@ -53,12 +53,12 @@ export function pulseFootRing(ring, t) {
 
 // Grönt sken under en egen figur som har minst 1 förflyttningspoäng kvar (Gustafs beslut 2026-12-04):
 // en mjuk skiva som pulserar lätt (pulseMoveGlow varje bildruta)
-const GLOW_GEO = new THREE.CircleGeometry(0.36, 32).rotateX(-Math.PI / 2);
+const GLOW_GEO = new THREE.CircleGeometry(0.58, 40).rotateX(-Math.PI / 2);   // större än foten, så att skenet syns runt den
 const GLOW_TEX = (() => {
   const c = Object.assign(document.createElement("canvas"), { width: 64, height: 64 });
   const ctx = c.getContext("2d");
   const g = ctx.createRadialGradient(32, 32, 4, 32, 32, 32);
-  g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(0.55, "rgba(255,255,255,0.6)"); g.addColorStop(1, "rgba(255,255,255,0)");
+  g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(0.6, "rgba(255,255,255,0.95)"); g.addColorStop(1, "rgba(255,255,255,0)");
   ctx.fillStyle = g; ctx.fillRect(0, 0, 64, 64);
   return new THREE.CanvasTexture(c);
 })();
@@ -66,11 +66,11 @@ const GLOW_MAT = new THREE.MeshBasicMaterial({ color: K.moveGlow, map: GLOW_TEX,
   blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
 export function makeMoveGlow() {
   const m = new THREE.Mesh(GLOW_GEO, GLOW_MAT);
-  m.position.y = 0.01;
+  m.position.y = 0.04;   // över boningens nertrampade mark (0,04 hög), så att det syns även på en boning
   m.renderOrder = 2;
   m.name = "moveGlow";
   return m;
 }
 export function pulseMoveGlow(t) {
-  GLOW_MAT.opacity = 0.4 + 0.3 * (0.5 + 0.5 * Math.sin(t * 2.2));
+  GLOW_MAT.opacity = 0.45 + 0.35 * (0.5 + 0.5 * Math.sin(t * 2.2));
 }
