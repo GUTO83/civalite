@@ -33,3 +33,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs beslut 2026-12-03: en förädlad ruta ska synas mycket tydligare. Byggnaden står på en jordplatta bredvid resursen:
   gård (vete), jägartält med hägn (vilt), skogshuggarstuga (trä), stenbrott (sten), gruva (flinta). Vilken byggnad som
   hör till vilken resurs står i `improvement` på resursens rad i `src/shared/resources.js`; färgerna i `COLORS.building` (palette.js).
+- Gustafs beslut 2026-12-04: fog of war tydligare – rutor utom synhåll mörkare (`fogTint` i palette.js från [0.46, 0.5, 0.6] till [0.27, 0.3, 0.38]).

@@ -38,7 +38,7 @@ export const COLORS = {
     waterFallback: 0x3c8fbf, landFallback: 0x9a9a8e,   // om en terrängtyp saknar färger
     gridLines: 0x1d2a14,
     unexplored: [0xe3d5b4, 0xdccdab, 0xe8dbbd], unexploredGlow: 0x5e5444,
-    fogTint: [0.46, 0.5, 0.6],                    // dunkel: färgen gångras med detta (mörkare, blåare)
+    fogTint: [0.27, 0.3, 0.38],                   // dunkel (mörkare, Gustafs beslut 2026-12-04): färgen gångras med detta (mörkare, blåare)
     selection: 0xfff4c2,                          // ramen runt rutan i rutinfon
   },
   // figurerna (models.js)
