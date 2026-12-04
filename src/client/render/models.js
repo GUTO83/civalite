@@ -301,8 +301,11 @@ function strengthMaterial(n) {
     ctx.strokeStyle = "rgba(0, 0, 0, 0.55)"; ctx.lineWidth = 3; ctx.stroke();
     ctx.fillStyle = "#111111";
     ctx.font = "bold 38px Georgia, serif";
-    ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    ctx.fillText(String(n), S / 2, S / 2 + 2);
+    // exakt i mitten: siffrans egen bildruta mäts, så att den hamnar mitt i cirkeln åt alla håll
+    ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+    const m = ctx.measureText(String(n));
+    const w = m.actualBoundingBoxLeft + m.actualBoundingBoxRight, h = m.actualBoundingBoxAscent + m.actualBoundingBoxDescent;
+    ctx.fillText(String(n), S / 2 - w / 2 + m.actualBoundingBoxLeft, S / 2 + h / 2 - m.actualBoundingBoxDescent);
     const tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
     strengthMats.set(n, new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false }));
