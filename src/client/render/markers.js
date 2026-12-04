@@ -53,12 +53,12 @@ export function pulseFootRing(ring, t) {
 
 // Grönt sken under en egen figur som har minst 1 förflyttningspoäng kvar (Gustafs beslut 2026-12-04):
 // en mjuk skiva som pulserar lätt (pulseMoveGlow varje bildruta)
-const GLOW_GEO = new THREE.CircleGeometry(0.46, 40).rotateX(-Math.PI / 2);   // större än foten, så att skenet syns runt den
+const GLOW_GEO = new THREE.CircleGeometry(0.42, 40).rotateX(-Math.PI / 2);   // foten har radie 0,32: skenet sticker precis ut runt den
 const GLOW_TEX = (() => {
   const c = Object.assign(document.createElement("canvas"), { width: 64, height: 64 });
   const ctx = c.getContext("2d");
   const g = ctx.createRadialGradient(32, 32, 4, 32, 32, 32);
-  g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(0.6, "rgba(255,255,255,0.95)"); g.addColorStop(1, "rgba(255,255,255,0)");
+  g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(0.78, "rgba(255,255,255,1)"); g.addColorStop(1, "rgba(255,255,255,0)");   // fullt ut till fotens kant, sedan mjukt ut
   ctx.fillStyle = g; ctx.fillRect(0, 0, 64, 64);
   return new THREE.CanvasTexture(c);
 })();
@@ -72,5 +72,5 @@ export function makeMoveGlow() {
   return m;
 }
 export function pulseMoveGlow(t) {
-  GLOW_MAT.opacity = 0.35 + 0.25 * (0.5 + 0.5 * Math.sin(t * 2.2));
+  GLOW_MAT.opacity = 0.55 + 0.35 * (0.5 + 0.5 * Math.sin(t * 2.2));
 }
