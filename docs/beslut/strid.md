@@ -46,3 +46,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs beslut 2026-12-04: för att få anfalla en annan spelares enhet (stridande eller civil) i närstrid måste ens figur ha kunnat
   gå in på rutan om enheten inte stått där (samma förflyttningsregler: poängen räcker, eller första steget med alla poäng, eller
   extrasteget längs flod/väg; `attackProblem` i combat.js). Distansanfall (bågskytt) påverkas inte (Claudes tolkning).
+- Gustafs beslut 2026-12-04: förskansningen träder i kraft (och skölden syns) först när ägarens nästa tur börjar, inte när hen avslutar turen.

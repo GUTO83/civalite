@@ -46,14 +46,19 @@ for (let g = 0; g < 20; g++) {
   state = endTurn(state, 0).state;
   state = startFortify(state, 1, 2).state;
   ok(unit(state, 2).fortify === "pending" && unit(state, 2).mp === 0, "förskansningen tar turen");
-  ok(!isFortified(unit(state, 2)), "inte klar förrän turen är slut");
+  ok(!isFortified(unit(state, 2)), "inte klar direkt");
   expectError(() => startFortify(state, 1, 2), "förskansar sig redan");
   ok(!playerView(state, 0).units.find(u => u.id === 2).fortified, "andra ser inte en förskansning som just börjat");
   const pv0 = playerView(state, 0).units.find(u => u.id === 2);
   if ("fortify" in pv0) leaks++;
 
   state = endTurn(state, 1).state;
-  ok(unit(state, 2).fortify === "done" && isFortified(unit(state, 2)), "klar när ägaren avslutat turen");
+  // klar först när ägarens nästa tur börjar (Gustafs beslut 2026-12-04)
+  ok(unit(state, 2).fortify === "pending" && !isFortified(unit(state, 2)), "inte klar när ägaren avslutat turen");
+  ok(!playerView(state, 0).units.find(u => u.id === 2).fortified, "ingen sköld förrän ägarens tur börjar");
+  state = endTurn(state, 0).state;
+  ok(unit(state, 2).fortify === "done" && isFortified(unit(state, 2)), "klar när ägarens nästa tur börjar");
+  state = endTurn(state, 1).state;   // spelare 1:s tur igen
   const seen = playerView(state, 0).units.find(u => u.id === 2);
   ok(seen.fortified === true && isFortified(seen), "andra ser skölden");
   if ("fortify" in seen) leaks++;   // hälsan syns (Gustafs beslut 2026-12-03)

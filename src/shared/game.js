@@ -1009,8 +1009,8 @@ export function endTurn(state, seat) {
   // utrustning för spelaren som får turen: blir klar, eller räknar ned när resursen saknas
   next.units = settleGear(next, p);
 
-  // förskansning som spelaren börjat den här turen blir klar
-  next.units = next.units.map(u => (u.owner === seat && u.fortify === "pending" ? { ...u, fortify: "done" } : u));
+  // förskansning blir klar när ägarens nästa tur börjar (Gustafs beslut 2026-12-04, tidigare vid turslut)
+  next.units = next.units.map(u => (u.owner === p && u.fortify === "pending" ? { ...u, fortify: "done" } : u));
 
   // läkning: en figur som inte rört sig eller anfallit den här rundan får tillbaka HEAL hälsa
   // (HEAL_HOME inom en egen boningsgräns); sedan börjar en ny runda för spelarens figurer

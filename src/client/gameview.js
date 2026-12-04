@@ -533,7 +533,7 @@ function fortifyControls(unit) {
   const span = (text, cls = "") => Object.assign(document.createElement("span"), { textContent: text, className: cls });
   const pct = Math.round(FORTIFY_BONUS * 100);
   if (unit.fortify === "done") { panelHints.push("Går eller anfaller figuren bryts förskansningen."); return [span(`Förskansad: +${pct} % i försvar.`)]; }
-  if (unit.fortify === "pending") return [span("Förskansar sig – klar när du avslutar turen.")];
+  if (unit.fortify === "pending") return [span("Förskansar sig – klar när din nästa tur börjar.")];
   if (!myTurn() || fortifyProblem(unit)) return [];
   const btn = Object.assign(document.createElement("button"), { type: "button", className: "primary", textContent: "Förskansa" });
   btn.addEventListener("click", () => {
@@ -542,7 +542,7 @@ function fortifyControls(unit) {
     btn.textContent = "Förskansar…";
     actions.onFortify(unit.id);
   });
-  return [withInfo(btn, `+${pct} % i försvar. Tar figurens tur; skölden kommer när du avslutat turen.`)];
+  return [withInfo(btn, `+${pct} % i försvar. Tar figurens tur; förskansningen och skölden kommer när din nästa tur börjar.`)];
 }
 // Utrustning (Gustafs beslut 2026-12-04): flintyxa och häst. Knapp per sak när spelaren har teknologin
 // (grå med skälet i infosymbolen om det inte går); det figuren redan har står i den stora rutan.
