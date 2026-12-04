@@ -173,6 +173,9 @@
     background: var(--civ); color: #fff; border: 3px solid var(--civ); box-shadow: 0 3px 10px rgba(0, 0, 0, .35); overflow: hidden;
     font: 400 19px/1 Marcellus, Georgia, serif; text-shadow: 0 1px 2px rgba(0, 0, 0, .6); }
   .contact svg { width: 100%; height: 100%; display: block; }
+  .contactwrap { position: relative; display: block; }
+  .mood { position: absolute; right: -4px; bottom: -4px; width: 20px; height: 20px; pointer-events: none; }
+  .mood svg { width: 100%; height: 100%; display: block; }
   /* kamerareglage (bara på pekskärm): två lodräta reglage på vänster sida, vrida överst och vinkla under */
   .camdials { display: none; }
   @media (pointer: coarse) {
@@ -378,7 +381,7 @@
 </script>
 </head>
 <body>
-<div class="version" id="version">v0.130</div>
+<div class="version" id="version">v0.131</div>
 <section id="start" class="sea">
   <div class="start-inner">
     <svg id="startArt" class="art" role="img" aria-label="En ö med fält, skogar, kullar och berg"></svg>

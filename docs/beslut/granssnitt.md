@@ -47,3 +47,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   `flag` i civs.js), med en kant i civilisationens gränsfärg (spelarens färg).
 - Gustafs beslut 2026-12-04: webbläsarens högerklicksmeny är avstängd i hela spelvyn (inte bara på kartan), utom i textfält.
 - Gustafs beslut 2026-12-04: när en teknologi blir färdigforskad visas en ruta med vad den innebär ("<namn> är färdigforskad! Den låser upp: …", samma text som i forskningsfönstret); stängs med OK. Flera rutor (även boning som växer) visas efter varandra. Vilka teknologier som redan visats sparas i webbläsaren per spel.
+- Gustafs beslut 2026-12-04: civilisationsknapparna har en smiley i nedre högra hörnet för relationen: glad klargrön (allierade), lite glad ljusgrön (vänlig), rak mun gul (neutral), lite arg orange (fientlig), arg röd med rynkade ögonbryn (krig).

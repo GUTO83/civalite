@@ -350,8 +350,29 @@ function drawContacts() {
     b.title = label;
     b.setAttribute("aria-label", label);
     b.style.setProperty("--civ", PLAYER_COLORS[seat]);
-    return b;
+    // relationen som en smiley i hörnet (Gustafs beslut 2026-12-04)
+    const wrap = Object.assign(document.createElement("span"), { className: "contactwrap" });
+    const face = Object.assign(document.createElement("span"), { className: "mood" });
+    face.innerHTML = moodFace(relation);
+    face.setAttribute("aria-hidden", "true");
+    wrap.append(b, face);
+    return wrap;
   }));
+}
+// Smiley för relationen: färg och mun från glad (allierade) till arg (krig)
+const MOODS = {
+  allied: ["#2ecc40", "M7 13.5q5 5 10 0"],            // glad, klargrön
+  friendly: ["#9fe08a", "M7.5 14.5q4.5 2.5 9 0"],     // lite glad, ljusgrön
+  neutral: ["#f4d03f", "M7.5 15h9"],                  // rak mun, gul
+  hostile: ["#f39c12", "M7.5 16q4.5-2 9 0"],          // lite arg, orange
+  war: ["#e0412f", "M7 17.5q5-4.5 10 0"],             // arg, röd
+};
+function moodFace(relation) {
+  const [color, mouth] = MOODS[relation] ?? MOODS.neutral;
+  const brows = relation === "war" ? `<path d="M6.5 7.5l4 1.6M17.5 7.5l-4 1.6" stroke="#1d1a12" stroke-width="1.6" stroke-linecap="round"/>` : "";
+  return `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="${color}" stroke="#1d1a12" stroke-width="1.4"/>
+    <circle cx="8.6" cy="10" r="1.5" fill="#1d1a12"/><circle cx="15.4" cy="10" r="1.5" fill="#1d1a12"/>${brows}
+    <path d="${mouth}" fill="none" stroke="#1d1a12" stroke-width="1.8" stroke-linecap="round"/></svg>`;
 }
 
 function drawHud() {
