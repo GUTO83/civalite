@@ -174,6 +174,12 @@
     font: 400 19px/1 Marcellus, Georgia, serif; text-shadow: 0 1px 2px rgba(0, 0, 0, .6); }
   .contact svg { width: 100%; height: 100%; display: block; }
   .contactwrap { position: relative; display: block; }
+  .cw-box.dialog .cw-head { display: flex; align-items: center; gap: 10px; }
+  .dlg-flag { width: 34px; height: 34px; border-radius: 50%; overflow: hidden; flex: none; border: 3px solid var(--civ); background: var(--civ); }
+  .dlg-flag svg, .dlg-mood svg { width: 100%; height: 100%; display: block; }
+  .dlg-rel { display: flex; align-items: center; gap: 8px; }
+  .dlg-mood { width: 22px; height: 22px; flex: none; }
+  .cw-box.dialog .cw-close { margin-left: auto; }
   .mood { position: absolute; right: -4px; bottom: -4px; width: 20px; height: 20px; pointer-events: none; }
   .mood svg { width: 100%; height: 100%; display: block; }
   /* kamerareglage (bara på pekskärm): två lodräta reglage på vänster sida, vrida överst och vinkla under */
@@ -381,7 +387,7 @@
 </script>
 </head>
 <body>
-<div class="version" id="version">v0.132</div>
+<div class="version" id="version">v0.133</div>
 <section id="start" class="sea">
   <div class="start-inner">
     <svg id="startArt" class="art" role="img" aria-label="En ö med fält, skogar, kullar och berg"></svg>
@@ -487,6 +493,7 @@
   <div id="attackWindow" class="citywin" hidden></div>
   <div id="infoWindow" class="citywin" hidden></div>
   <div id="expandNotice" class="citywin" hidden></div>
+  <div id="dialogWindow" class="citywin" hidden></div>
   <div id="infoPop" class="infopop" role="tooltip" hidden></div>
   <div id="toast" class="toast" role="status" hidden></div>
   <button id="replayAgain" class="replayagain" type="button" hidden>▶ Förra rundan</button>

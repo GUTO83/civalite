@@ -356,9 +356,46 @@ function drawContacts() {
     face.innerHTML = moodFace(relation);
     face.setAttribute("aria-hidden", "true");
     wrap.append(b, face);
+    b.addEventListener("dblclick", () => openDialog(seat));   // dialog (Gustafs beslut 2026-12-04)
     return wrap;
   }));
 }
+// Dialog med en annan civilisation (Gustafs beslut 2026-12-04): öppnas med dubbelklick på civilisationens
+// knapp uppe till höger. Ramen finns; vad som ska stå och gå att göra där bestäms härnäst.
+let dialogSeat = null;
+function openDialog(seat) {
+  if (!shown || replaying) return;
+  const pv = shown.data.view;
+  const contact = (pv.contacts ?? []).find(c => c.seat === seat);
+  if (!contact) return;
+  dialogSeat = seat;
+  const win = $("dialogWindow");
+  const box = Object.assign(document.createElement("div"), { className: "cw-box info dialog" });
+  box.setAttribute("role", "dialog");
+  const head = Object.assign(document.createElement("div"), { className: "cw-head" });
+  const flag = Object.assign(document.createElement("span"), { className: "dlg-flag" });
+  const f = CIVS[pv.civs?.[seat]]?.flag;
+  if (f) flag.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${f}</svg>`;
+  flag.style.setProperty("--civ", PLAYER_COLORS[seat]);
+  const h = Object.assign(document.createElement("h2"), { textContent: civName(pv.civs?.[seat]) || playerLabel(seat) });
+  const close = Object.assign(document.createElement("button"), { type: "button", className: "cw-close", textContent: "×" });
+  close.setAttribute("aria-label", "Stäng");
+  close.addEventListener("click", closeDialog);
+  head.append(flag, h, close);
+  const body = Object.assign(document.createElement("div"), { className: "cw-body" });
+  const rel = Object.assign(document.createElement("div"), { className: "dlg-rel" });
+  const face = Object.assign(document.createElement("span"), { className: "dlg-mood" });
+  face.innerHTML = moodFace(contact.relation);
+  rel.append(face, `${playerLabel(seat)} · ${RELATION_NAMES[contact.relation] ?? contact.relation}`);
+  body.append(rel, Object.assign(document.createElement("p"), { className: "cw-muted", textContent: "Här kommer ni kunna föra dialog." }));
+  box.append(head, body);
+  win.replaceChildren(box);
+  win.hidden = false;
+}
+function closeDialog() { dialogSeat = null; $("dialogWindow").hidden = true; }
+$("dialogWindow").addEventListener("click", e => { if (e.target === e.currentTarget) closeDialog(); });
+addEventListener("keydown", e => { if (e.key === "Escape" && dialogSeat != null) closeDialog(); });
+
 // Smiley för relationen: färg och mun från glad (allierade) till arg (krig)
 const MOODS = {
   allied: ["#2ecc40", "M7 13.5q5 5 10 0"],            // glad, klargrön
