@@ -117,10 +117,10 @@ const BUILDERS = {
   // Yxkrigaren: samma grottmänniska, med en flintyxa i stället för klubban
   axeman(color) { return caveman(color, axeWeapon()); },
   archer(color) {
-    const g = figure(color, { hat: "hood" });
+    const g = figure(color);   // utan mössa (Gustafs beslut 2026-12-04)
     // bågen med strängen i en led vid handen, så att den kan lyftas och siktas (motions.js)
     const bow = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.012, 4, 10, Math.PI), mat(WOOD));
-    bow.rotation.set(0, Math.PI / 2, -Math.PI / 2); bow.castShadow = true;
+    bow.rotation.set(0, Math.PI / 2, Math.PI / 2); bow.castShadow = true;   // lodrät, bågen buktar framåt (+z), strängen bakom
     g.add(joint("bow", 0.12, 0.32, 0.04, bow, part(cyl(0.004, 0.004, 0.32, 3), CLOTH, 0, 0, 0)));   // båge och sträng
     g.add(part(cyl(0.035, 0.03, 0.18, 6), F.quiver, -0.06, 0.34, -0.08, 0.3, 0, 0.2));  // koger
     return [g];
