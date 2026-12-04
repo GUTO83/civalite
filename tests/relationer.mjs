@@ -95,6 +95,11 @@ for (let g = 0; g < 40 && fights < 10; g++) {
   const warNow = { ...t1, relations: { "0-1": "war" } };
   ok(playerView(warNow, 1).proposals.length === 0, "begäran gäller inte efter krig");
   ok(replayFor([{ id: 8, seat: 0, type: "diplomacy", payload: { other: 1, choice: "requestPeace", proposal: pid } }], 1).length === 0, "själva begäran spelas inte upp");
+  ok(diplomacyChoices("war").map(c => c.id).join() === "makePeace", "krig: bara begäran om fred");
+  const ws = { ...st, relations: { "0-1": "war" } };
+  const wa = applyDiplomacy(ws, 0, 1, "makePeace").state;
+  ok(relationBetween(wa, 0, 1) === "war", "fred väntar på svar");
+  ok(relationBetween(respondProposal({ ...wa, currentSeat: 1 }, 1, wa.proposals[0].id, true).state, 0, 1) === "hostile", "accepterad fred: fientlig");
   ok(threw === 4, "nekas: inte träffats, inte ens tur, valet finns inte vid krig, okänt val");
 }
 if (fights < 5) { bad++; console.log("för få fall för anfall och intrång"); }

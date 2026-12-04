@@ -772,6 +772,10 @@ export const DIPLOMACY = {
     { id: "requestPeace", name: "Begär att upphöra med fientligheterna", to: "neutral", ask: true },
     { id: "declareWar", name: "Förklara krig", to: "war" },
   ],
+  // krig: bara en begäran om fred, som leder till fientlig (Claudes tolkning: ett steg i taget)
+  war: [
+    { id: "makePeace", name: "Begär fred", to: "hostile", ask: true },
+  ],
 };
 export const diplomacyChoices = relation => DIPLOMACY[relation] ?? [];
 export const diplomacyChoice = id => Object.values(DIPLOMACY).flat().find(c => c.id === id) ?? null;

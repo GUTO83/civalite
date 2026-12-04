@@ -90,6 +90,8 @@ const DIPLOMACY_NOTICE = {
   declareWar: who => [`${who} har förklarat krig mot dig!`],
   "requestPeace:accepted": who => [`${who} har accepterat att upphöra med fientligheterna!`],
   "requestPeace:declined": who => [`${who} har avböjt att upphöra med fientligheterna.`],
+  "makePeace:accepted": who => [`${who} har accepterat fred!`],
+  "makePeace:declined": who => [`${who} har avböjt fred.`],
 };
 // Begäran till spelaren som väntar på svar: en ruta med Acceptera och Avböj när turen börjar (en gång per
 // begäran och fönster; finns kvar i dialogrutan tills den besvarats)
@@ -101,7 +103,8 @@ function announceProposals() {
     if (askedProposals.has(key)) continue;
     askedProposals.add(key);
     const who = civName(shown.data.view.civs?.[pr.from]) || playerLabel(pr.from);
-    showNotice(`${who} begär att ${pr.choice === "requestPeace" ? "ni upphör med fientligheterna" : diplomacyChoice(pr.choice)?.name.toLowerCase()}.`,
+    const ASK = { requestPeace: "begär att ni upphör med fientligheterna", makePeace: "begär fred" };
+    showNotice(`${who} ${ASK[pr.choice] ?? diplomacyChoice(pr.choice)?.name.toLowerCase()}.`,
       `Accepterar du blir relationen ${(RELATION_NAMES[diplomacyChoice(pr.choice)?.to] ?? "").toLowerCase()}.`, pr);
   }
 }
