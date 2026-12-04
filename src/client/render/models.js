@@ -99,14 +99,26 @@ function clubWeapon() {
   club.add(part(ico(0.02), F.clubKnots, 0.01, 0.3, -0.045));
   return club;
 }
-// Flintyxan: rakt träskaft med ett mörkt, kantigt flintblad som är surrat fast upptill
+// Flintyxan: en klassisk stenyxa (Gustafs beslut 2026-12-04) – rakt träskaft och ett stort, platt stenblad
+// som är smalt vid skaftet och vidgar sig till en bred, böjd egg; surrat fast med läderremmar i kors
+const AXE_BLADE = (() => {
+  const s = new THREE.Shape();
+  s.moveTo(-0.02, -0.035);
+  s.lineTo(0.09, -0.085);                                     // nedre kanten vidgar sig
+  s.quadraticCurveTo(0.165, 0, 0.09, 0.085);                  // bred, böjd egg
+  s.lineTo(-0.02, 0.035);                                     // övre kanten
+  s.quadraticCurveTo(-0.045, 0, -0.02, -0.035);               // nacken bakom skaftet
+  const g = new THREE.ExtrudeGeometry(s, { depth: 0.022, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.006, bevelSegments: 1, curveSegments: 6 });
+  g.translate(0, 0, -0.011);
+  return g;
+})();
 function axeWeapon() {
   const axe = new THREE.Group();
-  axe.add(part(cyl(0.02, 0.018, 0.34, 6), WOOD, 0, 0.17, 0));                    // skaft
-  const blade = part(new THREE.CylinderGeometry(0.075, 0.03, 0.012, 3), F.flint, 0.055, 0.29, 0, Math.PI / 2, 0, -Math.PI / 2);
-  blade.scale.set(1, 1, 1.25);
-  axe.add(blade);                                                                    // flintblad åt ena sidan
-  axe.add(part(cyl(0.027, 0.027, 0.05, 6), F.lashing, 0, 0.29, 0));                // surrning
+  axe.add(part(cyl(0.021, 0.018, 0.4, 6), WOOD, 0, 0.2, 0));                     // skaft
+  axe.add(part(AXE_BLADE, F.flint, 0.012, 0.33, 0));                               // bladet åt sidan, platt i bildens plan
+  axe.add(part(box(0.05, 0.016, 0.034), F.lashing, 0.004, 0.36, 0, 0, 0, 0.5));    // remmar i kors över bladet
+  axe.add(part(box(0.05, 0.016, 0.034), F.lashing, 0.004, 0.3, 0, 0, 0, -0.5));
+  axe.add(part(cyl(0.025, 0.021, 0.03, 6), WOOD, 0, 0.405, 0));                    // skaftets topp
   return axe;
 }
 
