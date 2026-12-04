@@ -99,7 +99,7 @@ for (let g = 0; g < 40 && fights < 10; g++) {
   const ws = { ...st, relations: { "0-1": "war" } };
   const wa = applyDiplomacy(ws, 0, 1, "makePeace").state;
   ok(relationBetween(wa, 0, 1) === "war", "fred väntar på svar");
-  ok(relationBetween(respondProposal({ ...wa, currentSeat: 1 }, 1, wa.proposals[0].id, true).state, 0, 1) === "hostile", "accepterad fred: fientlig");
+  ok(relationBetween(respondProposal({ ...wa, currentSeat: 1 }, 1, wa.proposals[0].id, true).state, 0, 1) === "neutral", "accepterad fred: neutral");
   ok(threw === 4, "nekas: inte träffats, inte ens tur, valet finns inte vid krig, okänt val");
 }
 if (fights < 5) { bad++; console.log("för få fall för anfall och intrång"); }

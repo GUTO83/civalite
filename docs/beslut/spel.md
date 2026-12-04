@@ -52,4 +52,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   `respondProposal`, serveråtgärd `respond`) väntar tills mottagaren svarar på sin tur: en ruta med Acceptera/Avböj när turen
   börjar, och i dialogrutan. Ändras relationen på annat sätt gäller begäran inte längre. Den som begärde får en ruta med svaret.
 - Gustafs beslut 2026-12-04: vid Krig finns bara valet "Begär fred", en begäran som den andra måste acceptera (som begäran om
-  att upphöra med fientligheterna). Accepterad fred ger Fientlig (Claudes tolkning: ett steg i taget mot neutral).
+  att upphöra med fientligheterna). Accepterad fred ger Neutral (Gustafs beslut 2026-12-04; först Fientlig).

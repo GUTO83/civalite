@@ -772,9 +772,9 @@ export const DIPLOMACY = {
     { id: "requestPeace", name: "Begär att upphöra med fientligheterna", to: "neutral", ask: true },
     { id: "declareWar", name: "Förklara krig", to: "war" },
   ],
-  // krig: bara en begäran om fred, som leder till fientlig (Claudes tolkning: ett steg i taget)
+  // krig: bara en begäran om fred, som leder till neutral (Gustafs beslut 2026-12-04)
   war: [
-    { id: "makePeace", name: "Begär fred", to: "hostile", ask: true },
+    { id: "makePeace", name: "Begär fred", to: "neutral", ask: true },
   ],
 };
 export const diplomacyChoices = relation => DIPLOMACY[relation] ?? [];
