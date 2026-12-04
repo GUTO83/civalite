@@ -51,5 +51,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   steg, enligt vanliga förflyttningsregler; civila kan inte). Spelaren väljer då "Ta över" (boningen blir ens egen, namn och
   storlek kvar, bygget nollställs) eller "Rasera" (boningen försvinner, ruiner återstår: `state.ruins`, syns på utforskade
   rutor). `applyMove(..., choice)`, `capture` i reachableTiles. Den förra ägarens enheter med boningen som hemboning förlorar
-  den; förra ägaren får en ruta ("England har tagit över/raserat Rom!"). Enheter i boningar kan fortfarande inte anfallas, så
-  en boning med en försvarare går inte att ta än. Vinner man ett anfall mot en boning går man inte in direkt (Claudes förslag).
+  den; förra ägaren får en ruta ("England har tagit över/raserat Rom!"). Vinner man ett anfall mot en boning går man inte in
+  direkt utan med ett eget drag (Claudes förslag).
+- Gustafs beslut 2026-12-04: enheter i andra spelares boningar kan anfallas. En boning försvarar som ett fält: ingen bonus för
+  terrängen eller en flod på boningens ruta (förskansning gäller). Kommande: byggnaden pallisad (trämur) ska ge försvar.

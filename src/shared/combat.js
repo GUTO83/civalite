@@ -22,17 +22,21 @@ export function tileDefense(map, i) {
 }
 
 // Försvarsbonus för en figur som försvarar sig: rutans plus förskansningens (FORTIFY_BONUS)
-export function defenseBonus(unit, map) {
-  return tileDefense(map, gridOf(map).index(unit.q, unit.r)) + (isFortified(unit) ? FORTIFY_BONUS : 0);
+// cities: boningarna. En boning försvarar som ett fält (Gustafs beslut 2026-12-04): ingen bonus för
+// terrängen eller en flod där; förskansning gäller som vanligt. (En pallisad kommer att ge försvar.)
+const onCity = (unit, map, cities) => { const g = gridOf(map), i = g.index(unit.q, unit.r); return (cities ?? []).some(c => g.index(c.q, c.r) === i); };
+export function defenseBonus(unit, map, cities = null) {
+  const tile = onCity(unit, map, cities) ? 0 : tileDefense(map, gridOf(map).index(unit.q, unit.r));
+  return tile + (isFortified(unit) ? FORTIFY_BONUS : 0);
 }
 
 // Styrkan i en strid: grundstyrka (distansstyrkan när en bågskytt skjuter), lägre när figuren är
 // skadad (halv styrka vid nästan 0), och för den som försvarar sig rutans och förskansningens
 // försvarsbonus. En bågskytt som själv blir anfallen försvarar sig med sin vanliga styrka.
-export function combatStrength(unit, map, defending) {
+export function combatStrength(unit, map, defending, cities = null) {
   const base = !defending && isRanged(unit) ? unitRangedStrength(unit) : unitStrength(unit);   // med utrustning (flintyxa)
   const health = 0.5 + 0.5 * (unitHp(unit) / maxHp(unit));
-  return base * health * (defending ? 1 + defenseBonus(unit, map) : 1);
+  return base * health * (defending ? 1 + defenseBonus(unit, map, cities) : 1);
 }
 
 // Väntad skada (utan slump): { toDefender, toAttacker }
@@ -52,14 +56,15 @@ export function predictAttack(world, unit, q, r) {
   if (!military) return { military: null, civilians };
   const side = (u, defending) => {
     const tile = grid.index(u.q, u.r), t = world.map.terrain[tile];
+    const city = onCity(u, world.map, world.cities);   // i en boning: som ett fält
     const bonuses = !defending ? [] : [
-      { name: terrainInfo(t)?.name ?? "Terrängen", value: terrainInfo(t)?.defense ?? 0 },
-      { name: "Flod", value: world.map.rivers?.[tile]?.length ? FEATURES.river?.defense ?? 0 : 0 },
+      { name: terrainInfo(t)?.name ?? "Terrängen", value: city ? 0 : terrainInfo(t)?.defense ?? 0 },
+      { name: "Flod", value: !city && world.map.rivers?.[tile]?.length ? FEATURES.river?.defense ?? 0 : 0 },
       { name: "Förskansad", value: isFortified(u) ? FORTIFY_BONUS : 0 },
     ].filter(b => b.value);
     const base = !defending && isRanged(u) ? unitRangedStrength(u) : unitStrength(u);
     return { unit: u, base, hp: unitHp(u), maxHp: maxHp(u),
-      health: 0.5 + 0.5 * (unitHp(u) / maxHp(u)), bonuses, strength: combatStrength(u, world.map, defending) };
+      health: 0.5 + 0.5 * (unitHp(u) / maxHp(u)), bonuses, strength: combatStrength(u, world.map, defending, world.cities) };
   };
   const ranged = isRanged(unit);
   const attacker = side(unit, false), defender = side(military, true);
@@ -114,7 +119,6 @@ export function attackProblem(world, unit, q, r) {
   if (ranged && (dist < 1 || dist > UNIT_TYPES[unit.type].range)) return "Utom räckhåll";
   const i = grid.index(q, r);
   if (ranged && !hasLineOfSight(world.map, grid.index(unit.q, unit.r), i)) return "Ingen fri sikt (kulle, skog eller berg emellan)";
-  if ((world.cities ?? []).some(c => c.owner !== unit.owner && grid.index(c.q, c.r) === i)) return "Boningar kan inte anfallas än";
   const { military, civilians } = enemiesAt(world, unit.owner, i);
   if (!military && !civilians.length) return "Det finns ingen fiende där";
   if (ranged && !military) return "Distansanfall träffar bara figurer som kan strida";
@@ -169,7 +173,7 @@ export function applyAttack(state, seat, unitId, q, r) {
   let attHp = unitHp(unit), defHp = military ? unitHp(military) : 0;
   let toAttacker = 0, toDefender = 0;
   if (military) {
-    const exp = expectedDamage(combatStrength(unit, state.map, false), combatStrength(military, state.map, true));
+    const exp = expectedDamage(combatStrength(unit, state.map, false), combatStrength(military, state.map, true, state.cities));
     toDefender = Math.max(0, Math.round(exp.toDefender) + roll());
     toAttacker = ranged ? 0 : Math.max(0, Math.round(exp.toAttacker) + roll());   // den som skjuter skadas inte
     defHp -= toDefender;

@@ -2,6 +2,7 @@
 // på en boning där ingen av ägarens enheter står (som sista steg) och väljer då att ta över eller rasera.
 import { createGame, reachableTiles, applyMove, playerView, replayFor, relationBetween } from "../src/shared/game.js";
 import { gridOf } from "../src/shared/grid.js";
+import { applyAttack, attackProblem, combatStrength } from "../src/shared/combat.js";
 let checks = 0, bad = 0, cases = 0;
 const ok = (c, why) => { checks++; if (!c) { bad++; console.log("FEL:", why); } };
 const expectError = (fn, why) => { checks++; try { fn(); bad++; console.log("borde ha nekats:", why); } catch { /* rätt */ } };
@@ -34,6 +35,17 @@ for (let g = 0; g < 30 && cases < 10; g++) {
   const raze = applyMove(st, 0, 1, q, r, "raze").state;
   ok(!raze.cities.length && raze.ruins?.[c]?.name === "Rom", "raserad: ruiner");
   ok(playerView(raze, 0).ruins?.[c] && playerView(raze, 1).ruins?.[c], "båda ser ruinerna");
+  // anfall mot en försvarare i boningen (Gustafs beslut 2026-12-04): går, utan terräng- och flodbonus
+  const def = { id: 8, owner: 1, type: "warrior", ...grid.coord(c), hp: 10 };
+  const ws = { ...st, units: [me, def] };
+  ok(attackProblem(ws, me, q, r) == null, "försvarare i boningen kan anfallas");
+  const hillMap = { ...st.map, terrain: st.map.terrain.map((t, k) => (k === c ? "hill" : t)), rivers: { ...(st.map.rivers ?? {}), [c]: [0] } };
+  ok(combatStrength(def, hillMap, true, [city]) === combatStrength(def, st.map, true, []), "boning på kulle med flod: som fält");
+  ok(combatStrength(def, hillMap, true, []) > combatStrength(def, hillMap, true, [city]), "utan boning ger kullen försvar");
+  const strong = { ...me, gear: { flintaxe: { city: 0, ready: true } } };
+  const fight = applyAttack({ ...ws, units: [strong, { ...def, hp: 1 }] }, 0, 1, q, r).state;
+  const after = fight.units.find(u => u.id === 1);
+  ok(!fight.units.some(u => u.id === 8) && after && grid.index(after.q, after.r) !== c, "försvararen faller, segraren går inte in direkt");
 }
 console.log(`erövring: ${cases} fall, ${checks} kontroller, bad ${bad}`);
 if (cases < 5) { bad++; console.log("för få fall"); }
