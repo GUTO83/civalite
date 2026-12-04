@@ -54,25 +54,32 @@ const ONE = {
     g.rotation.y = 0.6;
     return g;
   },
-  // Sten: några kantiga block
+  // Sten: en hög med större rektangulära, tillhuggna block (Gustafs beslut 2026-12-04)
   stones(color) {
     const g = new THREE.Group();
-    const rock = geo("stone", () => new THREE.DodecahedronGeometry(0.07, 0));
-    for (const [x, z, s, c] of [[0, 0, 1.2, 1], [0.09, 0.05, 0.85, 0.85], [-0.08, 0.06, 0.75, 0.92], [0.02, -0.08, 0.7, 0.8]]) {
-      const m = part(rock, darker(color, c), x, 0.05 * s, z, x * 5, z * 7, s);
-      m.scale.set(s, s * 0.8, s);
-      g.add(m);
-    }
+    const blk = geo("stoneBlock", () => new THREE.BoxGeometry(0.11, 0.06, 0.07));
+    // [x, y, z, vridning, ljushet]: bottenlager, mellanlager, topp
+    for (const [x, y, z, ry, c] of [
+      [-0.06, 0.03, -0.04, 0.1, 1], [0.06, 0.03, -0.03, -0.2, 0.9], [0, 0.03, 0.06, 0.5, 0.95], [-0.1, 0.03, 0.07, -0.6, 0.85],
+      [-0.02, 0.09, -0.01, 0.3, 1.05], [0.06, 0.09, 0.04, -0.4, 0.92],
+      [0.02, 0.15, 0.01, 0.9, 1],
+    ]) g.add(part(blk, darker(color, c), x, y, z, 0, ry, 0));
     return g;
   },
-  // Skärvor: vassa, spetsiga stenflisor (t.ex. flinta)
+  // Flinta: en stor hög med många små, kantiga, ljusa stenar (Gustafs beslut 2026-12-04)
   shards(color) {
     const g = new THREE.Group();
-    const shard = geo("shard", () => new THREE.TetrahedronGeometry(0.07, 0));
-    for (const [x, z, s, ry, c] of [[0, 0, 1.3, 0.3, 1], [0.08, 0.05, 0.9, 1.4, 1.25], [-0.07, 0.05, 0.8, 2.2, 0.85], [0.03, -0.07, 0.75, 0.9, 1.15]]) {
-      const m = part(shard, darker(color, c), x, 0.05 * s, z, 0.4, ry, 0.2);
-      m.scale.set(s * 0.8, s * 1.4, s * 0.8);
-      g.add(m);
+    const bit = geo("flintBit", () => new THREE.TetrahedronGeometry(0.035, 0));
+    const bit2 = geo("flintBit2", () => new THREE.OctahedronGeometry(0.03, 0));
+    let k = 0;
+    // varv efter varv uppåt, smalare mot toppen
+    for (const [ring, y, n] of [[0.11, 0.02, 10], [0.075, 0.05, 8], [0.04, 0.08, 6], [0, 0.11, 1]]) {
+      for (let m = 0; m < n; m++, k++) {
+        const a = m * (Math.PI * 2 / n) + ring * 7;
+        const r = ring * (0.85 + ((k * 37) % 10) / 33);
+        const c = 0.82 + ((k * 53) % 10) / 40;
+        g.add(part(k % 3 ? bit : bit2, darker(color, c), Math.cos(a) * r, y, Math.sin(a) * r, k * 1.3, k * 2.1, k * 0.7));
+      }
     }
     return g;
   },
@@ -110,8 +117,8 @@ function cluster(one, color, spots) {
 const MODELS = {
   sheaf: c => cluster(ONE.sheaf, c, [[0, 0, 1.4, 0], [0.22, 0.1, 1.2, 1], [-0.1, 0.22, 1.1, 2], [0.12, -0.2, 1.25, 3]]),
   deer: c => cluster(ONE.deer, c, [[0, 0, 1.6, 0], [0.24, 0.12, 1.35, -0.9], [-0.08, 0.26, 1, 0.8]]),
-  stones: c => cluster(ONE.stones, c, [[0, 0, 1.9, 0], [0.26, 0.12, 1.3, 1.2]]),
-  shards: c => cluster(ONE.shards, c, [[0, 0, 1.9, 0], [0.26, 0.12, 1.3, 1.2]]),
+  stones: c => cluster(ONE.stones, c, [[0, 0, 1.6, 0]]),
+  shards: c => cluster(ONE.shards, c, [[0, 0, 1.7, 0]]),
   fish: c => cluster(ONE.fish, c, [[0, 0, 1.7, 0], [0.22, 0.14, 1.4, 2.2], [-0.14, 0.2, 1.2, 4]]),
 };
 

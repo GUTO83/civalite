@@ -34,3 +34,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   gård (vete), jägartält med hägn (vilt), skogshuggarstuga (trä), stenbrott (sten), gruva (flinta). Vilken byggnad som
   hör till vilken resurs står i `improvement` på resursens rad i `src/shared/resources.js`; färgerna i `COLORS.building` (palette.js).
 - Gustafs beslut 2026-12-04: fog of war tydligare – rutor utom synhåll mörkare (`fogTint` i palette.js från [0.46, 0.5, 0.6] till [0.27, 0.3, 0.38]).
+- Gustafs beslut 2026-12-04: flinta ritas som en stor hög med många små, kantiga, ljusa stenar; sten som en hög med större,
+  rektangulära, ljusa block (två lager och en topp). Båda ljusa (flinta 0xe8e2d0, sten 0xd9d3c3 i resources.js).

@@ -54,14 +54,14 @@ export const RESOURCES = {
     place: { terrains: ["hill"], chance: 0.25 },
     revealedBy: "masonry",
     improvement: "quarry",
-    look: { model: "stones", color: 0xa7a39a },
+    look: { model: "stones", color: 0xd9d3c3 },
   },
   flint: {
     name: "Flinta",
     place: { terrains: ["hill", "tundra"], chance: 0.08 },
     revealedBy: "flintknapping",
     improvement: "mine",
-    look: { model: "shards", color: 0x3f454d },
+    look: { model: "shards", color: 0xe8e2d0 },
   },
   fish: {
     name: "Fisk",
