@@ -126,7 +126,7 @@ const procedural = (model, name) => PROCEDURAL[model.userData.type]?.[name];
 function clipAction(model, name) {
   const m = motionOf(model);
   if (m.actions.has(name)) return m.actions.get(name);
-  const clipName = unitLook(model.userData.type).clips?.[name];
+  const clipName = unitLook(model.userData.type, model.userData.civ).clips?.[name];
   const clip = clipName && model.userData.clips ? THREE.AnimationClip.findByName(model.userData.clips, clipName) : null;
   let action = null;
   if (clip) {

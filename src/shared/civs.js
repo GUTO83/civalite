@@ -1,6 +1,7 @@
 // Civilisationer. Varje spelare väljer en i lobbyn, och en civilisation kan bara väljas
 // av en spelare per spel. Än så länge är de lika; egenskaper som påverkar spelet
-// (bonusar, egna enheter) läggs till här senare.
+// (bonusar, egna enheter) läggs till här senare. Eget utseende på enheter och boningar per
+// civilisation: CIV_LOOKS i src/client/render/looks.js.
 
 // cityNames: namn på boningarna, i den ordning de anläggs.
 export const CIVS = {

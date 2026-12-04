@@ -22,4 +22,30 @@ export const UNIT_LOOKS = {
     clips: { idle: "Idle", walk: "Walk" } },
 };
 
-export const unitLook = type => UNIT_LOOKS[type] ?? { build: type, model: null };
+// Civilisationsspecifikt utseende (Gustafs beslut 2026-12-04: tas höjd för nu, fylls på senare).
+// Per civilisation (nyckel i src/shared/civs.js): units = rader som ersätter fälten i UNIT_LOOKS för
+// en typ (t.ex. en egen modellfil eller procedurmodell), settlement = boningens utseende. Allt som
+// saknas här tas från standardutseendet. Exempel:
+//   rome: { units: { warrior: { build: "legionary", model: "assets/units/rome/warrior.glb" } },
+//           settlement: { build: "villa" } },
+// En egen procedurmodell (build) läggs till i BUILDERS (enheter) eller SETTLEMENT_BUILDERS (boningar)
+// i models.js; rörelserna (motions.js) följer enhetstypen, så en ny modell behöver samma leder
+// (legL, legR, armR, …) eller egna klipp i modellfilen.
+export const CIV_LOOKS = {
+  sweden: {},
+  england: {},
+  russia: {},
+  rome: {},
+};
+
+// Standardutseendet för boningar
+export const SETTLEMENT_LOOK = { build: "huts" };
+
+// Utseendet för en enhetstyp, för civilisationen civ (eller standard om civ saknas)
+export const unitLook = (type, civ = null) => {
+  const base = UNIT_LOOKS[type] ?? { build: type, model: null };
+  const own = CIV_LOOKS[civ]?.units?.[type];
+  return own ? { ...base, ...own } : base;
+};
+// Utseendet för en boning, för civilisationen civ
+export const settlementLook = (civ = null) => ({ ...SETTLEMENT_LOOK, ...(CIV_LOOKS[civ]?.settlement ?? {}) });

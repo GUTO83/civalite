@@ -203,7 +203,7 @@ const cityAt = (q, r) => shown.data.view.cities.find(c => tileIndex(c.q, c.r) ==
 
 // Boningen med namnskylten under sig (pjäsen byggs i render/models.js)
 function placeSettlement(c) {
-  const root = makeCityPiece({ id: c.id, name: c.name, size: citySize(c) }, PLAYER_COLORS[c.owner]);
+  const root = makeCityPiece({ id: c.id, name: c.name, size: citySize(c) }, PLAYER_COLORS[c.owner], civOf(c.owner));
   const { x, z } = tilePos(c.q, c.r);
   root.position.set(x, standY(c.q, c.r), z);
   root.traverse(o => { o.userData.tileIndex = tileIndex(c.q, c.r); });
@@ -218,6 +218,9 @@ function drawBorders(hiddenCities = null) {
   shown.borders = buildBorders(pv.map, shown.grid, areas, (i, lx, lz) => shown.terrain.hillHeight(i, lx, lz));
   view.scene.add(shown.borders);
 }
+
+// Spelarens civilisation (för civilisationsspecifikt utseende, render/looks.js)
+const civOf = owner => shown?.data?.view?.civs?.[owner] ?? null;
 
 // Färdig utrustning som syns på figuren (yxa, häst)
 const readyGear = u => Object.fromEntries(Object.entries(u?.gear ?? {}).filter(([, v]) => v?.ready).map(([g]) => [g, true]));
@@ -237,7 +240,7 @@ function drawUnits(hidden = null, hiddenCities = null) {
     if (hidden?.has(u.id)) continue; const k = tileIndex(u.q, u.r); byTile.set(k, [...(byTile.get(k) ?? []), u]); }
   for (const [, list] of byTile) {
     list.forEach((u, n) => {
-      const model = makeUnit(u.type, PLAYER_COLORS[u.owner], readyGear(u));
+      const model = makeUnit(u.type, PLAYER_COLORS[u.owner], readyGear(u), civOf(u.owner));
       setLoop(model, u.work || u.working ? "work" : "idle", u.id);   // arbetare som förädlar svingar hackan
       if (maxHp(u)) addHealthBar(model, unitHp(u), maxHp(u));   // hälsa, egna och andras (inte för civila)
       if (UNIT_TYPES[u.type]?.strength) addStrengthBadge(model, unitStrength(u));   // styrkan vid foten (med utrustning)
@@ -1151,7 +1154,7 @@ async function playReplay() {
       continue;
     }
     $("replayText").textContent = `${playerLabel(ev.seat)} flyttar ${(UNIT_TYPES[ev.unit.type]?.name ?? "enhet").toLowerCase()}${count}`;
-    const model = makeUnit(ev.unit.type, PLAYER_COLORS[ev.unit.owner], readyGear(shown.data.view.units.find(u => u.id === ev.unit.id)));
+    const model = makeUnit(ev.unit.type, PLAYER_COLORS[ev.unit.owner], readyGear(shown.data.view.units.find(u => u.id === ev.unit.id)), civOf(ev.unit.owner));
     setLoop(model, "idle", ev.unit.id);
     model.visible = false;
     model.rotation.y = 0;   // mot kameran
@@ -1186,7 +1189,7 @@ async function playReplay() {
 async function showAttack(ev, token) {
   const units = shown.data.view.units;
   const place = (u, [q, r], dx = 0) => {
-    const model = makeUnit(u.type, PLAYER_COLORS[u.owner], readyGear(units.find(x => x.id === u.id) ?? u));
+    const model = makeUnit(u.type, PLAYER_COLORS[u.owner], readyGear(units.find(x => x.id === u.id) ?? u), civOf(u.owner));
     setLoop(model, "idle", u.id);
     const p = standPoint([q, r]);
     model.position.set(p.x + dx, p.y, p.z + (dx ? 0.1 : 0));

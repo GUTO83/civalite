@@ -2,7 +2,7 @@
 // och är ungefär 0,6 hög; placera den på rutans standHeight. Spelarens färg syns på
 // foten, kläderna och flaggorna.
 import * as THREE from "three";
-import { unitLook } from "./looks.js";
+import { unitLook, settlementLook } from "./looks.js";
 import { COLORS, material, PIECE_STENCIL } from "./palette.js";
 
 export { PLAYER_COLORS } from "../../shared/game.js";
@@ -202,8 +202,9 @@ function horse() {
   return h;
 }
 
-export function makeUnit(type, color, gear = {}) {
-  const look = unitLook(type);
+// civ: spelarens civilisation (looks.js, CIV_LOOKS), för civilisationsspecifikt utseende
+export function makeUnit(type, color, gear = {}, civ = null) {
+  const look = unitLook(type, civ);
   const root = new THREE.Group();
   root.add(base(color));
   const file = look.model ? modelFiles.get(look.model) : null;
@@ -226,6 +227,7 @@ export function makeUnit(type, color, gear = {}) {
   if (gear.horse) { const h = horse(); h.position.y = 0.05; root.add(h); }
   root.scale.setScalar(1.3);
   root.userData.type = type;
+  root.userData.civ = civ;
   return root;
 }
 
@@ -358,9 +360,12 @@ export function animateShields(t) {
 
 // Boningens pjäs: hyddorna (lite vridna efter boningens id) och namnskylten under.
 // city: { id, name, size }
-export function makeCityPiece(city, color) {
+// Boningarnas procedurmodeller, efter namn (looks.js, settlementLook): standard är hyddorna
+const SETTLEMENT_BUILDERS = { huts: color => makeSettlement(color) };
+// civ: spelarens civilisation (civilisationsspecifikt utseende, looks.js)
+export function makeCityPiece(city, color, civ = null) {
   const root = new THREE.Group();
-  const huts = makeSettlement(color);
+  const huts = (SETTLEMENT_BUILDERS[settlementLook(civ).build] ?? SETTLEMENT_BUILDERS.huts)(color);
   huts.rotation.y = (city.id % 6) * Math.PI / 3;
   const plate = makeNamePlate(city.name, city.size, color);
   plate.position.set(0, 0.1, 0.86);
