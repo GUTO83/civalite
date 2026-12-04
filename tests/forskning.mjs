@@ -37,7 +37,7 @@ for (let g = 0; g < 30; g++) {
   let rounds = 0;
   while (!state.techs[0].includes(tech) && rounds < 40) { rounds++; state = endTurn(endTurn(state, 0).state, 1).state; }
   if (!state.techs[0].includes(tech)) { bad++; console.log("fick aldrig", tech); continue; }
-  if (rounds < 3 || rounds > 9) { bad++; console.log("konstig tid", tech, rounds); }
+  if (rounds < 6 || rounds > 18) { bad++; console.log("konstig tid", tech, rounds); }
   if (rounds > before) { bad++; console.log("långsammare än beräknat", rounds, before); }   // boningen växer, så det går ofta fortare
   if (state.research[0].tech !== null || state.research[0].points < 0) bad++;
   if (state.techs[1].includes(tech)) bad++;
