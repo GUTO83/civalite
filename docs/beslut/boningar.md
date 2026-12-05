@@ -84,3 +84,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs beslut 2026-12-05 (v0.158): resursikonerna i boningsfönstret (Översikt och Resurser) går att klicka på; ett litet fönster
   (samma som infosymbolerna) förklarar vad resursen ger, t.ex. "Vete: +1 mat per runda." Texten byggs ur regeldata
   (`resourceEffects` i game.js: mat, utrustning, enheter/byggnader som kräver resursen; annars "Ger inget än").
+- Gustafs beslut 2026-12-05 (v0.162): i fliken Resurser visar märket på resursikonen lediga/alla (t.ex. 0/1: täljaren är de som inte
+  tagits i anspråk, nämnaren alla boningen har); texten "N i anspråk"/"alla lediga" är borttagen. Översikt visar bara antalet som förut.

@@ -101,9 +101,9 @@ export function renderCityWindow(root, o) {
       item.addEventListener("click", e => { e.stopPropagation(); o.onInfo?.(item, `${resourceInfo(r)?.name ?? r}: ${resourceEffects(r).join(". ")}.`); });
       const pic = el("span", "cw-res-icon");
       pic.innerHTML = RESOURCE_ICONS[r] ?? "";
-      pic.append(el("b", "cw-res-count", String(b.total)));
+      // i Resurser: lediga/alla (Gustafs beslut 2026-12-05), annars bara antalet
+      pic.append(el("b", "cw-res-count", detail ? `${b.free}/${b.total}` : String(b.total)));
       item.append(pic, el("span", "", resourceInfo(r)?.name ?? r));
-      if (detail) item.append(el("small", "cw-muted", b.used ? `${b.used} i anspråk` : "alla lediga"));
       grid.append(item);
     }
     return grid;
