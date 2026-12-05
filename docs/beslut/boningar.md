@@ -76,3 +76,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs beslut 2026-12-04: Vilt och Vete ger boningen +1 mat per runda för varje sådan resurs den har tillgänglig (förädlad
   ruta som hör till boningen; `cityFood` på resursens rad i resources.js, `cityYields(map, city, speed, resources)`). Ersätter att
   resurser inte ger någon mat (de ger fortfarande inget på själva rutan).
+- Gustafs beslut 2026-12-05 (v0.151): första byggnaden, Pallisad (trämur, `palisade` i `BUILDINGS` i game.js). Kräver att boningen
+  har 1 ledigt trä; byggs som en enhet (`city.build`) och står sedan i `city.buildings` (en av varje), trät tas i anspråk när den
+  är klar (`resourcesInUse`). Kostnad 30 produktion (Claudes förslag). Visas under Byggnader i produktionsfliken och i Översikt;
+  andra spelare ser den inte. Vad den gör (försvar) och hur den ser ut på kartan bestämmer Gustaf senare.

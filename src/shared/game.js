@@ -53,11 +53,22 @@ export const UNIT_TYPES = {
 };
 // Det boningar kan bygga, i den ordning valen visas
 export const BUILDABLE = ["warrior", "archer", "worker", "settler"];
+// Byggnader (Gustafs beslut 2026-12-05): byggs i boningen som en enhet (city.build) och står sedan i
+// city.buildings (en av varje). needs: resurs som tas i anspråk när byggnaden är klar (som för enheter).
+// Pallisad (trämur): vad den gör bestämmer Gustaf senare; kostnaden är Claudes förslag.
+export const BUILDINGS = {
+  palisade: { name: "Pallisad", cost: 30, needs: "wood",
+    icon: `<path d="M4 21V8l2-3 2 3v13zM10 21V7l2-3 2 3v14zM16 21V8l2-3 2 3v13z" fill="currentColor"/>
+      <path d="M2.5 11.5h19M2.5 17h19" stroke="currentColor" stroke-width="1.6" opacity=".55"/>` },   // spetsade stockar
+};
+export const BUILDING_LIST = ["palisade"];
+// Enhetstypen eller byggnaden som ett bygge gäller
+export const buildInfo = type => UNIT_TYPES[type] ?? BUILDINGS[type];
 // Figurer med distansanfall (bågskytt)
 export const isRanged = u => !!UNIT_TYPES[u.type]?.rangedStrength;
 // Varför spelaren inte kan bygga typen (saknar teknologin), eller null
 export const buildProblem = (type, techs = []) =>
-  (UNIT_TYPES[type]?.requires && !techs.includes(UNIT_TYPES[type].requires) ? `Kräver ${TECHS[UNIT_TYPES[type].requires]?.name ?? UNIT_TYPES[type].requires}` : null);
+  (buildInfo(type)?.requires && !techs.includes(buildInfo(type).requires) ? `Kräver ${TECHS[buildInfo(type).requires]?.name ?? buildInfo(type).requires}` : null);
 // Vad det kostar att gå in på en ruta (från terrain.js). Typer som saknas går inte att gå på.
 export const MOVE_COST = Object.fromEntries(Object.keys(TERRAIN).filter(isPassable).map(t => [t, moveCost(t)]));
 
@@ -218,9 +229,10 @@ export function cityResources(world, city, techs = []) {
   return out;
 }
 
-// Resurser som boningens enheter har tagit i anspråk: { resurs: antal }
+// Resurser som boningens enheter och byggnader har tagit i anspråk: { resurs: antal }
 export function resourcesInUse(units, city) {
   const out = {};
+  for (const b of city.buildings ?? []) { const r = BUILDINGS[b]?.needs; if (r) out[r] = (out[r] ?? 0) + 1; }
   for (const u of units) {
     if (u.uses?.city === city.id) out[u.uses.resource] = (out[u.uses.resource] ?? 0) + 1;
     for (const [g, v] of Object.entries(u.gear ?? {}))   // utrustning (flintyxa, häst) tar 1 var
@@ -239,7 +251,7 @@ export function cityResourceBalance(world, city, techs = []) {
 }
 // Varför boningen inte kan bygga typen för att en resurs saknas, eller null
 export function buildResourceProblem(type, balance) {
-  const r = UNIT_TYPES[type]?.needs;
+  const r = buildInfo(type)?.needs;
   if (!r || (balance[r]?.free ?? 0) >= 1) return null;
   return `Kräver 1 ${(resourceInfo(r)?.name ?? r).toLowerCase()} (boningen har ingen ledig)`;
 }
@@ -590,7 +602,7 @@ export function foundCity(state, seat, unitId) {
 }
 
 // ---- Produktion ----
-// En boning bygger en sak i taget (city.build: enhetstyp eller null). Produktionen i förrådet
+// En boning bygger en sak i taget (city.build: enhetstyp, byggnad eller null). Produktionen i förrådet
 // går till bygget; när förrådet räcker till kostnaden blir enheten klar när ägaren avslutar
 // turen, och det som blir över sparas till nästa bygge. Sedan väljer spelaren något nytt.
 
@@ -599,7 +611,8 @@ export function setCityBuild(state, seat, cityId, build) {
   if (state.currentSeat !== seat) throw new Error("Det är inte din tur");
   const city = state.cities.find(c => c.id === cityId);
   if (!city || city.owner !== seat) throw new Error("Det är inte din boning");
-  if (build != null && !BUILDABLE.includes(build)) throw new Error("Det går inte att bygga");
+  if (build != null && !BUILDABLE.includes(build) && !BUILDING_LIST.includes(build)) throw new Error("Det går inte att bygga");
+  if (build != null && (city.buildings ?? []).includes(build)) throw new Error(`Boningen har redan ${BUILDINGS[build].name.toLowerCase()}`);
   if (build != null && buildProblem(build, playerTechs(state, seat))) throw new Error(buildProblem(build, playerTechs(state, seat)));
   const lack = build != null ? buildResourceProblem(build, cityResourceBalance(state, city, playerTechs(state, seat))) : null;
   if (lack) throw new Error(lack);
@@ -611,7 +624,7 @@ export function setCityBuild(state, seat, cityId, build) {
 // nu), eller null om boningen inte bygger något eller aldrig blir klar (ingen produktion).
 export function buildTurnsLeft(map, city, speed = 1) {
   if (!city.build) return null;
-  const missing = UNIT_TYPES[city.build].cost - (city.production ?? 0);
+  const missing = buildInfo(city.build).cost - (city.production ?? 0);
   const per = cityYields(map, city, speed).production;
   if (missing <= per) return 1;
   return per > 0 ? Math.ceil(missing / per) : null;
@@ -1103,10 +1116,13 @@ export function endTurn(state, seat) {
       city.peak = city.size;
       if (growsBorderAt(city.size)) city.expand = (c.expand ?? 0) + 1;
     }
-    const cost = city.build ? UNIT_TYPES[city.build].cost : null;
+    const cost = city.build ? buildInfo(city.build).cost : null;
     // kräver bygget en resurs som inte längre är ledig väntar det (produktionen sparas)
     const lacks = city.build ? buildResourceProblem(city.build, cityResourceBalance({ ...next, cities: state.cities }, city, playerTechs(state, p))) : null;
-    if (cost != null && city.production >= cost && !lacks) {
+    if (cost != null && city.production >= cost && !lacks && BUILDINGS[city.build]) {   // byggnaden står i boningen
+      built.push({ cityId: city.id, building: city.build });
+      city = { ...city, buildings: [...(city.buildings ?? []), city.build], production: round1(city.production - cost), build: null };
+    } else if (cost != null && city.production >= cost && !lacks) {
       const at = placeForNewUnit(next, city, city.build);
       if (at) {
         const needs = UNIT_TYPES[city.build].needs;

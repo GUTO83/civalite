@@ -12,7 +12,7 @@ import { sleep, glide, stepTo, lunge, shoot, growIn, point, tween } from "./rend
 import { reachableTiles, movesLeft, maxMoves, UNIT_TYPES, tileYields, tileMoveCost, hasRiver, hasFreshWater,
   foundCityProblem, cityYields, cityTerritory, citySize, CITY_NAME_MAX, buildTurnsLeft, speedFactor,
   improveProblem, IMPROVE_ROUNDS, researchPerRound, maxHp, unitHp, isFortified, fortifyProblem, FORTIFY_BONUS, EQUIPMENT, equipTech, equipProblem, transferTargets, unitStrength, unitRangedStrength, unitHomeCity, resourcesOnTile,
-  roadProblem, hasRoad, ROAD_ROUNDS, BUILDABLE, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, isRanged, RELATION_NAMES, diplomacyChoices, diplomacyChoice } from "../shared/game.js";
+  roadProblem, hasRoad, ROAD_ROUNDS, BUILDABLE, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, buildInfo, isRanged, RELATION_NAMES, diplomacyChoices, diplomacyChoice } from "../shared/game.js";
 import { attackTargets, predictAttack } from "../shared/combat.js";
 import { renderAttackWindow } from "./attackwindow.js";
 import { terrainInfo, FEATURES } from "../shared/terrain.js";
@@ -847,7 +847,7 @@ function buildStatus(city) {
   if (!city.build) return "bygger inget";
   const n = buildTurnsLeft(shown.data.view.map, city, speed());
   const when = n == null ? "ingen produktion" : n === 1 ? "klar när din nästa tur börjar" : `klar om ${n} rundor`;
-  return `bygger ${(UNIT_TYPES[city.build]?.name ?? city.build).toLowerCase()}, ${when}`;
+  return `bygger ${(buildInfo(city.build)?.name ?? city.build).toLowerCase()}, ${when}`;
 }
 
 // Öppnar boningens fönster på fliken Produktion (pan: flytta kameran dit, samma zoom)
@@ -871,13 +871,13 @@ function drawCityBadges() {
     const b = document.createElement("button");
     b.type = "button";
     b.className = "citybadge" + (c.build ? " building" : " idle");
-    const cost = c.build ? UNIT_TYPES[c.build]?.cost || 1 : 1;
+    const cost = c.build ? buildInfo(c.build)?.cost || 1 : 1;
     const done = c.build ? Math.min(1, (c.production ?? 0) / cost) : 0;
     b.innerHTML = `<svg class="ring" viewBox="0 0 48 48" aria-hidden="true"><circle class="track" cx="24" cy="24" r="21"/>`
       + `<circle class="fill" cx="24" cy="24" r="21" pathLength="100" stroke-dasharray="100" stroke-dashoffset="${100 - done * 100}"/></svg>`
-      + `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${c.build ? UNIT_TYPES[c.build]?.icon ?? "" : HAMMER_ICON}</svg>`
+      + `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${c.build ? buildInfo(c.build)?.icon ?? "" : HAMMER_ICON}</svg>`
       + `<span class="alertdot" aria-hidden="true">!</span>`;
-    b.title = c.build ? `${c.name} bygger ${UNIT_TYPES[c.build].name.toLowerCase()} – ${buildStatus(c).split(", ")[1]}` : `${c.name} producerar inget`;
+    b.title = c.build ? `${c.name} bygger ${buildInfo(c.build).name.toLowerCase()} – ${buildStatus(c).split(", ")[1]}` : `${c.name} producerar inget`;
     b.setAttribute("aria-label", b.title);
     b.addEventListener("click", () => { if (!replaying && !walking) openCityProduction(c); });
     // till höger om namnskylten (Gustafs beslut 2026-12-03): skyltens mitt (som i makeCityPiece) och halva bredden

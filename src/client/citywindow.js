@@ -5,7 +5,7 @@
 //   Produktion: pågående bygge med förlopp, och valen med kostnad och hur lång tid de tar
 //   Resurser:   vad boningen har (senare: föra över till andra boningar)
 // Fönstret ritas om från grunden varje gång (render); gameview.js håller reda på läget.
-import { UNIT_TYPES, BUILDABLE, buildProblem, cityYields, cityFood, citySize, buildTurnsLeft,
+import { BUILDABLE, BUILDINGS, BUILDING_LIST, buildInfo, buildProblem, cityYields, cityFood, citySize, buildTurnsLeft,
   growthNeeded, growthOutlook, cityResourceBalance, cityResources, buildResourceProblem } from "../shared/game.js";
 import { resourceInfo } from "../shared/resources.js";
 import { RESOURCE_ICONS } from "./resourceicons.js";
@@ -112,9 +112,9 @@ export function renderCityWindow(root, o) {
     // Pågående bygge
     const now = el("div", "cw-now");
     if (city.build) {
-      const cost = UNIT_TYPES[city.build].cost;
+      const cost = buildInfo(city.build).cost;
       const top = el("div", "cw-row");
-      top.append(el("b", "", `Bygger ${UNIT_TYPES[city.build].name.toLowerCase()}`), watch(buildTurnsLeft(map, city, speed)));
+      top.append(el("b", "", `Bygger ${buildInfo(city.build).name.toLowerCase()}`), watch(buildTurnsLeft(map, city, speed)));
       const bar = el("div", "cw-bar");
       const fill = el("i");
       fill.style.width = `${Math.min(100, (stock / cost) * 100)}%`;
@@ -127,32 +127,36 @@ export function renderCityWindow(root, o) {
     }
     body.append(now);
 
-    // Valen, i kategorier: enheter och byggnader (byggnader finns inte än – Gustaf bestämmer vilka).
-    // Det som kräver en teknologi spelaren inte har syns inte (Gustafs beslut; buildProblem).
-    body.append(el("div", "cw-sub", "Enheter"));
-    const list = el("div", "cw-choices");
+    // Valen, i kategorier: enheter och byggnader (Gustafs önskemål). Det som kräver en teknologi spelaren
+    // inte har syns inte (Gustafs beslut; buildProblem); en byggnad boningen redan har syns inte heller.
     const balance = cityResourceBalance({ map, units: o.units ?? [] }, city, o.techs ?? []);
-    for (const type of BUILDABLE.filter(t => !buildProblem(t, o.techs ?? []))) {
-      const lack = city.build === type ? null : buildResourceProblem(type, balance);   // saknar en resurs
-      const row = el("button", "cw-choice" + (city.build === type ? " on" : "") + (lack ? " locked" : ""));
-      row.type = "button";
-      row.disabled = !myTurn || !!lack;
-      const name = el("span", "cw-name", UNIT_TYPES[type].name);
-      const turns = buildTurnsLeft(map, { ...city, build: type }, speed);
-      const meta = el("span", "cw-meta");
-      const needs = UNIT_TYPES[type].needs;
-      const needText = needs ? ` · tar 1 ${(resourceInfo(needs)?.name ?? needs).toLowerCase()}` : "";
-      // rundor som ett fickur (Gustafs beslut 2026-12-03); text bara om resursen saknas eller behövs
-      meta.append(amount("production", UNIT_TYPES[type].cost));
-      if (lack || needText) meta.append(el("span", "cw-muted", lack ?? needText.replace(/^ · /, "")));
-      meta.append(watch(city.build === type ? buildTurnsLeft(map, city, speed) : turns));
-      row.append(name, meta);
-      row.addEventListener("click", () => { if (city.build !== type) o.onBuild(type); });
-      list.append(row);
-    }
-    body.append(list);
+    const choices = types => {
+      const list = el("div", "cw-choices");
+      for (const type of types.filter(t => !buildProblem(t, o.techs ?? []))) {
+        const info = buildInfo(type);
+        const lack = city.build === type ? null : buildResourceProblem(type, balance);   // saknar en resurs
+        const row = el("button", "cw-choice" + (city.build === type ? " on" : "") + (lack ? " locked" : ""));
+        row.type = "button";
+        row.disabled = !myTurn || !!lack;
+        const name = el("span", "cw-name", info.name);
+        const turns = buildTurnsLeft(map, { ...city, build: type }, speed);
+        const meta = el("span", "cw-meta");
+        const needs = info.needs;
+        const needText = needs ? `tar 1 ${(resourceInfo(needs)?.name ?? needs).toLowerCase()}` : "";
+        // rundor som ett fickur (Gustafs beslut 2026-12-03); text bara om resursen saknas eller behövs
+        meta.append(amount("production", info.cost));
+        if (lack || needText) meta.append(el("span", "cw-muted", lack ?? needText));
+        meta.append(watch(city.build === type ? buildTurnsLeft(map, city, speed) : turns));
+        row.append(name, meta);
+        row.addEventListener("click", () => { if (city.build !== type) o.onBuild(type); });
+        list.append(row);
+      }
+      return list;
+    };
+    body.append(el("div", "cw-sub", "Enheter"), choices(BUILDABLE));
     body.append(el("div", "cw-sub", "Byggnader"));
-    body.append(el("div", "cw-hint", "Inga byggnader att bygga än – de kommer senare."));
+    const buildings = BUILDING_LIST.filter(b => !(city.buildings ?? []).includes(b));
+    body.append(buildings.length ? choices(buildings) : el("div", "cw-hint", "Boningen har alla byggnader som finns än."));
     if (!myTurn) body.append(el("div", "cw-hint", "Du kan välja vad den ska bygga när det är din tur."));
     body.append(el("div", "cw-hint", "Det som blir över när något är klart sparas till nästa bygge."));
   } else {
@@ -195,12 +199,17 @@ export function renderCityWindow(root, o) {
     prodTitle.append(icon("production"), el("span", "", "Produktion"));
     prodRow.append(prodTitle, el("span", "", `${num(y.production)} per runda`));
     const buildRow = el("div", "cw-row");
-    const buildText = city.build ? `${UNIT_TYPES[city.build].name}, ${whenText(buildTurnsLeft(map, city, speed))}` : "Inget – välj under Produktion";
+    const buildText = city.build ? `${buildInfo(city.build).name}, ${whenText(buildTurnsLeft(map, city, speed))}` : "Inget – välj under Produktion";
     const link = el("button", "cw-link", buildText);
     link.type = "button";
     link.addEventListener("click", () => o.onTab("production"));
     buildRow.append(el("span", "", "Bygger"), link);
     facts.append(prodRow, buildRow);
+    if (city.buildings?.length) {   // byggnader boningen har
+      const hasRow = el("div", "cw-row");
+      hasRow.append(el("span", "", "Byggnader"), el("span", "", city.buildings.map(b => BUILDINGS[b]?.name ?? b).join(", ")));
+      facts.append(hasRow);
+    }
     body.append(facts);
     body.append(el("div", "cw-sub", "Resurser"), resourceGrid());
   }

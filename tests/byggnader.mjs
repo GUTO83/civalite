@@ -1,0 +1,44 @@
+// Byggnader (Gustafs beslut 2026-12-05): pallisad (trämur) byggs i boningen som en enhet, kräver 1 ledigt
+// trä i boningen och tar det i anspråk när den är klar. En av varje byggnad per boning.
+import { createGame, foundCity, setCityBuild, endTurn, cityResourceBalance, cityTerritory, playerView,
+  buildTurnsLeft, BUILDINGS } from "../src/shared/game.js";
+import { START_TECHS } from "../src/shared/techs.js";
+import { gridOf } from "../src/shared/grid.js";
+
+let games = 0, checks = 0, bad = 0;
+const ok = (c, why) => { checks++; if (!c) { bad++; console.log("FEL:", why); } };
+const expectError = (fn, why) => { checks++; try { fn(); bad++; console.log("borde ha nekats:", why); } catch { /* rätt */ } };
+const round = st => endTurn(endTurn(st, 0).state, 1).state;   // spelare 0:s tur börjar igen
+for (let g = 0; g < 20; g++) {
+  let state = createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 9100 + g });
+  const grid = gridOf(state.map);
+  state = foundCity(state, 0, state.units.find(u => u.owner === 0 && u.type === "settler").id).state;
+  const city = () => state.cities.find(c => c.owner === 0);
+  const id = city().id, center = grid.index(city().q, city().r);
+  games++;
+  // utan trä i boningen går pallisaden inte att välja
+  const noWood = { ...state, improvements: {}, improvedFor: {} };
+  expectError(() => setCityBuild(noWood, 0, id, "palisade"), "pallisad utan trä");
+  // en förädlad ruta med trä åt boningen
+  const tile = cityTerritory(state.map, city()).find(i => i !== center && state.map.terrain[i] != null);
+  state = { ...state, map: { ...state.map, resources: { ...(state.map.resources ?? {}), [tile]: "wood" } },
+    improvements: { [tile]: "wood" }, improvedFor: { [tile]: id } };
+  ok(cityResourceBalance(state, city(), START_TECHS).wood?.free === 1, "ett ledigt trä");
+  state = setCityBuild(state, 0, id, "palisade").state;
+  ok(city().build === "palisade" && buildTurnsLeft(state.map, city()) != null, "pallisaden byggs");
+  // färdig: står i boningen, trät i anspråk, ingen enhet skapas
+  const units = state.units.length;
+  state = { ...state, cities: state.cities.map(c => (c.id === id ? { ...c, production: BUILDINGS.palisade.cost } : c)) };
+  state = round(state);
+  ok(city().buildings?.includes("palisade") && !city().build, "pallisaden är klar");
+  ok(state.units.length === units, "ingen enhet skapas");
+  const bal = cityResourceBalance(state, city(), START_TECHS).wood;
+  ok(bal?.used === 1 && bal?.free === 0, "trät är i anspråk");
+  ok(playerView(state, 0).cities.find(c => c.id === id)?.buildings?.includes("palisade"), "ägaren ser byggnaden");
+  ok(!("buildings" in (playerView(state, 1).cities.find(c => c.id === id) ?? {})), "andra ser den inte");
+  // en av varje
+  expectError(() => setCityBuild(state, 0, id, "palisade"), "två pallisader");
+}
+console.log(`byggnader: ${games} spel, ${checks} kontroller, bad ${bad}`);
+if (games < 5) { bad++; console.log("för få spel"); }
+process.exitCode = bad ? 1 : 0;
