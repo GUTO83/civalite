@@ -99,13 +99,17 @@ function enemiesAt(world, seat, i) {
 // sikt: står en ruta som skymmer sikten (blocksSight i terrain.js: kulle, skog, berg) emellan når den
 // bara en ruta. Ligger målet snett finns två rutor emellan; det räcker att en av dem är fri
 // (Claudes tolkning).
+// Från en kulle (Gustafs beslut 2026-12-05): bågskytten ser över kullar och skog, så bara ett berg emellan
+// (terräng med `blocksSightFromHill`) stoppar skottet; målrutans terräng spelar ingen roll.
 export function hasLineOfSight(map, from, to) {
   const grid = gridOf(map);
   const d = grid.dist(grid.coord(from), grid.coord(to));
   if (d <= 1) return true;
+  const high = map.terrain[from] === "hill";
+  const blocks = j => (high ? terrainInfo(map.terrain[j])?.blocksSightFromHill : terrainInfo(map.terrain[j])?.blocksSight);
   const near = new Set(grid.neighbors(from).map(n => n.j).filter(j => j !== undefined));
   const between = grid.neighbors(to).map(n => n.j).filter(j => j !== undefined && near.has(j));
-  return between.some(j => !terrainInfo(map.terrain[j])?.blocksSight);
+  return between.some(j => !blocks(j));
 }
 
 // Varför figuren inte kan anfalla rutan, eller null om det går
@@ -118,7 +122,8 @@ export function attackProblem(world, unit, q, r) {
   if (!ranged && dist !== 1) return "Man kan bara anfalla en granne-ruta";
   if (ranged && (dist < 1 || dist > UNIT_TYPES[unit.type].range)) return "Utom räckhåll";
   const i = grid.index(q, r);
-  if (ranged && !hasLineOfSight(world.map, grid.index(unit.q, unit.r), i)) return "Ingen fri sikt (kulle, skog eller berg emellan)";
+  if (ranged && !hasLineOfSight(world.map, grid.index(unit.q, unit.r), i))
+    return world.map.terrain[grid.index(unit.q, unit.r)] === "hill" ? "Ingen fri sikt (berg emellan)" : "Ingen fri sikt (kulle, skog eller berg emellan)";
   const { military, civilians } = enemiesAt(world, unit.owner, i);
   if (!military && !civilians.length) return "Det finns ingen fiende där";
   if (ranged && !military) return "Distansanfall träffar bara figurer som kan strida";

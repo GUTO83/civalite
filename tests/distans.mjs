@@ -42,6 +42,12 @@ for (let g = 0; g < 20; g++) {
     const blocked = { ...state, map: { ...map, terrain: terrain.map((x, i) => (i === b ? t : x)) } };
     ok(attackProblem(blocked, archer, enemy.q, enemy.r) !== null, `ingen fri sikt över ${t}`);
   }
+  // från en kulle (Gustafs beslut 2026-12-05): över kulle och skog går det, oavsett målets terräng; berg stoppar
+  for (const t of ["forest", "hill", "mountain"]) for (const target of ["field", "forest", "hill"]) {
+    const high = { ...state, map: { ...map, terrain: terrain.map((x, i) => (i === a ? "hill" : i === b ? t : i === c ? target : x)) } };
+    const want = t !== "mountain";
+    ok((attackProblem(high, archer, enemy.q, enemy.r) === null) === want, `från kulle över ${t} mot ${target}: ${want ? "går" : "stoppar"}`);
+  }
   // grannruta: går alltid
   const near = { ...enemy, ...grid.coord(b) };
   ok(attackProblem({ ...state, units: [archer, near] }, archer, near.q, near.r) === null, "skjuter på granne-ruta");

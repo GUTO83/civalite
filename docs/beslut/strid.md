@@ -72,4 +72,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   (`makePillageRuins` i models.js, `state.pillaged`, i vyn `map.pillaged` på utforskade rutor). Resursen finns kvar som om den aldrig
   förädlats (räknas inte till boningen) och arbetare kan förädla den igen; då försvinner ruinerna (även om en boning grundas där).
 - Gustafs beslut 2026-12-05 (v0.185): bågskyttens närstridsstyrka (den den försvarar sig med) sänks från 2 till 1 (`strength` i UNIT_TYPES);
-  distansstyrkan 3 och räckvidden 2 är oförändrade. En flintyxa ger som förut +1.
+  distansstyrkan 3 och räckvidden 2 är oförändrade. (Flintyxan gäller bara krigare.)
+- Gustafs beslut 2026-12-05 (v0.186): en bågskytt som står på en kulle når 2 rutor åt alla håll oavsett terräng emellan och på målrutan;
+  bara ett berg emellan stoppar (`blocksSightFromHill` i terrain.js, `hasLineOfSight` i combat.js; snett mål: det räcker att en av de
+  två rutorna emellan är fri från berg, som förut). Annars gäller fri sikt som förut (kulle, skog, berg emellan begränsar till 1 ruta).
