@@ -377,6 +377,19 @@ export function animateShields(t) {
 // city: { id, name, size }
 // Ruiner efter en raserad boning (Gustafs beslut 2026-12-04): nertrampad mark, kullfallna och svedda
 // väggrester och en stenhög, i gråbrunt
+// Liten flagga i spelarens färg (Gustafs beslut 2026-12-05): en tunn stång med en vimpel, över förädlade rutor
+export function makeFlag(color) {
+  const g = new THREE.Group();
+  g.add(part(cyl(0.007, 0.009, 0.24, 5), COLORS.city.palisadeRail, 0, 0.12, 0));
+  const cloth = new THREE.Shape();
+  cloth.moveTo(0, 0); cloth.lineTo(0.11, -0.025); cloth.lineTo(0, -0.06);
+  const flag = new THREE.Mesh(new THREE.ShapeGeometry(cloth), new THREE.MeshStandardMaterial({ color, side: THREE.DoubleSide, flatShading: true, roughness: 0.8 }));
+  flag.position.set(0.004, 0.235, 0);
+  flag.castShadow = true;
+  g.add(flag);
+  return g;
+}
+
 // Ruiner efter en förstörd förädling (Gustafs beslut 2026-12-05): några utbrända svarta stockar på marken och
 // rök som stiger långsamt (tre puffar som växer, bleknar och börjar om). Står vid sidan av rutans mitt, så att
 // resursen och figurer syns. groundAt(lx, lz): markens höjd på en kulle i förhållande till rutans mitt.

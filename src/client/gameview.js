@@ -5,7 +5,7 @@ import * as THREE from "three";
 import { DIRS as HEX_DIRS } from "../shared/hex.js";
 import { createScene } from "./render/scene.js";
 import { buildTerrain, makeSelectionRing, LAND_TOP, surfaceHeight } from "./render/terrain.js";
-import { makeUnit, makeCityPiece, makePalisade, makePillageRuins, makeRuins, makeNamePlate, addHealthBar, addStrengthBadge, addFortifyShield, animateShields, onModelsLoaded, makeArrow, PLAYER_COLORS } from "./render/models.js";
+import { makeUnit, makeCityPiece, makePalisade, makePillageRuins, makeFlag, makeRuins, makeNamePlate, addHealthBar, addStrengthBadge, addFortifyShield, animateShields, onModelsLoaded, makeArrow, PLAYER_COLORS } from "./render/models.js";
 import { makeTileMark, makeFootRing, pulseFootRing, makeMoveGlow, pulseMoveGlow } from "./render/markers.js";
 import { buildBorders, disposeBorders } from "./render/borders.js";
 import { setLoop, updateMotions } from "./render/motions.js";
@@ -13,7 +13,7 @@ import { sleep, glide, stepTo, lunge, shoot, growIn, point, tween } from "./rend
 import { reachableTiles, movesLeft, maxMoves, UNIT_TYPES, tileYields, tileMoveCost, hasRiver, hasFreshWater,
   foundCityProblem, cityYields, cityTerritory, citySize, CITY_NAME_MAX, buildTurnsLeft, speedFactor,
   improveProblem, IMPROVE_ROUNDS, researchPerRound, maxHp, unitHp, isFortified, fortifyProblem, FORTIFY_BONUS, EQUIPMENT, equipTech, equipProblem, transferTargets, unitStrength, unitRangedStrength, unitHomeCity, resourcesOnTile,
-  roadProblem, hasRoad, ROAD_ROUNDS, BUILDABLE, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, buildInfo, fortProblem, FORT_ROUNDS, bridgeProblem, moveRelationRisks, attackRelationRisks, pillageProblem, pillageRelationRisks, isRanged, RELATION_NAMES, diplomacyChoices, diplomacyChoice } from "../shared/game.js";
+  roadProblem, hasRoad, ROAD_ROUNDS, BUILDABLE, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, buildInfo, fortProblem, FORT_ROUNDS, bridgeProblem, improvementOwner, moveRelationRisks, attackRelationRisks, pillageProblem, pillageRelationRisks, isRanged, RELATION_NAMES, diplomacyChoices, diplomacyChoice } from "../shared/game.js";
 import { attackTargets, predictAttack } from "../shared/combat.js";
 import { renderAttackWindow } from "./attackwindow.js";
 import { terrainInfo, FEATURES } from "../shared/terrain.js";
@@ -370,6 +370,17 @@ function drawUnits(hidden = null, hiddenCities = null) {
     const ruin = makeRuins();
     ruin.position.set(x, standY(q, r), z);
     pieces.add(ruin);
+  }
+  // en liten flagga i ägarens färg över varje förädlad ruta, bredvid förädlingens byggnad (Gustafs beslut 2026-12-05)
+  const owners = { map: pv.map, cities: pv.cities, improvedFor: pv.map.improvedFor };
+  for (const k of Object.keys(pv.map.improvements ?? {})) {
+    const i = Number(k), owner = improvementOwner(owners, i);
+    if (owner == null || pv.map.terrain[i] == null || terrainInfo(pv.map.terrain[i])?.sea) continue;
+    const { q, r } = gridOf(pv.map).coord(i), { x, z } = tilePos(q, r), lx = 0.36, lz = -0.42;
+    const h = shown.terrain.hillHeight(i, lx, lz), flag = makeFlag(PLAYER_COLORS[owner]);
+    flag.position.set(x + lx, h ?? standY(q, r), z + lz);
+    flag.traverse(o => { o.userData.tileIndex = i; });
+    pieces.add(flag);
   }
   // ruiner efter förstörda förädlingar: utbrända stockar och rök (Gustafs beslut 2026-12-05)
   for (const k of Object.keys(pv.map.pillaged ?? {})) {

@@ -77,3 +77,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs beslut 2026-12-05 (v0.187): vid en bro ligger en liten roddbåt på floden bredvid vägen (spetsigt skrov, mörkare insida, tofta
   och en åra; `makeBoat` i render/terrain.js, färgerna `boat`/`boatInner`/`oar` i palette.js). Den ligger längs floden en bit från
   vägen, närmast rutans mitt; följer kullarnas dalgång och dunklet.
+- Gustafs beslut 2026-12-05 (v0.191): en liten flagga i ägarens färg står bredvid förädlingens byggnad på varje förädlad ruta (tunn stång
+  med en vimpel; `makeFlag` i models.js). Ägaren är boningen rutan ger sin resurs till (`improvementOwner`); andra spelares flaggor syns
+  också. Följer kullar.
