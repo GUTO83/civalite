@@ -650,6 +650,7 @@ function drawHud() {
   if (unit.type === "worker") kids.push(...workerControls(unit));
   if (UNIT_TYPES[unit.type]?.strength) kids.push(...fortifyControls(unit));
   if (UNIT_TYPES[unit.type]?.strength) kids.push(...equipControls(unit));
+  kids.push(...transferControls(unit));
   details.push(...panelHints.map(t => Object.assign(document.createElement("span"), { className: "hint", textContent: t })));
   showInfoWindow(title.textContent, details, "unit:" + unit.id);
   panel.replaceChildren(...kids);
@@ -803,6 +804,25 @@ function roadControls(unit) {
   return [withInfo(btn, problem ?? (bridge ? `Tar ${ROAD_ROUNDS} rundor; bron räknas som väg, så vägen kan fortsätta på andra sidan.`
     : `Tar ${ROAD_ROUNDS} rundor; från väg till väg kostar det en tredjedel att gå.`))];
 }
+// Knappar för att överlåta enheten till en annan egen boning (alla enheter)
+function transferControls(unit) {
+  const { view: pv } = shown.data;
+  const out = [];
+  // överlåta till en annan egen boning vars gräns enheten står inom (Gustafs beslut 2026-12-04; alla enheter och tar draget 2026-12-05)
+  if (myTurn()) for (const c of transferTargets({ map: pv.map, cities: pv.cities }, unit)) {
+    const btn = Object.assign(document.createElement("button"), { type: "button", className: "primary", textContent: `Överlåt till ${c.name}` });
+    btn.addEventListener("click", () => {
+      if (!actions || replaying || walking) return;
+      btn.disabled = true;
+      btn.textContent = "Överlåter…";
+      actions.onTransfer(unit.id, c.id);
+    });
+    out.push(withInfo(btn, unit.type === "worker"
+      ? `Arbetaren hör sedan hemma i ${c.name}: rutor den förädlar ger sin resurs dit, även ett påbörjat arbete. Tar arbetarens drag den här turen.`
+      : `${UNIT_TYPES[unit.type]?.name ?? "Enheten"} hör sedan hemma i ${c.name}. Tar enhetens drag den här turen.`));
+  }
+  return out;
+}
 function workerControls(unit) {
   const { view: pv } = shown.data;
   const out = [];
@@ -814,17 +834,6 @@ function workerControls(unit) {
     panelHints.push(`${what}: ${when}`);
     panelHints.push(unit.work.road ? "Går arbetaren härifrån avbryts arbetet."
       : "När rutan är förädlad är arbetaren förbrukad. Går den härifrån avbryts arbetet.");
-  }
-  // överlåta till en annan egen boning vars gräns arbetaren står inom (Gustafs beslut 2026-12-04; tar ingen förflyttning)
-  if (myTurn()) for (const c of transferTargets({ map: pv.map, cities: pv.cities }, unit)) {
-    const btn = Object.assign(document.createElement("button"), { type: "button", className: "primary", textContent: `Överlåt till ${c.name}` });
-    btn.addEventListener("click", () => {
-      if (!actions || replaying || walking) return;
-      btn.disabled = true;
-      btn.textContent = "Överlåter…";
-      actions.onTransfer(unit.id, c.id);
-    });
-    out.push(withInfo(btn, `Arbetaren hör sedan hemma i ${c.name}: rutor den förädlar ger sin resurs dit, även ett påbörjat arbete. Tar ingen förflyttning.`));
   }
   if (!myTurn() || movesLeft(unit) <= 0) return out;
   out.push(...roadControls(unit));

@@ -22,7 +22,7 @@ for (let g = 0; g < 20; g++) {
   ok(transferTargets(st, worker).map(c => c.id).join() === "2", "kan överlåtas till boningen den står i");
   ok(transferProblem(st, worker, 1) != null, "inte till den den redan hör till");
   ok(transferProblem(st, worker, 3) != null, "inte till en annan spelares");
-  ok(transferProblem(st, { ...worker, type: "warrior" }, 2) != null, "bara arbetare");
+  ok(transferProblem(st, { ...worker, type: "warrior" }, 2) == null, "även andra enheter kan överlåtas (Gustafs beslut 2026-12-05)");
   ok(transferProblem(st, { ...worker, ...grid.coord(a) }, 2) != null, "måste stå inom gränsen");
   expectError(() => transferUnit(st, 1, 10, 2), "inte ens tur");
   const res = transferUnit(st, 0, 10, 2);

@@ -54,3 +54,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   förädlar går dit, även ett påbörjat arbete. Tar ingen förflyttning och går även när poängen är slut (Claudes förslag).
 - Gustafs beslut 2026-12-05 (v0.155): att överlåta en arbetare tar dess drag – förflyttningspoängen blir 0 och extrasteget längs
   flod/väg spärras (`mp: 0, riverStep: true` i `transferUnit`), så den kan inte gå, förädla eller bygga väg mer den turen.
+- Gustafs beslut 2026-12-05 (v0.157): alla enheter kan överlåtas till en annan egen boning, på samma sätt som arbetare (stå inom
+  boningens gräns, knappen "Överlåt till <namn>", tar enhetens drag). Boningen blir enhetens hemboning (utrustning tas från den
+  framöver); utrustning som redan tagit en resurs behåller den från sin gamla boning (Claudes lösning). `transferControls` i gameview.js.
