@@ -88,6 +88,10 @@
   #gameView.lobbymode .gamepanel { top: 72px; bottom: auto; max-height: calc(100vh - 88px); }
 
   /* Under spelet: vald enhet, Avsluta tur, meddelanden */
+  /* längst ned till höger: hur många egna figurer som har förflyttning kvar (Gustafs beslut 2026-12-05) */
+  .movesbox { position: fixed; right: 12px; bottom: 12px; z-index: 2; padding: 8px 12px; border-radius: 12px; background: var(--panel);
+    border: 1px solid var(--line); font-size: 14px; pointer-events: none; }
+  .movesbox b { color: #8fe36a; font-size: 16px; }
   .unitpanel { position: fixed; left: 12px; bottom: 12px; max-width: 300px; background: var(--panel); border: 1px solid var(--line);
     border-radius: 12px; padding: 10px 14px; display: grid; gap: 2px; }
   .unitpanel b { font: 400 20px/1.15 Marcellus, Georgia, serif; color: #fff; }
@@ -404,7 +408,7 @@
 </script>
 </head>
 <body>
-<div class="version" id="version">v0.192</div>
+<div class="version" id="version">v0.193</div>
 <section id="start" class="sea">
   <div class="start-inner">
     <svg id="startArt" class="art" role="img" aria-label="En ö med fält, skogar, kullar och berg"></svg>
@@ -504,6 +508,7 @@
   </div>
   <div id="gamePanel" class="gamepanel" role="status" hidden></div>
   <div id="unitPanel" class="unitpanel" hidden></div>
+  <div id="movesBox" class="movesbox" hidden></div>
   <div id="cityBadges" class="citybadges"></div>
   <div id="cityWindow" class="citywin" hidden></div>
   <div id="researchWindow" class="citywin" hidden></div>

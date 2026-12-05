@@ -58,3 +58,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   (Acceptera/Avböj) i meddelandet och i dialogen, diplomativalen i dialogen (med infosymbolen), varningen och ta över/rasera.
   Anfallsrutan hade redan knapparna bredvid varandra.
 - Gustafs beslut 2026-12-05 (v0.179): smileyn för Fientlig är lite mörkare orange (#e67312 i stället för #f39c12).
+- Gustafs beslut 2026-12-05 (v0.193): en inforuta längst ned till höger visar på ens egen tur hur många egna figurer som har förflyttning
+  kvar ("3 enheter med förflyttning kvar"); förskansade räknas inte (`movesBox`).

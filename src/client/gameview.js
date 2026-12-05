@@ -630,6 +630,10 @@ function moodFace(relation) {
 function drawHud() {
   const { game, seat, view: pv } = shown.data;
 
+  // Inforuta längst ned till höger: egna figurer med förflyttning kvar; förskansade räknas inte (Gustafs beslut 2026-12-05)
+  const movable = myTurn() && !replaying ? pv.units.filter(u => u.owner === seat && movesLeft(u) > 0 && !u.fortify).length : 0;
+  $("movesBox").hidden = !myTurn() || !!replaying || game.status !== "active";
+  $("movesBox").innerHTML = `<b>${movable}</b> ${movable === 1 ? "enhet" : "enheter"} med förflyttning kvar`;
   // Turknappen: timglas på ens egen tur, annars en klocka och vem man väntar på
   $("turnBox").hidden = game.status !== "active" || !!replaying;
   $("endTurn").hidden = !myTurn();
@@ -1595,6 +1599,7 @@ async function walkOwn(unitId, path) {
   selectedId = unitId;
   if (shown.marks) view.scene.remove(shown.marks);   // ta bort markeringarna medan den går
   $("unitPanel").hidden = true;
+  $("movesBox").hidden = true;
   if (!model || path.length < 2) return;
   const token = {};
   walking = { pending: null };
@@ -1612,6 +1617,7 @@ async function lungeOwn(unitId, q, r) {
   const model = shown.pieces?.children.find(m => m.userData.unitId === unitId);
   if (shown.marks) view.scene.remove(shown.marks);
   $("unitPanel").hidden = true;
+  $("movesBox").hidden = true;
   if (!model) return;
   walking = { pending: null };
   const target = nearX(standPoint([q, r]), model.position.x);
