@@ -68,6 +68,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs beslut 2026-12-05 (v0.173, ersätter ⅓ per vägsteg): vägar fungerar som floder – ett steg från väg till väg (en boning räknas
   som väg) kostar som ett vanligt fält (`ROAD_MOVE` = `RIVER_MOVE` = 1) oavsett terräng, så kullar och skog straffar inte längs vägen, och
   vägen ger extrasteget (+1) som förut (floden och vägen delar på samma extrasteg, ett per tur).
-- Gustafs beslut 2026-12-05 (v0.175, ersätter v0.174): in på en väg från en ruta utan väg är som om vägen inte fanns – rutans vanliga
-  kostnad (skog kostar för skogen), och upp på en bro utifrån stoppar som en flodruta. Bara steg från väg till väg kostar som ett fält
-  och ger extrasteget.
+- Gustafs beslut 2026-12-05 (v0.176, ersätter v0.174/v0.175): in på en väg från en ruta utan väg kostar som om vägen inte fanns –
+  rutans vanliga kostnad (skog kostar för skogen) – men vägen stoppar inte (till skillnad från en flodruta utan bro), och en bro stoppar
+  aldrig, inte heller upp på den utifrån. Bara steg från väg till väg kostar som ett fält och ger extrasteget.

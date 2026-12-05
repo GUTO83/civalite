@@ -51,9 +51,10 @@ for (let g = 0; g < 25; g++) {
       const steps = grid.neighbors(a).some(({ j }) => j === b) ? 1 : 2;   // ligger sidorna intill varandra går vägen direkt
       ok(Math.abs((withBridge.get(b)?.left ?? -9) - Math.max(0, 2 - steps * ROAD_MOVE)) < 1e-9, "över bron för ROAD_MOVE per steg (" + withBridge.get(b)?.left + ")");
       ok(Math.abs((withBridge.get(river)?.left ?? -9) - (2 - ROAD_MOVE)) < 1e-9, "upp på bron för ROAD_MOVE");
-      // upp på bron utifrån (utan väg på startrutan): som om bron inte fanns – flodrutan stoppar (Gustafs beslut 2026-12-05)
+      // upp på bron utifrån (utan väg på startrutan): kostar som rutan, men bron stoppar inte (Gustafs beslut 2026-12-05)
       const fromOff = reachableTiles({ ...world, roads: { [river]: 1 } }, w);
-      ok(fromOff.get(river)?.viaRiver === false && fromOff.get(river)?.left === Math.max(0, 2 - tileMoveCost(state.map, river)), "upp på bron utifrån: som en flodruta");
+      ok(fromOff.get(river)?.viaRiver === true && fromOff.get(river)?.left === Math.max(0, 2 - tileMoveCost(state.map, river)), "upp på bron utifrån: kostar som rutan men stoppar inte");
+      ok(reachableTiles({ ...world, roads: {} }, w).get(river)?.viaRiver === false, "flodruta utan bro stoppar");
       const noBridge = reachableTiles({ ...world, roads: { [a]: 1, [b]: 1 } }, w);
       ok(noBridge.get(river)?.left === Math.max(0, 2 - tileMoveCost(state.map, river)), "utan bro stannar man upp vid floden");
       bridges++;
