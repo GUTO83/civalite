@@ -345,13 +345,14 @@ export function transferUnit(state, seat, unitId, cityId) {
 // sidan och man korsar floden utan att stanna (bron sparas som en väg på flodrutan). Bygget tar
 // ROAD_ROUNDS rundor (räknas när ägaren avslutar turen,
 // som förädling); går arbetaren iväg avbryts den. Vägar syns för alla på utforskade rutor och alla
-// får gå på dem. Att gå från väg till väg kostar ROAD_MOVE (en tredjedel, som i Civ 4), oavsett
+// får gå på dem. Att gå från väg till väg kostar ROAD_MOVE, som ett vanligt fält precis som längs floden (Gustafs beslut
+// 2026-12-05, tidigare en tredjedel), oavsett
 // terräng; en boning räknas som väg (Claudes förslag, som i Civ). Längs floden (steget följer
 // flodens egen sträckning, map.rivers) kostar det som ett vanligt fält (RIVER_MOVE); mellan två
 // flodrutor som inte hänger ihop kostar det som vanligt (Gustafs beslut 2026-12-03). state.roads: { rutindex: 1 } (map.roads i spelarens vy).
 export const ROAD_TECH = "roadbuilding", BRIDGE_TECH = "bridgebuilding";
 export const ROAD_ROUNDS = 2;      // Claudes förslag
-export const ROAD_MOVE = 1 / 3;
+export const ROAD_MOVE = RIVER_MOVE;   // väg till väg: som ett fält, som längs floden (Gustafs beslut 2026-12-05)
 export const BRIDGE_NEEDED = "Över floden behövs en bro, som kräver Brobygge";
 export const roadsOf = world => world.roads ?? world.map.roads ?? {};
 export const hasRoad = (world, i) => !!roadsOf(world)[i];
@@ -1063,7 +1064,7 @@ export function reachableTiles(world, unit) {
     occupants.get(i).push(u);
   }
   const foreignCities = new Set((world.cities ?? []).filter(c => c.owner !== unit.owner).map(c => grid.index(c.q, c.r)));
-  // väg till väg (en boning räknas som väg) kostar ROAD_MOVE, längs floden RIVER_MOVE (som ett fält),
+  // väg till väg (en boning räknas som väg) kostar ROAD_MOVE och längs floden RIVER_MOVE (båda som ett fält),
   // annars rutans vanliga kostnad. Längs floden = rivers[från] har riktningen d mot grannen (floden rinner dit);
   // två flodrutor bredvid varandra som inte hänger ihop räknas inte.
   const cityTiles = new Set((world.cities ?? []).map(c => grid.index(c.q, c.r)));

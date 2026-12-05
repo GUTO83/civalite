@@ -65,3 +65,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs beslut 2026-12-05 (v0.172): när en egen arbetare har förädlat klart en ruta får spelaren en ruta när turen börjar: "Arbetaren har
   förädlat rutan för vete åt London." (en ruta per förädling; turslutets `improved` skickas med i uppspelningen som "improved", bara till
   ägaren). Vägar och träfästningar ger ingen ruta (än).
+- Gustafs beslut 2026-12-05 (v0.173, ersätter ⅓ per vägsteg): vägar fungerar som floder – ett steg från väg till väg (en boning räknas
+  som väg) kostar som ett vanligt fält (`ROAD_MOVE` = `RIVER_MOVE` = 1) oavsett terräng, så kullar och skog straffar inte längs vägen, och
+  vägen ger extrasteget (+1) som förut (floden och vägen delar på samma extrasteg, ett per tur).

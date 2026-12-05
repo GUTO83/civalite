@@ -1,7 +1,7 @@
 // Vägar: vem och var man får bygga (teknologi; bro på flod kräver Brobygge; inte på vatten, berg,
 // is eller boning), att
 // vägen blir klar efter ROAD_ROUNDS och syns för andra på utforskade rutor, och att det kostar en
-// tredjedel att gå från väg till väg (en boning räknas som väg), och att ett steg längs floden kostar
+// ROAD_MOVE (som ett fält) att gå från väg till väg (en boning räknas som väg), och att ett steg längs floden kostar
 // som ett vanligt fält (men inte mellan flodrutor som inte hänger ihop).
 import { createGame, endTurn, playerView, roadProblem, startRoad, reachableTiles, hasRiver, alongRiver, tileMoveCost, ROAD_ROUNDS, ROAD_MOVE, RIVER_MOVE } from "../src/shared/game.js";
 import { gridOf } from "../src/shared/grid.js";
@@ -41,7 +41,7 @@ for (let g = 0; g < 25; g++) {
     ok(roadProblem(state, worker(1, river, grid), ROADS) !== null, "vägen tar stopp vid floden utan Brobygge");
     expectError(() => startRoad({ ...state, units: [worker(1, river, grid)], currentSeat: 0 }, 0, 1), "väg på flod utan Brobygge");
     ok(roadProblem(state, worker(1, river, grid), BRIDGES) === null, "bro med Brobygge");
-    // bron räknas som väg: väg – bro – väg korsar floden för en tredjedel per steg
+    // bron räknas som väg: väg – bro – väg korsar floden för ROAD_MOVE (som ett fält) per steg
     const sides = grid.neighbors(river).map(({ j }) => j).filter(j => j !== undefined && !hasRiver(state.map, j) && tileMoveCost(state.map, j) != null);
     if (sides.length >= 2) {
       const [a, b] = sides;
@@ -49,8 +49,8 @@ for (let g = 0; g < 25; g++) {
       const world = { ...state, map: only(state.map, [a, river, b]), units: [w] };
       const withBridge = reachableTiles({ ...world, roads: { [a]: 1, [river]: 1, [b]: 1 } }, w);
       const steps = grid.neighbors(a).some(({ j }) => j === b) ? 1 : 2;   // ligger sidorna intill varandra går vägen direkt
-      ok(Math.abs((withBridge.get(b)?.left ?? -9) - (2 - steps / 3)) < 1e-9, "över bron för en tredjedel per steg (" + withBridge.get(b)?.left + ")");
-      ok(Math.abs((withBridge.get(river)?.left ?? -9) - (2 - 1 / 3)) < 1e-9, "upp på bron för en tredjedel");
+      ok(Math.abs((withBridge.get(b)?.left ?? -9) - Math.max(0, 2 - steps * ROAD_MOVE)) < 1e-9, "över bron för ROAD_MOVE per steg (" + withBridge.get(b)?.left + ")");
+      ok(Math.abs((withBridge.get(river)?.left ?? -9) - (2 - ROAD_MOVE)) < 1e-9, "upp på bron för ROAD_MOVE");
       const noBridge = reachableTiles({ ...world, roads: { [a]: 1, [b]: 1 } }, w);
       ok(noBridge.get(river)?.left === Math.max(0, 2 - tileMoveCost(state.map, river)), "utan bro stannar man upp vid floden");
       bridges++;
@@ -127,14 +127,22 @@ for (let g = 0; g < 25; g++) {
       const roads = Object.fromEntries(line.slice(0, 7).map(i => [i, 1]));
       const w = { id: 5, owner: 0, type: "warrior", ...grid.coord(line[0]), mp: 2 };
       const reach = reachableTiles({ ...state, roads, units: [w] }, w);
-      ok(reach.get(line[3])?.left === 1, "tre vägsteg kostar 1 (" + reach.get(line[3])?.left + ")");
-      ok(reach.get(line[6])?.left === 0, "sex vägsteg kostar 2 (" + reach.get(line[6])?.left + ")");
+      // väg till väg kostar som ett fält, som längs floden (Gustafs beslut 2026-12-05, tidigare en tredjedel)
+      ok(reach.get(line[1])?.left === 1, "ett vägsteg kostar 1 (" + reach.get(line[1])?.left + ")");
+      ok(reach.get(line[2])?.left === 0, "två vägsteg kostar 2 (" + reach.get(line[2])?.left + ")");
       // extrasteget längs vägen (Gustafs beslut 2026-12-04): ett vägsteg till utöver poängen, men bara ett
+      ok(reach.get(line[3])?.bonus === true, "ett extra vägsteg utöver poängen");
+      ok(!reach.has(line[4]), "bara ett extra steg");
+      ok(!reachableTiles({ ...state, roads, units: [{ ...w, riverStep: true }] }, { ...w, riverStep: true }).has(line[3]), "extrasteget redan använt");
+      const short = Object.fromEntries(line.slice(0, 3).map(i => [i, 1]));
+      const rShort = reachableTiles({ ...state, roads: short, units: [w] }, w);
+      ok(!rShort.has(line[3]) || rShort.get(line[3]).bonus !== true, "inte från väg ut på mark utan väg");
+      // terräng som annars kostar mer (kulle) straffar inte längs vägen
+      const hilly = { ...state.map, terrain: state.map.terrain.map((t, i) => (line.includes(i) ? "hill" : t)) };
+      const rHill = reachableTiles({ ...state, map: hilly, roads, units: [w] }, w);
+      ok(rHill.get(line[2])?.left === 0 && rHill.get(line[3])?.bonus === true, "kullar längs vägen kostar som fält");
+      ok(tileMoveCost(hilly, line[1]) > ROAD_MOVE, "kullen kostar mer utan väg");
       const roads8 = Object.fromEntries(line.map(i => [i, 1]));
-      const r8 = reachableTiles({ ...state, roads: roads8, units: [w] }, w);
-      ok(r8.get(line[7])?.bonus === true, "ett extra vägsteg utöver poängen");
-      ok(!reachableTiles({ ...state, roads: roads8, units: [{ ...w, riverStep: true }] }, { ...w, riverStep: true }).has(line[7]), "extrasteget redan använt");
-      ok(!reach.has(line[7]) || reach.get(line[7]).bonus !== true, "inte från väg ut på mark utan väg");
       // in på vägen utifrån med sista poängen: extrasteget längs vägen går ändå (Gustafs beslut 2026-12-04)
       const offRoad = { ...roads8 }; delete offRoad[line[0]];
       const w1 = { ...w, mp: tileMoveCost(state.map, line[1]) };   // går in på vägen med sina sista poäng
@@ -146,7 +154,7 @@ for (let g = 0; g < 25; g++) {
       const { [line[1]]: _, ...withGap } = roads;
       const cq = grid.coord(line[1]);
       const viaCity = reachableTiles({ ...state, roads: withGap, units: [w], cities: [{ id: 9, owner: 0, q: cq.q, r: cq.r }] }, w);
-      ok(Math.abs((viaCity.get(line[2])?.left ?? -9) - (2 - 2 * ROAD_MOVE)) < 1e-9, "boningen räknas som väg (" + viaCity.get(line[2])?.left + ")");
+      ok(Math.abs((viaCity.get(line[2])?.left ?? -9) - Math.max(0, 2 - 2 * ROAD_MOVE)) < 1e-9 && viaCity.get(line[3])?.bonus === true, "boningen räknas som väg (" + viaCity.get(line[2])?.left + ")");
       moveChecked++;
       break;
     }

@@ -913,7 +913,7 @@ function roadControls(unit) {
     actions.onBuildRoad(unit.id);
   });
   return [withInfo(btn, problem ?? (bridge ? `Tar ${ROAD_ROUNDS} rundor; bron räknas som väg, så vägen kan fortsätta på andra sidan.`
-    : `Tar ${ROAD_ROUNDS} rundor; från väg till väg kostar det en tredjedel att gå.`))];
+    : `Tar ${ROAD_ROUNDS} rundor; längs vägen kostar ett steg som ett fält oavsett terräng, och figuren får ett steg till (som längs floden).`))];
 }
 // Träfästning (Gustafs beslut 2026-12-05): knapp för arbetaren; gråad med förklaring när det inte går
 function fortControls(unit) {
@@ -1168,7 +1168,7 @@ function showTileInfo(panel, i) {
   }
   const cost = tileMoveCost(pv.map, i);
   kids.push(line(cost == null ? "Går inte att gå på" : `Rörelse ${cost}`));
-  if (hasRoad(pv, i)) kids.push(line(river ? "Bro: räknas som väg, från väg till väg kostar det en tredjedel" : "Väg: från väg till väg kostar det en tredjedel", "hint"));
+  if (hasRoad(pv, i)) kids.push(line(river ? "Bro: räknas som väg; längs vägen kostar ett steg som ett fält, plus ett steg till" : "Väg: längs vägen kostar ett steg som ett fält, plus ett steg till", "hint"));
   if (river) kids.push(line("Längs floden går det som på ett vanligt fält", "hint"));
   if (terrainInfo(t).freshWater) kids.push(line("Ger färskvatten åt rutorna runt omkring", "hint"));
   else if (river) kids.push(line(`Färskvatten (bra för en boning) · floden ger +${Math.round((FEATURES.river.defense ?? 0) * 100)} % försvar`, "hint"));
