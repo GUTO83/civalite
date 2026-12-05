@@ -79,3 +79,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs beslut 2026-12-05 (v0.189): pallisaden ger +50 % i försvar (`WALL_DEFENSE` i combat.js) för den som försvarar sig i boningen;
   läggs till förskansningen (+25 %). Träfästningen fungerar som pallisaden och ger samma +50 % på sin ruta (läggs till terrängens
   bonus; gäller den som står där). Anfallsrutan visar "Pallisad +50 %" / "Träfästning +50 %". Inte när figuren själv anfaller.
+- Gustafs beslut 2026-12-05 (v0.194, ändrar läkningen): en figur som inte gjort något under turen läker +3 på en egen boning
+  (`HEAL_CITY`), +2 inom egen gräns (`HEAL_HOME`) och utanför egen gräns bara om den är förskansad, då +1 (`HEAL`).

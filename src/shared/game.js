@@ -849,7 +849,8 @@ export const maxMoves = u => (UNIT_TYPES[u.type]?.moves ?? 1) + gearBonus(u, "mo
 export const maxHp = u => UNIT_TYPES[u.type]?.maxHp ?? null;
 export const unitHp = u => (maxHp(u) == null ? null : Math.min(u.hp ?? maxHp(u), maxHp(u)));
 // Läkning per runda för en figur som inte rört sig eller anfallit (Gustafs beslut)
-export const HEAL = 1, HEAL_HOME = 2;
+// Läkning (Gustafs beslut 2026-12-05): +3 på en egen boning, +2 inom egen gräns, +1 utanför men bara förskansad
+export const HEAL = 1, HEAL_HOME = 2, HEAL_CITY = 3;
 // En ny enhet av en typ, med full förflyttning och hälsa
 const newUnit = (id, owner, type, q, r) => ({ id, owner, type, q, r, mp: UNIT_TYPES[type].moves,
   ...(UNIT_TYPES[type].maxHp ? { hp: UNIT_TYPES[type].maxHp } : {}) });
@@ -1424,16 +1425,20 @@ export function endTurn(state, seat) {
   // förskansning blir klar när ägarens nästa tur börjar (Gustafs beslut 2026-12-04, tidigare vid turslut)
   next.units = next.units.map(u => (u.owner === p && u.fortify === "pending" ? { ...u, fortify: "done" } : u));
 
-  // läkning: en figur som inte rört sig eller anfallit den här rundan får tillbaka HEAL hälsa
-  // (HEAL_HOME inom en egen boningsgräns); sedan börjar en ny runda för spelarens figurer
+  // läkning: en figur som inte rört sig eller anfallit den här rundan får tillbaka hälsa – HEAL_CITY på en egen
+  // boning, HEAL_HOME inom en egen boningsgräns, och utanför bara om den är förskansad (HEAL; Gustafs beslut
+  // 2026-12-05); sedan börjar en ny runda för spelarens figurer
   const home = new Set(state.cities.filter(c => c.owner === seat).flatMap(c => cityTerritory(state.map, c)));
   const grid = gridOf(state.map);
+  const cityTiles = new Set(state.cities.filter(c => c.owner === seat).map(c => grid.index(c.q, c.r)));
   next.units = next.units.map(u => {
     if (u.owner !== seat) return u;
     const { acted, ...rest } = u;
     const max = maxHp(u);
     if (acted || max == null || unitHp(u) >= max) return rest;
-    return { ...rest, hp: Math.min(max, unitHp(u) + (home.has(grid.index(u.q, u.r)) ? HEAL_HOME : HEAL)) };
+    const i = grid.index(u.q, u.r);
+    const heal = cityTiles.has(i) ? HEAL_CITY : home.has(i) ? HEAL_HOME : u.fortify ? HEAL : 0;
+    return { ...rest, hp: Math.min(max, unitHp(u) + heal) };
   });
 
   // forskning: boningarnas storlek ger poäng; när de räcker får spelaren teknologin

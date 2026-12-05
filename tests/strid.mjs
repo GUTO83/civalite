@@ -1,6 +1,6 @@
 // Strid: skada efter styrka, terrängens försvarsbonus, slumpen, död och att anfallaren går in,
 // civila förstörs, läkning, att andra inte ser hälsan och att anfallet spelas upp för den som såg det.
-import { createGame, endTurn, playerView, replayFor, unitHp, HEAL, HEAL_HOME } from "../src/shared/game.js";
+import { createGame, endTurn, playerView, replayFor, unitHp, HEAL, HEAL_HOME, HEAL_CITY } from "../src/shared/game.js";
 import { applyAttack, attackProblem, attackTargets, combatStrength, expectedDamage, tileDefense, BASE_DAMAGE } from "../src/shared/combat.js";
 import { gridOf } from "../src/shared/grid.js";
 
@@ -83,9 +83,17 @@ for (const t of ["hill", "forest"]) {
 // läkning: stilla figur läker HEAL (HEAL_HOME inom egen gräns), en som anfallit läker inte
 {
   const s = setup(600, "field");
-  let state = { ...s.state, units: s.state.units.map(u => ({ ...u, hp: 4 })) };
+  // utanför egen gräns: bara förskansad läker (Gustafs beslut 2026-12-05)
+  const out = endTurn({ ...s.state, units: s.state.units.map(u => ({ ...u, hp: 4 })) }, 0).state;
+  if (unitHp(out.units.find(u => u.id === 1)) !== 4) { bad++; console.log("läkte utanför gränsen utan förskansning"); }
+  let state = { ...s.state, units: s.state.units.map(u => ({ ...u, hp: 4, ...(u.id === 1 ? { fortify: "done" } : {}) })) };
   state = endTurn(state, 0).state;
-  if (unitHp(state.units.find(u => u.id === 1)) !== 4 + HEAL) { bad++; console.log("läker inte"); }
+  if (unitHp(state.units.find(u => u.id === 1)) !== 4 + HEAL) { bad++; console.log("förskansad läker inte"); }
+  // på en egen boning: HEAL_CITY
+  const u1 = s.state.units.find(u => u.id === 1);
+  const onCity = endTurn({ ...s.state, cities: [{ id: 9, owner: u1.owner, name: "X", q: u1.q, r: u1.r, size: 1 }],
+    units: s.state.units.map(u => ({ ...u, hp: 4 })) }, 0).state;
+  if (unitHp(onCity.units.find(u => u.id === 1)) !== 4 + HEAL_CITY || HEAL_CITY !== 3) { bad++; console.log("läker inte +3 på boningen"); }
   state = { ...state, units: state.units.map(u => (u.id === 2 ? { ...u, acted: true } : u)) };
   state = endTurn(state, 1).state;
   if (unitHp(state.units.find(u => u.id === 2)) !== 4) { bad++; console.log("läkte fast den agerat"); }
