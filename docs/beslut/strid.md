@@ -25,7 +25,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   gör utfallet (bågskytten skjuter), den som faller sjunker ned i marken och anfallaren går in om den
   gjorde det; de som står kvar syns resten av uppspelningen med hälsan de har nu (`showAttack` i
   gameview.js; tidigare visades bara texten – rättat 2026-12-03).
-- Närstrid och distans (Gustafs beslut): bågskytten (`archer`, kräver Jakt, kostar 14, närstrid 2,
+- Närstrid och distans (Gustafs beslut): bågskytten (`archer`, kräver Jakt, kostar 14, närstrid 2 → 1 från v0.185 (Gustafs beslut 2026-12-05),
   distans 3, hälsa 10, `requires`/`rangedStrength`/`range` i UNIT_TYPES) gör distansanfall: skjuter
   på en fiende inom räckvidd 2 och tar själv ingen skada, bara försvararen skadas; går inte in på
   rutan om fienden faller och skjuter bara på figurer som kan strida (civila klarar sig). På 2 rutors
@@ -71,3 +71,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs beslut 2026-12-05 (v0.182): en förstörd förädling lämnar ruiner – några utbrända svarta stockar och rök som stiger
   (`makePillageRuins` i models.js, `state.pillaged`, i vyn `map.pillaged` på utforskade rutor). Resursen finns kvar som om den aldrig
   förädlats (räknas inte till boningen) och arbetare kan förädla den igen; då försvinner ruinerna (även om en boning grundas där).
+- Gustafs beslut 2026-12-05 (v0.185): bågskyttens närstridsstyrka (den den försvarar sig med) sänks från 2 till 1 (`strength` i UNIT_TYPES);
+  distansstyrkan 3 och räckvidden 2 är oförändrade. En flintyxa ger som förut +1.

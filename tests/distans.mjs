@@ -62,8 +62,8 @@ for (let g = 0; g < 20; g++) {
   // en krigare (närstrid) kan fortfarande bara anfalla granne-rutor och tar skada
   const warrior = { id: 4, owner: 0, type: "warrior", ...grid.coord(a), mp: 2, hp: 10 };
   ok(attackProblem({ ...state, units: [warrior, enemy] }, warrior, enemy.q, enemy.r) !== null, "krigaren når inte 2 rutor");
-  // bågskytten försvarar sig med närstridsstyrkan (2), skjuter med distansstyrkan (3)
-  ok(Math.abs(combatStrength(archer, map, false) - 3) < 1e-9 && Math.abs(combatStrength(archer, map, true) - 2) < 1e-9, "styrka 3 när den skjuter, 2 när den försvarar sig");
+  // bågskytten försvarar sig med närstridsstyrkan (1, Gustafs beslut 2026-12-05), skjuter med distansstyrkan (3)
+  ok(Math.abs(combatStrength(archer, map, false) - 3) < 1e-9 && Math.abs(combatStrength(archer, map, true) - 1) < 1e-9, "styrka 3 när den skjuter, 1 när den försvarar sig");
   // förhandsbeskedet: ingen skada på bågskytten, och chansen att fienden faller stämmer
   const hurt = { ...enemy, hp: 3 };
   const pred = predictAttack({ ...state, units: [archer, hurt] }, archer, hurt.q, hurt.r);
@@ -79,7 +79,7 @@ for (let g = 0; g < 20; g++) {
   expectError(() => setCityBuild(st, 0, 50, "archer"), "bågskytt utan Jakt");
   const withHunting = { ...st, techs: [["woodworking", "hunting"], ["woodworking"]] };
   ok(setCityBuild(withHunting, 0, 50, "archer").state.cities[0].build === "archer", "bågskytt med Jakt");
-  ok(UNIT_TYPES.archer.range === 2 && UNIT_TYPES.archer.rangedStrength === 3 && UNIT_TYPES.archer.strength === 2, "bågskyttens värden");
+  ok(UNIT_TYPES.archer.range === 2 && UNIT_TYPES.archer.rangedStrength === 3 && UNIT_TYPES.archer.strength === 1, "bågskyttens värden");
 }
 console.log(`distans: ${games} spel, ${checks} kontroller, bad ${bad}`);
 if (games < 10) { console.log("för få spel"); bad++; }

@@ -43,7 +43,7 @@ export const UNIT_TYPES = {
   // som behövs för att bygga den.
   // needs: resurs som enheten kräver 1 av (tas i anspråk när den är klar, se cityResourceBalance);
   // ingen enhet kräver någon just nu – resurser ger i stället utrustning (EQUIPMENT, Gustafs beslut 2026-12-04)
-  archer: { name: "Bågskytt", moves: 2, civilian: false, cost: 28, maxHp: 10, strength: 2, rangedStrength: 3, range: 2, requires: "hunting",
+  archer: { name: "Bågskytt", moves: 2, civilian: false, cost: 28, maxHp: 10, strength: 1, rangedStrength: 3, range: 2, requires: "hunting",
     icon: `<path d="M7 2.5c7.5 4 7.5 15 0 19" fill="none" stroke="currentColor" stroke-width="2"/>
       <path d="M7 2.5v19" stroke="currentColor" stroke-width="1" opacity=".7"/>
       <path d="M3 12h17.5M20.5 12l-3.2-2.6M20.5 12l-3.2 2.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>` },   // pilbåge
