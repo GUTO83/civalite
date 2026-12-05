@@ -1265,6 +1265,12 @@ function giveOrder(tile) {
   if (risks.length) warnRelation(risks, go); else go();
   return true;
 }
+// Knappar bredvid varandra, lika breda (valrutorna mitt på skärmen; Gustafs beslut 2026-12-05)
+function buttonRow(...buttons) {
+  const row = Object.assign(document.createElement("div"), { className: "cw-btnrow" });
+  row.append(...buttons);
+  return row;
+}
 // Relationen till en annan spelare just nu (Neutral om man inte träffats)
 const relationNow = other => (shown.data.view.contacts ?? []).find(c => c.seat === other)?.relation ?? "neutral";
 // Varningsruta före ett drag som försämrar relationen (Gustafs beslut 2026-12-05): "Varning – detta kommer
@@ -1296,7 +1302,7 @@ function warnRelation(risks, onYes, onNo = () => {}) {
     return b;
   };
   const no = btn("Nej", "secondary", onNo);
-  body.append(text, btn("Ja", "primary", onYes), no);
+  body.append(text, buttonRow(btn("Ja", "primary", onYes), no));
   box.append(body);
   win.replaceChildren(box);
   win.hidden = false;
@@ -1321,7 +1327,7 @@ function askCapture(unitId, target) {
     walkOwn(unitId, target.path);
     actions.onMove(unitId, target.q, target.r, choice);
   };
-  body.append(text, btn("Ta över", "primary", go("take")), btn("Rasera", "primary", go("raze")), btn("Avbryt", "secondary", () => { win.hidden = true; }));
+  body.append(text, buttonRow(btn("Ta över", "primary", go("take")), btn("Rasera", "primary", go("raze")), btn("Avbryt", "secondary", () => { win.hidden = true; })));
   box.append(body);
   win.replaceChildren(box);
   win.hidden = false;
@@ -1350,7 +1356,7 @@ function askCaptureChoice() {
     return b;
   };
   const buttons = [btn("Ta över", "take"), btn("Rasera", "raze")];
-  body.append(text, ...buttons);
+  body.append(text, buttonRow(...buttons));
   box.append(body);
   win.replaceChildren(box);
   win.hidden = false;

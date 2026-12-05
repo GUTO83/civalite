@@ -52,3 +52,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs beslut 2026-12-04: på mobilen ligger "▶ Förra rundan" längst ned till höger (inte mitt på höger kant).
 - Gustafs beslut 2026-12-05 (v0.156): en rund knapp med den egna civilisationen direkt till vänster om turknappen, som de andra
   civilisationsknapparna (flagga, kant i egen färg) men utan smiley och lite avskild från dem. Gör inget än (`drawContacts` i gameview.js).
+- Gustafs beslut 2026-12-05 (v0.159): valknapparna i rutorna mitt på skärmen (varningen Ja/Nej, ta över/rasera) står bredvid varandra
+  med lika bredd i stället för under varandra (`buttonRow`, `.cw-btnrow`).

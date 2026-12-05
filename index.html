@@ -281,6 +281,8 @@
   .aw-verdict.bad { background: rgba(216, 69, 61, .2); color: #f08a83; }
   .cw-row.good b { color: #9ad67c; }
   .cw-row.bad b { color: #f08a83; }
+  .cw-btnrow { display: flex; gap: 8px; margin-top: 12px; }   /* valknappar bredvid varandra (varning, ta över/rasera) */
+  .cw-btnrow > button { flex: 1; margin-top: 0; }
   .aw-buttons { margin-top: 4px; display: flex; justify-content: center; align-items: center; gap: 8px; }
   @media (max-width: 520px) { .aw-sides { grid-template-columns: 1fr; } .aw-vs { justify-self: center; } }
   .cw-bar.grow { height: 8px; }
@@ -390,7 +392,7 @@
 </script>
 </head>
 <body>
-<div class="version" id="version">v0.158</div>
+<div class="version" id="version">v0.159</div>
 <section id="start" class="sea">
   <div class="start-inner">
     <svg id="startArt" class="art" role="img" aria-label="En ö med fält, skogar, kullar och berg"></svg>
