@@ -50,7 +50,7 @@ export const RESOURCES = {
     revealedBy: "hunting",
     cityFood: 1,
     improvement: "tent",
-    look: { model: "deer", color: 0x9a6a3e },
+    look: { model: "deer", color: 0xcfa064 },   // ljust gulbrunt, tydligt skilt från hästarna (Gustafs beslut 2026-12-05)
   },
   stone: {
     name: "Sten",
