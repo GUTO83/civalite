@@ -291,9 +291,12 @@ async function loadGameView() {
     onBuildRoad: unitId => play("build_road", { unitId }),
     onExpandBorder: (cityId, q, r) => play("expand_border", { cityId, q, r }),
     // ge upp (Gustafs beslut 2026-12-05): spelaren är ute, sedan startsidan
+    // som ett vanligt drag (fel visas); till startsidan först när servern bekräftat att spelaren är ute
     onResign: async () => {
-      const code = current?.game?.code;
-      try { if (code) await call("resign", { code }); location.hash = ""; } catch (err) { flash(err.message); }
+      if (!current?.game?.code) { flash("Spelet är inte laddat – ladda om sidan och försök igen."); return; }
+      if (busy) { flash("Vänta tills förra draget är klart och försök igen."); return; }
+      await play("resign", {});
+      if (current?.view?.eliminated?.includes(current.seat)) location.hash = "";
     },
     // vinnaren stänger det avslutade spelet: det raderas, sedan startsidan (Gustafs beslut 2026-12-05)
     onCloseGame: async () => {
