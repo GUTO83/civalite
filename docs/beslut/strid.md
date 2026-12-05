@@ -61,3 +61,8 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   Den förra ägaren får rutan när valet är gjort. Att gå in i en tom boning frågar som förut innan figuren går.
 - Gustafs beslut 2026-12-04: enheter i andra spelares boningar kan anfallas. En boning försvarar som ett fält: ingen bonus för
   terrängen eller en flod på boningens ruta (förskansning gäller). Kommande: byggnaden pallisad (trämur) ska ge försvar.
+- Gustafs beslut 2026-12-05 (v0.161): stridande figurer kan förstöra andra spelares förädlingar. Figuren står på den förädlade rutan och
+  trycker "Förstör förädlingen" (`pillage`/`pillageProblem` i game.js, serveråtgärd `pillage`); förädlingen försvinner och ägarens
+  boning förlorar resursen. Inom ägarens gräns → Krig, annars → Fientlig (blir aldrig bättre; varningsrutan visas först om relationen
+  blir sämre, `pillageRelationRisks`). Claudes val: tar figurens tur, bara andras förädlingar (inte vägar), ägaren får en ruta
+  ("X har förstört en förädling (vete) hos dig!"), och vyn visar vems en förädlad ruta är (`map.improvementOwners`).

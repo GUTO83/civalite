@@ -26,11 +26,12 @@
 //   set_research { code, tech }                          -> samma som get_game   (vad spelaren forskar på, eller null)
 //   choose_capture { code, choice }                      -> samma som get_game   ("take"/"raze": intagen boning efter vunnen närstrid;
 //                                                                       inga andra drag tas emot förrän spelaren valt)
+//   pillage     { code, unitId }                         -> samma som get_game   (stridande figur förstör en annan spelares förädling på sin ruta)
 //   end_turn    { code }                                 -> samma som get_game
 //   my_games    {}                                       -> { games: [...] }
 
 import { createClient } from "npm:@supabase/supabase-js@2.119.1";
-import { createGame, checkSettings, applyMove, foundCity, renameCity, setCityBuild, startImprove, startRoad, startFortify, equipUnit, transferUnit, applyDiplomacy, respondProposal, chooseCapture, expandBorder, setResearch, endTurn, updateContacts, playerView, replayFor, REPLAY_TYPES, PLAYER_COLORS } from "../../../src/shared/game.js";
+import { createGame, checkSettings, applyMove, foundCity, renameCity, setCityBuild, startImprove, startRoad, startFortify, pillage, equipUnit, transferUnit, applyDiplomacy, respondProposal, chooseCapture, expandBorder, setResearch, endTurn, updateContacts, playerView, replayFor, REPLAY_TYPES, PLAYER_COLORS } from "../../../src/shared/game.js";
 import { CIVS } from "../../../src/shared/civs.js";
 import { applyAttack } from "../../../src/shared/combat.js";
 
@@ -282,6 +283,8 @@ const expandBorderAction = (userId: string, body: any) =>
   playAction(userId, body, (state, seat) => expandBorder(state, seat, Number(body?.cityId), Number(body?.q), Number(body?.r)));
 const buildRoadAction = (userId: string, body: any) =>
   playAction(userId, body, (state, seat) => startRoad(state, seat, Number(body?.unitId)));
+const pillageAction = (userId: string, body: any) =>
+  playAction(userId, body, (state, seat) => pillage(state, seat, Number(body?.unitId)));
 const fortifyAction = (userId: string, body: any) =>
   playAction(userId, body, (state, seat) => startFortify(state, seat, Number(body?.unitId)));
 const diplomacyAction = (userId: string, body: any) =>
@@ -348,6 +351,7 @@ Deno.serve(async (req) => {
       case "expand_border": return json(await expandBorderAction(userId, body));
       case "build_road": return json(await buildRoadAction(userId, body));
       case "fortify": return json(await fortifyAction(userId, body));
+      case "pillage": return json(await pillageAction(userId, body));
       case "equip": return json(await equipAction(userId, body));
       case "transfer": return json(await transferAction(userId, body));
       case "diplomacy": return json(await diplomacyAction(userId, body));

@@ -1,0 +1,52 @@
+// Förstöra förädlingar (Gustafs beslut 2026-12-05): en stridande figur på en annan spelares förädlade ruta
+// kan förstöra förädlingen. Inom ägarens gräns → krig, annars fientlig (blir aldrig bättre). Tar figurens tur.
+import { createGame, pillage, pillageProblem, pillageRelationRisks, relationBetween, cityTerritory, playerView, replayFor,
+  cityResourceBalance } from "../src/shared/game.js";
+import { START_TECHS } from "../src/shared/techs.js";
+import { gridOf } from "../src/shared/grid.js";
+
+let cases = 0, checks = 0, bad = 0;
+const ok = (c, why) => { checks++; if (!c) { bad++; console.log("FEL:", why); } };
+const expectError = (fn, why) => { checks++; try { fn(); bad++; console.log("borde ha nekats:", why); } catch { /* rätt */ } };
+for (let g = 0; g < 40 && cases < 15; g++) {
+  const base = createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 5200 + g });
+  const grid = gridOf(base.map);
+  const land = [...Array(grid.count).keys()].filter(i => base.map.terrain[i] === "field");
+  const c = land[0];
+  const city = { id: 1, owner: 1, name: "B", ...grid.coord(c), size: 1 };
+  const terr = new Set(cityTerritory(base.map, city));
+  const inT = land.find(i => terr.has(i) && i !== c);
+  const outT = land.find(i => !terr.has(i) && grid.neighbors(i).some(({ j }) => terr.has(j)));
+  if (inT === undefined || outT === undefined) continue;
+  cases++;
+  const res = { ...(base.map.resources ?? {}), [inT]: "wheat", [outT]: "wheat" };
+  const st = { ...base, map: { ...base.map, resources: res }, cities: [city], currentSeat: 0, relations: {}, met: [[], []],
+    improvements: { [inT]: "wheat", [outT]: "wheat" }, improvedFor: { [inT]: 1, [outT]: 1 },
+    techs: [[...START_TECHS, "agriculture"], [...START_TECHS, "agriculture"]] };   // vete syns med Jordbruk
+  const at = i => ({ id: 9, owner: 0, type: "warrior", ...grid.coord(i), mp: 2, hp: 10 });
+  const worker = i => ({ ...at(i), type: "worker" });
+  ok(pillageProblem({ ...st, units: [worker(outT)] }, worker(outT)) != null, "arbetare kan inte förstöra");
+  ok(pillageProblem(st, { ...at(outT), mp: 0 }) != null, "kräver förflyttning kvar");
+  ok(pillageProblem(st, { ...at(outT), owner: 1 }) != null, "inte egna förädlingar");
+  // utanför gränsen: fientlig
+  const s1 = { ...st, units: [at(outT)] };
+  ok(pillageRelationRisks(s1, at(outT), () => "neutral")[0]?.to === "hostile", "varning: fientlighet");
+  const p1 = pillage(s1, 0, 9);
+  ok(!p1.state.improvements[outT] && p1.state.improvedFor[outT] == null, "förädlingen borta");
+  ok(relationBetween(p1.state, 0, 1) === "hostile", "utanför gränsen: fientlig");
+  ok(p1.state.units[0].mp === 0, "tar figurens tur");
+  ok(cityResourceBalance(p1.state, city, [...START_TECHS, "agriculture"]).wheat?.total === 1, "ägarens boning förlorar resursen");
+  ok(replayFor([{ id: 5, ...p1.event }], 1).some(e => e.type === "pillaged" && e.resource === "wheat"), "ägaren får veta");
+  expectError(() => pillage(p1.state, 0, 9), "inget kvar att förstöra");
+  // inom gränsen: krig; redan krig: oförändrat och ingen varning
+  const s2 = { ...st, units: [at(inT)] };
+  ok(relationBetween(pillage(s2, 0, 9).state, 0, 1) === "war", "inom gränsen: krig");
+  ok(pillageRelationRisks(s2, at(inT), () => "war").length === 0, "ingen varning vid krig");
+  ok(relationBetween(pillage({ ...s1, relations: { "0-1": "war" } }, 0, 9).state, 0, 1) === "war", "krig förblir krig");
+  // vyn visar vems förädlingen är för andra (även utanför gränsen)
+  ok(playerView({ ...s1, explored: [[...Array(grid.count).keys()], []] }, 0).map.improvementOwners?.[outT] === 1, "vyn: ägaren syns");
+  expectError(() => pillage({ ...s1, currentSeat: 1 }, 0, 9), "inte ens tur");
+}
+console.log(`förstöra: ${cases} fall, ${checks} kontroller, bad ${bad}`);
+if (cases < 5) { bad++; console.log("för få fall"); }
+process.exitCode = bad ? 1 : 0;

@@ -398,6 +398,51 @@ export function fortifyProblem(unit) {
   return null;
 }
 
+// ---- Förstöra förädlingar (Gustafs beslut 2026-12-05) ----
+// En stridande figur som står på en annan spelares förädlade ruta kan förstöra förädlingen (resursen försvinner
+// från ägarens boning). Det tar figurens tur. Relationen till ägaren blir Krig om rutan ligger inom ägarens
+// gräns, annars Fientlig (blir aldrig bättre). Ägaren får veta det (replayFor: "pillaged").
+// Vems förädlingen är: i spelarens vy map.improvementOwners, annars boningen den ger sin resurs till
+export function improvementOwner(world, i) {
+  const known = world.map?.improvementOwners?.[i];
+  if (known != null) return known;
+  const id = improvementCity(world, i);
+  return id == null ? null : (world.cities ?? []).find(c => c.id === id)?.owner ?? null;
+}
+export function pillageProblem(world, unit) {
+  if (!UNIT_TYPES[unit.type]?.strength) return "Bara figurer som kan strida kan förstöra förädlingar";
+  const i = gridOf(world.map).index(unit.q, unit.r);
+  if (!(world.improvements ?? world.map.improvements ?? {})[i]) return "Här finns ingen förädling";
+  const owner = improvementOwner(world, i);
+  if (owner == null || owner === unit.owner) return "Bara andra spelares förädlingar kan förstöras";
+  if (movesLeft(unit) <= 0) return "Figuren har inga förflyttningspoäng kvar";
+  return null;
+}
+// Hur relationen till ägaren skulle ändras (för varningen; current(other) = relationen nu)
+export function pillageRelationRisks(world, unit, current) {
+  const i = gridOf(world.map).index(unit.q, unit.r), owner = improvementOwner(world, i);
+  if (owner == null || owner === unit.owner) return [];
+  return relationRisks([{ other: owner, to: borderOwners(world).get(i) === owner ? "war" : "hostile" }], current);
+}
+export function pillage(state, seat, unitId) {
+  if (state.currentSeat !== seat) throw new Error("Det är inte din tur");
+  const unit = state.units.find(u => u.id === unitId);
+  if (!unit || unit.owner !== seat) throw new Error("Det är inte din enhet");
+  const problem = pillageProblem(state, unit);
+  if (problem) throw new Error(problem);
+  const grid = gridOf(state.map), i = grid.index(unit.q, unit.r);
+  const owner = improvementOwner(state, i), resource = state.improvements[i];
+  const inside = borderOwners(state).get(i) === owner;
+  const { [i]: _gone, ...improvements } = state.improvements;
+  const { [i]: _for, ...improvedFor } = state.improvedFor ?? {};
+  // figuren har gjort sitt; en förskansning bryts
+  const units = state.units.map(u => { if (u.id !== unitId) return u; const { fortify, ...rest } = u; return { ...rest, mp: 0, riverStep: true, acted: true }; });
+  const seenBy = [];
+  for (let s = 0; s < state.settings.players; s++) if (s !== seat && visibleTiles(state, s).has(i)) seenBy.push(s);
+  const next = worsenRelation({ ...state, units, improvements, improvedFor }, seat, owner, inside ? "war" : "hostile");
+  return { state: next, event: { type: "pillage", seat, payload: { unitId, at: [unit.q, unit.r], resource, owner, inside, seenBy } } };
+}
+
 // Figuren börjar förskansa sig (och har sedan gått klart den här rundan)
 export function startFortify(state, seat, unitId) {
   if (state.currentSeat !== seat) throw new Error("Det är inte din tur");
@@ -914,6 +959,10 @@ export function playerView(state, seat) {
       // vilken av spelarens egna boningar en förädlad ruta ger sin resurs till (andras syns inte)
       improvedFor: Object.fromEntries(Object.entries(state.improvedFor ?? {})
         .filter(([, c]) => state.cities.some(x => x.id === c && x.owner === seat))),
+      // vems en förädlad ruta är (andra spelares; behövs för att kunna förstöra den och varna, Gustafs beslut 2026-12-05)
+      improvementOwners: Object.fromEntries(Object.keys(state.improvements ?? {})
+        .filter(i => explored.has(Number(i)) && resourceVisible(state.improvements[i], playerTechs(state, seat)))
+        .map(i => [i, improvementOwner(state, Number(i))]).filter(([, o]) => o != null && o !== seat)),
       // vägar på utforskade rutor (vem som byggt dem syns inte)
       roads: Object.fromEntries(Object.entries(state.roads ?? {}).filter(([i]) => explored.has(Number(i)))),
     },
@@ -1249,8 +1298,9 @@ export function endTurn(state, seat) {
 //    | { id, seat, type: "found_city", unitId, city: { id, owner, name, q, r } }
 //    | { id, seat, type: "diplomacy", choice, relation }   (bara till den valet gällde)
 //    | { id, seat, type: "captured", name, choice }   (bara till den som förlorade boningen)
+//    | { id, seat, type: "pillaged", resource, at }   (bara till ägaren av den förstörda förädlingen)
 //    | { id, seat, type: "attack", attacker, at, defender, civilians, attackerDied, defenderDied, moved, yourDamage? }].
-export const REPLAY_TYPES = ["move", "found_city", "attack", "diplomacy", "capture"];
+export const REPLAY_TYPES = ["move", "found_city", "attack", "diplomacy", "capture", "pillage"];
 export function replayFor(events, seat) {
   const out = [];
   for (const e of events) {
@@ -1263,6 +1313,12 @@ export function replayFor(events, seat) {
       out.push({ id: e.id, seat: e.seat, type: "attack", attacker: p.attacker, at: p.at, defender: p.defender, civilians: p.civilians ?? [],
         attackerDied: p.attackerDied, defenderDied: p.defenderDied, moved: p.moved, ranged: !!p.ranged,
         ...(p.defender?.owner === seat ? { yourDamage: p.toDefender } : {}) });
+      continue;
+    }
+    // förstörd förädling: ägaren får veta det (en ruta, spelas inte upp)
+    if (e.type === "pillage") {
+      const p = e.payload ?? {};
+      if (p.owner === seat) out.push({ id: e.id, seat: e.seat, type: "pillaged", resource: p.resource, at: p.at });
       continue;
     }
     // valet efter en vunnen närstrid mot en boning: den förra ägaren får veta det

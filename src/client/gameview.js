@@ -12,7 +12,7 @@ import { sleep, glide, stepTo, lunge, shoot, growIn, point, tween } from "./rend
 import { reachableTiles, movesLeft, maxMoves, UNIT_TYPES, tileYields, tileMoveCost, hasRiver, hasFreshWater,
   foundCityProblem, cityYields, cityTerritory, citySize, CITY_NAME_MAX, buildTurnsLeft, speedFactor,
   improveProblem, IMPROVE_ROUNDS, researchPerRound, maxHp, unitHp, isFortified, fortifyProblem, FORTIFY_BONUS, EQUIPMENT, equipTech, equipProblem, transferTargets, unitStrength, unitRangedStrength, unitHomeCity, resourcesOnTile,
-  roadProblem, hasRoad, ROAD_ROUNDS, BUILDABLE, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, buildInfo, moveRelationRisks, attackRelationRisks, isRanged, RELATION_NAMES, diplomacyChoices, diplomacyChoice } from "../shared/game.js";
+  roadProblem, hasRoad, ROAD_ROUNDS, BUILDABLE, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, buildInfo, moveRelationRisks, attackRelationRisks, pillageProblem, pillageRelationRisks, isRanged, RELATION_NAMES, diplomacyChoices, diplomacyChoice } from "../shared/game.js";
 import { attackTargets, predictAttack } from "../shared/combat.js";
 import { renderAttackWindow } from "./attackwindow.js";
 import { terrainInfo, FEATURES } from "../shared/terrain.js";
@@ -127,6 +127,7 @@ function announceDiplomacy() {
   try { localStorage.setItem(key, String(list.at(-1).id)); } catch { /* går inte att spara */ }
   for (const e of list) {
     const who = civName(shown.data.view.civs?.[e.seat]) || playerLabel(e.seat);
+    if (e.type === "pillaged") { showNotice(`${who} har förstört en förädling (${(resourceInfo(e.resource)?.name ?? e.resource ?? "").toLowerCase()}) hos dig!`); continue; }
     if (e.type === "captured") { showNotice(e.choice === "take" ? `${who} har tagit över ${e.name}!` : `${who} har raserat ${e.name}!`); continue; }
     const [title] = DIPLOMACY_NOTICE[e.answer ? `${e.choice}:${e.answer}` : e.choice]?.(who) ?? [`${who} har ändrat er relation.`];
     showNotice(title, `Relationen är nu ${(RELATION_NAMES[e.relation] ?? e.relation).toLowerCase()}.`);
@@ -179,7 +180,7 @@ export function setActions(a) { actions = a; }
 export function showGame(data, { keepCamera = false } = {}) {
   if (walking) { walking.pending = [data, { keepCamera }]; return; }   // visas när enheten gått klart
   // diplomati spelas inte upp utan visas som rutor när turen börjar (Gustafs beslut 2026-12-04)
-  const note = e => e.type === "diplomacy" || e.type === "captured";   // förlorad boning visas också som ruta
+  const note = e => e.type === "diplomacy" || e.type === "captured" || e.type === "pillaged";   // förlorad boning och förstörd förädling visas också som ruta
   if (data.replay?.some(note)) data = { ...data, diplomacy: data.replay.filter(note), replay: data.replay.filter(e => !note(e)) };
   const { game, seat, view: pv } = data;
   if (!view) {
@@ -655,6 +656,7 @@ function drawHud() {
   if (unit.type === "worker") kids.push(...workerControls(unit));
   if (UNIT_TYPES[unit.type]?.strength) kids.push(...fortifyControls(unit));
   if (UNIT_TYPES[unit.type]?.strength) kids.push(...equipControls(unit));
+  if (UNIT_TYPES[unit.type]?.strength) kids.push(...pillageControls(unit));
   kids.push(...transferControls(unit));
   details.push(...panelHints.map(t => Object.assign(document.createElement("span"), { className: "hint", textContent: t })));
   showInfoWindow(title.textContent, details, "unit:" + unit.id);
@@ -753,6 +755,26 @@ function fortifyControls(unit) {
     actions.onFortify(unit.id);
   });
   return [withInfo(btn, `+${pct} % i försvar. Tar figurens tur; förskansningen och skölden kommer när din nästa tur börjar.`)];
+}
+// Förstöra en annan spelares förädling på rutan (Gustafs beslut 2026-12-05); varnar först om relationen blir sämre
+function pillageControls(unit) {
+  const { view: pv } = shown.data;
+  if (!myTurn() || pillageProblem(pv, unit)) return [];
+  const res = pv.map.improvements?.[tileIndex(unit.q, unit.r)];
+  const btn = Object.assign(document.createElement("button"), { type: "button", className: "primary", textContent: "Förstör förädlingen" });
+  btn.addEventListener("click", () => {
+    if (!actions || replaying || walking) return;
+    const go = () => {
+      if (!actions || replaying || walking) return;
+      btn.disabled = true;
+      btn.textContent = "Förstör…";
+      actions.onPillage(unit.id);
+    };
+    const risks = pillageRelationRisks(pv, unit, relationNow);
+    if (risks.length) warnRelation(risks, go); else go();
+  });
+  return [withInfo(btn, `Förädlingen (${(resourceInfo(res)?.name ?? res ?? "").toLowerCase()}) försvinner och ägarens boning förlorar resursen. `
+    + "Tar figurens tur. Inom ägarens gräns blir det krig, annars fientlighet.")];
 }
 // Utrustning (Gustafs beslut 2026-12-04): flintyxa och häst. Knapp per sak när spelaren har teknologin
 // (grå med skälet i infosymbolen om det inte går); det figuren redan har står i den stora rutan.

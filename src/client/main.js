@@ -283,6 +283,7 @@ async function loadGameView() {
     onAttack: (unitId, q, r) => play("attack", { unitId, q, r }),
     onChooseCapture: choice => play("choose_capture", { choice }),
     onFortify: unitId => play("fortify", { unitId }),
+    onPillage: unitId => play("pillage", { unitId }),
     onEquip: (unitId, item) => play("equip", { unitId, item }),
     onTransfer: (unitId, cityId) => play("transfer", { unitId, cityId }),
     onDiplomacy: (other, choice) => play("diplomacy", { other, choice }),
