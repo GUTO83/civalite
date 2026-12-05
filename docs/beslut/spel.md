@@ -64,3 +64,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs beslut 2026-12-05 (v0.166): när bara en spelare är kvar (alla andra har förlorat sina boningar) har hen vunnit (`state.winner`,
   sätts i `captureCity`; i vyn `winner`). Servern sätter spelets status till `finished` (inga fler drag; i listan "Avslutat"). Vinnaren
   får rutan "Du har vunnit!" med OK, som tar hen till startsidan (`announceVictory` i gameview.js).
+- Gustafs beslut 2026-12-05 (v0.167): när vinnaren trycker OK i vinstrutan raderas det avslutade spelet helt ur databasen (spelet, spelarna
+  och händelserna; serveråtgärd `close_game`, bara vinnaren och bara när spelet är `finished`). Stänger vinnaren fliken utan OK ligger
+  spelet kvar tills hen öppnar det igen och trycker OK.

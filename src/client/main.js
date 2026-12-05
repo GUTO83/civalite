@@ -290,6 +290,12 @@ async function loadGameView() {
     onRespond: (proposalId, accept) => play("respond", { proposalId, accept }),
     onBuildRoad: unitId => play("build_road", { unitId }),
     onExpandBorder: (cityId, q, r) => play("expand_border", { cityId, q, r }),
+    // vinnaren stänger det avslutade spelet: det raderas, sedan startsidan (Gustafs beslut 2026-12-05)
+    onCloseGame: async () => {
+      const code = current?.game?.code;
+      try { if (code) await call("close_game", { code }); } catch (err) { flash(err.message); }
+      location.hash = "";
+    },
   });
   return m;
 }

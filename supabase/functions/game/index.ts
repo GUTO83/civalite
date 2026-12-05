@@ -28,6 +28,7 @@
 //                                                                       inga andra drag tas emot förrän spelaren valt)
 //   pillage     { code, unitId }                         -> samma som get_game   (stridande figur förstör en annan spelares förädling på sin ruta)
 //   end_turn    { code }                                 -> samma som get_game
+//   close_game  { code }                                 -> { closed: true }   (vinnaren stänger ett avslutat spel: det raderas)
 //   my_games    {}                                       -> { games: [...] }
 
 import { createClient } from "npm:@supabase/supabase-js@2.119.1";
@@ -301,6 +302,21 @@ const equipAction = (userId: string, body: any) =>
 const endTurnAction = (userId: string, body: any) =>
   playAction(userId, body, (state, seat) => endTurn(state, seat));
 
+// Vinnaren trycker OK i vinstrutan: det avslutade spelet raderas helt (Gustafs beslut 2026-12-05)
+async function closeGameAction(userId: string, body: any) {
+  const { game, players } = await loadGame(body?.code);
+  const me = players.find(p => p.user_id === userId);
+  if (!me) throw new UserError("Du är inte med i det här spelet", 403);
+  if (game.status !== "finished" || game.state?.winner !== me.seat) throw new UserError("Bara vinnaren kan stänga ett avslutat spel", 403);
+  for (const table of ["game_events", "game_players"]) {
+    const { error } = await db.from(table).delete().eq("game_id", game.id);
+    if (error) throw error;
+  }
+  const { error } = await db.from("games").delete().eq("id", game.id);
+  if (error) throw error;
+  return { closed: true };
+}
+
 async function myGamesAction(userId: string) {
   const { data, error } = await db.from("game_players")
     .select("seat, games(id, code, status, settings, turn, current_seat, updated_at)")
@@ -361,6 +377,7 @@ Deno.serve(async (req) => {
       case "respond": return json(await respondAction(userId, body));
       case "choose_capture": return json(await chooseCaptureAction(userId, body));
       case "end_turn": return json(await endTurnAction(userId, body));
+      case "close_game": return json(await closeGameAction(userId, body));
       case "my_games": return json(await myGamesAction(userId));
       default: return json({ error: "Okänd åtgärd" }, 400);
     }

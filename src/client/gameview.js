@@ -67,7 +67,10 @@ function announceGameOver() {
 function announceVictory() {
   if (shown?.data?.view?.winner !== shown?.data?.seat) return false;
   notices.length = 0;   // inga andra rutor efter vinsten
-  showNotice("Du har vunnit!", "Alla andra civilisationer har förlorat sina boningar.", null, () => { location.hash = ""; });
+  // OK: spelet raderas och spelaren kommer till startsidan
+  showNotice("Du har vunnit!", "Alla andra civilisationer har förlorat sina boningar.", null, () => {
+    if (actions?.onCloseGame) actions.onCloseGame(); else location.hash = "";
+  });
   return true;
 }
 function promptExpand() {
