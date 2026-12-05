@@ -24,6 +24,7 @@ export const COLORS = {
     grass: [0x6f9b3d, 0x7ea646, 0x8aae4a],
     flowers: [0xf4e27a, 0xffffff, 0xe9a0c8],
     trunk: 0x6b4a2c,
+    boat: 0x7a5233, boatInner: 0x5a3b22, oar: 0xa07a4e,   // liten roddbåt bredvid en bro
     pines: [0x2f6b3a, 0x376f3c, 0x2c6034],
     leaves: [0x5c9a3e, 0x6aa244, 0x7aa84a],
     hillRock: 0x8e8a82, hillGrass: 0x93a257,    // kullarnas yta: sten uppe, gräs vid foten

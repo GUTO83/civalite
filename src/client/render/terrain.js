@@ -142,6 +142,27 @@ function matrix(x, y, z, sx = 1, sy = sx, sz = sx, ry = 0) {
   return m;
 }
 
+// Liten roddbåt (vid broar): ett spetsigt skrov, en mörkare insida med en tofta och en åra som vilar över relingen.
+// Längs x-axeln; ligger i vattnet med botten strax under ytan.
+const BOAT_HULL = (() => {
+  const shape = new THREE.Shape();
+  [[-0.11, 0], [-0.065, 0.04], [0.065, 0.04], [0.11, 0], [0.065, -0.04], [-0.065, -0.04]].forEach(([x, z], k) => (k ? shape.lineTo(x, z) : shape.moveTo(x, z)));
+  return new THREE.ExtrudeGeometry(shape, { depth: 0.035, bevelEnabled: false }).rotateX(Math.PI / 2).translate(0, 0.025, 0);
+})();
+function makeBoat() {
+  const g = new THREE.Group();
+  const hull = new THREE.Mesh(BOAT_HULL, material(T.boat, "figure"));
+  const inner = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.006, 0.058), material(T.boatInner, "figure"));
+  inner.position.y = 0.026;
+  const seat = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.008, 0.07), material(T.oar, "figure"));
+  seat.position.set(0.01, 0.03, 0);
+  const oar = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.16, 4), material(T.oar, "figure"));
+  oar.rotation.set(Math.PI / 2, 0.5, 0);
+  oar.position.set(-0.01, 0.034, 0.03);
+  for (const m of [hull, inner, seat, oar]) { m.castShadow = true; if (m !== hull) m.userData.ownGeometry = true; g.add(m); }
+  return g;
+}
+
 // Dunklets ton: det man inte ser just nu blir mörkare och lite blåare
 const FOG_TINT = new THREE.Color(...T.fogTint), WHITE = new THREE.Color(1, 1, 1);
 const darkMats = new Map();
@@ -383,6 +404,24 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
         }
         addRoad(x, z, pts, ys, cs);
         riverPts.push(...pts);   // ingen dekor på vägen
+      }
+      // en liten roddbåt på floden bredvid bron (Gustafs beslut 2026-12-05): punkten på floden en bit från vägen,
+      // närmast mitten; båten ligger längs floden
+      if (roadHere && lines) {
+        let best = null;
+        for (const pts of lines) for (let k = 0; k < pts.length - 1; k++) {
+          const [px, pz] = pts[k], gap = distToLines(segs, px, pz), r = Math.hypot(px, pz);
+          if (gap < 0.2 || gap > 0.45 || r > 0.7) continue;
+          const score = Math.abs(gap - 0.27) + r * 0.3;
+          if (!best || score < best.score) best = { px, pz, ang: Math.atan2(pts[k + 1][1] - pz, pts[k + 1][0] - px), score };
+        }
+        if (best) {
+          const boat = makeBoat();
+          boat.position.set(x + best.px, RIVER_Y + surf(best.px, best.pz) + 0.004, z + best.pz);
+          boat.rotation.y = -best.ang;
+          boat.userData.fogTile = i;
+          group.add(boat);
+        }
       }
     }
 

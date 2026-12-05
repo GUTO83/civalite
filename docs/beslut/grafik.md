@@ -74,3 +74,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs beslut 2026-12-05 (v0.183): där två boningar med samma ägare gränsar till varandra ritas inga breda band, utan en smal
   streckad skiljelinje mitt på kanten (ritas en gång, lite genomskinligare; `DASH_W`, `DASHES` i render/borders.js). Mot andra
   spelare och omarkerad mark: det breda bandet som förut.
+- Gustafs beslut 2026-12-05 (v0.187): vid en bro ligger en liten roddbåt på floden bredvid vägen (spetsigt skrov, mörkare insida, tofta
+  och en åra; `makeBoat` i render/terrain.js, färgerna `boat`/`boatInner`/`oar` i palette.js). Den ligger längs floden en bit från
+  vägen, närmast rutans mitt; följer kullarnas dalgång och dunklet.
