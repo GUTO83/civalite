@@ -286,7 +286,11 @@ const cityAt = (q, r) => shown.data.view.cities.find(c => tileIndex(c.q, c.r) ==
 
 // Boningen med namnskylten under sig (pjäsen byggs i render/models.js)
 function placeSettlement(c) {
-  const root = makeCityPiece({ id: c.id, name: c.name, size: citySize(c) }, PLAYER_COLORS[c.owner], civOf(c.owner));
+  // pallisaden ritas runt boningen och följer kullens yta (Gustafs beslut 2026-12-05)
+  const i = tileIndex(c.q, c.r), base = shown.terrain.standAt(i);
+  const groundAt = (lx, lz) => { const h = shown.terrain.hillHeight(i, lx, lz); return h == null ? 0 : h - base; };
+  const root = makeCityPiece({ id: c.id, name: c.name, size: citySize(c), palisade: !!c.buildings?.includes("palisade") },
+    PLAYER_COLORS[c.owner], civOf(c.owner), groundAt);
   const { x, z } = tilePos(c.q, c.r);
   root.position.set(x, standY(c.q, c.r), z);
   root.traverse(o => { o.userData.tileIndex = tileIndex(c.q, c.r); });

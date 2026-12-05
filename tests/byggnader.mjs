@@ -35,7 +35,8 @@ for (let g = 0; g < 20; g++) {
   const bal = cityResourceBalance(state, city(), START_TECHS).wood;
   ok(bal?.used === 1 && bal?.free === 0, "trät är i anspråk");
   ok(playerView(state, 0).cities.find(c => c.id === id)?.buildings?.includes("palisade"), "ägaren ser byggnaden");
-  ok(!("buildings" in (playerView(state, 1).cities.find(c => c.id === id) ?? {})), "andra ser den inte");
+  const seen = playerView(state, 1).cities.find(c => c.id === id);   // syns på kartan för den som ser boningen
+  ok(!seen || seen.buildings?.includes("palisade"), "andra som ser boningen ser pallisaden");
   // en av varje
   expectError(() => setCityBuild(state, 0, id, "palisade"), "två pallisader");
 }

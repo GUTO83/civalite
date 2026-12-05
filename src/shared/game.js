@@ -904,9 +904,10 @@ export function playerView(state, seat) {
         ...(u.fortify === "done" ? { fortified: true } : {}) })),
     // ruiner efter raserade boningar, på rutor spelaren känner till
     ruins: Object.fromEntries(Object.entries(state.ruins ?? {}).filter(([i]) => explored.has(Number(i)))),
-    // andras boningar syns med namn, storlek och område, men inte vad de har samlat
+    // andras boningar syns med namn, storlek, område och byggnader (pallisaden syns på kartan), men inte vad de har samlat
     cities: state.cities.filter(seen).map(c => (c.owner === seat ? c
-      : { id: c.id, owner: c.owner, name: c.name, q: c.q, r: c.r, size: citySize(c), territory: cityTerritory(state.map, c) })),
+      : { id: c.id, owner: c.owner, name: c.name, q: c.q, r: c.r, size: citySize(c), territory: cityTerritory(state.map, c),
+        ...(c.buildings?.length ? { buildings: c.buildings } : {}) })),
   };
 }
 

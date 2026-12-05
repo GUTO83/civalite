@@ -394,14 +394,80 @@ export function makeRuins() {
 // Boningarnas procedurmodeller, efter namn (looks.js, settlementLook): standard är hyddorna
 const SETTLEMENT_BUILDERS = { huts: color => makeSettlement(color) };
 // civ: spelarens civilisation (civilisationsspecifikt utseende, looks.js)
-export function makeCityPiece(city, color, civ = null) {
+// city.palisade: boningen har en pallisad (trämur runt sig). groundAt(lx, lz): markens höjd i en punkt
+// på rutan i förhållande till boningens mitt (kullar), så att muren står på marken.
+export function makeCityPiece(city, color, civ = null, groundAt = null) {
   const root = new THREE.Group();
   const huts = (SETTLEMENT_BUILDERS[settlementLook(civ).build] ?? SETTLEMENT_BUILDERS.huts)(color);
   huts.rotation.y = (city.id % 6) * Math.PI / 3;
   const plate = makeNamePlate(city.name, city.size, color);
   plate.position.set(0, 0.1, 0.86);
   root.add(huts, plate);
+  if (city.palisade) {   // hyddorna lite mindre så att taken inte går igenom muren
+    huts.scale.setScalar(0.85);
+    root.add(makePalisade(groundAt, city.id));
+  }
   return root;
+}
+
+// Pallisad (Gustafs beslut 2026-12-05): en trämur av spetsade stockar längs rutans sexkant, strax innanför
+// rutans kant, med en port (öppning mellan två högre stolpar) på den främre högra sidan och en
+// tvärslå på insidan. Stockarna är instanser av samma form (få ritanrop); höjd och lutning varierar lite.
+const PALISADE_R = 0.91;   // hörnens avstånd från mitten (rutans hörn ligger på 1, sidorna på 0,87)
+const STAKE_GAP = 0.058;   // avstånd mellan stockarna
+const GATE_EDGE = 5;       // sidan mellan hörn 5 och 0 (framåt till höger i bilden)
+let palisadeGeo = null;
+function makePalisade(groundAt = null, seed = 0) {
+  palisadeGeo ??= {
+    stake: new THREE.CylinderGeometry(0.024, 0.027, 1, 5).translate(0, 0.5, 0),   // höjd 1, skalas
+    tip: new THREE.ConeGeometry(0.026, 0.06, 5).translate(0, 0.03, 0),
+    rail: new THREE.BoxGeometry(1, 0.026, 0.02),
+  };
+  const ground = (x, z) => (groundAt ? groundAt(x, z) ?? 0 : 0);
+  const corner = k => { const a = Math.PI / 2 + k * Math.PI / 3; return [Math.cos(a) * PALISADE_R, Math.sin(a) * PALISADE_R]; };
+  let n = seed * 9301 + 49297;
+  const rnd = () => { n = (n * 9301 + 49297) % 233280; return n / 233280; };
+  const stakes = [];   // [x, z, höjd, lutning x, lutning z, tjocklek]
+  for (let k = 0; k < 6; k++) {
+    const [ax, az] = corner(k), [bx, bz] = corner(k + 1);
+    const len = Math.hypot(bx - ax, bz - az), count = Math.round(len / STAKE_GAP);
+    for (let s = 0; s < count; s++) {
+      const t = s / count;
+      if (k === GATE_EDGE && t > 0.36 && t < 0.64) continue;   // porten
+      const gatePost = k === GATE_EDGE && (Math.abs(t - 0.36) < 0.03 || Math.abs(t - 0.64) < 0.03);
+      stakes.push([ax + (bx - ax) * t, az + (bz - az) * t, gatePost ? 0.3 : 0.19 + rnd() * 0.05,
+        (rnd() - 0.5) * 0.05, (rnd() - 0.5) * 0.05, s === 0 || gatePost ? 1.25 : 0.9 + rnd() * 0.2]);
+    }
+  }
+  const g = new THREE.Group();
+  const shafts = new THREE.InstancedMesh(palisadeGeo.stake, mat(C.palisade), stakes.length);
+  const tips = new THREE.InstancedMesh(palisadeGeo.tip, mat(C.palisadeTip), stakes.length);
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3();
+  stakes.forEach(([x, z, h, tx, tz, w], i) => {
+    const y = ground(x, z) - 0.04;   // en bit ned i marken
+    q.setFromEuler(e.set(tx, 0, tz));
+    shafts.setMatrixAt(i, m.compose(v.set(x, y, z), q, sc.set(w, h, w)));
+    const top = new THREE.Vector3(0, h, 0).applyQuaternion(q);
+    tips.setMatrixAt(i, m.compose(v.set(x + top.x, y + top.y, z + top.z), q, sc.set(w, 1, w)));
+  });
+  for (const im of [shafts, tips]) { im.castShadow = true; im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); }
+  g.add(shafts, tips);
+  // tvärslå på insidan av varje sida (två bitar på sidan med porten)
+  for (let k = 0; k < 6; k++) {
+    const [ax, az] = corner(k), [bx, bz] = corner(k + 1);
+    const pieces = k === GATE_EDGE ? [[0.02, 0.36], [0.64, 0.98]] : [[0.02, 0.98]];
+    for (const [t0, t1] of pieces) {
+      const mx = ax + (bx - ax) * (t0 + t1) / 2, mz = az + (bz - az) * (t0 + t1) / 2;
+      const inward = 0.97;   // en aning in mot mitten
+      const rail = new THREE.Mesh(palisadeGeo.rail, mat(C.palisadeRail));
+      rail.scale.x = Math.hypot(bx - ax, bz - az) * (t1 - t0);
+      rail.position.set(mx * inward, ground(mx, mz) + 0.1, mz * inward);
+      rail.rotation.y = -Math.atan2(bz - az, bx - ax);
+      rail.castShadow = true;
+      g.add(rail);
+    }
+  }
+  return g;
 }
 
 // Boning: några runda hyddor med halmtak runt en eldstad, och en stång med flagga i

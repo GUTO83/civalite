@@ -55,3 +55,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs beslut 2026-12-04: flintyxan ritas som en klassisk stenyxa: rakt skaft och ett stort platt stenblad (smalt vid skaftet, bred böjd egg), ljust grå sten, surrat med läderremmar i kors.
 - Gustafs beslut 2026-12-04: gränserna ritas inte över resurser och byggnader på förädlade rutor (de märker sina bildpunkter som figurerna, PIECE_STENCIL).
 - Gustafs beslut 2026-12-04: det gröna skenet lite grönare (0xa8ec7a i stället för 0xd2f7a8).
+- Gustafs beslut 2026-12-05 (v0.152): en boning med färdig pallisad får en trämur runt sig, innanför rutans ramar: spetsade
+  stockar längs rutans sexkant (hörnen på 0,91 av rutans radie), en tvärslå på insidan och en port med två högre stolpar på den främre
+  högra sidan (`makePalisade` i models.js, färgerna `palisade`/`palisadeTip`/`palisadeRail` i palette.js). Muren följer kullens yta.
+  Hyddorna ritas 85 % så stora när muren finns, så att taken inte går igenom den.

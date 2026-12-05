@@ -78,5 +78,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   resurser inte ger någon mat (de ger fortfarande inget på själva rutan).
 - Gustafs beslut 2026-12-05 (v0.151): första byggnaden, Pallisad (trämur, `palisade` i `BUILDINGS` i game.js). Kräver att boningen
   har 1 ledigt trä; byggs som en enhet (`city.build`) och står sedan i `city.buildings` (en av varje), trät tas i anspråk när den
-  är klar (`resourcesInUse`). Kostnad 30 produktion (Claudes förslag). Visas under Byggnader i produktionsfliken och i Översikt;
-  andra spelare ser den inte. Vad den gör (försvar) och hur den ser ut på kartan bestämmer Gustaf senare.
+  är klar (`resourcesInUse`). Kostnad 30 produktion (Claudes förslag). Visas under Byggnader i produktionsfliken och i Översikt.
+  Vad den gör (försvar) bestämmer Gustaf senare. Från v0.152 syns den som en trämur på kartan, även för andra som ser boningen
+  (Claudes val: vyn skickar boningens `buildings` till alla som ser den; se grafik.md).
