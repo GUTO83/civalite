@@ -63,6 +63,7 @@ const GEO = {
 
 const MAT = {
   tile: mat(0xffffff),
+  waterTile: mat(0xffffff, { water: true }),   // vattenrutor blänker i solen som floderna (Gustafs beslut 2026-12-05)
   tuft: mat(0xffffff),
   flower: mat(0xffffff),
   trunk: mat(T.trunk),
@@ -165,7 +166,7 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
   const isLand = i => map.terrain[i] != null && !isSea(map.terrain[i]);
   const touchesLand = i => grid.neighbors(i).some(({ j }) => j !== undefined && isLand(j));
 
-  const tiles = [], tufts = [], flowers = [], trunks = [], pinesLow = [], pinesHigh = [], crowns = [], mounds = [], rocks = [], peaks = [];
+  const tiles = [], waterTiles = [], tufts = [], flowers = [], trunks = [], pinesLow = [], pinesHigh = [], crowns = [], mounds = [], rocks = [], peaks = [];
   const hillPos = [], hillCol = [], hillTiles = [];   // kullarnas yta: trianglar, färg per hörn, ruta per hörn
   const roadPos = [], roadCol = [], roadTiles = [];   // vägarna, likadant
   const clouds = [], riverPools = [];
@@ -321,7 +322,7 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
     const look = terrainInfo(t).look ?? {};
     if (isSea(t)) {
       const kind = touchesLand(i) ? "shallow" : "deep";
-      tiles.push({ i, m: matrix(x, -0.3, z, 1, WATER_TOP + 0.3, 1), c: pick(look[kind] ?? [T.waterFallback]) });
+      waterTiles.push({ i, m: matrix(x, -0.3, z, 1, WATER_TOP + 0.3, 1), c: pick(look[kind] ?? [T.waterFallback]) });
       continue;
     }
     tiles.push({ i, m: matrix(x, -0.3, z, 1, LAND_TOP + 0.3, 1), c: pick(look.colors ?? [T.landFallback]) });
@@ -446,10 +447,14 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
     }
   }
 
-  // Synliga rutor i en egen instanslista; tiles[instans].i är rutans index (för klick)
+  // Synliga rutor i egna instanslistor, land och vatten (vattnet med blankare yta); items[instans].i är
+  // rutans index (för klick)
   const tileMesh = instanced(GEO.prism, MAT.tile, tiles, { cast: false, receive: true });
+  const waterMesh = instanced(GEO.prism, MAT.waterTile, waterTiles, { cast: false, receive: true });
+  tileMesh.userData.items = tiles;
+  waterMesh.userData.items = waterTiles;
   group.add(
-    tileMesh,
+    tileMesh, waterMesh,
     instanced(GEO.tuft, MAT.tuft, tufts, { cast: false, receive: true }),
     instanced(GEO.flower, MAT.flower, flowers, { cast: false }),
     instanced(GEO.trunk, MAT.trunk, trunks),
@@ -545,9 +550,10 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
   return {
     group,
     extent,
-    pickMesh: tileMesh,
+    pickMeshes: [tileMesh, waterMesh],   // land- och vattenrutorna (för klick, intersectObjects)
     setFog,
-    tileAt: instanceId => { const i = tiles[instanceId].i; return { ...grid.coord(i), index: i, terrain: map.terrain[i] }; },
+    // hit = träffen från intersectObjects(pickMeshes)
+    tileAt: hit => { const i = hit.object.userData.items[hit.instanceId].i; return { ...grid.coord(i), index: i, terrain: map.terrain[i] }; },
     indexOf: (q, r) => grid.index(q, r),
     // Höjden där en pjäs eller boning står på ruta i: på kullar markens verkliga höjd i mitten
     // (så att den står i dalen om en flod skär genom kullen), annars terrängens vanliga höjd

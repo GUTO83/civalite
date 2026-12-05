@@ -1290,11 +1290,11 @@ function setupPicking() {
     for (const off of view.wrapWidth ? [0, view.wrapWidth, -view.wrapWidth] : [0]) {
       ray.ray.origin.set(origin.x + off, origin.y, origin.z);
       const u = shown.pieces ? ray.intersectObjects(shown.pieces.children, true)[0] : null;
-      const t = ray.intersectObject(shown.terrain.pickMesh)[0];
+      const t = ray.intersectObjects(shown.terrain.pickMeshes, false)[0];
       if (u && (!unitHit || u.distance < unitHit.distance)) unitHit = u;
       if (t && (!tileHit || t.distance < tileHit.distance)) tileHit = t;
     }
-    let tile = tileHit ? shown.terrain.tileAt(tileHit.instanceId) : null;
+    let tile = tileHit ? shown.terrain.tileAt(tileHit) : null;
     // en träff på en enhet eller boning gäller rutan den står på; träffade man själva figuren
     // (inte marken runt den) väljs figuren, annars visas rutans info
     const hitIndex = unitHit?.object.userData.tileIndex;
