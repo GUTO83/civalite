@@ -606,6 +606,7 @@ function drawHud() {
       onClose: closeCityWindow,
       onBuild: type => { if (actions) { const id = openCity.id; closeCityWindow(); actions.onSetBuild(id, type); } },   // stängs direkt när man valt
       onRename: () => { renamingId = openCity.id; drawHud(); },
+      onInfo: toggleInfoPop,
     });
     return;
   }

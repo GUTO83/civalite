@@ -6,7 +6,7 @@
 //   Resurser:   vad boningen har (senare: föra över till andra boningar)
 // Fönstret ritas om från grunden varje gång (render); gameview.js håller reda på läget.
 import { BUILDABLE, BUILDINGS, BUILDING_LIST, buildInfo, buildProblem, cityYields, cityFood, citySize, buildTurnsLeft,
-  growthNeeded, growthOutlook, cityResourceBalance, cityResources, buildResourceProblem } from "../shared/game.js";
+  growthNeeded, growthOutlook, cityResourceBalance, cityResources, buildResourceProblem, resourceEffects } from "../shared/game.js";
 import { resourceInfo } from "../shared/resources.js";
 import { RESOURCE_ICONS } from "./resourceicons.js";
 import { watch as watchIcon } from "./watch.js";
@@ -35,7 +35,8 @@ const whenText = n => (n == null ? "ingen produktion" : n === 1 ? "klar när din
 
 /**
  * @param {HTMLElement} root  fönstrets element
- * @param {object} o  { city, map, units, speed, techs, color, myTurn, tab, renameForm, onTab, onClose, onBuild, onRename }
+ * @param {object} o  { city, map, units, speed, techs, color, myTurn, tab, renameForm, onTab, onClose, onBuild, onRename,
+ *                     onInfo(anchor, text) (liten förklaringsruta, t.ex. vad en resurs ger) }
  *   units: spelarens enheter (för resurser som de tagit i anspråk)
  */
 export function renderCityWindow(root, o) {
@@ -93,7 +94,11 @@ export function renderCityWindow(root, o) {
     if (!have.length) return el("div", "cw-muted", "Inga resurser än");
     const grid = el("div", "cw-res");
     for (const [r, b] of have) {
-      const item = el("div", "cw-res-item");
+      // klick på resursen: ett litet fönster med vad den ger (Gustafs beslut 2026-12-05)
+      const item = el("button", "cw-res-item");
+      item.type = "button";
+      item.title = `Vad ${(resourceInfo(r)?.name ?? r).toLowerCase()} ger`;
+      item.addEventListener("click", e => { e.stopPropagation(); o.onInfo?.(item, `${resourceInfo(r)?.name ?? r}: ${resourceEffects(r).join(". ")}.`); });
       const pic = el("span", "cw-res-icon");
       pic.innerHTML = RESOURCE_ICONS[r] ?? "";
       pic.append(el("b", "cw-res-count", String(b.total)));

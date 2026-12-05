@@ -249,6 +249,21 @@ export function cityResourceBalance(world, city, techs = []) {
     out[r] = { total: total[r] ?? 0, used: used[r] ?? 0, free: Math.max(0, (total[r] ?? 0) - (used[r] ?? 0)) };
   return out;
 }
+// Vad en resurs ger boningen, som korta rader (Gustafs beslut 2026-12-05: klick på resursen i boningsfönstret).
+// Byggs ur regeldata: mat (cityFood), utrustning (EQUIPMENT), enheter och byggnader som kräver den (needs).
+export function resourceEffects(r) {
+  const out = [];
+  const food = resourceInfo(r)?.cityFood;
+  if (food) out.push(`+${food} mat per runda`);
+  for (const e of Object.values(EQUIPMENT).filter(e => e.resource === r)) {
+    const who = e.units.map(t => UNIT_TYPES[t]?.name.toLowerCase()).join(" och ");
+    const bonus = [e.strength ? `+${e.strength} styrka` : "", e.moves ? `+${e.moves} förflyttning` : ""].filter(Boolean).join(", ");
+    out.push(`${e.name} till ${who} (${bonus})`);
+  }
+  for (const [, info] of [...Object.entries(UNIT_TYPES), ...Object.entries(BUILDINGS)].filter(([, i]) => i.needs === r))
+    out.push(`Behövs för att bygga ${info.name.toLowerCase()}`);
+  return out.length ? out : ["Ger inget än"];
+}
 // Varför boningen inte kan bygga typen för att en resurs saknas, eller null
 export function buildResourceProblem(type, balance) {
   const r = buildInfo(type)?.needs;

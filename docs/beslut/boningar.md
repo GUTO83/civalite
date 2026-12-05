@@ -81,3 +81,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   är klar (`resourcesInUse`). Kostnad 30 produktion (Claudes förslag). Visas under Byggnader i produktionsfliken och i Översikt.
   Vad den gör (försvar) bestämmer Gustaf senare. Från v0.152 syns den som en trämur på kartan, även för andra som ser boningen
   (Claudes val: vyn skickar boningens `buildings` till alla som ser den; se grafik.md).
+- Gustafs beslut 2026-12-05 (v0.158): resursikonerna i boningsfönstret (Översikt och Resurser) går att klicka på; ett litet fönster
+  (samma som infosymbolerna) förklarar vad resursen ger, t.ex. "Vete: +1 mat per runda." Texten byggs ur regeldata
+  (`resourceEffects` i game.js: mat, utrustning, enheter/byggnader som kräver resursen; annars "Ger inget än").

@@ -1,7 +1,7 @@
 // Resurser: hamnar bara på rätt terräng (och vid kusten där det krävs), finns på kartorna,
 // är samma för samma seed och syns bara på rutor spelaren har utforskat.
 import { generateMap } from "../src/shared/mapgen.js";
-import { createGame, playerView } from "../src/shared/game.js";
+import { createGame, playerView, resourceEffects } from "../src/shared/game.js";
 import { RESOURCES, tileResources } from "../src/shared/resources.js";
 import { START_TECHS, TECHS } from "../src/shared/techs.js";
 const ALL_TECHS = Object.keys(TECHS);
@@ -71,4 +71,8 @@ for (let g = 0; g < 10; g++) {
   }
 }
 delete RESOURCES.testmalm;
+// vad en resurs ger (klick i boningsfönstret, Gustafs beslut 2026-12-05)
+for (const [r, want] of [["wheat", "+1 mat per runda"], ["deer", "+1 mat per runda"], ["flint", "Flintyxa"], ["horse", "Häst"], ["wood", "pallisad"]])
+  if (!resourceEffects(r).some(t => t.includes(want))) { bad++; console.log("fel förklaring", r, resourceEffects(r)); }
+if (resourceEffects("stone").join() !== "Ger inget än") { bad++; console.log("sten ska inte ge något än"); }
 console.log({ maps, ...counts, woods, hidden, bad, leaks });
