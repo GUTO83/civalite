@@ -164,6 +164,12 @@ function announceDiplomacy() {
   try { localStorage.setItem(key, String(list.at(-1).id)); } catch { /* går inte att spara */ }
   for (const e of list) {
     const who = civName(shown.data.view.civs?.[e.seat]) || playerLabel(e.seat);
+    if (e.type === "improved") {   // egen arbetare har förädlat klart en ruta
+      const res = (resourceInfo(e.resource)?.name ?? e.resource ?? "").toLowerCase();
+      const city = shown.data.view.cities.find(c => c.id === e.city);
+      showNotice(`Arbetaren har förädlat rutan för ${res}${city ? ` åt ${city.name}` : ""}.`);
+      continue;
+    }
     if (e.type === "resigned") { showNotice(`${who} har gett upp.`); continue; }
     if (e.type === "pillaged") { showNotice(`${who} har förstört en förädling (${(resourceInfo(e.resource)?.name ?? e.resource ?? "").toLowerCase()}) hos dig!`); continue; }
     if (e.type === "captured") { showNotice(e.choice === "take" ? `${who} har tagit över ${e.name}!` : `${who} har raserat ${e.name}!`); continue; }
@@ -219,7 +225,7 @@ export function setActions(a) { actions = a; }
 export function showGame(data, { keepCamera = false } = {}) {
   if (walking) { walking.pending = [data, { keepCamera }]; return; }   // visas när enheten gått klart
   // diplomati spelas inte upp utan visas som rutor när turen börjar (Gustafs beslut 2026-12-04)
-  const note = e => ["diplomacy", "captured", "pillaged", "resigned"].includes(e.type);   // förlorad boning och förstörd förädling visas också som ruta
+  const note = e => ["diplomacy", "captured", "pillaged", "resigned", "improved"].includes(e.type);   // förlorad boning och förstörd förädling visas också som ruta
   if (data.replay?.some(note)) data = { ...data, diplomacy: data.replay.filter(note), replay: data.replay.filter(e => !note(e)) };
   const { game, seat, view: pv } = data;
   if (!view) {

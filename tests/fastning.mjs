@@ -1,7 +1,7 @@
 // Träfästning (Gustafs beslut 2026-12-05): en arbetare bygger den på sin ruta; kräver 1 ledigt trä i arbetarens
 // hemboning (tas i anspråk när bygget börjar), tar 3 rundor och förbrukar arbetaren. Vägar går igenom den.
 import { createGame, foundCity, startFort, fortProblem, endTurn, cityResourceBalance, cityTerritory, playerView,
-  startRoad, FORT_ROUNDS } from "../src/shared/game.js";
+  startRoad, FORT_ROUNDS, startImprove, replayFor } from "../src/shared/game.js";
 import { START_TECHS } from "../src/shared/techs.js";
 import { gridOf } from "../src/shared/grid.js";
 
@@ -40,6 +40,14 @@ for (let g = 0; g < 30 && games < 12; g++) {
   const withRoad = { ...state, techs: [[...START_TECHS, "roadbuilding", "bridgebuilding"], state.techs?.[1] ?? []], units: [...state.units, roadWorker] };
   ok(!!startRoad(withRoad, 0, 902).state, "väg kan byggas på fästningens ruta");
   expectError(() => startFort({ ...state, units: [...state.units, { ...roadWorker, id: 903 }] }, 0, 903), "två fästningar på samma ruta");
+  // notis när en förädling blir klar (Gustafs beslut 2026-12-05): ägaren får en post i uppspelningen
+  let st = { ...state, map: { ...state.map, resources: { ...state.map.resources, [other]: "wood" } } };
+  st = startImprove(st, 0, 901, "wood").state;
+  const events = [];
+  for (let k = 0; k < 3; k++) for (const seat of [0, 1]) { const r = endTurn(st, seat); events.push({ id: events.length + 1, ...r.event }); st = r.state; }
+  const notes = replayFor(events, 0).filter(e => e.type === "improved");
+  ok(notes.length === 1 && notes[0].resource === "wood" && notes[0].city === city.id, "ägaren får veta att förädlingen är klar");
+  ok(!replayFor(events, 1).some(e => e.type === "improved"), "andra får inte veta");
 }
 console.log(`träfästning: ${games} spel, ${checks} kontroller, bad ${bad}`);
 if (games < 5) { bad++; console.log("för få spel"); }

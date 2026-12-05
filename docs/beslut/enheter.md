@@ -62,3 +62,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   som pallisaden (gör inget än); vägar kan byggas genom den. Claudes val: trät tas i anspråk redan när bygget börjar (så samma trä inte
   räcker till två) och hålls sedan av fästningen; land, inte på en boning eller inom en annan spelares gräns; en per ruta; överlåts
   arbetaren under bygget stannar anspråket i den gamla boningen. `state.forts { ruta: { owner, city } }`, i vyn `map.forts` på utforskade rutor.
+- Gustafs beslut 2026-12-05 (v0.172): när en egen arbetare har förädlat klart en ruta får spelaren en ruta när turen börjar: "Arbetaren har
+  förädlat rutan för vete åt London." (en ruta per förädling; turslutets `improved` skickas med i uppspelningen som "improved", bara till
+  ägaren). Vägar och träfästningar ger ingen ruta (än).

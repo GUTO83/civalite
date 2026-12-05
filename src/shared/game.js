@@ -1313,7 +1313,7 @@ export function endTurn(state, seat) {
     } else {
       improvements[u.work.tile] = u.work.resource;
       if (u.work.city != null) improvedFor[u.work.tile] = u.work.city; else delete improvedFor[u.work.tile];
-      improved.push({ tile: u.work.tile, resource: u.work.resource, unitId: u.id });
+      improved.push({ tile: u.work.tile, resource: u.work.resource, unitId: u.id, ...(u.work.city != null ? { city: u.work.city } : {}) });
       return null;   // förbrukad
     }
     const { work, ...rest } = u;
@@ -1378,9 +1378,10 @@ export function endTurn(state, seat) {
 //    | { id, seat, type: "diplomacy", choice, relation }   (bara till den valet gällde)
 //    | { id, seat, type: "captured", name, choice }   (bara till den som förlorade boningen)
 //    | { id, seat, type: "resigned" }   (en spelare har gett upp)
+//    | { id, seat, type: "improved", resource, city }   (egen arbetare har förädlat klart en ruta)
 //    | { id, seat, type: "pillaged", resource, at }   (bara till ägaren av den förstörda förädlingen)
 //    | { id, seat, type: "attack", attacker, at, defender, civilians, attackerDied, defenderDied, moved, yourDamage? }].
-export const REPLAY_TYPES = ["move", "found_city", "attack", "diplomacy", "capture", "pillage", "resign"];
+export const REPLAY_TYPES = ["move", "found_city", "attack", "diplomacy", "capture", "pillage", "resign", "end_turn"];
 export function replayFor(events, seat) {
   const out = [];
   for (const e of events) {
@@ -1393,6 +1394,12 @@ export function replayFor(events, seat) {
       out.push({ id: e.id, seat: e.seat, type: "attack", attacker: p.attacker, at: p.at, defender: p.defender, civilians: p.civilians ?? [],
         attackerDied: p.attackerDied, defenderDied: p.defenderDied, moved: p.moved, ranged: !!p.ranged,
         ...(p.defender?.owner === seat ? { yourDamage: p.toDefender } : {}) });
+      continue;
+    }
+    // turslutet som gav spelaren turen: rutor som spelarens arbetare förädlat klart (en ruta var, Gustafs beslut 2026-12-05)
+    if (e.type === "end_turn") {
+      const p = e.payload ?? {};
+      if (p.nextSeat === seat) for (const x of p.improved ?? []) out.push({ id: e.id, seat: e.seat, type: "improved", resource: x.resource, city: x.city ?? null });
       continue;
     }
     // en spelare har gett upp: alla andra får veta det (en ruta)
