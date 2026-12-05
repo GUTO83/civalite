@@ -385,10 +385,10 @@ export function startRoad(state, seat, unitId) {
 }
 
 // ---- Förstöra broar (Gustafs beslut 2026-12-05) ----
-// En stridande figur eller en arbetare som står på en bro (väg på en flodruta) kan förstöra den, oavsett vem som
-// byggt den. Rutan blir en flodruta utan väg igen. Påverkar inte relationen; tar figurens tur (Claudes val).
+// En stridande figur som står på en bro (väg på en flodruta) kan förstöra den, oavsett vem som byggt den.
+// Arbetare bygger bara, de river inte (Gustafs beslut 2026-12-05). Rutan blir en flodruta utan väg igen. Påverkar inte relationen; tar figurens tur (Claudes val).
 export function bridgeProblem(world, unit) {
-  if (!UNIT_TYPES[unit.type]?.strength && unit.type !== "worker") return "Bara stridande figurer och arbetare kan förstöra broar";
+  if (!UNIT_TYPES[unit.type]?.strength) return "Bara stridande figurer kan förstöra broar";
   const i = gridOf(world.map).index(unit.q, unit.r);
   if (!hasRiver(world.map, i) || !hasRoad(world, i)) return "Här finns ingen bro";
   if (movesLeft(unit) <= 0) return "Figuren har inga förflyttningspoäng kvar";

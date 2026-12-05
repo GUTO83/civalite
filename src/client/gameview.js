@@ -916,7 +916,7 @@ function roadControls(unit) {
   return [withInfo(btn, problem ?? (bridge ? `Tar ${ROAD_ROUNDS} rundor; bron räknas som väg, så vägen kan fortsätta på andra sidan.`
     : `Tar ${ROAD_ROUNDS} rundor; längs vägen kostar ett steg som ett fält oavsett terräng, och figuren får ett steg till (som längs floden).`))];
 }
-// Förstöra bron figuren står på (stridande figurer och arbetare, allas broar; Gustafs beslut 2026-12-05)
+// Förstöra bron figuren står på (bara stridande figurer, allas broar; Gustafs beslut 2026-12-05)
 function bridgeControls(unit) {
   const { view: pv } = shown.data;
   if (!myTurn() || bridgeProblem({ map: pv.map }, unit)) return [];

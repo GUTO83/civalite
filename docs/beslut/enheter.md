@@ -74,3 +74,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs beslut 2026-12-05 (v0.177): stridande figurer och arbetare kan förstöra broar – allas, ingen relationspåverkan, bara broar
   (inte vägar). Figuren står på bron och trycker "Förstör bron" (`destroyBridge`/`bridgeProblem`, serveråtgärd `destroy_bridge`); rutan
   blir en flodruta utan väg. Claudes val: tar figurens tur.
+- Gustafs beslut 2026-12-05 (v0.178, ändrar v0.177): bara stridande figurer kan förstöra broar; arbetare bygger, de river inte.
