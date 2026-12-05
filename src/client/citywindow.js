@@ -150,7 +150,14 @@ export function renderCityWindow(root, o) {
         const needText = needs ? `tar 1 ${(resourceInfo(needs)?.name ?? needs).toLowerCase()}` : "";
         // rundor som ett fickur (Gustafs beslut 2026-12-03); text bara om resursen saknas eller behövs
         meta.append(amount("production", info.cost));
-        if (lack || needText) meta.append(el("span", "cw-muted", lack ?? needText));
+        // saknas resursen: bara resursens symbol i rött, ingen text (Gustafs beslut 2026-12-05)
+        if (lack) {
+          const miss = el("span", "cw-res-missing");
+          miss.innerHTML = RESOURCE_ICONS[needs] ?? "";
+          miss.title = lack;
+          miss.setAttribute("aria-label", lack);
+          meta.append(miss);
+        } else if (needText) meta.append(el("span", "cw-muted", needText));
         meta.append(watch(city.build === type ? buildTurnsLeft(map, city, speed) : turns));
         row.append(name, meta);
         row.addEventListener("click", () => { if (city.build !== type) o.onBuild(type); });
