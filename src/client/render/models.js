@@ -115,9 +115,13 @@ const AXE_BLADE = (() => {
 function axeWeapon() {
   const axe = new THREE.Group();
   axe.add(part(cyl(0.021, 0.018, 0.4, 6), WOOD, 0, 0.2, 0));                     // skaft
-  axe.add(part(AXE_BLADE, F.flint, 0.012, 0.33, 0));                               // bladet åt sidan, platt i bildens plan
-  axe.add(part(box(0.05, 0.016, 0.034), F.lashing, 0.004, 0.36, 0, 0, 0, 0.5));    // remmar i kors över bladet
-  axe.add(part(box(0.05, 0.016, 0.034), F.lashing, 0.004, 0.3, 0, 0, 0, -0.5));
+  // bladet och remmarna vridna kring skaftet så att eggen pekar framåt (+z; Gustafs beslut 2026-12-05)
+  const head = new THREE.Group();
+  head.add(part(AXE_BLADE, F.flint, 0.012, 0.33, 0));                              // bladet, platt
+  head.add(part(box(0.05, 0.016, 0.034), F.lashing, 0.004, 0.36, 0, 0, 0, 0.5));   // remmar i kors över bladet
+  head.add(part(box(0.05, 0.016, 0.034), F.lashing, 0.004, 0.3, 0, 0, 0, -0.5));
+  head.rotation.y = -Math.PI / 2;
+  axe.add(head);
   axe.add(part(cyl(0.025, 0.021, 0.03, 6), WOOD, 0, 0.405, 0));                    // skaftets topp
   return axe;
 }
@@ -199,7 +203,7 @@ const BUILDERS = {
 // En figur: sockel i spelarens färg och figuren ovanpå. Vilken figur står i utseendetabellen
 // (looks.js): en modellfil om en sådan har laddats, annars procedurmodellen nedan.
 // Häst (utrustning, Gustafs beslut 2026-12-04): låg brun häst med huvudet framåt (+z); ryttaren sitter ovanpå
-const HORSE_UP = 0.17;   // så mycket högre ryttaren sitter
+const HORSE_BACK = 0.29;   // hästryggens höjd (hästen står 0,05 upp, kroppen 0,2 ± 0,055) – ryttaren sitter här
 function horse() {
   const h = new THREE.Group();
   const C = F.horse, D = F.mane;
@@ -234,7 +238,26 @@ export function makeUnit(type, color, gear = {}, civ = null) {
     if (look.model && !file) loadModelFile(look.model);
     // en krigare med flintyxa har yxan i stället för klubban
     const build = type === "warrior" && gear.flintaxe ? "axeman" : look.build ?? type;
-    for (const p of (BUILDERS[build] ?? BUILDERS.warrior)(color)) { p.position.y += 0.07 + (gear.horse ? HORSE_UP : 0); p.name ||= "body"; root.add(p); }
+    const parts = (BUILDERS[build] ?? BUILDERS.warrior)(color);
+    for (const p of parts) { p.position.y += 0.07; p.name ||= "body"; }
+    if (gear.horse) {
+      // till häst: underkroppen (benen) kapas och ryttaren sitter med höften på hästryggen (Gustafs beslut 2026-12-05)
+      for (const p of parts) {
+        const legs = [];
+        p.traverse(o => { if (o.name === "legL" || o.name === "legR") legs.push(o); });
+        for (const o of legs) o.parent.remove(o);
+      }
+      // bålens botten: lägsta punkten på delarna nära figurens mitt (inte en båge eller ett vapen som hänger ned)
+      let low = Infinity;
+      const b = new THREE.Box3();
+      for (const p of parts) { p.updateMatrixWorld(true); p.traverse(o => {
+        if (!o.isMesh) return;
+        b.setFromObject(o);
+        if (Math.abs((b.min.x + b.max.x) / 2) < 0.06 && Math.abs((b.min.z + b.max.z) / 2) < 0.06) low = Math.min(low, b.min.y);
+      }); }
+      if (low < Infinity) for (const p of parts) p.position.y += HORSE_BACK - low;
+    }
+    for (const p of parts) root.add(p);
   }
   if (gear.horse) { const h = horse(); h.position.y = 0.05; root.add(h); }
   root.scale.setScalar(1.3);

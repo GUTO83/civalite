@@ -80,3 +80,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs beslut 2026-12-05 (v0.191): en liten flagga i ägarens färg står bredvid förädlingens byggnad på varje förädlad ruta (tunn stång
   med en vimpel; `makeFlag` i models.js). Ägaren är boningen rutan ger sin resurs till (`improvementOwner`); andra spelares flaggor syns
   också. Följer kullar.
+- Gustafs beslut 2026-12-05 (v0.192): en figur till häst har inga ben (underkroppen kapas) och sitter med bålen på hästryggen (`HORSE_BACK`;
+  bålens botten mäts på delarna nära figurens mitt, så en hängande båge räknas inte). Flintyxans blad är vridet kring skaftet så att eggen
+  pekar framåt.
