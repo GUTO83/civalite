@@ -59,3 +59,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   stockar längs rutans sexkant (hörnen på 0,91 av rutans radie), en tvärslå på insidan och en port med två högre stolpar på den främre
   högra sidan (`makePalisade` i models.js, färgerna `palisade`/`palisadeTip`/`palisadeRail` i palette.js). Muren följer kullens yta.
   Hyddorna ritas 85 % så stora när muren finns, så att taken inte går igenom den.
+- Gustafs beslut 2026-12-05 (v0.170): på kullar följer markeringarna marken i stället för att sjunka in i kullen: rutorna en figur kan gå
+  till / anfalla / utöka gränsen med (`makeTileMark(..., heightAt)`, sexkanten delad i små trianglar med kullens höjd), det gröna
+  skenet under figurer med förflyttning kvar och guldringen runt den markerade figurens fot (`unitGroundAt` i gameview.js). Andra rutor
+  ritas som förut.

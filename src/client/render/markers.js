@@ -15,6 +15,36 @@ const hexShape = (rad, holeRad = 0) => {
   g.rotateX(Math.PI / 2);
   return g;
 };
+// På kullar följer markeringarna marken (Gustafs beslut 2026-12-05): en sexkant (eller sexkantsram) delad i
+// små trianglar, där varje hörn får markens höjd. heightAt(x, z) ger höjden i markeringens egna koordinater.
+function hexSurface(rIn, rOut, rings, heightAt, lift) {
+  const perEdge = 4, around = 6 * perEdge, pos = [], idx = [];
+  const at = (r, t) => {   // punkt på sexkanten med radie r, t = 0…6 runt om
+    const k = Math.floor(t) % 6, f = t - Math.floor(t);
+    const a0 = Math.PI / 2 + k * Math.PI / 3, a1 = a0 + Math.PI / 3;
+    return [(Math.cos(a0) * (1 - f) + Math.cos(a1) * f) * r, (Math.sin(a0) * (1 - f) + Math.sin(a1) * f) * r];
+  };
+  for (let ring = 0; ring <= rings; ring++) {
+    const r = rIn + (rOut - rIn) * ring / rings;
+    for (let n = 0; n < around; n++) { const [x, z] = at(r, n / perEdge); pos.push(x, (heightAt(x, z) ?? 0) + lift, z); }
+  }
+  for (let ring = 0; ring < rings; ring++)
+    for (let n = 0; n < around; n++) {
+      const a = ring * around + n, b = ring * around + (n + 1) % around, c = a + around, d = b + around;
+      idx.push(a, c, b, b, c, d);
+    }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  return g;
+}
+// Lägger en platt (vågrät) geometri på marken: varje hörn får markens höjd + lift
+function conform(geo, heightAt, lift) {
+  const p = geo.attributes.position;
+  for (let v = 0; v < p.count; v++) p.setY(v, (heightAt(p.getX(v), p.getZ(v)) ?? 0) + lift);
+  p.needsUpdate = true;
+  return geo;
+}
 const flat = (color, opacity) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, side: THREE.DoubleSide, depthWrite: false,
   polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
 const FILL = hexShape(0.94), EDGE = hexShape(0.94, 0.84);
@@ -25,12 +55,19 @@ const MARKS = {
   expand: { fill: flat(K.expand, 0.28), edge: flat(K.expand, 0.95), y: 0.016 },   // rutor boningen kan utöka gränsen med
 };
 
-// En markerad ruta ("reach" eller "attack") med mitten i (x, z)
-export function makeTileMark(kind, x, z) {
+// En markerad ruta ("reach" eller "attack") med mitten i (x, z). heightAt(lx, lz): markens höjd på en kulle
+// (från rutans mitt), annars null; då följer markeringen kullen.
+export function makeTileMark(kind, x, z, heightAt = null) {
   const k = MARKS[kind];
   const g = new THREE.Group();
-  for (const [geo, mat] of [[FILL, k.fill], [EDGE, k.edge]]) g.add(Object.assign(new THREE.Mesh(geo, mat), { renderOrder: 3 }));   // ovanpå gränserna
-  g.position.set(x, LAND_TOP + k.y, z);
+  const hill = heightAt && heightAt(0, 0) != null;
+  const geos = hill ? [hexSurface(0, 0.94, 6, heightAt, k.y), hexSurface(0.84, 0.94, 1, heightAt, k.y + 0.002)] : [FILL, EDGE];
+  geos.forEach((geo, n) => {
+    const m = Object.assign(new THREE.Mesh(geo, n ? k.edge : k.fill), { renderOrder: 3 });   // ovanpå gränserna
+    if (hill) m.userData.ownGeometry = true;
+    g.add(m);
+  });
+  g.position.set(x, hill ? 0 : LAND_TOP + k.y, z);
   return g;
 }
 
@@ -38,9 +75,11 @@ export function makeTileMark(kind, x, z) {
 const RING_GEO = new THREE.RingGeometry(0.31, 0.39, 40).rotateX(-Math.PI / 2);
 const RING_MAT = new THREE.MeshBasicMaterial({ color: K.footRing, transparent: true, opacity: 0.85, depthWrite: false,
   polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-export function makeFootRing() {
-  const ring = new THREE.Mesh(RING_GEO, RING_MAT);
-  ring.position.y = 0.046;   // över boningens mark och över det gröna skenet (Gustafs beslut 2026-12-04)
+// groundAt(lx, lz): markens höjd i figurens egna koordinater på en kulle, annars null (då platt som förut)
+export function makeFootRing(groundAt = null) {
+  const hill = groundAt && groundAt(0, 0) != null;
+  const ring = new THREE.Mesh(hill ? conform(new THREE.RingGeometry(0.31, 0.39, 40, 2).rotateX(-Math.PI / 2), groundAt, 0.046) : RING_GEO, RING_MAT);
+  ring.position.y = hill ? 0 : 0.046;   // över boningens mark och över det gröna skenet (Gustafs beslut 2026-12-04)
   ring.renderOrder = 4;
   return ring;
 }
@@ -64,9 +103,11 @@ const GLOW_TEX = (() => {
 })();
 const GLOW_MAT = new THREE.MeshBasicMaterial({ color: K.moveGlow, map: GLOW_TEX, transparent: true, opacity: 0.6, depthWrite: false,
   polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-export function makeMoveGlow() {
-  const m = new THREE.Mesh(GLOW_GEO, GLOW_MAT);
-  m.position.y = 0.04;   // över boningens nertrampade mark (0,04 hög), så att det syns även på en boning
+// groundAt som för guldringen: på en kulle följer skenet marken
+export function makeMoveGlow(groundAt = null) {
+  const hill = groundAt && groundAt(0, 0) != null;
+  const m = new THREE.Mesh(hill ? conform(new THREE.RingGeometry(0, 0.42, 40, 6).rotateX(-Math.PI / 2), groundAt, 0.04) : GLOW_GEO, GLOW_MAT);
+  m.position.y = hill ? 0 : 0.04;   // över boningens nertrampade mark (0,04 hög), så att det syns även på en boning
   m.renderOrder = 2;
   m.name = "moveGlow";
   return m;

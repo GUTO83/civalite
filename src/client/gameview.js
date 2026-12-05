@@ -376,7 +376,6 @@ function drawUnits(hidden = null, hiddenCities = null) {
       setLoop(model, u.work || u.working ? "work" : "idle", u.id);   // arbetare som förädlar svingar hackan
       if (maxHp(u)) addHealthBar(model, unitHp(u), maxHp(u));   // hälsa, egna och andras (inte för civila)
       if (UNIT_TYPES[u.type]?.strength) addStrengthBadge(model, unitStrength(u));   // styrkan vid foten (med utrustning)
-      if (u.owner === shown.data.seat && myTurn() && movesLeft(u) > 0) model.add(makeMoveGlow());   // egna med poäng kvar: grönt sken (andras syns inte)
       if (isFortified(u)) addFortifyShield(model, PLAYER_COLORS[u.owner]);   // förskansad: sköld, syns för alla
       const { x, z } = tilePos(u.q, u.r);
       const shared = list.length > 1;
@@ -385,6 +384,8 @@ function drawUnits(hidden = null, hiddenCities = null) {
       if (shared) model.scale.multiplyScalar(0.8);
       // dit den senast gick eller anföll (unit.facing från servern), annars framsidan (+z) mot kameran
       model.rotation.y = u.facing ?? headings.get(headingKey(u.id)) ?? (u.id % 5 - 2) * 0.15;
+      model.userData.groundAt = unitGroundAt(model, tileIndex(u.q, u.r), x, z);   // på en kulle: skenet och guldringen följer marken
+      if (u.owner === shown.data.seat && myTurn() && movesLeft(u) > 0) model.add(makeMoveGlow(model.userData.groundAt));   // egna med poäng kvar: grönt sken (andras syns inte)
       model.traverse(o => { o.userData.unitId = u.id; o.userData.tileIndex = tileIndex(u.q, u.r); });
       pieces.add(model);
     });
@@ -393,13 +394,28 @@ function drawUnits(hidden = null, hiddenCities = null) {
   shown.pieces = pieces;
 }
 
+// Markens höjd under en figur på en kulle, i figurens egna koordinater (med dess plats, vridning och storlek),
+// så att det gröna skenet och guldringen ligger på kullen och inte sjunker in i den (Gustafs beslut 2026-12-05).
+// null om rutan inte är en kulle.
+const UP = new THREE.Vector3(0, 1, 0);
+function unitGroundAt(model, i, cx, cz) {
+  if (shown.terrain.hillHeight(i, 0, 0) == null) return null;
+  const s = model.scale.x, rot = model.rotation.y, { x: mx, y: base, z: mz } = model.position, v = new THREE.Vector3();
+  return (lx, lz) => {
+    v.set(lx * s, 0, lz * s).applyAxisAngle(UP, rot);
+    const h = shown.terrain.hillHeight(i, mx - cx + v.x, mz - cz + v.z);
+    return h == null ? null : (h - base) / s;
+  };
+}
+// Rutmarkeringar på en kulle följer marken (null på annan terräng)
+const tileGroundAt = i => (shown.terrain.hillHeight(i, 0, 0) == null ? null : (lx, lz) => shown.terrain.hillHeight(i, lx, lz));
 // Markerad pjäs: en pulserande guldring runt dess fot (render/markers.js). Ringen sitter på
 // modellen, så den följer med när pjäsen går.
 function highlightPiece(unitId) {
   if (shown.lit) { shown.lit.ring.removeFromParent(); shown.lit = null; }
   const model = unitId == null ? null : shown.pieces?.children.find(m => m.userData.unitId === unitId && m.userData.type);
   if (!model) return;
-  const ring = makeFootRing();
+  const ring = makeFootRing(model.userData.groundAt);
   Object.assign(ring.userData, { unitId: model.userData.unitId, tileIndex: model.userData.tileIndex });   // klick på ringen = klick på figuren
   model.add(ring);
   shown.lit = { ring };
@@ -415,7 +431,7 @@ function drawSelection() {
   // rutor boningen kan utöka gränsen med: gula ramar
   const expCity = expandingCity != null && myTurn() ? pv.cities.find(c => c.id === expandingCity && c.expand > 0) : null;
   shown.expandTiles = expCity ? borderCandidates({ map: pv.map, cities: pv.cities }, expCity) : new Set();
-  for (const i of shown.expandTiles) { const { q, r } = shown.grid.coord(i), p = tilePos(q, r); marks.add(makeTileMark("expand", p.x, p.z)); }
+  for (const i of shown.expandTiles) { const { q, r } = shown.grid.coord(i), p = tilePos(q, r); marks.add(makeTileMark("expand", p.x, p.z, tileGroundAt(i))); }
   if (!unit && selectedTile != null) {
     const ring = makeSelectionRing();
     const { q, r } = shown.grid.coord(selectedTile);
@@ -429,10 +445,10 @@ function drawSelection() {
   if (unit) {
     if (myTurn()) {
       shown.reach = reachableTiles({ map: pv.map, units: pv.units, cities: pv.cities }, unit);
-      for (const t of shown.reach.values()) { const p = tilePos(t.q, t.r); marks.add(makeTileMark("reach", p.x, p.z)); }
+      for (const [i, t] of shown.reach) { const p = tilePos(t.q, t.r); marks.add(makeTileMark("reach", p.x, p.z, tileGroundAt(i))); }
       // fiender på granne-rutor som figuren kan anfalla: röd ram
       shown.attacks = attackTargets({ map: pv.map, units: pv.units, cities: pv.cities }, unit);
-      for (const i of shown.attacks) { const { q, r } = shown.grid.coord(i), p = tilePos(q, r); marks.add(makeTileMark("attack", p.x, p.z)); }
+      for (const i of shown.attacks) { const { q, r } = shown.grid.coord(i), p = tilePos(q, r); marks.add(makeTileMark("attack", p.x, p.z, tileGroundAt(i))); }
     }
   }
   view.scene.add(marks);
