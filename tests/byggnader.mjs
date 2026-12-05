@@ -25,6 +25,13 @@ for (let g = 0; g < 20; g++) {
     improvements: { [tile]: "wood" }, improvedFor: { [tile]: id } };
   ok(cityResourceBalance(state, city(), START_TECHS).wood?.free === 1, "ett ledigt trä");
   state = setCityBuild(state, 0, id, "palisade").state;
+  // byta eller avbryta ett pågående bygge nollställer produktionen (Gustafs beslut 2026-12-05)
+  const withProd = { ...state, cities: state.cities.map(c => (c.id === id ? { ...c, production: 12 } : c)) };
+  ok(setCityBuild(withProd, 0, id, "warrior").state.cities.find(c => c.id === id).production === 0, "byte nollställer produktionen");
+  ok(setCityBuild(withProd, 0, id, null).state.cities.find(c => c.id === id).production === 0, "avbrott nollställer produktionen");
+  ok(setCityBuild(withProd, 0, id, "palisade").state.cities.find(c => c.id === id).production === 12, "samma bygge igen: oförändrat");
+  const idle = { ...withProd, cities: withProd.cities.map(c => (c.id === id ? { ...c, build: null } : c)) };
+  ok(setCityBuild(idle, 0, id, "warrior").state.cities.find(c => c.id === id).production === 12, "från inget bygge: produktionen finns kvar");
   ok(city().build === "palisade" && buildTurnsLeft(state.map, city()) != null, "pallisaden byggs");
   // färdig: står i boningen, trät i anspråk, ingen enhet skapas
   const units = state.units.length;

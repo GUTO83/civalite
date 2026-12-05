@@ -743,8 +743,11 @@ export function setCityBuild(state, seat, cityId, build) {
   if (build != null && buildProblem(build, playerTechs(state, seat))) throw new Error(buildProblem(build, playerTechs(state, seat)));
   const lack = build != null ? buildResourceProblem(build, cityResourceBalance(state, city, playerTechs(state, seat))) : null;
   if (lack) throw new Error(lack);
-  const cities = state.cities.map(c => (c.id === cityId ? { ...c, build: build ?? null } : c));
-  return { state: { ...state, cities }, event: { type: "set_build", seat, payload: { cityId, build: build ?? null } } };
+  // byter man eller avbryter ett pågående bygge går produktionen förlorad och nästa bygge börjar från noll
+  // (Gustafs beslut 2026-12-05); väljer man något när boningen inte bygger något finns produktionen kvar
+  const reset = city.build != null && city.build !== (build ?? null);
+  const cities = state.cities.map(c => (c.id === cityId ? { ...c, build: build ?? null, ...(reset ? { production: 0 } : {}) } : c));
+  return { state: { ...state, cities }, event: { type: "set_build", seat, payload: { cityId, build: build ?? null, ...(reset ? { reset: true } : {}) } } };
 }
 
 // Hur många gånger ägaren ska avsluta sin tur innan bygget är klart (1 = när turen avslutas

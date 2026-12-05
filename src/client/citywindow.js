@@ -171,6 +171,8 @@ export function renderCityWindow(root, o) {
     body.append(buildings.length ? choices(buildings) : el("div", "cw-hint", "Boningen har alla byggnader som finns än."));
     if (!myTurn) body.append(el("div", "cw-hint", "Du kan välja vad den ska bygga när det är din tur."));
     body.append(el("div", "cw-hint", "Det som blir över när något är klart sparas till nästa bygge."));
+    // byta eller avbryta ett pågående bygge nollställer produktionen (Gustafs beslut 2026-12-05)
+    if (city.build) body.append(el("div", "cw-hint", "Byter du bygge går produktionen förlorad och det nya börjar från noll."));
   } else {
     // Mat: hela stapeln är det som produceras, den röda delen det som äts, resten överskottet
     const food = cityFood(map, city, speed, res);

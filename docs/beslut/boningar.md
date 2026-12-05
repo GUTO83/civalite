@@ -88,3 +88,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   tagits i anspråk, nämnaren alla boningen har); texten "N i anspråk"/"alla lediga" är borttagen. Översikt visar bara antalet som förut.
 - Gustafs beslut 2026-12-05 (v0.164): i produktionslistan visas en resurs som saknas för en enhet eller byggnad bara som resursens symbol
   på röd rund botten, utan text (`.cw-res-missing`; förklaringen bara som verktygstips). Finns resursen står "tar 1 trä" som förut.
+- Gustafs beslut 2026-12-05 (v0.184): byter man eller avbryter ett pågående bygge går produktionen förlorad och det nya bygget börjar
+  från noll (`setCityBuild`). Väljer man något när boningen inte bygger något (t.ex. efter att ett bygge blivit klart) finns den sparade
+  produktionen kvar. Produktionsfliken säger det i en rad. Arbetare börjar redan om från början när arbetet avbryts (de går därifrån).
