@@ -61,7 +61,7 @@ export const RESOURCES = {
   },
   flint: {
     name: "Flinta",
-    place: { terrains: ["hill", "tundra"], chance: 0.08 },
+    place: { terrains: ["hill", "tundra"], chance: 0.16 },   // dubbelt så vanlig (Gustafs beslut 2026-12-05)
     revealedBy: "flintknapping",
     improvement: "mine",
     look: { model: "shards", color: 0xe8e2d0 },

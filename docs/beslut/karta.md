@@ -33,3 +33,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   Färskvatten finns också på rutor intill en flod, precis som intill en sjö (`hasFreshWater`).
 - Gustafs beslut 2026-12-04: ny resurs Hästar (`horse`) på fält och tundra (andel 0,06, Claudes förslag), syns med den nya
   teknologin Hästtämjning (`horsetaming`, kostnad 10, kräver Jakt; först hette den Ridning). Förädlad ruta: en rund hage med vattentråg.
+- Gustafs beslut 2026-12-05 (v0.154): flinta dubbelt så vanlig – chansen på kullar och tundra från 0,08 till 0,16 (`place` i
+  resources.js; på kullar prövas sten först). Gäller nya spel; sparade spel har redan sin karta.
