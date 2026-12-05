@@ -1297,9 +1297,14 @@ function setupPicking() {
     if (mouse !== usingMouse) { usingMouse = mouse; if (shown) drawHud(); }   // tipsen säger klicka eller tryck
   });
   canvas.addEventListener("pointerup", e => {
-    if (!down || e.button !== down.button || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 7 || performance.now() - down.t > 450) return;
+    if (!down) return;
+    // högerklick, även från en musplatta: knapp 2 när man tryckte eller släppte, eller Ctrl+klick på Mac. En musplatta
+    // trycks fastare och glider lite, så högerklick tål mer rörelse och tid än vänsterklick (Gustafs önskemål 2026-12-05)
+    const right = down.button === 2 || e.button === 2 || (IS_MAC && e.ctrlKey && e.button === 0);
+    const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y), held = performance.now() - down.t;
+    if (right ? moved > 14 || held > 900 : e.button !== down.button || moved > 7 || held > 450) return;
     const mouse = e.pointerType === "mouse";
-    if (mouse && e.button !== 0 && e.button !== 2) return;
+    if (mouse && !right && e.button !== 0) return;
     const r = canvas.getBoundingClientRect();
     pointer.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     ray.setFromCamera(pointer, view.camera);
@@ -1320,7 +1325,7 @@ function setupPicking() {
     const hitIndex = unitHit?.object.userData.tileIndex;
     if (hitIndex != null) tile = { ...shown.grid.coord(hitIndex), index: hitIndex };
     const hitUnitId = unitHit?.object.userData.unitId ?? null;
-    if (mouse && e.button === 2) return onOrder(tile);   // högerklick: order
+    if (right) return onOrder(tile);   // högerklick: order
     // två tryck på samma ruta i snabb följd: dubbelklick
     const now = performance.now();
     const double = tile && lastTap?.index === tile.index && now - lastTap.t < 400;
@@ -1401,6 +1406,7 @@ addEventListener("keydown", e => { if (e.key === "Escape" && expandingCity != nu
 
 // Order till den valda figuren på rutan: anfalla (röd ruta) eller gå dit (markerad ruta).
 // Ger true om det blev en order.
+const IS_MAC = /Mac/i.test(navigator.platform || navigator.userAgent);
 function giveOrder(tile) {
   if (!tile || !selectedId || !actions) return false;
   // Röd ruta: fråga om anfall (bekräftas i panelen)
