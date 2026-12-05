@@ -12,7 +12,7 @@ import { sleep, glide, stepTo, lunge, shoot, growIn, point, tween } from "./rend
 import { reachableTiles, movesLeft, maxMoves, UNIT_TYPES, tileYields, tileMoveCost, hasRiver, hasFreshWater,
   foundCityProblem, cityYields, cityTerritory, citySize, CITY_NAME_MAX, buildTurnsLeft, speedFactor,
   improveProblem, IMPROVE_ROUNDS, researchPerRound, maxHp, unitHp, isFortified, fortifyProblem, FORTIFY_BONUS, EQUIPMENT, equipTech, equipProblem, transferTargets, unitStrength, unitRangedStrength, unitHomeCity, resourcesOnTile,
-  roadProblem, hasRoad, ROAD_ROUNDS, BUILDABLE, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, buildInfo, isRanged, RELATION_NAMES, diplomacyChoices, diplomacyChoice } from "../shared/game.js";
+  roadProblem, hasRoad, ROAD_ROUNDS, BUILDABLE, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, buildInfo, moveRelationRisks, attackRelationRisks, isRanged, RELATION_NAMES, diplomacyChoices, diplomacyChoice } from "../shared/game.js";
 import { attackTargets, predictAttack } from "../shared/combat.js";
 import { renderAttackWindow } from "./attackwindow.js";
 import { terrainInfo, FEATURES } from "../shared/terrain.js";
@@ -699,10 +699,16 @@ function showAttackWindow(unit) {
       pendingAttack = null;
       $("attackWindow").hidden = true;
       if (!a || !actions || replaying || walking) return;
-      const military = prediction.military;
-      shown.attackFrom = { unitId: a.unitId, hp: unitHp(unit), enemy: military?.id ?? null, enemyType: military?.type };
-      lungeOwn(a.unitId, a.q, a.r);
-      actions.onAttack(a.unitId, a.q, a.r);
+      const go = () => {
+        if (!actions || replaying || walking) return;
+        const military = prediction.military;
+        shown.attackFrom = { unitId: a.unitId, hp: unitHp(unit), enemy: military?.id ?? null, enemyType: military?.type };
+        lungeOwn(a.unitId, a.q, a.r);
+        actions.onAttack(a.unitId, a.q, a.r);
+      };
+      // varna först om anfallet försämrar relationen (Gustafs beslut 2026-12-05)
+      const risks = attackRelationRisks(shown.data.view, shown.data.seat, a.q, a.r, relationNow);
+      if (risks.length) warnRelation(risks, go, () => { if (shown) drawHud(); }); else go();
     },
     onCancel: cancelAttack,
   });
@@ -1222,16 +1228,57 @@ function giveOrder(tile) {
   }
   // Markerad ruta: gå dit
   const target = shown.reach.get(tile.index);
-  if (target?.capture) { askCapture(selectedId, target); return true; }
-  if (target) {
-    const unitId = selectedId;
+  if (!target) return false;
+  const unitId = selectedId;
+  const go = () => {
+    if (!actions || replaying || walking) return;
+    if (target.capture) { askCapture(unitId, target); return; }
     pendingAttack = null;
     shown.reach = new Map();
     walkOwn(unitId, target.path);
     actions.onMove(unitId, target.q, target.r);
-    return true;
+  };
+  // in i en annan spelares gräns: varna först om relationen blir sämre (Gustafs beslut 2026-12-05)
+  const risks = moveRelationRisks(shown.data.view, shown.data.seat, target.path, relationNow);
+  if (risks.length) warnRelation(risks, go); else go();
+  return true;
+}
+// Relationen till en annan spelare just nu (Neutral om man inte träffats)
+const relationNow = other => (shown.data.view.contacts ?? []).find(c => c.seat === other)?.relation ?? "neutral";
+// Varningsruta före ett drag som försämrar relationen (Gustafs beslut 2026-12-05): "Varning – detta kommer
+// innebära" och Fientlighet eller Krig (med vem), med Ja (fortsätt) och Nej (avbryt).
+const RISK_NAMES = { war: "Krig", hostile: "Fientlighet" };
+function warnRelation(risks, onYes, onNo = () => {}) {
+  const win = $("expandNotice");
+  const box = Object.assign(document.createElement("div"), { className: "cw-box info" });
+  box.setAttribute("role", "alertdialog");
+  const body = Object.assign(document.createElement("div"), { className: "cw-body" });
+  const text = Object.assign(document.createElement("p"), { textContent: "Varning – detta kommer innebära" });
+  text.style.margin = "0";
+  for (const { other, to } of risks) {
+    const who = civName(shown.data.view.civs?.[other]) || playerLabel(other);
+    const line = document.createElement("b");
+    line.style.display = "block";
+    line.style.fontSize = "1.25em";
+    line.style.margin = ".35em 0 0";
+    line.textContent = RISK_NAMES[to] ?? to;
+    const with_ = Object.assign(document.createElement("span"), { textContent: ` med ${who}` });
+    with_.style.fontWeight = "normal";
+    with_.style.fontSize = ".8em";
+    line.append(with_);
+    text.append(line);
   }
-  return false;
+  const btn = (label, cls, fn) => {
+    const b = Object.assign(document.createElement("button"), { type: "button", className: cls, textContent: label });
+    b.addEventListener("click", () => { win.hidden = true; fn(); });
+    return b;
+  };
+  const no = btn("Nej", "secondary", onNo);
+  body.append(text, btn("Ja", "primary", onYes), no);
+  box.append(body);
+  win.replaceChildren(box);
+  win.hidden = false;
+  no.focus();
 }
 // In i en annan spelares boning: välj att ta över eller rasera den (Gustafs beslut 2026-12-04)
 function askCapture(unitId, target) {

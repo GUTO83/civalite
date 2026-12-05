@@ -56,3 +56,8 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs beslut 2026-12-04: en spelare som förlorat alla sina boningar (tagna eller raserade) är ute och får en ruta "Game over".
   Hos de andra blir civilisationens knapp genomskinlig. Claudes förslag (för att spelet inte ska fastna): den utslagnas enheter
   försvinner och hens turer hoppas över (`state.eliminated`). Vem som vinner är inte bestämt än.
+- Gustafs beslut 2026-12-05 (v0.153): varningsruta före ett drag som försämrar relationen – en förflyttning in i en annan spelares
+  gräns (→ Krig) eller ett anfall (inom den anfallnas gräns → Krig, annars → Fientlig). Texten "Varning – detta kommer innebära" och
+  sedan "Krig" eller "Fientlighet" (med vem), knapparna "Ja" (fortsätt) och "Nej" (avbryt). Visas bara om relationen blir sämre än den
+  är (`moveRelationRisks`/`attackRelationRisks` i game.js, samma regler som servern; `warnRelation` i gameview.js). Vid anfall visas
+  den när man tryckt Anfall i anfallsrutan; vid intåg i en boning före valet ta över/rasera. Med vem: Claudes tillägg.

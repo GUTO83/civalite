@@ -762,6 +762,27 @@ export function borderOwners(state) {
 // Försämrar relationen mellan a och b till rel om den är bättre än så (blir aldrig bättre härav); de har då
 // också träffats. Gustafs beslut 2026-12-04: anfall utanför den anfallnas gränser → fientlig; att gå in
 // på en annan spelares område eller anfalla inom dennes gränser → krig.
+// Varning före ett drag (Gustafs beslut 2026-12-05): vilka relationer draget skulle försämra. world = tillståndet
+// eller spelarens vy; current(other) ger relationen nu. Ger [{ other, to }], bara där relationen blir sämre än den är
+// (samma regler som applyMove och applyAttack: in i en annans gräns → krig; anfall inom den anfallnas gräns → krig,
+// annars fientlig).
+function relationRisks(changes, current) {
+  const worst = new Map();
+  for (const { other, to } of changes) if (!worst.has(other) || RELATIONS.indexOf(to) < RELATIONS.indexOf(worst.get(other))) worst.set(other, to);
+  return [...worst].filter(([o, to]) => RELATIONS.indexOf(to) < RELATIONS.indexOf(current(o) ?? START_RELATION)).map(([other, to]) => ({ other, to }));
+}
+// path: förflyttningens rutor [[q, r], …] med startrutan först
+export function moveRelationRisks(world, seat, path, current) {
+  const owners = borderOwners(world), grid = gridOf(world.map);
+  return relationRisks(path.slice(1).map(([q, r]) => owners.get(grid.index(q, r)))
+    .filter(o => o != null && o !== seat).map(other => ({ other, to: "war" })), current);
+}
+export function attackRelationRisks(world, seat, q, r, current) {
+  const grid = gridOf(world.map), i = grid.index(q, r);
+  const victim = (world.units ?? []).find(u => u.owner !== seat && grid.index(u.q, u.r) === i)?.owner;
+  if (victim == null) return [];
+  return relationRisks([{ other: victim, to: borderOwners(world).get(i) === victim ? "war" : "hostile" }], current);
+}
 export function worsenRelation(state, a, b, rel) {
   if (a === b || a == null || b == null) return state;
   const cur = relationBetween(state, a, b);

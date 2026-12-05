@@ -1,6 +1,6 @@
 // Relationer (Gustafs beslut 2026-12-04): fem stadier, alla börjar neutrala; spelare upptäcker varandra
 // ömsesidigt när någon av dem ser den andras enhet eller boning; vyn visar bara upptäckta civilisationer.
-import { createGame, updateContacts, relationBetween, hasMet, playerView, RELATIONS, START_RELATION, applyMove, cityTerritory, reachableTiles, applyDiplomacy, diplomacyChoices, replayFor, respondProposal } from "../src/shared/game.js";
+import { createGame, updateContacts, relationBetween, hasMet, playerView, RELATIONS, START_RELATION, applyMove, cityTerritory, reachableTiles, applyDiplomacy, diplomacyChoices, replayFor, respondProposal, moveRelationRisks, attackRelationRisks } from "../src/shared/game.js";
 import { applyAttack } from "../src/shared/combat.js";
 import { gridOf } from "../src/shared/grid.js";
 let checks = 0, bad = 0;
@@ -58,6 +58,17 @@ for (let g = 0; g < 40 && fights < 10; g++) {
   const m1 = applyMove(st2, 0, 3, grid.coord(in1).q, grid.coord(in1).r).state;
   ok(relationBetween(m1, 0, 1) === "war", "in på annans område: krig");
   const m2 = applyMove(st2, 0, 3, grid.coord(out2).q, grid.coord(out2).r).state;
+  // varningen före draget (Gustafs beslut 2026-12-05): bara när relationen blir sämre än den är
+  const rel = r => () => r;
+  const at = i => [grid.coord(i).q, grid.coord(i).r];
+  const risk = (list, to) => list.length === 1 && list[0].other === 1 && list[0].to === to;
+  ok(risk(attackRelationRisks(st, 0, foe.q, foe.r, rel("neutral")), "hostile"), "varning: anfall utanför gränsen ger fientlighet");
+  ok(attackRelationRisks(st, 0, foe.q, foe.r, rel("hostile")).length === 0, "ingen varning när de redan är fientliga");
+  ok(risk(attackRelationRisks({ ...st, units: [me2, foe2] }, 0, foe2.q, foe2.r, rel("hostile")), "war"), "varning: anfall inom gränsen ger krig");
+  ok(attackRelationRisks({ ...st, units: [me2, foe2] }, 0, foe2.q, foe2.r, rel("war")).length === 0, "ingen varning vid krig");
+  ok(risk(moveRelationRisks(st2, 0, [at(out1), at(in1)], rel("friendly")), "war"), "varning: in på annans område ger krig");
+  ok(moveRelationRisks(st2, 0, [at(out1), at(out2)], rel("neutral")).length === 0, "ingen varning utanför gränsen");
+  ok(moveRelationRisks(st2, 0, [at(out1), at(in1)], rel("war")).length === 0, "ingen varning vid krig (förflyttning)");
   ok(relationBetween(m2, 0, 1) === "neutral", "utanför gränsen: oförändrad");
   // krig blir inte bättre av ett anfall utanför
   const a3 = applyAttack({ ...st, relations: { "0-1": "war" } }, 0, 1, foe.q, foe.r).state;
