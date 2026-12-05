@@ -71,3 +71,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   både land- och vattenrutor (`pickMeshes`).
 - Gustafs beslut 2026-12-05 (v0.181): viltets kroppar på kartan är ljust gulbruna (`0xcfa064`, tidigare `0x9a6a3e`) så att de syns tydligt
   skilda från hästarna (`0x7a5236`). Benen blir som förut en mörkare ton av samma färg.
+- Gustafs beslut 2026-12-05 (v0.183): där två boningar med samma ägare gränsar till varandra ritas inga breda band, utan en smal
+  streckad skiljelinje mitt på kanten (ritas en gång, lite genomskinligare; `DASH_W`, `DASHES` i render/borders.js). Mot andra
+  spelare och omarkerad mark: det breda bandet som förut.
