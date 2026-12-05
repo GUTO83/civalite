@@ -76,3 +76,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs beslut 2026-12-05 (v0.186): en bågskytt som står på en kulle når 2 rutor åt alla håll oavsett terräng emellan och på målrutan;
   bara ett berg emellan stoppar (`blocksSightFromHill` i terrain.js, `hasLineOfSight` i combat.js; snett mål: det räcker att en av de
   två rutorna emellan är fri från berg, som förut). Annars gäller fri sikt som förut (kulle, skog, berg emellan begränsar till 1 ruta).
+- Gustafs beslut 2026-12-05 (v0.189): pallisaden ger +50 % i försvar (`WALL_DEFENSE` i combat.js) för den som försvarar sig i boningen;
+  läggs till förskansningen (+25 %). Träfästningen fungerar som pallisaden och ger samma +50 % på sin ruta (läggs till terrängens
+  bonus; gäller den som står där). Anfallsrutan visar "Pallisad +50 %" / "Träfästning +50 %". Inte när figuren själv anfaller.

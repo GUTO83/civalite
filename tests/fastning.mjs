@@ -3,6 +3,7 @@
 import { createGame, foundCity, startFort, fortProblem, endTurn, cityResourceBalance, cityTerritory, playerView,
   startRoad, FORT_ROUNDS, startImprove, replayFor } from "../src/shared/game.js";
 import { START_TECHS } from "../src/shared/techs.js";
+import { combatStrength } from "../src/shared/combat.js";
 import { gridOf } from "../src/shared/grid.js";
 
 let games = 0, checks = 0, bad = 0;
@@ -34,6 +35,10 @@ for (let g = 0; g < 30 && games < 12; g++) {
   ok(state.forts?.[fortTile]?.owner === 0 && state.forts[fortTile].city === city.id, "fästningen står klar efter 3 rundor");
   ok(!state.units.some(u => u.id === 900), "arbetaren är förbrukad");
   ok(cityResourceBalance(state, city, START_TECHS).wood?.used === 1, "fästningen håller trät");
+  // träfästningen ger +50 % i försvar som pallisaden (Gustafs beslut 2026-12-05)
+  const guard = { id: 950, owner: 0, type: "warrior", ...grid.coord(fortTile), mp: 2, hp: 10 };
+  const diff = combatStrength(guard, state.map, true, state.cities, state.forts) - combatStrength(guard, state.map, true, state.cities, {});
+  ok(Math.abs(diff - 0.5 * combatStrength(guard, state.map, false)) < 1e-9, "fästningen ger +50 % (läggs till terrängens bonus)");
   ok(playerView(state, 0).map.forts?.[fortTile]?.city === city.id, "ägaren ser fästningen med hemboning");
   // väg genom fästningen
   const roadWorker = { id: 902, owner: 0, type: "worker", ...grid.coord(fortTile), mp: 2, home: city.id };

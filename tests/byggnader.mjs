@@ -3,6 +3,7 @@
 import { createGame, foundCity, setCityBuild, endTurn, cityResourceBalance, cityTerritory, playerView,
   buildTurnsLeft, BUILDINGS } from "../src/shared/game.js";
 import { START_TECHS } from "../src/shared/techs.js";
+import { combatStrength, predictAttack, WALL_DEFENSE } from "../src/shared/combat.js";
 import { gridOf } from "../src/shared/grid.js";
 
 let games = 0, checks = 0, bad = 0;
@@ -42,6 +43,14 @@ for (let g = 0; g < 20; g++) {
   const bal = cityResourceBalance(state, city(), START_TECHS).wood;
   ok(bal?.used === 1 && bal?.free === 0, "trät är i anspråk");
   ok(playerView(state, 0).cities.find(c => c.id === id)?.buildings?.includes("palisade"), "ägaren ser byggnaden");
+  // pallisaden ger +50 % i försvar (Gustafs beslut 2026-12-05)
+  const def = { id: 600, owner: 0, type: "warrior", q: city().q, r: city().r, mp: 2, hp: 10 };
+  const without = state.cities.map(c => (c.id === id ? { ...c, buildings: [] } : c));
+  const ratio = combatStrength(def, state.map, true, state.cities) / combatStrength(def, state.map, true, without);
+  ok(Math.abs(ratio - (1 + WALL_DEFENSE)) < 1e-9 && WALL_DEFENSE === 0.5, "pallisaden ger +50 % (" + ratio + ")");
+  ok(Math.abs(combatStrength(def, state.map, false, state.cities) - combatStrength(def, state.map, false, without)) < 1e-9, "inte när den själv anfaller");
+  const att = { id: 601, owner: 1, type: "warrior", ...gridOf(state.map).coord(gridOf(state.map).neighbors(gridOf(state.map).index(def.q, def.r))[0].j), mp: 2, hp: 10 };
+  ok(predictAttack({ ...state, units: [att, def] }, att, def.q, def.r).defender.bonuses.some(b => b.name === "Pallisad" && b.value === 0.5), "anfallsrutan visar pallisaden");
   const seen = playerView(state, 1).cities.find(c => c.id === id);   // syns på kartan för den som ser boningen
   ok(!seen || seen.buildings?.includes("palisade"), "andra som ser boningen ser pallisaden");
   // en av varje
