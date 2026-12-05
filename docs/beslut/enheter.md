@@ -71,3 +71,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs beslut 2026-12-05 (v0.176, ersätter v0.174/v0.175): in på en väg från en ruta utan väg kostar som om vägen inte fanns –
   rutans vanliga kostnad (skog kostar för skogen) – men vägen stoppar inte (till skillnad från en flodruta utan bro), och en bro stoppar
   aldrig, inte heller upp på den utifrån. Bara steg från väg till väg kostar som ett fält och ger extrasteget.
+- Gustafs beslut 2026-12-05 (v0.177): stridande figurer och arbetare kan förstöra broar – allas, ingen relationspåverkan, bara broar
+  (inte vägar). Figuren står på bron och trycker "Förstör bron" (`destroyBridge`/`bridgeProblem`, serveråtgärd `destroy_bridge`); rutan
+  blir en flodruta utan väg. Claudes val: tar figurens tur.

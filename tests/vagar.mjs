@@ -3,7 +3,7 @@
 // vägen blir klar efter ROAD_ROUNDS och syns för andra på utforskade rutor, och att det kostar en
 // ROAD_MOVE (som ett fält) att gå från väg till väg (en boning räknas som väg), och att ett steg längs floden kostar
 // som ett vanligt fält (men inte mellan flodrutor som inte hänger ihop).
-import { createGame, endTurn, playerView, roadProblem, startRoad, reachableTiles, hasRiver, alongRiver, tileMoveCost, ROAD_ROUNDS, ROAD_MOVE, RIVER_MOVE } from "../src/shared/game.js";
+import { createGame, endTurn, playerView, roadProblem, startRoad, reachableTiles, hasRiver, alongRiver, tileMoveCost, ROAD_ROUNDS, ROAD_MOVE, RIVER_MOVE, destroyBridge, bridgeProblem } from "../src/shared/game.js";
 import { gridOf } from "../src/shared/grid.js";
 import { isSea } from "../src/shared/terrain.js";
 
@@ -55,6 +55,15 @@ for (let g = 0; g < 25; g++) {
       const fromOff = reachableTiles({ ...world, roads: { [river]: 1 } }, w);
       ok(fromOff.get(river)?.viaRiver === true && fromOff.get(river)?.left === Math.max(0, 2 - tileMoveCost(state.map, river)), "upp på bron utifrån: kostar som rutan men stoppar inte");
       ok(reachableTiles({ ...world, roads: {} }, w).get(river)?.viaRiver === false, "flodruta utan bro stoppar");
+      // förstöra bron (Gustafs beslut 2026-12-05): stridande figurer och arbetare, allas broar, ingen relationspåverkan
+      const onBridge = { id: 8, owner: 0, type: "warrior", ...grid.coord(river), mp: 2 };
+      const bw = { ...world, currentSeat: 0, roads: { [a]: 1, [river]: 1, [b]: 1 }, units: [onBridge] };
+      const gone = destroyBridge(bw, 0, 8).state;
+      ok(!gone.roads[river] && gone.roads[a] && gone.units[0].mp === 0, "bron borta, vägarna kvar, tar turen");
+      ok(JSON.stringify(gone.relations ?? {}) === JSON.stringify(bw.relations ?? {}), "relationen påverkas inte");
+      ok(bridgeProblem(bw, { ...onBridge, type: "worker" }) == null && bridgeProblem(bw, { ...onBridge, type: "settler" }) != null, "arbetare ja, nybyggare nej");
+      ok(bridgeProblem({ ...bw, roads: { [river]: 1 } }, { ...onBridge, owner: 1 }) == null, "allas broar");
+      expectError(() => destroyBridge(gone, 0, 8), "ingen bro kvar");
       const noBridge = reachableTiles({ ...world, roads: { [a]: 1, [b]: 1 } }, w);
       ok(noBridge.get(river)?.left === Math.max(0, 2 - tileMoveCost(state.map, river)), "utan bro stannar man upp vid floden");
       bridges++;

@@ -13,7 +13,7 @@ import { sleep, glide, stepTo, lunge, shoot, growIn, point, tween } from "./rend
 import { reachableTiles, movesLeft, maxMoves, UNIT_TYPES, tileYields, tileMoveCost, hasRiver, hasFreshWater,
   foundCityProblem, cityYields, cityTerritory, citySize, CITY_NAME_MAX, buildTurnsLeft, speedFactor,
   improveProblem, IMPROVE_ROUNDS, researchPerRound, maxHp, unitHp, isFortified, fortifyProblem, FORTIFY_BONUS, EQUIPMENT, equipTech, equipProblem, transferTargets, unitStrength, unitRangedStrength, unitHomeCity, resourcesOnTile,
-  roadProblem, hasRoad, ROAD_ROUNDS, BUILDABLE, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, buildInfo, fortProblem, FORT_ROUNDS, moveRelationRisks, attackRelationRisks, pillageProblem, pillageRelationRisks, isRanged, RELATION_NAMES, diplomacyChoices, diplomacyChoice } from "../shared/game.js";
+  roadProblem, hasRoad, ROAD_ROUNDS, BUILDABLE, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, buildInfo, fortProblem, FORT_ROUNDS, bridgeProblem, moveRelationRisks, attackRelationRisks, pillageProblem, pillageRelationRisks, isRanged, RELATION_NAMES, diplomacyChoices, diplomacyChoice } from "../shared/game.js";
 import { attackTargets, predictAttack } from "../shared/combat.js";
 import { renderAttackWindow } from "./attackwindow.js";
 import { terrainInfo, FEATURES } from "../shared/terrain.js";
@@ -737,6 +737,7 @@ function drawHud() {
   if (UNIT_TYPES[unit.type]?.strength) kids.push(...fortifyControls(unit));
   if (UNIT_TYPES[unit.type]?.strength) kids.push(...equipControls(unit));
   if (UNIT_TYPES[unit.type]?.strength) kids.push(...pillageControls(unit));
+  kids.push(...bridgeControls(unit));
   kids.push(...transferControls(unit));
   details.push(...panelHints.map(t => Object.assign(document.createElement("span"), { className: "hint", textContent: t })));
   showInfoWindow(title.textContent, details, "unit:" + unit.id);
@@ -914,6 +915,19 @@ function roadControls(unit) {
   });
   return [withInfo(btn, problem ?? (bridge ? `Tar ${ROAD_ROUNDS} rundor; bron räknas som väg, så vägen kan fortsätta på andra sidan.`
     : `Tar ${ROAD_ROUNDS} rundor; längs vägen kostar ett steg som ett fält oavsett terräng, och figuren får ett steg till (som längs floden).`))];
+}
+// Förstöra bron figuren står på (stridande figurer och arbetare, allas broar; Gustafs beslut 2026-12-05)
+function bridgeControls(unit) {
+  const { view: pv } = shown.data;
+  if (!myTurn() || bridgeProblem({ map: pv.map }, unit)) return [];
+  const btn = Object.assign(document.createElement("button"), { type: "button", className: "primary", textContent: "Förstör bron" });
+  btn.addEventListener("click", () => {
+    if (!actions || replaying || walking) return;
+    btn.disabled = true;
+    btn.textContent = "Förstör…";
+    actions.onDestroyBridge(unit.id);
+  });
+  return [withInfo(btn, "Bron försvinner och floden måste korsas som vanligt igen. Tar figurens tur. Påverkar inte relationen till någon.")];
 }
 // Träfästning (Gustafs beslut 2026-12-05): knapp för arbetaren; gråad med förklaring när det inte går
 function fortControls(unit) {

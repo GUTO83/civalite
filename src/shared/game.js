@@ -384,6 +384,29 @@ export function startRoad(state, seat, unitId) {
   return { state: { ...state, units }, event: { type: "road_start", seat, payload: { unitId, tile } } };
 }
 
+// ---- Förstöra broar (Gustafs beslut 2026-12-05) ----
+// En stridande figur eller en arbetare som står på en bro (väg på en flodruta) kan förstöra den, oavsett vem som
+// byggt den. Rutan blir en flodruta utan väg igen. Påverkar inte relationen; tar figurens tur (Claudes val).
+export function bridgeProblem(world, unit) {
+  if (!UNIT_TYPES[unit.type]?.strength && unit.type !== "worker") return "Bara stridande figurer och arbetare kan förstöra broar";
+  const i = gridOf(world.map).index(unit.q, unit.r);
+  if (!hasRiver(world.map, i) || !hasRoad(world, i)) return "Här finns ingen bro";
+  if (movesLeft(unit) <= 0) return "Figuren har inga förflyttningspoäng kvar";
+  return null;
+}
+export function destroyBridge(state, seat, unitId) {
+  if (state.currentSeat !== seat) throw new Error("Det är inte din tur");
+  const unit = state.units.find(u => u.id === unitId);
+  if (!unit || unit.owner !== seat) throw new Error("Det är inte din enhet");
+  const problem = bridgeProblem(state, unit);
+  if (problem) throw new Error(problem);
+  const i = gridOf(state.map).index(unit.q, unit.r);
+  const { [i]: _gone, ...roads } = state.roads ?? {};
+  // figuren har gjort sitt; en förskansning eller ett arbete bryts
+  const units = state.units.map(u => { if (u.id !== unitId) return u; const { fortify, work, ...rest } = u; return { ...rest, mp: 0, riverStep: true, acted: true }; });
+  return { state: { ...state, roads, units }, event: { type: "destroy_bridge", seat, payload: { unitId, tile: i } } };
+}
+
 // ---- Träfästning (Gustafs beslut 2026-12-05) ----
 // En arbetare bygger en träfästning på sin ruta (land, inte en boning, inte inom en annan spelares gräns). Det
 // kräver 1 ledigt trä i arbetarens hemboning, som tas i anspråk när bygget börjar (så att samma trä inte räcker
