@@ -1073,7 +1073,8 @@ export function reachableTiles(world, unit) {
   // förflyttningen hålls i exakta tredjedelar (vägsteg), utan avrundningsfel som växer
   const thirds = x => { const t = Math.round(x * 3); return Math.abs(x * 3 - t) < 1e-6 ? t / 3 : x; };
   // längs floden: som ett vanligt fält, oavsett terräng och flodens extra kostnad (Gustafs beslut 2026-12-03)
-  const stepCost = (from, to, d) => (roadLike(from) && roadLike(to) ? ROAD_MOVE
+  // in på en väg (även utifrån) kostar som ett fält: vägen straffar inte, till skillnad från floden (Gustafs beslut 2026-12-05)
+  const stepCost = (from, to, d) => (roadLike(to) ? ROAD_MOVE
     : alongRiver(world.map, from, d) ? RIVER_MOVE : tileMoveCost(world.map, to));
   // en stridande figur får gå in på en annan spelares boning där ingen av dennes enheter står, som sista
   // steg (capture: ta över eller rasera, Gustafs beslut 2026-12-04); andra går inte in på andras boningar
@@ -1109,7 +1110,8 @@ export function reachableTiles(world, unit) {
       const left = Math.max(0, thirds(cur.left - cost));
       // spärr för extrasteget bara efter ett steg in på en flodruta utifrån; att gå in på en väg utifrån
       // spärrar inte (Gustafs beslut 2026-12-04)
-      const viaRiver = !hasRiver(world.map, j) || alongRiver(world.map, cur.i, d) || (roadLike(cur.i) && roadLike(j));
+      // in på en väg/bro utifrån stoppar inte (bara steg in på en flodruta utan väg gör det; Gustafs beslut 2026-12-05)
+      const viaRiver = !hasRiver(world.map, j) || alongRiver(world.map, cur.i, d) || roadLike(j);
       const old = best.get(j);
       if (old && (old.left > left || (old.left === left && (!old.bonus || bonus) && (old.viaRiver || !viaRiver)))) continue;
       const { q, r } = grid.coord(j);

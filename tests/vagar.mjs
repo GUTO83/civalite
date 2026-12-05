@@ -51,6 +51,9 @@ for (let g = 0; g < 25; g++) {
       const steps = grid.neighbors(a).some(({ j }) => j === b) ? 1 : 2;   // ligger sidorna intill varandra går vägen direkt
       ok(Math.abs((withBridge.get(b)?.left ?? -9) - Math.max(0, 2 - steps * ROAD_MOVE)) < 1e-9, "över bron för ROAD_MOVE per steg (" + withBridge.get(b)?.left + ")");
       ok(Math.abs((withBridge.get(river)?.left ?? -9) - (2 - ROAD_MOVE)) < 1e-9, "upp på bron för ROAD_MOVE");
+      // upp på bron utifrån (utan väg på startrutan) stoppar inte, till skillnad från floden (Gustafs beslut 2026-12-05)
+      const fromOff = reachableTiles({ ...world, roads: { [river]: 1, [b]: 1 } }, w);
+      ok(fromOff.get(river)?.left === 2 - ROAD_MOVE && fromOff.get(river)?.viaRiver === true, "upp på bron utifrån stoppar inte");
       const noBridge = reachableTiles({ ...world, roads: { [a]: 1, [b]: 1 } }, w);
       ok(noBridge.get(river)?.left === Math.max(0, 2 - tileMoveCost(state.map, river)), "utan bro stannar man upp vid floden");
       bridges++;
@@ -137,6 +140,10 @@ for (let g = 0; g < 25; g++) {
       const short = Object.fromEntries(line.slice(0, 3).map(i => [i, 1]));
       const rShort = reachableTiles({ ...state, roads: short, units: [w] }, w);
       ok(!rShort.has(line[3]) || rShort.get(line[3]).bonus !== true, "inte från väg ut på mark utan väg");
+      // in på vägen utifrån kostar som ett fält, även på en kulle (Gustafs beslut 2026-12-05)
+      const hillRoad = { ...state.map, terrain: state.map.terrain.map((t, i) => (i === line[1] ? "hill" : t)) };
+      const rIn = reachableTiles({ ...state, map: hillRoad, roads: { [line[1]]: 1 }, units: [w] }, w);
+      ok(rIn.get(line[1])?.left === 2 - ROAD_MOVE, "in på väg på en kulle kostar som ett fält (" + rIn.get(line[1])?.left + ")");
       // terräng som annars kostar mer (kulle) straffar inte längs vägen
       const hilly = { ...state.map, terrain: state.map.terrain.map((t, i) => (line.includes(i) ? "hill" : t)) };
       const rHill = reachableTiles({ ...state, map: hilly, roads, units: [w] }, w);
@@ -145,7 +152,7 @@ for (let g = 0; g < 25; g++) {
       const roads8 = Object.fromEntries(line.map(i => [i, 1]));
       // in på vägen utifrån med sista poängen: extrasteget längs vägen går ändå (Gustafs beslut 2026-12-04)
       const offRoad = { ...roads8 }; delete offRoad[line[0]];
-      const w1 = { ...w, mp: tileMoveCost(state.map, line[1]) };   // går in på vägen med sina sista poäng
+      const w1 = { ...w, mp: ROAD_MOVE };   // går in på vägen med sina sista poäng (in på väg kostar som ett fält)
       const r1 = reachableTiles({ ...state, roads: offRoad, units: [w1] }, w1);
       ok(r1.get(line[1])?.left === 0 && r1.get(line[2])?.bonus === true, "in på vägen utifrån spärrar inte extrasteget" + JSON.stringify([r1.get(line[1]), r1.get(line[2])?.bonus, state.map.terrain[line[1]]]));
       const noRoad = reachableTiles({ ...state, roads: {}, units: [w] }, w);
