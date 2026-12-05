@@ -57,3 +57,8 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs beslut 2026-12-05 (v0.157): alla enheter kan överlåtas till en annan egen boning, på samma sätt som arbetare (stå inom
   boningens gräns, knappen "Överlåt till <namn>", tar enhetens drag). Boningen blir enhetens hemboning (utrustning tas från den
   framöver); utrustning som redan tagit en resurs behåller den från sin gamla boning (Claudes lösning). `transferControls` i gameview.js.
+- Gustafs beslut 2026-12-05 (v0.171): arbetare kan bygga en träfästning på sin ruta ("Bygg träfästning"; `startFort`/`fortProblem`,
+  serveråtgärd `build_fort`). Kräver 1 ledigt trä i arbetarens hemboning, tar 3 rundor (`FORT_ROUNDS`) och förbrukar arbetaren. Fungerar
+  som pallisaden (gör inget än); vägar kan byggas genom den. Claudes val: trät tas i anspråk redan när bygget börjar (så samma trä inte
+  räcker till två) och hålls sedan av fästningen; land, inte på en boning eller inom en annan spelares gräns; en per ruta; överlåts
+  arbetaren under bygget stannar anspråket i den gamla boningen. `state.forts { ruta: { owner, city } }`, i vyn `map.forts` på utforskade rutor.

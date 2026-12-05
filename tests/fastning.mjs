@@ -1,0 +1,46 @@
+// Träfästning (Gustafs beslut 2026-12-05): en arbetare bygger den på sin ruta; kräver 1 ledigt trä i arbetarens
+// hemboning (tas i anspråk när bygget börjar), tar 3 rundor och förbrukar arbetaren. Vägar går igenom den.
+import { createGame, foundCity, startFort, fortProblem, endTurn, cityResourceBalance, cityTerritory, playerView,
+  startRoad, FORT_ROUNDS } from "../src/shared/game.js";
+import { START_TECHS } from "../src/shared/techs.js";
+import { gridOf } from "../src/shared/grid.js";
+
+let games = 0, checks = 0, bad = 0;
+const ok = (c, why) => { checks++; if (!c) { bad++; console.log("FEL:", why); } };
+const expectError = (fn, why) => { checks++; try { fn(); bad++; console.log("borde ha nekats:", why); } catch { /* rätt */ } };
+const round = st => endTurn(endTurn(st, 0).state, 1).state;
+for (let g = 0; g < 30 && games < 12; g++) {
+  let state = createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 7300 + g });
+  const grid = gridOf(state.map);
+  state = foundCity(state, 0, state.units.find(u => u.owner === 0 && u.type === "settler").id).state;
+  const city = state.cities.find(c => c.owner === 0), center = grid.index(city.q, city.r);
+  const terr = cityTerritory(state.map, city).filter(i => i !== center && state.map.terrain[i] === "field");
+  if (terr.length < 3) continue;
+  games++;
+  const [woodTile, fortTile, other] = terr;
+  // en arbetare från boningen på en ruta inom gränsen
+  const worker = { id: 900, owner: 0, type: "worker", ...grid.coord(fortTile), mp: 2, home: city.id };
+  state = { ...state, units: [...state.units, worker, { ...worker, id: 901, ...grid.coord(other) }] };
+  ok(/Kräver 1 trä/.test(fortProblem(state, worker, START_TECHS) ?? ""), "utan trä går det inte");
+  // ett förädlat trä åt boningen
+  state = { ...state, map: { ...state.map, resources: { ...(state.map.resources ?? {}), [woodTile]: "wood" } },
+    improvements: { [woodTile]: "wood" }, improvedFor: { [woodTile]: city.id } };
+  ok(fortProblem(state, worker, START_TECHS) == null, "med ett ledigt trä går det");
+  expectError(() => startFort(state, 0, 1), "bara arbetare");
+  state = startFort(state, 0, 900).state;
+  ok(cityResourceBalance(state, city, START_TECHS).wood?.free === 0, "trät tas i anspråk direkt");
+  ok(/Kräver 1 trä/.test(fortProblem(state, state.units.find(u => u.id === 901), START_TECHS) ?? ""), "samma trä räcker inte till två");
+  for (let k = 0; k < FORT_ROUNDS; k++) state = round(state);
+  ok(state.forts?.[fortTile]?.owner === 0 && state.forts[fortTile].city === city.id, "fästningen står klar efter 3 rundor");
+  ok(!state.units.some(u => u.id === 900), "arbetaren är förbrukad");
+  ok(cityResourceBalance(state, city, START_TECHS).wood?.used === 1, "fästningen håller trät");
+  ok(playerView(state, 0).map.forts?.[fortTile]?.city === city.id, "ägaren ser fästningen med hemboning");
+  // väg genom fästningen
+  const roadWorker = { id: 902, owner: 0, type: "worker", ...grid.coord(fortTile), mp: 2, home: city.id };
+  const withRoad = { ...state, techs: [[...START_TECHS, "roadbuilding", "bridgebuilding"], state.techs?.[1] ?? []], units: [...state.units, roadWorker] };
+  ok(!!startRoad(withRoad, 0, 902).state, "väg kan byggas på fästningens ruta");
+  expectError(() => startFort({ ...state, units: [...state.units, { ...roadWorker, id: 903 }] }, 0, 903), "två fästningar på samma ruta");
+}
+console.log(`träfästning: ${games} spel, ${checks} kontroller, bad ${bad}`);
+if (games < 5) { bad++; console.log("för få spel"); }
+process.exitCode = bad ? 1 : 0;

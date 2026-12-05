@@ -2,9 +2,10 @@
 // spelaren välja och flytta sina enheter när det är hens tur. Själva draget görs av servern;
 // här visas bara vart enheten kan gå (samma regler som servern använder).
 import * as THREE from "three";
+import { DIRS as HEX_DIRS } from "../shared/hex.js";
 import { createScene } from "./render/scene.js";
 import { buildTerrain, makeSelectionRing, LAND_TOP, surfaceHeight } from "./render/terrain.js";
-import { makeUnit, makeCityPiece, makeRuins, makeNamePlate, addHealthBar, addStrengthBadge, addFortifyShield, animateShields, onModelsLoaded, makeArrow, PLAYER_COLORS } from "./render/models.js";
+import { makeUnit, makeCityPiece, makePalisade, makeRuins, makeNamePlate, addHealthBar, addStrengthBadge, addFortifyShield, animateShields, onModelsLoaded, makeArrow, PLAYER_COLORS } from "./render/models.js";
 import { makeTileMark, makeFootRing, pulseFootRing, makeMoveGlow, pulseMoveGlow } from "./render/markers.js";
 import { buildBorders, disposeBorders } from "./render/borders.js";
 import { setLoop, updateMotions } from "./render/motions.js";
@@ -12,7 +13,7 @@ import { sleep, glide, stepTo, lunge, shoot, growIn, point, tween } from "./rend
 import { reachableTiles, movesLeft, maxMoves, UNIT_TYPES, tileYields, tileMoveCost, hasRiver, hasFreshWater,
   foundCityProblem, cityYields, cityTerritory, citySize, CITY_NAME_MAX, buildTurnsLeft, speedFactor,
   improveProblem, IMPROVE_ROUNDS, researchPerRound, maxHp, unitHp, isFortified, fortifyProblem, FORTIFY_BONUS, EQUIPMENT, equipTech, equipProblem, transferTargets, unitStrength, unitRangedStrength, unitHomeCity, resourcesOnTile,
-  roadProblem, hasRoad, ROAD_ROUNDS, BUILDABLE, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, buildInfo, moveRelationRisks, attackRelationRisks, pillageProblem, pillageRelationRisks, isRanged, RELATION_NAMES, diplomacyChoices, diplomacyChoice } from "../shared/game.js";
+  roadProblem, hasRoad, ROAD_ROUNDS, BUILDABLE, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, buildInfo, fortProblem, FORT_ROUNDS, moveRelationRisks, attackRelationRisks, pillageProblem, pillageRelationRisks, isRanged, RELATION_NAMES, diplomacyChoices, diplomacyChoice } from "../shared/game.js";
 import { attackTargets, predictAttack } from "../shared/combat.js";
 import { renderAttackWindow } from "./attackwindow.js";
 import { terrainInfo, FEATURES } from "../shared/terrain.js";
@@ -328,7 +329,7 @@ function placeSettlement(c) {
   // pallisaden ritas runt boningen och följer kullens yta (Gustafs beslut 2026-12-05)
   const i = tileIndex(c.q, c.r), base = shown.terrain.standAt(i);
   const groundAt = (lx, lz) => { const h = shown.terrain.hillHeight(i, lx, lz); return h == null ? 0 : h - base; };
-  const root = makeCityPiece({ id: c.id, name: c.name, size: citySize(c), palisade: !!c.buildings?.includes("palisade") },
+  const root = makeCityPiece({ id: c.id, name: c.name, size: citySize(c), palisade: !!c.buildings?.includes("palisade"), gates: roadGates(i) },
     PLAYER_COLORS[c.owner], civOf(c.owner), groundAt);
   const { x, z } = tilePos(c.q, c.r);
   root.position.set(x, standY(c.q, c.r), z);
@@ -364,6 +365,14 @@ function drawUnits(hidden = null, hiddenCities = null) {
     ruin.position.set(x, standY(q, r), z);
     pieces.add(ruin);
   }
+  // träfästningar: en trämur runt rutan, med portar där vägar går ut (Gustafs beslut 2026-12-05)
+  for (const k of Object.keys(pv.map.forts ?? {})) {
+    const i = Number(k), { q, r } = gridOf(pv.map).coord(i), { x, z } = tilePos(q, r), base = standY(q, r);
+    const fort = makePalisade((lx, lz) => { const h = shown.terrain.hillHeight(i, lx, lz); return h == null ? 0 : h - base; }, i, roadGates(i));
+    fort.position.set(x, base, z);
+    fort.traverse(o => { o.userData.tileIndex = i; });
+    pieces.add(fort);
+  }
   drawBorders(hiddenCities);
   drawCityBadges();
   // på en ruta kan det stå en militär och en civil enhet: ställ dem bredvid varandra
@@ -394,6 +403,17 @@ function drawUnits(hidden = null, hiddenCities = null) {
   shown.pieces = pieces;
 }
 
+// Sidorna (0–5, som i makePalisade) där en väg går ut ur rutan: mot grannar med väg, och från en vägruta även
+// mot en boning. Sida k ligger i riktningen 120° + 60°·k.
+function roadGates(i) {
+  const pv = shown.data.view, roads = pv.map.roads ?? {};
+  const cityTiles = new Set(pv.cities.map(c => tileIndex(c.q, c.r))), isCity = cityTiles.has(i);
+  if (!roads[i] && !isCity) return [];
+  return shown.grid.neighbors(i).filter(({ j }) => j !== undefined && (roads[j] || (!isCity && cityTiles.has(j)))).map(({ d }) => {
+    const [dq, dr] = HEX_DIRS[d], a = Math.atan2(1.5 * dr, Math.sqrt(3) * (dq + dr / 2)) * 180 / Math.PI;
+    return ((Math.round((a - 120) / 60) % 6) + 6) % 6;
+  });
+}
 // Markens höjd under en figur på en kulle, i figurens egna koordinater (med dess plats, vridning och storlek),
 // så att det gröna skenet och guldringen ligger på kullen och inte sjunker in i den (Gustafs beslut 2026-12-05).
 // null om rutan inte är en kulle.
@@ -889,6 +909,20 @@ function roadControls(unit) {
   return [withInfo(btn, problem ?? (bridge ? `Tar ${ROAD_ROUNDS} rundor; bron räknas som väg, så vägen kan fortsätta på andra sidan.`
     : `Tar ${ROAD_ROUNDS} rundor; från väg till väg kostar det en tredjedel att gå.`))];
 }
+// Träfästning (Gustafs beslut 2026-12-05): knapp för arbetaren; gråad med förklaring när det inte går
+function fortControls(unit) {
+  const { view: pv } = shown.data;
+  const problem = fortProblem({ map: pv.map, cities: pv.cities, units: pv.units }, unit, pv.techs);
+  if (["Arbetaren bygger redan här", "Rutan har redan en träfästning", "Inte på en boning", "Det går inte att bygga en träfästning här"].includes(problem)) return [];
+  const btn = Object.assign(document.createElement("button"), { type: "button", className: "primary", textContent: "Bygg träfästning", disabled: !!problem });
+  btn.addEventListener("click", () => {
+    if (!actions || replaying || walking) return;
+    btn.disabled = true;
+    btn.textContent = "Börjar…";
+    actions.onBuildFort(unit.id);
+  });
+  return [withInfo(btn, problem ?? `Tar ${FORT_ROUNDS} rundor och 1 trä från arbetarens boning; arbetaren förbrukas. Vägar kan gå igenom fästningen.`)];
+}
 // Knappar för att överlåta enheten till en annan egen boning (alla enheter)
 function transferControls(unit) {
   const { view: pv } = shown.data;
@@ -915,13 +949,16 @@ function workerControls(unit) {
   if (unit.work) {
     const when = unit.work.left === 1 ? "klar när din nästa tur börjar" : `klar om ${unit.work.left} rundor`;
     const what = unit.work.road ? (hasRiver(pv.map, unit.work.tile) ? "Bygger bro" : "Bygger väg")
+      : unit.work.fort ? "Bygger träfästning"
       : `Förädlar rutan för ${(resourceInfo(unit.work.resource)?.name ?? unit.work.resource).toLowerCase()}`;
     panelHints.push(`${what}: ${when}`);
     panelHints.push(unit.work.road ? "Går arbetaren härifrån avbryts arbetet."
+      : unit.work.fort ? "När fästningen är klar är arbetaren förbrukad. Går den härifrån avbryts arbetet och trät blir ledigt igen."
       : "När rutan är förädlad är arbetaren förbrukad. Går den härifrån avbryts arbetet.");
   }
   if (!myTurn() || movesLeft(unit) <= 0) return out;
   out.push(...roadControls(unit));
+  out.push(...fortControls(unit));
   const i = tileIndex(unit.q, unit.r);
   const res = resourcesOnTile(pv, i, pv.techs);
   if (!res.length) { panelHints.push("Ställ arbetaren på en ruta med en resurs för att förädla den – även utanför gränserna, men inte inom en annan spelares."); return out; }

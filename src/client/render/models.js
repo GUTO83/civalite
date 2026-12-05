@@ -405,19 +405,22 @@ export function makeCityPiece(city, color, civ = null, groundAt = null) {
   root.add(huts, plate);
   if (city.palisade) {   // hyddorna lite mindre så att taken inte går igenom muren
     huts.scale.setScalar(0.85);
-    root.add(makePalisade(groundAt, city.id));
+    root.add(makePalisade(groundAt, city.id, city.gates));
   }
   return root;
 }
 
-// Pallisad (Gustafs beslut 2026-12-05): en trämur av spetsade stockar längs rutans sexkant, strax innanför
-// rutans kant, med en port (öppning mellan två högre stolpar) på den främre högra sidan och en
-// tvärslå på insidan. Stockarna är instanser av samma form (få ritanrop); höjd och lutning varierar lite.
+// Pallisad och träfästning (Gustafs beslut 2026-12-05): en trämur av spetsade stockar längs rutans sexkant,
+// strax innanför rutans kant, med portar (öppning mellan två högre stolpar) och en tvärslå på insidan.
+// gates: sidorna (0–5) där en väg går ut ur rutan får en port; utan vägar en port på den främre högra sidan.
+// Sida k ligger mellan hörnen k och k+1 (mitt i riktningen 120° + 60°·k). Stockarna är instanser av samma form
+// (få ritanrop); höjd och lutning varierar lite.
 const PALISADE_R = 0.91;   // hörnens avstånd från mitten (rutans hörn ligger på 1, sidorna på 0,87)
 const STAKE_GAP = 0.058;   // avstånd mellan stockarna
 const GATE_EDGE = 5;       // sidan mellan hörn 5 och 0 (framåt till höger i bilden)
 let palisadeGeo = null;
-function makePalisade(groundAt = null, seed = 0) {
+export function makePalisade(groundAt = null, seed = 0, gates = null) {
+  const gate = new Set(gates?.length ? gates : [GATE_EDGE]);
   palisadeGeo ??= {
     stake: new THREE.CylinderGeometry(0.024, 0.027, 1, 5).translate(0, 0.5, 0),   // höjd 1, skalas
     tip: new THREE.ConeGeometry(0.026, 0.06, 5).translate(0, 0.03, 0),
@@ -433,8 +436,8 @@ function makePalisade(groundAt = null, seed = 0) {
     const len = Math.hypot(bx - ax, bz - az), count = Math.round(len / STAKE_GAP);
     for (let s = 0; s < count; s++) {
       const t = s / count;
-      if (k === GATE_EDGE && t > 0.36 && t < 0.64) continue;   // porten
-      const gatePost = k === GATE_EDGE && (Math.abs(t - 0.36) < 0.03 || Math.abs(t - 0.64) < 0.03);
+      if (gate.has(k) && t > 0.36 && t < 0.64) continue;   // porten
+      const gatePost = gate.has(k) && (Math.abs(t - 0.36) < 0.03 || Math.abs(t - 0.64) < 0.03);
       stakes.push([ax + (bx - ax) * t, az + (bz - az) * t, gatePost ? 0.3 : 0.19 + rnd() * 0.05,
         (rnd() - 0.5) * 0.05, (rnd() - 0.5) * 0.05, s === 0 || gatePost ? 1.25 : 0.9 + rnd() * 0.2]);
     }
@@ -455,7 +458,7 @@ function makePalisade(groundAt = null, seed = 0) {
   // tvärslå på insidan av varje sida (två bitar på sidan med porten)
   for (let k = 0; k < 6; k++) {
     const [ax, az] = corner(k), [bx, bz] = corner(k + 1);
-    const pieces = k === GATE_EDGE ? [[0.02, 0.36], [0.64, 0.98]] : [[0.02, 0.98]];
+    const pieces = gate.has(k) ? [[0.02, 0.36], [0.64, 0.98]] : [[0.02, 0.98]];
     for (const [t0, t1] of pieces) {
       const mx = ax + (bx - ax) * (t0 + t1) / 2, mz = az + (bz - az) * (t0 + t1) / 2;
       const inward = 0.97;   // en aning in mot mitten

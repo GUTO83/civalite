@@ -229,10 +229,13 @@ export function cityResources(world, city, techs = []) {
   return out;
 }
 
-// Resurser som boningens enheter och byggnader har tagit i anspråk: { resurs: antal }
-export function resourcesInUse(units, city) {
+// Resurser som boningens enheter, byggnader och träfästningar har tagit i anspråk: { resurs: antal }
+export function resourcesInUse(units, city, forts = {}) {
   const out = {};
   for (const b of city.buildings ?? []) { const r = BUILDINGS[b]?.needs; if (r) out[r] = (out[r] ?? 0) + 1; }
+  // träfästningar: klara och under bygge tar 1 trä i arbetarens hemboning (Gustafs beslut 2026-12-05)
+  for (const f of Object.values(forts ?? {})) if (f?.city === city.id) out[FORT_RESOURCE] = (out[FORT_RESOURCE] ?? 0) + 1;
+  for (const u of units) if (u.work?.fort && u.work.city === city.id) out[FORT_RESOURCE] = (out[FORT_RESOURCE] ?? 0) + 1;
   for (const u of units) {
     if (u.uses?.city === city.id) out[u.uses.resource] = (out[u.uses.resource] ?? 0) + 1;
     for (const [g, v] of Object.entries(u.gear ?? {}))   // utrustning (flintyxa, häst) tar 1 var
@@ -243,7 +246,7 @@ export function resourcesInUse(units, city) {
 // Boningens resurser: { resurs: { total, used, free } }. world = tillståndet eller ägarens vy.
 export function cityResourceBalance(world, city, techs = []) {
   const total = cityResources(world, city, techs);
-  const used = resourcesInUse(world.units ?? [], city);
+  const used = resourcesInUse(world.units ?? [], city, world.forts ?? world.map?.forts);
   const out = {};
   for (const r of new Set([...Object.keys(total), ...Object.keys(used)]))
     out[r] = { total: total[r] ?? 0, used: used[r] ?? 0, free: Math.max(0, (total[r] ?? 0) - (used[r] ?? 0)) };
@@ -331,7 +334,7 @@ export function transferUnit(state, seat, unitId, cityId) {
   if (problem) throw new Error(problem);
   // överlåtelsen tar enhetens drag (Gustafs beslut 2026-12-05): inga poäng kvar och inget extrasteg längs flod/väg
   const units = state.units.map(u => (u.id !== unitId ? u
-    : { ...u, home: cityId, mp: 0, riverStep: true, ...(u.work && !u.work.road ? { work: { ...u.work, city: cityId } } : {}) }));
+    : { ...u, home: cityId, mp: 0, riverStep: true, ...(u.work?.resource ? { work: { ...u.work, city: cityId } } : {}) }));
   return { state: { ...state, units }, event: { type: "transfer", seat, payload: { unitId, cityId } } };
 }
 
@@ -378,6 +381,41 @@ export function startRoad(state, seat, unitId) {
   const tile = gridOf(state.map).index(unit.q, unit.r);
   const units = state.units.map(u => (u.id === unitId ? { ...u, mp: 0, work: { tile, road: true, left: ROAD_ROUNDS } } : u));
   return { state: { ...state, units }, event: { type: "road_start", seat, payload: { unitId, tile } } };
+}
+
+// ---- Träfästning (Gustafs beslut 2026-12-05) ----
+// En arbetare bygger en träfästning på sin ruta (land, inte en boning, inte inom en annan spelares gräns). Det
+// kräver 1 ledigt trä i arbetarens hemboning, som tas i anspråk när bygget börjar (så att samma trä inte räcker
+// till två) och sedan hålls av fästningen. Tar FORT_ROUNDS rundor; arbetaren förbrukas. Fästningen fungerar
+// som pallisaden (gör inget än) och ritas som en trämur runt rutan; vägar går igenom den.
+// state.forts: { rutindex: { owner, city } } (map.forts i spelarens vy, city bara för egna).
+export const FORT_ROUNDS = 3, FORT_RESOURCE = "wood";
+export const fortsOf = world => world.forts ?? world.map.forts ?? {};
+export function fortProblem(world, unit, techs = []) {
+  if (unit.type !== "worker") return "Bara en arbetare kan bygga en träfästning";
+  const grid = gridOf(world.map), i = grid.index(unit.q, unit.r);
+  if (unit.work?.fort && unit.work.tile === i) return "Arbetaren bygger redan här";
+  if (fortsOf(world)[i]) return "Rutan har redan en träfästning";
+  if (tileMoveCost(world.map, i) == null) return "Det går inte att bygga en träfästning här";
+  if ((world.cities ?? []).some(c => grid.index(c.q, c.r) === i)) return "Inte på en boning";
+  const cityOf = (world.cities ?? []).find(c => cityTerritory(world.map, c).includes(i));
+  if (cityOf && cityOf.owner !== unit.owner) return "Rutan ligger inom en annan spelares gräns";
+  const home = unitHomeCity(world, unit);
+  if (!home || home.owner !== unit.owner) return "Arbetaren hör inte till någon boning";
+  const free = cityResourceBalance(world, home, techs)[FORT_RESOURCE]?.free ?? 0;
+  if (free < 1) return `Kräver 1 ${(resourceInfo(FORT_RESOURCE)?.name ?? FORT_RESOURCE).toLowerCase()} i ${home.name}`;
+  if (movesLeft(unit) <= 0) return "Arbetaren har inga förflyttningspoäng kvar";
+  return null;
+}
+export function startFort(state, seat, unitId) {
+  if (state.currentSeat !== seat) throw new Error("Det är inte din tur");
+  const unit = state.units.find(u => u.id === unitId);
+  if (!unit || unit.owner !== seat) throw new Error("Det är inte din enhet");
+  const problem = fortProblem(state, unit, playerTechs(state, seat));
+  if (problem) throw new Error(problem);
+  const tile = gridOf(state.map).index(unit.q, unit.r), city = unitHomeCity(state, unit).id;
+  const units = state.units.map(u => (u.id === unitId ? { ...u, mp: 0, work: { tile, fort: true, left: FORT_ROUNDS, city } } : u));
+  return { state: { ...state, units }, event: { type: "fort_start", seat, payload: { unitId, tile } } };
 }
 
 // ---- Förskansning (Gustafs beslut) ----
@@ -652,7 +690,8 @@ export function foundCity(state, seat, unitId) {
   const map = { ...state.map, resources: without(state.map.resources) };
   const next = { ...state, map, nextId: state.nextId + 1, units, cities: [...state.cities, city],
     ...(state.improvements ? { improvements: without(state.improvements) } : {}),
-    ...(state.improvedFor ? { improvedFor: without(state.improvedFor) } : {}) };
+    ...(state.improvedFor ? { improvedFor: without(state.improvedFor) } : {}),
+    ...(state.forts ? { forts: without(state.forts) } : {}) };   // en träfästning där försvinner
   const explored = new Set(state.explored[seat]);
   for (const i of visibleTiles(next, seat)) explored.add(i);
   next.explored = state.explored.map((e, s) => (s === seat ? [...explored].sort((a, b) => a - b) : e));
@@ -965,6 +1004,9 @@ export function playerView(state, seat) {
         .map(i => [i, improvementOwner(state, Number(i))]).filter(([, o]) => o != null && o !== seat)),
       // vägar på utforskade rutor (vem som byggt dem syns inte)
       roads: Object.fromEntries(Object.entries(state.roads ?? {}).filter(([i]) => explored.has(Number(i)))),
+      // träfästningar på utforskade rutor (hemboningen bara för egna, för resursanspråket)
+      forts: Object.fromEntries(Object.entries(state.forts ?? {}).filter(([i]) => explored.has(Number(i)))
+        .map(([i, f]) => [i, f.owner === seat ? f : { owner: f.owner }])),
     },
     decoSalt: state.decoSalt,
     civs: state.civs,
@@ -1257,13 +1299,18 @@ export function endTurn(state, seat) {
   const improvements = { ...(state.improvements ?? {}) };
   const improvedFor = { ...(state.improvedFor ?? {}) };
   const roads = { ...(state.roads ?? {}) };
-  const improved = [], roadsBuilt = [];
+  const forts = { ...(state.forts ?? {}) };
+  const improved = [], roadsBuilt = [], fortsBuilt = [];
   next.units = next.units.map(u => {
     if (u.owner !== p || !u.work) return u;
     const left = u.work.left - 1;
     if (left > 0) return { ...u, work: { ...u.work, left } };
     if (u.work.road) { roads[u.work.tile] = 1; roadsBuilt.push(u.work.tile); }
-    else {
+    else if (u.work.fort) {   // träfästningen står klar; arbetaren förbrukas
+      forts[u.work.tile] = { owner: u.owner, city: u.work.city };
+      fortsBuilt.push(u.work.tile);
+      return null;
+    } else {
       improvements[u.work.tile] = u.work.resource;
       if (u.work.city != null) improvedFor[u.work.tile] = u.work.city; else delete improvedFor[u.work.tile];
       improved.push({ tile: u.work.tile, resource: u.work.resource, unitId: u.id });
@@ -1275,6 +1322,7 @@ export function endTurn(state, seat) {
   next.improvements = improvements;
   next.improvedFor = improvedFor;
   next.roads = roads;
+  if (Object.keys(forts).length) next.forts = forts;
 
   // utrustning för spelaren som får turen: blir klar, eller räknar ned när resursen saknas
   next.units = settleGear(next, p);
@@ -1316,7 +1364,7 @@ export function endTurn(state, seat) {
   const units = next.units.map(u => { if (u.owner !== nextSeat) return u; const { riverStep, viaRiver, ...rest } = u; return { ...rest, mp: maxMoves(u) }; });
   return {
     state: { ...next, units, currentSeat: nextSeat, turn },
-    event: { type: "end_turn", seat, payload: { nextSeat, turn, ...(built.length ? { built } : {}), ...(improved.length ? { improved } : {}), ...(roadsBuilt.length ? { roads: roadsBuilt } : {}), ...(learned ? { learned } : {}) } },
+    event: { type: "end_turn", seat, payload: { nextSeat, turn, ...(built.length ? { built } : {}), ...(improved.length ? { improved } : {}), ...(roadsBuilt.length ? { roads: roadsBuilt } : {}), ...(fortsBuilt.length ? { forts: fortsBuilt } : {}), ...(learned ? { learned } : {}) } },
   };
 }
 

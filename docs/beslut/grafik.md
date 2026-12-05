@@ -63,3 +63,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   till / anfalla / utöka gränsen med (`makeTileMark(..., heightAt)`, sexkanten delad i små trianglar med kullens höjd), det gröna
   skenet under figurer med förflyttning kvar och guldringen runt den markerade figurens fot (`unitGroundAt` i gameview.js). Andra rutor
   ritas som förut.
+- Gustafs beslut 2026-12-05 (v0.171): träfästningen ritas som pallisaden (samma trämur runt rutan, följer kullar). Både fästningen och
+  boningens pallisad får en port på varje sida där en väg går ut ur rutan (`roadGates` i gameview.js, `gates` i `makePalisade`); utan
+  vägar en port på den främre högra sidan som förut.
