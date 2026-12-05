@@ -66,3 +66,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   boning förlorar resursen. Inom ägarens gräns → Krig, annars → Fientlig (blir aldrig bättre; varningsrutan visas först om relationen
   blir sämre, `pillageRelationRisks`). Claudes val: tar figurens tur, bara andras förädlingar (inte vägar), ägaren får en ruta
   ("X har förstört en förädling (vete) hos dig!"), och vyn visar vems en förädlad ruta är (`map.improvementOwners`).
+- Gustafs beslut 2026-12-05 (v0.165): anfall mot en ruta med bara civila figurer (arbetare, nybyggare) visar ingen anfallsruta ("Förstöra?");
+  anfallet sker direkt när man klickar. Varningen om krig/fientlighet visas fortfarande först när relationen blir sämre.

@@ -705,6 +705,25 @@ function showAttackWindow(unit) {
   const prediction = predictAttack({ map: pv.map, units: pv.units, cities: pv.cities }, unit, q, r);
   const enemy = prediction.military ?? prediction.civilians[0];
   if (!enemy) { pendingAttack = null; $("attackWindow").hidden = true; return; }
+  const onAttack = () => {
+    const a = pendingAttack;
+    pendingAttack = null;
+    $("attackWindow").hidden = true;
+    if (!a || !actions || replaying || walking) return;
+    const go = () => {
+      if (!actions || replaying || walking) return;
+      const military = prediction.military;
+      shown.attackFrom = { unitId: a.unitId, hp: unitHp(unit), enemy: military?.id ?? null, enemyType: military?.type };
+      lungeOwn(a.unitId, a.q, a.r);
+      actions.onAttack(a.unitId, a.q, a.r);
+    };
+    // varna först om anfallet försämrar relationen (Gustafs beslut 2026-12-05)
+    const risks = attackRelationRisks(shown.data.view, shown.data.seat, a.q, a.r, relationNow);
+    if (risks.length) warnRelation(risks, go, () => { if (shown) drawHud(); }); else go();
+  };
+  // bara civila figurer på rutan (arbetare, nybyggare): ingen anfallsruta, anfallet sker direkt
+  // (varningen om relationen visas fortfarande; Gustafs beslut 2026-12-05)
+  if (!prediction.military) { onAttack(); return; }
   const name = t => UNIT_TYPES[t]?.name ?? "Figur";
   const civs = prediction.civilians.map(u => name(u.type).toLowerCase()).join(" och ");
   renderAttackWindow($("attackWindow"), {
@@ -714,22 +733,7 @@ function showAttackWindow(unit) {
     defenderOwner: playerLabel(enemy.owner),
     myColor: PLAYER_COLORS[unit.owner], theirColor: PLAYER_COLORS[enemy.owner],
     cityName: (c => (c && c.owner !== unit.owner ? c.name : null))(cityAt(q, r)),
-    onAttack: () => {
-      const a = pendingAttack;
-      pendingAttack = null;
-      $("attackWindow").hidden = true;
-      if (!a || !actions || replaying || walking) return;
-      const go = () => {
-        if (!actions || replaying || walking) return;
-        const military = prediction.military;
-        shown.attackFrom = { unitId: a.unitId, hp: unitHp(unit), enemy: military?.id ?? null, enemyType: military?.type };
-        lungeOwn(a.unitId, a.q, a.r);
-        actions.onAttack(a.unitId, a.q, a.r);
-      };
-      // varna först om anfallet försämrar relationen (Gustafs beslut 2026-12-05)
-      const risks = attackRelationRisks(shown.data.view, shown.data.seat, a.q, a.r, relationNow);
-      if (risks.length) warnRelation(risks, go, () => { if (shown) drawHud(); }); else go();
-    },
+    onAttack,
     onCancel: cancelAttack,
   });
 }
