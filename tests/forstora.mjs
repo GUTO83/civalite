@@ -1,7 +1,7 @@
 // Förstöra förädlingar (Gustafs beslut 2026-12-05): en stridande figur på en annan spelares förädlade ruta
 // kan förstöra förädlingen. Inom ägarens gräns → krig, annars fientlig (blir aldrig bättre). Tar figurens tur.
 import { createGame, pillage, pillageProblem, pillageRelationRisks, relationBetween, cityTerritory, playerView, replayFor,
-  cityResourceBalance } from "../src/shared/game.js";
+  cityResourceBalance, improveProblem } from "../src/shared/game.js";
 import { START_TECHS } from "../src/shared/techs.js";
 import { gridOf } from "../src/shared/grid.js";
 
@@ -38,6 +38,11 @@ for (let g = 0; g < 40 && cases < 15; g++) {
   ok(cityResourceBalance(p1.state, city, [...START_TECHS, "agriculture"]).wheat?.total === 1, "ägarens boning förlorar resursen");
   ok(replayFor([{ id: 5, ...p1.event }], 1).some(e => e.type === "pillaged" && e.resource === "wheat"), "ägaren får veta");
   expectError(() => pillage(p1.state, 0, 9), "inget kvar att förstöra");
+  // ruiner, resursen kvar och kan förädlas igen (Gustafs beslut 2026-12-05)
+  ok(p1.state.pillaged?.[outT] === 1 && p1.state.map.resources[outT] === "wheat", "ruiner, resursen kvar på rutan");
+  ok(playerView({ ...p1.state, explored: [[...Array(grid.count).keys()], []] }, 0).map.pillaged?.[outT] === 1, "ruinerna syns");
+  const w2 = { id: 11, owner: 1, type: "worker", ...grid.coord(outT), mp: 2, home: 1 };
+  ok(improveProblem({ ...p1.state, units: [w2] }, w2, "wheat", [...START_TECHS, "agriculture"]) == null, "kan förädlas igen");
   // inom gränsen: krig; redan krig: oförändrat och ingen varning
   const s2 = { ...st, units: [at(inT)] };
   ok(relationBetween(pillage(s2, 0, 9).state, 0, 1) === "war", "inom gränsen: krig");

@@ -377,6 +377,41 @@ export function animateShields(t) {
 // city: { id, name, size }
 // Ruiner efter en raserad boning (Gustafs beslut 2026-12-04): nertrampad mark, kullfallna och svedda
 // väggrester och en stenhög, i gråbrunt
+// Ruiner efter en förstörd förädling (Gustafs beslut 2026-12-05): några utbrända svarta stockar på marken och
+// rök som stiger långsamt (tre puffar som växer, bleknar och börjar om). Står vid sidan av rutans mitt, så att
+// resursen och figurer syns. groundAt(lx, lz): markens höjd på en kulle i förhållande till rutans mitt.
+export function makePillageRuins(seed = 0, groundAt = null) {
+  const g = new THREE.Group();
+  const C = COLORS.city, at = (x, z) => (groundAt ? groundAt(x, z) ?? 0 : 0);
+  const ox = 0.42, oz = -0.3;   // en bit från mitten
+  for (const [x, z, ry, len, col] of [[-0.08, 0, 0.3, 0.26, C.charred], [0.07, 0.04, -0.9, 0.22, C.charred],
+    [0, -0.07, 1.6, 0.2, C.ember], [0.02, 0.07, 2.4, 0.16, C.charred]]) {
+    const log = part(cyl(0.026, 0.03, len, 5), col, ox + x, at(ox + x, oz + z) + 0.03, oz + z, 0, ry, Math.PI / 2);
+    g.add(log);
+  }
+  // röken: halvgenomskinliga puffar som stiger
+  const smokeMat = new THREE.MeshStandardMaterial({ color: C.smoke, transparent: true, opacity: 0.45, depthWrite: false, flatShading: true, roughness: 1 });
+  const puffGeo = new THREE.IcosahedronGeometry(0.06, 0);
+  const base = at(ox, oz) + 0.08, puffs = [];
+  for (let k = 0; k < 3; k++) {
+    const m = new THREE.Mesh(puffGeo, smokeMat.clone());
+    m.position.set(ox, base, oz);
+    m.userData.phase = (k / 3 + (seed % 7) * 0.13) % 1;
+    puffs.push(m);
+    g.add(m);
+  }
+  puffs[0].onBeforeRender = () => {   // en gång per bildruta flyttas alla puffar
+    const t = performance.now() / 1000;
+    for (const m of puffs) {
+      const f = (t * 0.22 + m.userData.phase) % 1;   // 0 → 1 under ungefär 4,5 sekunder
+      m.position.set(ox + Math.sin((f + m.userData.phase) * 5) * 0.04, base + f * 0.5, oz + f * 0.05);
+      m.scale.setScalar(0.7 + f * 1.6);
+      m.material.opacity = 0.5 * Math.sin(Math.PI * f);
+    }
+  };
+  return g;
+}
+
 export function makeRuins() {
   const g = new THREE.Group();
   const ground = 0x7d6e58, burnt = 0x3b3129, stone = 0x8a8478, wood = 0x5b4632;

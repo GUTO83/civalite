@@ -5,7 +5,7 @@ import * as THREE from "three";
 import { DIRS as HEX_DIRS } from "../shared/hex.js";
 import { createScene } from "./render/scene.js";
 import { buildTerrain, makeSelectionRing, LAND_TOP, surfaceHeight } from "./render/terrain.js";
-import { makeUnit, makeCityPiece, makePalisade, makeRuins, makeNamePlate, addHealthBar, addStrengthBadge, addFortifyShield, animateShields, onModelsLoaded, makeArrow, PLAYER_COLORS } from "./render/models.js";
+import { makeUnit, makeCityPiece, makePalisade, makePillageRuins, makeRuins, makeNamePlate, addHealthBar, addStrengthBadge, addFortifyShield, animateShields, onModelsLoaded, makeArrow, PLAYER_COLORS } from "./render/models.js";
 import { makeTileMark, makeFootRing, pulseFootRing, makeMoveGlow, pulseMoveGlow } from "./render/markers.js";
 import { buildBorders, disposeBorders } from "./render/borders.js";
 import { setLoop, updateMotions } from "./render/motions.js";
@@ -369,6 +369,14 @@ function drawUnits(hidden = null, hiddenCities = null) {
     const { q, r } = gridOf(pv.map).coord(Number(k)), { x, z } = tilePos(q, r);
     const ruin = makeRuins();
     ruin.position.set(x, standY(q, r), z);
+    pieces.add(ruin);
+  }
+  // ruiner efter förstörda förädlingar: utbrända stockar och rök (Gustafs beslut 2026-12-05)
+  for (const k of Object.keys(pv.map.pillaged ?? {})) {
+    const i = Number(k), { q, r } = gridOf(pv.map).coord(i), { x, z } = tilePos(q, r), base = standY(q, r);
+    const ruin = makePillageRuins(i, (lx, lz) => { const h = shown.terrain.hillHeight(i, lx, lz); return h == null ? 0 : h - base; });
+    ruin.position.set(x, base, z);
+    ruin.traverse(o => { o.userData.tileIndex = i; });
     pieces.add(ruin);
   }
   // träfästningar: en trämur runt rutan, med portar där vägar går ut (Gustafs beslut 2026-12-05)

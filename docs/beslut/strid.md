@@ -68,3 +68,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   ("X har förstört en förädling (vete) hos dig!"), och vyn visar vems en förädlad ruta är (`map.improvementOwners`).
 - Gustafs beslut 2026-12-05 (v0.165): anfall mot en ruta med bara civila figurer (arbetare, nybyggare) visar ingen anfallsruta ("Förstöra?");
   anfallet sker direkt när man klickar. Varningen om krig/fientlighet visas fortfarande först när relationen blir sämre.
+- Gustafs beslut 2026-12-05 (v0.182): en förstörd förädling lämnar ruiner – några utbrända svarta stockar och rök som stiger
+  (`makePillageRuins` i models.js, `state.pillaged`, i vyn `map.pillaged` på utforskade rutor). Resursen finns kvar som om den aldrig
+  förädlats (räknas inte till boningen) och arbetare kan förädla den igen; då försvinner ruinerna (även om en boning grundas där).

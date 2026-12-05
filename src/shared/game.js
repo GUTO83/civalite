@@ -501,7 +501,10 @@ export function pillage(state, seat, unitId) {
   const units = state.units.map(u => { if (u.id !== unitId) return u; const { fortify, ...rest } = u; return { ...rest, mp: 0, riverStep: true, acted: true }; });
   const seenBy = [];
   for (let s = 0; s < state.settings.players; s++) if (s !== seat && visibleTiles(state, s).has(i)) seenBy.push(s);
-  const next = worsenRelation({ ...state, units, improvements, improvedFor }, seat, owner, inside ? "war" : "hostile");
+  // ruinerna står kvar (utbrända stockar och rök) tills rutan förädlas igen; resursen finns kvar på rutan
+  // som om den aldrig förädlats (Gustafs beslut 2026-12-05)
+  const pillaged = { ...(state.pillaged ?? {}), [i]: 1 };
+  const next = worsenRelation({ ...state, units, improvements, improvedFor, pillaged }, seat, owner, inside ? "war" : "hostile");
   return { state: next, event: { type: "pillage", seat, payload: { unitId, at: [unit.q, unit.r], resource, owner, inside, seenBy } } };
 }
 
@@ -715,7 +718,8 @@ export function foundCity(state, seat, unitId) {
   const next = { ...state, map, nextId: state.nextId + 1, units, cities: [...state.cities, city],
     ...(state.improvements ? { improvements: without(state.improvements) } : {}),
     ...(state.improvedFor ? { improvedFor: without(state.improvedFor) } : {}),
-    ...(state.forts ? { forts: without(state.forts) } : {}) };   // en träfästning där försvinner
+    ...(state.forts ? { forts: without(state.forts) } : {}),   // en träfästning där försvinner
+    ...(state.pillaged ? { pillaged: without(state.pillaged) } : {}) };
   const explored = new Set(state.explored[seat]);
   for (const i of visibleTiles(next, seat)) explored.add(i);
   next.explored = state.explored.map((e, s) => (s === seat ? [...explored].sort((a, b) => a - b) : e));
@@ -1028,6 +1032,8 @@ export function playerView(state, seat) {
         .map(i => [i, improvementOwner(state, Number(i))]).filter(([, o]) => o != null && o !== seat)),
       // vägar på utforskade rutor (vem som byggt dem syns inte)
       roads: Object.fromEntries(Object.entries(state.roads ?? {}).filter(([i]) => explored.has(Number(i)))),
+      // ruiner efter förstörda förädlingar på utforskade rutor
+      pillaged: Object.fromEntries(Object.entries(state.pillaged ?? {}).filter(([i]) => explored.has(Number(i)))),
       // träfästningar på utforskade rutor (hemboningen bara för egna, för resursanspråket)
       forts: Object.fromEntries(Object.entries(state.forts ?? {}).filter(([i]) => explored.has(Number(i)))
         .map(([i, f]) => [i, f.owner === seat ? f : { owner: f.owner }])),
@@ -1340,6 +1346,7 @@ export function endTurn(state, seat) {
       return null;
     } else {
       improvements[u.work.tile] = u.work.resource;
+      if (next.pillaged?.[u.work.tile]) { const { [u.work.tile]: _r, ...rest } = next.pillaged; next.pillaged = rest; }   // ruinerna försvinner
       if (u.work.city != null) improvedFor[u.work.tile] = u.work.city; else delete improvedFor[u.work.tile];
       improved.push({ tile: u.work.tile, resource: u.work.resource, unitId: u.id, ...(u.work.city != null ? { city: u.work.city } : {}) });
       return null;   // förbrukad
