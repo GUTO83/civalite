@@ -61,3 +61,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   sedan "Krig" eller "Fientlighet" (med vem), knapparna "Ja" (fortsätt) och "Nej" (avbryt). Visas bara om relationen blir sämre än den
   är (`moveRelationRisks`/`attackRelationRisks` i game.js, samma regler som servern; `warnRelation` i gameview.js). Vid anfall visas
   den när man tryckt Anfall i anfallsrutan; vid intåg i en boning före valet ta över/rasera. Med vem: Claudes tillägg.
+- Gustafs beslut 2026-12-05 (v0.166): när bara en spelare är kvar (alla andra har förlorat sina boningar) har hen vunnit (`state.winner`,
+  sätts i `captureCity`; i vyn `winner`). Servern sätter spelets status till `finished` (inga fler drag; i listan "Avslutat"). Vinnaren
+  får rutan "Du har vunnit!" med OK, som tar hen till startsidan (`announceVictory` i gameview.js).

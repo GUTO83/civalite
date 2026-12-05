@@ -69,7 +69,7 @@ async function loadMyGames() {
       title.textContent = "Spel " + g.code;
       const meta = document.createElement("span");
       const state = g.status === "lobby" ? ` · Lobby, ${g.joined} av ${g.settings.players}`
-        : g.status === "active" && g.currentSeat === g.seat ? " · Din tur" : "";
+        : g.status === "active" && g.currentSeat === g.seat ? " · Din tur" : g.status === "finished" ? " · Avslutat" : "";
       meta.textContent = `${SIZE_TEXT[g.settings.size] ?? g.settings.size} · ${g.settings.players} spelare · Runda ${g.turn}${state}`;
       b.append(title, meta);
       b.addEventListener("click", () => { location.hash = "spel-" + g.code; });

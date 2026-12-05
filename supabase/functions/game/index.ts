@@ -230,6 +230,8 @@ async function startGameAction(userId: string, body: any) {
 async function saveState(game: any, state: any, events: any[]) {
   const { data, error } = await db.from("games").update({
     state, turn: state.turn, current_seat: state.currentSeat, version: game.version + 1,
+    // bara en spelare kvar: spelet är slut (Gustafs beslut 2026-12-05)
+    ...(state.winner != null ? { status: "finished" } : {}),
   }).eq("id", game.id).eq("version", game.version).select("id");
   if (error) throw error;
   if (!data?.length) throw new UserError("Spelet ändrades samtidigt. Ladda om sidan och försök igen.", 409);
@@ -259,7 +261,8 @@ async function playAction(userId: string, body: any, rule: (state: any, seat: nu
   // civilisationer som har sett varandra har träffats (relationer, Gustafs beslut 2026-12-04)
   result = { ...result, state: updateContacts(result.state) };
   await saveState(game, result.state, [result.event]);
-  const after = { ...game, state: result.state, turn: result.state.turn, current_seat: result.state.currentSeat };
+  const after = { ...game, state: result.state, turn: result.state.turn, current_seat: result.state.currentSeat,
+    ...(result.state.winner != null ? { status: "finished" } : {}) };
   return { game: publicGame(after, players), seat: me.seat, view: playerView(result.state, me.seat) };
 }
 

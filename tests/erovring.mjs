@@ -71,6 +71,11 @@ for (let g = 0; g < 30 && cases < 10; g++) {
   const t = endTurn(lost, 0).state;
   ok(t.currentSeat === 0 && t.turn === lost.turn + 1, "turen hoppar över den som är ute");
   ok(!raze.eliminated?.length, "med en boning kvar: inte ute");
+  // bara en spelare kvar: hen har vunnit (Gustafs beslut 2026-12-05)
+  ok(lost.winner === 0 && playerView(lost, 0).winner === 0 && playerView(lost, 1).winner === 0, "den sista kvar har vunnit");
+  ok(raze.winner == null, "ingen vinnare så länge fler är kvar");
+  const three = applyMove({ ...st, settings: { ...st.settings, players: 3 }, cities: [city], met: [[1], [0], []], explored: [...st.explored, []], techs: [...st.techs, []] }, 0, 1, q, r, "raze").state;
+  ok(three.eliminated?.includes(1) && three.winner == null, "tre spelare: en ute, ingen vinnare än");
 }
 console.log(`erövring: ${cases} fall, ${checks} kontroller, bad ${bad}`);
 if (cases < 5) { bad++; console.log("för få fall"); }

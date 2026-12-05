@@ -971,6 +971,7 @@ export function playerView(state, seat) {
     // civilisationer spelaren har upptäckt och relationen till dem
     contacts: (state.met?.[seat] ?? []).map(s => ({ seat: s, relation: relationBetween(state, seat, s), ...(state.eliminated?.includes(s) ? { out: true } : {}) })),
     eliminated: state.eliminated ?? [],   // spelare som är ute (har förlorat alla boningar)
+    ...(state.winner != null ? { winner: state.winner } : {}),   // den som vunnit (bara en spelare kvar)
     // intagen boning där spelaren ska välja att ta över eller rasera (efter en vunnen närstrid)
     ...(state.pendingCapture?.seat === seat ? { pendingCapture: (({ q, r }) => ({ q, r }))(gridOf(state.map).coord(state.pendingCapture.tile)) } : {}),
     // begäran till och från spelaren som väntar på svar
@@ -1118,6 +1119,9 @@ export function captureCity(state, seat, ti, choice) {
     next.eliminated = [...new Set([...(state.eliminated ?? []), city.owner])].sort((a, b) => a - b);
     next.units = next.units.filter(u => u.owner !== city.owner);
     captured.eliminated = true;
+    // bara en spelare kvar: hen har vunnit och spelet är slut (Gustafs beslut 2026-12-05)
+    const left = [...Array(state.settings.players).keys()].filter(s => !next.eliminated.includes(s));
+    if (left.length === 1) { next.winner = left[0]; captured.winner = left[0]; }
   }
   return { state: next, captured };
 }

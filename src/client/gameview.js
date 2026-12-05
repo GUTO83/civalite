@@ -63,8 +63,16 @@ function announceGameOver() {
   gameOverShown.add(shown.code);
   showNotice("Game over", "Du har förlorat alla dina boningar.");
 }
+// Vinst (Gustafs beslut 2026-12-05): bara en spelare kvar. OK avslutar och tar spelaren till startsidan.
+function announceVictory() {
+  if (shown?.data?.view?.winner !== shown?.data?.seat) return false;
+  notices.length = 0;   // inga andra rutor efter vinsten
+  showNotice("Du har vunnit!", "Alla andra civilisationer har förlorat sina boningar.", null, () => { location.hash = ""; });
+  return true;
+}
 function promptExpand() {
   if (replaying) return;
+  if (announceVictory()) return;
   announceGameOver();
   announceDiplomacy();
   announceProposals();
@@ -135,14 +143,15 @@ function announceDiplomacy() {
 }
 // Ruta mitt på skärmen med en text och OK (växande boning, färdig teknologi); flera visas efter varandra
 const notices = [];
-function showNotice(title, more = "", proposal = null) {
-  notices.push([title, more, proposal]);
+// onOk: körs när rutan stängs med OK
+function showNotice(title, more = "", proposal = null, onOk = null) {
+  notices.push([title, more, proposal, onOk]);
   if (notices.length === 1) showNextNotice();
 }
 function showNextNotice() {
   const win = $("expandNotice");
   if (!notices.length) { win.hidden = true; return; }
-  const [title, more, proposal] = notices[0];
+  const [title, more, proposal, onOk] = notices[0];
   const box = document.createElement("div");
   box.className = "cw-box info";
   box.setAttribute("role", "alertdialog");
@@ -151,7 +160,7 @@ function showNextNotice() {
   text.style.margin = "0";
   if (more) text.append(document.createElement("br"), more);
   const ok = Object.assign(document.createElement("button"), { type: "button", textContent: "OK" });
-  ok.addEventListener("click", () => { notices.shift(); showNextNotice(); });
+  ok.addEventListener("click", () => { notices.shift(); showNextNotice(); onOk?.(); });
   // en begäran besvaras med Acceptera eller Avböj i stället för OK
   const buttons = proposal ? answerButtons(proposal, () => { notices.shift(); showNextNotice(); }) : [ok];
   body.append(text, buttonRow(...buttons));
