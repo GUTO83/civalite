@@ -175,6 +175,7 @@
   .contact svg { width: 100%; height: 100%; display: block; }
   .contactwrap { position: relative; display: block; }
   .contactwrap.out { opacity: .35; }   /* civilisationen är ute (Gustafs beslut 2026-12-04) */
+  .contactwrap.self { margin-left: 6px; }   /* den egna civilisationen, lite avskild från de andra */
   .cw-box.dialog .cw-head { display: flex; align-items: center; gap: 10px; }
   .dlg-flag { width: 34px; height: 34px; border-radius: 50%; overflow: hidden; flex: none; border: 3px solid var(--civ); background: var(--civ); }
   .dlg-flag svg, .dlg-mood svg { width: 100%; height: 100%; display: block; }
@@ -388,7 +389,7 @@
 </script>
 </head>
 <body>
-<div class="version" id="version">v0.155</div>
+<div class="version" id="version">v0.156</div>
 <section id="start" class="sea">
   <div class="start-inner">
     <svg id="startArt" class="art" role="img" aria-label="En ö med fält, skogar, kullar och berg"></svg>

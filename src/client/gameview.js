@@ -405,9 +405,21 @@ function drawSelection() {
 function drawContacts() {
   const box = $("contacts");
   const { game, view: pv } = shown.data;
-  const list = game.status === "active" && !replaying ? pv.contacts ?? [] : [];   // utslagna blir genomskinliga
-  box.hidden = !list.length;
-  box.replaceChildren(...list.map(({ seat, relation, out }) => {
+  const active = game.status === "active" && !replaying;
+  const list = active ? pv.contacts ?? [] : [];   // utslagna blir genomskinliga
+  box.hidden = !active;
+  // den egna civilisationen närmast turknappen, som de andra men utan smiley; gör inget än (Gustafs beslut 2026-12-05)
+  const me = shown.data.seat;
+  const own = Object.assign(document.createElement("button"), { type: "button", className: "contact" });
+  const ownFlag = CIVS[pv.civs?.[me]]?.flag;
+  if (ownFlag) own.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ownFlag}</svg>`;
+  else own.textContent = (civName(pv.civs?.[me]) || playerLabel(me)).charAt(0).toUpperCase();
+  own.title = `${civName(pv.civs?.[me]) || playerLabel(me)} (du)`;
+  own.setAttribute("aria-label", own.title);
+  own.style.setProperty("--civ", PLAYER_COLORS[me]);
+  const ownWrap = Object.assign(document.createElement("span"), { className: "contactwrap self" });
+  ownWrap.append(own);
+  box.replaceChildren(ownWrap, ...list.map(({ seat, relation, out }) => {
     const b = Object.assign(document.createElement("button"), { type: "button", className: "contact" });
     const label = `${playerLabel(seat)} – ${RELATION_NAMES[relation] ?? relation}`;
     // flaggan fyller knappen, kanten i civilisationens gränsfärg (Gustafs beslut 2026-12-04)

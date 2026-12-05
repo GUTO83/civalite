@@ -50,3 +50,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs beslut 2026-12-04: civilisationsknapparna har en smiley i nedre högra hörnet för relationen: glad klargrön (allierade), lite glad ljusgrön (vänlig), rak mun gul (neutral), lite arg orange (fientlig), arg röd med rynkade ögonbryn (krig).
 - Gustafs beslut 2026-12-04: dubbelklick på en civilisationsknapp öppnar en dialogruta mitt på skärmen (flagga, civilisationens namn, spelare och relation med smiley). Innehållet bestäms härnäst; stängs med krysset, Esc eller klick utanför.
 - Gustafs beslut 2026-12-04: på mobilen ligger "▶ Förra rundan" längst ned till höger (inte mitt på höger kant).
+- Gustafs beslut 2026-12-05 (v0.156): en rund knapp med den egna civilisationen direkt till vänster om turknappen, som de andra
+  civilisationsknapparna (flagga, kant i egen färg) men utan smiley och lite avskild från dem. Gör inget än (`drawContacts` i gameview.js).
