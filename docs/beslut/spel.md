@@ -67,3 +67,8 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs beslut 2026-12-05 (v0.167): när vinnaren trycker OK i vinstrutan raderas det avslutade spelet helt ur databasen (spelet, spelarna
   och händelserna; serveråtgärd `close_game`, bara vinnaren och bara när spelet är `finished`). Stänger vinnaren fliken utan OK ligger
   spelet kvar tills hen öppnar det igen och trycker OK.
+- Gustafs beslut 2026-12-05 (v0.168): pilen ‹ (till startsidan) under ett pågående spel frågar "Vill du ge upp eller bara ta en paus?" med
+  "Ge upp", "Paus" (till startsidan som förut) och "Avbryt" (`askLeave` i gameview.js). Ge upp = samma som att förlora sin sista boning:
+  ute, enheterna försvinner; boningarna blir ruiner (Claudes val). Går även utanför ens tur; är det ens tur går turen vidare. Är bara en
+  spelare kvar har hen vunnit (`resign` i game.js, serveråtgärd `resign`). De andra får rutan "X har gett upp." Den som gett upp kommer
+  till startsidan.

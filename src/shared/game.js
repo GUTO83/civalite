@@ -1116,14 +1116,40 @@ export function captureCity(state, seat, ti, choice) {
   // har den förra ägaren inga boningar kvar är hen ute: Game over, enheterna försvinner och turerna
   // hoppas över (Gustafs beslut 2026-12-04)
   if (!next.cities.some(c => c.owner === city.owner)) {
-    next.eliminated = [...new Set([...(state.eliminated ?? []), city.owner])].sort((a, b) => a - b);
-    next.units = next.units.filter(u => u.owner !== city.owner);
+    Object.assign(next, eliminate(next, city.owner));
     captured.eliminated = true;
-    // bara en spelare kvar: hen har vunnit och spelet är slut (Gustafs beslut 2026-12-05)
-    const left = [...Array(state.settings.players).keys()].filter(s => !next.eliminated.includes(s));
-    if (left.length === 1) { next.winner = left[0]; captured.winner = left[0]; }
+    if (next.winner != null) captured.winner = next.winner;
   }
   return { state: next, captured };
+}
+// Spelaren är ute: enheterna försvinner, turerna hoppas över, och är bara en spelare kvar har hen vunnit
+// och spelet är slut (Gustafs beslut 2026-12-04 och 2026-12-05)
+function eliminate(state, seat) {
+  const eliminated = [...new Set([...(state.eliminated ?? []), seat])].sort((a, b) => a - b);
+  const next = { ...state, eliminated, units: state.units.filter(u => u.owner !== seat) };
+  const left = [...Array(state.settings.players).keys()].filter(s => !eliminated.includes(s));
+  if (left.length === 1) next.winner = left[0];
+  return next;
+}
+// Ge upp (Gustafs beslut 2026-12-05): samma som att förlora sin sista boning – spelaren är ute, enheterna
+// försvinner och boningarna blir ruiner (Claudes val). Går även när det inte är spelarens tur; är det hens
+// tur går turen vidare till nästa spelare som är kvar.
+export function resign(state, seat) {
+  if (state.winner != null) throw new Error("Spelet är slut");
+  if (state.eliminated?.includes(seat)) throw new Error("Du är redan ute");
+  const grid = gridOf(state.map);
+  const mine = state.cities.filter(c => c.owner === seat);
+  const ruins = { ...(state.ruins ?? {}) };
+  for (const c of mine) ruins[grid.index(c.q, c.r)] = { name: c.name, owner: seat };
+  const gone = new Set(mine.map(c => c.id));
+  let next = { ...state, cities: state.cities.filter(c => c.owner !== seat), ruins,
+    units: state.units.map(u => (gone.has(u.home) && u.owner !== seat ? (({ home, ...r }) => r)(u) : u)) };
+  // ett val ta över/rasera som gällde en av boningarna har inget kvar att välja; ett eget val försvinner
+  const pc = state.pendingCapture;
+  if (pc && (pc.seat === seat || !next.cities.some(c => grid.index(c.q, c.r) === pc.tile))) delete next.pendingCapture;
+  next = eliminate(next, seat);
+  if (next.winner == null && state.currentSeat === seat) next = endTurn(next, seat).state;   // turen går vidare
+  return { state: next, event: { type: "resign", seat, payload: { cities: mine.map(c => c.name), ...(next.winner != null ? { winner: next.winner } : {}) } } };
 }
 // Vunnen närstrid mot en boning (Gustafs beslut 2026-12-04): figuren går in och först då väljer spelaren
 // att ta över eller rasera. Tills dess står valet i state.pendingCapture { seat, tile } och spelaren kan
@@ -1303,9 +1329,10 @@ export function endTurn(state, seat) {
 //    | { id, seat, type: "found_city", unitId, city: { id, owner, name, q, r } }
 //    | { id, seat, type: "diplomacy", choice, relation }   (bara till den valet gällde)
 //    | { id, seat, type: "captured", name, choice }   (bara till den som förlorade boningen)
+//    | { id, seat, type: "resigned" }   (en spelare har gett upp)
 //    | { id, seat, type: "pillaged", resource, at }   (bara till ägaren av den förstörda förädlingen)
 //    | { id, seat, type: "attack", attacker, at, defender, civilians, attackerDied, defenderDied, moved, yourDamage? }].
-export const REPLAY_TYPES = ["move", "found_city", "attack", "diplomacy", "capture", "pillage"];
+export const REPLAY_TYPES = ["move", "found_city", "attack", "diplomacy", "capture", "pillage", "resign"];
 export function replayFor(events, seat) {
   const out = [];
   for (const e of events) {
@@ -1320,6 +1347,8 @@ export function replayFor(events, seat) {
         ...(p.defender?.owner === seat ? { yourDamage: p.toDefender } : {}) });
       continue;
     }
+    // en spelare har gett upp: alla andra får veta det (en ruta)
+    if (e.type === "resign") { out.push({ id: e.id, seat: e.seat, type: "resigned" }); continue; }
     // förstörd förädling: ägaren får veta det (en ruta, spelas inte upp)
     if (e.type === "pillage") {
       const p = e.payload ?? {};

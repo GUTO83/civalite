@@ -63,6 +63,31 @@ function announceGameOver() {
   gameOverShown.add(shown.code);
   showNotice("Game over", "Du har förlorat alla dina boningar.");
 }
+// Pilen till startsidan under ett pågående spel (Gustafs beslut 2026-12-05): fråga om spelaren ger upp eller tar
+// en paus. Paus = till startsidan som förut; Ge upp = ute (som när sista boningen går förlorad). Ger true om frågan visas.
+export function askLeave() {
+  const d = shown?.data;
+  if (!d || d.game.status !== "active" || d.view.eliminated?.includes(d.seat) || replaying) return false;
+  const win = $("expandNotice");
+  const box = Object.assign(document.createElement("div"), { className: "cw-box info" });
+  box.setAttribute("role", "alertdialog");
+  const body = Object.assign(document.createElement("div"), { className: "cw-body" });
+  const text = Object.assign(document.createElement("p"), { textContent: "Vill du ge upp eller bara ta en paus?" });
+  text.style.margin = "0";
+  text.append(document.createElement("br"), "Ger du upp är du ute ur spelet och dina boningar blir ruiner.");
+  const btn = (label, cls, fn) => {
+    const b = Object.assign(document.createElement("button"), { type: "button", className: cls, textContent: label });
+    b.addEventListener("click", () => { win.hidden = true; fn(); });
+    return b;
+  };
+  const pause = btn("Paus", "primary", () => { location.hash = ""; });
+  body.append(text, buttonRow(btn("Ge upp", "", () => actions?.onResign?.()), pause, btn("Avbryt", "secondary", () => {})));
+  box.append(body);
+  win.replaceChildren(box);
+  win.hidden = false;
+  pause.focus();
+  return true;
+}
 // Vinst (Gustafs beslut 2026-12-05): bara en spelare kvar. OK avslutar och tar spelaren till startsidan.
 function announceVictory() {
   if (shown?.data?.view?.winner !== shown?.data?.seat) return false;
@@ -138,6 +163,7 @@ function announceDiplomacy() {
   try { localStorage.setItem(key, String(list.at(-1).id)); } catch { /* går inte att spara */ }
   for (const e of list) {
     const who = civName(shown.data.view.civs?.[e.seat]) || playerLabel(e.seat);
+    if (e.type === "resigned") { showNotice(`${who} har gett upp.`); continue; }
     if (e.type === "pillaged") { showNotice(`${who} har förstört en förädling (${(resourceInfo(e.resource)?.name ?? e.resource ?? "").toLowerCase()}) hos dig!`); continue; }
     if (e.type === "captured") { showNotice(e.choice === "take" ? `${who} har tagit över ${e.name}!` : `${who} har raserat ${e.name}!`); continue; }
     const [title] = DIPLOMACY_NOTICE[e.answer ? `${e.choice}:${e.answer}` : e.choice]?.(who) ?? [`${who} har ändrat er relation.`];
@@ -192,7 +218,7 @@ export function setActions(a) { actions = a; }
 export function showGame(data, { keepCamera = false } = {}) {
   if (walking) { walking.pending = [data, { keepCamera }]; return; }   // visas när enheten gått klart
   // diplomati spelas inte upp utan visas som rutor när turen börjar (Gustafs beslut 2026-12-04)
-  const note = e => e.type === "diplomacy" || e.type === "captured" || e.type === "pillaged";   // förlorad boning och förstörd förädling visas också som ruta
+  const note = e => ["diplomacy", "captured", "pillaged", "resigned"].includes(e.type);   // förlorad boning och förstörd förädling visas också som ruta
   if (data.replay?.some(note)) data = { ...data, diplomacy: data.replay.filter(note), replay: data.replay.filter(e => !note(e)) };
   const { game, seat, view: pv } = data;
   if (!view) {

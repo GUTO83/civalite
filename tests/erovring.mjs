@@ -1,6 +1,6 @@
 // Ta över eller rasera en annan spelares boning (Gustafs beslut 2026-12-04): en stridande figur kan gå in
 // på en boning där ingen av ägarens enheter står (som sista steg) och väljer då att ta över eller rasera.
-import { createGame, reachableTiles, applyMove, playerView, replayFor, relationBetween, endTurn, chooseCapture } from "../src/shared/game.js";
+import { createGame, reachableTiles, applyMove, playerView, replayFor, relationBetween, endTurn, chooseCapture, resign } from "../src/shared/game.js";
 import { gridOf } from "../src/shared/grid.js";
 import { applyAttack, attackProblem, combatStrength } from "../src/shared/combat.js";
 let checks = 0, bad = 0, cases = 0;
@@ -76,6 +76,15 @@ for (let g = 0; g < 30 && cases < 10; g++) {
   ok(raze.winner == null, "ingen vinnare så länge fler är kvar");
   const three = applyMove({ ...st, settings: { ...st.settings, players: 3 }, cities: [city], met: [[1], [0], []], explored: [...st.explored, []], techs: [...st.techs, []] }, 0, 1, q, r, "raze").state;
   ok(three.eliminated?.includes(1) && three.winner == null, "tre spelare: en ute, ingen vinnare än");
+  // ge upp (Gustafs beslut 2026-12-05): som att förlora sista boningen; boningarna blir ruiner
+  const gaveUp = resign({ ...st, cities: [city] }, 1);
+  ok(gaveUp.state.eliminated?.includes(1) && !gaveUp.state.cities.some(x => x.owner === 1) && gaveUp.state.ruins?.[c], "ge upp: ute, ruiner");
+  ok(!gaveUp.state.units.some(u => u.owner === 1) && gaveUp.state.winner === 0, "ge upp: enheterna borta, den andra vinner");
+  ok(replayFor([{ id: 7, ...gaveUp.event }], 0).some(e => e.type === "resigned"), "de andra får veta");
+  expectError(() => resign(gaveUp.state, 1), "redan ute");
+  const three2 = { ...st, settings: { ...st.settings, players: 3 }, cities: [city], currentSeat: 1, met: [[1], [0], []], explored: [...st.explored, []], techs: [...st.techs, []] };
+  const r3 = resign(three2, 1).state;
+  ok(r3.winner == null && r3.currentSeat === 2, "tre spelare: turen går vidare till nästa som är kvar");
 }
 console.log(`erövring: ${cases} fall, ${checks} kontroller, bad ${bad}`);
 if (cases < 5) { bad++; console.log("för få fall"); }

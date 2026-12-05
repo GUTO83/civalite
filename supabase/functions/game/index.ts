@@ -28,11 +28,12 @@
 //                                                                       inga andra drag tas emot förrän spelaren valt)
 //   pillage     { code, unitId }                         -> samma som get_game   (stridande figur förstör en annan spelares förädling på sin ruta)
 //   end_turn    { code }                                 -> samma som get_game
+//   resign      { code }                                 -> samma som get_game   (spelaren ger upp: ute, boningarna blir ruiner; även utanför sin tur)
 //   close_game  { code }                                 -> { closed: true }   (vinnaren stänger ett avslutat spel: det raderas)
 //   my_games    {}                                       -> { games: [...] }
 
 import { createClient } from "npm:@supabase/supabase-js@2.119.1";
-import { createGame, checkSettings, applyMove, foundCity, renameCity, setCityBuild, startImprove, startRoad, startFortify, pillage, equipUnit, transferUnit, applyDiplomacy, respondProposal, chooseCapture, expandBorder, setResearch, endTurn, updateContacts, playerView, replayFor, REPLAY_TYPES, PLAYER_COLORS } from "../../../src/shared/game.js";
+import { createGame, checkSettings, applyMove, foundCity, renameCity, setCityBuild, startImprove, startRoad, startFortify, pillage, equipUnit, transferUnit, applyDiplomacy, respondProposal, chooseCapture, resign, expandBorder, setResearch, endTurn, updateContacts, playerView, replayFor, REPLAY_TYPES, PLAYER_COLORS } from "../../../src/shared/game.js";
 import { CIVS } from "../../../src/shared/civs.js";
 import { applyAttack } from "../../../src/shared/combat.js";
 
@@ -281,6 +282,8 @@ const setResearchAction = (userId: string, body: any) =>
   playAction(userId, body, (state, seat) => setResearch(state, seat, body?.tech == null ? null : String(body.tech)));
 const attackAction = (userId: string, body: any) =>
   playAction(userId, body, (state, seat) => applyAttack(state, seat, Number(body?.unitId), Number(body?.q), Number(body?.r)));
+const resignAction = (userId: string, body: any) =>
+  playAction(userId, body, (state, seat) => resign(state, seat), true);
 const chooseCaptureAction = (userId: string, body: any) =>
   playAction(userId, body, (state, seat) => chooseCapture(state, seat, String(body?.choice ?? "")), true);
 const expandBorderAction = (userId: string, body: any) =>
@@ -378,6 +381,7 @@ Deno.serve(async (req) => {
       case "choose_capture": return json(await chooseCaptureAction(userId, body));
       case "end_turn": return json(await endTurnAction(userId, body));
       case "close_game": return json(await closeGameAction(userId, body));
+      case "resign": return json(await resignAction(userId, body));
       case "my_games": return json(await myGamesAction(userId));
       default: return json({ error: "Okänd åtgärd" }, 400);
     }

@@ -290,6 +290,11 @@ async function loadGameView() {
     onRespond: (proposalId, accept) => play("respond", { proposalId, accept }),
     onBuildRoad: unitId => play("build_road", { unitId }),
     onExpandBorder: (cityId, q, r) => play("expand_border", { cityId, q, r }),
+    // ge upp (Gustafs beslut 2026-12-05): spelaren är ute, sedan startsidan
+    onResign: async () => {
+      const code = current?.game?.code;
+      try { if (code) await call("resign", { code }); location.hash = ""; } catch (err) { flash(err.message); }
+    },
     // vinnaren stänger det avslutade spelet: det raderas, sedan startsidan (Gustafs beslut 2026-12-05)
     onCloseGame: async () => {
       const code = current?.game?.code;
@@ -310,6 +315,10 @@ function route() {
   if (code) openGame(code); else clearTimeout(pollTimer);
 }
 
+// pilen i spelvyn: under ett pågående spel frågar den om man ger upp eller tar en paus (Gustafs beslut 2026-12-05)
+document.querySelector("#gameView .back")?.addEventListener("click", e => {
+  if (gameView?.askLeave()) e.preventDefault();
+});
 $("newGame").addEventListener("click", () => { location.hash = "nytt-spel"; });
 $("startGame").addEventListener("click", async () => {
   const btn = $("startGame");
