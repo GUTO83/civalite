@@ -52,3 +52,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs beslut 2026-12-04: en arbetare som står inom en annan egen boningsgräns kan överlåtas till den boningen (knapp
   "Överlåt till <namn>", `transferUnit`, serveråtgärd `transfer`). Boningen blir arbetarens hemboning, och resursen från rutor den
   förädlar går dit, även ett påbörjat arbete. Tar ingen förflyttning och går även när poängen är slut (Claudes förslag).
+- Gustafs beslut 2026-12-05 (v0.155): att överlåta en arbetare tar dess drag – förflyttningspoängen blir 0 och extrasteget längs
+  flod/väg spärras (`mp: 0, riverStep: true` i `transferUnit`), så den kan inte gå, förädla eller bygga väg mer den turen.

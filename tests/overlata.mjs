@@ -1,6 +1,6 @@
 // Överlåta en arbetare (Gustafs beslut 2026-12-04): inom en annan egen boningsgräns kan arbetaren få
 // den boningen som hemboning; ett påbörjat arbete ger sedan sin resurs dit. Tar ingen förflyttning.
-import { createGame, transferUnit, transferProblem, transferTargets, cityTerritory } from "../src/shared/game.js";
+import { createGame, transferUnit, transferProblem, transferTargets, cityTerritory, reachableTiles } from "../src/shared/game.js";
 import { gridOf } from "../src/shared/grid.js";
 let checks = 0, bad = 0, cases = 0;
 const ok = (c, why) => { checks++; if (!c) { bad++; console.log("FEL:", why); } };
@@ -27,7 +27,9 @@ for (let g = 0; g < 20; g++) {
   expectError(() => transferUnit(st, 1, 10, 2), "inte ens tur");
   const res = transferUnit(st, 0, 10, 2);
   const w = res.state.units[0];
-  ok(w.home === 2 && w.work.city === 2 && w.mp === 2, "hemboningen byts, arbetet går dit, ingen förflyttning används");
+  ok(w.home === 2 && w.work.city === 2, "hemboningen byts, arbetet går dit");
+  // överlåtelsen tar arbetarens drag (Gustafs beslut 2026-12-05)
+  ok(w.mp === 0 && w.riverStep === true && reachableTiles(res.state, w).size === 0, "inga förflyttningspoäng och inget extrasteg kvar");
   ok(res.event.type === "transfer", "händelse");
 }
 console.log(`överlåta: ${cases} fall, ${checks} kontroller, bad ${bad}`);

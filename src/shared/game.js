@@ -315,8 +315,9 @@ export function transferUnit(state, seat, unitId, cityId) {
   if (!unit || unit.owner !== seat) throw new Error("Det är inte din enhet");
   const problem = transferProblem(state, unit, cityId);
   if (problem) throw new Error(problem);
+  // överlåtelsen tar arbetarens drag (Gustafs beslut 2026-12-05): inga poäng kvar och inget extrasteg längs flod/väg
   const units = state.units.map(u => (u.id !== unitId ? u
-    : { ...u, home: cityId, ...(u.work && !u.work.road ? { work: { ...u.work, city: cityId } } : {}) }));
+    : { ...u, home: cityId, mp: 0, riverStep: true, ...(u.work && !u.work.road ? { work: { ...u.work, city: cityId } } : {}) }));
   return { state: { ...state, units }, event: { type: "transfer", seat, payload: { unitId, cityId } } };
 }
 
