@@ -2,7 +2,7 @@
 // runda), bara av resursen rutan förädlats för. En enhet som kräver en resurs kan bara väljas när
 // boningen har en ledig; när den är klar tas 1 i anspråk, och dör den blir resursen ledig igen.
 // Andra spelare ser inte vem som använder vad.
-import { createGame, foundCity, endTurn, playerView, cityResources, cityResourceBalance, cityTerritory,
+import { createGame, foundCity, endTurn, playerView, cityResources, improvementCity, cityResourceBalance, cityTerritory,
   setCityBuild, startImprove, UNIT_TYPES, BUILDABLE, cityYields } from "../src/shared/game.js";
 import { tileResources as anyTileResources } from "../src/shared/resources.js";
 import { START_TECHS } from "../src/shared/techs.js";
@@ -94,8 +94,12 @@ for (let g = 0; g < 40 && homeChecked < 8; g++) {
   st = startImprove(st, 0, 500, res).state;
   for (let r = 0; r < 3; r++) st = endTurn(endTurn(st, 0).state, 1).state;
   ok(st.improvedFor[tile] === A.id, "rutan förädlad för hemboningen");
-  ok((cityResources(st, st.cities.find(c => c.id === A.id), START_TECHS)[res] ?? 0) >= 1, "resursen går till hemboningen A");
-  ok(!(cityResources(st, st.cities.find(c => c.id === B.id), START_TECHS)[res] ?? 0), "inte till B, vars gräns rutan ligger inom");
+  // inom en annan boningsgräns går resursen till den boningen (Gustafs beslut 2026-12-05)
+  ok(improvementCity(st, tile) === B.id && (cityResources(st, st.cities.find(c => c.id === B.id), START_TECHS)[res] ?? 0) >= 1, "resursen går till B, vars gräns rutan ligger inom");
+  // utanför alla gränser: till boningen som förädlade den (A); hamnar den sedan inom B:s gräns går den till B
+  const noB = { ...st, cities: st.cities.filter(c => c.id !== B.id) };
+  ok(improvementCity(noB, tile) === A.id, "utanför gränserna: till hemboningen A");
+  ok(improvementCity(st, tile) === B.id, "när B:s gräns täcker rutan: till B");
   // andra spelare ser inte vem rutan förädlats för
   ok(Object.keys(playerView(st, 1).map.improvedFor).length === 0, "andra ser inte hemboningen");
   ok(playerView(st, 0).map.improvedFor[tile] === A.id, "ägaren ser det");

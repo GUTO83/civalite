@@ -91,3 +91,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs beslut 2026-12-05 (v0.184): byter man eller avbryter ett pågående bygge går produktionen förlorad och det nya bygget börjar
   från noll (`setCityBuild`). Väljer man något när boningen inte bygger något (t.ex. efter att ett bygge blivit klart) finns den sparade
   produktionen kvar. Produktionsfliken säger det i en rad. Arbetare börjar redan om från början när arbetet avbryts (de går därifrån).
+- Gustafs beslut 2026-12-05 (v0.188, ändrar ovanstående om improvedFor): en förädlad ruta inom en boningsgräns ger sin resurs till den
+  boningen – även om en arbetare från en annan boning förädlat den, eller om gränsen växer över rutan efteråt. Utanför alla gränser går
+  den till boningen som förädlade den (`improvedFor`). `improvementCity` i game.js. Gäller även en annan spelares boning vars gräns
+  växer över rutan (Claudes tolkning).

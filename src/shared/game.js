@@ -210,11 +210,14 @@ export function resourcesOnTile(world, i, techs = []) {
   if ((world.cities ?? []).some(c => grid.index(c.q, c.r) === Number(i))) return [];
   return tileResources(world.map, i, techs);
 }
+// Vilken boning en förädlad ruta ger sin resurs till (Gustafs beslut 2026-12-05): ligger rutan inom en boningsgräns
+// går den till den boningen – även om en arbetare från en annan boning förädlat den, eller om gränsen växt över
+// rutan efteråt. Utanför alla gränser: boningen som förädlade den (improvedFor).
 // world = tillståndet eller ägarens vy (map, improvements, improvedFor, cities)
 export function improvementCity(world, i) {
-  const owner = (world.improvedFor ?? world.map.improvedFor ?? {})[i];
-  if (owner != null) return owner;
-  return (world.cities ?? []).find(c => cityTerritory(world.map, c).includes(Number(i)))?.id ?? null;
+  const inside = (world.cities ?? []).find(c => cityTerritory(world.map, c).includes(Number(i)));
+  if (inside) return inside.id;
+  return (world.improvedFor ?? world.map.improvedFor ?? {})[i] ?? null;
 }
 export function cityResources(world, city, techs = []) {
   const out = {};
