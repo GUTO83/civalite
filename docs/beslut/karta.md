@@ -35,3 +35,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   teknologin Hästtämjning (`horsetaming`, kostnad 10, kräver Jakt; först hette den Ridning). Förädlad ruta: en rund hage med vattentråg.
 - Gustafs beslut 2026-12-05 (v0.154): flinta dubbelt så vanlig – chansen på kullar och tundra från 0,08 till 0,16 (`place` i
   resources.js; på kullar prövas sten först). Gäller nya spel; sparade spel har redan sin karta.
+- Gustafs beslut 2026-12-05 (v0.163): andras boningar och deras gränser syns på alla utforskade rutor, även i dunklet utom sikt (playerView
+  filtrerar på utforskat i stället för synligt). Boningen visas som den är nu (namn, storlek, område, byggnader). Pjäser syns
+  fortfarande bara inom sikt.

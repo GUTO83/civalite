@@ -990,7 +990,8 @@ export function playerView(state, seat) {
     // ruiner efter raserade boningar, på rutor spelaren känner till
     ruins: Object.fromEntries(Object.entries(state.ruins ?? {}).filter(([i]) => explored.has(Number(i)))),
     // andras boningar syns med namn, storlek, område och byggnader (pallisaden syns på kartan), men inte vad de har samlat
-    cities: state.cities.filter(seen).map(c => (c.owner === seat ? c
+    // andras boningar (och därmed gränser) syns på utforskade rutor, även i dunklet utom sikt (Gustafs beslut 2026-12-05)
+    cities: state.cities.filter(c => c.owner === seat || explored.has(grid.index(c.q, c.r))).map(c => (c.owner === seat ? c
       : { id: c.id, owner: c.owner, name: c.name, q: c.q, r: c.r, size: citySize(c), territory: cityTerritory(state.map, c),
         ...(c.buildings?.length ? { buildings: c.buildings } : {}) })),
   };
