@@ -57,3 +57,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs beslut 2026-12-05 (v0.160): alla valknappar i rutor står bredvid varandra med lika bredd: meddelanden (OK), begäran
   (Acceptera/Avböj) i meddelandet och i dialogen, diplomativalen i dialogen (med infosymbolen), varningen och ta över/rasera.
   Anfallsrutan hade redan knapparna bredvid varandra.
+- Gustafs beslut 2026-12-05 (v0.179): smileyn för Fientlig är lite mörkare orange (#e67312 i stället för #f39c12).

@@ -597,7 +597,7 @@ const MOODS = {
   allied: ["#2ecc40", "M7 13.5q5 5 10 0"],            // glad, klargrön
   friendly: ["#9fe08a", "M7.5 14.5q4.5 2.5 9 0"],     // lite glad, ljusgrön
   neutral: ["#f4d03f", "M7.5 15h9"],                  // rak mun, gul
-  hostile: ["#f39c12", "M7.5 16q4.5-2 9 0"],          // lite arg, orange
+  hostile: ["#e67312", "M7.5 16q4.5-2 9 0"],          // lite arg, mörkare orange (Gustafs beslut 2026-12-05)
   war: ["#e0412f", "M7 17.5q5-4.5 10 0"],             // arg, röd
 };
 function moodFace(relation) {
