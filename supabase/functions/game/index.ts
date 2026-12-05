@@ -28,6 +28,8 @@
 //                                                                       inga andra drag tas emot förrän spelaren valt)
 //   pillage     { code, unitId }                         -> samma som get_game   (stridande figur förstör en annan spelares förädling på sin ruta)
 //   destroy_bridge { code, unitId }                      -> samma som get_game   (figuren förstör bron den står på)
+//   revoke      { code, cityId, claim }                  -> samma som get_game   (återkalla ett resursanspråk: { kind: "gear", unitId, item } |
+//                                                                       { kind: "building", building } | { kind: "fort", tile })
 //   build_fort  { code, unitId }                         -> samma som get_game   (arbetaren börjar bygga en träfästning)
 //   end_turn    { code }                                 -> samma som get_game
 //   resign      { code }                                 -> samma som get_game   (spelaren ger upp: ute, boningarna blir ruiner; även utanför sin tur)
@@ -35,7 +37,7 @@
 //   my_games    {}                                       -> { games: [...] }
 
 import { createClient } from "npm:@supabase/supabase-js@2.119.1";
-import { createGame, checkSettings, applyMove, foundCity, renameCity, setCityBuild, startImprove, startRoad, startFortify, pillage, startFort, destroyBridge, equipUnit, transferUnit, applyDiplomacy, respondProposal, chooseCapture, resign, expandBorder, setResearch, endTurn, updateContacts, playerView, replayFor, REPLAY_TYPES, PLAYER_COLORS } from "../../../src/shared/game.js";
+import { createGame, checkSettings, applyMove, foundCity, renameCity, setCityBuild, startImprove, startRoad, startFortify, pillage, startFort, destroyBridge, revokeClaim, equipUnit, transferUnit, applyDiplomacy, respondProposal, chooseCapture, resign, expandBorder, setResearch, endTurn, updateContacts, playerView, replayFor, REPLAY_TYPES, PLAYER_COLORS } from "../../../src/shared/game.js";
 import { CIVS } from "../../../src/shared/civs.js";
 import { applyAttack } from "../../../src/shared/combat.js";
 
@@ -294,6 +296,10 @@ const buildRoadAction = (userId: string, body: any) =>
   playAction(userId, body, (state, seat) => startRoad(state, seat, Number(body?.unitId)));
 const destroyBridgeAction = (userId: string, body: any) =>
   playAction(userId, body, (state, seat) => destroyBridge(state, seat, Number(body?.unitId)));
+const revokeAction = (userId: string, body: any) =>
+  playAction(userId, body, (state, seat) => revokeClaim(state, seat, Number(body?.cityId), {
+    kind: String(body?.claim?.kind ?? ""), unitId: Number(body?.claim?.unitId), item: String(body?.claim?.item ?? ""),
+    building: String(body?.claim?.building ?? ""), tile: Number(body?.claim?.tile) }));
 const buildFortAction = (userId: string, body: any) =>
   playAction(userId, body, (state, seat) => startFort(state, seat, Number(body?.unitId)));
 const pillageAction = (userId: string, body: any) =>
@@ -381,6 +387,7 @@ Deno.serve(async (req) => {
       case "fortify": return json(await fortifyAction(userId, body));
       case "pillage": return json(await pillageAction(userId, body));
       case "build_fort": return json(await buildFortAction(userId, body));
+      case "revoke": return json(await revokeAction(userId, body));
       case "destroy_bridge": return json(await destroyBridgeAction(userId, body));
       case "equip": return json(await equipAction(userId, body));
       case "transfer": return json(await transferAction(userId, body));

@@ -290,6 +290,7 @@ async function loadGameView() {
     onRespond: (proposalId, accept) => play("respond", { proposalId, accept }),
     onBuildRoad: unitId => play("build_road", { unitId }),
     onBuildFort: unitId => play("build_fort", { unitId }),
+    onRevoke: (cityId, claim) => play("revoke", { cityId, claim }),
     onDestroyBridge: unitId => play("destroy_bridge", { unitId }),
     onExpandBorder: (cityId, q, r) => play("expand_border", { cityId, q, r }),
     // ge upp (Gustafs beslut 2026-12-05): spelaren är ute, sedan startsidan

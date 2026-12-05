@@ -5,7 +5,7 @@
 //   Produktion: pågående bygge med förlopp, och valen med kostnad och hur lång tid de tar
 //   Resurser:   vad boningen har (senare: föra över till andra boningar)
 // Fönstret ritas om från grunden varje gång (render); gameview.js håller reda på läget.
-import { BUILDABLE, BUILDINGS, BUILDING_LIST, buildInfo, buildProblem, cityYields, cityFood, citySize, buildTurnsLeft,
+import { BUILDABLE, BUILDINGS, BUILDING_LIST, buildInfo, cityClaims, EQUIPMENT, UNIT_TYPES, buildProblem, cityYields, cityFood, citySize, buildTurnsLeft,
   growthNeeded, growthOutlook, cityResourceBalance, cityResources, buildResourceProblem, resourceEffects } from "../shared/game.js";
 import { resourceInfo } from "../shared/resources.js";
 import { RESOURCE_ICONS } from "./resourceicons.js";
@@ -36,7 +36,7 @@ const whenText = n => (n == null ? "ingen produktion" : n === 1 ? "klar när din
 /**
  * @param {HTMLElement} root  fönstrets element
  * @param {object} o  { city, map, units, speed, techs, color, myTurn, tab, renameForm, onTab, onClose, onBuild, onRename,
- *                     onInfo(anchor, text) (liten förklaringsruta, t.ex. vad en resurs ger) }
+ *                     onInfo(anchor, text) (liten förklaringsruta, t.ex. vad en resurs ger), onRevoke(claim) }
  *   units: spelarens enheter (för resurser som de tagit i anspråk)
  */
 export function renderCityWindow(root, o) {
@@ -112,7 +112,36 @@ export function renderCityWindow(root, o) {
   if (tab === "resources") {
     // Senare: föra över resurser till andra boningar (Gustafs beslut 2026-12-03); än så länge bara vad boningen har
     body.append(resourceGrid(true));
-    body.append(el("div", "cw-hint", "Här kommer du senare kunna föra över resurser till andra boningar."));
+    // det som tagit resurserna i anspråk, med Återkalla (Gustafs beslut 2026-12-05)
+    const claims = cityClaims({ map, units: o.units ?? [] }, city);
+    if (claims.length) {
+      body.append(el("div", "cw-sub", "I anspråk"));
+      const list = el("div", "cw-facts");
+      for (const c of claims) {
+        const row = el("div", "cw-row");
+        const name = c.kind === "gear" ? `${UNIT_TYPES[c.unitType]?.name ?? "Figur"} – ${EQUIPMENT[c.item]?.name.toLowerCase()}`
+          : c.kind === "building" ? BUILDINGS[c.building]?.name ?? c.building : "Träfästning";
+        const left = el("span", "cw-claim");
+        const icon = el("span", "cw-claim-icon");
+        icon.innerHTML = RESOURCE_ICONS[c.resource] ?? "";
+        left.append(icon, name);
+        const gone = c.kind === "gear" ? "försvinner" : "rivs";
+        const right = c.revoked ? el("span", "cw-muted", `återkallad – ${gone} om ${c.lost} ${c.lost === 1 ? "runda" : "rundor"}`)
+          : c.lost != null ? el("span", "cw-warn", `saknar resurs – ${gone} om ${c.lost} ${c.lost === 1 ? "runda" : "rundor"}`)
+          : (() => {
+            const b = el("button", "cw-revoke", "Återkalla");
+            b.type = "button";
+            b.disabled = !myTurn;
+            b.title = `Resursen blir ledig om 3 rundor; då ${gone} ${c.kind === "gear" ? "utrustningen" : "byggnaden"}.`;
+            b.addEventListener("click", () => { b.disabled = true; o.onRevoke?.({ kind: c.kind, unitId: c.unitId, item: c.item, building: c.building, tile: c.tile }); });
+            return b;
+          })();
+        row.append(left, right);
+        list.append(row);
+      }
+      body.append(list);
+      body.append(el("div", "cw-hint", "Återkallar du ett anspråk blir resursen ledig om 3 rundor; då försvinner utrustningen eller rivs byggnaden."));
+    }
   } else if (tab === "production") {
     // Pågående bygge
     const now = el("div", "cw-now");
@@ -221,7 +250,8 @@ export function renderCityWindow(root, o) {
     facts.append(prodRow, buildRow);
     if (city.buildings?.length) {   // byggnader boningen har
       const hasRow = el("div", "cw-row");
-      hasRow.append(el("span", "", "Byggnader"), el("span", "", city.buildings.map(b => BUILDINGS[b]?.name ?? b).join(", ")));
+      const named = b => { const l = city.buildingLoss?.[b]; return (BUILDINGS[b]?.name ?? b) + (l ? ` (rivs om ${l.lost} ${l.lost === 1 ? "runda" : "rundor"})` : ""); };
+      hasRow.append(el("span", "", "Byggnader"), el("span", "", city.buildings.map(named).join(", ")));
       facts.append(hasRow);
     }
     body.append(facts);

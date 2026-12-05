@@ -263,6 +263,11 @@
   .aw-box { width: min(600px, 100%); }
   .cw-choice.locked { opacity: .55; }
   /* resurs som saknas för bygget: symbolen på röd botten (Gustafs beslut 2026-12-05) */
+  /* resursanspråk i fliken Resurser (Gustafs beslut 2026-12-05) */
+  .cw-claim { display: inline-flex; align-items: center; gap: 8px; }
+  .cw-claim-icon svg { width: 20px; height: 20px; display: block; }
+  .cw-warn { color: #e8833a; font-size: 13px; }
+  .cw-revoke { padding: 4px 10px; font-size: 13px; }
   .cw-res-missing { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #d8352b;
     box-shadow: 0 0 0 2px rgba(216, 53, 43, .35); }
   .cw-res-missing svg { width: 17px; height: 17px; }
@@ -399,7 +404,7 @@
 </script>
 </head>
 <body>
-<div class="version" id="version">v0.189</div>
+<div class="version" id="version">v0.190</div>
 <section id="start" class="sea">
   <div class="start-inner">
     <svg id="startArt" class="art" role="img" aria-label="En ö med fält, skogar, kullar och berg"></svg>

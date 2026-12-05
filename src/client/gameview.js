@@ -700,6 +700,7 @@ function drawHud() {
       onBuild: type => { if (actions) { const id = openCity.id; closeCityWindow(); actions.onSetBuild(id, type); } },   // stängs direkt när man valt
       onRename: () => { renamingId = openCity.id; drawHud(); },
       onInfo: toggleInfoPop,
+      onRevoke: claim => { if (actions && !replaying && !walking) actions.onRevoke(openCity.id, claim); },
     });
     return;
   }

@@ -576,43 +576,94 @@ export function equipUnit(state, seat, unitId, item) {
     : { ...rest, home: home.id, mp: 0, acted: true, gear: { ...(unit.gear ?? {}), [item]: { city: home.id, ready: false } } }));
   return { state: { ...state, units }, event: { type: "equip", seat, payload: { unitId, item } } };
 }
-// När spelarens tur börjar (endTurn): påbörjad utrustning blir klar, och utrustning som hemboningen
-// inte längre har resurser till räknar ned och försvinner
-function settleGear(state, seat) {
+// ---- Resursanspråk (Gustafs beslut 2026-12-05) ----
+// Det som tagit en av boningens resurser i anspråk: utrustning på figurer, byggnader (pallisad) och träfästningar.
+// Spelaren kan återkalla ett anspråk (`revokeClaim`): det räknar ned GEAR_LOSS_ROUNDS av ägarens turer och håller
+// resursen så länge; sedan försvinner utrustningen (figuren blir som förut), byggnaden rivs eller fästningen
+// försvinner, och resursen är ledig. Räcker boningens resurser inte (rutan förlorad m.m.) räknar det som inte får
+// plats ned på samma sätt (kommer resursen tillbaka innan dess avbryts nedräkningen; ett återkallande avbryts inte).
+// Nedräkningen: lost (rundor kvar) och revoked på utrustningen, city.buildingLoss { byggnad: { lost, revoked } }
+// och forts[ruta].lost/revoked.
+// Anspråken i en boning: [{ kind: "gear", unitId, item, resource, lost, revoked } | { kind: "building", building, … }
+// | { kind: "fort", tile, … }]. world = tillståndet eller ägarens vy.
+export function cityClaims(world, city) {
+  const out = [];
+  for (const u of world.units ?? []) for (const [g, v] of Object.entries(u.gear ?? {}))
+    if (v?.city === city.id && EQUIPMENT[g]) out.push({ kind: "gear", unitId: u.id, unitType: u.type, item: g, resource: EQUIPMENT[g].resource, lost: v.lost ?? null, revoked: !!v.revoked });
+  for (const b of city.buildings ?? []) if (BUILDINGS[b]?.needs) {
+    const l = city.buildingLoss?.[b];
+    out.push({ kind: "building", building: b, resource: BUILDINGS[b].needs, lost: l?.lost ?? null, revoked: !!l?.revoked });
+  }
+  for (const [k, f] of Object.entries(fortsOf(world))) if (f?.city === city.id)
+    out.push({ kind: "fort", tile: Number(k), resource: FORT_RESOURCE, lost: f.lost ?? null, revoked: !!f.revoked });
+  return out;
+}
+export function revokeClaim(state, seat, cityId, claim) {
+  if (state.currentSeat !== seat) throw new Error("Det är inte din tur");
+  const city = state.cities.find(c => c.id === cityId);
+  if (!city || city.owner !== seat) throw new Error("Det är inte din boning");
+  const c = cityClaims(state, city).find(x => x.kind === claim?.kind && (x.kind === "gear" ? x.unitId === claim.unitId && x.item === claim.item
+    : x.kind === "building" ? x.building === claim.building : x.tile === claim.tile));
+  if (!c) throw new Error("Det finns inget sådant anspråk");
+  if (c.revoked) throw new Error("Det är redan återkallat");
+  const mark = { lost: GEAR_LOSS_ROUNDS, revoked: true };
+  let next = state;
+  if (c.kind === "gear") next = { ...state, units: state.units.map(u => (u.id !== c.unitId ? u : { ...u, gear: { ...u.gear, [c.item]: { ...u.gear[c.item], ...mark } } })) };
+  if (c.kind === "building") next = { ...state, cities: state.cities.map(x => (x.id !== cityId ? x : { ...x, buildingLoss: { ...(x.buildingLoss ?? {}), [c.building]: mark } })) };
+  if (c.kind === "fort") next = { ...state, forts: { ...state.forts, [c.tile]: { ...state.forts[c.tile], ...mark } } };
+  return { state: next, event: { type: "revoke", seat, payload: { cityId, claim: { kind: c.kind, unitId: c.unitId, item: c.item, building: c.building, tile: c.tile } } } };
+}
+// När spelarens tur börjar (endTurn): påbörjad utrustning blir klar; återkallade anspråk och de som boningen inte
+// längre har resurser till räknar ned och försvinner. Ger { units, cities, forts }.
+function settleClaims(state, seat) {
   const techs = playerTechs(state, seat);
   let units = state.units.map(u => (u.owner === seat && u.gear
     ? { ...u, gear: Object.fromEntries(Object.entries(u.gear).map(([g, v]) => [g, { ...v, ready: true }])) } : u));
-  // per boning och resurs: utrustning som får plats behåller den, resten räknar ned
-  const holders = new Map();   // "boning|resurs" -> [[enhetens index, utrustning]]
-  units.forEach((u, k) => {
-    if (u.owner !== seat) return;
-    for (const [g, v] of Object.entries(u.gear ?? {})) {
-      const key = `${v.city}|${EQUIPMENT[g]?.resource}`;
-      if (!holders.has(key)) holders.set(key, []);
-      holders.get(key).push([k, g]);
+  let cities = state.cities, forts = { ...(state.forts ?? {}) };
+  const world = { ...state, units, forts };
+  const step = (v, keep) => {   // ny nedräkning: null = försvinner, annars { lost?, revoked? }
+    if (v.revoked) return v.lost > 1 ? { lost: v.lost - 1, revoked: true } : null;
+    if (keep) return {};   // resursen räcker: ingen nedräkning
+    const lost = v.lost == null ? GEAR_LOSS_ROUNDS : v.lost - 1;
+    return lost >= 1 ? { lost } : null;
+  };
+  for (const city of state.cities.filter(c => c.owner === seat)) {
+    const claims = cityClaims(world, city);
+    const byRes = new Map();
+    for (const c of claims) { if (!byRes.has(c.resource)) byRes.set(c.resource, []); byRes.get(c.resource).push(c); }
+    const total = cityResources(state, city, techs);
+    let cityNext = { ...city, buildings: [...(city.buildings ?? [])], buildingLoss: { ...(city.buildingLoss ?? {}) } };
+    for (const [res, list] of byRes) {
+      // anspråk som inte räknar ned: byggda enheter (uses) och fästningar under bygge
+      const fixed = units.filter(u => (u.uses?.city === city.id && u.uses.resource === res) || (u.work?.fort && u.work.city === city.id && res === FORT_RESOURCE)).length;
+      let room = (total[res] ?? 0) - fixed - list.filter(c => c.revoked).length;
+      // de som inte räknar ned behåller först, sedan de som räknat ned minst
+      const order = list.filter(c => !c.revoked).sort((a, b) => (b.lost ?? 99) - (a.lost ?? 99));
+      const keepSet = new Set();
+      for (const c of order) if (room > 0) { room--; keepSet.add(c); }
+      for (const c of list) {
+        const n = step({ lost: c.lost, revoked: c.revoked }, keepSet.has(c));
+        if (c.kind === "gear") units = units.map(u => {
+          if (u.id !== c.unitId) return u;
+          const gear = { ...u.gear }, { lost, revoked, ...base } = gear[c.item];
+          if (n) gear[c.item] = { ...base, ...n }; else delete gear[c.item];
+          return { ...u, gear };
+        });
+        if (c.kind === "building") {
+          if (!n) { cityNext.buildings = cityNext.buildings.filter(b => b !== c.building); delete cityNext.buildingLoss[c.building]; }
+          else if (n.lost != null) cityNext.buildingLoss[c.building] = n; else delete cityNext.buildingLoss[c.building];
+        }
+        if (c.kind === "fort") {
+          if (!n) delete forts[c.tile];
+          else { const { lost, revoked, ...base } = forts[c.tile]; forts[c.tile] = { ...base, ...n }; }
+        }
+      }
     }
-  });
-  for (const [key, list] of holders) {
-    const [cityId, res] = key.split("|");
-    const city = state.cities.find(c => String(c.id) === cityId && c.owner === seat);
-    const total = city ? cityResources(state, city, techs)[res] ?? 0 : 0;
-    const builtUses = city ? units.filter(u => u.uses?.city === city.id && u.uses.resource === res).length : 0;
-    let room = total - builtUses;
-    // de som inte räknar ned behåller först, sedan de som räknat ned minst
-    const lostOf = ([k, g]) => units[k].gear[g].lost ?? 99;
-    list.sort((a, b) => lostOf(b) - lostOf(a));
-    for (const [k, g] of list) {
-      const u = units[k], v = u.gear[g];
-      let next;
-      if (room > 0) { room--; const { lost, ...keep } = v; next = keep; }
-      else next = v.lost == null ? { ...v, lost: GEAR_LOSS_ROUNDS } : v.lost > 1 ? { ...v, lost: v.lost - 1 } : null;
-      const gear = { ...u.gear };
-      if (next) gear[g] = next; else delete gear[g];
-      units[k] = { ...u, gear };
-    }
+    if (!Object.keys(cityNext.buildingLoss).length) delete cityNext.buildingLoss;
+    cities = cities.map(x => (x.id === city.id ? cityNext : x));
   }
   units = units.map(u => (u.gear && !Object.keys(u.gear).length ? (({ gear, ...r }) => r)(u) : u));
-  return units;
+  return { units, cities, forts };
 }
 
 // ---- Forskning ----
@@ -1366,7 +1417,9 @@ export function endTurn(state, seat) {
   if (Object.keys(forts).length) next.forts = forts;
 
   // utrustning för spelaren som får turen: blir klar, eller räknar ned när resursen saknas
-  next.units = settleGear(next, p);
+  { const settled = settleClaims(next, p);   // utrustning, byggnader och fästningar som räknar ned
+    next.units = settled.units; next.cities = settled.cities;
+    if (Object.keys(settled.forts).length || next.forts) next.forts = settled.forts; }
 
   // förskansning blir klar när ägarens nästa tur börjar (Gustafs beslut 2026-12-04, tidigare vid turslut)
   next.units = next.units.map(u => (u.owner === p && u.fortify === "pending" ? { ...u, fortify: "done" } : u));

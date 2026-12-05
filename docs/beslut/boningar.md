@@ -95,3 +95,10 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   boningen – även om en arbetare från en annan boning förädlat den, eller om gränsen växer över rutan efteråt. Utanför alla gränser går
   den till boningen som förädlade den (`improvedFor`). `improvementCity` i game.js. Gäller även en annan spelares boning vars gräns
   växer över rutan (Claudes tolkning).
+- Gustafs beslut 2026-12-05 (v0.190): allokering av boningens resurser. Fliken Resurser listar under "I anspråk" det som tagit
+  resurserna: utrustning på figurer, pallisaden och träfästningar, med knappen "Återkalla" (`cityClaims`/`revokeClaim`, serveråtgärd
+  `revoke`). Ett återkallat anspråk räknar ned 3 av ägarens turer och håller resursen så länge (utrustningen och byggnaden fungerar
+  under tiden); sedan försvinner utrustningen (figuren blir som förut: krigare med flintyxa → krigare, bågskytt med häst → bågskytt),
+  pallisaden rivs eller fästningen försvinner, och resursen är ledig. Saknas resursen (rutan förlorad m.m.) räknar även byggnader och
+  fästningar ned som utrustningen gör och rivs (`settleClaims` i game.js, `city.buildingLoss`, `forts[ruta].lost`); kommer resursen
+  tillbaka innan dess avbryts nedräkningen. Ett återkallande går inte att ångra (Claudes val). Översikt visar "Pallisad (rivs om N rundor)".
