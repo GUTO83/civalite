@@ -153,7 +153,7 @@ function showNextNotice() {
   ok.addEventListener("click", () => { notices.shift(); showNextNotice(); });
   // en begäran besvaras med Acceptera eller Avböj i stället för OK
   const buttons = proposal ? answerButtons(proposal, () => { notices.shift(); showNextNotice(); }) : [ok];
-  body.append(text, ...buttons);
+  body.append(text, buttonRow(...buttons));
   box.append(body);
   win.replaceChildren(box);
   win.hidden = false;
@@ -473,7 +473,7 @@ function openDialog(seat) {
   // begäran från den andra som väntar på ditt svar
   for (const pr of props.filter(x => x.from === seat && x.to === shown.data.seat)) {
     body.append(p(`${playerLabel(seat)} begär: ${diplomacyChoice(pr.choice)?.name.toLowerCase() ?? pr.choice}.`, ""));
-    if (myTurn()) body.append(...answerButtons(pr, closeDialog));
+    if (myTurn()) body.append(buttonRow(...answerButtons(pr, closeDialog)));
   }
   // egen begäran som väntar på svar
   const waiting = new Set(props.filter(x => x.from === shown.data.seat && x.to === seat).map(x => x.choice));
@@ -481,15 +481,19 @@ function openDialog(seat) {
   const choices = diplomacyChoices(contact.relation).filter(c => !waiting.has(c.id));
   if (!choices.length) body.append(p("Inga val just nu."));
   else if (!myTurn()) body.append(p("Du kan välja något när det är din tur."));
-  else for (const c of choices) {
+  else {
+    const row = buttonRow();
+    body.append(row);
+    for (const c of choices) {
     const btn = Object.assign(document.createElement("button"), { type: "button", className: "primary", textContent: c.name });
     btn.addEventListener("click", () => {
       if (!actions) return;
       closeDialog();
       actions.onDiplomacy(seat, c.id);
     });
-    body.append(withInfo(btn, c.ask ? `${playerLabel(seat)} måste acceptera; då blir relationen ${(RELATION_NAMES[c.to] ?? c.to).toLowerCase()}.`
+    row.append(withInfo(btn, c.ask ? `${playerLabel(seat)} måste acceptera; då blir relationen ${(RELATION_NAMES[c.to] ?? c.to).toLowerCase()}.`
       : `Relationen blir ${(RELATION_NAMES[c.to] ?? c.to).toLowerCase()}.`));
+    }
   }
   box.append(head, body);
   win.replaceChildren(box);

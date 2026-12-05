@@ -54,3 +54,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   civilisationsknapparna (flagga, kant i egen färg) men utan smiley och lite avskild från dem. Gör inget än (`drawContacts` i gameview.js).
 - Gustafs beslut 2026-12-05 (v0.159): valknapparna i rutorna mitt på skärmen (varningen Ja/Nej, ta över/rasera) står bredvid varandra
   med lika bredd i stället för under varandra (`buttonRow`, `.cw-btnrow`).
+- Gustafs beslut 2026-12-05 (v0.160): alla valknappar i rutor står bredvid varandra med lika bredd: meddelanden (OK), begäran
+  (Acceptera/Avböj) i meddelandet och i dialogen, diplomativalen i dialogen (med infosymbolen), varningen och ta över/rasera.
+  Anfallsrutan hade redan knapparna bredvid varandra.
