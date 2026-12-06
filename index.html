@@ -202,11 +202,11 @@
   .dial span { position: absolute; top: 0; left: 0; right: 0; text-align: center; line-height: 18px; }
   .dial input { position: absolute; left: 50%; top: calc(50% + 10px); width: 122px; height: 32px; margin: 0;
     transform: translate(-50%, -50%) rotate(-90deg); accent-color: var(--gold); touch-action: none; }
-  /* grå timglasknapp (Gustafs önskemål 2026-12-06, förut guld) */
-  .turnbtn { width: 58px; height: 58px; display: grid; place-items: center; padding: 0; border-radius: 50%; background: #b3b9be; color: #1d1a12;
-    box-shadow: 0 4px 0 #7d858c, 0 10px 20px rgba(6, 28, 46, .35); transition: transform .08s, box-shadow .08s; }
+  /* mörkblå timglasknapp med vitt timglas (Gustafs önskemål 2026-12-06; förut guld, en stund grå) */
+  .turnbtn { width: 58px; height: 58px; display: grid; place-items: center; padding: 0; border-radius: 50%; background: #1f3f6e; color: #fff;
+    box-shadow: 0 4px 0 #11233d, 0 10px 20px rgba(6, 28, 46, .35); transition: transform .08s, box-shadow .08s; }
   .turnbtn svg { width: 30px; height: 30px; }
-  button.turnbtn:active { transform: translateY(3px); box-shadow: 0 1px 0 #7d858c, 0 5px 12px rgba(6, 28, 46, .35); }
+  button.turnbtn:active { transform: translateY(3px); box-shadow: 0 1px 0 #11233d, 0 5px 12px rgba(6, 28, 46, .35); }
   button.turnbtn.busy svg { animation: turnglass .9s ease-in-out infinite; }
   @keyframes turnglass { to { transform: rotate(180deg); } }
   .turnbtn.clock { background: var(--panel); color: var(--who, var(--muted)); border: 3px solid var(--who, var(--line)); box-shadow: 0 8px 18px rgba(6, 28, 46, .3); }
@@ -415,7 +415,7 @@
 </script>
 </head>
 <body>
-<div class="version" id="version">v0.230</div>
+<div class="version" id="version">v0.231</div>
 <section id="start" class="sea">
   <div class="start-inner">
     <svg id="startArt" class="art" role="img" aria-label="En ö med fält, skogar, kullar och berg"></svg>

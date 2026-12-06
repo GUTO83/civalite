@@ -72,3 +72,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-06 (v0.212): knapparna i enhetsrutan nere till vänster står bredvid varandra så långt det får plats (`groupButtons`, `.actrow`); rutan får vara upp till 440 bildpunkter bred (förut 300).
 - Gustafs önskemål 2026-12-06 (v0.219): rutorna mitt på skärmen (boning, forskning, anfall, info, meddelanden) ryms i den synliga delen av mobilskärmen (`100dvh` i stället för Safaris `100vh`) och går att rulla upp och ned när innehållet är längre.
 - Gustafs önskemål 2026-12-06 (v0.226): timglasknappen (avsluta turen) är grå (#b3b9be) i stället för guld.
+- Gustafs önskemål 2026-12-06 (v0.231, ersätter grå): timglasknappen är mörkblå (#1f3f6e) med vitt timglas.
