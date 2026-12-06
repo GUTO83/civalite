@@ -223,7 +223,7 @@ export function mustExpand() {
 let replaying = null;   // pågående uppspelning: { stopped }
 let walking = null;     // egen enhet som går: { pending } – ny vy från servern väntar tills den gått klart
 
-// actions: { onMove(unitId, q, r), onFoundCity(unitId), onRenameCity(cityId, name), onSetBuild(cityId, build), onSetCapital(cityId),
+// actions: { onMove(unitId, q, r), onFoundCity(unitId), onRenameCity(cityId, name), onSetBuild(cityId, build), onSetCapital(cityId), onCancelWork(unitId),
 //            onImprove(unitId, resource), onSetResearch(tech) }
 // – anropas när spelaren gör något
 export function setActions(a) { actions = a; }
@@ -1039,6 +1039,22 @@ function workerControls(unit) {
     panelHints.push(unit.work.road ? "Går arbetaren härifrån avbryts arbetet."
       : unit.work.fort ? "När fästningen är klar är arbetaren förbrukad. Går den härifrån avbryts arbetet och trät blir ledigt igen."
       : "När rutan är förädlad är arbetaren förbrukad. Går den härifrån avbryts arbetet.");
+    // medan arbetaren arbetar: inga andra knappar, bara vad den gör och Avbryt arbetet (Gustafs önskemål 2026-12-06)
+    out.push(Object.assign(document.createElement("span"), { textContent: `${what} – ${when}.` }));
+    if (myTurn()) {
+      const btn = Object.assign(document.createElement("button"), { type: "button", className: "secondary", textContent: "Avbryt arbetet" });
+      btn.addEventListener("click", () => {
+        if (!actions || replaying || walking) return;
+        showNotice("Avbryta arbetet?", `${what} (${when}). Avbryter du går arbetet förlorat. Vill du avbryta?`, null, null, () => {
+          if (!actions || replaying || walking) return;
+          btn.disabled = true;
+          actions.onCancelWork(unit.id);
+        });
+      });
+      out.push(withInfo(btn, unit.work.road && hasRiver(pv.map, unit.work.tile) || unit.work.fort
+        ? "Arbetet går förlorat och trät blir ledigt igen. Arbetaren kan sedan göra något annat." : "Arbetet går förlorat. Arbetaren kan sedan göra något annat."));
+    }
+    return out;
   }
   if (!myTurn() || movesLeft(unit) <= 0) return out;
   out.push(...roadControls(unit));

@@ -425,6 +425,17 @@ export function startRoad(state, seat, unitId) {
   return { state: { ...state, units }, event: { type: "road_start", seat, payload: { unitId, tile } } };
 }
 
+// Avbryta en arbetares pågående arbete (Gustafs önskemål 2026-12-06): arbetet går förlorat, och trä som en bro eller
+// träfästning under bygge höll blir ledigt. Claudes val: kostar ingen förflyttning.
+export function cancelWork(state, seat, unitId) {
+  if (state.currentSeat !== seat) throw new Error("Det är inte din tur");
+  const unit = state.units.find(u => u.id === unitId);
+  if (!unit || unit.owner !== seat) throw new Error("Det är inte din enhet");
+  if (!unit.work) throw new Error("Arbetaren arbetar inte");
+  const units = state.units.map(u => (u.id === unitId ? (({ work, ...rest }) => rest)(u) : u));
+  return { state: { ...state, units }, event: { type: "cancel_work", seat, payload: { unitId, tile: unit.work.tile } } };
+}
+
 // ---- Förstöra broar (Gustafs beslut 2026-12-05) ----
 // En stridande figur som står på en bro (väg på en flodruta) kan förstöra den, oavsett vem som byggt den.
 // Arbetare bygger bara, de river inte (Gustafs beslut 2026-12-05). Rutan blir en flodruta utan väg igen. Påverkar inte relationen; tar figurens tur (Claudes val).

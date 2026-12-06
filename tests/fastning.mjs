@@ -1,7 +1,7 @@
 // Träfästning (Gustafs beslut 2026-12-05): en arbetare bygger den på sin ruta; kräver 1 ledigt trä i arbetarens
 // hemboning (tas i anspråk när bygget börjar), tar 3 rundor och förbrukar arbetaren. Vägar går igenom den.
 import { createGame, foundCity, startFort, fortProblem, endTurn, cityResourceBalance, cityTerritory, playerView,
-  startRoad, FORT_ROUNDS, startImprove, replayFor, hasRiver } from "../src/shared/game.js";
+  startRoad, FORT_ROUNDS, startImprove, replayFor, hasRiver, cancelWork } from "../src/shared/game.js";
 import { START_TECHS } from "../src/shared/techs.js";
 import { combatStrength } from "../src/shared/combat.js";
 import { gridOf } from "../src/shared/grid.js";
@@ -30,6 +30,9 @@ for (let g = 0; g < 30 && games < 12; g++) {
   expectError(() => startFort(state, 0, 1), "bara arbetare");
   state = startFort(state, 0, 900).state;
   ok(cityResourceBalance(state, city, START_TECHS).wood?.free === 0, "trät tas i anspråk direkt");
+  { const cancelled = cancelWork(state, 0, 900).state;   // avbryta arbetet (Gustafs önskemål 2026-12-06): trät blir ledigt
+    ok(!cancelled.units.find(u => u.id === 900).work && cityResourceBalance(cancelled, city, START_TECHS).wood?.free === 1, "avbrutet bygge släpper trät");
+    expectError(() => cancelWork(cancelled, 0, 900), "inget arbete att avbryta"); }
   ok(/Kräver 1 trä/.test(fortProblem(state, state.units.find(u => u.id === 901), START_TECHS) ?? ""), "samma trä räcker inte till två");
   for (let k = 0; k < FORT_ROUNDS; k++) state = round(state);
   ok(state.forts?.[fortTile]?.owner === 0 && state.forts[fortTile].city === city.id, "fästningen står klar efter 3 rundor");
