@@ -1,8 +1,17 @@
 #!/bin/sh
-# Kör alla regeltester (kräver Node 18+). Varje test skriver ut sina siffror; fel ger "bad"/"fails"/"errs" > 0
-# eller avbryter med ett felmeddelande.
+# Kör alla regeltester (kräver Node 18+). Fel ger "bad"/"fails"/"errs"/"leaks" > 0 eller avbryter
+# med ett felmeddelande. Utan flagga skrivs bara tester med fel ut, plus en slutrad;
+# med -v skrivs allt ut.
 cd "$(dirname "$0")" || exit 1
+VERBOSE=0; [ "$1" = "-v" ] && VERBOSE=1
+FEL=0; ANTAL=0
 for t in grid-och-kartor runt-jorden floder-och-sjoar poler uppspelning boning produktion resurser forrad byggnader arbetare forskning strid anfallsbesked distans forskansning vagar rorelse utrustning granser turstart relationer overlata forstora fastning ansprak; do
-  echo "== $t"
-  node "$t.mjs" || exit 1
+  ANTAL=$((ANTAL + 1))
+  UT=$(node "$t.mjs" 2>&1); KOD=$?
+  if [ "$VERBOSE" = 1 ]; then echo "== $t"; echo "$UT"; fi
+  if [ $KOD -ne 0 ] || echo "$UT" | grep -qE "(bad|fails|errs|leaks):? *[1-9]"; then
+    FEL=$((FEL + 1))
+    if [ "$VERBOSE" = 0 ]; then echo "== $t (FEL)"; echo "$UT" | tail -20; fi
+  fi
 done
+if [ $FEL -eq 0 ]; then echo "Alla $ANTAL tester OK"; else echo "$FEL av $ANTAL tester har fel"; exit 1; fi

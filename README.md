@@ -134,3 +134,23 @@ npx serve .
 ```
 
 och öppna adressen den skriver ut.
+
+## Driftsättning
+
+- Webbsidan: push till main → GitHub Pages (cachar i ~10 min; ladda om med Ctrl+Shift+R).
+- Servern: push som ändrar `supabase/functions/**` eller `src/shared/**` → GitHub Action
+  `.github/workflows/deploy-server.yml` lägger upp funktionen (via Supabase API, hemligheten
+  `SUPABASE_ACCESS_TOKEN`) och kontrollerar att den svarar. GitHub kan starta push-körningen långt
+  efter pushen (sett 25 min); arbetsflödet lägger därför alltid upp senaste main och kör en i taget.
+  Kör för hand: `gh api -X POST repos/GUTO83/civalite/actions/workflows/deploy-server.yml/dispatches -f ref=main`.
+- Databasändringar: Supabase-verktyget apply_migration. Testspel raderas med SQL.
+- Från Claudes arbetsmiljö går det inte att nå supabase.co direkt; använd Supabase-verktygen eller
+  den inbyggda webbläsaren.
+
+## Nästa steg (föreslagna, i ordning)
+
+1. Fler teknologier och vad de låser upp; byggnader och vilka enheter/byggnader som kräver vilka
+   resurser; boning → by → stad – Gustaf specificerar.
+2. Spelarkonton (e-post + lösenord) innan riktiga vänner bjuds in – påbörjat på grenen
+   `spelarkonton`. Därefter captcha för anonym inloggning.
+3. Anfall mot boningar, fler stridsenheter, bättre animationer för anfall och försvar.
