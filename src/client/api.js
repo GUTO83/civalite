@@ -20,9 +20,14 @@ async function ensureSession() {
 }
 
 // Anropar servern. Ger svaret eller kastar ett fel med serverns felmeddelande.
-export async function call(action, data = {}) {
+export async function call(action, data = {}, retried = false) {
   await ensureSession();
   const { data: result, error } = await supabase.functions.invoke("game", { body: { action, ...data } });
+  // inloggningen finns inte längre på servern (t.ex. raderad): logga in på nytt, anonymt, och försök en gång till
+  if (error && error.context?.status === 401 && !retried) {
+    await supabase.auth.signOut({ scope: "local" });
+    return call(action, data, true);
+  }
   if (error) {
     let message = "Kunde inte nå servern";
     try { message = (await error.context.json()).error || message; } catch { /* inget svar */ }

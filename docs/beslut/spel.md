@@ -73,3 +73,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   ute, enheterna försvinner; boningarna blir ruiner (Claudes val). Går även utanför ens tur; är det ens tur går turen vidare. Är bara en
   spelare kvar har hen vunnit (`resign` i game.js, serveråtgärd `resign`). De andra får rutan "X har gett upp." Den som gett upp kommer
   till startsidan.
+- Gustafs beslut 2026-12-06: alla spel och alla anonyma inloggningar raderades. Webbläsaren loggar nu in på nytt av sig själv när servern svarar att inloggningen inte finns (401 i `call`, api.js; v0.227).
