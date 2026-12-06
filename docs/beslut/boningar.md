@@ -102,3 +102,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   pallisaden rivs eller fästningen försvinner, och resursen är ledig. Saknas resursen (rutan förlorad m.m.) räknar även byggnader och
   fästningar ned som utrustningen gör och rivs (`settleClaims` i game.js, `city.buildingLoss`, `forts[ruta].lost`); kommer resursen
   tillbaka innan dess avbryts nedräkningen. Ett återkallande går inte att ångra (Claudes val). Översikt visar "Pallisad (rivs om N rundor)".
+- Gustafs önskemål 2026-12-06 (v0.210): byter man ett pågående bygge som har produktion frågar en ruta mitt på skärmen först ("Byta produktion i …?", att produktionen går förlorad och bygget börjar från början) med Ja och Nej.

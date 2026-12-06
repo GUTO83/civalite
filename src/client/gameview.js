@@ -179,15 +179,15 @@ function announceDiplomacy() {
 }
 // Ruta mitt på skärmen med en text och OK (växande boning, färdig teknologi); flera visas efter varandra
 const notices = [];
-// onOk: körs när rutan stängs med OK
-function showNotice(title, more = "", proposal = null, onOk = null) {
-  notices.push([title, more, proposal, onOk]);
+// onOk: körs när rutan stängs med OK. confirm: Ja/Nej i stället för OK; confirm körs vid Ja
+function showNotice(title, more = "", proposal = null, onOk = null, confirm = null) {
+  notices.push([title, more, proposal, onOk, confirm]);
   if (notices.length === 1) showNextNotice();
 }
 function showNextNotice() {
   const win = $("expandNotice");
   if (!notices.length) { win.hidden = true; return; }
-  const [title, more, proposal, onOk] = notices[0];
+  const [title, more, proposal, onOk, confirm] = notices[0];
   const box = document.createElement("div");
   box.className = "cw-box info";
   box.setAttribute("role", "alertdialog");
@@ -198,12 +198,19 @@ function showNextNotice() {
   const ok = Object.assign(document.createElement("button"), { type: "button", textContent: "OK" });
   ok.addEventListener("click", () => { notices.shift(); showNextNotice(); onOk?.(); });
   // en begäran besvaras med Acceptera eller Avböj i stället för OK
-  const buttons = proposal ? answerButtons(proposal, () => { notices.shift(); showNextNotice(); }) : [ok];
+  let buttons = proposal ? answerButtons(proposal, () => { notices.shift(); showNextNotice(); }) : [ok];
+  if (confirm) {
+    const yes = Object.assign(document.createElement("button"), { type: "button", textContent: "Ja" });
+    const no = Object.assign(document.createElement("button"), { type: "button", className: "secondary", textContent: "Nej" });
+    yes.addEventListener("click", () => { notices.shift(); showNextNotice(); confirm(); });
+    no.addEventListener("click", () => { notices.shift(); showNextNotice(); });
+    buttons = [yes, no];
+  }
   body.append(text, buttonRow(...buttons));
   box.append(body);
   win.replaceChildren(box);
   win.hidden = false;
-  buttons[0].focus();
+  (confirm ? buttons[1] : buttons[0]).focus();   // vid Ja/Nej ligger fokus på Nej
 }
 // Före turslut (main.js): måste en gränsruta väljas startas valläget i stället, och då ger den true
 export function mustExpand() {
@@ -715,7 +722,15 @@ function drawHud() {
       renameForm: renamingId === openCity.id && myTurn() ? renameForm(openCity) : null,
       onTab: t => { cityTab = t; renamingId = null; drawHud(); },
       onClose: closeCityWindow,
-      onBuild: type => { if (actions) { const id = openCity.id; closeCityWindow(); actions.onSetBuild(id, type); } },   // stängs direkt när man valt
+      onBuild: type => {   // stängs direkt när man valt
+        if (!actions) return;
+        const c = openCity, go = () => { closeCityWindow(); actions.onSetBuild(c.id, type); };
+        // byter man ett pågående bygge går produktionen förlorad: fråga först (Gustafs önskemål 2026-12-06)
+        if (c.build != null && c.build !== (type ?? null) && (c.production ?? 0) > 0) {
+          const now = (buildInfo(c.build)?.name ?? c.build).toLowerCase();
+          showNotice(`Byta produktion i ${c.name}?`, `${c.name} har ${String(c.production).replace(".", ",")} produktion på ${now}. Byter du går den förlorad och det nya bygget börjar från början.`, null, null, go);
+        } else go();
+      },
       onRename: () => { renamingId = openCity.id; drawHud(); },
       onInfo: toggleInfoPop,
       onRevoke: claim => { if (actions && !replaying && !walking) actions.onRevoke(openCity.id, claim); },
