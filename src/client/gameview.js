@@ -1687,10 +1687,13 @@ async function playReplay() {
       const name = t => UNIT_TYPES[t]?.name.toLowerCase() ?? "figur";
       const target = ev.defender ? name(ev.defender.type) : (ev.civilians ?? []).map(u => name(u.type)).join(" och ");
       let text = `${playerLabel(ev.seat)} anföll ${mine ? "din" : "en"} ${target}`;
+      // egen figur: skadan den tog och skadan den gav tillbaka (Gustafs önskemål 2026-12-06)
+      const hurt = ev.yourDamage != null ? ` ${ev.yourDamage} i skada` : "";
       if (!ev.defender) text += " – den förstördes";
-      else if (ev.defenderDied) text += " – den föll";
-      else if (ev.yourDamage != null) text += ` – den tog ${ev.yourDamage} i skada`;
+      else if (ev.defenderDied) text += hurt ? ` – den tog${hurt} och föll` : " – den föll";
+      else if (hurt) text += ` – den tog${hurt}`;
       if (ev.attackerDied) text += ", och anfallaren föll";
+      else if (ev.dealtDamage > 0) text += `, anfallaren tog ${ev.dealtDamage}`;
       $("replayText").textContent = text + count;
       await showAttack(ev, token);
       continue;

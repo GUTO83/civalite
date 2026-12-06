@@ -81,3 +81,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   bonus; gäller den som står där). Anfallsrutan visar "Pallisad +50 %" / "Träfästning +50 %". Inte när figuren själv anfaller.
 - Gustafs beslut 2026-12-05 (v0.194, ändrar läkningen): en figur som inte gjort något under turen läker +3 på en egen boning
   (`HEAL_CITY`), +2 inom egen gräns (`HEAL_HOME`) och utanför egen gräns bara om den är förskansad, då +1 (`HEAL`).
+- Gustafs önskemål 2026-12-06 (v0.204): i uppspelningen av ett anfall mot en egen figur står skadan den tog (även när den föll)
+  och skadan den gav anfallaren, t.ex. "… anföll din krigare – den tog 3 i skada, anfallaren tog 2" (`dealtDamage` i replayFor).

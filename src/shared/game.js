@@ -1479,7 +1479,7 @@ export function endTurn(state, seat) {
 //    | { id, seat, type: "resigned" }   (en spelare har gett upp)
 //    | { id, seat, type: "improved", resource, city }   (egen arbetare har förädlat klart en ruta)
 //    | { id, seat, type: "pillaged", resource, at }   (bara till ägaren av den förstörda förädlingen)
-//    | { id, seat, type: "attack", attacker, at, defender, civilians, attackerDied, defenderDied, moved, yourDamage? }].
+//    | { id, seat, type: "attack", attacker, at, defender, civilians, attackerDied, defenderDied, moved, yourDamage?, dealtDamage? }].
 export const REPLAY_TYPES = ["move", "found_city", "attack", "diplomacy", "capture", "pillage", "resign", "end_turn"];
 export function replayFor(events, seat) {
   const out = [];
@@ -1492,7 +1492,8 @@ export function replayFor(events, seat) {
       if (!Array.isArray(p.seenBy) || !p.seenBy.includes(seat)) continue;
       out.push({ id: e.id, seat: e.seat, type: "attack", attacker: p.attacker, at: p.at, defender: p.defender, civilians: p.civilians ?? [],
         attackerDied: p.attackerDied, defenderDied: p.defenderDied, moved: p.moved, ranged: !!p.ranged,
-        ...(p.defender?.owner === seat ? { yourDamage: p.toDefender } : {}) });
+        // den anfallnas ägare: skadan den egna figuren tog och skadan den gav anfallaren (Gustafs önskemål 2026-12-06)
+        ...(p.defender?.owner === seat ? { yourDamage: p.toDefender, dealtDamage: p.toAttacker } : {}) });
       continue;
     }
     // turslutet som gav spelaren turen: rutor som spelarens arbetare förädlat klart (en ruta var, Gustafs beslut 2026-12-05)
