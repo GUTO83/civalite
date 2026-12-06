@@ -85,13 +85,15 @@ export function renderCityWindow(root, o) {
   }
 
   const body = el("div", "cw-body");
-  const res = cityResources({ map }, city, o.techs ?? []);   // vilt och vete ger mat
+  // alla boningar behövs: en förädling inom en annan bonings gräns går dit, inte till arbetarens hemboning (Gustafs
+  // önskemål 2026-12-06: rättat, förut räknades den i båda fönstren)
+  const res = cityResources({ map, cities: o.cities }, city, o.techs ?? []);   // vilt och vete ger mat
   const y = cityYields(map, city, speed, res, o.blocked);
   // rutor där en fiende i krig står ger inget (Gustafs önskemål 2026-12-06)
   const occupied = o.blocked ? cityTiles(map, city).filter(i => o.blocked.has(i)).length : 0;
   if (occupied) body.append(el("div", "cw-warn", `${occupied === 1 ? "En ruta" : `${occupied} rutor`} med fiender i krig ger ingen mat eller produktion.`));
   // boningens resurser: 1 per förädlad ruta (inom eller utanför gränsen), och hur många som är i anspråk
-  const have = Object.entries(cityResourceBalance({ map, units: o.units ?? [] }, city, o.techs ?? []));
+  const have = Object.entries(cityResourceBalance({ map, units: o.units ?? [], cities: o.cities }, city, o.techs ?? []));
   // Resurserna som ikoner med namnet under och antalet i ett litet märke i hörnet (Gustafs beslut 2026-12-03)
   const resourceGrid = () => {
     if (!have.length) return el("div", "cw-muted", "Inga resurser än");
@@ -166,7 +168,7 @@ export function renderCityWindow(root, o) {
 
     // Valen, i kategorier: enheter och byggnader (Gustafs önskemål). Det som kräver en teknologi spelaren
     // inte har syns inte (Gustafs beslut; buildProblem); en byggnad boningen redan har syns inte heller.
-    const balance = cityResourceBalance({ map, units: o.units ?? [] }, city, o.techs ?? []);
+    const balance = cityResourceBalance({ map, units: o.units ?? [], cities: o.cities }, city, o.techs ?? []);
     const choices = types => {
       const list = el("div", "cw-choices");
       for (const type of types.filter(t => !buildProblem(t, o.techs ?? []))) {

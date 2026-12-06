@@ -716,7 +716,7 @@ function drawHud() {
   if (openCity) {
     panel.hidden = true;
     renderCityWindow(win, {
-      city: openCity, map: pv.map, units: pv.units.filter(u => u.owner === seat), blocked: enemyTiles(), speed: speed(), techs: pv.techs, color: PLAYER_COLORS[seat], myTurn: myTurn(), tab: cityTab,
+      city: openCity, map: pv.map, units: pv.units.filter(u => u.owner === seat), blocked: enemyTiles(), cities: pv.cities, speed: speed(), techs: pv.techs, color: PLAYER_COLORS[seat], myTurn: myTurn(), tab: cityTab,
       renameForm: renamingId === openCity.id && myTurn() ? renameForm(openCity) : null,
       onTab: t => { cityTab = t; renamingId = null; drawHud(); },
       onClose: closeCityWindow,
