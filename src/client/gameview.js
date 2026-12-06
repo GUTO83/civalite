@@ -13,7 +13,7 @@ import { sleep, glide, stepTo, lunge, shoot, growIn, point, tween } from "./rend
 import { reachableTiles, movesLeft, maxMoves, UNIT_TYPES, tileYields, tileMoveCost, hasRiver, hasFreshWater,
   foundCityProblem, cityYields, cityTerritory, citySize, CITY_NAME_MAX, buildTurnsLeft, speedFactor,
   improveProblem, IMPROVE_ROUNDS, researchPerRound, maxHp, unitHp, isFortified, fortifyProblem, FORTIFY_BONUS, EQUIPMENT, equipTech, equipProblem, transferTargets, unitStrength, unitRangedStrength, unitHomeCity, resourcesOnTile,
-  roadProblem, hasRoad, ROAD_ROUNDS, BUILDABLE, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, buildInfo, fortProblem, FORT_ROUNDS, bridgeProblem, improvementOwner, moveRelationRisks, attackRelationRisks, pillageProblem, pillageRelationRisks, isRanged, RELATION_NAMES, diplomacyChoices, diplomacyChoice } from "../shared/game.js";
+  roadProblem, hasRoad, ROAD_ROUNDS, BUILDABLE, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, buildInfo, fortProblem, FORT_ROUNDS, bridgeProblem, improvementOwner, moveRelationRisks, attackRelationRisks, pillageProblem, pillageRelationRisks, isRanged, RELATION_NAMES, diplomacyChoices, diplomacyChoice, enemyOccupied } from "../shared/game.js";
 import { attackTargets, predictAttack } from "../shared/combat.js";
 import { renderAttackWindow } from "./attackwindow.js";
 import { terrainInfo, FEATURES } from "../shared/terrain.js";
@@ -718,7 +718,7 @@ function drawHud() {
   if (openCity) {
     panel.hidden = true;
     renderCityWindow(win, {
-      city: openCity, map: pv.map, units: pv.units.filter(u => u.owner === seat), speed: speed(), techs: pv.techs, color: PLAYER_COLORS[seat], myTurn: myTurn(), tab: cityTab,
+      city: openCity, map: pv.map, units: pv.units.filter(u => u.owner === seat), blocked: enemyTiles(), speed: speed(), techs: pv.techs, color: PLAYER_COLORS[seat], myTurn: myTurn(), tab: cityTab,
       renameForm: renamingId === openCity.id && myTurn() ? renameForm(openCity) : null,
       onTab: t => { cityTab = t; renamingId = null; drawHud(); },
       onClose: closeCityWindow,
@@ -1060,7 +1060,7 @@ function foundCityControls(unit) {
 // Vad boningen bygger, kort: "bygger Krigare, klar om 2 rundor"
 function buildStatus(city) {
   if (!city.build) return "bygger inget";
-  const n = buildTurnsLeft(shown.data.view.map, city, speed());
+  const n = buildTurnsLeft(shown.data.view.map, city, speed(), enemyTiles());
   const when = n == null ? "ingen produktion" : n === 1 ? "klar när din nästa tur börjar" : `klar om ${n} rundor`;
   return `bygger ${(buildInfo(city.build)?.name ?? city.build).toLowerCase()}, ${when}`;
 }
@@ -1480,6 +1480,8 @@ function buttonRow(...buttons) {
   return row;
 }
 // Relationen till en annan spelare just nu (Neutral om man inte träffats)
+// rutor där en fiende i krig står (de ger inte boningarna mat eller produktion; enemyOccupied i game.js)
+const enemyTiles = () => enemyOccupied({ map: shown.data.view.map, units: shown.data.view.units, relationTo: relationNow }, shown.data.seat);
 const relationNow = other => (shown.data.view.contacts ?? []).find(c => c.seat === other)?.relation ?? "neutral";
 // Varningsruta före ett drag som försämrar relationen (Gustafs beslut 2026-12-05): "Varning – detta kommer
 // innebära" och Fientlighet eller Krig (med vem), med Ja (fortsätt) och Nej (avbryt).

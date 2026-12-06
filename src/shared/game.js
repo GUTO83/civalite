@@ -169,16 +169,30 @@ export const CITY_CENTER_MIN = { food: 0, production: 1 };
 // produktionen multipliceras med.
 // resources: boningens resurser { resurs: antal } (cityResources); resurser med cityFood ger mat
 // per styck (vilt och vete +1, Gustafs beslut 2026-12-04)
-export function cityYields(map, city, speed = 1, resources = null) {
+// blocked: rutor (Set med index) där en fiendes stridande figur står; de ger varken mat eller produktion (enemyOccupied)
+export function cityYields(map, city, speed = 1, resources = null, blocked = null) {
   const center = gridOf(map).index(city.q, city.r);
   let food = 0, production = 0;
   for (const [r, n] of Object.entries(resources ?? {})) food += (resourceInfo(r)?.cityFood ?? 0) * n;
   for (const i of cityTiles(map, city)) {
+    if (blocked?.has(i)) continue;
     const y = tileYields(map, i);
     food += i === center ? Math.max(y.food, CITY_CENTER_MIN.food) : y.food;
     production += i === center ? Math.max(y.production, CITY_CENTER_MIN.production) : y.production;
   }
   return { food, production: round1(production * speed) };
+}
+
+// Rutor där en stridande figur står som tillhör en spelare som owner är i krig med (Gustafs önskemål 2026-12-06):
+// boningens ruta där ger varken mat eller produktion. world: tillståndet, eller spelarens vy med relationTo(seat).
+export function enemyOccupied(world, owner) {
+  const grid = gridOf(world.map), out = new Set();
+  const relationTo = other => (world.relationTo ? world.relationTo(other) : relationBetween(world, owner, other));
+  for (const u of world.units ?? []) {
+    if (u.owner === owner || UNIT_TYPES[u.type]?.civilian || !UNIT_TYPES[u.type]?.strength) continue;
+    if (relationTo(u.owner) === "war") out.add(grid.index(u.q, u.r));
+  }
+  return out;
 }
 
 // ---- Mat och tillväxt ----
@@ -188,8 +202,8 @@ export function cityYields(map, city, speed = 1, resources = null) {
 // runda (aldrig under 1) tills maten räcker.
 export const FOOD_PER_SIZE = 2;
 export const growthNeeded = size => 15 + 6 * (size - 1);   // som i Civ 5: 15, 21, 27 …
-export function cityFood(map, city, speed = 1, resources = null) {
-  const produced = cityYields(map, city, speed, resources).food;
+export function cityFood(map, city, speed = 1, resources = null, blocked = null) {
+  const produced = cityYields(map, city, speed, resources, blocked).food;
   const eaten = citySize(city) * FOOD_PER_SIZE;
   return { produced, eaten, surplus: produced - eaten };
 }
@@ -718,8 +732,8 @@ export function growCity(city, surplus) {
 
 // Hur det går för boningen: { kind: "grow" | "shrink" | "still", rounds } – rounds är antalet
 // rundor tills den växer eller krymper (null om den står still)
-export function growthOutlook(map, city, speed = 1, resources = null) {
-  const { surplus } = cityFood(map, city, speed, resources);
+export function growthOutlook(map, city, speed = 1, resources = null, blocked = null) {
+  const { surplus } = cityFood(map, city, speed, resources, blocked);
   const food = city.food ?? 0, size = citySize(city);
   if (surplus > 0) return { kind: "grow", rounds: Math.max(1, Math.ceil((growthNeeded(size) - food) / surplus)) };
   if (surplus < 0 && size > 1) return { kind: "shrink", rounds: Math.floor(food / -surplus) + 1 };
@@ -806,10 +820,10 @@ export function setCityBuild(state, seat, cityId, build) {
 
 // Hur många gånger ägaren ska avsluta sin tur innan bygget är klart (1 = när turen avslutas
 // nu), eller null om boningen inte bygger något eller aldrig blir klar (ingen produktion).
-export function buildTurnsLeft(map, city, speed = 1) {
+export function buildTurnsLeft(map, city, speed = 1, blocked = null) {
   if (!city.build) return null;
   const missing = buildInfo(city.build).cost - (city.production ?? 0);
-  const per = cityYields(map, city, speed).production;
+  const per = cityYields(map, city, speed, null, blocked).production;
   if (missing <= per) return 1;
   return per > 0 ? Math.ceil(missing / per) : null;
 }
@@ -1384,8 +1398,9 @@ export function endTurn(state, seat) {
   for (const c of state.cities) {
     if (c.owner !== p) { next.cities.push(c); continue; }
     const res = cityResources(state, c, playerTechs(state, p));   // vilt och vete ger mat
-    const y = cityYields(state.map, c, speedFactor(state.settings), res);
-    const { surplus } = cityFood(state.map, c, speedFactor(state.settings), res);
+    const blocked = enemyOccupied(state, p);   // rutor där en fiende i krig står ger inget (Gustafs önskemål 2026-12-06)
+    const y = cityYields(state.map, c, speedFactor(state.settings), res, blocked);
+    const { surplus } = cityFood(state.map, c, speedFactor(state.settings), res, blocked);
     let city = { ...c, ...growCity(c, surplus), production: round1((c.production ?? 0) + y.production) };
     // ny största storlek som ger en ruta till gränsen
     const peak = Math.max(c.peak ?? citySize(c), citySize(c));

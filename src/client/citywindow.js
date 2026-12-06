@@ -5,7 +5,7 @@
 //   Produktion: pågående bygge med förlopp, och valen med kostnad och hur lång tid de tar
 //   Resurser:   vad boningen har (senare: föra över till andra boningar)
 // Fönstret ritas om från grunden varje gång (render); gameview.js håller reda på läget.
-import { BUILDABLE, BUILDINGS, BUILDING_LIST, buildInfo, cityClaims, EQUIPMENT, UNIT_TYPES, buildProblem, cityYields, cityFood, citySize, buildTurnsLeft,
+import { BUILDABLE, BUILDINGS, BUILDING_LIST, buildInfo, cityClaims, EQUIPMENT, UNIT_TYPES, buildProblem, cityYields, cityFood, citySize, buildTurnsLeft, cityTiles,
   growthNeeded, growthOutlook, cityResourceBalance, cityResources, buildResourceProblem, resourceEffects } from "../shared/game.js";
 import { resourceInfo } from "../shared/resources.js";
 import { RESOURCE_ICONS } from "./resourceicons.js";
@@ -86,7 +86,10 @@ export function renderCityWindow(root, o) {
 
   const body = el("div", "cw-body");
   const res = cityResources({ map }, city, o.techs ?? []);   // vilt och vete ger mat
-  const y = cityYields(map, city, speed, res);
+  const y = cityYields(map, city, speed, res, o.blocked);
+  // rutor där en fiende i krig står ger inget (Gustafs önskemål 2026-12-06)
+  const occupied = o.blocked ? cityTiles(map, city).filter(i => o.blocked.has(i)).length : 0;
+  if (occupied) body.append(el("div", "cw-warn", `${occupied === 1 ? "En ruta" : `${occupied} rutor`} med fiender i krig ger ingen mat eller produktion.`));
   // boningens resurser: 1 per förädlad ruta (inom eller utanför gränsen), och hur många som är i anspråk
   const have = Object.entries(cityResourceBalance({ map, units: o.units ?? [] }, city, o.techs ?? []));
   // Resurserna som ikoner med namnet under och antalet i ett litet märke i hörnet (Gustafs beslut 2026-12-03)
@@ -148,7 +151,7 @@ export function renderCityWindow(root, o) {
     if (city.build) {
       const cost = buildInfo(city.build).cost;
       const top = el("div", "cw-row");
-      top.append(el("b", "", `Bygger ${buildInfo(city.build).name.toLowerCase()}`), watch(buildTurnsLeft(map, city, speed)));
+      top.append(el("b", "", `Bygger ${buildInfo(city.build).name.toLowerCase()}`), watch(buildTurnsLeft(map, city, speed, o.blocked)));
       const bar = el("div", "cw-bar");
       const fill = el("i");
       fill.style.width = `${Math.min(100, (stock / cost) * 100)}%`;
@@ -173,7 +176,7 @@ export function renderCityWindow(root, o) {
         row.type = "button";
         row.disabled = !myTurn || !!lack;
         const name = el("span", "cw-name", info.name);
-        const turns = buildTurnsLeft(map, { ...city, build: type }, speed);
+        const turns = buildTurnsLeft(map, { ...city, build: type }, speed, o.blocked);
         const meta = el("span", "cw-meta");
         const needs = info.needs;
         const needText = needs ? `tar 1 ${(resourceInfo(needs)?.name ?? needs).toLowerCase()}` : "";
@@ -187,7 +190,7 @@ export function renderCityWindow(root, o) {
           miss.setAttribute("aria-label", lack);
           meta.append(miss);
         } else if (needText) meta.append(el("span", "cw-muted", needText));
-        meta.append(watch(city.build === type ? buildTurnsLeft(map, city, speed) : turns));
+        meta.append(watch(city.build === type ? buildTurnsLeft(map, city, speed, o.blocked) : turns));
         row.append(name, meta);
         row.addEventListener("click", () => { if (city.build !== type) o.onBuild(type); });
         list.append(row);
@@ -204,7 +207,7 @@ export function renderCityWindow(root, o) {
     if (city.build) body.append(el("div", "cw-hint", "Byter du bygge går produktionen förlorad och det nya börjar från noll."));
   } else {
     // Mat: hela stapeln är det som produceras, den röda delen det som äts, resten överskottet
-    const food = cityFood(map, city, speed, res);
+    const food = cityFood(map, city, speed, res, o.blocked);
     const foodBox = el("div", "cw-food");
     const top = el("div", "cw-row");
     const title = el("span", "amount");
@@ -223,7 +226,7 @@ export function renderCityWindow(root, o) {
       el("span", food.surplus < 0 ? "cw-lack" : "cw-surplus", food.surplus < 0 ? `${num(food.surplus)} underskott` : `+${num(food.surplus)} överskott`));
     // Tillväxt: överskottet samlas tills det når gränsen för nästa storlek
     const size = citySize(city), need = growthNeeded(size), stored = city.food ?? 0;
-    const out = growthOutlook(map, city, speed, res);
+    const out = growthOutlook(map, city, speed, res, o.blocked);
     const growRow = el("div", "cw-row");
     growRow.append(el("span", "", `Tillväxt till storlek ${size + 1}`), el("span", "cw-muted", `${num(stored)} av ${need}`));
     const growBar = el("div", "cw-bar grow");
@@ -242,7 +245,7 @@ export function renderCityWindow(root, o) {
     prodTitle.append(icon("production"), el("span", "", "Produktion"));
     prodRow.append(prodTitle, el("span", "", `${num(y.production)} per runda`));
     const buildRow = el("div", "cw-row");
-    const buildText = city.build ? `${buildInfo(city.build).name}, ${whenText(buildTurnsLeft(map, city, speed))}` : "Inget – välj under Produktion";
+    const buildText = city.build ? `${buildInfo(city.build).name}, ${whenText(buildTurnsLeft(map, city, speed, o.blocked))}` : "Inget – välj under Produktion";
     const link = el("button", "cw-link", buildText);
     link.type = "button";
     link.addEventListener("click", () => o.onTab("production"));
