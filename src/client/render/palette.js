@@ -35,7 +35,7 @@ export const COLORS = {
     ice: [0xf6fafb, 0xeaf2f5, 0xdfe9ee],
     mountain: [0x7d786e, 0x86817a, 0x726d64], snowCap: 0xf3f3ef,
     river: 0x4fa3c7,                              // om FEATURES.river.look.color saknas
-    road: 0x8a7148, bridge: 0x7d5c3a,             // vägar (grus) och broar (trä)
+    road: 0x8a7148, bridge: 0x7d5c3a, bridgeRail: 0x5a3f26,             // vägar (grus) och broar (trä)
     waterFallback: 0x3c8fbf, landFallback: 0x9a9a8e,   // om en terrängtyp saknar färger
     gridLines: 0x1d2a14,
     unexplored: [0xe3d5b4, 0xdccdab, 0xe8dbbd], unexploredGlow: 0x5e5444,

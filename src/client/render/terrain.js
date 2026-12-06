@@ -241,6 +241,34 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
     }
   };
 
+  // Räcken på bron (Gustafs önskemål 2026-12-06): stolpar och en ledstång på båda sidor där bron går över vattnet
+  const railMat = material(T.bridgeRail, "figure");
+  const addRailings = (x, z, pts, ys, bs) => {
+    const [ax, az] = pts[0], [bx, bz] = pts[pts.length - 1], len = Math.hypot(bx - ax, bz - az) || 1;
+    const nx = -(bz - az) / len, nz = (bx - ax) / len, off = ROAD_W / 2 + 0.006, H = 0.05;
+    const on = pts.map((_, k) => bs[k] > 0.3);
+    for (const sgn of [-1, 1]) {
+      let prev = null;
+      pts.forEach(([px, pz], k) => {
+        if (!on[k]) { prev = null; return; }
+        const wx = x + px + nx * off * sgn, wz = z + pz + nz * off * sgn, top = ys[k] + H;
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.014, H, 0.014), railMat);
+        post.position.set(wx, ys[k] + H / 2, wz);
+        post.castShadow = true; post.userData.ownGeometry = true; post.userData.fogTile = curTile;
+        group.add(post);
+        if (prev) {
+          const dx = wx - prev[0], dy = top - prev[1], dz = wz - prev[2], l = Math.hypot(dx, dy, dz);
+          const rail = new THREE.Mesh(new THREE.BoxGeometry(l, 0.01, 0.012), railMat);
+          rail.position.set((wx + prev[0]) / 2, (top + prev[1]) / 2, (wz + prev[2]) / 2);
+          rail.rotation.set(0, -Math.atan2(dz, dx), Math.atan2(dy, Math.hypot(dx, dz)));
+          rail.castShadow = true; rail.userData.ownGeometry = true; rail.userData.fogTile = curTile;
+          group.add(rail);
+        }
+        prev = [wx, top, wz];
+      });
+    }
+  };
+
   // Kullarnas yta. hillMask(i, lx, lz) är 1 inne i kullen och går mot 0 vid kanter mot rutor som
   // inte är kullar (lx, lz = lokalt läge från rutans mitt); hillSurface ger höjden över marken.
   const isHillTile = j => j !== undefined && map.terrain[j] === "hill" && isShown(j);
@@ -393,7 +421,7 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
         && (roadHere ? map.roads?.[j] || cityTiles.has(j) : map.roads?.[j])).map(({ d }) => d);
       const lines = riverLines.get(i);
       const line = (a, b, n) => Array.from({ length: n + 1 }, (_, s) => [a[0] + (b[0] - a[0]) * s / n, a[1] + (b[1] - a[1]) * s / n]);
-      let segs;
+      let segs, bridgeSeg = null;
       if (roadHere && lines?.length && lines[0].length > 1) {
         // bro (Gustafs önskemål 2026-12-06): går alltid tvärs över hela floden vid flodens mitt på rutan, och vägen
         // från varje granne med väg går fram till brons fäste på sin sida av floden
@@ -401,6 +429,7 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
         const cross = [-nz / nl, nx / nl], L = 0.27;
         const ends = [[mid[0] - cross[0] * L, mid[1] - cross[1] * L], [mid[0] + cross[0] * L, mid[1] + cross[1] * L]];
         segs = [line(ends[0], ends[1], 12)];
+        bridgeSeg = segs[0];
         for (const d of toward) {
           const e = edgeMid(d), side = (e[0] - mid[0]) * cross[0] + (e[1] - mid[1]) * cross[1];
           segs.push(line(e, ends[side >= 0 ? 1 : 0], 10));
@@ -414,10 +443,12 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
         for (const [px, pz] of pts) {
           const ground = surf(px, pz);
           const b = lines ? 1 - smooth(ROAD_BRIDGE_IN, ROAD_BRIDGE_OUT, distToLines(lines, px, pz)) : 0;   // 1 = på bron
-          ys.push(LAND_TOP + 0.008 + ground + b * (RIVER_Y - LAND_TOP + 0.03));
+          // bron välver sig lite över vattnet (Gustafs önskemål 2026-12-06: tydligare bro)
+          ys.push(LAND_TOP + 0.008 + ground + b * (RIVER_Y - LAND_TOP + 0.03) + (pts === bridgeSeg ? b * 0.035 : 0));
           cs.push(ROAD_RGB.map((c, k) => c + (BRIDGE_RGB[k] - c) * b));
         }
         addRoad(x, z, pts, ys, cs);
+        if (pts === bridgeSeg) addRailings(x, z, pts, ys, pts.map(([px, pz]) => 1 - smooth(ROAD_BRIDGE_IN, ROAD_BRIDGE_OUT, distToLines(lines, px, pz))));
         riverPts.push(...pts);   // ingen dekor på vägen
       }
       // en liten roddbåt på floden bredvid bron (Gustafs beslut 2026-12-05): punkten på floden en bit från vägen,
