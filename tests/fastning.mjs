@@ -1,7 +1,7 @@
 // Träfästning (Gustafs beslut 2026-12-05): en arbetare bygger den på sin ruta; kräver 1 ledigt trä i arbetarens
 // hemboning (tas i anspråk när bygget börjar), tar 3 rundor och förbrukar arbetaren. Vägar går igenom den.
 import { createGame, foundCity, startFort, fortProblem, endTurn, cityResourceBalance, cityTerritory, playerView,
-  startRoad, FORT_ROUNDS, startImprove, replayFor } from "../src/shared/game.js";
+  startRoad, FORT_ROUNDS, startImprove, replayFor, hasRiver } from "../src/shared/game.js";
 import { START_TECHS } from "../src/shared/techs.js";
 import { combatStrength } from "../src/shared/combat.js";
 import { gridOf } from "../src/shared/grid.js";
@@ -43,7 +43,9 @@ for (let g = 0; g < 30 && games < 12; g++) {
   // väg genom fästningen
   const roadWorker = { id: 902, owner: 0, type: "worker", ...grid.coord(fortTile), mp: 2, home: city.id };
   const withRoad = { ...state, techs: [[...START_TECHS, "roadbuilding", "bridgebuilding"], state.techs?.[1] ?? []], units: [...state.units, roadWorker] };
-  ok(!!startRoad(withRoad, 0, 902).state, "väg kan byggas på fästningens ruta");
+  // på en flodruta blir vägen en bro, som också kräver trä – och fästningen har redan tagit boningens enda (Gustafs beslut 2026-12-06)
+  if (hasRiver(state.map, fortTile)) expectError(() => startRoad(withRoad, 0, 902), "bro utan ledigt trä");
+  else ok(!!startRoad(withRoad, 0, 902).state, "väg kan byggas på fästningens ruta");
   expectError(() => startFort({ ...state, units: [...state.units, { ...roadWorker, id: 903 }] }, 0, 903), "två fästningar på samma ruta");
   // notis när en förädling blir klar (Gustafs beslut 2026-12-05): ägaren får en post i uppspelningen
   let st = { ...state, map: { ...state.map, resources: { ...state.map.resources, [other]: "wood" } } };

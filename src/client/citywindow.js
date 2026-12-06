@@ -125,7 +125,7 @@ export function renderCityWindow(root, o) {
       for (const c of claims) {
         const row = el("div", "cw-row");
         const name = c.kind === "gear" ? `${UNIT_TYPES[c.unitType]?.name ?? "Figur"} – ${EQUIPMENT[c.item]?.name.toLowerCase()}`
-          : c.kind === "building" ? BUILDINGS[c.building]?.name ?? c.building : "Träfästning";
+          : c.kind === "building" ? BUILDINGS[c.building]?.name ?? c.building : c.kind === "bridge" ? "Bro" : "Träfästning";
         const left = el("span", "cw-claim");
         const icon = el("span", "cw-claim-icon");
         icon.innerHTML = RESOURCE_ICONS[c.resource] ?? "";
@@ -137,7 +137,7 @@ export function renderCityWindow(root, o) {
             const b = el("button", "cw-revoke", "Återkalla");
             b.type = "button";
             b.disabled = !myTurn;
-            b.title = `Resursen blir ledig om 3 rundor; då ${gone} ${c.kind === "gear" ? "utrustningen" : "byggnaden"}.`;
+            b.title = `Resursen blir ledig om 3 rundor; då ${gone} ${c.kind === "gear" ? "utrustningen" : c.kind === "bridge" ? "bron" : "byggnaden"}.`;
             b.addEventListener("click", () => { b.disabled = true; o.onRevoke?.({ kind: c.kind, unitId: c.unitId, item: c.item, building: c.building, tile: c.tile }); });
             return b;
           })();

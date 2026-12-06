@@ -3,7 +3,7 @@
 // vägen blir klar efter ROAD_ROUNDS och syns för andra på utforskade rutor, och att det kostar en
 // ROAD_MOVE (som ett fält) att gå från väg till väg (en boning räknas som väg), och att ett steg längs floden kostar
 // som ett vanligt fält (men inte mellan flodrutor som inte hänger ihop).
-import { createGame, endTurn, playerView, roadProblem, startRoad, reachableTiles, hasRiver, alongRiver, tileMoveCost, ROAD_ROUNDS, ROAD_MOVE, RIVER_MOVE, destroyBridge, bridgeProblem } from "../src/shared/game.js";
+import { createGame, endTurn, playerView, roadProblem, startRoad, reachableTiles, hasRiver, alongRiver, tileMoveCost, ROAD_ROUNDS, ROAD_MOVE, RIVER_MOVE, destroyBridge, bridgeProblem, cityResourceBalance, revokeClaim } from "../src/shared/game.js";
 import { gridOf } from "../src/shared/grid.js";
 import { isSea } from "../src/shared/terrain.js";
 
@@ -40,7 +40,27 @@ for (let g = 0; g < 25; g++) {
     riverChecked++;
     ok(roadProblem(state, worker(1, river, grid), ROADS) !== null, "vägen tar stopp vid floden utan Brobygge");
     expectError(() => startRoad({ ...state, units: [worker(1, river, grid)], currentSeat: 0 }, 0, 1), "väg på flod utan Brobygge");
-    ok(roadProblem(state, worker(1, river, grid), BRIDGES) === null, "bro med Brobygge");
+    // bro kräver 1 ledigt trä i arbetarens hemboning, som träfästningen (Gustafs beslut 2026-12-06)
+    ok(/hör inte till/.test(roadProblem(state, worker(1, river, grid), BRIDGES) ?? ""), "bro utan hemboning");
+    const woodTile = flat.find(i => i !== flat[0]) ?? flat[0], cc = grid.coord(flat[0]);
+    const town = { id: 9, owner: 0, name: "Bo", q: cc.q, r: cc.r, size: 1, territory: [flat[0], woodTile] };
+    const homed = (id, i) => ({ ...worker(id, i, grid), home: 9 });
+    const noWood = { ...state, cities: [town], currentSeat: 0, techs: [BRIDGES, BRIDGES] };
+    ok(/Kräver 1 trä/.test(roadProblem(noWood, homed(1, river), BRIDGES) ?? ""), "bro utan trä");
+    let ws = { ...noWood, map: { ...state.map, resources: { ...(state.map.resources ?? {}), [woodTile]: "wood" } }, improvements: { [woodTile]: "wood" }, improvedFor: { [woodTile]: 9 }, units: [homed(1, river), homed(2, river)] };
+    ok(roadProblem(ws, homed(1, river), BRIDGES) === null, "bro med Brobygge och trä");
+    ws = startRoad(ws, 0, 1).state;
+    ok(ws.units[0].work?.bridge && cityResourceBalance(ws, town, BRIDGES).wood?.free === 0, "trät tas i anspråk när bron börjar");
+    ok(/Kräver 1 trä/.test(roadProblem(ws, ws.units[1], BRIDGES) ?? ""), "samma trä räcker inte till två broar");
+    for (let k = 0; k < ROAD_ROUNDS; k++) ws = endTurn(endTurn(ws, 0).state, 1).state;
+    ok(ws.roads[river] && ws.bridges?.[river]?.city === 9 && cityResourceBalance(ws, town, BRIDGES).wood?.used === 1, "bron håller trät");
+    ok(playerView(ws, 0).map.bridges?.[river]?.city === 9 && !playerView(ws, 1).map.bridges?.[river], "egna broars anspråk i vyn");
+    const w8 = { id: 8, owner: 0, type: "warrior", ...grid.coord(river), mp: 2 };
+    const razed = destroyBridge({ ...ws, units: [...ws.units, w8] }, 0, 8).state;
+    ok(!razed.bridges?.[river] && cityResourceBalance(razed, town, BRIDGES).wood?.free === 1, "riven bro släpper trät");
+    let rv = revokeClaim(ws, 0, 9, { kind: "bridge", tile: river }).state;
+    for (let k = 0; k < 4 && rv.roads[river]; k++) rv = endTurn(endTurn(rv, 0).state, 1).state;
+    ok(!rv.roads[river] && !rv.bridges?.[river], "återkallad bro försvinner");
     // bron räknas som väg: väg – bro – väg korsar floden för ROAD_MOVE (som ett fält) per steg
     const sides = grid.neighbors(river).map(({ j }) => j).filter(j => j !== undefined && !hasRiver(state.map, j) && tileMoveCost(state.map, j) != null);
     if (sides.length >= 2) {

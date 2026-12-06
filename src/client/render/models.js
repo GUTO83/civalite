@@ -480,7 +480,7 @@ export function makeDust(seed = 0) {
   return g;
 }
 
-// Litet bondgård på ett fält inom en bonings gräns (Gustafs beslut 2026-12-06): en liten stuga med sadeltak och
+// Liten bondgård på ett fält inom en bonings gräns (Gustafs beslut 2026-12-06): en liten stuga med sadeltak och
 // några åkerrader. seed varierar färg och vinkel.
 export function makeFarmstead(seed = 0) {
   const g = new THREE.Group();

@@ -965,7 +965,7 @@ function roadControls(unit) {
   const { view: pv } = shown.data;
   if (!(pv.techs ?? []).includes(ROAD_TECH)) return [];
   const span = (text, cls = "") => Object.assign(document.createElement("span"), { textContent: text, className: cls });
-  const problem = roadProblem({ map: pv.map, cities: pv.cities }, unit, pv.techs);
+  const problem = roadProblem({ map: pv.map, cities: pv.cities, units: pv.units.filter(u => u.owner === unit.owner) }, unit, pv.techs);   // enheterna: bron kräver ledigt trä
   if (["Rutan har redan en väg", "Rutan har redan en bro", "Boningen räknas redan som väg", "Arbetaren bygger redan här"].includes(problem)) return [];
   if (problem === BRIDGE_NEEDED) { panelHints.push(`Vägen tar stopp vid floden. ${BRIDGE_NEEDED}.`); return []; }
   const bridge = hasRiver(pv.map, tileIndex(unit.q, unit.r));
@@ -977,7 +977,7 @@ function roadControls(unit) {
     btn.textContent = "Börjar…";
     actions.onBuildRoad(unit.id);
   });
-  return [withInfo(btn, problem ?? (bridge ? `Tar ${ROAD_ROUNDS} rundor; bron räknas som väg, så vägen kan fortsätta på andra sidan.`
+  return [withInfo(btn, problem ?? (bridge ? `Tar ${ROAD_ROUNDS} rundor och 1 trä från arbetarens boning (hålls av bron). Bron räknas som väg, så vägen kan fortsätta på andra sidan.`
     : `Tar ${ROAD_ROUNDS} rundor; längs vägen kostar ett steg som ett fält oavsett terräng, och figuren får ett steg till (som längs floden).`))];
 }
 // Förstöra bron figuren står på (bara stridande figurer, allas broar; Gustafs beslut 2026-12-05)
