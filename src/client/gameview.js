@@ -13,7 +13,7 @@ import { sleep, glide, stepTo, lunge, shoot, growIn, point, tween } from "./rend
 import { reachableTiles, movesLeft, maxMoves, UNIT_TYPES, tileYields, tileMoveCost, hasRiver, hasFreshWater,
   foundCityProblem, cityYields, cityTerritory, citySize, CITY_NAME_MAX, buildTurnsLeft, speedFactor,
   improveProblem, IMPROVE_ROUNDS, researchPerRound, maxHp, unitHp, isFortified, fortifyProblem, FORTIFY_BONUS, EQUIPMENT, equipTech, equipProblem, transferTargets, unitStrength, unitRangedStrength, unitHomeCity, resourcesOnTile,
-  roadProblem, hasRoad, ROAD_ROUNDS, BUILDABLE, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, buildInfo, fortProblem, FORT_ROUNDS, bridgeProblem, improvementOwner, moveRelationRisks, attackRelationRisks, pillageProblem, pillageRelationRisks, isRanged, RELATION_NAMES, diplomacyChoices, diplomacyChoice, enemyOccupied, isCapital } from "../shared/game.js";
+  roadProblem, hasRoad, ROAD_ROUNDS, BUILDABLE, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, buildInfo, fortProblem, FORT_ROUNDS, bridgeProblem, improvementOwner, moveRelationRisks, attackRelationRisks, pillageProblem, pillageRelationRisks, isRanged, RELATION_NAMES, diplomacyChoices, diplomacyChoice, enemyOccupied, isCapital, foundRelationRisks, expandRelationRisks } from "../shared/game.js";
 import { attackTargets, predictAttack } from "../shared/combat.js";
 import { renderAttackWindow } from "./attackwindow.js";
 import { terrainInfo, FEATURES } from "../shared/terrain.js";
@@ -1071,10 +1071,16 @@ function foundCityControls(unit) {
   const btn = Object.assign(document.createElement("button"), { type: "button", className: "primary", textContent: "Anlägg boning", disabled: !!problem });
   btn.addEventListener("click", () => {
     if (!actions || replaying || walking) return;
-    btn.disabled = true;
-    btn.textContent = "Anlägger…";
-    foundingAt = tileIndex(unit.q, unit.r);
-    actions.onFoundCity(unit.id);
+    const go = () => {
+      if (!actions || replaying || walking) return;
+      btn.disabled = true;
+      btn.textContent = "Anlägger…";
+      foundingAt = tileIndex(unit.q, unit.r);
+      actions.onFoundCity(unit.id);
+    };
+    // en annan spelares förädling inom gränsen blir en fientlig handling: fråga först (Gustafs beslut 2026-12-06)
+    const risks = foundRelationRisks(pv, unit, relationNow);
+    if (risks.length) warnRelation(risks, go); else go();
   });
   return [withInfo(btn, here)];
 }
@@ -1438,10 +1444,15 @@ function pickExpand(tile) {
   if (expandingCity == null) return false;
   if (tile && shown.expandTiles?.has(tile.index) && actions) {
     const cityId = expandingCity;
-    expandingCity = null;
-    actions.onExpandBorder(cityId, tile.q, tile.r);
-    drawSelection();
-    drawHud();
+    const go = () => {
+      expandingCity = null;
+      actions.onExpandBorder(cityId, tile.q, tile.r);
+      drawSelection();
+      drawHud();
+    };
+    // en annan spelares förädling på rutan blir en fientlig handling: fråga först (Gustafs beslut 2026-12-06); vid Nej väljer man en annan ruta
+    const risks = expandRelationRisks(shown.data.view, shown.data.seat, tile.index, relationNow);
+    if (risks.length) warnRelation(risks, go); else go();
     return true;
   }
   if (!shown.expandTiles?.size) { stopExpand(); return false; }   // ingen ruta att välja: valläget släpper

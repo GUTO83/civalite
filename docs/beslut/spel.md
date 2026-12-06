@@ -74,3 +74,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   spelare kvar har hen vunnit (`resign` i game.js, serveråtgärd `resign`). De andra får rutan "X har gett upp." Den som gett upp kommer
   till startsidan.
 - Gustafs beslut 2026-12-06: alla spel och alla anonyma inloggningar raderades. Webbläsaren loggar nu in på nytt av sig själv när servern svarar att inloggningen inte finns (401 i `call`, api.js; v0.227).
+- Gustafs beslut 2026-12-06 (v0.228): att anlägga en boning vars gräns omfattar en annan spelares förädling, eller utöka gränsen över en sådan ruta, är en fientlig handling: relationen blir fientlig (om den inte redan är sämre). Först kommer varningsrutan ("Varning – detta kommer innebära … Fientlig med …") med Ja och Nej (`foundRelationRisks`, `expandRelationRisks`, `claimedImprovementOwners`). Vid Nej vid utökning väljer man en annan ruta.

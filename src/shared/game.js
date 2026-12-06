@@ -158,7 +158,10 @@ export function expandBorder(state, seat, cityId, q, r) {
   const i = gridOf(state.map).index(q, r);
   if (!borderCandidates(state, city, new Set(state.explored[seat])).has(i)) throw new Error("Rutan ligger inte intill gränsen, eller hör redan till en boning");
   const cities = state.cities.map(c => (c.id === cityId ? { ...c, territory: [...cityTerritory(state.map, c), i], expand: c.expand - 1 } : c));
-  return { state: { ...state, cities }, event: { type: "expand_border", seat, payload: { cityId, tile: i } } };
+  // en annan spelares förädling inom den nya gränsen: fientlig (Gustafs beslut 2026-12-06)
+  let next = { ...state, cities };
+  for (const other of claimedImprovementOwners(state, seat, [i])) next = worsenRelation(next, seat, other, "hostile");
+  return { state: next, event: { type: "expand_border", seat, payload: { cityId, tile: i } } };
 }
 
 // Boningens egen ruta ger alltid minst så här mycket (som stadsrutan i Civ), så att en
@@ -520,6 +523,17 @@ export function pillageProblem(world, unit) {
   return null;
 }
 // Hur relationen till ägaren skulle ändras (för varningen; current(other) = relationen nu)
+// Ägarna (andra spelare) till förädlingar på rutorna tiles: att ta in dem inom sin gräns – anlägga en boning
+// eller utöka gränsen – är en fientlig handling (Gustafs beslut 2026-12-06). world = tillståndet eller vyn.
+export function claimedImprovementOwners(world, seat, tiles) {
+  const improvements = world.improvements ?? world.map.improvements ?? {}, out = new Set();
+  for (const i of tiles) if (improvements[i]) { const o = improvementOwner(world, i); if (o != null && o !== seat) out.add(o); }
+  return [...out];
+}
+export const foundRelationRisks = (world, unit, current) =>
+  relationRisks(claimedImprovementOwners(world, unit.owner, tilesAround(world.map, unit, CITY_WORK_RADIUS)).map(other => ({ other, to: "hostile" })), current);
+export const expandRelationRisks = (world, seat, i, current) =>
+  relationRisks(claimedImprovementOwners(world, seat, [i]).map(other => ({ other, to: "hostile" })), current);
 export function pillageRelationRisks(world, unit, current) {
   const i = gridOf(world.map).index(unit.q, unit.r), owner = improvementOwner(world, i);
   if (owner == null || owner === unit.owner) return [];
@@ -853,6 +867,8 @@ export function foundCity(state, seat, unitId) {
   for (const i of visibleTiles(next, seat)) explored.add(i);
   next.explored = state.explored.map((e, s) => (s === seat ? [...explored].sort((a, b) => a - b) : e));
 
+  // en annan spelares förädling inom den nya boningens gräns: fientlig (Gustafs beslut 2026-12-06)
+  for (const other of claimedImprovementOwners(state, seat, city.territory)) Object.assign(next, worsenRelation(next, seat, other, "hostile"));
   const shownCity = { id: city.id, owner: seat, name: city.name, q: city.q, r: city.r };
   return { state: next, event: { type: "found_city", seat, payload: { unitId, city: shownCity, seenBy } } };
 }
