@@ -5,8 +5,9 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Servern bestämmer allt; webbläsaren får bara spelarens vy (fog of war, ingen seed).
   Optimistisk låsning med `games.version`. Händelser i `game_events` (med vem som såg vad).
 - Nytt spel = en lobby utan karta. Värden har plats 1, andra tar lediga platser via kod/länk och
-  väljer civilisation (Sverige, England, Ryssland, Rom; unika, ännu utan effekt). Värden startar
+  väljer civilisation (Sverige, England, Frankrike, Rom; unika, ännu utan effekt). Värden startar
   (minst 2); då skapas världen för just de spelarna och startplatserna lottas. Ingen hot-seat.
+- Gustafs beslut 2026-12-06: Ryssland tas bort och ersätts av Frankrike (trikolor; städer Paris, Orléans, Reims …).
 - Start: en nybyggare och en krigare (grottmänniska med klubba) per spelare.
 - Uppspelning av andras drag (det man kunde se) när ens tur börjar, med Hoppa över och
   "▶ Förra rundan".

@@ -3,7 +3,7 @@ import { gridOf } from "../src/shared/grid.js";
 import { key, hexDist } from "../src/shared/hex.js";
 let checked = 0, withSeen = 0, leaks = 0;
 for (let g = 0; g < 60; g++) {
-  let state = createGame({ settings: { shape: "pangea", size: "small", players: 3 }, seed: 1000 + g, civs: ["sweden", "rome", "russia"] });
+  let state = createGame({ settings: { shape: "pangea", size: "small", players: 3 }, seed: 1000 + g, civs: ["sweden", "rome", "france"] });
   const events = []; let id = 1;
   for (let step = 0; step < 90; step++) {
     const seat = state.currentSeat;

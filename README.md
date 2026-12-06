@@ -18,7 +18,7 @@ src/shared/             regler och kartgenerator – körs både i webbläsaren 
   techs.js              teknologierna: namn, kostnad, vad de kräver, och vilka alla har från början
   mapgen.js             kartgenerator: former, storlekar, floder, startplatser
   game.js               spelets tillstånd och regler: skapa/starta parti, synlighet, förflyttning, boningar, produktion, turer
-  civs.js               civilisationer (Sverige, England, Ryssland, Rom)
+  civs.js               civilisationer (Sverige, England, Frankrike, Rom)
 src/client/             webbläsaren
   main.js               växlar mellan sidorna
   api.js                anrop till servern (anonym inloggning via Supabase)

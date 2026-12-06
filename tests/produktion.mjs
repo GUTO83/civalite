@@ -8,7 +8,7 @@ const expectError = (fn, why) => { try { fn(); bad++; console.log("borde ha neka
 
 for (let g = 0; g < 40; g++) {
   games++;
-  let state = createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 9000 + g, civs: ["england", "russia"] });
+  let state = createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 9000 + g, civs: ["england", "france"] });
   const grid = gridOf(state.map);
   const settler = state.units.find(u => u.owner === 0 && u.type === "settler");
   state = foundCity(state, 0, settler.id).state;

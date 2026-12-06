@@ -34,7 +34,7 @@ export const UNIT_LOOKS = {
 export const CIV_LOOKS = {
   sweden: {},
   england: {},
-  russia: {},
+  france: {},
   rome: {},
 };
 

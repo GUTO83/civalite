@@ -11,8 +11,8 @@ export const CIVS = {
     name: "Sverige", cityNames: ["Uppsala", "Birka", "Sigtuna", "Skara", "Lund", "Visby", "Kalmar", "Stockholm", "Linköping", "Västerås"] },
   england: { flag: `<rect width="24" height="24" fill="#ffffff"/><path d="M0 10h24v4H0zM10 0h4v24h-4z" fill="#ce1124"/>`,
     name: "England", cityNames: ["London", "York", "Winchester", "Canterbury", "Bristol", "Norwich", "Oxford", "Exeter", "Lincoln", "Chester"] },
-  russia: { flag: `<rect width="24" height="8" fill="#ffffff"/><rect y="8" width="24" height="8" fill="#0039a6"/><rect y="16" width="24" height="8" fill="#d52b1e"/>`,
-    name: "Ryssland", cityNames: ["Novgorod", "Moskva", "Vladimir", "Pskov", "Smolensk", "Rostov", "Tver", "Suzdal", "Jaroslavl", "Rjazan"] },
+  france: { flag: `<rect width="8" height="24" fill="#002654"/><rect x="8" width="8" height="24" fill="#ffffff"/><rect x="16" width="8" height="24" fill="#ce1126"/>`,
+    name: "Frankrike", cityNames: ["Paris", "Orléans", "Reims", "Tours", "Rouen", "Chartres", "Lyon", "Bordeaux", "Toulouse", "Marseille"] },
   rome: { flag: `<rect width="24" height="24" fill="#6b1f6e"/><text x="12" y="14.6" text-anchor="middle" font-family="Georgia, serif" font-weight="700" font-size="6.4" fill="#e8c14a">SPQR</text>`,
     name: "Rom", cityNames: ["Roma", "Antium", "Cumae", "Neapolis", "Ravenna", "Capua", "Arretium", "Mediolanum", "Ostia", "Tarentum"] },
 };
