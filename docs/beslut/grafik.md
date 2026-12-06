@@ -93,3 +93,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-06 (v0.205): en figur som arbetar (förädlar, bygger väg eller träfästning) eller håller på att förskansa sig
   har ett dammoln runt foten: låga puffar som virvlar upp och löses upp (`makeDust` i models.js, färgen `dust` i palette.js). Syns för
   alla som ser figuren; därför skickas en påbörjad förskansning nu till andra som `fortifying` (ändrar strid.md: förut syntes bara färdig).
+- Gustafs önskemål 2026-12-06 (v0.207): förädlingsflaggan högre (stång 0,56 i stället för 0,24) och större vimpel, så att den syns
+  över skogens träd (en förädlad skog dolde den förut).

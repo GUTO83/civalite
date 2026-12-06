@@ -406,11 +406,12 @@ export function animateShields(t) {
 // Liten flagga i spelarens färg (Gustafs beslut 2026-12-05): en tunn stång med en vimpel, över förädlade rutor
 export function makeFlag(color) {
   const g = new THREE.Group();
-  g.add(part(cyl(0.007, 0.009, 0.24, 5), COLORS.city.palisadeRail, 0, 0.12, 0));
+  // högre och större än förut (Gustafs önskemål 2026-12-06), så att den syns över skogens träd
+  g.add(part(cyl(0.009, 0.012, 0.56, 5), COLORS.city.palisadeRail, 0, 0.28, 0));
   const cloth = new THREE.Shape();
-  cloth.moveTo(0, 0); cloth.lineTo(0.11, -0.025); cloth.lineTo(0, -0.06);
+  cloth.moveTo(0, 0); cloth.lineTo(0.17, -0.04); cloth.lineTo(0, -0.1);
   const flag = new THREE.Mesh(new THREE.ShapeGeometry(cloth), new THREE.MeshStandardMaterial({ color, side: THREE.DoubleSide, flatShading: true, roughness: 0.8 }));
-  flag.position.set(0.004, 0.235, 0);
+  flag.position.set(0.005, 0.55, 0);
   flag.castShadow = true;
   g.add(flag);
   return g;
