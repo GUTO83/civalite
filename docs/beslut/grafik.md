@@ -87,3 +87,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   `FORT_R` i gameview.js) så att två figurers fötter bredvid varandra ändå ryms innanför, och den står på en låg jordvall
   (`rampart` i `makePalisade`, färgen `rampart` i palette.js) med öppningar vid portarna. Boningens pallisad är som förut.
 - Gustafs önskemål 2026-12-06 (v0.202): styrkebrickan större (0,19 i stället för 0,13) med större siffra (ritad i 128 bildpunkter).
+- Gustafs önskemål 2026-12-06 (v0.203): gränsbandet hänger ihop från ruta till ruta. Där gränsen fortsätter längs en grannruta i
+  samma område ligger bandets inre hörn på kanten mellan rutorna (samma punkt från båda håll, samma bredd), i stället för
+  in mot varje rutas mitt som gav hack (`cornerNeighbors` i render/borders.js). Utåtvända hörn som förut.

@@ -12,6 +12,13 @@ const edgeCorners = DIRS.map(([dq, dr]) => {
   const w = toWorld(dq, dr), a = Math.atan2(w.z, w.x);
   return [a - Math.PI / 6, a + Math.PI / 6].map(b => [Math.cos(b), Math.sin(b)]);
 });
+// för varje kant: grannarna som delar dess två hörn (riktningarna 60° åt var sitt håll)
+const angleOf = ([dq, dr]) => { const w = toWorld(dq, dr); return Math.atan2(w.z, w.x); };
+const angDiff = (x, y) => Math.abs(Math.atan2(Math.sin(x - y), Math.cos(x - y)));
+const cornerNeighbors = DIRS.map(dir => {
+  const a = angleOf(dir);
+  return [-Math.PI / 3, Math.PI / 3].map(o => DIRS.findIndex(e => angDiff(angleOf(e), a + o) < 0.1));
+});
 const SEG = 6;            // varje kant delas i så många bitar, så att bandet kan följa kullarna
 const LIFT = 0.014;       // så högt över marken
 const DASH_W = 0.03;      // skiljelinjens halva bredd (andel av rutans radie)
@@ -42,6 +49,8 @@ export function buildBorders(map, grid, areas, hillHeight = null) {
       const { q, r } = grid.coord(i);
       const { x, z } = grid.pos(q, r), flat = surfaceHeight(t);
       const point = (lx, lz) => [x + lx, (hillHeight?.(i, lx, lz) ?? flat) + LIFT, z + lz];
+      const nb = [];
+      for (const { d, j } of grid.neighbors(i)) nb[d] = j;
       for (const { d, j } of grid.neighbors(i)) {
         if (j !== undefined && area.has(j)) continue;
         const [[ax, az], [bx, bz]] = edgeCorners[d];
@@ -58,11 +67,23 @@ export function buildBorders(map, grid, areas, hillHeight = null) {
           }
           continue;
         }
+        // bandets inre hörn: i ett utåtvänt hörn (bara den här rutan i området) in mot rutans mitt; där gränsen
+        // fortsätter längs en grannruta i samma område läggs hörnet på kanten mellan de två rutorna, så att
+        // banden möts i en gemensam punkt med samma bredd (Gustafs önskemål 2026-12-06)
+        const out = toWorld(...DIRS[d]);
+        const inner = ([vx, vz], k) => {
+          const n = nb[cornerNeighbors[d][k]];
+          if (n === undefined || !area.has(n)) return [vx * BORDER_IN, vz * BORDER_IN];
+          const ox = vx - out.x, oz = vz - out.z, len = Math.hypot(ox, oz) || 1;
+          return [vx + ox / len * (1 - BORDER_IN), vz + oz / len * (1 - BORDER_IN)];
+        };
+        const [ix0, iz0] = inner([ax, az], 0), [ix1, iz1] = inner([bx, bz], 1);
         for (let s = 0; s < SEG; s++) {
           const u0 = s / SEG, u1 = (s + 1) / SEG;
           const ex = u => ax + (bx - ax) * u, ez = u => az + (bz - az) * u;
+          const ix = u => ix0 + (ix1 - ix0) * u, iz = u => iz0 + (iz1 - iz0) * u;
           const A = point(ex(u0), ez(u0)), B = point(ex(u1), ez(u1));
-          const a = point(ex(u0) * BORDER_IN, ez(u0) * BORDER_IN), b = point(ex(u1) * BORDER_IN, ez(u1) * BORDER_IN);
+          const a = point(ix(u0), iz(u0)), b = point(ix(u1), iz(u1));
           pts.push(...A, ...B, ...b, ...A, ...b, ...a);
         }
       }
