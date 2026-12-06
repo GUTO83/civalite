@@ -391,9 +391,24 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
     if (roadHere || cityTiles.has(i)) {
       const toward = grid.neighbors(i).filter(({ j }) => j !== undefined && isShown(j)
         && (roadHere ? map.roads?.[j] || cityTiles.has(j) : map.roads?.[j])).map(({ d }) => d);
-      const segs = toward.map(d => { const [ex, ez] = edgeMid(d); return Array.from({ length: 13 }, (_, s) => [ex * s / 12, ez * s / 12]); });
-      if (!segs.length && roadHere) segs.push(Array.from({ length: 5 }, (_, s) => [-0.16 + 0.08 * s, 0]));
       const lines = riverLines.get(i);
+      const line = (a, b, n) => Array.from({ length: n + 1 }, (_, s) => [a[0] + (b[0] - a[0]) * s / n, a[1] + (b[1] - a[1]) * s / n]);
+      let segs;
+      if (roadHere && lines?.length && lines[0].length > 1) {
+        // bro (Gustafs önskemål 2026-12-06): går alltid tvärs över hela floden vid flodens mitt på rutan, och vägen
+        // från varje granne med väg går fram till brons fäste på sin sida av floden
+        const mid = lines[0][0], nx = lines[0][1][0] - mid[0], nz = lines[0][1][1] - mid[1], nl = Math.hypot(nx, nz) || 1;
+        const cross = [-nz / nl, nx / nl], L = 0.27;
+        const ends = [[mid[0] - cross[0] * L, mid[1] - cross[1] * L], [mid[0] + cross[0] * L, mid[1] + cross[1] * L]];
+        segs = [line(ends[0], ends[1], 12)];
+        for (const d of toward) {
+          const e = edgeMid(d), side = (e[0] - mid[0]) * cross[0] + (e[1] - mid[1]) * cross[1];
+          segs.push(line(e, ends[side >= 0 ? 1 : 0], 10));
+        }
+      } else {
+        segs = toward.map(d => { const [ex, ez] = edgeMid(d); return Array.from({ length: 13 }, (_, s) => [ex * s / 12, ez * s / 12]); });
+        if (!segs.length && roadHere) segs.push(Array.from({ length: 5 }, (_, s) => [-0.16 + 0.08 * s, 0]));
+      }
       for (const pts of segs) {
         const ys = [], cs = [];
         for (const [px, pz] of pts) {
