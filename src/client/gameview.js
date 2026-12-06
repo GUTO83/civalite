@@ -13,7 +13,7 @@ import { sleep, glide, stepTo, lunge, shoot, growIn, point, tween } from "./rend
 import { reachableTiles, movesLeft, maxMoves, UNIT_TYPES, tileYields, tileMoveCost, hasRiver, hasFreshWater,
   foundCityProblem, cityYields, cityTerritory, citySize, CITY_NAME_MAX, buildTurnsLeft, speedFactor,
   improveProblem, IMPROVE_ROUNDS, researchPerRound, maxHp, unitHp, isFortified, fortifyProblem, FORTIFY_BONUS, EQUIPMENT, equipTech, equipProblem, transferTargets, unitStrength, unitRangedStrength, unitHomeCity, resourcesOnTile,
-  roadProblem, hasRoad, ROAD_ROUNDS, BUILDABLE, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, buildInfo, fortProblem, FORT_ROUNDS, bridgeProblem, improvementOwner, moveRelationRisks, attackRelationRisks, pillageProblem, pillageRelationRisks, isRanged, RELATION_NAMES, diplomacyChoices, diplomacyChoice, enemyOccupied, isCapital, foundRelationRisks, expandRelationRisks } from "../shared/game.js";
+  roadProblem, hasRoad, ROAD_ROUNDS, BUILDABLE, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, buildInfo, fortProblem, FORT_ROUNDS, bridgeProblem, improvementOwner, moveRelationRisks, attackRelationRisks, pillageProblem, pillageRelationRisks, isRanged, RELATION_NAMES, diplomacyChoices, diplomacyChoice, enemyOccupied, isCapital, foundRelationRisks, expandRelationRisks, cityResources, cityFood, unitUpkeep } from "../shared/game.js";
 import { attackTargets, predictAttack } from "../shared/combat.js";
 import { renderAttackWindow } from "./attackwindow.js";
 import { terrainInfo, FEATURES } from "../shared/terrain.js";
@@ -171,6 +171,10 @@ function announceDiplomacy() {
       continue;
     }
     if (e.type === "resigned") { showNotice(`${who} har gett upp.`); continue; }
+    if (e.type === "starved") {   // matbrist (Gustafs beslut 2026-12-06)
+      showNotice(e.shrank ? `${e.name} har krympt av brist på mat.` : `Brist på mat i ${e.name}: en ${(UNIT_TYPES[e.unitType]?.name ?? "enhet").toLowerCase()} har försvunnit.`);
+      continue;
+    }
     if (e.type === "pillaged") { showNotice(`${who} har förstört en förädling (${(resourceInfo(e.resource)?.name ?? e.resource ?? "").toLowerCase()}) hos dig!`); continue; }
     if (e.type === "captured") { showNotice(e.choice === "take" ? `${who} har tagit över ${e.name}!` : `${who} har raserat ${e.name}!`); continue; }
     const [title] = DIPLOMACY_NOTICE[e.answer ? `${e.choice}:${e.answer}` : e.choice]?.(who) ?? [`${who} har ändrat er relation.`];
@@ -232,7 +236,7 @@ export function setActions(a) { actions = a; }
 export function showGame(data, { keepCamera = false } = {}) {
   if (walking) { walking.pending = [data, { keepCamera }]; return; }   // visas när enheten gått klart
   // diplomati spelas inte upp utan visas som rutor när turen börjar (Gustafs beslut 2026-12-04)
-  const note = e => ["diplomacy", "captured", "pillaged", "resigned", "improved"].includes(e.type);   // förlorad boning och förstörd förädling visas också som ruta
+  const note = e => ["diplomacy", "captured", "pillaged", "resigned", "improved", "starved"].includes(e.type);   // förlorad boning och förstörd förädling visas också som ruta
   if (data.replay?.some(note)) data = { ...data, diplomacy: data.replay.filter(note), replay: data.replay.filter(e => !note(e)) };
   const { game, seat, view: pv } = data;
   if (!view) {
@@ -696,6 +700,12 @@ function drawHud() {
     warnings.push({ text: `${c.name} producerar inget`, open: () => { openCityProduction(c, true); } });
   for (const c of pv.cities.filter(c => c.owner === seat && c.expand > 0))
     warnings.push({ text: `${c.name} kan utöka sin gräns`, open: () => { startExpand(c); } });
+  // brist på mat (Gustafs beslut 2026-12-06): består den när nästa tur börjar försvinner en enhet eller boningen krymper
+  for (const c of pv.cities.filter(c => c.owner === seat)) {
+    const res = cityResources({ map: pv.map, cities: pv.cities }, c, pv.techs ?? []);
+    const { surplus } = cityFood(pv.map, c, speed(), res, enemyTiles(), unitUpkeep(pv.units, c));
+    if (surplus < 0) warnings.push({ text: `${c.name} har brist på mat`, open: () => { openCityOverview(c); } });
+  }
   const showAlert = game.status === "active" && myTurn() && !replaying && warnings.length > 0;
   if (!showAlert) alertOpen = false;
   $("turnAlert").hidden = !showAlert;
@@ -1109,6 +1119,14 @@ function buildStatus(city) {
   return `bygger ${(buildInfo(city.build)?.name ?? city.build).toLowerCase()}, ${when}`;
 }
 
+// Öppnar boningens fönster på fliken Översikt och flyttar kameran dit (matbristen i listan under timglaset)
+function openCityOverview(c) {
+  researchOpen = false; alertOpen = false; selectedId = null; selectedTile = tileIndex(c.q, c.r);
+  cityPanelId = c.id; cityTab = "overview"; renamingId = null;
+  const p = tilePos(c.q, c.r); view.panTo(p.x, p.z);
+  drawSelection();
+  drawHud();
+}
 // Öppnar boningens fönster på fliken Produktion (pan: flytta kameran dit, samma zoom)
 function openCityProduction(c, pan = false) {
   researchOpen = false; alertOpen = false; selectedId = null; selectedTile = tileIndex(c.q, c.r);

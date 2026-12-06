@@ -113,3 +113,8 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   säte när spelarens nästa tur börjar; flytten kan ångras innan dess. Claudes val: tas eller raseras sätet (och i äldre spel utan säte)
   räknas spelarens äldsta kvarvarande boning som säte (`isCapital`). Sätet ger ännu inga fördelar.
 - Gustafs beslut 2026-12-06 (v0.222): erövras eller raseras enheternas hemboning får de sätet som ny hemboning (`captureCity`; förut blev de utan hemboning). Var det sätet som togs går de till den boning som då räknas som säte (den äldsta kvarvarande).
+- Gustafs beslut 2026-12-06 (v0.232, ändrar hur underskott fungerar): brist på mat (mindre mat än invånarna och enheterna äter) syns
+  som en rad i listan under det röda utropstecknet ("… har brist på mat", öppnar boningens Översikt) och i Översikten. Består bristen
+  när ägarens nästa tur börjar försvinner en slumpad enhet med boningen som hemboning, en per tur så länge bristen består; finns
+  ingen sådan krymper boningen 1 (aldrig under 1). Ägaren får en ruta om det. Claudes val: matförrådet rörs inte en tur med brist
+  (förut åts förrådet först och boningen krympte när det tog slut).

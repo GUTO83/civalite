@@ -790,6 +790,8 @@ export function growCity(city, surplus) {
 export function growthOutlook(map, city, speed = 1, resources = null, blocked = null, upkeep = 0) {
   const { surplus } = cityFood(map, city, speed, resources, blocked, upkeep);
   const food = city.food ?? 0, size = citySize(city);
+  // brist: när ägarens nästa tur börjar försvinner en enhet (om boningen har några), annars krymper boningen
+  if (surplus < 0 && (upkeep > 0 || size > 1)) return { kind: "starve", unit: upkeep > 0, rounds: 1 };
   if (surplus > 0) return { kind: "grow", rounds: Math.max(1, Math.ceil((growthNeeded(size) - food) / surplus)) };
   if (surplus < 0 && size > 1) return { kind: "shrink", rounds: Math.floor(food / -surplus) + 1 };
   return { kind: "still", rounds: null };
@@ -1488,14 +1490,27 @@ export function endTurn(state, seat) {
   const p = nextSeat;
   // boningarna samlar, och byggen som är betalda blir klara (om det finns plats för enheten)
   let next = { ...state, units: [...state.units], cities: [] };
-  const built = [];
+  const built = [], starved = [];
   for (const c of state.cities) {
     if (c.owner !== p) { next.cities.push(c); continue; }
     const res = cityResources(state, c, playerTechs(state, p));   // vilt och vete ger mat
     const blocked = enemyOccupied(state, p);   // rutor där en fiende i krig står ger inget (Gustafs önskemål 2026-12-06)
     const y = cityYields(state.map, c, speedFactor(state.settings), res, blocked);
-    const { surplus } = cityFood(state.map, c, speedFactor(state.settings), res, blocked, unitUpkeep(state.units, c));
-    let city = { ...c, ...growCity(c, surplus), production: round1((c.production ?? 0) + y.production) };
+    const { surplus } = cityFood(state.map, c, speedFactor(state.settings), res, blocked, unitUpkeep(next.units, c));
+    // brist på mat när ägarens tur börjar (Gustafs beslut 2026-12-06): en slumpad enhet med boningen som hemboning
+    // försvinner (en per tur, så länge bristen består); finns ingen sådan krymper boningen 1 (aldrig under 1). Claudes val:
+    // förrådet av mat rörs inte den turen.
+    let grown;
+    if (surplus < 0) {
+      const homed = next.units.filter(u => u.home === c.id && u.owner === c.owner);
+      if (homed.length) {
+        const victim = homed[(((state.turn ?? 0) * 7919 + c.id * 104729 + (state.decoSalt ?? 0)) >>> 0) % homed.length];
+        next.units = next.units.filter(u => u.id !== victim.id);
+        starved.push({ cityId: c.id, name: c.name, unitType: victim.type });
+      } else if (citySize(c) > 1) starved.push({ cityId: c.id, name: c.name, shrank: true });
+      grown = { size: homed.length ? citySize(c) : Math.max(1, citySize(c) - 1), food: c.food ?? 0 };
+    } else grown = growCity(c, surplus);
+    let city = { ...c, ...grown, production: round1((c.production ?? 0) + y.production) };
     // ny största storlek som ger en ruta till gränsen
     const peak = Math.max(c.peak ?? citySize(c), citySize(c));
     if (city.size > peak) {
@@ -1608,7 +1623,7 @@ export function endTurn(state, seat) {
   const units = next.units.map(u => { if (u.owner !== nextSeat) return u; const { riverStep, viaRiver, ...rest } = u; return { ...rest, mp: maxMoves(u) }; });
   return {
     state: { ...next, units, currentSeat: nextSeat, turn },
-    event: { type: "end_turn", seat, payload: { nextSeat, turn, ...(built.length ? { built } : {}), ...(improved.length ? { improved } : {}), ...(roadsBuilt.length ? { roads: roadsBuilt } : {}), ...(fortsBuilt.length ? { forts: fortsBuilt } : {}), ...(learned ? { learned } : {}) } },
+    event: { type: "end_turn", seat, payload: { nextSeat, turn, ...(built.length ? { built } : {}), ...(improved.length ? { improved } : {}), ...(roadsBuilt.length ? { roads: roadsBuilt } : {}), ...(fortsBuilt.length ? { forts: fortsBuilt } : {}), ...(starved.length ? { starved } : {}), ...(learned ? { learned } : {}) } },
   };
 }
 
@@ -1645,6 +1660,8 @@ export function replayFor(events, seat) {
     if (e.type === "end_turn") {
       const p = e.payload ?? {};
       if (p.nextSeat === seat) for (const x of p.improved ?? []) out.push({ id: e.id, seat: e.seat, type: "improved", resource: x.resource, city: x.city ?? null });
+      // matbrist: en enhet försvann eller boningen krympte (Gustafs beslut 2026-12-06)
+      if (p.nextSeat === seat) for (const x of p.starved ?? []) out.push({ id: e.id, seat: e.seat, type: "starved", name: x.name, unitType: x.unitType ?? null, shrank: !!x.shrank });
       continue;
     }
     // en spelare har gett upp: alla andra får veta det (en ruta)

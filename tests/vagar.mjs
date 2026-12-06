@@ -43,7 +43,8 @@ for (let g = 0; g < 25; g++) {
     // bro kräver 1 ledigt trä i arbetarens hemboning, som träfästningen (Gustafs beslut 2026-12-06)
     ok(/hör inte till/.test(roadProblem(state, worker(1, river, grid), BRIDGES) ?? ""), "bro utan hemboning");
     const woodTile = flat.find(i => i !== flat[0]) ?? flat[0], cc = grid.coord(flat[0]);
-    const town = { id: 9, owner: 0, name: "Bo", q: cc.q, r: cc.r, size: 1, territory: [flat[0], woodTile] };
+    // gott om mark, så att boningen inte får matbrist (då försvinner arbetare; Gustafs beslut 2026-12-06)
+    const town = { id: 9, owner: 0, name: "Bo", q: cc.q, r: cc.r, size: 1, territory: [...new Set([...flat.slice(0, 10), woodTile])] };
     const homed = (id, i) => ({ ...worker(id, i, grid), home: 9 });
     const noWood = { ...state, cities: [town], currentSeat: 0, techs: [BRIDGES, BRIDGES] };
     ok(/Kräver 1 trä/.test(roadProblem(noWood, homed(1, river), BRIDGES) ?? ""), "bro utan trä");
@@ -52,6 +53,7 @@ for (let g = 0; g < 25; g++) {
     ws = startRoad(ws, 0, 1).state;
     ok(ws.units[0].work?.bridge && cityResourceBalance(ws, town, BRIDGES).wood?.free === 0, "trät tas i anspråk när bron börjar");
     ok(/Kräver 1 trä/.test(roadProblem(ws, ws.units[1], BRIDGES) ?? ""), "samma trä räcker inte till två broar");
+    ws = { ...ws, units: ws.units.filter(u => u.id === 1) };   // bara den som bygger
     for (let k = 0; k < ROAD_ROUNDS; k++) ws = endTurn(endTurn(ws, 0).state, 1).state;
     ok(ws.roads[river] && ws.bridges?.[river]?.city === 9 && cityResourceBalance(ws, town, BRIDGES).wood?.used === 1, "bron håller trät");
     ok(playerView(ws, 0).map.bridges?.[river]?.city === 9 && !playerView(ws, 1).map.bridges?.[river], "egna broars anspråk i vyn");

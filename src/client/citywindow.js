@@ -237,9 +237,10 @@ export function renderCityWindow(root, o) {
     growFill.style.width = `${Math.min(100, (stored / need) * 100)}%`;
     growBar.append(growFill);
     const growText = out.kind === "grow" ? (out.rounds === 1 ? "Växer när din nästa tur börjar" : `Växer om ${out.rounds} rundor`)
+      : out.kind === "starve" ? (out.unit ? "Brist på mat – en enhet från boningen försvinner när din nästa tur börjar" : "Brist på mat – boningen krymper när din nästa tur börjar")
       : out.kind === "shrink" ? (out.rounds === 1 ? "Krymper när din nästa tur börjar – maten räcker inte" : `Krymper om ${out.rounds} rundor – maten räcker inte`)
       : food.surplus < 0 ? "Maten räcker inte, men storlek 1 är minst" : "Står still – inget överskott";
-    foodBox.append(top, bar, legend, growRow, growBar, el("div", out.kind === "shrink" ? "cw-lack" : "cw-muted", growText));
+    foodBox.append(top, bar, legend, growRow, growBar, el("div", out.kind === "shrink" || out.kind === "starve" ? "cw-lack" : "cw-muted", growText));
     body.append(foodBox);
 
     const facts = el("div", "cw-facts");
