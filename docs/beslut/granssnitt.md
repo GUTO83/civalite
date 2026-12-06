@@ -69,3 +69,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs beslut 2026-12-05 (v0.195): inforutan med antal enheter med förflyttning kvar (v0.193) är borttagen igen.
 - Gustafs önskemål 2026-12-05 (v0.196): högerklick tål mer från en musplatta – räknas som högerklick om knapp 2 trycktes eller
   släpptes, eller Ctrl+klick på Mac; tål 14 bildpunkters rörelse och 0,9 s (vänsterklick som förut 7 bildpunkter och 0,45 s).
+- Gustafs önskemål 2026-12-06 (v0.212): knapparna i enhetsrutan nere till vänster står bredvid varandra så långt det får plats (`groupButtons`, `.actrow`); rutan får vara upp till 440 bildpunkter bred (förut 300).

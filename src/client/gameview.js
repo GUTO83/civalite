@@ -783,8 +783,20 @@ function drawHud() {
   kids.push(...transferControls(unit));
   details.push(...panelHints.map(t => Object.assign(document.createElement("span"), { className: "hint", textContent: t })));
   showInfoWindow(title.textContent, details, "unit:" + unit.id);
-  panel.replaceChildren(...kids);
+  panel.replaceChildren(...groupButtons(kids));
   panel.hidden = false;
+}
+// Knappar som kommer efter varandra hamnar på samma rad, så långt det får plats (Gustafs önskemål 2026-12-06)
+function groupButtons(kids) {
+  const out = [];
+  let row = null;
+  for (const k of kids) {
+    const isButton = k.tagName === "BUTTON" || k.classList?.contains("act");
+    if (!isButton) { row = null; out.push(k); continue; }
+    if (!row) { row = Object.assign(document.createElement("div"), { className: "actrow" }); out.push(row); }
+    row.append(k);
+  }
+  return out;
 }
 
 // Infosymbol: ett litet i som ger en liten ruta med förklaringen när man trycker på det

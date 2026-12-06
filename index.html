@@ -88,7 +88,7 @@
   #gameView.lobbymode .gamepanel { top: 72px; bottom: auto; max-height: calc(100vh - 88px); }
 
   /* Under spelet: vald enhet, Avsluta tur, meddelanden */
-  .unitpanel { position: fixed; left: 12px; bottom: 12px; max-width: 300px; background: var(--panel); border: 1px solid var(--line);
+  .unitpanel { position: fixed; left: 12px; bottom: 12px; max-width: min(440px, calc(100vw - 24px)); background: var(--panel); border: 1px solid var(--line);
     border-radius: 12px; padding: 10px 14px; display: grid; gap: 2px; }
   .unitpanel b { font: 400 20px/1.15 Marcellus, Georgia, serif; color: #fff; }
   .unitpanel span { font-size: 14px; color: var(--ink); }
@@ -97,6 +97,9 @@
   .unitpanel button:disabled { opacity: .45; cursor: not-allowed; }
   .unitpanel button.secondary { background: transparent; color: var(--gold); border: 1px solid rgba(241, 193, 91, .7); }
   .unitpanel .homeline { display: flex; align-items: center; gap: 8px; }
+  /* knappar bredvid varandra så långt det går (Gustafs önskemål 2026-12-06) */
+  .unitpanel .actrow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; }
+  .unitpanel .actrow > button, .unitpanel .actrow > .act { margin-top: 0; }
   :is(.unitpanel, .dialog) .act { position: relative; justify-self: start; display: inline-block; margin-top: 6px; }
   :is(.unitpanel, .dialog) .act button:not(.infodot) { margin-top: 0; padding-right: 34px; }
   :is(.unitpanel, .dialog) .infodot { margin: 0; min-height: 0; width: 18px; height: 18px; padding: 0; border-radius: 50%; flex: none;
@@ -409,7 +412,7 @@
 </script>
 </head>
 <body>
-<div class="version" id="version">v0.211</div>
+<div class="version" id="version">v0.212</div>
 <section id="start" class="sea">
   <div class="start-inner">
     <svg id="startArt" class="art" role="img" aria-label="En ö med fält, skogar, kullar och berg"></svg>
