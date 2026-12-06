@@ -5,7 +5,7 @@ import * as THREE from "three";
 import { DIRS as HEX_DIRS } from "../shared/hex.js";
 import { createScene } from "./render/scene.js";
 import { buildTerrain, makeSelectionRing, LAND_TOP, surfaceHeight } from "./render/terrain.js";
-import { makeUnit, makeCityPiece, makePalisade, makePillageRuins, makeFlag, makeRuins, makeNamePlate, addHealthBar, addStrengthBadge, addFortifyShield, animateShields, onModelsLoaded, makeArrow, PLAYER_COLORS } from "./render/models.js";
+import { makeUnit, makeDust, makeCityPiece, makePalisade, makePillageRuins, makeFlag, makeRuins, makeNamePlate, addHealthBar, addStrengthBadge, addFortifyShield, animateShields, onModelsLoaded, makeArrow, PLAYER_COLORS } from "./render/models.js";
 import { makeTileMark, makeFootRing, pulseFootRing, makeMoveGlow, pulseMoveGlow } from "./render/markers.js";
 import { buildBorders, disposeBorders } from "./render/borders.js";
 import { setLoop, updateMotions } from "./render/motions.js";
@@ -414,6 +414,8 @@ function drawUnits(hidden = null, hiddenCities = null) {
       if (maxHp(u)) addHealthBar(model, unitHp(u), maxHp(u));   // hälsa, egna och andras (inte för civila)
       if (UNIT_TYPES[u.type]?.strength) addStrengthBadge(model, unitStrength(u));   // styrkan vid foten (med utrustning)
       if (isFortified(u)) addFortifyShield(model, PLAYER_COLORS[u.owner]);   // förskansad: sköld, syns för alla
+      // arbetar eller förskansar sig: dammoln runt foten, syns för alla som ser figuren (Gustafs önskemål 2026-12-06)
+      if (u.work || u.working || u.fortify === "pending" || u.fortifying) model.add(makeDust(Number(String(u.id).replace(/\D/g, "")) || 0));
       const { x, z } = tilePos(u.q, u.r);
       const shared = list.length > 1;
       const dx = shared ? (n === 0 ? -0.34 : 0.34) : 0;

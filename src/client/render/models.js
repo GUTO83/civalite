@@ -451,6 +451,34 @@ export function makePillageRuins(seed = 0, groundAt = null) {
   return g;
 }
 
+// Dammoln runt en figur som arbetar (förädlar, bygger väg eller träfästning) eller förskansar sig (Gustafs önskemål
+// 2026-12-06): låga, halvgenomskinliga puffar som virvlar upp runt foten och löses upp. Läggs på figuren.
+let dustGeo = null;
+export function makeDust(seed = 0) {
+  dustGeo ??= new THREE.IcosahedronGeometry(0.07, 0);
+  const g = new THREE.Group(), puffs = [];
+  const N = 6;
+  for (let k = 0; k < N; k++) {
+    const m = new THREE.Mesh(dustGeo, new THREE.MeshStandardMaterial({ color: C.dust, transparent: true, opacity: 0, depthWrite: false, flatShading: true, roughness: 1 }));
+    m.userData.angle = (k / N) * Math.PI * 2 + (seed % 11) * 0.37;
+    m.userData.phase = (k / N + (seed % 7) * 0.11) % 1;
+    puffs.push(m);
+    g.add(m);
+  }
+  puffs[0].onBeforeRender = () => {   // en gång per bildruta flyttas alla puffar
+    const t = performance.now() / 1000;
+    for (const m of puffs) {
+      const f = (t * 0.45 + m.userData.phase) % 1;   // 0 → 1 under drygt 2 sekunder
+      const a = m.userData.angle + f * 0.8, r = 0.18 + f * 0.22;
+      m.position.set(Math.cos(a) * r, 0.04 + f * 0.16, Math.sin(a) * r);
+      m.scale.setScalar(0.6 + f * 1.4);
+      m.material.opacity = 0.55 * Math.sin(Math.PI * f);
+    }
+  };
+  g.name = "dust";
+  return g;
+}
+
 export function makeRuins() {
   const g = new THREE.Group();
   const ground = 0x7d6e58, burnt = 0x3b3129, stone = 0x8a8478, wood = 0x5b4632;

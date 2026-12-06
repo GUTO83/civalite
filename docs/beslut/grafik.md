@@ -90,3 +90,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-06 (v0.203): gränsbandet hänger ihop från ruta till ruta. Där gränsen fortsätter längs en grannruta i
   samma område ligger bandets inre hörn på kanten mellan rutorna (samma punkt från båda håll, samma bredd), i stället för
   in mot varje rutas mitt som gav hack (`cornerNeighbors` i render/borders.js). Utåtvända hörn som förut.
+- Gustafs önskemål 2026-12-06 (v0.205): en figur som arbetar (förädlar, bygger väg eller träfästning) eller håller på att förskansa sig
+  har ett dammoln runt foten: låga puffar som virvlar upp och löses upp (`makeDust` i models.js, färgen `dust` i palette.js). Syns för
+  alla som ser figuren; därför skickas en påbörjad förskansning nu till andra som `fortifying` (ändrar strid.md: förut syntes bara färdig).

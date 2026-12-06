@@ -1112,12 +1112,14 @@ export function playerView(state, seat) {
     researchOptions: researchOffer(state, seat),   // de slumpade teknologierna spelaren kan välja mellan
     // andras enheter syns med sin hälsa (Gustafs beslut 2026-12-03), men inte hur mycket förflyttning de har kvar; en arbetare som förädlar
     // syns som arbetande (working), men inte vilken resurs det gäller; en förskansad figur syns som
-    // förskansad (fortified), men inte en som just börjat
+    // förskansad (fortified), och en som just börjat som fortifying (dammoln)
     units: state.units.filter(seen).map(u => (u.owner === seat ? u
       : { id: u.id, owner: u.owner, type: u.type, q: u.q, r: u.r, ...(u.hp != null ? { hp: u.hp } : {}), ...(u.facing != null ? { facing: u.facing } : {}), ...(u.work ? { working: true } : {}),
         // färdig utrustning syns för alla (yxan, hästen), men inte varifrån resursen kommer
         ...(Object.values(u.gear ?? {}).some(v => v.ready) ? { gear: Object.fromEntries(Object.entries(u.gear).filter(([, v]) => v.ready).map(([g]) => [g, { ready: true }])) } : {}),
-        ...(u.fortify === "done" ? { fortified: true } : {}) })),
+        ...(u.fortify === "done" ? { fortified: true } : {}),
+        // en figur som börjat förskansa sig syns som upptagen (dammoln), men får inte bonusen förrän den är klar (Gustafs önskemål 2026-12-06)
+        ...(u.fortify === "pending" ? { fortifying: true } : {}) })),
     // ruiner efter raserade boningar, på rutor spelaren känner till
     ruins: Object.fromEntries(Object.entries(state.ruins ?? {}).filter(([i]) => explored.has(Number(i)))),
     // andras boningar syns med namn, storlek, område och byggnader (pallisaden syns på kartan), men inte vad de har samlat
