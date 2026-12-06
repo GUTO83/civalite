@@ -104,3 +104,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   tillbaka innan dess avbryts nedräkningen. Ett återkallande går inte att ångra (Claudes val). Översikt visar "Pallisad (rivs om N rundor)".
 - Gustafs önskemål 2026-12-06 (v0.210): byter man ett pågående bygge som har produktion frågar en ruta mitt på skärmen först ("Byta produktion i …?", att produktionen går förlorad och bygget börjar från början) med Ja och Nej.
 - Gustafs önskemål 2026-12-06 (v0.211): står en stridande figur från en spelare man är i krig med på en av boningens rutor ger rutan varken mat eller produktion (`enemyOccupied`, `blocked` i cityYields). Boningens fönster säger hur många rutor som är ockuperade. Fientlig (inte krig) och civila figurer stoppar inte.
+- Gustafs önskemål 2026-12-06 (v0.217): Översikten i boningens fönster visar också resurserna som lediga/alla (t.ex. 1/2), som fliken Resurser.

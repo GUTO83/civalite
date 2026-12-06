@@ -93,7 +93,7 @@ export function renderCityWindow(root, o) {
   // boningens resurser: 1 per förädlad ruta (inom eller utanför gränsen), och hur många som är i anspråk
   const have = Object.entries(cityResourceBalance({ map, units: o.units ?? [] }, city, o.techs ?? []));
   // Resurserna som ikoner med namnet under och antalet i ett litet märke i hörnet (Gustafs beslut 2026-12-03)
-  const resourceGrid = (detail = false) => {
+  const resourceGrid = () => {
     if (!have.length) return el("div", "cw-muted", "Inga resurser än");
     const grid = el("div", "cw-res");
     for (const [r, b] of have) {
@@ -104,8 +104,8 @@ export function renderCityWindow(root, o) {
       item.addEventListener("click", e => { e.stopPropagation(); o.onInfo?.(item, `${resourceInfo(r)?.name ?? r}: ${resourceEffects(r).join(". ")}.`); });
       const pic = el("span", "cw-res-icon");
       pic.innerHTML = RESOURCE_ICONS[r] ?? "";
-      // i Resurser: lediga/alla (Gustafs beslut 2026-12-05), annars bara antalet
-      pic.append(el("b", "cw-res-count", detail ? `${b.free}/${b.total}` : String(b.total)));
+      // lediga/alla, i Resurser (Gustafs beslut 2026-12-05) och i Översikt (Gustafs önskemål 2026-12-06)
+      pic.append(el("b", "cw-res-count", `${b.free}/${b.total}`));
       item.append(pic, el("span", "", resourceInfo(r)?.name ?? r));
       grid.append(item);
     }
@@ -114,7 +114,7 @@ export function renderCityWindow(root, o) {
   const stock = city.production ?? 0;
   if (tab === "resources") {
     // Senare: föra över resurser till andra boningar (Gustafs beslut 2026-12-03); än så länge bara vad boningen har
-    body.append(resourceGrid(true));
+    body.append(resourceGrid());
     // det som tagit resurserna i anspråk, med Återkalla (Gustafs beslut 2026-12-05)
     const claims = cityClaims({ map, units: o.units ?? [] }, city);
     if (claims.length) {
