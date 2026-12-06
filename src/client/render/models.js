@@ -483,15 +483,19 @@ export function makeDust(seed = 0) {
 // Liten bondgård på ett fält inom en bonings gräns (Gustafs beslut 2026-12-06): en liten stuga med sadeltak och
 // några åkerrader. seed varierar färg och vinkel.
 export function makeFarmstead(seed = 0) {
+  // större och mer utbredd (Gustafs önskemål 2026-12-06): stuga i mitten, en åker på var sida och en höstack
   const g = new THREE.Group();
   const k = seed % 3;
-  g.add(part(box(0.1, 0.07, 0.075), C.walls[k], 0, 0.035, 0));                                  // stuga
-  const roof = part(cyl(0.001, 0.06, 0.11, 3), C.roofs[k], 0, 0.092, 0, 0, 0, Math.PI / 2);     // sadeltak (liggande prisma)
+  g.add(part(box(0.15, 0.1, 0.11), C.walls[k], 0, 0.05, 0));                                    // stuga
+  const roof = part(cyl(0.001, 0.088, 0.16, 3), C.roofs[k], 0, 0.133, 0, 0, 0, Math.PI / 2);     // sadeltak (liggande prisma)
   roof.scale.set(1, 1, 0.75);
   g.add(roof);
-  g.add(part(box(0.02, 0.035, 0.004), DARK, 0.02, 0.018, 0.039));                                // dörr
-  for (let r = 0; r < 4; r++) g.add(part(box(0.13, 0.01, 0.02), r % 2 ? C.furrow : C.crop, 0.13, 0.006, -0.05 + r * 0.032));
-  g.rotation.y = (seed % 5) * 0.25 - 0.5;   // lite olika vinkel, men åkern håller sig inom rutan
+  g.add(part(box(0.03, 0.05, 0.004), DARK, 0.03, 0.025, 0.057));                                 // dörr
+  for (const side of [-1, 1]) for (let r = 0; r < 5; r++)                                         // åkrar på båda sidor
+    g.add(part(box(0.15, 0.012, 0.026), r % 2 ? C.furrow : C.crop, side * 0.19, 0.007, -0.07 + r * 0.035));
+  g.add(part(cyl(0.035, 0.04, 0.05, 7), C.crop, 0.09, 0.025, 0.1));                               // höstack
+  g.add(part(cone(0.036, 0.035, 7), C.crop, 0.09, 0.067, 0.1));
+  g.rotation.y = (seed % 5) * 0.08 - 0.16;   // nästan rak, så att åkrarna håller sig inom rutan
   return g;
 }
 
