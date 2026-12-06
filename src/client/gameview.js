@@ -1503,7 +1503,17 @@ function giveOrder(tile) {
   };
   // in i en annan spelares gräns: varna först om relationen blir sämre (Gustafs beslut 2026-12-05)
   const risks = moveRelationRisks(shown.data.view, shown.data.seat, target.path, relationNow);
-  if (risks.length) warnRelation(risks, go); else go();
+  const relationThenGo = () => { if (risks.length) warnRelation(risks, go); else go(); };
+  // en arbetare som arbetar (även den som byter plats) avbryter arbetet om den går: fråga först (Gustafs önskemål 2026-12-06)
+  const units = shown.data.view.units;
+  const busy = [units.find(u => u.id === unitId), target.swap ? units.find(u => u.id === target.swap.id) : null].filter(u => u?.work);
+  if (busy.length) {
+    const what = u => u.work.fort ? "bygger en träfästning" : u.work.road ? (hasRiver(shown.data.view.map, u.work.tile) ? "bygger en bro" : "bygger en väg")
+      : `förädlar för ${(resourceInfo(u.work.resource)?.name ?? u.work.resource ?? "").toLowerCase()}`;
+    const left = u => u.work.left === 1 ? "1 runda kvar" : `${u.work.left} rundor kvar`;
+    const lines = busy.map(u => `${UNIT_TYPES[u.type]?.name ?? "Arbetaren"} ${what(u)} (${left(u)}).`).join(" ");
+    showNotice("Avbryta arbetet?", `${lines} Går den härifrån avbryts arbetet och det som gjorts går förlorat. Vill du ändå flytta?`, null, null, relationThenGo);
+  } else relationThenGo();
   return true;
 }
 // Knappar bredvid varandra, lika breda (valrutorna mitt på skärmen; Gustafs beslut 2026-12-05)
