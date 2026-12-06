@@ -1,7 +1,7 @@
 // Boning: nybyggaren anlägger en boning, avståndsregeln, insamling vid turslut,
 // vad andra får se och att uppspelningen inte avslöjar något utanför synhåll.
 import { createGame, foundCity, foundCityProblem, endTurn, applyMove, reachableTiles, playerView, replayFor,
-  visibleTiles, cityYields, renameCity, CITY_MIN_DIST } from "../src/shared/game.js";
+  visibleTiles, cityYields, renameCity, CITY_MIN_DIST, unitUpkeep } from "../src/shared/game.js";
 import { gridOf } from "../src/shared/grid.js";
 
 let games = 0, bad = 0, fails = 0, leaks = 0, second = 0;
@@ -44,7 +44,7 @@ for (let g = 0; g < 40; g++) {
   // (Gustafs beslut 2026-12-04: samlingen sker när ägarens nästa tur börjar, alltså när spelare 2 avslutat sin tur)
   res = endTurn(state, 0); events.push({ id: id++, ...res.event }); state = res.state;
   res = endTurn(state, 1); events.push({ id: id++, ...res.event }); state = { ...res.state, currentSeat: 1 };
-  const surplus1 = y.food - 2;   // invånarna äter 2 mat per storlek; storlek 1 behöver 15 för att växa
+  const surplus1 = y.food - 2 - unitUpkeep(state.units, state.cities[0]);   // invånarna äter 2 mat per storlek och enheterna 1 var; storlek 1 behöver 15 för att växa
   const want = surplus1 >= 15 ? surplus1 - 15 : Math.max(0, surplus1);
   if (state.cities[0].food !== want || state.cities[0].production !== y.production) { bad++; console.log("fel insamling"); }
 
