@@ -95,3 +95,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   alla som ser figuren; därför skickas en påbörjad förskansning nu till andra som `fortifying` (ändrar strid.md: förut syntes bara färdig).
 - Gustafs önskemål 2026-12-06 (v0.207): förädlingsflaggan högre (stång 0,56 i stället för 0,24) och större vimpel, så att den syns
   över skogens träd (en förädlad skog dolde den förut).
+- Gustafs önskemål 2026-12-06 (v0.208): den streckade skiljelinjen mellan egna boningar lite bredare (`DASH_W` 0,03 → 0,045).
