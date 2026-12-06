@@ -1307,14 +1307,17 @@ export function captureCity(state, seat, ti, choice) {
   const city = state.cities.find(c => grid.index(c.q, c.r) === ti);
   const captured = { cityId: city.id, name: city.name, from: city.owner, choice };
   const next = { ...state };
-  // den förra ägarens enheter som hörde hemma där förlorar sin hemboning
-  next.units = state.units.map(u => (u.home === city.id && u.owner !== seat ? (({ home, ...r }) => r)(u) : u));
   if (choice === "take") {
     next.cities = state.cities.map(c => (c.id !== city.id ? c : (({ capital, capitalPending, ...rest }) => ({ ...rest, owner: seat, build: null, production: 0, expand: 0 }))(c)));
   } else {
     next.cities = state.cities.filter(c => c.id !== city.id);
     next.ruins = { ...(state.ruins ?? {}), [ti]: { name: city.name, owner: city.owner } };
   }
+  // den förra ägarens enheter som hörde hemma där får sätet som ny hemboning (Gustafs beslut 2026-12-06; förut
+  // blev de utan hemboning). Finns ingen boning kvar blir de utan (och försvinner när spelaren är ute nedan).
+  const capital = next.cities.find(c => c.owner === city.owner && isCapital(next.cities, c));
+  next.units = state.units.map(u => (u.home !== city.id || u.owner === seat ? u
+    : capital ? { ...u, home: capital.id } : (({ home, ...r }) => r)(u)));
   // har den förra ägaren inga boningar kvar är hen ute: Game over, enheterna försvinner och turerna
   // hoppas över (Gustafs beslut 2026-12-04)
   if (!next.cities.some(c => c.owner === city.owner)) {

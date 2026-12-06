@@ -112,3 +112,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   serveråtgärd `set_capital`, `setCapital` i game.js). Det tar en tur: Claudes tolkning, som förskansningen – boningen markeras och blir
   säte när spelarens nästa tur börjar; flytten kan ångras innan dess. Claudes val: tas eller raseras sätet (och i äldre spel utan säte)
   räknas spelarens äldsta kvarvarande boning som säte (`isCapital`). Sätet ger ännu inga fördelar.
+- Gustafs beslut 2026-12-06 (v0.222): erövras eller raseras enheternas hemboning får de sätet som ny hemboning (`captureCity`; förut blev de utan hemboning). Var det sätet som togs går de till den boning som då räknas som säte (den äldsta kvarvarande).

@@ -37,7 +37,11 @@ for (let g = 0; g < 20 && games < 10; g++) {
   ok(playerView(state, 1).cities.filter(c => c.owner === 0).every(c => !!c.capital === (c.id === b.id) || !c.capital), "vyn");
   // tas sätet räknas den äldsta kvarvarande som säte
   const ti = grid.index(b2.q, b2.r);
-  const after = captureCity({ ...state, currentSeat: 1 }, 1, ti, "take").state;
+  const homed = { ...state, units: [...state.units, { id: 7777, owner: 0, type: "warrior", q: a2.q, r: a2.r, home: b.id }] };
+  const after = captureCity({ ...homed, currentSeat: 1 }, 1, ti, "take").state;
+  ok(after.units.find(u => u.id === 7777)?.home === a.id, "enheten fick inte sätet som hemboning");
+  const razed = captureCity({ ...homed, currentSeat: 1 }, 1, ti, "raze").state;
+  ok(razed.units.find(u => u.id === 7777)?.home === a.id, "enheten fick inte sätet som hemboning (raserad)");
   const taken = after.cities.find(c => c.id === b.id);
   ok(!taken.capital, "intaget säte behåller stjärnan");
   ok(isCapital(after.cities, after.cities.find(c => c.id === a.id)), "äldsta boningen blir inte säte");
