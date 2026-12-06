@@ -679,6 +679,8 @@ function drawHud() {
   if (!showAlert) alertOpen = false;
   $("turnAlert").hidden = !showAlert;
   $("turnAlert").setAttribute("aria-expanded", String(alertOpen));
+  // guldknappen med frågetecken: syns när någon egen figur har rörelsepoäng kvar
+  $("turnMoves").hidden = !(game.status === "active" && myTurn() && !replaying && unitsWithMoves().length > 0);
   const alertList = $("turnAlertList");
   alertList.hidden = !alertOpen;
   if (alertOpen) alertList.replaceChildren(...warnings.map(w => {
@@ -1117,6 +1119,25 @@ $("researchBtn").addEventListener("click", () => {
 });
 $("researchWindow").addEventListener("click", e => { if (e.target === e.currentTarget) closeResearchWindow(); });
 $("turnAlert").addEventListener("click", () => { if (!shown) return; alertOpen = !alertOpen; drawHud(); });
+// Egna figurer med rörelsepoäng kvar, i fast ordning (samma som det gröna skenet)
+const unitsWithMoves = () => !shown ? [] :
+  shown.data.view.units.filter(u => u.owner === shown.data.seat && movesLeft(u) > 0).sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+// Trycket på guldknappen: välj nästa figur med rörelsepoäng kvar efter den senast visade och centrera
+// kameran på den; efter den sista börjar det om (Gustafs önskemål 2026-12-06)
+let lastMovesId = null;
+$("turnMoves").addEventListener("click", () => {
+  if (!shown || replaying || walking) return;
+  const list = unitsWithMoves();
+  if (!list.length) return;
+  const i = list.findIndex(u => u.id === lastMovesId);
+  const u = list[(i + 1) % list.length];
+  lastMovesId = u.id;
+  selectedId = u.id; selectedTile = null; pendingAttack = null; cityPanelId = null; alertOpen = false; researchOpen = false; renamingId = null;
+  const p = tilePos(u.q, u.r);
+  view.panTo(p.x, p.z);
+  drawSelection();
+  drawHud();
+});
 addEventListener("keydown", e => { if (e.key === "Escape" && researchOpen) closeResearchWindow(); });
 
 // Kort meddelande i några sekunder (t.ex. ny teknologi)

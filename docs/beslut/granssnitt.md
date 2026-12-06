@@ -25,6 +25,9 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   på produktionsknappen för en egen boning som inte bygger något, och under timglaset (på ens tur) om något
   av detta gäller. Trycket på det under timglaset visar skälen; ett skäl öppnar forskningsfönstret
   eller boningens Produktion.
+- Gustafs önskemål 2026-12-06: rund guldknapp med frågetecken under utropstecknet (på ens tur) när någon egen
+  figur har rörelsepoäng kvar. Varje tryck väljer nästa sådan figur och centrerar kameran på den; efter den
+  sista börjar det om från början. Ingen meny.
 - Kameran på mobilen (Gustafs beslut 2026-12-03): att nypa med två fingrar zoomar bara (vrider och
   vinklar inte; egen nyp-hantering i scene.js, OrbitControls två-fingersgester av). Till vänster på
   skärmen, genomskinliga (bara pekskärm, `pointer: coarse`; flyttade från höger, Gustafs beslut 2026-12-03) två lodräta reglage: överst vrids spelplanen runt, under
