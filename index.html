@@ -80,7 +80,7 @@
   .gamepanel button.primary { color: #1d1a12; background: var(--gold); border: 0; }
   .gamepanel button.primary:disabled { opacity: .45; cursor: not-allowed; }
   .gamepanel .label { font-size: 14px; font-weight: 600; color: var(--ink); margin-top: 4px; }
-  .gamepanel { max-height: calc(100vh - 80px); overflow-y: auto; }
+  .gamepanel { max-height: calc(100vh - 80px); max-height: calc(100dvh - 80px); overflow-y: auto; }
   /* Lobbyn: ingen karta än, bara havet och rutan med platserna */
   #gameView.lobbymode { background: radial-gradient(120% 90% at 50% 38%, #4aa3c4 0%, #2f7aa3 45%, #1d4f72 100%); }
   #gameView.lobbymode #gameCanvas, #gameView.lobbymode .unitpanel, #gameView.lobbymode .turnbox, #gameView.lobbymode .contacts, #gameView.lobbymode .researchbtn,
@@ -219,8 +219,10 @@
 
   /* Boningens fönster (dubbelklick på en egen boning) */
   .citywin { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; padding: 12px; background: rgba(6, 14, 22, .45); }
+  /* på mobilen: rutan ryms i den synliga delen av skärmen (dvh, inte Safaris 100vh) och går att rulla upp och ned (Gustafs önskemål 2026-12-06) */
+  .citywin { overflow-y: auto; overscroll-behavior: contain; padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom)); }
   .citywin[hidden] { display: none; }
-  .cw-box { width: min(520px, 100%); max-height: calc(100vh - 24px); overflow-y: auto; background: rgba(17, 27, 38, .96); border: 1px solid var(--line);
+  .cw-box { width: min(520px, 100%); max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y; background: rgba(17, 27, 38, .96); border: 1px solid var(--line);
     border-radius: 16px; box-shadow: 0 18px 50px rgba(0, 0, 0, .45); color: var(--ink); }
   .cw-head { display: flex; align-items: center; gap: 10px; padding: 16px 16px 10px 20px; }
   .cw-title { flex: 1; display: flex; align-items: center; gap: 4px; }
@@ -412,7 +414,7 @@
 </script>
 </head>
 <body>
-<div class="version" id="version">v0.218</div>
+<div class="version" id="version">v0.219</div>
 <section id="start" class="sea">
   <div class="start-inner">
     <svg id="startArt" class="art" role="img" aria-label="En ö med fält, skogar, kullar och berg"></svg>
