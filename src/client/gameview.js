@@ -1545,13 +1545,16 @@ function onTile(tile, { orders = true, hitUnitId = null } = {}) {
   cityPanelId = null;
   alertOpen = false;
   if (!tile) { selectedId = null; selectedTile = null; pendingAttack = null; drawSelection(); drawHud(); return; }
-  if (orders && giveOrder(tile)) return;
+  // Träffade man en egen figur blir det ingen order: man växlar till den (Gustafs önskemål 2026-12-06).
+  // Vill man gå till dess ruta trycker man på marken runt figuren.
+  const mine = pv.units.filter(u => u.owner === seat && u.q === tile.q && u.r === tile.r);
+  const hitMine = hitUnitId != null && mine.some(u => u.id === hitUnitId);
+  if (orders && !hitMine && giveOrder(tile)) return;
   pendingAttack = null;
 
   // Träffade man en egen figur: välj den. Står två på samma ruta och man trycker på den som redan
   // är vald, växlar man till den andra (om den skulle skymmas).
-  const mine = pv.units.filter(u => u.owner === seat && u.q === tile.q && u.r === tile.r);
-  if (hitUnitId != null && mine.some(u => u.id === hitUnitId)) {
+  if (hitMine) {
     const ids = mine.map(u => u.id);
     selectedId = selectedId === hitUnitId && ids.length > 1 ? ids[(ids.indexOf(hitUnitId) + 1) % ids.length] : hitUnitId;
     selectedTile = null;

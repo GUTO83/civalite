@@ -6,6 +6,8 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   En figur väljs bara när man träffar figuren själv (eller dess fot, sköld, hälsostapel); trycker
   man på marken runt den visas rutinfon, som listar figurerna på rutan (Gustafs önskemål).
   Trycker man på en vald figur som delar ruta med en annan egen figur växlar man till den.
+  Gustafs önskemål 2026-12-06: trycker man på en annan egen figur när en figur är vald växlar man till den
+  (ingen order); för att gå till dess ruta trycker man på marken runt figuren.
   Med mus (Gustafs önskemål): vänsterklick väljer figur och visar rutinfo, högerklick ger order
   (gå till markerad ruta, anfalla röd ruta); högerdrag vrider kameran. Med finger gör ett tryck
   både och. Tipsen säger "Högerklicka" eller "Tryck" efter vad man använder (`usingMouse`). Lutningen är
