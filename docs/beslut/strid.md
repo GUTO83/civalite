@@ -84,3 +84,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-06 (v0.204): i uppspelningen av ett anfall mot en egen figur står skadan den tog (även när den föll)
   och skadan den gav anfallaren, t.ex. "… anföll din krigare – den tog 3 i skada, anfallaren tog 2" (`dealtDamage` i replayFor).
 - Gustafs önskemål 2026-12-06 (v0.205, ändrar ovan): andra ser också en påbörjad förskansning, som ett dammoln (`fortifying` i vyn); bonusen och skölden först när den är klar.
+- Gustafs önskemål 2026-12-06 (v0.216): efter ett anfall kan figuren inte ta extrasteget längs floden eller vägen. Samma rättning för alla handlingar som tar turen (förskansa, förädla, bygga väg eller träfästning, utrusta): de sätter `riverStep`.

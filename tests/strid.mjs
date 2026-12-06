@@ -1,6 +1,6 @@
 // Strid: skada efter styrka, terrängens försvarsbonus, slumpen, död och att anfallaren går in,
 // civila förstörs, läkning, att andra inte ser hälsan och att anfallet spelas upp för den som såg det.
-import { createGame, endTurn, playerView, replayFor, unitHp, HEAL, HEAL_HOME, HEAL_CITY } from "../src/shared/game.js";
+import { createGame, endTurn, playerView, reachableTiles, replayFor, unitHp, HEAL, HEAL_HOME, HEAL_CITY } from "../src/shared/game.js";
 import { applyAttack, attackProblem, attackTargets, combatStrength, expectedDamage, tileDefense, BASE_DAMAGE } from "../src/shared/combat.js";
 import { gridOf } from "../src/shared/grid.js";
 
@@ -33,6 +33,7 @@ for (let g = 0; g < 60; g++) {
   if (!s || s.state.map.rivers?.[s.defTile]?.length) continue;
   const d = s.grid.coord(s.defTile);
   const res = applyAttack(s.state, 0, 1, d.q, d.r);
+  { const att = res.state.units.find(u => u.id === 1); if (att && (reachableTiles(res.state, att).size || !att.riverStep)) { bad++; console.log("kan gå efter anfall"); } }   // inget extrasteg längs floden (Gustafs önskemål 2026-12-06)
   const att = res.state.units.find(u => u.id === 1), def = res.state.units.find(u => u.id === 2);
   const tA = 10 - att.hp, tD = 10 - (def?.hp ?? 0);
   if (tA < BASE_DAMAGE - 1 || tA > BASE_DAMAGE + 1 || tD < BASE_DAMAGE - 1 || tD > BASE_DAMAGE + 1) { bad++; console.log("fel skada", tA, tD); }

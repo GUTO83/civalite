@@ -326,7 +326,7 @@ export function startImprove(state, seat, unitId, resource) {
   const tile = gridOf(state.map).index(unit.q, unit.r);
   // resursen går till arbetarens hemboning (äldre arbetare utan hemboning: boningen vars gräns rutan ligger inom)
   const city = unit.home ?? state.cities.find(c => c.owner === seat && cityTerritory(state.map, c).includes(tile))?.id ?? null;
-  const units = state.units.map(u => (u.id === unitId ? { ...u, mp: 0, work: { tile, resource, left: IMPROVE_ROUNDS, city } } : u));
+  const units = state.units.map(u => (u.id === unitId ? { ...u, mp: 0, riverStep: true, work: { tile, resource, left: IMPROVE_ROUNDS, city } } : u));
   return { state: { ...state, units }, event: { type: "improve_start", seat, payload: { unitId, tile, resource } } };
 }
 
@@ -397,7 +397,7 @@ export function startRoad(state, seat, unitId) {
   const problem = roadProblem(state, unit, playerTechs(state, seat));
   if (problem) throw new Error(problem);
   const tile = gridOf(state.map).index(unit.q, unit.r);
-  const units = state.units.map(u => (u.id === unitId ? { ...u, mp: 0, work: { tile, road: true, left: ROAD_ROUNDS } } : u));
+  const units = state.units.map(u => (u.id === unitId ? { ...u, mp: 0, riverStep: true, work: { tile, road: true, left: ROAD_ROUNDS } } : u));
   return { state: { ...state, units }, event: { type: "road_start", seat, payload: { unitId, tile } } };
 }
 
@@ -455,7 +455,7 @@ export function startFort(state, seat, unitId) {
   const problem = fortProblem(state, unit, playerTechs(state, seat));
   if (problem) throw new Error(problem);
   const tile = gridOf(state.map).index(unit.q, unit.r), city = unitHomeCity(state, unit).id;
-  const units = state.units.map(u => (u.id === unitId ? { ...u, mp: 0, work: { tile, fort: true, left: FORT_ROUNDS, city } } : u));
+  const units = state.units.map(u => (u.id === unitId ? { ...u, mp: 0, riverStep: true, work: { tile, fort: true, left: FORT_ROUNDS, city } } : u));
   return { state: { ...state, units }, event: { type: "fort_start", seat, payload: { unitId, tile } } };
 }
 
@@ -532,7 +532,7 @@ export function startFortify(state, seat, unitId) {
   if (!unit || unit.owner !== seat) throw new Error("Det är inte din enhet");
   const problem = fortifyProblem(unit);
   if (problem) throw new Error(problem);
-  const units = state.units.map(u => (u.id === unitId ? { ...u, mp: 0, fortify: "pending" } : u));
+  const units = state.units.map(u => (u.id === unitId ? { ...u, mp: 0, riverStep: true, fortify: "pending" } : u));
   return { state: { ...state, units }, event: { type: "fortify", seat, payload: { unitId } } };
 }
 
@@ -587,7 +587,7 @@ export function equipUnit(state, seat, unitId, item) {
   const home = unitHomeCity(state, unit);
   const { fortify, work, ...rest } = unit;   // en förskansning bryts
   const units = state.units.map(u => (u.id !== unitId ? u
-    : { ...rest, home: home.id, mp: 0, acted: true, gear: { ...(unit.gear ?? {}), [item]: { city: home.id, ready: false } } }));
+    : { ...rest, home: home.id, mp: 0, riverStep: true, acted: true, gear: { ...(unit.gear ?? {}), [item]: { city: home.id, ready: false } } }));
   return { state: { ...state, units }, event: { type: "equip", seat, payload: { unitId, item } } };
 }
 // ---- Resursanspråk (Gustafs beslut 2026-12-05) ----

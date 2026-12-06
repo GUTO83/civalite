@@ -212,7 +212,7 @@ export function applyAttack(state, seat, unitId, q, r) {
   const units = state.units.filter(u => !gone.has(u.id)).map(u => {
     if (u.id === unit.id) {   // den som anfaller är inte förskansad längre
       const { fortify, ...rest } = u;
-      return { ...rest, hp: attHp, mp: 0, acted: true, facing: facingAngle(grid, unit, target), ...(moved ? { q: target.q, r: target.r } : {}) };   // vänd mot fienden
+      return { ...rest, hp: attHp, mp: 0, riverStep: true, acted: true, facing: facingAngle(grid, unit, target), ...(moved ? { q: target.q, r: target.r } : {}) };   // vänd mot fienden
     }
     if (military && u.id === military.id) return { ...u, hp: defHp };
     return u;
