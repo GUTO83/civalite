@@ -1578,11 +1578,10 @@ function onTile(tile, { orders = true, hitUnitId = null } = {}) {
   if (orders && !hitMine && giveOrder(tile)) return;
   pendingAttack = null;
 
-  // Träffade man en egen figur: välj den. Står två på samma ruta och man trycker på den som redan
-  // är vald, växlar man till den andra (om den skulle skymmas).
+  // Träffade man en egen figur: välj den. Trycker man på den som redan är vald avmarkeras den
+  // (Gustafs önskemål 2026-12-06; förut växlade man till en annan figur på samma ruta).
   if (hitMine) {
-    const ids = mine.map(u => u.id);
-    selectedId = selectedId === hitUnitId && ids.length > 1 ? ids[(ids.indexOf(hitUnitId) + 1) % ids.length] : hitUnitId;
+    selectedId = selectedId === hitUnitId ? null : hitUnitId;
     selectedTile = null;
   } else {
     // marken (även runt en figur), en boning eller en annans figur: visa rutinfo (ett nytt tryck
