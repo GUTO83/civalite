@@ -328,14 +328,17 @@ export function addHealthBar(model, hp, max) {
 const strengthMats = new Map();
 function strengthMaterial(n) {
   if (!strengthMats.has(n)) {
-    const S = 64;
+    const S = 128;   // skarp även när brickan är större (Gustafs önskemål 2026-12-06)
     const c = Object.assign(document.createElement("canvas"), { width: S, height: S });
     const ctx = c.getContext("2d");
     ctx.fillStyle = "#ffffff";   // vit bricka med svart siffra (Gustafs beslut 2026-12-04)
-    ctx.beginPath(); ctx.arc(S / 2, S / 2, S / 2 - 3, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = "rgba(0, 0, 0, 0.55)"; ctx.lineWidth = 3; ctx.stroke();
+    ctx.beginPath(); ctx.arc(S / 2, S / 2, S / 2 - 5, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "rgba(0, 0, 0, 0.55)"; ctx.lineWidth = 5; ctx.stroke();
     ctx.fillStyle = "#111111";
-    ctx.font = "bold 38px Georgia, serif";
+    // stor siffra; krymps om den (t.ex. två siffror) annars inte ryms i cirkeln
+    let px = 92;
+    ctx.font = `bold ${px}px Georgia, serif`;
+    while (px > 40 && ctx.measureText(String(n)).width > S * 0.74) ctx.font = `bold ${(px -= 4)}px Georgia, serif`;
     // exakt i mitten: siffrans egen bildruta mäts, så att den hamnar mitt i cirkeln åt alla håll
     ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
     const m = ctx.measureText(String(n));
@@ -349,7 +352,7 @@ function strengthMaterial(n) {
 }
 export function addStrengthBadge(model, strength) {
   const b = new THREE.Sprite(strengthMaterial(strength));
-  const W = 0.13, DOWN = 0.2;
+  const W = 0.19, DOWN = 0.2;   // större bricka (Gustafs önskemål 2026-12-06, tidigare 0,13)
   b.scale.set(W, W, 1);
   b.position.set(0, 0.04, 0);
   b.center.set(0.5, 0.5 + DOWN / W);   // mitt på foten, på dess framkant i bilden (Gustafs beslut 2026-12-04)
