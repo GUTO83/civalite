@@ -5,7 +5,7 @@ import * as THREE from "three";
 import { DIRS as HEX_DIRS } from "../shared/hex.js";
 import { createScene } from "./render/scene.js";
 import { buildTerrain, makeSelectionRing, LAND_TOP, surfaceHeight } from "./render/terrain.js";
-import { makeUnit, makeDust, makeCityPiece, makePalisade, makePillageRuins, makeFlag, makeRuins, makeNamePlate, addHealthBar, addStrengthBadge, addFortifyShield, animateShields, onModelsLoaded, makeArrow, PLAYER_COLORS } from "./render/models.js";
+import { makeUnit, makeDust, makeFarmstead, makeCityPiece, makePalisade, makePillageRuins, makeFlag, makeRuins, makeNamePlate, addHealthBar, addStrengthBadge, addFortifyShield, animateShields, onModelsLoaded, makeArrow, PLAYER_COLORS } from "./render/models.js";
 import { makeTileMark, makeFootRing, pulseFootRing, makeMoveGlow, pulseMoveGlow } from "./render/markers.js";
 import { buildBorders, disposeBorders } from "./render/borders.js";
 import { setLoop, updateMotions } from "./render/motions.js";
@@ -388,6 +388,17 @@ function drawUnits(hidden = null, hiddenCities = null) {
     flag.position.set(x + lx, h ?? standY(q, r), z + lz);
     flag.traverse(o => { o.userData.tileIndex = i; });
     pieces.add(flag);
+  }
+  // småbruk på varje fält inom en bonings gräns (Gustafs beslut 2026-12-06), vid sidan av rutans mitt så att figurer,
+  // förädlingens byggnad och flaggan får plats; inte på boningsrutan, på förädlade rutor (de har sin gård) eller där det står en träfästning
+  const centers = new Set(pv.cities.map(c => tileIndex(c.q, c.r)));
+  for (const c of pv.cities) for (const i of cityTerritory(pv.map, c)) {
+    if (pv.map.terrain[i] !== "field" || centers.has(i) || pv.map.forts?.[i] != null || pv.map.improvements?.[i]) continue;
+    const { q, r } = gridOf(pv.map).coord(i), { x, z } = tilePos(q, r);
+    const farm = makeFarmstead(i);
+    farm.position.set(x - 0.02, standY(q, r), z + 0.6);   // nedre delen av rutan (resursen ligger uppe till vänster, förädlingen uppe till höger)
+    farm.traverse(o => { o.userData.tileIndex = i; });
+    pieces.add(farm);
   }
   // ruiner efter förstörda förädlingar: utbrända stockar och rök (Gustafs beslut 2026-12-05)
   for (const k of Object.keys(pv.map.pillaged ?? {})) {

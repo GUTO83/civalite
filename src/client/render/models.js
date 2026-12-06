@@ -480,6 +480,21 @@ export function makeDust(seed = 0) {
   return g;
 }
 
+// Litet bondgård på ett fält inom en bonings gräns (Gustafs beslut 2026-12-06): en liten stuga med sadeltak och
+// några åkerrader. seed varierar färg och vinkel.
+export function makeFarmstead(seed = 0) {
+  const g = new THREE.Group();
+  const k = seed % 3;
+  g.add(part(box(0.1, 0.07, 0.075), C.walls[k], 0, 0.035, 0));                                  // stuga
+  const roof = part(cyl(0.001, 0.06, 0.11, 3), C.roofs[k], 0, 0.092, 0, 0, 0, Math.PI / 2);     // sadeltak (liggande prisma)
+  roof.scale.set(1, 1, 0.75);
+  g.add(roof);
+  g.add(part(box(0.02, 0.035, 0.004), DARK, 0.02, 0.018, 0.039));                                // dörr
+  for (let r = 0; r < 4; r++) g.add(part(box(0.13, 0.01, 0.02), r % 2 ? C.furrow : C.crop, 0.13, 0.006, -0.05 + r * 0.032));
+  g.rotation.y = (seed % 5) * 0.25 - 0.5;   // lite olika vinkel, men åkern håller sig inom rutan
+  return g;
+}
+
 export function makeRuins() {
   const g = new THREE.Group();
   const ground = 0x7d6e58, burnt = 0x3b3129, stone = 0x8a8478, wood = 0x5b4632;

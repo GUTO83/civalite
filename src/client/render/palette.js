@@ -59,6 +59,7 @@ export const COLORS = {
     charred: 0x1f1b18, ember: 0x4a2a1c, smoke: 0x8c8c8c,   // ruiner efter en förstörd förädling
     walls: [0xe3d4b2, 0xd9c7a0, 0xeadcc0], roofs: [0xa64632, 0x9a5a34, 0xb05a3c],
     plaza: 0xb8a988, tower: 0xd6c6a2,
+    crop: 0xcdb45e, furrow: 0x7d6443,   // småbrukens åkerrader (fält inom gränsen)
   },
   // resursernas modeller och staketet på förädlade rutor (resources.js)
   resource: {
