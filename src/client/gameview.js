@@ -13,7 +13,7 @@ import { sleep, glide, stepTo, lunge, shoot, growIn, point, tween } from "./rend
 import { reachableTiles, movesLeft, maxMoves, UNIT_TYPES, tileYields, tileMoveCost, hasRiver, hasFreshWater,
   foundCityProblem, cityYields, cityTerritory, citySize, CITY_NAME_MAX, buildTurnsLeft, speedFactor,
   improveProblem, IMPROVE_ROUNDS, researchPerRound, maxHp, unitHp, isFortified, fortifyProblem, FORTIFY_BONUS, EQUIPMENT, equipTech, equipProblem, transferTargets, unitStrength, unitRangedStrength, unitHomeCity, resourcesOnTile,
-  roadProblem, hasRoad, ROAD_ROUNDS, BUILDABLE, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, buildInfo, fortProblem, FORT_ROUNDS, bridgeProblem, improvementOwner, moveRelationRisks, attackRelationRisks, pillageProblem, pillageRelationRisks, isRanged, RELATION_NAMES, diplomacyChoices, diplomacyChoice, enemyOccupied } from "../shared/game.js";
+  roadProblem, hasRoad, ROAD_ROUNDS, BUILDABLE, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, buildInfo, fortProblem, FORT_ROUNDS, bridgeProblem, improvementOwner, moveRelationRisks, attackRelationRisks, pillageProblem, pillageRelationRisks, isRanged, RELATION_NAMES, diplomacyChoices, diplomacyChoice, enemyOccupied, isCapital } from "../shared/game.js";
 import { attackTargets, predictAttack } from "../shared/combat.js";
 import { renderAttackWindow } from "./attackwindow.js";
 import { terrainInfo, FEATURES } from "../shared/terrain.js";
@@ -223,7 +223,7 @@ export function mustExpand() {
 let replaying = null;   // pågående uppspelning: { stopped }
 let walking = null;     // egen enhet som går: { pending } – ny vy från servern väntar tills den gått klart
 
-// actions: { onMove(unitId, q, r), onFoundCity(unitId), onRenameCity(cityId, name), onSetBuild(cityId, build),
+// actions: { onMove(unitId, q, r), onFoundCity(unitId), onRenameCity(cityId, name), onSetBuild(cityId, build), onSetCapital(cityId),
 //            onImprove(unitId, resource), onSetResearch(tech) }
 // – anropas när spelaren gör något
 export function setActions(a) { actions = a; }
@@ -342,7 +342,7 @@ function placeSettlement(c) {
   // pallisaden ritas runt boningen och följer kullens yta (Gustafs beslut 2026-12-05)
   const i = tileIndex(c.q, c.r), base = shown.terrain.standAt(i);
   const groundAt = (lx, lz) => { const h = shown.terrain.hillHeight(i, lx, lz); return h == null ? 0 : h - base; };
-  const root = makeCityPiece({ id: c.id, name: c.name, size: citySize(c), palisade: !!c.buildings?.includes("palisade"), gates: roadGates(i) },
+  const root = makeCityPiece({ id: c.id, name: c.name, size: citySize(c), capital: isCapital(shown.data.view.cities, c), palisade: !!c.buildings?.includes("palisade"), gates: roadGates(i) },
     PLAYER_COLORS[c.owner], civOf(c.owner), groundAt);
   const { x, z } = tilePos(c.q, c.r);
   root.position.set(x, standY(c.q, c.r), z);
@@ -716,7 +716,8 @@ function drawHud() {
   if (openCity) {
     panel.hidden = true;
     renderCityWindow(win, {
-      city: openCity, map: pv.map, units: pv.units.filter(u => u.owner === seat), blocked: enemyTiles(), cities: pv.cities, speed: speed(), techs: pv.techs, color: PLAYER_COLORS[seat], myTurn: myTurn(), tab: cityTab,
+      city: openCity, map: pv.map, units: pv.units.filter(u => u.owner === seat), blocked: enemyTiles(), cities: pv.cities,
+      onCapital: id => { if (actions && !replaying && !walking) actions.onSetCapital(id); }, speed: speed(), techs: pv.techs, color: PLAYER_COLORS[seat], myTurn: myTurn(), tab: cityTab,
       renameForm: renamingId === openCity.id && myTurn() ? renameForm(openCity) : null,
       onTab: t => { cityTab = t; renamingId = null; drawHud(); },
       onClose: closeCityWindow,
@@ -1107,7 +1108,7 @@ function drawCityBadges() {
     b.addEventListener("click", () => { if (!replaying && !walking) openCityProduction(c); });
     // till höger om namnskylten (Gustafs beslut 2026-12-03): skyltens mitt (som i makeCityPiece) och halva bredden
     const { x, z } = tilePos(c.q, c.r);
-    const half = makeNamePlate(c.name, citySize(c), PLAYER_COLORS[c.owner]).scale.x / 2;
+    const half = makeNamePlate(c.name, citySize(c), PLAYER_COLORS[c.owner], false, isCapital(pv.cities, c)).scale.x / 2;
     shown.badges.push({ el: b, x, y: standY(c.q, c.r) + 0.1, z: z + 0.86, half });
     els.push(b);
   }

@@ -503,7 +503,7 @@ export function makeCityPiece(city, color, civ = null, groundAt = null) {
   const root = new THREE.Group();
   const huts = (SETTLEMENT_BUILDERS[settlementLook(civ).build] ?? SETTLEMENT_BUILDERS.huts)(color);
   huts.rotation.y = (city.id % 6) * Math.PI / 3;
-  const plate = makeNamePlate(city.name, city.size, color);
+  const plate = makeNamePlate(city.name, city.size, color, false, !!city.capital);
   plate.position.set(0, 0.1, 0.86);
   root.add(huts, plate);
   if (city.palisade) {   // hyddorna lite mindre så att taken inte går igenom muren
@@ -648,8 +648,9 @@ export function makeSettlement(color) {
 // träd och kullar) och är vänd mot kameran. Skyltarna sparas, så att samma skylt inte ritas om.
 const plates = new Map();
 // alert: ett rött utropstecken längst till höger (t.ex. när boningen inte bygger något).
-export function makeNamePlate(name, size, color, alert = false) {
-  const k = `${name}|${size}|${color}|${alert}`;
+// capital: spelarens säte – en liten guldstjärna i skyltens övre vänstra hörn (Gustafs beslut 2026-12-06)
+export function makeNamePlate(name, size, color, alert = false, capital = false) {
+  const k = `${name}|${size}|${color}|${alert}|${capital}`;
   if (!plates.has(k)) {
     const S = 2, H = 46 * S, pad = 14 * S, font = `${22 * S}px Marcellus, Georgia, serif`;
     const c = document.createElement("canvas");
@@ -657,7 +658,8 @@ export function makeNamePlate(name, size, color, alert = false) {
     ctx.font = font;
     const textW = Math.ceil(ctx.measureText(name).width), badge = H - 10 * S;
     const extra = alert ? badge + 5 * S : 0;   // plats för utropstecknet
-    c.width = pad + textW + pad + badge + 5 * S + extra;
+    const starW = capital ? 10 * S : 0;         // namnet flyttas åt höger för stjärnan
+    c.width = pad + starW + textW + pad + badge + 5 * S + extra;
     c.height = H;
     ctx = c.getContext("2d");
     const round = (x, y, w, h, r) => { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); };
@@ -669,7 +671,15 @@ export function makeNamePlate(name, size, color, alert = false) {
     ctx.font = font;
     ctx.textBaseline = "middle";
     ctx.fillStyle = "#fff";
-    ctx.fillText(name, pad, H / 2 - 2 * S);
+    ctx.fillText(name, pad + starW, H / 2 - 2 * S);
+    if (capital) {   // femuddig stjärna i hörnet
+      const cx = 12 * S, cy = 12 * S, R = 9 * S, r = 3.8 * S;
+      ctx.beginPath();
+      for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? r : R; ctx.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); }
+      ctx.closePath();
+      ctx.fillStyle = "#f1c15b"; ctx.fill();
+      ctx.lineWidth = 1.5 * S; ctx.strokeStyle = "rgba(12, 20, 28, 0.9)"; ctx.stroke();
+    }
     const sizeX = c.width - extra - badge - 5 * S;
     round(sizeX, 5 * S, badge, badge, 7 * S);                                             // storleken
     ctx.fillStyle = color;

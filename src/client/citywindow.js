@@ -5,7 +5,7 @@
 //   Produktion: pågående bygge med förlopp, och valen med kostnad och hur lång tid de tar
 //   Resurser:   vad boningen har (senare: föra över till andra boningar)
 // Fönstret ritas om från grunden varje gång (render); gameview.js håller reda på läget.
-import { BUILDABLE, BUILDINGS, BUILDING_LIST, buildInfo, cityClaims, EQUIPMENT, UNIT_TYPES, buildProblem, cityYields, cityFood, citySize, buildTurnsLeft, cityTiles, unitUpkeep,
+import { BUILDABLE, BUILDINGS, BUILDING_LIST, buildInfo, cityClaims, EQUIPMENT, UNIT_TYPES, buildProblem, cityYields, cityFood, citySize, buildTurnsLeft, cityTiles, unitUpkeep, isCapital,
   growthNeeded, growthOutlook, cityResourceBalance, cityResources, buildResourceProblem, resourceEffects } from "../shared/game.js";
 import { resourceInfo } from "../shared/resources.js";
 import { RESOURCE_ICONS } from "./resourceicons.js";
@@ -260,6 +260,27 @@ export function renderCityWindow(root, o) {
       hasRow.append(el("span", "", "Byggnader"), el("span", "", city.buildings.map(named).join(", ")));
       facts.append(hasRow);
     }
+    // Säte (Gustafs beslut 2026-12-06): visas, och med fler än en boning kan sätet flyttas hit (tar en tur)
+    const own = (o.cities ?? []).filter(c => c.owner === city.owner);
+    const capRow = el("div", "cw-row");
+    if (isCapital(own, city)) capRow.append(el("span", "", "Säte"), el("span", "", "★ Ditt säte"));
+    else if (city.capitalPending) {
+      const undo = el("button", "cw-link", "Ångra");
+      undo.type = "button";
+      undo.disabled = !myTurn;
+      undo.addEventListener("click", () => o.onCapital?.(null));
+      const right = el("span", "", "Flyttas hit när din nästa tur börjar · ");
+      right.append(undo);
+      capRow.append(el("span", "", "Säte"), right);
+    } else if (own.length > 1) {
+      const move = el("button", "cw-link", "Gör till säte");
+      move.type = "button";
+      move.disabled = !myTurn;
+      move.title = "Sätet flyttas hit när din nästa tur börjar";
+      move.addEventListener("click", () => o.onCapital?.(city.id));
+      capRow.append(el("span", "", "Säte"), move);
+    }
+    if (capRow.childElementCount) facts.append(capRow);
     body.append(facts);
     body.append(el("div", "cw-sub", "Resurser"), resourceGrid());
   }

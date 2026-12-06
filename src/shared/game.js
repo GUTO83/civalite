@@ -747,6 +747,35 @@ export function growthOutlook(map, city, speed = 1, resources = null, blocked = 
 
 // Varför en nybyggare inte kan anlägga en boning där den står, eller null om det går.
 // world = hela tillståndet eller spelarens vy (med units och cities).
+// ---- Säte (Gustafs beslut 2026-12-06) ----
+// Spelarens första boning blir sätet (city.capital). Med fler än en boning kan sätet flyttas till en annan egen
+// boning; det tar en tur: boningen markeras (city.capitalPending) och blir säte när spelarens nästa tur börjar
+// (Claudes tolkning, som förskansningen). Saknar spelaren säte (äldre spel, eller sätet har tagits) räknas den
+// äldsta kvarvarande boningen som säte (Claudes val).
+export function isCapital(cities, city) {
+  const own = (cities ?? []).filter(c => c.owner === city.owner);
+  if (own.some(c => c.capital)) return !!city.capital;
+  return own.length > 0 && city.id === Math.min(...own.map(c => c.id));
+}
+export function capitalProblem(world, seat, cityId) {
+  const city = (world.cities ?? []).find(c => c.id === cityId);
+  if (!city || city.owner !== seat) return "Det är inte din boning";
+  if (isCapital(world.cities, city)) return `${city.name} är redan ditt säte`;
+  if (city.capitalPending) return `Sätet flyttas redan till ${city.name}`;
+  return null;
+}
+// Flyttar sätet till boningen cityId när turen avslutas; cityId = null ångrar en påbörjad flytt
+export function setCapital(state, seat, cityId) {
+  if (state.currentSeat !== seat) throw new Error("Det är inte din tur");
+  if (cityId != null) { const p = capitalProblem(state, seat, cityId); if (p) throw new Error(p); }
+  const cities = state.cities.map(c => {
+    if (c.owner !== seat) return c;
+    const { capitalPending, ...rest } = c;
+    return c.id === cityId ? { ...rest, capitalPending: true } : rest;
+  });
+  return { state: { ...state, cities }, event: { type: "set_capital", seat, payload: { cityId } } };
+}
+
 export function foundCityProblem(world, unit) {
   if (unit.type !== "settler") return "Bara en nybyggare kan anlägga en boning";
   if (movesLeft(unit) <= 0) return "Nybyggaren har inga förflyttningspoäng kvar";
@@ -780,8 +809,9 @@ export function foundCity(state, seat, unitId) {
 
   const city = { id: state.nextId, owner: seat, name: nextCityName(state, seat), q: unit.q, r: unit.r, size: 1,
     territory: tilesAround(state.map, unit, CITY_WORK_RADIUS), food: 0, production: 0 };
-  // spelarens första boning blir hemboning för startkrigaren (Gustafs beslut 2026-12-03)
+  // spelarens första boning blir hemboning för startkrigaren (Gustafs beslut 2026-12-03) och spelarens säte (2026-12-06)
   const first = !state.cities.some(c => c.owner === seat);
+  if (first) city.capital = true;
   // på boningens ruta försvinner resursen och förädlingen (Gustafs beslut 2026-12-03); ett arbete där avbryts
   const units = state.units.filter(u => u.id !== unitId)
     .map(u => (first && u.owner === seat && u.type === "warrior" && u.home == null ? { ...u, home: city.id } : u))
@@ -1145,6 +1175,7 @@ export function playerView(state, seat) {
     // andras boningar (och därmed gränser) syns på utforskade rutor, även i dunklet utom sikt (Gustafs beslut 2026-12-05)
     cities: state.cities.filter(c => c.owner === seat || explored.has(grid.index(c.q, c.r))).map(c => (c.owner === seat ? c
       : { id: c.id, owner: c.owner, name: c.name, q: c.q, r: c.r, size: citySize(c), territory: cityTerritory(state.map, c),
+        ...(isCapital(state.cities, c) ? { capital: true } : {}),
         ...(c.buildings?.length ? { buildings: c.buildings } : {}) })),
   };
 }
@@ -1279,7 +1310,7 @@ export function captureCity(state, seat, ti, choice) {
   // den förra ägarens enheter som hörde hemma där förlorar sin hemboning
   next.units = state.units.map(u => (u.home === city.id && u.owner !== seat ? (({ home, ...r }) => r)(u) : u));
   if (choice === "take") {
-    next.cities = state.cities.map(c => (c.id !== city.id ? c : { ...c, owner: seat, build: null, production: 0, expand: 0 }));
+    next.cities = state.cities.map(c => (c.id !== city.id ? c : (({ capital, capitalPending, ...rest }) => ({ ...rest, owner: seat, build: null, production: 0, expand: 0 }))(c)));
   } else {
     next.cities = state.cities.filter(c => c.id !== city.id);
     next.ruins = { ...(state.ruins ?? {}), [ti]: { name: city.name, owner: city.owner } };
@@ -1470,6 +1501,9 @@ export function endTurn(state, seat) {
 
   // förskansning blir klar när ägarens nästa tur börjar (Gustafs beslut 2026-12-04, tidigare vid turslut)
   next.units = next.units.map(u => (u.owner === p && u.fortify === "pending" ? { ...u, fortify: "done" } : u));
+  // sätet flyttar när ägarens nästa tur börjar, som förskansningen (Gustafs beslut 2026-12-06: tar en tur)
+  if (next.cities.some(c => c.owner === p && c.capitalPending))
+    next.cities = next.cities.map(c => (c.owner !== p ? c : (({ capital, capitalPending, ...rest }) => (c.capitalPending ? { ...rest, capital: true } : rest))(c)));
 
   // läkning: en figur som inte rört sig eller anfallit den här rundan får tillbaka hälsa – HEAL_CITY på en egen
   // boning, HEAL_HOME inom en egen boningsgräns, och utanför bara om den är förskansad (HEAL; Gustafs beslut

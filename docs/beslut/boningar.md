@@ -107,3 +107,8 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-06 (v0.217): Översikten i boningens fönster visar också resurserna som lediga/alla (t.ex. 1/2), som fliken Resurser.
 - Rättning 2026-12-06 (v0.218, Gustaf såg felet): en förädling inom en boning A:s gräns ger resursen till A även om arbetaren kom från boning B. Servern räknade redan så, men boningens fönster räknade bara med den egna boningen och visade då resursen hos B (och hos A). Fönstret får nu alla boningar.
 - Gustafs beslut 2026-12-06 (v0.220): varje enhet kostar sin hemboning (`unit.home`, samma ägare) 1 mat per runda (`UNIT_FOOD`, `unitUpkeep`; läggs till det invånarna äter i cityFood). Enheter utan hemboning kostar inget; startkrigaren får den första boningen som hemboning och kostar alltså också. Matens rad i boningens fönster visar "varav enheter".
+- Gustafs beslut 2026-12-06 (v0.221): säte. Spelarens första boning blir automatiskt sätet (`city.capital`), med en liten guldstjärna i
+  namnskyltens övre vänstra hörn (syns för alla). Med fler än en boning kan sätet flyttas i boningens Översikt ("Gör till säte",
+  serveråtgärd `set_capital`, `setCapital` i game.js). Det tar en tur: Claudes tolkning, som förskansningen – boningen markeras och blir
+  säte när spelarens nästa tur börjar; flytten kan ångras innan dess. Claudes val: tas eller raseras sätet (och i äldre spel utan säte)
+  räknas spelarens äldsta kvarvarande boning som säte (`isCapital`). Sätet ger ännu inga fördelar.
