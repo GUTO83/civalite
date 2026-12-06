@@ -54,6 +54,7 @@ export const COLORS = {
     hutWalls: [0x9c7a52, 0x8f6f49, 0xa58258], thatch: [0xcfae62, 0xc4a257, 0xd6b76c],
     trampled: 0x9d8f68, fireStones: 0x8a8680, fire: 0xe8833a,
     palisade: 0x8b6a44, palisadeTip: 0x6a4b2c, palisadeRail: 0x5e4329,   // pallisaden (trämur) runt boningen
+    rampart: 0x7f6f4c,   // jordvallen under träfästningens mur
     charred: 0x1f1b18, ember: 0x4a2a1c, smoke: 0x8c8c8c,   // ruiner efter en förstörd förädling
     walls: [0xe3d4b2, 0xd9c7a0, 0xeadcc0], roofs: [0xa64632, 0x9a5a34, 0xb05a3c],
     plaza: 0xb8a988, tower: 0xd6c6a2,

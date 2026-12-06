@@ -83,3 +83,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs beslut 2026-12-05 (v0.192): en figur till häst har inga ben (underkroppen kapas) och sitter med bålen på hästryggen (`HORSE_BACK`;
   bålens botten mäts på delarna nära figurens mitt, så en hängande båge räknas inte). Flintyxans blad är vridet kring skaftet så att eggen
   pekar framåt.
+- Gustafs önskemål 2026-12-06 (v0.201): träfästningens mur står en bit innanför rutans kant (hörnen på 0,8 av rutans radie,
+  `FORT_R` i gameview.js) så att två figurers fötter bredvid varandra ändå ryms innanför, och den står på en låg jordvall
+  (`rampart` i `makePalisade`, färgen `rampart` i palette.js) med öppningar vid portarna. Boningens pallisad är som förut.

@@ -391,9 +391,12 @@ function drawUnits(hidden = null, hiddenCities = null) {
     pieces.add(ruin);
   }
   // träfästningar: en trämur runt rutan, med portar där vägar går ut (Gustafs beslut 2026-12-05)
+  // Muren står en bit innanför rutans kant (hörnen på FORT_R av rutans radie), på en låg jordvall; två figurer
+  // bredvid varandra (fot ut till ~0,6) ryms ändå innanför (Gustafs önskemål 2026-12-06)
+  const FORT_R = 0.8;
   for (const k of Object.keys(pv.map.forts ?? {})) {
     const i = Number(k), { q, r } = gridOf(pv.map).coord(i), { x, z } = tilePos(q, r), base = standY(q, r);
-    const fort = makePalisade((lx, lz) => { const h = shown.terrain.hillHeight(i, lx, lz); return h == null ? 0 : h - base; }, i, roadGates(i));
+    const fort = makePalisade((lx, lz) => { const h = shown.terrain.hillHeight(i, lx, lz); return h == null ? 0 : h - base; }, i, roadGates(i), { radius: FORT_R, rampart: true });
     fort.position.set(x, base, z);
     fort.traverse(o => { o.userData.tileIndex = i; });
     pieces.add(fort);

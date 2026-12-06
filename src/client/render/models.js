@@ -490,7 +490,10 @@ const PALISADE_R = 0.91;   // hörnens avstånd från mitten (rutans hörn ligge
 const STAKE_GAP = 0.058;   // avstånd mellan stockarna
 const GATE_EDGE = 5;       // sidan mellan hörn 5 och 0 (framåt till höger i bilden)
 let palisadeGeo = null;
-export function makePalisade(groundAt = null, seed = 0, gates = null) {
+// radius: hörnens avstånd från mitten (standard PALISADE_R). rampart: en låg jordvall under muren (träfästningen).
+const RAMPART_H = 0.05, RAMPART_W = 0.065;   // vallens höjd och halva bredd vid foten
+export function makePalisade(groundAt = null, seed = 0, gates = null, { radius = PALISADE_R, rampart = false } = {}) {
+  const lift = rampart ? RAMPART_H : 0;   // stockarna och slån står uppe på vallen
   const gate = new Set(gates?.length ? gates : [GATE_EDGE]);
   palisadeGeo ??= {
     stake: new THREE.CylinderGeometry(0.024, 0.027, 1, 5).translate(0, 0.5, 0),   // höjd 1, skalas
@@ -498,7 +501,7 @@ export function makePalisade(groundAt = null, seed = 0, gates = null) {
     rail: new THREE.BoxGeometry(1, 0.026, 0.02),
   };
   const ground = (x, z) => (groundAt ? groundAt(x, z) ?? 0 : 0);
-  const corner = k => { const a = Math.PI / 2 + k * Math.PI / 3; return [Math.cos(a) * PALISADE_R, Math.sin(a) * PALISADE_R]; };
+  const corner = k => { const a = Math.PI / 2 + k * Math.PI / 3; return [Math.cos(a) * radius, Math.sin(a) * radius]; };
   let n = seed * 9301 + 49297;
   const rnd = () => { n = (n * 9301 + 49297) % 233280; return n / 233280; };
   const stakes = [];   // [x, z, höjd, lutning x, lutning z, tjocklek]
@@ -518,7 +521,7 @@ export function makePalisade(groundAt = null, seed = 0, gates = null) {
   const tips = new THREE.InstancedMesh(palisadeGeo.tip, mat(C.palisadeTip), stakes.length);
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3();
   stakes.forEach(([x, z, h, tx, tz, w], i) => {
-    const y = ground(x, z) - 0.04;   // en bit ned i marken
+    const y = ground(x, z) + lift - 0.04;   // en bit ned i marken (eller vallen)
     q.setFromEuler(e.set(tx, 0, tz));
     shafts.setMatrixAt(i, m.compose(v.set(x, y, z), q, sc.set(w, h, w)));
     const top = new THREE.Vector3(0, h, 0).applyQuaternion(q);
@@ -535,13 +538,49 @@ export function makePalisade(groundAt = null, seed = 0, gates = null) {
       const inward = 0.97;   // en aning in mot mitten
       const rail = new THREE.Mesh(palisadeGeo.rail, mat(C.palisadeRail));
       rail.scale.x = Math.hypot(bx - ax, bz - az) * (t1 - t0);
-      rail.position.set(mx * inward, ground(mx, mz) + 0.1, mz * inward);
+      rail.position.set(mx * inward, ground(mx, mz) + lift + 0.1, mz * inward);
       rail.rotation.y = -Math.atan2(bz - az, bx - ax);
       rail.castShadow = true;
       g.add(rail);
     }
   }
+  if (rampart) g.add(makeRampart(corner, gate, ground));
   return g;
+}
+
+// Jordvallen under muren: en låg vall längs sexkanten (genomskärning: fot inne, krön, fot ute), som följer
+// marken och har öppningar vid portarna. Punkterna skalas radiellt, så att hörnen möts utan glipor.
+let rampartMat = null;
+function makeRampart(corner, gate, ground) {
+  const pos = [], STEPS = 10;
+  const r0 = Math.hypot(...corner(0));
+  const prof = [[-RAMPART_W, -0.01], [-RAMPART_W * 0.35, RAMPART_H], [RAMPART_W * 0.35, RAMPART_H], [RAMPART_W, -0.01]];
+  const ring = (x, z) => prof.map(([d, h]) => { const f = 1 + d / r0, px = x * f, pz = z * f; return [px, ground(px, pz) + h, pz]; });
+  const quad = (a, b, c, d) => pos.push(...a, ...b, ...c, ...a, ...c, ...d);
+  for (let k = 0; k < 6; k++) {
+    const [ax, az] = corner(k), [bx, bz] = corner(k + 1);
+    const pieces = gate.has(k) ? [[0, 0.36], [0.64, 1]] : [[0, 1]];
+    for (const [t0, t1] of pieces) {
+      const n = Math.max(2, Math.round(STEPS * (t1 - t0)));
+      let prev = null;
+      for (let s = 0; s <= n; s++) {
+        const t = t0 + (t1 - t0) * s / n;
+        const cur = ring(ax + (bx - ax) * t, az + (bz - az) * t);
+        if (prev) for (let j = 0; j < 3; j++) quad(prev[j], cur[j], cur[j + 1], prev[j + 1]);
+        // gavlar där vallen tar slut vid en port
+        if (s === 0 && t0 > 0) quad(cur[0], cur[1], cur[2], cur[3]);
+        if (s === n && t1 < 1) quad(cur[3], cur[2], cur[1], cur[0]);
+        prev = cur;
+      }
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  geo.computeVertexNormals();
+  rampartMat ??= Object.assign(material(C.rampart, "figure", { side: THREE.DoubleSide }), PIECE_STENCIL);
+  const m = new THREE.Mesh(geo, rampartMat);
+  m.castShadow = true; m.receiveShadow = true;
+  return m;
 }
 
 // Boning: några runda hyddor med halmtak runt en eldstad, och en stång med flagga i
