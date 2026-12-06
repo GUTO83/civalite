@@ -425,6 +425,15 @@ export function startRoad(state, seat, unitId) {
   return { state: { ...state, units }, event: { type: "road_start", seat, payload: { unitId, tile } } };
 }
 
+// Upplösa en egen enhet (Gustafs önskemål 2026-12-06): den försvinner. Utrustning och arbete försvinner med den, och
+// resurser den höll blir lediga.
+export function disbandUnit(state, seat, unitId) {
+  if (state.currentSeat !== seat) throw new Error("Det är inte din tur");
+  const unit = state.units.find(u => u.id === unitId);
+  if (!unit || unit.owner !== seat) throw new Error("Det är inte din enhet");
+  return { state: { ...state, units: state.units.filter(u => u.id !== unitId) }, event: { type: "disband", seat, payload: { unitId, type: unit.type, at: [unit.q, unit.r] } } };
+}
+
 // Avbryta en arbetares pågående arbete (Gustafs önskemål 2026-12-06): arbetet går förlorat, och trä som en bro eller
 // träfästning under bygge höll blir ledigt. Claudes val: kostar ingen förflyttning.
 export function cancelWork(state, seat, unitId) {

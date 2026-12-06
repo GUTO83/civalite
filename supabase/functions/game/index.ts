@@ -13,6 +13,7 @@
 //   found_city  { code, unitId }                         -> samma som get_game   (nybyggaren anlägger en boning)
 //   rename_city { code, cityId, name }                   -> samma som get_game   (döp om en egen boning)
 //   set_build   { code, cityId, build }                  -> samma som get_game   (vad boningen bygger: "warrior", "worker", "settler" eller null)
+//   disband     { code, unitId }                         -> samma som get_game   (enheten upplöses)
 //   cancel_work { code, unitId }                         -> samma som get_game   (arbetarens pågående arbete avbryts)
 //   set_capital { code, cityId }                         -> samma som get_game   (flytta sätet dit när nästa tur börjar; null ångrar)
 //   improve     { code, unitId, resource }               -> samma som get_game   (arbetaren börjar förädla sin ruta)
@@ -39,7 +40,7 @@
 //   my_games    {}                                       -> { games: [...] }
 
 import { createClient } from "npm:@supabase/supabase-js@2.119.1";
-import { createGame, checkSettings, applyMove, foundCity, renameCity, setCityBuild, setCapital, cancelWork, startImprove, startRoad, startFortify, pillage, startFort, destroyBridge, revokeClaim, equipUnit, transferUnit, applyDiplomacy, respondProposal, chooseCapture, resign, expandBorder, setResearch, endTurn, updateContacts, playerView, replayFor, REPLAY_TYPES, PLAYER_COLORS } from "../../../src/shared/game.js";
+import { createGame, checkSettings, applyMove, foundCity, renameCity, setCityBuild, setCapital, cancelWork, disbandUnit, startImprove, startRoad, startFortify, pillage, startFort, destroyBridge, revokeClaim, equipUnit, transferUnit, applyDiplomacy, respondProposal, chooseCapture, resign, expandBorder, setResearch, endTurn, updateContacts, playerView, replayFor, REPLAY_TYPES, PLAYER_COLORS } from "../../../src/shared/game.js";
 import { CIVS } from "../../../src/shared/civs.js";
 import { applyAttack } from "../../../src/shared/combat.js";
 
@@ -282,6 +283,8 @@ const renameCityAction = (userId: string, body: any) =>
   playAction(userId, body, (state, seat) => renameCity(state, seat, Number(body?.cityId), String(body?.name ?? "")));
 const setBuildAction = (userId: string, body: any) =>
   playAction(userId, body, (state, seat) => setCityBuild(state, seat, Number(body?.cityId), body?.build == null ? null : String(body.build)));
+const disbandAction = (userId: string, body: any) =>
+  playAction(userId, body, (state, seat) => disbandUnit(state, seat, Number(body?.unitId)));
 const cancelWorkAction = (userId: string, body: any) =>
   playAction(userId, body, (state, seat) => cancelWork(state, seat, Number(body?.unitId)));
 const setCapitalAction = (userId: string, body: any) =>
@@ -387,6 +390,7 @@ Deno.serve(async (req) => {
       case "set_build": return json(await setBuildAction(userId, body));
       case "set_capital": return json(await setCapitalAction(userId, body));
       case "cancel_work": return json(await cancelWorkAction(userId, body));
+      case "disband": return json(await disbandAction(userId, body));
       case "improve": return json(await improveAction(userId, body));
       case "set_research": return json(await setResearchAction(userId, body));
       case "attack": return json(await attackAction(userId, body));

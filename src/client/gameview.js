@@ -227,7 +227,7 @@ export function mustExpand() {
 let replaying = null;   // pågående uppspelning: { stopped }
 let walking = null;     // egen enhet som går: { pending } – ny vy från servern väntar tills den gått klart
 
-// actions: { onMove(unitId, q, r), onFoundCity(unitId), onRenameCity(cityId, name), onSetBuild(cityId, build), onSetCapital(cityId), onCancelWork(unitId),
+// actions: { onMove(unitId, q, r), onFoundCity(unitId), onRenameCity(cityId, name), onSetBuild(cityId, build), onSetCapital(cityId), onCancelWork(unitId), onDisband(unitId),
 //            onImprove(unitId, resource), onSetResearch(tech) }
 // – anropas när spelaren gör något
 export function setActions(a) { actions = a; }
@@ -801,6 +801,7 @@ function drawHud() {
   if (UNIT_TYPES[unit.type]?.strength) kids.push(...pillageControls(unit));
   kids.push(...bridgeControls(unit));
   kids.push(...transferControls(unit));
+  if (myTurn() && unit.owner === seat) kids.push(disbandButton(unit));
   details.push(...panelHints.map(t => Object.assign(document.createElement("span"), { className: "hint", textContent: t })));
   showInfoWindow(title.textContent, details, "unit:" + unit.id);
   panel.replaceChildren(...groupButtons(kids));
@@ -819,6 +820,24 @@ function groupButtons(kids) {
   return out;
 }
 
+// Dödskalle som upplöser enheten, efter en fråga med Ja och Nej (Gustafs önskemål 2026-12-06)
+function disbandButton(unit) {
+  const name = UNIT_TYPES[unit.type]?.name ?? "Enheten";
+  const btn = Object.assign(document.createElement("button"), { type: "button", className: "secondary skull", textContent: "💀",
+    title: "Upplös enheten" });
+  btn.setAttribute("aria-label", `Upplös ${name.toLowerCase()}`);
+  btn.addEventListener("click", () => {
+    if (!actions || replaying || walking) return;
+    const lost = unit.work ? " Arbetet den håller på med går förlorat." : "";
+    showNotice(`Upplösa ${name.toLowerCase()}?`, `Enheten försvinner för gott.${lost} Vill du verkligen upplösa den?`, null, null, () => {
+      if (!actions || replaying || walking) return;
+      btn.disabled = true;
+      if (selectedId === unit.id) selectedId = null;
+      actions.onDisband(unit.id);
+    });
+  });
+  return btn;
+}
 // Infosymbol: ett litet i som ger en liten ruta med förklaringen när man trycker på det
 const panelHints = [];   // förklaringar som saknar knapp; visas i den stora rutan vid dubbelklick
 let infoPopFor = null;

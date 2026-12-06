@@ -1,6 +1,6 @@
 // Matbrist (Gustafs beslut 2026-12-06): består bristen när ägarens tur börjar försvinner en enhet med boningen som
 // hemboning (en per tur); finns ingen krymper boningen. Ägaren får veta det i uppspelningen.
-import { createGame, foundCity, endTurn, cityFood, cityResources, unitUpkeep, citySize, replayFor, growthOutlook } from "../src/shared/game.js";
+import { createGame, foundCity, endTurn, cityFood, cityResources, unitUpkeep, citySize, replayFor, growthOutlook, disbandUnit } from "../src/shared/game.js";
 let checks = 0, bad = 0, games = 0;
 const ok = (c, m) => { checks++; if (!c) { bad++; console.log("fel:", m); } };
 for (let g = 0; g < 20 && games < 10; g++) {
@@ -30,5 +30,13 @@ for (let g = 0; g < 20 && games < 10; g++) {
     s2 = endTurn(endTurn(s2, 0).state, 1).state;
     ok(citySize(s2.cities[0]) === 2, "boningen krympte inte");
   }
+}
+// upplösa en enhet (Gustafs önskemål 2026-12-06)
+{
+  const st = createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 3399 });
+  const w = st.units.find(u => u.owner === 0 && u.type === "warrior");
+  ok(!disbandUnit(st, 0, w.id).state.units.some(u => u.id === w.id), "enheten finns kvar");
+  let threw = false; try { disbandUnit(st, 1, w.id); } catch { threw = true; }
+  ok(threw, "annans tur/enhet");
 }
 console.log(`matbrist: ${games} spel, ${checks} kontroller, bad ${bad}`);
