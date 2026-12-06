@@ -75,3 +75,8 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   (inte vägar). Figuren står på bron och trycker "Förstör bron" (`destroyBridge`/`bridgeProblem`, serveråtgärd `destroy_bridge`); rutan
   blir en flodruta utan väg. Claudes val: tar figurens tur.
 - Gustafs beslut 2026-12-05 (v0.178, ändrar v0.177): bara stridande figurer kan förstöra broar; arbetare bygger, de river inte.
+- Gustafs önskemål 2026-12-06 (v0.209): två egna figurer av samma slag kan byta plats (man går till den andras ruta). Claudes val:
+  bara mellan grannrutor, och den andra figuren måste själv kunna gå till den förstas ruta med sin förflyttning (det kostar den som
+  ett vanligt steg och avbryter arbete och förskansning). En stridande figur och en civil står fortsatt på samma ruta utan byte.
+- Gustafs önskemål 2026-12-06 (v0.209): man kan gå igenom rutor med andra spelares figurer om relationen inte är fientlig eller krig
+  (neutral, vänlig, allierad), men inte stanna där. Egna figurer har alltid gått att gå igenom (`canPass`/`canStop` i reachableTiles).

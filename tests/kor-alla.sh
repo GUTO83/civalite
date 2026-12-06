@@ -5,7 +5,7 @@
 cd "$(dirname "$0")" || exit 1
 VERBOSE=0; [ "$1" = "-v" ] && VERBOSE=1
 FEL=0; ANTAL=0
-for t in grid-och-kartor runt-jorden floder-och-sjoar poler uppspelning boning produktion resurser forrad byggnader arbetare forskning strid anfallsbesked distans forskansning vagar rorelse utrustning granser turstart relationer overlata forstora fastning ansprak; do
+for t in grid-och-kartor runt-jorden floder-och-sjoar poler uppspelning boning produktion resurser forrad byggnader arbetare forskning strid anfallsbesked distans forskansning vagar rorelse utrustning granser turstart relationer overlata forstora fastning ansprak platsbyte; do
   ANTAL=$((ANTAL + 1))
   UT=$(node "$t.mjs" 2>&1); KOD=$?
   if [ "$VERBOSE" = 1 ]; then echo "== $t"; echo "$UT"; fi

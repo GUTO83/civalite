@@ -494,7 +494,7 @@ function drawSelection() {
   highlightPiece(unit?.id);   // ring runt den markerade pjäsens fot, i stället för att rutan ramas in
   if (unit) {
     if (myTurn()) {
-      shown.reach = reachableTiles({ map: pv.map, units: pv.units, cities: pv.cities }, unit);
+      shown.reach = reachableTiles({ map: pv.map, units: pv.units, cities: pv.cities, relationTo: relationNow }, unit);
       for (const [i, t] of shown.reach) { const p = tilePos(t.q, t.r); marks.add(makeTileMark("reach", p.x, p.z, tileGroundAt(i))); }
       // fiender på granne-rutor som figuren kan anfalla: röd ram
       shown.attacks = attackTargets({ map: pv.map, units: pv.units, cities: pv.cities }, unit);

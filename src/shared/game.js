@@ -1142,7 +1142,11 @@ export function playerView(state, seat) {
 // Fiender och deras boningar stoppar; egna enheter går att passera, men på en ruta får det stå högst en militär
 // och en civil enhet.
 // Ger Map(rutindex -> { i, q, r, left, path: [[q, r], …] }) utan startrutan.
-export function reachableTiles(world, unit) {
+// Andra spelares figurer går att gå igenom om relationen inte är fientlig eller krig, men man får inte stanna på
+// deras ruta (Gustafs önskemål 2026-12-06). world.relationTo(seat) ger relationen i spelarens vy; annars state.relations.
+const PASSABLE_RELATION = rel => rel !== "war" && rel !== "hostile";
+// opts.noSwap: räkna inte platsbyten (används när platsbytet själv prövas)
+export function reachableTiles(world, unit, opts = {}) {
   const grid = gridOf(world.map);
   const civilian = !!UNIT_TYPES[unit.type]?.civilian;
   const occupants = new Map();
@@ -1169,12 +1173,14 @@ export function reachableTiles(world, unit) {
   // en stridande figur får gå in på en annan spelares boning där ingen av dennes enheter står, som sista
   // steg (capture: ta över eller rasera, Gustafs beslut 2026-12-04); andra går inte in på andras boningar
   const military = !civilian && !!UNIT_TYPES[unit.type]?.strength;
+  const relationTo = other => (world.relationTo ? world.relationTo(other) : relationBetween(world, unit.owner, other));
   const canPass = i => {
     const t = world.map.terrain[i];
     if (t == null || tileMoveCost(world.map, i) == null || (foreignCities.has(i) && !military)) return false;
-    return !(occupants.get(i) ?? []).some(o => o.owner !== unit.owner);
+    return (occupants.get(i) ?? []).every(o => o.owner === unit.owner || PASSABLE_RELATION(relationTo(o.owner)));
   };
-  const canStop = i => !(occupants.get(i) ?? []).some(o => !!UNIT_TYPES[o.type]?.civilian === civilian);
+  // stanna: ingen annan spelares figur, och ingen egen av samma slag (stridande + civil går bra)
+  const canStop = i => !(occupants.get(i) ?? []).some(o => o.owner !== unit.owner || !!UNIT_TYPES[o.type]?.civilian === civilian);
 
   const startIdx = grid.index(unit.q, unit.r);
   const fullMoves = movesLeft(unit) >= maxMoves(unit);
@@ -1213,7 +1219,17 @@ export function reachableTiles(world, unit) {
     }
   }
   best.delete(startIdx);
-  for (const [i] of best) if (!canStop(i)) best.delete(i);
+  for (const [i, step] of best) {
+    if (canStop(i)) continue;
+    // platsbyte (Gustafs önskemål 2026-12-06; Claudes val: bara med en egen figur av samma slag på en granne, och den
+    // andra måste själv kunna gå hit med sin egen förflyttning – det kostar den som ett vanligt steg)
+    const mates = occupants.get(i) ?? [];
+    const mate = mates.find(o => o.owner === unit.owner && !!UNIT_TYPES[o.type]?.civilian === civilian);
+    const swap = !opts.noSwap && mate && step.path.length === 2 && mates.every(o => o.owner === unit.owner) && !step.capture
+      ? reachableTiles({ ...world, units: world.units.filter(u => u.id !== unit.id) }, mate, { noSwap: true }).get(startIdx) : null;
+    if (swap && swap.path.length === 2) best.set(i, { ...step, swap: { id: mate.id, left: swap.left, bonus: swap.bonus, viaRiver: swap.viaRiver } });
+    else best.delete(i);
+  }
   return best;
 }
 
@@ -1315,7 +1331,13 @@ export function applyMove(state, seat, unitId, q, r, choice = null) {
 
   // målrutans riktiga koordinater (runt jorden kan samma ruta skrivas på två sätt)
   // en arbetare som går iväg avbryter sitt arbete, och en förskansad figur som går är inte förskansad längre
+  const swap = target.swap;
   const units = state.units.map(u => {
+    if (swap && u.id === swap.id) {
+      // platsbyte: den andra figuren går till figurens förra ruta (avbryter arbete och förskansning som ett vanligt steg)
+      const { work, fortify, viaRiver: _prev, ...rest } = u;
+      return { ...rest, q: unit.q, r: unit.r, mp: swap.left, ...(swap.bonus ? { riverStep: true } : {}), ...(swap.viaRiver ? {} : { viaRiver: false }), acted: true, facing: facingAngle(grid, { q: target.q, r: target.r }, unit) };
+    }
     if (u.id !== unitId) return u;
     const { work, fortify, viaRiver: _prev, ...rest } = u;
     const [a, b] = target.path.slice(-2).map(([pq, pr]) => ({ q: pq, r: pr }));
@@ -1337,7 +1359,9 @@ export function applyMove(state, seat, unitId, q, r, choice = null) {
   }
   return {
     state: out,
-    event: { type: "move", seat, payload: { unit: { id: unit.id, type: unit.type, owner: unit.owner }, path: target.path, seenBy, ...(captured ? { captured } : {}) } },
+    event: { type: "move", seat, payload: { unit: { id: unit.id, type: unit.type, owner: unit.owner }, path: target.path, seenBy, ...(captured ? { captured } : {}),
+      ...(swap ? { swap: (m => ({ unit: { id: m.id, type: m.type, owner: m.owner }, path: [[target.q, target.r], [unit.q, unit.r]],
+        seenBy: [[target.q, target.r], [unit.q, unit.r]].map(([pq, pr]) => others.filter(([, vis]) => vis.has(grid.index(pq, pr))).map(([s]) => s)) }))(state.units.find(u => u.id === swap.id)) } : {}) } },
   };
 }
 
@@ -1535,8 +1559,13 @@ export function replayFor(events, seat) {
     if (captured?.from === seat) out.push({ id: e.id, seat: e.seat, type: "captured", name: captured.name, choice: captured.choice });
     if (!Array.isArray(path) || !Array.isArray(seenBy)) continue;
     const seen = path.map((step, i) => (seenBy[i]?.includes(seat) ? step : null));
-    if (seen.every(step => step == null)) continue;
-    out.push({ id: e.id, seat: e.seat, type: "move", unit, path: seen });
+    if (seen.some(step => step != null)) out.push({ id: e.id, seat: e.seat, type: "move", unit, path: seen });
+    // platsbyte: den andra figuren går tillbaka till den förstas ruta
+    const sw = e.payload?.swap;
+    if (sw && Array.isArray(sw.path) && Array.isArray(sw.seenBy)) {
+      const swSeen = sw.path.map((step, i) => (sw.seenBy[i]?.includes(seat) ? step : null));
+      if (swSeen.some(step => step != null)) out.push({ id: e.id, seat: e.seat, type: "move", unit: sw.unit, path: swSeen });
+    }
   }
   return out;
 }
