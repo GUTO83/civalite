@@ -1706,7 +1706,7 @@ export function replayFor(events, seat) {
       out.push({ id: e.id, seat: e.seat, type: "attack", attacker: p.attacker, at: p.at, defender: p.defender, civilians: p.civilians ?? [],
         attackerDied: p.attackerDied, defenderDied: p.defenderDied, moved: p.moved, ranged: !!p.ranged,
         // den anfallnas ägare: skadan den egna figuren tog och skadan den gav anfallaren (Gustafs önskemål 2026-12-06)
-        ...(p.defender?.owner === seat ? { yourDamage: p.toDefender, dealtDamage: p.toAttacker, ...(p.razeStopped ? { razeStopped: true } : {}) } : {}) });
+        ...(p.defender?.owner === seat ? { yourDamage: p.toDefender, dealtDamage: p.toAttacker, ...(p.razeStopped ? { razeStopped: true } : {}), ...(p.fortifyStopped ? { fortifyStopped: true } : {}) } : {}) });
       continue;
     }
     // turslutet som gav spelaren turen: rutor som spelarens arbetare förädlat klart (en ruta var, Gustafs beslut 2026-12-05)

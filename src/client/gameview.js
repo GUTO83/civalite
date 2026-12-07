@@ -934,7 +934,7 @@ function fortifyControls(unit) {
   const span = (text, cls = "") => Object.assign(document.createElement("span"), { textContent: text, className: cls });
   const pct = Math.round(FORTIFY_BONUS * 100);
   if (unit.fortify === "done") { panelHints.push("Går eller anfaller figuren bryts förskansningen."); return [span(`Förskansad: +${pct} % i försvar.`)]; }
-  if (unit.fortify === "pending") return [span("Förskansar sig – klar när din nästa tur börjar.")];
+  if (unit.fortify === "pending") return [span("Förskansar sig – klar när din nästa tur börjar. Anfalls figuren innan dess avbryts det.")];
   if (!myTurn() || fortifyProblem(unit)) return [];
   const btn = Object.assign(document.createElement("button"), { type: "button", className: "primary", textContent: "Förskansa" });
   btn.addEventListener("click", () => {
@@ -943,7 +943,7 @@ function fortifyControls(unit) {
     btn.textContent = "Förskansar…";
     actions.onFortify(unit.id);
   });
-  return [withInfo(btn, `+${pct} % i försvar. Tar figurens tur; förskansningen och skölden kommer när din nästa tur börjar.`)];
+  return [withInfo(btn, `+${pct} % i försvar. Tar figurens tur; förskansningen och skölden kommer när din nästa tur börjar. Anfalls figuren innan dess avbryts förskansningen.`)];
 }
 // Förstöra en annan spelares förädling på rutan (Gustafs beslut 2026-12-05); varnar först om relationen blir sämre
 function pillageControls(unit) {
@@ -1824,6 +1824,7 @@ async function playReplay() {
       if (ev.attackerDied) text += ", och anfallaren föll";
       else if (ev.dealtDamage > 0) text += `, anfallaren tog ${ev.dealtDamage}`;
       if (ev.razeStopped) text += " – förstörelsen avbröts";
+      if (ev.fortifyStopped) text += " – förskansningen avbröts";
       $("replayText").textContent = text + count;
       await showAttack(ev, token);
       continue;
