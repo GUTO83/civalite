@@ -5,7 +5,7 @@ import * as THREE from "three";
 import { DIRS as HEX_DIRS } from "../shared/hex.js";
 import { createScene } from "./render/scene.js";
 import { buildTerrain, makeSelectionRing, LAND_TOP, surfaceHeight } from "./render/terrain.js";
-import { makeUnit, makeDust, makeFarmstead, makeCityPiece, makePalisade, makePillageRuins, makeFlag, makeRuins, makeNamePlate, addHealthBar, addStrengthBadge, addFortifyShield, animateShields, onModelsLoaded, makeArrow, PLAYER_COLORS } from "./render/models.js";
+import { makeUnit, makeDust, addTorch, makeFarmstead, makeCityPiece, makePalisade, makePillageRuins, makeFlag, makeRuins, makeNamePlate, addHealthBar, addStrengthBadge, addFortifyShield, animateShields, onModelsLoaded, makeArrow, PLAYER_COLORS } from "./render/models.js";
 import { makeTileMark, makeFootRing, pulseFootRing, makeMoveGlow, pulseMoveGlow } from "./render/markers.js";
 import { buildBorders, disposeBorders } from "./render/borders.js";
 import { setLoop, updateMotions } from "./render/motions.js";
@@ -175,6 +175,11 @@ function announceDiplomacy() {
       showNotice(e.shrank ? `${e.name} har krympt av brist på mat.` : `Brist på mat i ${e.name}: en ${(UNIT_TYPES[e.unitType]?.name ?? "enhet").toLowerCase()} har försvunnit.`);
       continue;
     }
+    if (e.type === "razing") {   // en figur har börjat bränna (Gustafs önskemål 2026-12-07)
+      showNotice(`${who} har börjat bränna en utvinning (${(resourceInfo(e.resource)?.name ?? e.resource ?? "").toLowerCase()}) hos dig!`,
+        "Den försvinner när deras nästa tur börjar. Anfall figuren innan dess så avbryts det.");
+      continue;
+    }
     if (e.type === "pillaged") { showNotice(`${who} har förstört en utvinning (${(resourceInfo(e.resource)?.name ?? e.resource ?? "").toLowerCase()}) hos dig!`); continue; }
     if (e.type === "captured") { showNotice(e.choice === "take" ? `${who} har tagit över ${e.name}!` : `${who} har raserat ${e.name}!`); continue; }
     const [title] = DIPLOMACY_NOTICE[e.answer ? `${e.choice}:${e.answer}` : e.choice]?.(who) ?? [`${who} har ändrat er relation.`];
@@ -236,7 +241,7 @@ export function setActions(a) { actions = a; }
 export function showGame(data, { keepCamera = false } = {}) {
   if (walking) { walking.pending = [data, { keepCamera }]; return; }   // visas när enheten gått klart
   // diplomati spelas inte upp utan visas som rutor när turen börjar (Gustafs beslut 2026-12-04)
-  const note = e => ["diplomacy", "captured", "pillaged", "resigned", "improved", "starved"].includes(e.type);   // förlorad boning och förstörd förädling visas också som ruta
+  const note = e => ["diplomacy", "captured", "pillaged", "razing", "resigned", "improved", "starved"].includes(e.type);   // förlorad boning och förstörd förädling visas också som ruta
   if (data.replay?.some(note)) data = { ...data, diplomacy: data.replay.filter(note), replay: data.replay.filter(e => !note(e)) };
   const { game, seat, view: pv } = data;
   if (!view) {
@@ -434,7 +439,9 @@ function drawUnits(hidden = null, hiddenCities = null) {
   for (const [, list] of byTile) {
     list.forEach((u, n) => {
       const model = makeUnit(u.type, PLAYER_COLORS[u.owner], readyGear(u), civOf(u.owner));
-      setLoop(model, u.work || u.working ? "work" : "idle", u.id);   // arbetare som förädlar svingar hackan
+      // bränner något: fackla i handen som figuren vevar med, syns för alla som ser figuren (Gustafs önskemål 2026-12-07)
+      if (u.raze || u.razing) addTorch(model);
+      setLoop(model, u.raze || u.razing ? "raze" : u.work || u.working ? "work" : "idle", u.id);   // arbetare som utvinner svingar hackan
       if (maxHp(u)) addHealthBar(model, unitHp(u), maxHp(u));   // hälsa, egna och andras (inte för civila)
       if (UNIT_TYPES[u.type]?.strength) addStrengthBadge(model, unitStrength(u));   // styrkan vid foten (med utrustning)
       if (isFortified(u)) addFortifyShield(model, PLAYER_COLORS[u.owner]);   // förskansad: sköld, syns för alla
@@ -941,6 +948,9 @@ function fortifyControls(unit) {
 // Förstöra en annan spelares förädling på rutan (Gustafs beslut 2026-12-05); varnar först om relationen blir sämre
 function pillageControls(unit) {
   const { view: pv } = shown.data;
+  // bränner: en hel runda (Gustafs önskemål 2026-12-07)
+  const span = text => Object.assign(document.createElement("span"), { textContent: text });
+  if (unit.raze) return [span(`${unit.raze.kind === "bridge" ? "Förstör bron" : "Förstör utvinningen"} – klart när din nästa tur börjar. Anfalls figuren innan dess avbryts det.`)];
   if (!myTurn() || pillageProblem(pv, unit)) return [];
   const res = pv.map.improvements?.[tileIndex(unit.q, unit.r)];
   const btn = Object.assign(document.createElement("button"), { type: "button", className: "primary", textContent: "Förstör utvinningen" });
@@ -949,14 +959,15 @@ function pillageControls(unit) {
     const go = () => {
       if (!actions || replaying || walking) return;
       btn.disabled = true;
-      btn.textContent = "Förstör…";
+      btn.textContent = "Tänder facklan…";
       actions.onPillage(unit.id);
     };
     const risks = pillageRelationRisks(pv, unit, relationNow);
     if (risks.length) warnRelation(risks, go); else go();
   });
   return [withInfo(btn, `Utvinningen (${(resourceInfo(res)?.name ?? res ?? "").toLowerCase()}) försvinner och ägarens boning förlorar resursen. `
-    + "Tar figurens tur. Inom ägarens gräns blir det krig, annars fientlighet.")];
+    + "Tar en hel runda: figuren bränner med en fackla och utvinningen försvinner när din nästa tur börjar. Anfalls figuren innan dess avbryts det. "
+    + "Inom ägarens gräns blir det krig, annars fientlighet (redan när du börjar).")];
 }
 // Utrustning (Gustafs beslut 2026-12-04): flintyxa och häst. Knapp per sak när spelaren har teknologin
 // (grå med skälet i infosymbolen om det inte går); det figuren redan har står i den stora rutan.
@@ -1021,10 +1032,10 @@ function bridgeControls(unit) {
   btn.addEventListener("click", () => {
     if (!actions || replaying || walking) return;
     btn.disabled = true;
-    btn.textContent = "Förstör…";
+    btn.textContent = "Tänder facklan…";
     actions.onDestroyBridge(unit.id);
   });
-  return [withInfo(btn, "Bron försvinner och floden måste korsas som vanligt igen. Tar figurens tur. Påverkar inte relationen till någon.")];
+  return [withInfo(btn, "Bron försvinner och floden måste korsas som vanligt igen. Tar en hel runda: bron försvinner när din nästa tur börjar. Anfalls figuren innan dess avbryts det. Påverkar inte relationen till någon.")];
 }
 // Träfästning (Gustafs beslut 2026-12-05): knapp för arbetaren; gråad med förklaring när det inte går
 function fortControls(unit) {
@@ -1820,6 +1831,7 @@ async function playReplay() {
       else if (hurt) text += ` – den tog${hurt}`;
       if (ev.attackerDied) text += ", och anfallaren föll";
       else if (ev.dealtDamage > 0) text += `, anfallaren tog ${ev.dealtDamage}`;
+      if (ev.razeStopped) text += " – förstörelsen avbröts";
       $("replayText").textContent = text + count;
       await showAttack(ev, token);
       continue;

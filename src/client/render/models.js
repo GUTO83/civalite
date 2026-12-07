@@ -452,6 +452,47 @@ export function makePillageRuins(seed = 0, groundAt = null) {
   return g;
 }
 
+// Fackla (Gustafs önskemål 2026-12-07): en figur som bränner något (en utvinning eller en bro) håller en brinnande
+// fackla i stället för sitt vapen och vevar med den (rörelsen "raze" i motions.js). Handtaget nedtill vid y = 0, som
+// klubban. Grottmänniskan får facklan i högra handen (leden armR), bågskytten där bågen sitter, andra figurer en egen
+// led vid höger sida. Lågan är olyst (lyser själv) och fladdrar; några gnistor stiger.
+export function addTorch(model) {
+  const torch = new THREE.Group();
+  torch.add(part(cyl(0.012, 0.015, 0.26, 5), WOOD, 0, 0.13, 0));                       // skaft
+  torch.add(part(cyl(0.024, 0.019, 0.055, 6), F.torchWrap, 0, 0.262, 0));              // lindning med beck
+  const glow = color => Object.assign(new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.92, depthWrite: false }), PIECE_STENCIL);
+  const flame = new THREE.Group();
+  flame.name = "flame";
+  flame.position.y = 0.29;
+  flame.add(new THREE.Mesh(cone(0.038, 0.13, 7).translate(0, 0.065, 0), glow(F.torchFlame)));
+  flame.add(new THREE.Mesh(cone(0.022, 0.08, 6).translate(0, 0.04, 0), glow(F.torchCore)));
+  torch.add(flame);
+  for (let k = 0; k < 3; k++) {   // gnistor
+    const e = new THREE.Mesh(ico(0.009), glow(F.torchCore));
+    e.name = "ember";
+    e.userData.k = k;
+    e.position.y = 0.32;
+    torch.add(e);
+  }
+  const arm = model.getObjectByName("armR"), bow = model.getObjectByName("bow");
+  if (arm && arm.children.length) {   // grottmänniskan: vapnet (sista delen i armen) byts mot facklan
+    const weapon = arm.children[arm.children.length - 1];
+    weapon.visible = false;
+    torch.position.copy(weapon.position);
+    torch.rotation.copy(weapon.rotation);
+    arm.add(torch);
+    model.userData.torchJoint = "armR";
+  } else {
+    const holder = new THREE.Group();
+    holder.name = "torchArm";
+    if (bow) { bow.visible = false; holder.position.copy(bow.position); bow.parent.add(holder); }
+    else { holder.position.set(0.12, 0.39, 0.04); model.add(holder); }
+    holder.add(torch);
+    model.userData.torchJoint = "torchArm";
+  }
+  return model;
+}
+
 // Dammoln runt en figur som arbetar (förädlar, bygger väg eller träfästning) eller förskansar sig (Gustafs önskemål
 // 2026-12-06): låga, halvgenomskinliga puffar som virvlar upp runt foten och löses upp. Läggs på figuren.
 let dustGeo = null;

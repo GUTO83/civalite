@@ -452,6 +452,7 @@ export function bridgeProblem(world, unit) {
   if (!UNIT_TYPES[unit.type]?.strength) return "Bara stridande figurer kan förstöra broar";
   const i = gridOf(world.map).index(unit.q, unit.r);
   if (!hasRiver(world.map, i) || !hasRoad(world, i)) return "Här finns ingen bro";
+  if (unit.raze) return "Figuren håller redan på att förstöra något";
   if (movesLeft(unit) <= 0) return "Figuren har inga förflyttningspoäng kvar";
   return null;
 }
@@ -462,11 +463,10 @@ export function destroyBridge(state, seat, unitId) {
   const problem = bridgeProblem(state, unit);
   if (problem) throw new Error(problem);
   const i = gridOf(state.map).index(unit.q, unit.r);
-  const { [i]: _gone, ...roads } = state.roads ?? {};
-  const { [i]: _b, ...bridges } = state.bridges ?? {};   // trät blir ledigt
-  // figuren har gjort sitt; en förskansning eller ett arbete bryts
-  const units = state.units.map(u => { if (u.id !== unitId) return u; const { fortify, work, ...rest } = u; return { ...rest, mp: 0, riverStep: true, acted: true }; });
-  return { state: { ...state, roads, units, ...(state.bridges ? { bridges } : {}) }, event: { type: "destroy_bridge", seat, payload: { unitId, tile: i } } };
+  // tar en hel runda (Gustafs önskemål 2026-12-07): bron försvinner när ägarens nästa tur börjar (razeDone), om
+  // figuren inte anfallits innan dess; en förskansning eller ett arbete bryts
+  const units = state.units.map(u => { if (u.id !== unitId) return u; const { fortify, work, ...rest } = u; return { ...rest, mp: 0, riverStep: true, acted: true, raze: { kind: "bridge", tile: i } }; });
+  return { state: { ...state, units }, event: { type: "raze", seat, payload: { unitId, kind: "bridge", tile: i, at: [unit.q, unit.r] } } };
 }
 
 // ---- Träfästning (Gustafs beslut 2026-12-05) ----
@@ -539,6 +539,7 @@ export function pillageProblem(world, unit) {
   if (!(world.improvements ?? world.map.improvements ?? {})[i]) return "Här finns ingen utvinning";
   const owner = improvementOwner(world, i);
   if (owner == null || owner === unit.owner) return "Bara andra spelares utvinningar kan förstöras";
+  if (unit.raze) return "Figuren håller redan på att förstöra något";
   if (movesLeft(unit) <= 0) return "Figuren har inga förflyttningspoäng kvar";
   return null;
 }
@@ -568,17 +569,45 @@ export function pillage(state, seat, unitId) {
   const grid = gridOf(state.map), i = grid.index(unit.q, unit.r);
   const owner = improvementOwner(state, i), resource = state.improvements[i];
   const inside = borderOwners(state).get(i) === owner;
-  const { [i]: _gone, ...improvements } = state.improvements;
-  const { [i]: _for, ...improvedFor } = state.improvedFor ?? {};
-  // figuren har gjort sitt; en förskansning bryts
-  const units = state.units.map(u => { if (u.id !== unitId) return u; const { fortify, ...rest } = u; return { ...rest, mp: 0, riverStep: true, acted: true }; });
-  const seenBy = [];
-  for (let s = 0; s < state.settings.players; s++) if (s !== seat && visibleTiles(state, s).has(i)) seenBy.push(s);
-  // ruinerna står kvar (utbrända stockar och rök) tills rutan förädlas igen; resursen finns kvar på rutan
-  // som om den aldrig förädlats (Gustafs beslut 2026-12-05)
-  const pillaged = { ...(state.pillaged ?? {}), [i]: 1 };
-  const next = worsenRelation({ ...state, units, improvements, improvedFor, pillaged }, seat, owner, inside ? "war" : "hostile");
-  return { state: next, event: { type: "pillage", seat, payload: { unitId, at: [unit.q, unit.r], resource, owner, inside, seenBy } } };
+  // tar en hel runda (Gustafs önskemål 2026-12-07): figuren bränner med en fackla och utvinningen försvinner när
+  // ägarens nästa tur börjar (razeDone), om figuren inte anfallits innan dess. Claudes val: relationen blir sämre
+  // redan nu, när förstörelsen börjar (det är då handlingen syns), och ägaren får veta det direkt.
+  const units = state.units.map(u => { if (u.id !== unitId) return u; const { fortify, ...rest } = u; return { ...rest, mp: 0, riverStep: true, acted: true, raze: { kind: "improvement", tile: i } }; });
+  const next = worsenRelation({ ...state, units }, seat, owner, inside ? "war" : "hostile");
+  return { state: next, event: { type: "raze", seat, payload: { unitId, kind: "improvement", tile: i, at: [unit.q, unit.r], resource, owner, inside } } };
+}
+
+// När ägarens nästa tur börjar: figurer som bränner (unit.raze) och står kvar på rutan förstör det de bränner.
+// En utvinning lämnar ruiner (utbrända stockar och rök) tills rutan utvinns igen; resursen finns kvar på rutan
+// som om den aldrig utvunnits (Gustafs beslut 2026-12-05). En bro försvinner (trät blir ledigt). Returnerar de
+// ändrade delarna av tillståndet och vad som förstördes.
+function razeDone(state, p) {
+  const grid = gridOf(state.map);
+  const improvements = { ...(state.improvements ?? {}) }, improvedFor = { ...(state.improvedFor ?? {}) };
+  const roads = { ...(state.roads ?? {}) }, bridges = { ...(state.bridges ?? {}) }, pillaged = { ...(state.pillaged ?? {}) };
+  const razed = [];
+  const units = state.units.map(u => {
+    if (u.owner !== p || !u.raze) return u;
+    const { raze, ...rest } = u, i = raze.tile;
+    if (grid.index(u.q, u.r) !== i) return rest;
+    if (raze.kind === "bridge") {
+      if (roads[i] != null && hasRiver(state.map, i)) {
+        delete roads[i]; delete bridges[i];
+        razed.push({ kind: "bridge", tile: i, at: [u.q, u.r], unitId: u.id });
+      }
+    } else if (improvements[i] != null) {
+      const owner = improvementOwner(state, i), resource = improvements[i];
+      if (owner != null && owner !== p) {
+        delete improvements[i]; delete improvedFor[i];
+        pillaged[i] = 1;
+        const seenBy = [];
+        for (let s = 0; s < state.settings.players; s++) if (s !== p && visibleTiles(state, s).has(i)) seenBy.push(s);
+        razed.push({ kind: "improvement", tile: i, at: [u.q, u.r], unitId: u.id, resource, owner, seenBy });
+      }
+    }
+    return rest;
+  });
+  return { units, improvements, improvedFor, roads, bridges, pillaged, razed };
 }
 
 // Figuren börjar förskansa sig (och har sedan gått klart den här rundan)
@@ -1230,6 +1259,7 @@ export function playerView(state, seat) {
     // förskansad (fortified), och en som just börjat som fortifying (dammoln)
     units: state.units.filter(seen).map(u => (u.owner === seat ? u
       : { id: u.id, owner: u.owner, type: u.type, q: u.q, r: u.r, ...(u.hp != null ? { hp: u.hp } : {}), ...(u.facing != null ? { facing: u.facing } : {}), ...(u.work ? { working: true } : {}),
+        ...(u.raze ? { razing: true } : {}),   // bränner med en fackla (syns för alla som ser figuren, Gustafs önskemål 2026-12-07)
         // färdig utrustning syns för alla (yxan, hästen), men inte varifrån resursen kommer
         ...(Object.values(u.gear ?? {}).some(v => v.ready) ? { gear: Object.fromEntries(Object.entries(u.gear).filter(([, v]) => v.ready).map(([g]) => [g, { ready: true }])) } : {}),
         ...(u.fortify === "done" ? { fortified: true } : {}),
@@ -1580,6 +1610,13 @@ export function endTurn(state, seat) {
   next.roads = roads;
   if (Object.keys(forts).length) next.forts = forts;
   if (Object.keys(bridges).length) next.bridges = bridges;
+  // figurer som bränner (en hel runda, Gustafs önskemål 2026-12-07): det de bränner försvinner nu, om de inte anfallits
+  const rz = razeDone(next, p), razed = rz.razed;
+  next.units = rz.units;   // unit.raze tas bort även när det inte fanns något kvar att förstöra
+  if (razed.length) {
+    Object.assign(next, { improvements: rz.improvements, improvedFor: rz.improvedFor, roads: rz.roads, pillaged: rz.pillaged });
+    if (next.bridges) next.bridges = rz.bridges;
+  }
 
   // utrustning för spelaren som får turen: blir klar, eller räknar ned när resursen saknas
   { const settled = settleClaims(next, p);   // utrustning, byggnader och fästningar som räknar ned
@@ -1632,7 +1669,7 @@ export function endTurn(state, seat) {
   const units = next.units.map(u => { if (u.owner !== nextSeat) return u; const { riverStep, viaRiver, ...rest } = u; return { ...rest, mp: maxMoves(u) }; });
   return {
     state: { ...next, units, currentSeat: nextSeat, turn },
-    event: { type: "end_turn", seat, payload: { nextSeat, turn, ...(built.length ? { built } : {}), ...(improved.length ? { improved } : {}), ...(roadsBuilt.length ? { roads: roadsBuilt } : {}), ...(fortsBuilt.length ? { forts: fortsBuilt } : {}), ...(starved.length ? { starved } : {}), ...(learned ? { learned } : {}) } },
+    event: { type: "end_turn", seat, payload: { nextSeat, turn, ...(built.length ? { built } : {}), ...(improved.length ? { improved } : {}), ...(roadsBuilt.length ? { roads: roadsBuilt } : {}), ...(fortsBuilt.length ? { forts: fortsBuilt } : {}), ...(starved.length ? { starved } : {}), ...(razed.length ? { razed } : {}), ...(learned ? { learned } : {}) } },
   };
 }
 
@@ -1647,13 +1684,20 @@ export function endTurn(state, seat) {
 //    | { id, seat, type: "captured", name, choice }   (bara till den som förlorade boningen)
 //    | { id, seat, type: "resigned" }   (en spelare har gett upp)
 //    | { id, seat, type: "improved", resource, city }   (egen arbetare har förädlat klart en ruta)
-//    | { id, seat, type: "pillaged", resource, at }   (bara till ägaren av den förstörda förädlingen)
+//    | { id, seat, type: "pillaged", resource, at }   (bara till ägaren av den förstörda utvinningen; seat = den som förstörde)
+//    | { id, seat, type: "razing", resource, at }     (bara till ägaren: en figur har börjat bränna utvinningen)
 //    | { id, seat, type: "attack", attacker, at, defender, civilians, attackerDied, defenderDied, moved, yourDamage?, dealtDamage? }].
-export const REPLAY_TYPES = ["move", "found_city", "attack", "diplomacy", "capture", "pillage", "resign", "end_turn"];
+export const REPLAY_TYPES = ["move", "found_city", "attack", "diplomacy", "capture", "pillage", "raze", "resign", "end_turn"];
+// events kan börja med spelarens eget senaste turslut: där kan en förstörelse hos spelaren ha blivit klar
+// (den blir klar när den förstörandes tur börjar, alltså när föregående spelare avslutar sin tur).
 export function replayFor(events, seat) {
   const out = [];
+  const razedNote = (e, x) => out.push({ id: e.id, seat: e.payload?.nextSeat, type: "pillaged", resource: x.resource, at: x.at });
   for (const e of events) {
-    if (e.seat === seat) continue;
+    if (e.seat === seat) {
+      if (e.type === "end_turn") for (const x of e.payload?.razed ?? []) if (x.kind === "improvement" && x.owner === seat) razedNote(e, x);
+      continue;
+    }
     if (e.type === "attack") {
       // anfall: den som såg det får veta vad som hände; hälsa visas bara för egna figurer
       const p = e.payload ?? {};
@@ -1662,7 +1706,7 @@ export function replayFor(events, seat) {
       out.push({ id: e.id, seat: e.seat, type: "attack", attacker: p.attacker, at: p.at, defender: p.defender, civilians: p.civilians ?? [],
         attackerDied: p.attackerDied, defenderDied: p.defenderDied, moved: p.moved, ranged: !!p.ranged,
         // den anfallnas ägare: skadan den egna figuren tog och skadan den gav anfallaren (Gustafs önskemål 2026-12-06)
-        ...(p.defender?.owner === seat ? { yourDamage: p.toDefender, dealtDamage: p.toAttacker } : {}) });
+        ...(p.defender?.owner === seat ? { yourDamage: p.toDefender, dealtDamage: p.toAttacker, ...(p.razeStopped ? { razeStopped: true } : {}) } : {}) });
       continue;
     }
     // turslutet som gav spelaren turen: rutor som spelarens arbetare förädlat klart (en ruta var, Gustafs beslut 2026-12-05)
@@ -1671,11 +1715,19 @@ export function replayFor(events, seat) {
       if (p.nextSeat === seat) for (const x of p.improved ?? []) out.push({ id: e.id, seat: e.seat, type: "improved", resource: x.resource, city: x.city ?? null });
       // matbrist: en enhet försvann eller boningen krympte (Gustafs beslut 2026-12-06)
       if (p.nextSeat === seat) for (const x of p.starved ?? []) out.push({ id: e.id, seat: e.seat, type: "starved", name: x.name, unitType: x.unitType ?? null, shrank: !!x.shrank });
+      // en förstörelse som blev klar: ägaren får veta det (Gustafs önskemål 2026-12-07; den förstörande är nextSeat)
+      for (const x of p.razed ?? []) if (x.kind === "improvement" && x.owner === seat) razedNote(e, x);
       continue;
     }
     // en spelare har gett upp: alla andra får veta det (en ruta)
     if (e.type === "resign") { out.push({ id: e.id, seat: e.seat, type: "resigned" }); continue; }
-    // förstörd förädling: ägaren får veta det (en ruta, spelas inte upp)
+    // en figur har börjat bränna spelarens utvinning (klart när den förstörandes nästa tur börjar): ägaren får veta det
+    if (e.type === "raze") {
+      const p = e.payload ?? {};
+      if (p.kind === "improvement" && p.owner === seat) out.push({ id: e.id, seat: e.seat, type: "razing", resource: p.resource, at: p.at });
+      continue;
+    }
+    // förstörd förädling (spel från före v0.240, då det skedde direkt): ägaren får veta det (en ruta, spelas inte upp)
     if (e.type === "pillage") {
       const p = e.payload ?? {};
       if (p.owner === seat) out.push({ id: e.id, seat: e.seat, type: "pillaged", resource: p.resource, at: p.at });
