@@ -77,6 +77,14 @@
     background: rgba(8, 18, 28, .7); border: 1px solid rgba(241, 193, 91, .7); border-radius: 8px; }
   .seats select:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
   .seats button { min-height: 40px; padding: 0 14px; }
+  .seats button.myname { display: flex; align-items: center; gap: 6px; min-width: 0; min-height: 40px; padding: 0 4px; margin: 0;
+    background: none; border: 0; border-bottom: 1px dashed rgba(255,255,255,.35); border-radius: 0; color: inherit; font: inherit; cursor: pointer; }
+  .seats button.myname .pen { color: var(--gold); font-size: 14px; }
+  .seats li.renaming { grid-template-columns: 1fr; }
+  .seats form.rename { display: flex; gap: 6px; align-items: center; min-width: 0; }
+  .seats form.rename input { flex: 1; min-width: 0; min-height: 40px; padding: 0 10px; font: inherit; font-size: 15px; color: #fff;
+    background: rgba(0,0,0,.25); border: 1px solid rgba(255,255,255,.3); border-radius: 8px; }
+  .seats form.rename button { padding: 0 12px; }
   .gamepanel button.primary { color: #1d1a12; background: var(--gold); border: 0; }
   .gamepanel button.primary:disabled { opacity: .45; cursor: not-allowed; }
   .gamepanel .label { font-size: 14px; font-weight: 600; color: var(--ink); margin-top: 4px; }
@@ -416,7 +424,7 @@
 </script>
 </head>
 <body>
-<div class="version" id="version">v0.235</div>
+<div class="version" id="version">v0.236</div>
 <section id="start" class="sea">
   <div class="start-inner">
     <svg id="startArt" class="art" role="img" aria-label="En ö med fält, skogar, kullar och berg"></svg>
