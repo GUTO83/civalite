@@ -1407,6 +1407,7 @@ function setupCamDials() {
   for (const inp of [turn, tilt]) {
     inp.addEventListener("pointerdown", () => { dialActive = inp; });
     inp.addEventListener("pointerup", () => { dialActive = null; });
+    inp.addEventListener("pointercancel", () => { dialActive = null; });
     inp.addEventListener("change", () => { dialActive = null; });
   }
   turn.addEventListener("input", () => view.setOrbit({ azimuth: Number(turn.value) / DEG }));
@@ -1417,7 +1418,10 @@ function setupCamDials() {
 }
 function syncCamDials() {
   const o = view.getOrbit();
-  if (dialActive !== $("camTurn")) $("camTurn").value = String(Math.round(o.azimuth * DEG));
+  // +180° och -180° är samma vinkel: kameran växlar lätt mellan dem (avrundning, dämpning), och då hoppade reglaget
+  // mellan toppen och botten och flimrade (Gustafs önskemål 2026-12-07). Står reglaget vid en ände får det stå kvar.
+  const turn = $("camTurn"), deg = Math.round(o.azimuth * DEG);
+  if (dialActive !== turn && !(Math.abs(deg) >= 179 && Math.abs(Number(turn.value)) >= 179)) turn.value = String(deg);
   if (dialActive !== $("camTilt")) $("camTilt").value = String(Math.round(100 * (o.maxPolar - o.polar) / (o.maxPolar - o.minPolar)));
 }
 
