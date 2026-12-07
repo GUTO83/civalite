@@ -48,6 +48,7 @@ export const COLORS = {
     hood: 0x5b6b3a, fur: 0x7a5536, hair: 0x3a2616, clubKnots: 0x5c3c22, quiver: 0x6b4a2c,
     horse: 0x8a5a36, mane: 0x3d2a1b, apron: 0x8a6a45, dust: 0xc9b99a,
     flint: 0x9a9b93, lashing: 0x7a5232,   // flintyxans blad och surrningen kring det
+    torchWrap: 0x3b2a1c, torchFlame: 0xff7a1a, torchCore: 0xffd54a,   // facklan när en figur bränner något
   },
   // boningar och städer (models.js)
   city: {

@@ -30,8 +30,8 @@
 //   set_research { code, tech }                          -> samma som get_game   (vad spelaren forskar på, eller null)
 //   choose_capture { code, choice }                      -> samma som get_game   ("take"/"raze": intagen boning efter vunnen närstrid;
 //                                                                       inga andra drag tas emot förrän spelaren valt)
-//   pillage     { code, unitId }                         -> samma som get_game   (stridande figur förstör en annan spelares förädling på sin ruta)
-//   destroy_bridge { code, unitId }                      -> samma som get_game   (figuren förstör bron den står på)
+//   pillage     { code, unitId }                         -> samma som get_game   (stridande figur börjar bränna en annan spelares utvinning på sin ruta; klart om en runda)
+//   destroy_bridge { code, unitId }                      -> samma som get_game   (figuren börjar bränna bron den står på; klart om en runda)
 //   revoke      { code, cityId, claim }                  -> samma som get_game   (återkalla ett resursanspråk: { kind: "gear", unitId, item } |
 //                                                                       { kind: "building", building } | { kind: "fort", tile })
 //   build_fort  { code, unitId }                         -> samma som get_game   (arbetaren börjar bygga en träfästning)
@@ -144,8 +144,9 @@ async function loadReplay(gameId: string, seat: number) {
   const { data: last, error } = await db.from("game_events").select("id")
     .eq("game_id", gameId).eq("seat", seat).eq("type", "end_turn").order("id", { ascending: false }).limit(1).maybeSingle();
   if (error) throw error;
-  let query = db.from("game_events").select("id, seat, type, payload").eq("game_id", gameId).in("type", REPLAY_TYPES).neq("seat", seat);
-  if (last) query = query.gt("id", last.id);
+  let query = db.from("game_events").select("id, seat, type, payload").eq("game_id", gameId).in("type", REPLAY_TYPES);
+  // andras drag, och spelarens eget senaste turslut (där kan en förstörelse hos spelaren ha blivit klar; replayFor)
+  query = last ? query.gte("id", last.id).or(`seat.neq.${seat},id.eq.${last.id}`) : query.neq("seat", seat);
   const { data: events, error: eErr } = await query.order("id").limit(500);
   if (eErr) throw eErr;
   return replayFor(events, seat);

@@ -6,6 +6,7 @@
 import { createGame, endTurn, playerView, roadProblem, startRoad, reachableTiles, hasRiver, alongRiver, tileMoveCost, ROAD_ROUNDS, ROAD_MOVE, RIVER_MOVE, destroyBridge, bridgeProblem, cityResourceBalance, revokeClaim } from "../src/shared/game.js";
 import { gridOf } from "../src/shared/grid.js";
 import { isSea } from "../src/shared/terrain.js";
+const round = s => endTurn(endTurn(s, 0).state, 1).state;   // en runda: tillbaka till spelare 0
 
 let checks = 0, bad = 0, leaks = 0;
 const ok = (c, why) => { checks++; if (!c) { bad++; console.log("FEL:", why); } };
@@ -58,7 +59,8 @@ for (let g = 0; g < 25; g++) {
     ok(ws.roads[river] && ws.bridges?.[river]?.city === 9 && cityResourceBalance(ws, town, BRIDGES).wood?.used === 1, "bron håller trät");
     ok(playerView(ws, 0).map.bridges?.[river]?.city === 9 && !playerView(ws, 1).map.bridges?.[river], "egna broars anspråk i vyn");
     const w8 = { id: 8, owner: 0, type: "warrior", ...grid.coord(river), mp: 2 };
-    const razed = destroyBridge({ ...ws, units: [...ws.units, w8] }, 0, 8).state;
+    // tar en hel runda (Gustafs önskemål 2026-12-07): bron försvinner när spelarens nästa tur börjar
+    const razed = round(destroyBridge({ ...ws, units: [...ws.units, w8] }, 0, 8).state);
     ok(!razed.bridges?.[river] && cityResourceBalance(razed, town, BRIDGES).wood?.free === 1, "riven bro släpper trät");
     let rv = revokeClaim(ws, 0, 9, { kind: "bridge", tile: river }).state;
     for (let k = 0; k < 4 && rv.roads[river]; k++) rv = endTurn(endTurn(rv, 0).state, 1).state;
@@ -80,8 +82,11 @@ for (let g = 0; g < 25; g++) {
       // förstöra bron (Gustafs beslut 2026-12-05): bara stridande figurer, allas broar, ingen relationspåverkan
       const onBridge = { id: 8, owner: 0, type: "warrior", ...grid.coord(river), mp: 2 };
       const bw = { ...world, currentSeat: 0, roads: { [a]: 1, [river]: 1, [b]: 1 }, units: [onBridge] };
-      const gone = destroyBridge(bw, 0, 8).state;
-      ok(!gone.roads[river] && gone.roads[a] && gone.units[0].mp === 0, "bron borta, vägarna kvar, tar turen");
+      const started = destroyBridge(bw, 0, 8).state;
+      ok(started.roads[river] && started.units[0].mp === 0 && started.units[0].raze?.kind === "bridge", "bron står kvar en runda, tar turen");
+      expectError(() => destroyBridge({ ...started, units: [{ ...started.units[0], mp: 2 }] }, 0, 8), "bränner redan");
+      const gone = round(started);
+      ok(!gone.roads[river] && gone.roads[a] && !gone.units[0].raze, "bron borta efter en runda, vägarna kvar");
       ok(JSON.stringify(gone.relations ?? {}) === JSON.stringify(bw.relations ?? {}), "relationen påverkas inte");
       ok(bridgeProblem(bw, { ...onBridge, type: "worker" }) != null && bridgeProblem(bw, { ...onBridge, type: "settler" }) != null, "arbetare och nybyggare kan inte riva");
       ok(bridgeProblem({ ...bw, roads: { [river]: 1 } }, { ...onBridge, owner: 1 }) == null, "allas broar");

@@ -85,3 +85,10 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   och skadan den gav anfallaren, t.ex. "… anföll din krigare – den tog 3 i skada, anfallaren tog 2" (`dealtDamage` i replayFor).
 - Gustafs önskemål 2026-12-06 (v0.205, ändrar ovan): andra ser också en påbörjad förskansning, som ett dammoln (`fortifying` i vyn); bonusen och skölden först när den är klar.
 - Gustafs önskemål 2026-12-06 (v0.216): efter ett anfall kan figuren inte ta extrasteget längs floden eller vägen. Samma rättning för alla handlingar som tar turen (förskansa, förädla, bygga väg eller träfästning, utrusta): de sätter `riverStep`.
+- Gustafs önskemål 2026-12-07 (v0.240, ändrar v0.161 och v0.177): att förstöra en utvinning eller en bro tar en hel runda. Figuren
+  bränner (`unit.raze` { kind: "improvement" | "bridge", tile }; i andras vy `razing`) och det försvinner när ägarens nästa tur
+  börjar (`razeDone` i endTurn). Anfalls figuren innan dess (närstrid eller distans) avbryts förstörelsen (`applyAttack`,
+  `razeStopped` i anfallet). Under tiden håller figuren en brinnande fackla i stället för vapnet och vevar med den (`addTorch` i
+  models.js, rörelsen "raze" i motions.js), synligt för alla som ser figuren. Claudes val: relationen blir sämre redan när
+  förstörelsen börjar; utvinningens ägare får en ruta både då ("… har börjat bränna en utvinning …") och när den är förstörd
+  (serverns uppspelning tar med spelarens eget senaste turslut, eftersom förstörelsen kan bli klar där).

@@ -117,10 +117,33 @@ const PROCEDURAL = {
   },
 };
 
+// Rörelser som alla figurtyper har (om figurtypen inte har en egen): "raze" – figuren vevar med en brinnande
+// fackla i en liten cirkel framför sig medan lågan fladdrar och gnistor stiger (Gustafs önskemål 2026-12-07;
+// facklan läggs på av addTorch i models.js, som säger vilken led som håller den).
+const GENERIC = {
+  raze: {
+    loop(model, t, seed) {
+      const a = 2 * Math.PI * (t * 0.85 + seed * 0.37);
+      const arm = model.userData.torchJoint ?? "torchArm";
+      turn(model, arm, "x", -0.15 + 0.45 * Math.sin(a));
+      turn(model, arm, "z", 0.28 * Math.cos(a));
+      turn(model, "body", "y", 0.08 * Math.sin(a));
+      model.traverse(o => {
+        if (o.name === "flame") o.scale.set(1 + 0.12 * Math.sin(t * 13 + seed), 1 + 0.25 * Math.sin(t * 17 + seed * 2) * Math.sin(t * 5.3), 1 + 0.12 * Math.cos(t * 11 + seed));
+        else if (o.name === "ember") {
+          const ph = (t * 1.3 + o.userData.k / 3 + seed * 0.21) % 1;
+          o.position.set(0.03 * Math.sin(7 * ph + o.userData.k * 2), 0.32 + 0.2 * ph, 0.03 * Math.cos(5 * ph + o.userData.k));
+          o.scale.setScalar(1 - ph);
+        }
+      });
+    },
+  },
+};
+
 const active = new Set();   // figurer med en pågående rörelse eller modellfilsanimation
 
 const motionOf = model => (model.userData.motion ??= { loop: "idle", seed: 0, mixer: null, actions: new Map(), once: null, parts: {} });
-const procedural = (model, name) => PROCEDURAL[model.userData.type]?.[name];
+const procedural = (model, name) => PROCEDURAL[model.userData.type]?.[name] ?? GENERIC[name];
 
 // Modellfilens animation för rörelsen (null om figuren är en procedurfigur eller saknar den)
 function clipAction(model, name) {
@@ -137,7 +160,7 @@ function clipAction(model, name) {
   return action;
 }
 
-// Pågående rörelse: "idle" eller "work". seed: sprider takten mellan figurer.
+// Pågående rörelse: "idle", "work" eller "raze". seed: sprider takten mellan figurer.
 export function setLoop(model, name, seed = 0) {
   const m = motionOf(model);
   m.loop = name; m.seed = seed;

@@ -86,3 +86,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-06 (v0.233): enhetsrutan har en dödskalleknapp (💀) för egna enheter på ens tur. Den frågar först ("Upplösa …? Enheten försvinner för gott.") med Ja och Nej; vid Ja upplöses enheten (serveråtgärd `disband`, `disbandUnit`). Utrustning och arbete försvinner med den och resurser den höll blir lediga.
 - Gustafs önskemål 2026-12-07 (v0.238): i spelets texter heter det utvinna i stället för förädla (knappen "Utvinn vete",
   "Utvinner …", "Förstör utvinningen", "(utvinns åt …)"). Koden och äldre beslut använder fortfarande förädla/improve.
+- Gustafs önskemål 2026-12-07 (v0.240): att förstöra en bro tar en hel runda och avbryts om figuren anfalls (se strid.md).

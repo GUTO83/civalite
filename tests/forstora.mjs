@@ -1,11 +1,13 @@
 // Förstöra förädlingar (Gustafs beslut 2026-12-05): en stridande figur på en annan spelares förädlade ruta
-// kan förstöra förädlingen. Inom ägarens gräns → krig, annars fientlig (blir aldrig bättre). Tar figurens tur.
-import { createGame, pillage, pillageProblem, pillageRelationRisks, relationBetween, cityTerritory, playerView, replayFor,
+// kan förstöra förädlingen. Inom ägarens gräns → krig, annars fientlig (blir aldrig bättre). Tar en hel runda
+// (Gustafs önskemål 2026-12-07): klart när spelarens nästa tur börjar; anfalls figuren innan dess avbryts det.
+import { applyAttack } from "../src/shared/combat.js";
+import { createGame, endTurn, pillage, pillageProblem, pillageRelationRisks, relationBetween, cityTerritory, playerView, replayFor,
   cityResourceBalance, improveProblem } from "../src/shared/game.js";
 import { START_TECHS } from "../src/shared/techs.js";
 import { gridOf } from "../src/shared/grid.js";
 
-let cases = 0, checks = 0, bad = 0;
+let cases = 0, checks = 0, bad = 0, attacks = 0, stopped = 0;
 const ok = (c, why) => { checks++; if (!c) { bad++; console.log("FEL:", why); } };
 const expectError = (fn, why) => { checks++; try { fn(); bad++; console.log("borde ha nekats:", why); } catch { /* rätt */ } };
 for (let g = 0; g < 40 && cases < 15; g++) {
@@ -31,13 +33,33 @@ for (let g = 0; g < 40 && cases < 15; g++) {
   // utanför gränsen: fientlig
   const s1 = { ...st, units: [at(outT)] };
   ok(pillageRelationRisks(s1, at(outT), () => "neutral")[0]?.to === "hostile", "varning: fientlighet");
-  const p1 = pillage(s1, 0, 9);
-  ok(!p1.state.improvements[outT] && p1.state.improvedFor[outT] == null, "förädlingen borta");
-  ok(relationBetween(p1.state, 0, 1) === "hostile", "utanför gränsen: fientlig");
-  ok(p1.state.units[0].mp === 0, "tar figurens tur");
+  const p0 = pillage(s1, 0, 9);
+  ok(p0.state.improvements[outT] === "wheat" && p0.state.units[0].raze?.tile === outT, "står kvar medan figuren bränner");
+  ok(relationBetween(p0.state, 0, 1) === "hostile", "utanför gränsen: fientlig (redan när det börjar)");
+  ok(p0.state.units[0].mp === 0, "tar figurens tur");
+  ok(replayFor([{ id: 4, ...p0.event }], 1).some(e => e.type === "razing" && e.resource === "wheat"), "ägaren får veta att det brinner");
+  ok(playerView({ ...p0.state, explored: [[], [...Array(grid.count).keys()]] }, 1).units.find(u => u.id === 9)?.razing === true || !playerView(p0.state, 1).units.some(u => u.id === 9), "andra ser facklan");
+  expectError(() => pillage({ ...p0.state, units: [{ ...p0.state.units[0], mp: 2 }] }, 0, 9), "bränner redan");
+  const e1 = endTurn(p0.state, 0), e2 = endTurn(e1.state, 1);
+  const p1 = { state: e2.state };
+  ok(!p1.state.improvements[outT] && p1.state.improvedFor[outT] == null, "förädlingen borta efter en runda");
+  ok(!p1.state.units.find(u => u.id === 9)?.raze, "figuren bränner inte längre");
   ok(cityResourceBalance(p1.state, city, [...START_TECHS, "agriculture"]).wheat?.total === 1, "ägarens boning förlorar resursen");
-  ok(replayFor([{ id: 5, ...p1.event }], 1).some(e => e.type === "pillaged" && e.resource === "wheat"), "ägaren får veta");
+  // det blev klart när ägaren (spelare 1) avslutade sin tur: ägaren får veta det av sitt eget turslut
+  ok(replayFor([{ id: 5, seat: 1, ...e2.event }], 1).some(e => e.type === "pillaged" && e.resource === "wheat" && e.seat === 0), "ägaren får veta");
+  ok(!replayFor([{ id: 5, seat: 1, ...e2.event }], 0).some(e => e.type === "pillaged"), "bara ägaren");
   expectError(() => pillage(p1.state, 0, 9), "inget kvar att förstöra");
+  // anfalls figuren innan spelarens nästa tur avbryts förstörelsen
+  const nb = grid.neighbors(outT).map(({ j }) => j).find(j => j !== undefined && base.map.terrain[j] === "field" && j !== c);
+  if (nb !== undefined) {
+    const foe = { id: 12, owner: 1, type: "warrior", ...grid.coord(nb), mp: 2, hp: 10 };
+    const hit = applyAttack({ ...e1.state, units: [...e1.state.units, foe] }, 1, 12, p0.state.units[0].q, p0.state.units[0].r);
+    const me = hit.state.units.find(u => u.id === 9);
+    attacks++; if (me) stopped++;
+    ok(!me || !me.raze, "anfallen: förstörelsen avbryts");
+    ok(!me || hit.event.payload.razeStopped === true, "anfallet säger att det avbröts");
+    ok(endTurn(hit.state, 1).state.improvements[outT] === "wheat", "utvinningen står kvar");
+  }
   // ruiner, resursen kvar och kan förädlas igen (Gustafs beslut 2026-12-05)
   ok(p1.state.pillaged?.[outT] === 1 && p1.state.map.resources[outT] === "wheat", "ruiner, resursen kvar på rutan");
   ok(playerView({ ...p1.state, explored: [[...Array(grid.count).keys()], []] }, 0).map.pillaged?.[outT] === 1, "ruinerna syns");
@@ -52,6 +74,7 @@ for (let g = 0; g < 40 && cases < 15; g++) {
   ok(playerView({ ...s1, explored: [[...Array(grid.count).keys()], []] }, 0).map.improvementOwners?.[outT] === 1, "vyn: ägaren syns");
   expectError(() => pillage({ ...s1, currentSeat: 1 }, 0, 9), "inte ens tur");
 }
-console.log(`förstöra: ${cases} fall, ${checks} kontroller, bad ${bad}`);
+console.log(`förstöra: ${cases} fall, ${checks} kontroller (anfall ${attacks}, avbrutna ${stopped}), bad ${bad}`);
+if (stopped < 3) { bad++; console.log("för få avbrutna förstörelser"); }
 if (cases < 5) { bad++; console.log("för få fall"); }
 process.exitCode = bad ? 1 : 0;
