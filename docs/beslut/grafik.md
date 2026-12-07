@@ -101,3 +101,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs beslut 2026-12-06 (v0.215, ändrar v0.201): träfästningens mur står där den stod förut (hörnen på 0,91 som pallisaden); jordvallen under den är kvar.
 - Gustafs beslut 2026-12-06 (v0.223): varje fält (`field`) inom en bonings gräns får en liten bondgård i nedre delen av rutan: en stuga med sadeltak och några åkerrader (`makeFarmstead` i models.js, färgerna `crop`/`furrow` i palette.js). Inte på boningsrutan, på förädlade rutor (de har redan sin byggnad) eller under en träfästning.
 - Gustafs önskemål 2026-12-06 (v0.225): bondgårdarna på fälten större och mer utbredda: större stuga, en åker på var sida (5 rader var) och en höstack, nästan rakt i rutans nedre del.
+- Gustafs önskemål 2026-12-07 (v0.237, ersätter utseendet från v0.225): bondgårdarna på fälten görs om. Två platta åkerlappar
+  målade på marken (smala ränder; två av tre mogna i gult, annars gröna), en mindre stuga med ett träd bredvid och en liten höstack.
+  Stugan och åkrarna fördelas på tre platser i en båge i rutans nedre del, med variation i läge och vridning som styrs av rutans
+  nummer (`makeFarmstead` i models.js; färgerna `crop`, `cropRow`, `cropGreen`, `cropGreenRow`, `trunk`, `leaves` i palette.js).
