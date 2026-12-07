@@ -82,6 +82,12 @@ for (let g = 0; g < 20; g++) {
   const attacked = applyAttack({ ...state, units: state.units.map(u => (u.id === 1 ? { ...u, fortify: "done" } : u)) }, 0, 1, s.d.q, s.d.r).state;
   if (unit(attacked, 2)) ok(unit(attacked, 2).fortify === "done", "försvararen förblir förskansad");
   ok(!unit(attacked, 1) || !("fortify" in unit(attacked, 1)), "anfall bryter förskansningen");
+  // en påbörjad förskansning avbryts om figuren anfalls innan den är klar (Gustafs önskemål 2026-12-07)
+  const pend = applyAttack({ ...state, units: state.units.map(u => (u.id === 2 ? { ...u, fortify: "pending" } : u)) }, 0, 1, s.d.q, s.d.r);
+  if (unit(pend.state, 2)) {
+    ok(!("fortify" in unit(pend.state, 2)), "påbörjad förskansning avbryts vid anfall");
+    ok(pend.event.payload.fortifyStopped === true, "anfallet säger att förskansningen avbröts");
+  }
 
   // går den förskansade figuren bryts förskansningen
   state = endTurn(state, 0).state;   // spelare 2:s tur igen

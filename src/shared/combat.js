@@ -214,8 +214,12 @@ export function applyAttack(state, seat, unitId, q, r) {
       const { fortify, ...rest } = u;
       return { ...rest, hp: attHp, mp: 0, riverStep: true, acted: true, facing: facingAngle(grid, unit, target), ...(moved ? { q: target.q, r: target.r } : {}) };   // vänd mot fienden
     }
-    // en figur som bränner något och anfalls avbryter förstörelsen (Gustafs önskemål 2026-12-07)
-    if (military && u.id === military.id) { const { raze, ...rest } = u; return { ...rest, hp: defHp }; }
+    // en figur som bränner något eller håller på att förskansa sig och anfalls avbryter det (Gustafs önskemål 2026-12-07);
+    // en färdig förskansning står kvar
+    if (military && u.id === military.id) {
+      const { raze, fortify, ...rest } = u;
+      return { ...rest, hp: defHp, ...(fortify && fortify !== "pending" ? { fortify } : {}) };
+    }
     return u;
   });
   let next = { ...state, units, combats: combats + 1 };
@@ -236,6 +240,7 @@ export function applyAttack(state, seat, unitId, q, r) {
       defender: military ? info(military) : null, civilians: civilians.map(info),
       toAttacker, toDefender, attackerDied, defenderDied: !!military && defenderDied, moved, ranged, seenBy,
       ...(military?.raze && !defenderDied ? { razeStopped: true } : {}),
+      ...(military?.fortify === "pending" && !defenderDied ? { fortifyStopped: true } : {}),
     } },
   };
 }

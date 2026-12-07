@@ -92,3 +92,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   models.js, rörelsen "raze" i motions.js), synligt för alla som ser figuren. Claudes val: relationen blir sämre redan när
   förstörelsen börjar; utvinningens ägare får en ruta både då ("… har börjat bränna en utvinning …") och när den är förstörd
   (serverns uppspelning tar med spelarens eget senaste turslut, eftersom förstörelsen kan bli klar där).
+- Gustafs önskemål 2026-12-07 (v0.241): förskansningen tar fortfarande en tur och gäller när ägarens nästa tur börjar. Anfalls
+  figuren innan dess (närstrid eller distans) avbryts den (`fortify` "pending" tas bort i `applyAttack`, `fortifyStopped` i
+  anfallet; uppspelningen säger "förskansningen avbröts"). En färdig förskansning står kvar när figuren anfalls.
