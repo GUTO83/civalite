@@ -270,7 +270,11 @@ export function showGame(data, { keepCamera = false } = {}) {
     const terrain = buildTerrain(pv.map, { revealed, decoSalt: pv.decoSalt, cityTiles: new Set(cityTiles) });
     view.scene.add(terrain.group);
     view.fitToMap(terrain.extent);
-    view.controls.maxDistance = 18;   // inte så långt ut att molnens kant syns
+    // längre ut än förut (Gustafs önskemål 2026-12-07: 18 → 28); molnbandet runt kartan är bredare och dimman
+    // tonar det bortersta mot himlen, så att molnens kant inte syns
+    view.controls.maxDistance = 28;
+    view.scene.fog.near = 34;
+    view.scene.fog.far = 66;
     const grid = gridOf(pv.map);
     view.setWrap(grid.wrapWidth ? { width: grid.wrapWidth, halfZ: grid.half.z } : null);
     shown = { ...(shown ?? {}), terrain, exploredKey };
