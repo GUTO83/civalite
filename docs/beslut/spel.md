@@ -19,6 +19,9 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   alltid den som står överst. Etiketten "du" finns kvar.
 - Lobbyn utan texterna om hur många platser som är fyllda och utan förklaringen under "Börja spela";
   bara en kort rad om varför knappen är grå (Gustafs beslut 2026-12-03).
+- Gustafs önskemål 2026-12-07 (v0.236): i lobbyn kan spelaren byta sitt namn (förvalt "Spelare N"). Det egna namnet är en knapp
+  med en penna; den öppnar ett fält med Spara och Avbryt (serveråtgärd `rename_player`, regel i src/shared/players.js).
+  Claudes val: bara i lobbyn, högst 20 tecken, unikt i spelet (stora och små bokstäver räknas lika).
 
 ## Resultat vid turens början (2026-12-04)
 - Gustafs beslut 2026-12-04: färdigforskade teknologier, klar produktion, tillväxt, arbetares arbete (förädling, vägar)

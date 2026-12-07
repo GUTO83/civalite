@@ -7,6 +7,7 @@
 //               replay: andras drag sedan spelarens förra tur, det hen kunde se (bara när det är hens tur)
 //   join_game   { code }                                 -> { code }
 //   choose_civ  { code, civ }                            -> { code }   (i lobbyn, unik per spel)
+//   rename_player { code, name }                         -> { code }   (i lobbyn: spelarens namn, unikt per spel)
 //   start_game  { code }                                 -> { code }   (bara den som skapade spelet, när alla valt civilisation;
 //                                                                       skapar världen och lottar startplatserna)
 //   move        { code, unitId, q, r }                   -> samma som get_game
@@ -51,6 +52,7 @@ import { createClient } from "npm:@supabase/supabase-js@2.119.1";
 import webpush from "npm:web-push@3.6.7";
 import { createGame, checkSettings, applyMove, foundCity, renameCity, setCityBuild, setCapital, cancelWork, disbandUnit, startImprove, startRoad, startFortify, pillage, startFort, destroyBridge, revokeClaim, equipUnit, transferUnit, applyDiplomacy, respondProposal, chooseCapture, resign, expandBorder, setResearch, endTurn, updateContacts, playerView, replayFor, REPLAY_TYPES, PLAYER_COLORS } from "../../../src/shared/game.js";
 import { CIVS } from "../../../src/shared/civs.js";
+import { cleanPlayerName } from "../../../src/shared/players.js";
 import { applyAttack } from "../../../src/shared/combat.js";
 
 const CORS = {
@@ -200,6 +202,21 @@ async function chooseCivAction(userId: string, body: any) {
     const taker = players.find(p => p.civ === civ);
     throw new UserError(`${CIVS[civ as keyof typeof CIVS].name} är redan vald${taker ? " av " + taker.name : ""}`);
   }
+  if (error) throw error;
+  return { code: game.code };
+}
+
+// Byt namn i lobbyn. Namnet får inte vara upptaget av en annan spelare i samma spel.
+async function renamePlayerAction(userId: string, body: any) {
+  const name = cleanPlayerName(body?.name);
+  if (!name) throw new UserError("Skriv ett namn");
+  const { game, players } = await loadGame(body?.code);
+  const me = players.find(p => p.user_id === userId);
+  if (!me) throw new UserError("Du är inte med i det här spelet", 403);
+  if (game.status !== "lobby") throw new UserError("Spelet har redan börjat");
+  if (players.some(p => p.user_id !== userId && p.name.toLocaleLowerCase("sv") === name.toLocaleLowerCase("sv")))
+    throw new UserError(`${name} är redan taget`);
+  const { error } = await db.from("game_players").update({ name }).eq("game_id", game.id).eq("user_id", userId);
   if (error) throw error;
   return { code: game.code };
 }
@@ -556,6 +573,7 @@ Deno.serve(async (req) => {
       case "get_game": return json(await getGameAction(userId, body));
       case "join_game": return json(await joinGameAction(userId, body));
       case "choose_civ": return json(await chooseCivAction(userId, body));
+      case "rename_player": return json(await renamePlayerAction(userId, body));
       case "start_game": return json(await startGameAction(userId, body));
       case "move": return json(await moveAction(userId, body));
       case "found_city": return json(await foundCityAction(userId, body));

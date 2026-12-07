@@ -6,6 +6,7 @@ import { settings } from "./newgame.js";
 import { call, hasSession } from "./api.js";
 import { notifyControl } from "./notify.js";
 import { setupMoveBox } from "./move.js";
+import { PLAYER_NAME_MAX } from "../shared/players.js";
 import { CIVS, civName } from "../shared/civs.js";
 import { terrainInfo, isSea } from "../shared/terrain.js";
 
@@ -92,16 +93,27 @@ const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.crea
 
 // Platserna i ett spel, i ordning. Den som skapade spelet har plats 1.
 // mySeat: min plats (där väljer jag civilisation i en lista). onJoin: knapp på första lediga plats.
-function seatList(game, { mySeat = null, onCiv = null, onJoin = null } = {}) {
+// onRename: mitt namn är en knapp som öppnar ett fält (renaming: fältet är öppet).
+function seatList(game, { mySeat = null, onCiv = null, onJoin = null, onRename = null, renaming = false } = {}) {
   const list = el("ol", { className: "seats" });
   const firstFree = [...Array(game.settings.players).keys()].find(s => !game.players.some(p => p.seat === s));
   for (let seat = 0; seat < game.settings.players; seat++) {
     const p = game.players.find(x => x.seat === seat);
     const dot = el("i");
     if (p) dot.style.background = p.color;
-    const who = el("span", { className: "name" }, dot,
-      el("b", { textContent: p ? p.name : "Ledig plats" }),
-      ...(p && seat === mySeat ? [el("small", { textContent: "du" })] : []));
+    const mine = p && seat === mySeat;
+    if (mine && onRename && renaming) {
+      list.append(el("li", { className: "renaming" }, nameForm(p.name, onRename)));
+      continue;
+    }
+    let label = el("b", { textContent: p ? p.name : "Ledig plats" });
+    if (mine && onRename) {
+      label = el("button", { type: "button", className: "myname", title: "Byt namn", ariaLabel: `Byt namn (${p.name})` },
+        label, el("span", { className: "pen", textContent: "✎", ariaHidden: "true" }));
+      label.addEventListener("click", () => onRename(undefined));
+    }
+    const who = el("span", { className: "name" }, dot, label,
+      ...(mine ? [el("small", { textContent: "du" })] : []));
     let civ;
     if (p && seat === mySeat && onCiv) {
       // Min plats: välj civilisation; de som andra har valt går inte att välja
@@ -127,6 +139,26 @@ function seatList(game, { mySeat = null, onCiv = null, onJoin = null } = {}) {
   return list;
 }
 
+// Fält för att byta sitt namn i lobbyn. onDone(namn) sparar; onDone(null) stänger utan att spara.
+function nameForm(current, onDone) {
+  const input = el("input", { type: "text", value: current, maxLength: PLAYER_NAME_MAX, autocomplete: "off",
+    spellcheck: false, ariaLabel: "Ditt namn" });
+  const save = el("button", { type: "submit", className: "primary", textContent: "Spara" });
+  const cancel = el("button", { type: "button", textContent: "Avbryt" });
+  const form = el("form", { className: "rename" }, input, save, cancel);
+  cancel.addEventListener("click", () => onDone(null));
+  input.addEventListener("keydown", e => { if (e.key === "Escape") { e.stopPropagation(); onDone(null); } });
+  form.addEventListener("submit", e => {
+    e.preventDefault();
+    const name = input.value.trim();
+    if (!name || name === current) return onDone(null);
+    save.disabled = cancel.disabled = input.disabled = true;
+    onDone(name);
+  });
+  requestAnimationFrame(() => { if (input.isConnected) { input.focus(); input.select(); } });
+  return form;
+}
+
 function showPanel(...kids) {
   const panel = $("gamePanel");
   panel.replaceChildren(...kids);
@@ -147,11 +179,12 @@ function showJoinOffer(game) {
   showPanel(...kids);
 }
 
-function showLobby(game, seat) {
-  if (game.status !== "lobby") { showLobby.last = null; showPanel(); return; }
-  // Rita bara om när något ändrats, så att en öppen lista inte stängs när sidan uppdateras
+function showLobby(game, seat, { force = false } = {}) {
+  if (game.status !== "lobby") { showLobby.last = null; showLobby.renaming = false; showPanel(); return; }
+  // Rita bara om när något ändrats, så att en öppen lista inte stängs när sidan uppdateras;
+  // inte heller medan man skriver sitt namn
   const stamp = JSON.stringify([game.code, seat, game.players]);
-  if (stamp === showLobby.last && !$("gamePanel").hidden) return;
+  if (!force && (stamp === showLobby.last || showLobby.renaming) && !$("gamePanel").hidden) return;
   showLobby.last = stamp;
   const isHost = seat === game.hostSeat;
   const joined = game.players.length;
@@ -171,10 +204,22 @@ function showLobby(game, seat) {
     openGame(game.code, { quiet: true });
   };
 
+  // undefined: öppna fältet; null: stäng; ett namn: spara
+  const rename = async name => {
+    if (name) {
+      try { await call("rename_player", { code: game.code, name }); }
+      catch (err) { flash(err.message); }
+    }
+    showLobby.renaming = name === undefined;   // fältet står kvar tills svaret kommit
+    showLobby.last = null;
+    if (name === undefined) showLobby(game, seat, { force: true });
+    else openGame(game.code, { quiet: true });
+  };
+
   const kids = [
     el("h3", { textContent: "Lobby" }),
     el("div", { className: "coderow" }, el("div", { className: "code", textContent: game.code }), copy),
-    seatList(game, { mySeat: seat, onCiv: chooseCiv }),
+    seatList(game, { mySeat: seat, onCiv: chooseCiv, onRename: rename, renaming: !!showLobby.renaming }),
     (showLobby.notify ??= notifyControl()),   // notis när det blir ens tur (Gustafs önskemål 2026-12-08)
   ];
   if (isHost) {
