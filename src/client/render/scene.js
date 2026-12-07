@@ -3,6 +3,13 @@ import * as THREE from "three";
 import { MapControls } from "three/addons/controls/MapControls.js";
 import { COLORS, tone, material } from "./palette.js";
 import { SEA_LEVEL } from "./terrain.js";
+import { wake, isAwake, isMoving } from "./activity.js";
+
+// Bildfrekvens (Gustafs önskemål 2026-12-07, för batteriet): för fullt när något rör sig (30 bilder/s på pekskärm,
+// 60 med mus), annars 10 bilder/s. Skuggorna (kartan är fast, solens skuggkamera täcker den) räknas om i varje bild
+// bara när pjäser rör sig, annars fyra gånger i sekunden (viloanimationer). Se activity.js.
+const TOUCH = matchMedia("(pointer: coarse)").matches;
+const FAST = 1 / (TOUCH ? 30 : 60), SLOW = 1 / 10, SHADOW_EVERY = 0.25;
 
 const S = COLORS.scene;   // färger i palette.js
 
@@ -56,6 +63,8 @@ export function createScene(container) {
   const lift = e => { touches.delete(e.pointerId); if (touches.size < 2) pinch = null; };
   renderer.domElement.addEventListener("pointerup", lift);
   renderer.domElement.addEventListener("pointercancel", lift);
+  // rör man vid kartan ritas den för fullt en stund (även musens rörelse, för markeringen under muspekaren)
+  for (const type of ["pointerdown", "pointermove", "pointerup", "wheel"]) renderer.domElement.addEventListener(type, () => wake(0.6), { passive: true });
 
   // Kamerans vridning (kring höjdaxeln) och vinkel (från lodrätt), för reglagen på mobilen
   const orbitSph = new THREE.Spherical(), orbitOff = new THREE.Vector3();
@@ -69,6 +78,7 @@ export function createScene(container) {
     if (polar != null) orbitSph.phi = Math.min(controls.maxPolarAngle, Math.max(controls.minPolarAngle, polar));
     camera.position.copy(controls.target).add(orbitOff.setFromSpherical(orbitSph));
     controls.update();
+    wake(0.6);
   }
 
   scene.add(new THREE.HemisphereLight(S.skyLight, S.groundLight, 1.25));
@@ -126,6 +136,7 @@ export function createScene(container) {
 
   let aimed = false;   // har lookAt riktat kameran någon gång
   function lookAt(x, z, distance = 15) {
+    wake(0.6);
     // smala skärmar (mobil på höjden) behöver backa längre för att se lika mycket i sidled
     distance *= Math.min(1.5, Math.max(1, 1 / (camera.aspect * 1.5)));
     // behåller kamerans vridning och vinkel som spelaren ställt in (Gustafs beslut 2026-12-04);
@@ -140,6 +151,7 @@ export function createScene(container) {
 
   // Flytta blicken till (x, z) utan att ändra avstånd eller vinkel
   function panTo(x, z) {
+    wake(0.4, true);   // följer en pjäs som går
     const dx = x - controls.target.x, dz = z - controls.target.z;
     controls.target.x += dx; controls.target.z += dz;
     camera.position.x += dx; camera.position.z += dz;
@@ -163,6 +175,7 @@ export function createScene(container) {
     let f = 0, r = 0;
     for (const k of held) { f += PAN_KEYS[k][1]; r += PAN_KEYS[k][0]; }
     if (!f && !r) return;
+    wake(0.3);
     forward.subVectors(controls.target, camera.position).setY(0).normalize();
     right.set(-forward.z, 0, forward.x);
     const speed = camera.position.distanceTo(controls.target) * 0.9 * Math.min(dt, 0.05);   // längre ut går fortare
@@ -181,6 +194,7 @@ export function createScene(container) {
     renderer.setSize(w, h, false);
     camera.aspect = w / Math.max(1, h);
     camera.updateProjectionMatrix();
+    wake(0.5);
   };
   new ResizeObserver(resize).observe(container);
   resize();
@@ -200,8 +214,6 @@ export function createScene(container) {
     // ungefär hur långt åt sidan kameran ser, med marginal
     const reach = camera.position.distanceTo(controls.target) * Math.max(1, camera.aspect) * 1.1 + 3;
     renderer.autoClear = false;
-    renderer.shadowMap.autoUpdate = false;
-    renderer.shadowMap.needsUpdate = true;
     renderer.clear();
     renderer.render(scene, camera);
     // en bakgrundsfärg får three.js att rensa bilden vid varje ritning, så den tas bort under
@@ -219,18 +231,26 @@ export function createScene(container) {
     scene.background = bg;
   }
 
+  // kameran som glider efter (dämpning) säger till med change: rita för fullt så länge
+  controls.addEventListener("change", () => wake(0.3));
   const clock = new THREE.Clock();
+  let sinceFrame = 0, sinceShadow = SHADOW_EVERY;
+  renderer.shadowMap.autoUpdate = false;
   renderer.setAnimationLoop(() => {
-    const dt = clock.getDelta();
+    const d = clock.getDelta();
+    sinceFrame += d; sinceShadow += d;
+    if (sinceFrame < (isAwake() || held.size ? FAST : SLOW) - 0.004) return;   // hoppa över den här bilden
+    const dt = Math.min(sinceFrame, 0.25);
+    sinceFrame = 0;
     time.value += dt;
     keyPan(dt);
     if (wrap) wrapCamera();
     controls.update();
     for (const f of frameHooks) f(dt, time.value);
+    if (isMoving() || sinceShadow >= SHADOW_EVERY) { renderer.shadowMap.needsUpdate = true; sinceShadow = 0; }
     if (wrap) renderWrapped();
     else {
       renderer.autoClear = true;
-      renderer.shadowMap.autoUpdate = true;
       renderer.render(scene, camera);
     }
   });

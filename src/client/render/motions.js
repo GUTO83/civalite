@@ -7,6 +7,7 @@
 // (playOnce) och sedan återgår figuren till sin pågående rörelse.
 // Själva förflyttningen (hoppet fram, utfallet, att glida) ligger i animate.js och är densamma för alla.
 import * as THREE from "three";
+import { wake } from "./activity.js";
 import { unitLook } from "./looks.js";
 
 const smooth = k => k * k * (3 - 2 * k);
@@ -173,6 +174,7 @@ export function setLoop(model, name, seed = 0) {
 // En rörelse som spelas en gång: "walk" eller "attack" (ms: hur länge förflyttningen pågår).
 // Hoppet fram och utfallet (animate.js) sker ändå; rörelsen här är armar, ben och hjul ovanpå.
 export function playOnce(model, name, ms) {
+  wake(ms / 1000 + 0.3, true);   // rita för fullt medan rörelsen pågår (activity.js)
   const m = motionOf(model);
   const action = clipAction(model, name);
   if (!action) {

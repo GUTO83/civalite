@@ -105,3 +105,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   målade på marken (smala ränder; två av tre mogna i gult, annars gröna), en mindre stuga med ett träd bredvid och en liten höstack.
   Stugan och åkrarna fördelas på tre platser i en båge i rutans nedre del, med variation i läge och vridning som styrs av rutans
   nummer (`makeFarmstead` i models.js; färgerna `crop`, `cropRow`, `cropGreen`, `cropGreenRow`, `trunk`, `leaves` i palette.js).
+- Gustafs önskemål 2026-12-07 (v0.244, för batteriet): scenen ritas för fullt bara när något rör sig (kameran, en pjäs
+  som går, en engångsrörelse, när man rör vid kartan), och då högst 30 bilder/s på pekskärm (60 med mus); annars 10
+  bilder/s, så att vatten, viloanimationer och facklor ändå lever. Skuggorna räknas om i varje bild bara när pjäser rör
+  sig, annars fyra gånger i sekunden. Allt i render/activity.js (`wake`) och render/scene.js.
