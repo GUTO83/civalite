@@ -73,3 +73,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-06 (v0.219): rutorna mitt på skärmen (boning, forskning, anfall, info, meddelanden) ryms i den synliga delen av mobilskärmen (`100dvh` i stället för Safaris `100vh`) och går att rulla upp och ned när innehållet är längre.
 - Gustafs önskemål 2026-12-06 (v0.226): timglasknappen (avsluta turen) är grå (#b3b9be) i stället för guld.
 - Gustafs önskemål 2026-12-06 (v0.231, ersätter grå): timglasknappen är mörkblå (#1f3f6e) med vitt timglas.
+- Gustafs önskemål 2026-12-07 (v0.239): kameran kan zoomas ut längre (`maxDistance` 18 → 28 i gameview.js). Claudes val för att
+  kartans kant inte ska synas: molnbandet utanför kartan är 16 rutor brett (förut 8, `CLOUD_MARGIN`) och dimman börjar på
+  avståndet 34 och är tät vid 66, så det bortersta tonar mot himlen.

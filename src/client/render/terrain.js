@@ -80,7 +80,7 @@ const MAT = {
   cloud: mat(0xffffff, { roughness: 1, emissive: T.unexploredGlow }),
 };
 export const CLOUD_TOP = 0.62;
-const CLOUD_MARGIN = 8;   // så många rutor utanför kartan som också täcks av moln
+const CLOUD_MARGIN = 16;   // så många rutor utanför kartan som också täcks av moln (bredare när man kan zooma ut mer)
 
 function instanced(geo, material, items, { cast = true, receive = false } = {}) {
   const mesh = new THREE.InstancedMesh(geo, material, Math.max(1, items.length));
