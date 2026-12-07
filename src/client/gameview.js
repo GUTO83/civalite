@@ -1439,8 +1439,9 @@ function setupPicking() {
     // trycks fastare och glider lite, så högerklick tål mer rörelse och tid än vänsterklick (Gustafs önskemål 2026-12-05)
     const right = down.button === 2 || e.button === 2 || (IS_MAC && e.ctrlKey && e.button === 0);
     const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y), held = performance.now() - down.t;
-    if (right ? moved > 14 || held > 900 : e.button !== down.button || moved > 7 || held > 450) return;
     const mouse = e.pointerType === "mouse";
+    // ett finger darrar mer än en mus: ett tryck tål mer rörelse (annars försvann ibland ett av två tryck, Gustafs önskemål 2026-12-07)
+    if (right ? moved > 14 || held > 900 : e.button !== down.button || moved > (mouse ? 7 : 14) || held > 450) return;
     if (mouse && !right && e.button !== 0) return;
     const r = canvas.getBoundingClientRect();
     pointer.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
@@ -1461,12 +1462,15 @@ function setupPicking() {
     // (inte marken runt den) väljs figuren, annars visas rutans info
     const hitIndex = unitHit?.object.userData.tileIndex;
     if (hitIndex != null) tile = { ...shown.grid.coord(hitIndex), index: hitIndex };
-    const hitUnitId = unitHit?.object.userData.unitId ?? null;
+    let hitUnitId = unitHit?.object.userData.unitId ?? null;
     if (right) return onOrder(tile);   // högerklick: order
-    // två tryck på samma ruta i snabb följd: dubbelklick
+    // två tryck i snabb följd på samma ruta, eller nästan samma ställe på skärmen (ett finger träffar lätt grannrutan,
+    // och kartan kan ha glidit lite): dubbelklick på den första rutan. Med finger får trycken komma lite glesare.
     const now = performance.now();
-    const double = tile && lastTap?.index === tile.index && now - lastTap.t < 400;
-    lastTap = double ? null : { index: tile?.index, t: now };
+    const near = lastTap && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < (mouse ? 10 : 28);
+    const double = tile && lastTap && now - lastTap.t < (mouse ? 400 : 500) && (lastTap.tile?.index === tile.index || near);
+    if (double && lastTap.tile) { tile = lastTap.tile; if (lastTap.hitUnitId != null) hitUnitId = lastTap.hitUnitId; }
+    lastTap = double ? null : { tile, hitUnitId, t: now, x: e.clientX, y: e.clientY };
     if (double) onDoubleTile(tile, { orders: !mouse, hitUnitId }); else onTile(tile, { orders: !mouse, hitUnitId });
   });
 }
