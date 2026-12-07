@@ -76,3 +76,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-07 (v0.239): kameran kan zoomas ut längre (`maxDistance` 18 → 28 i gameview.js). Claudes val för att
   kartans kant inte ska synas: molnbandet utanför kartan är 16 rutor brett (förut 8, `CLOUD_MARGIN`) och dimman börjar på
   avståndet 34 och är tät vid 66, så det bortersta tonar mot himlen.
+- Gustafs önskemål 2026-12-07 (v0.242): dubbeltryck på mobil ska fungera pålitligare. Claudes val: med finger tål ett tryck
+  14 px rörelse (mus 7), trycken får komma inom 500 ms (mus 400), och det andra trycket räknas som samma om det träffar samma
+  ruta eller ligger inom 28 px från det första (mus 10); då gäller den första rutan och figuren.
