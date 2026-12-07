@@ -167,7 +167,7 @@ function announceDiplomacy() {
     if (e.type === "improved") {   // egen arbetare har förädlat klart en ruta
       const res = (resourceInfo(e.resource)?.name ?? e.resource ?? "").toLowerCase();
       const city = shown.data.view.cities.find(c => c.id === e.city);
-      showNotice(`Arbetaren har förädlat rutan för ${res}${city ? ` åt ${city.name}` : ""}.`);
+      showNotice(`Utvinningen av ${res} är klar${city ? ` åt ${city.name}` : ""}.`);
       continue;
     }
     if (e.type === "resigned") { showNotice(`${who} har gett upp.`); continue; }
@@ -175,7 +175,7 @@ function announceDiplomacy() {
       showNotice(e.shrank ? `${e.name} har krympt av brist på mat.` : `Brist på mat i ${e.name}: en ${(UNIT_TYPES[e.unitType]?.name ?? "enhet").toLowerCase()} har försvunnit.`);
       continue;
     }
-    if (e.type === "pillaged") { showNotice(`${who} har förstört en förädling (${(resourceInfo(e.resource)?.name ?? e.resource ?? "").toLowerCase()}) hos dig!`); continue; }
+    if (e.type === "pillaged") { showNotice(`${who} har förstört en utvinning (${(resourceInfo(e.resource)?.name ?? e.resource ?? "").toLowerCase()}) hos dig!`); continue; }
     if (e.type === "captured") { showNotice(e.choice === "take" ? `${who} har tagit över ${e.name}!` : `${who} har raserat ${e.name}!`); continue; }
     const [title] = DIPLOMACY_NOTICE[e.answer ? `${e.choice}:${e.answer}` : e.choice]?.(who) ?? [`${who} har ändrat er relation.`];
     showNotice(title, `Relationen är nu ${(RELATION_NAMES[e.relation] ?? e.relation).toLowerCase()}.`);
@@ -790,7 +790,7 @@ function drawHud() {
   if (home) {
     const row = document.createElement("span");
     row.className = "homeline";
-    row.append(home.name, infoDot(unit.type === "worker" ? "Rutor arbetaren förädlar ger sin resurs dit."
+    row.append(home.name, infoDot(unit.type === "worker" ? "Resurser arbetaren utvinner går dit."
       : "Enhetens hemboning. Resurser som enheten tar i anspråk (flinta till en flintyxa, hästar till en häst) räknas från den."));
     kids.push(row);
   }
@@ -939,7 +939,7 @@ function pillageControls(unit) {
   const { view: pv } = shown.data;
   if (!myTurn() || pillageProblem(pv, unit)) return [];
   const res = pv.map.improvements?.[tileIndex(unit.q, unit.r)];
-  const btn = Object.assign(document.createElement("button"), { type: "button", className: "primary", textContent: "Förstör förädlingen" });
+  const btn = Object.assign(document.createElement("button"), { type: "button", className: "primary", textContent: "Förstör utvinningen" });
   btn.addEventListener("click", () => {
     if (!actions || replaying || walking) return;
     const go = () => {
@@ -951,7 +951,7 @@ function pillageControls(unit) {
     const risks = pillageRelationRisks(pv, unit, relationNow);
     if (risks.length) warnRelation(risks, go); else go();
   });
-  return [withInfo(btn, `Förädlingen (${(resourceInfo(res)?.name ?? res ?? "").toLowerCase()}) försvinner och ägarens boning förlorar resursen. `
+  return [withInfo(btn, `Utvinningen (${(resourceInfo(res)?.name ?? res ?? "").toLowerCase()}) försvinner och ägarens boning förlorar resursen. `
     + "Tar figurens tur. Inom ägarens gräns blir det krig, annars fientlighet.")];
 }
 // Utrustning (Gustafs beslut 2026-12-04): flintyxa och häst. Knapp per sak när spelaren har teknologin
@@ -1050,7 +1050,7 @@ function transferControls(unit) {
       actions.onTransfer(unit.id, c.id);
     });
     out.push(withInfo(btn, unit.type === "worker"
-      ? `Arbetaren hör sedan hemma i ${c.name}: rutor den förädlar ger sin resurs dit, även ett påbörjat arbete. Tar arbetarens drag den här turen.`
+      ? `Arbetaren hör sedan hemma i ${c.name}: resurser den utvinner går dit, även ett påbörjat arbete. Tar arbetarens drag den här turen.`
       : `${UNIT_TYPES[unit.type]?.name ?? "Enheten"} hör sedan hemma i ${c.name}. Tar enhetens drag den här turen.`));
   }
   return out;
@@ -1063,11 +1063,11 @@ function workerControls(unit) {
     const when = unit.work.left === 1 ? "klar när din nästa tur börjar" : `klar om ${unit.work.left} rundor`;
     const what = unit.work.road ? (hasRiver(pv.map, unit.work.tile) ? "Bygger bro" : "Bygger väg")
       : unit.work.fort ? "Bygger träfästning"
-      : `Förädlar rutan för ${(resourceInfo(unit.work.resource)?.name ?? unit.work.resource).toLowerCase()}`;
+      : `Utvinner ${(resourceInfo(unit.work.resource)?.name ?? unit.work.resource).toLowerCase()}`;
     panelHints.push(`${what}: ${when}`);
     panelHints.push(unit.work.road ? "Går arbetaren härifrån avbryts arbetet."
       : unit.work.fort ? "När fästningen är klar är arbetaren förbrukad. Går den härifrån avbryts arbetet och trät blir ledigt igen."
-      : "När rutan är förädlad är arbetaren förbrukad. Går den härifrån avbryts arbetet.");
+      : "När utvinningen är klar är arbetaren förbrukad. Går den härifrån avbryts arbetet.");
     // medan arbetaren arbetar: inga andra knappar, bara vad den gör och Avbryt arbetet (Gustafs önskemål 2026-12-06)
     out.push(Object.assign(document.createElement("span"), { textContent: `${what} – ${when}.` }));
     if (myTurn()) {
@@ -1090,19 +1090,19 @@ function workerControls(unit) {
   out.push(...fortControls(unit));
   const i = tileIndex(unit.q, unit.r);
   const res = resourcesOnTile(pv, i, pv.techs);
-  if (!res.length) { panelHints.push("Ställ arbetaren på en ruta med en resurs för att förädla den – även utanför gränserna, men inte inom en annan spelares."); return out; }
+  if (!res.length) { panelHints.push("Ställ arbetaren på en ruta med en resurs för att utvinna den – även utanför gränserna, men inte inom en annan spelares."); return out; }
   const world = { map: pv.map, cities: pv.cities };
   for (const r of res) {
     const problem = improveProblem(world, unit, r, pv.techs);
     const btn = Object.assign(document.createElement("button"), { type: "button", className: "primary",
-      textContent: `Förädla för ${(resourceInfo(r)?.name ?? r).toLowerCase()}`, disabled: !!problem });
+      textContent: `Utvinn ${(resourceInfo(r)?.name ?? r).toLowerCase()}`, disabled: !!problem });
     btn.addEventListener("click", () => {
       if (!actions || replaying || walking) return;
       btn.disabled = true;
       btn.textContent = "Börjar…";
       actions.onImprove(unit.id, r);
     });
-    out.push(withInfo(btn, problem ?? `Tar ${IMPROVE_ROUNDS} rundor; sedan är arbetaren förbrukad och boningen har 1 av resursen så länge rutan är förädlad.`));
+    out.push(withInfo(btn, problem ?? `Tar ${IMPROVE_ROUNDS} rundor; sedan är arbetaren förbrukad och boningen har 1 av resursen så länge resursen utvinns.`));
   }
   return out;
 }
@@ -1319,8 +1319,8 @@ function showTileInfo(panel, i) {
   if (res.length) {
     const improved = pv.map.improvements?.[i];
     const forCity = improved ? pv.cities.find(c => c.id === pv.map.improvedFor?.[i]) : null;   // bara egna boningar syns
-    kids.push(line(`${res.length > 1 ? "Resurser" : "Resurs"}: ${res.map(r => resourceInfo(r).name + (improved === r ? (forCity ? ` (förädlad för ${forCity.name})` : " (förädlad)") : "")).join(", ")}`));
-    if (!improved) kids.push(line("En arbetare kan förädla rutan för en resurs; då har boningen 1 av resursen.", "hint"));
+    kids.push(line(`${res.length > 1 ? "Resurser" : "Resurs"}: ${res.map(r => resourceInfo(r).name + (improved === r ? (forCity ? ` (utvinns åt ${forCity.name})` : " (utvinns)") : "")).join(", ")}`));
+    if (!improved) kids.push(line("En arbetare kan utvinna en resurs på rutan; då har boningen 1 av resursen.", "hint"));
   }
   const cost = tileMoveCost(pv.map, i);
   kids.push(line(cost == null ? "Går inte att gå på" : `Rörelse ${cost}`));
@@ -1562,7 +1562,7 @@ function giveOrder(tile) {
   const busy = [units.find(u => u.id === unitId), target.swap ? units.find(u => u.id === target.swap.id) : null].filter(u => u?.work);
   if (busy.length) {
     const what = u => u.work.fort ? "bygger en träfästning" : u.work.road ? (hasRiver(shown.data.view.map, u.work.tile) ? "bygger en bro" : "bygger en väg")
-      : `förädlar för ${(resourceInfo(u.work.resource)?.name ?? u.work.resource ?? "").toLowerCase()}`;
+      : `utvinner ${(resourceInfo(u.work.resource)?.name ?? u.work.resource ?? "").toLowerCase()}`;
     const left = u => u.work.left === 1 ? "1 runda kvar" : `${u.work.left} rundor kvar`;
     const lines = busy.map(u => `${UNIT_TYPES[u.type]?.name ?? "Arbetaren"} ${what(u)} (${left(u)}).`).join(" ");
     showNotice("Avbryta arbetet?", `${lines} Går den härifrån avbryts arbetet och det som gjorts går förlorat. Vill du ändå flytta?`, null, null, relationThenGo);
