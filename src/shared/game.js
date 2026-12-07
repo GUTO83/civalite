@@ -312,7 +312,7 @@ export const IMPROVE_ROUNDS = 3;
 // Varför arbetaren inte kan förädla sin ruta för resursen, eller null om det går.
 // world = tillståndet (improvements) eller spelarens vy (map.improvements); techs = ägarens teknologier.
 export function improveProblem(world, unit, resource, techs = []) {
-  if (unit.type !== "worker") return "Bara en arbetare kan förädla rutor";
+  if (unit.type !== "worker") return "Bara en arbetare kan utvinna resurser";
   if (movesLeft(unit) <= 0) return "Arbetaren har inga förflyttningspoäng kvar";
   const i = gridOf(world.map).index(unit.q, unit.r);
   const improvements = world.improvements ?? world.map.improvements ?? {};
@@ -322,8 +322,8 @@ export function improveProblem(world, unit, resource, techs = []) {
   if (cityOf && cityOf.owner !== unit.owner) return "Rutan ligger inom en annan spelares gräns";
   if (!cityOf && !(world.cities ?? []).some(c => c.owner === unit.owner && c.id === unit.home)) return "Arbetaren hör inte till någon boning";
   if (!resourcesOnTile(world, i, techs).includes(resource)) return "Rutan har inte den resursen";
-  if (improvements[i] === resource) return "Rutan är redan förädlad för den resursen";
-  if (unit.work?.tile === i && unit.work.resource === resource) return "Arbetaren förädlar redan rutan";
+  if (improvements[i] === resource) return "Resursen utvinns redan på rutan";
+  if (unit.work?.tile === i && unit.work.resource === resource) return "Arbetaren utvinner redan resursen";
   return null;
 }
 
@@ -534,11 +534,11 @@ export function improvementOwner(world, i) {
   return id == null ? null : (world.cities ?? []).find(c => c.id === id)?.owner ?? null;
 }
 export function pillageProblem(world, unit) {
-  if (!UNIT_TYPES[unit.type]?.strength) return "Bara figurer som kan strida kan förstöra förädlingar";
+  if (!UNIT_TYPES[unit.type]?.strength) return "Bara figurer som kan strida kan förstöra utvinningar";
   const i = gridOf(world.map).index(unit.q, unit.r);
-  if (!(world.improvements ?? world.map.improvements ?? {})[i]) return "Här finns ingen förädling";
+  if (!(world.improvements ?? world.map.improvements ?? {})[i]) return "Här finns ingen utvinning";
   const owner = improvementOwner(world, i);
-  if (owner == null || owner === unit.owner) return "Bara andra spelares förädlingar kan förstöras";
+  if (owner == null || owner === unit.owner) return "Bara andra spelares utvinningar kan förstöras";
   if (movesLeft(unit) <= 0) return "Figuren har inga förflyttningspoäng kvar";
   return null;
 }
