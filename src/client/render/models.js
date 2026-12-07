@@ -480,22 +480,56 @@ export function makeDust(seed = 0) {
   return g;
 }
 
-// Liten bondgård på ett fält inom en bonings gräns (Gustafs beslut 2026-12-06): en liten stuga med sadeltak och
-// några åkerrader. seed varierar färg och vinkel.
+// Liten bondgård på ett fält inom en bonings gräns (Gustafs beslut 2026-12-06): en stuga och åkrar i rutans nedre del.
+// Gustafs önskemål 2026-12-07 (v0.237): platta åkerlappar målade på marken (ränder i gult eller grönt), en mindre stuga
+// med ett träd och en höstack, och variation per ruta i läge och vridning. seed (rutans nummer) styr allt, så att
+// alla spelare ser samma gård. Gruppens mitt är rutans mitt; delarna ligger i nedre delen (z 0,35–0,75).
+const FARM_SLOTS = [[-0.3, 0.46], [0, 0.6], [0.3, 0.46]];   // tre platser i en båge nertill i rutan
+function farmHash(n) {   // enkel heltalshash, 0 … 2³²-1
+  n = Math.imul(n ^ 0x9e3779b9, 0x85ebca6b); n ^= n >>> 13; n = Math.imul(n, 0xc2b2ae35); return (n ^ (n >>> 16)) >>> 0;
+}
+function fieldPatch(w, d, ripe, ry) {
+  const p = new THREE.Group(), stripes = 5;
+  const base = part(box(w, 0.006, d), ripe ? C.crop : C.cropGreen, 0, 0.003, 0);
+  base.castShadow = false;
+  p.add(base);
+  for (let k = 0; k < stripes; k++) {   // smala, mörkare ränder ovanpå
+    const st = part(box(w * 0.92, 0.003, d / (stripes * 2.4)), ripe ? C.cropRow : C.cropGreenRow,
+      0, 0.0075, -d / 2 + (k + 0.5) * d / stripes);
+    st.castShadow = false;
+    p.add(st);
+  }
+  p.rotation.y = ry;
+  return p;
+}
 export function makeFarmstead(seed = 0) {
-  // större och mer utbredd (Gustafs önskemål 2026-12-06): stuga i mitten, en åker på var sida och en höstack
-  const g = new THREE.Group();
-  const k = seed % 3;
-  g.add(part(box(0.15, 0.1, 0.11), C.walls[k], 0, 0.05, 0));                                    // stuga
-  const roof = part(cyl(0.001, 0.088, 0.16, 3), C.roofs[k], 0, 0.133, 0, 0, 0, Math.PI / 2);     // sadeltak (liggande prisma)
-  roof.scale.set(1, 1, 0.75);
-  g.add(roof);
-  g.add(part(box(0.03, 0.05, 0.004), DARK, 0.03, 0.025, 0.057));                                 // dörr
-  for (const side of [-1, 1]) for (let r = 0; r < 5; r++)                                         // åkrar på båda sidor
-    g.add(part(box(0.15, 0.012, 0.026), r % 2 ? C.furrow : C.crop, side * 0.19, 0.007, -0.07 + r * 0.035));
-  g.add(part(cyl(0.035, 0.04, 0.05, 7), C.crop, 0.09, 0.025, 0.1));                               // höstack
-  g.add(part(cone(0.036, 0.035, 7), C.crop, 0.09, 0.067, 0.1));
-  g.rotation.y = (seed % 5) * 0.08 - 0.16;   // nästan rak, så att åkrarna håller sig inom rutan
+  const g = new THREE.Group(), h = farmHash(seed), bit = (s, n) => (h >>> s) % n;
+  const home = bit(0, 3);   // stugans plats; åkrarna på de två andra
+  FARM_SLOTS.forEach(([x, z], k) => {
+    if (k === home) return;
+    const jx = (bit(4 + k * 3, 5) - 2) * 0.015, jz = (bit(13 + k * 3, 5) - 2) * 0.012;
+    const along = bit(22 + k, 2) === 0;   // ränderna på längden eller tvären
+    const ry = (along ? 0 : Math.PI / 2) + (1 - k) * 0.35 + (bit(26 + k, 5) - 2) * 0.06;   // följer bågen, lite skev
+    const patch = fieldPatch(0.24, 0.15, bit(24 + k, 3) !== 0, ry);   // två av tre mogna, annars gröna
+    patch.position.set(x + jx, 0, z + jz);
+    g.add(patch);
+  });
+  // stugan (mindre än förut), ett träd bredvid och en höstack
+  const [hx, hz] = FARM_SLOTS[home], k = seed % 3, side = home === 2 ? -1 : 1;
+  const hut = new THREE.Group();
+  hut.add(part(box(0.09, 0.062, 0.07), C.walls[k], 0, 0.031, 0));
+  const roof = part(cyl(0.001, 0.056, 0.105, 3), C.roofs[k], 0, 0.083, 0, 0, 0, Math.PI / 2);   // sadeltak (liggande prisma)
+  roof.scale.set(1, 1, 0.72);
+  hut.add(roof);
+  hut.add(part(box(0.02, 0.034, 0.004), DARK, 0.018, 0.017, 0.036));                             // dörr
+  hut.position.set(hx, 0, hz - 0.02);
+  hut.rotation.y = (bit(27, 5) - 2) * 0.18;
+  g.add(hut);
+  g.add(part(cyl(0.008, 0.01, 0.05, 5), C.trunk, hx + side * 0.1, 0.025, hz - 0.05));            // träd
+  g.add(part(cone(0.045, 0.11, 6), C.leaves, hx + side * 0.1, 0.1, hz - 0.05));
+  const sx = hx - side * 0.09, sz = hz + 0.06;                                                    // höstack
+  g.add(part(cyl(0.022, 0.026, 0.03, 7), C.crop, sx, 0.015, sz));
+  g.add(part(cone(0.024, 0.024, 7), C.crop, sx, 0.042, sz));
   return g;
 }
 

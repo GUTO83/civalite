@@ -400,7 +400,7 @@ function drawUnits(hidden = null, hiddenCities = null) {
     if (pv.map.terrain[i] !== "field" || centers.has(i) || pv.map.forts?.[i] != null || pv.map.improvements?.[i]) continue;
     const { q, r } = gridOf(pv.map).coord(i), { x, z } = tilePos(q, r);
     const farm = makeFarmstead(i);
-    farm.position.set(x, standY(q, r), z + 0.58);   // nedre delen av rutan (resursen ligger uppe till vänster, förädlingen uppe till höger)
+    farm.position.set(x, standY(q, r), z);   // modellen lägger sig i nedre delen av rutan (resursen ligger uppe till vänster, förädlingen uppe till höger)
     farm.traverse(o => { o.userData.tileIndex = i; });
     pieces.add(farm);
   }
