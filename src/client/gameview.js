@@ -571,11 +571,11 @@ function drawContacts() {
     face.innerHTML = moodFace(relation);
     face.setAttribute("aria-hidden", "true");
     wrap.append(b, face);
-    b.addEventListener("dblclick", () => openDialog(seat));   // dialog (Gustafs beslut 2026-12-04)
+    b.addEventListener("click", () => openDialog(seat));   // dialog med ett tryck (Gustafs önskemål 2026-12-07; förut dubbelklick)
     return wrap;
   }));
 }
-// Dialog med en annan civilisation (Gustafs beslut 2026-12-04): öppnas med dubbelklick på civilisationens
+// Dialog med en annan civilisation (Gustafs beslut 2026-12-04): öppnas med ett tryck (förut dubbelklick) på civilisationens
 // knapp uppe till höger. Ramen finns; vad som ska stå och gå att göra där bestäms härnäst.
 let dialogSeat = null;
 function openDialog(seat) {
