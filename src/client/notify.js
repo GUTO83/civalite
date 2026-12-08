@@ -54,7 +54,7 @@ export function notifyControl() {
   if (!supported()) {
     btn.hidden = true;
     show(false, isIOS() && !standalone()
-      ? "Notiser på iPhone: lägg till spelet på hemskärmen (Dela → Lägg till på hemskärmen) och öppna det därifrån."
+      ? "Notiser: lägg till spelet på hemskärmen (Dela → Lägg till på hemskärmen)."
       : "Den här webbläsaren kan inte visa notiser.");
     return row;
   }

@@ -53,7 +53,7 @@
   .join { margin-top: 22px; max-width: 380px; display: grid; gap: 8px; }
   .join label { font-size: 15px; color: #e4f1f7; }
   /* Byt enhet eller app (move.js) */
-  .movebox { margin-top: 24px; max-width: 380px; color: #e4f1f7; font-size: 15px; }
+  .movebox { margin-top: 16px; max-width: 380px; color: #e4f1f7; font-size: 15px; }
   .movebox summary { cursor: pointer; color: #e4f1f7; text-decoration: underline; text-underline-offset: 3px; }
   .movebox p { margin: 14px 0 8px; }
   .movebox > button { background: rgba(8, 18, 28, .55); border: 1px solid rgba(241, 193, 91, .7); color: var(--gold); min-height: 44px; padding: 0 16px; border-radius: 10px; }
@@ -372,7 +372,7 @@
   .gamerow b { font-size: 16px; color: #fff; }
   .gamerow span { font-size: 13px; color: var(--muted); font-weight: 500; }
   /* notis när det blir ens tur (notify.js) */
-  .notifyrow { display: grid; gap: 6px; margin-top: 12px; }
+  .notifyrow { display: grid; gap: 6px; margin: 0 0 10px; }
   .notifybtn { justify-self: start; min-height: 40px; padding: 0 14px; border-radius: 10px; background: var(--panel); color: #fff;
     border: 1px solid var(--line); font: 600 14px/1 system-ui, sans-serif; cursor: pointer; }
   .notifybtn[aria-pressed="true"] { border-color: rgba(241, 193, 91, .7); }
@@ -416,7 +416,8 @@
     .mygames { margin-top: 18px; }
     .mygames ul { max-height: 26vh; overflow-y: auto; overscroll-behavior: contain; }
     .primary { width: 100%; max-width: 340px; }
-    .mygames, .join { margin-inline: auto; }
+    .mygames, .join, .movebox { margin-inline: auto; }
+    .notifybtn { justify-self: center; }
     .joinrow { justify-content: center; }
   }
   @media (max-width: 520px) { .brand { font-size: 22px; } }
@@ -435,7 +436,7 @@
 </script>
 </head>
 <body>
-<div class="version" id="version">v0.247</div>
+<div class="version" id="version">v0.248</div>
 <section id="start" class="sea">
   <div class="start-inner">
     <svg id="startArt" class="art" role="img" aria-label="En ö med fält, skogar, kullar och berg"></svg>
@@ -450,11 +451,12 @@
         </div>
         <div id="joinError" class="error" role="alert" hidden></div>
       </form>
+      <!-- ovanför Dina spel: på mobilen rullar inte startsidan, så det som står under listan syns inte -->
+      <details id="moveBox" class="movebox"><summary>Byt enhet eller app</summary></details>
       <div id="myGames" class="mygames" hidden>
         <h2>Dina spel</h2>
         <ul id="myGamesList"></ul>
       </div>
-      <details id="moveBox" class="movebox"><summary>Byt enhet eller app</summary></details>
     </div>
   </div>
 </section>

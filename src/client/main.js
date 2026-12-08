@@ -79,8 +79,8 @@ async function loadMyGames() {
       return li;
     }));
     box.hidden = games.length === 0;
-    // notis när det blir ens tur (Gustafs önskemål 2026-12-08), under listan
-    if (!box.querySelector(".notifyrow")) box.append(notifyControl());
+    // notis när det blir ens tur (Gustafs önskemål 2026-12-08)
+    if (!box.querySelector(".notifyrow")) box.querySelector("h2").after(notifyControl());   // ovanför listan, så att den syns på mobilen
   } catch (err) {
     console.error(err);
     box.hidden = true;
