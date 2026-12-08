@@ -43,6 +43,7 @@
 //   push_unsubscribe { endpoint }                        -> { ok: true }
 //   move_code   {}                                       -> { code, minutes }   (flytta-kod för att flytta sina spel till en annan inloggning)
 //   move_claim  { code }                                 -> { moved, skipped }  (flytta spelen från kodens inloggning till min)
+//   (rubriken x-remind-secret)                           -> { sent }   (påminnelser; anropas var 15:e minut av pg_cron, ingen inloggning)
 // Webbnotiser (Gustafs önskemål 2026-12-08): när turen går över skickas en notis till den vars tur det blir, och bara till hen
 // (inte till den som nyss spelade). Sändningen sker i bakgrunden och får aldrig stoppa draget.
 
@@ -329,13 +330,14 @@ async function pushUnsubscribeAction(userId: string, body: any) {
 }
 
 // Skicka "Din tur" till alla webbläsare där spelaren slagit på notiser. Prenumerationer som inte finns längre tas bort.
-async function notifyTurn(userId: string, code: string, turn: number) {
+async function notifyTurn(userId: string, code: string, turn: number, reminder = false) {
   const { data: subs, error } = await db.from("push_subscriptions").select("endpoint, p256dh, auth").eq("user_id", userId);
   if (error) throw error;
   if (!subs?.length) return;
   const { publicKey, privateKey } = await vapidKeys();
   // "Din tur! (KOD)" (Gustafs önskemål 2026-12-08): koden visar vilket spel det gäller; trycket öppnar spelet
-  const payload = JSON.stringify({ title: `Din tur! (${code})`, body: "", url: `#spel-${code}`, tag: `civalite-${code}` });
+  const title = reminder ? `Påminnelse: din tur! (${code})` : `Din tur! (${code})`;
+  const payload = JSON.stringify({ title, body: "", url: `#spel-${code}`, tag: `civalite-${code}` });
   await Promise.all(subs.map(async (s: any) => {
     try {
       await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload,
@@ -359,6 +361,48 @@ function notifyIfTurnPassed(code: string, players: any[], before: number | null,
   if (state?.winner != null || next == null || next === before) return;
   const p = players.find(x => x.seat === next);
   if (p && p.user_id !== actorId) inBackground(notifyTurn(p.user_id, code, state.turn));
+}
+
+// Påminnelse (Gustafs önskemål 2026-12-08): den vars tur det är får en notis efter tre timmar utan aktivitet
+// (inget sparat drag i spelet och ingen påminnelse sedan dess), dock inte 21.00–09.00 svensk tid; en påminnelse
+// som infaller på natten skickas strax efter 09.00. Anropas var 15:e minut av pg_cron (jobbet civalite-remind)
+// med hemligheten i den låsta tabellen cron_config. Påminnelserna noteras i tabellen turn_reminders.
+const REMIND_AFTER_MS = 3 * 60 * 60 * 1000;
+let cronSecret: string | null = null;
+async function remindAction(req: Request) {
+  if (!cronSecret) {
+    const { data, error } = await db.from("cron_config").select("secret").eq("id", 1).maybeSingle();
+    if (error) throw error;
+    cronSecret = data?.secret ?? null;
+  }
+  if (!cronSecret || req.headers.get("x-remind-secret") !== cronSecret) throw new UserError("Ej tillåtet", 403);
+  const hour = Number(new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Stockholm", hour: "2-digit", hour12: false }).format(new Date()));
+  if (hour < 9 || hour >= 21) return { sent: 0, night: true };
+  const now = Date.now();
+  const { data: games, error } = await db.from("games").select("id, code, turn, current_seat, updated_at")
+    .eq("status", "active").not("current_seat", "is", null).lt("updated_at", new Date(now - REMIND_AFTER_MS).toISOString());
+  if (error) throw error;
+  if (!games?.length) return { sent: 0 };
+  const ids = games.map((g: any) => g.id);
+  const [{ data: players, error: pErr }, { data: sent, error: sErr }] = await Promise.all([
+    db.from("game_players").select("game_id, seat, user_id").in("game_id", ids),
+    db.from("turn_reminders").select("game_id, sent_at").in("game_id", ids),
+  ]);
+  if (pErr) throw pErr;
+  if (sErr) throw sErr;
+  let count = 0;
+  for (const g of games) {
+    const last = sent?.find((r: any) => r.game_id === g.id)?.sent_at;
+    const since = Math.max(Date.parse(g.updated_at), last ? Date.parse(last) : 0);
+    if (now - since < REMIND_AFTER_MS) continue;
+    const p = players?.find((x: any) => x.game_id === g.id && x.seat === g.current_seat);
+    if (!p) continue;
+    const { error: uErr } = await db.from("turn_reminders").upsert({ game_id: g.id, sent_at: new Date(now).toISOString() }, { onConflict: "game_id" });
+    if (uErr) throw uErr;
+    await notifyTurn(p.user_id, g.code, g.turn, true).catch(e => console.error("påminnelse:", e));
+    count++;
+  }
+  return { sent: count };
 }
 
 // Sparar nytt tillstånd och händelser. Versionsnumret ser till att två samtidiga drag inte
@@ -500,6 +544,7 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return json({ error: "Använd POST" }, 405);
   try {
+    if (req.headers.has("x-remind-secret")) return json(await remindAction(req));
     const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
     const { data: auth, error: authError } = await db.auth.getUser(token);
     if (authError || !auth?.user) return json({ error: "Du är inte inloggad" }, 401);

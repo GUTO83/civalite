@@ -81,3 +81,8 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   tabellen `move_codes`, src/client/move.js). Claudes val: spel där den nya inloggningen redan är med hoppas över; spelen
   syns sedan inte längre i den gamla webbläsaren.
 - Gustafs önskemål 2026-12-08 (v0.249): notisen säger bara "Din tur! (KOD)" med spelets kod, så att man ser vilket spel det gäller; trycket öppnar spelet.
+- Gustafs önskemål 2026-12-08 (v0.253): påminnelse "Påminnelse: din tur! (KOD)" till den vars tur det är efter tre timmar
+  utan aktivitet (inget sparat drag och ingen påminnelse sedan dess), inte 21.00–09.00 svensk tid; det som infaller på natten
+  skickas strax efter 09.00. pg_cron-jobbet `civalite-remind` anropar servern var 15:e minut med hemligheten i tabellen
+  `cron_config`; skickade påminnelser i `turn_reminders`. Claudes val: påminnelsen upprepas var tredje timme så länge
+  ingenting händer.
