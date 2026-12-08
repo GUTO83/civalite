@@ -372,7 +372,8 @@
   .gamerow b { font-size: 16px; color: #fff; }
   .gamerow span { font-size: 13px; color: var(--muted); font-weight: 500; }
   /* notis när det blir ens tur (notify.js) */
-  .notifyrow { display: grid; gap: 6px; margin: 0 0 10px; }
+  .notifyrow { display: grid; gap: 6px; }
+  .notifybox { margin-top: 12px; max-width: 380px; }
   .notifybtn { justify-self: start; min-height: 40px; padding: 0 14px; border-radius: 10px; background: var(--panel); color: #fff;
     border: 1px solid var(--line); font: 600 14px/1 system-ui, sans-serif; cursor: pointer; }
   .notifybtn[aria-pressed="true"] { border-color: rgba(241, 193, 91, .7); }
@@ -416,7 +417,7 @@
     .mygames { margin-top: 18px; }
     .mygames ul { max-height: 26vh; overflow-y: auto; overscroll-behavior: contain; }
     .primary { width: 100%; max-width: 340px; }
-    .mygames, .join, .movebox { margin-inline: auto; }
+    .mygames, .join, .movebox, .notifybox { margin-inline: auto; }
     .notifybtn { justify-self: center; }
     .joinrow { justify-content: center; }
   }
@@ -436,7 +437,7 @@
 </script>
 </head>
 <body>
-<div class="version" id="version">v0.250</div>
+<div class="version" id="version">v0.251</div>
 <section id="start" class="sea">
   <div class="start-inner">
     <svg id="startArt" class="art" role="img" aria-label="En ö med fält, skogar, kullar och berg"></svg>
@@ -453,6 +454,8 @@
       </form>
       <!-- ovanför Dina spel: på mobilen rullar inte startsidan, så det som står under listan syns inte -->
       <details id="moveBox" class="movebox"><summary>Byt enhet eller app</summary></details>
+      <!-- notisknappen syns alltid, även utan spel (en nyinstallerad hemskärmsapp har inga än) -->
+      <div id="notifyBox" class="notifybox"></div>
       <div id="myGames" class="mygames" hidden>
         <h2>Dina spel</h2>
         <ul id="myGamesList"></ul>
