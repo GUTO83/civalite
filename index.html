@@ -52,6 +52,14 @@
   /* Gå med */
   .join { margin-top: 22px; max-width: 380px; display: grid; gap: 8px; }
   .join label { font-size: 15px; color: #e4f1f7; }
+  /* Byt enhet eller app (move.js) */
+  .movebox { margin-top: 24px; max-width: 380px; color: #e4f1f7; font-size: 15px; }
+  .movebox summary { cursor: pointer; color: #e4f1f7; text-decoration: underline; text-underline-offset: 3px; }
+  .movebox p { margin: 14px 0 8px; }
+  .movebox > button { background: rgba(8, 18, 28, .55); border: 1px solid rgba(241, 193, 91, .7); color: var(--gold); min-height: 44px; padding: 0 16px; border-radius: 10px; }
+  .movecode { margin-top: 10px; font: 700 30px/1 ui-monospace, Menlo, monospace; letter-spacing: .2em; color: #fff; }
+  .moverow input { width: 150px; }
+  .movebox .movemsg { color: #fff; font-size: 14px; line-height: 1.4; }
   .joinrow { display: flex; gap: 8px; }
   .joinrow input { width: 120px; min-height: 48px; text-align: center; font: 600 20px/1 ui-monospace, Menlo, monospace; letter-spacing: .18em;
     text-transform: uppercase; color: #fff; background: rgba(8, 18, 28, .55); border: 1px solid var(--line); border-radius: 10px; }
@@ -427,7 +435,7 @@
 </script>
 </head>
 <body>
-<div class="version" id="version">v0.246</div>
+<div class="version" id="version">v0.247</div>
 <section id="start" class="sea">
   <div class="start-inner">
     <svg id="startArt" class="art" role="img" aria-label="En ö med fält, skogar, kullar och berg"></svg>
@@ -446,6 +454,7 @@
         <h2>Dina spel</h2>
         <ul id="myGamesList"></ul>
       </div>
+      <details id="moveBox" class="movebox"><summary>Byt enhet eller app</summary></details>
     </div>
   </div>
 </section>

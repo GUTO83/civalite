@@ -5,6 +5,7 @@ import { gridOf } from "../shared/grid.js";
 import { settings } from "./newgame.js";
 import { call, hasSession } from "./api.js";
 import { notifyControl } from "./notify.js";
+import { setupMoveBox } from "./move.js";
 import { CIVS, civName } from "../shared/civs.js";
 import { terrainInfo, isSea } from "../shared/terrain.js";
 
@@ -378,3 +379,5 @@ drawStartArt($("startArt"));
 // Spelet har sin egen kamera, så sidan ska aldrig zoomas.
 for (const type of ["gesturestart", "gesturechange", "dblclick"]) document.addEventListener(type, e => e.preventDefault(), { passive: false });
 route();
+
+setupMoveBox($("moveBox"), () => loadMyGames());   // byt enhet eller app (Gustafs önskemål 2026-12-08)

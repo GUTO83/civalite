@@ -41,6 +41,8 @@
 //   push_key    {}                                       -> { publicKey }   (serverns publika nyckel för webbnotiser)
 //   push_subscribe { subscription }                      -> { ok: true }    (webbläsarens prenumeration: { endpoint, keys: { p256dh, auth } })
 //   push_unsubscribe { endpoint }                        -> { ok: true }
+//   move_code   {}                                       -> { code, minutes }   (flytta-kod för att flytta sina spel till en annan inloggning)
+//   move_claim  { code }                                 -> { moved, skipped }  (flytta spelen från kodens inloggning till min)
 // Webbnotiser (Gustafs önskemål 2026-12-08): när turen går över skickas en notis till den vars tur det blir, och bara till hen
 // (inte till den som nyss spelade). Sändningen sker i bakgrunden och får aldrig stoppa draget.
 
@@ -240,6 +242,50 @@ async function startGameAction(userId: string, body: any) {
 }
 
 // ---- Drag under spelet ----
+
+// ---- Flytta spelen till en annan inloggning (Gustafs önskemål 2026-12-08) ----
+// Inloggningen är anonym och knuten till webbläsaren (på iPhone har hemskärmsappen en egen). Med en engångskod från den
+// gamla inloggningen flyttas platserna i alla dess spel, och de spel den skapat, till den nya. Spel där den nya
+// inloggningen redan har en plats hoppas över (två platser kan inte slås ihop).
+const MOVE_MINUTES = 10;
+const MOVE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";   // inga lättförväxlade tecken (0/O, 1/I)
+
+async function moveCodeAction(userId: string) {
+  await db.from("move_codes").delete().eq("user_id", userId);   // bara en kod i taget
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const bytes = crypto.getRandomValues(new Uint8Array(6));
+    const code = [...bytes].map(b => MOVE_ALPHABET[b % MOVE_ALPHABET.length]).join("");
+    const { error } = await db.from("move_codes").insert({ code, user_id: userId, expires_at: new Date(Date.now() + MOVE_MINUTES * 60000).toISOString() });
+    if (!error) return { code, minutes: MOVE_MINUTES };
+    if (error.code !== "23505") throw error;   // annat än att koden redan fanns
+  }
+  throw new Error("Kunde inte skapa en kod");
+}
+
+async function moveClaimAction(userId: string, body: any) {
+  const code = String(body?.code ?? "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const { data: row, error } = await db.from("move_codes").select("user_id, expires_at").eq("code", code).maybeSingle();
+  if (error) throw error;
+  if (!row || new Date(row.expires_at).getTime() < Date.now()) throw new UserError("Koden finns inte eller har gått ut. Skapa en ny.");
+  const from = row.user_id;
+  if (from === userId) throw new UserError("Koden skapades i den här webbläsaren. Skriv in den på den andra enheten.");
+  await db.from("move_codes").delete().eq("code", code);   // en gång
+
+  const gamesOf = async (u: string) => {
+    const { data, error } = await db.from("game_players").select("game_id").eq("user_id", u);
+    if (error) throw error;
+    return new Set(data.map((r: any) => r.game_id));
+  };
+  const mine = await gamesOf(userId), theirs = [...await gamesOf(from)];
+  const move = theirs.filter(id => !mine.has(id)), skipped = theirs.length - move.length;
+  if (move.length) {
+    const { error: pErr } = await db.from("game_players").update({ user_id: userId }).eq("user_id", from).in("game_id", move);
+    if (pErr) throw pErr;
+    const { error: gErr } = await db.from("games").update({ created_by: userId }).eq("created_by", from).in("id", move);
+    if (gErr) throw gErr;
+  }
+  return { moved: move.length, skipped };
+}
 
 // ---- Webbnotiser ----
 
@@ -494,6 +540,8 @@ Deno.serve(async (req) => {
       case "push_key": return json(await pushKeyAction());
       case "push_subscribe": return json(await pushSubscribeAction(userId, body));
       case "push_unsubscribe": return json(await pushUnsubscribeAction(userId, body));
+      case "move_code": return json(await moveCodeAction(userId));
+      case "move_claim": return json(await moveClaimAction(userId, body));
       default: return json({ error: "Okänd åtgärd" }, 400);
     }
   } catch (e) {

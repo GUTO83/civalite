@@ -75,3 +75,8 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   till startsidan.
 - Gustafs beslut 2026-12-06: alla spel och alla anonyma inloggningar raderades. Webbläsaren loggar nu in på nytt av sig själv när servern svarar att inloggningen inte finns (401 i `call`, api.js; v0.227).
 - Gustafs beslut 2026-12-06 (v0.228): att anlägga en boning vars gräns omfattar en annan spelares förädling, eller utöka gränsen över en sådan ruta, är en fientlig handling: relationen blir fientlig (om den inte redan är sämre). Först kommer varningsrutan ("Varning – detta kommer innebära … Fientlig med …") med Ja och Nej (`foundRelationRisks`, `expandRelationRisks`, `claimedImprovementOwners`). Vid Nej vid utökning väljer man en annan ruta.
+- Gustafs önskemål 2026-12-08 (v0.247): "Byt enhet eller app" på startsidan. Den gamla inloggningen visar en flytta-kod
+  (6 tecken, gäller 10 minuter, en i taget); skrivs den in på den nya enheten (eller i hemskärmsappen på iPhone) flyttar
+  servern platserna i alla spel, och de spel den skapat, till den nya inloggningen (`move_code`/`move_claim` i index.ts,
+  tabellen `move_codes`, src/client/move.js). Claudes val: spel där den nya inloggningen redan är med hoppas över; spelen
+  syns sedan inte längre i den gamla webbläsaren.
