@@ -221,8 +221,12 @@ async function openGame(code, { quiet = false } = {}) {
     schedulePoll(data);
   } catch (err) {
     console.error(err);
-    if (!quiet) $("gameLoading").textContent = err.message || "Spelet kunde inte laddas.";
-    else pollTimer = setTimeout(() => openGame(code, { quiet: true }), document.hidden ? POLL_HIDDEN : 10000);
+    // syns spelet inte än (t.ex. när lobbyn just blivit ett spel) skulle ett tyst fel ge en vit sida: visa felet
+    const shown = String(openGame.stamp ?? "").startsWith("active");
+    if (!quiet || !shown) { $("gameLoading").hidden = false; $("gameLoading").textContent = `Spelet kunde inte laddas: ${err.message || err}`;
+      if (err.stack) showError(String(err.stack).split("\n").slice(0, 4).join("\n")); }
+    if (!quiet) return;
+    pollTimer = setTimeout(() => openGame(code, { quiet: true }), document.hidden ? POLL_HIDDEN : 10000);
   }
 }
 
@@ -380,3 +384,18 @@ route();
 
 setupMoveBox($("moveBox"), () => loadMyGames());   // byt enhet eller app (Gustafs önskemål 2026-12-08)
 $("notifyBox").append(notifyControl());   // notis när det blir ens tur, syns alltid (Gustafs önskemål 2026-12-08)
+
+// Fel som ingen fångat visas i en liten ruta nertill (på telefonen syns ingen konsol; felsökning, Gustafs önskemål 2026-12-08)
+function showError(text) {
+  let box = $("errorBox");
+  if (!box) {
+    box = Object.assign(document.createElement("div"), { id: "errorBox", role: "alert" });
+    box.style.cssText = "position:fixed;left:8px;right:8px;bottom:8px;z-index:9999;padding:8px 10px;border-radius:8px;"
+      + "background:#7a1f1f;color:#fff;font:12px/1.35 ui-monospace,Menlo,monospace;white-space:pre-wrap;max-height:40vh;overflow:auto";
+    box.addEventListener("click", () => box.remove());
+    document.body.append(box);
+  }
+  box.textContent = (box.textContent ? box.textContent + "\n" : "") + text;
+}
+addEventListener("error", e => showError(`Fel: ${e.message} (${String(e.filename).split("/").pop()}:${e.lineno})`));
+addEventListener("unhandledrejection", e => showError(`Fel: ${e.reason?.message ?? e.reason}${e.reason?.stack ? "\n" + String(e.reason.stack).split("\n").slice(0, 3).join("\n") : ""}`));
