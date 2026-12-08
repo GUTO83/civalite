@@ -334,7 +334,8 @@ async function notifyTurn(userId: string, code: string, turn: number) {
   if (error) throw error;
   if (!subs?.length) return;
   const { publicKey, privateKey } = await vapidKeys();
-  const payload = JSON.stringify({ title: "Din tur i Civalite", body: `Spel ${code} · runda ${turn}`, url: `#spel-${code}`, tag: `civalite-${code}` });
+  // bara "Din tur!" (Gustafs önskemål 2026-12-08); trycket öppnar ändå rätt spel
+  const payload = JSON.stringify({ title: "Din tur!", body: "", url: `#spel-${code}`, tag: `civalite-${code}` });
   await Promise.all(subs.map(async (s: any) => {
     try {
       await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload,

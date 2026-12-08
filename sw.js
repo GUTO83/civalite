@@ -6,8 +6,8 @@ self.addEventListener("activate", e => e.waitUntil(self.clients.claim()));
 self.addEventListener("push", e => {
   let data = {};
   try { data = e.data?.json() ?? {}; } catch { data = { body: e.data?.text() }; }
-  e.waitUntil(self.registration.showNotification(data.title || "Civalite", {
-    body: data.body || "Det är din tur",
+  e.waitUntil(self.registration.showNotification(data.title || "Din tur!", {
+    body: data.body ?? "",
     tag: data.tag || "civalite",   // en notis per spel; en ny ersätter den gamla
     renotify: true,
     icon: "icon-192.png",
