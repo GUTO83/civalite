@@ -80,4 +80,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   servern platserna i alla spel, och de spel den skapat, till den nya inloggningen (`move_code`/`move_claim` i index.ts,
   tabellen `move_codes`, src/client/move.js). Claudes val: spel där den nya inloggningen redan är med hoppas över; spelen
   syns sedan inte längre i den gamla webbläsaren.
-- Gustafs önskemål 2026-12-08 (v0.249): notisen säger bara "Din tur!" (ingen text om spel och runda); trycket öppnar spelet.
+- Gustafs önskemål 2026-12-08 (v0.249): notisen säger bara "Din tur! (KOD)" med spelets kod, så att man ser vilket spel det gäller; trycket öppnar spelet.
