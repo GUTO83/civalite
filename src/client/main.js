@@ -4,6 +4,7 @@ import { toWorld, DIRS } from "../shared/hex.js";
 import { gridOf } from "../shared/grid.js";
 import { settings } from "./newgame.js";
 import { call, hasSession } from "./api.js";
+import { notifyControl } from "./notify.js";
 import { CIVS, civName } from "../shared/civs.js";
 import { terrainInfo, isSea } from "../shared/terrain.js";
 
@@ -77,6 +78,8 @@ async function loadMyGames() {
       return li;
     }));
     box.hidden = games.length === 0;
+    // notis när det blir ens tur (Gustafs önskemål 2026-12-08), under listan
+    if (!box.querySelector(".notifyrow")) box.append(notifyControl());
   } catch (err) {
     console.error(err);
     box.hidden = true;
@@ -173,6 +176,7 @@ function showLobby(game, seat) {
     el("h3", { textContent: "Lobby" }),
     el("div", { className: "coderow" }, el("div", { className: "code", textContent: game.code }), copy),
     seatList(game, { mySeat: seat, onCiv: chooseCiv }),
+    (showLobby.notify ??= notifyControl()),   // notis när det blir ens tur (Gustafs önskemål 2026-12-08)
   ];
   if (isHost) {
     const start = el("button", { type: "button", className: "primary", textContent: "Börja spela", disabled: joined < 2 || !allChosen });

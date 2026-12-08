@@ -38,8 +38,14 @@
 //   resign      { code }                                 -> samma som get_game   (spelaren ger upp: ute, boningarna blir ruiner; även utanför sin tur)
 //   close_game  { code }                                 -> { closed: true }   (vinnaren stänger ett avslutat spel: det raderas)
 //   my_games    {}                                       -> { games: [...] }
+//   push_key    {}                                       -> { publicKey }   (serverns publika nyckel för webbnotiser)
+//   push_subscribe { subscription }                      -> { ok: true }    (webbläsarens prenumeration: { endpoint, keys: { p256dh, auth } })
+//   push_unsubscribe { endpoint }                        -> { ok: true }
+// Webbnotiser (Gustafs önskemål 2026-12-08): när turen går över skickas en notis till den vars tur det blir, och bara till hen
+// (inte till den som nyss spelade). Sändningen sker i bakgrunden och får aldrig stoppa draget.
 
 import { createClient } from "npm:@supabase/supabase-js@2.119.1";
+import webpush from "npm:web-push@3.6.7";
 import { createGame, checkSettings, applyMove, foundCity, renameCity, setCityBuild, setCapital, cancelWork, disbandUnit, startImprove, startRoad, startFortify, pillage, startFort, destroyBridge, revokeClaim, equipUnit, transferUnit, applyDiplomacy, respondProposal, chooseCapture, resign, expandBorder, setResearch, endTurn, updateContacts, playerView, replayFor, REPLAY_TYPES, PLAYER_COLORS } from "../../../src/shared/game.js";
 import { CIVS } from "../../../src/shared/civs.js";
 import { applyAttack } from "../../../src/shared/combat.js";
@@ -206,7 +212,7 @@ async function startGameAction(userId: string, body: any) {
     .eq("id", game.id).eq("status", "lobby").select("id");
   if (error) throw error;
   if (!closed?.length) throw new UserError("Spelet har redan börjat");
-  const { data: players, error: pErr } = await db.from("game_players").select("seat, civ").eq("game_id", game.id).order("seat");
+  const { data: players, error: pErr } = await db.from("game_players").select("seat, civ, user_id").eq("game_id", game.id).order("seat");
   if (pErr) throw pErr;
   const count = players.length;
   const problem = count < 2 ? "Minst två spelare behövs för att starta"
@@ -229,10 +235,84 @@ async function startGameAction(userId: string, body: any) {
   }).eq("id", game.id);
   if (uErr) throw uErr;
   await db.from("game_events").insert({ game_id: game.id, turn: state.turn, seat: null, type: "start_game", payload: { players: count } });
+  notifyIfTurnPassed(game.code, players, null, state, userId);   // den som börjar får en notis (om det inte är värden)
   return { code: game.code };
 }
 
 // ---- Drag under spelet ----
+
+// ---- Webbnotiser ----
+
+// Serverns nyckelpar (VAPID) ligger i den låsta tabellen push_config och skapas första gången det behövs.
+let vapid: { publicKey: string; privateKey: string } | null = null;
+async function vapidKeys() {
+  if (vapid) return vapid;
+  const read = async () => {
+    const { data, error } = await db.from("push_config").select("public_key, private_key").eq("id", 1).maybeSingle();
+    if (error) throw error;
+    return data ? { publicKey: data.public_key, privateKey: data.private_key } : null;
+  };
+  let keys = await read();
+  if (!keys) {
+    const k = webpush.generateVAPIDKeys();
+    // två samtidiga anrop: den första vinner, och båda läser sedan samma par
+    await db.from("push_config").upsert({ id: 1, public_key: k.publicKey, private_key: k.privateKey }, { onConflict: "id", ignoreDuplicates: true });
+    keys = await read();
+    if (!keys) throw new Error("Kunde inte skapa nycklar för notiser");
+  }
+  return (vapid = keys);
+}
+
+async function pushKeyAction() {
+  return { publicKey: (await vapidKeys()).publicKey };
+}
+
+async function pushSubscribeAction(userId: string, body: any) {
+  const s = body?.subscription, endpoint = String(s?.endpoint ?? ""), p256dh = String(s?.keys?.p256dh ?? ""), auth = String(s?.keys?.auth ?? "");
+  if (!/^https:\/\//.test(endpoint) || endpoint.length > 2000 || !p256dh || !auth || p256dh.length > 200 || auth.length > 100)
+    throw new UserError("Ogiltig prenumeration");
+  const { error } = await db.from("push_subscriptions").upsert({ endpoint, user_id: userId, p256dh, auth }, { onConflict: "endpoint" });
+  if (error) throw error;
+  return { ok: true };
+}
+
+async function pushUnsubscribeAction(userId: string, body: any) {
+  const { error } = await db.from("push_subscriptions").delete().eq("endpoint", String(body?.endpoint ?? "")).eq("user_id", userId);
+  if (error) throw error;
+  return { ok: true };
+}
+
+// Skicka "Din tur" till alla webbläsare där spelaren slagit på notiser. Prenumerationer som inte finns längre tas bort.
+async function notifyTurn(userId: string, code: string, turn: number) {
+  const { data: subs, error } = await db.from("push_subscriptions").select("endpoint, p256dh, auth").eq("user_id", userId);
+  if (error) throw error;
+  if (!subs?.length) return;
+  const { publicKey, privateKey } = await vapidKeys();
+  const payload = JSON.stringify({ title: "Din tur i Civalite", body: `Spel ${code} · runda ${turn}`, url: `#spel-${code}`, tag: `civalite-${code}` });
+  await Promise.all(subs.map(async (s: any) => {
+    try {
+      await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload,
+        { TTL: 24 * 60 * 60, vapidDetails: { subject: "https://guto83.github.io/civalite/", publicKey, privateKey } });
+    } catch (e: any) {
+      if (e?.statusCode === 404 || e?.statusCode === 410) await db.from("push_subscriptions").delete().eq("endpoint", s.endpoint);
+      else console.error("notis kunde inte skickas:", e?.statusCode ?? "", e?.body ?? e?.message ?? e);
+    }
+  }));
+}
+
+// Kör i bakgrunden efter svaret (fel loggas bara)
+function inBackground(p: Promise<unknown>) {
+  const safe = p.catch(e => console.error("notis:", e));
+  (globalThis as any).EdgeRuntime?.waitUntil?.(safe);
+}
+
+// Har turen gått över till någon annan? Då får den spelaren en notis.
+function notifyIfTurnPassed(code: string, players: any[], before: number | null, state: any, actorId: string | null) {
+  const next = state?.currentSeat;
+  if (state?.winner != null || next == null || next === before) return;
+  const p = players.find(x => x.seat === next);
+  if (p && p.user_id !== actorId) inBackground(notifyTurn(p.user_id, code, state.turn));
+}
 
 // Sparar nytt tillstånd och händelser. Versionsnumret ser till att två samtidiga drag inte
 // skriver över varandra: den som kommer sist får ladda om och försöka igen.
@@ -270,6 +350,7 @@ async function playAction(userId: string, body: any, rule: (state: any, seat: nu
   // civilisationer som har sett varandra har träffats (relationer, Gustafs beslut 2026-12-04)
   result = { ...result, state: updateContacts(result.state) };
   await saveState(game, result.state, [result.event]);
+  notifyIfTurnPassed(game.code, players, game.state.currentSeat, result.state, userId);
   const after = { ...game, state: result.state, turn: result.state.turn, current_seat: result.state.currentSeat,
     ...(result.state.winner != null ? { status: "finished" } : {}) };
   return { game: publicGame(after, players), seat: me.seat, view: playerView(result.state, me.seat) };
@@ -410,6 +491,9 @@ Deno.serve(async (req) => {
       case "close_game": return json(await closeGameAction(userId, body));
       case "resign": return json(await resignAction(userId, body));
       case "my_games": return json(await myGamesAction(userId));
+      case "push_key": return json(await pushKeyAction());
+      case "push_subscribe": return json(await pushSubscribeAction(userId, body));
+      case "push_unsubscribe": return json(await pushUnsubscribeAction(userId, body));
       default: return json({ error: "Okänd åtgärd" }, 400);
     }
   } catch (e) {

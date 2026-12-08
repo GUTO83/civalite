@@ -1,0 +1,80 @@
+// Webbnotiser när det blir ens tur (Gustafs önskemål 2026-12-08). En knapp slår på eller av notiser i den här
+// webbläsaren; servern skickar "Din tur" bara till den vars tur det blir. På iPhone och iPad fungerar det bara när
+// spelet lagts till på hemskärmen (Dela → Lägg till på hemskärmen) och öppnats därifrån.
+import { call, hasSession } from "./api.js";
+
+const supported = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const standalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+
+function keyBytes(b64) {
+  const s = atob((b64 + "=".repeat((4 - b64.length % 4) % 4)).replace(/-/g, "+").replace(/_/g, "/"));
+  return Uint8Array.from(s, c => c.charCodeAt(0));
+}
+
+async function registration() {
+  return (await navigator.serviceWorker.getRegistration("./")) ?? navigator.serviceWorker.register("sw.js", { scope: "./" });
+}
+async function currentSubscription() {
+  const reg = await navigator.serviceWorker.getRegistration("./");
+  return reg ? reg.pushManager.getSubscription() : null;
+}
+
+async function enable() {
+  if ((await Notification.requestPermission()) !== "granted") throw new Error("Notiser är blockerade i webbläsarens inställningar");
+  const reg = await registration();
+  await navigator.serviceWorker.ready;
+  const { publicKey } = await call("push_key");
+  let sub = await reg.pushManager.getSubscription();
+  if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(publicKey) });
+  await call("push_subscribe", { subscription: sub.toJSON() });
+}
+
+async function disable() {
+  const sub = await currentSubscription();
+  if (!sub) return;
+  const endpoint = sub.endpoint;
+  await sub.unsubscribe();
+  await call("push_unsubscribe", { endpoint }).catch(() => {});
+}
+
+// En rad med knapp och kort text. Påslagen prenumeration skickas till servern igen i det tysta (om inloggningen bytts).
+export function notifyControl() {
+  const row = Object.assign(document.createElement("div"), { className: "notifyrow" });
+  const btn = Object.assign(document.createElement("button"), { type: "button", className: "notifybtn" });
+  const note = Object.assign(document.createElement("small"), { className: "notifynote" });
+  row.append(btn, note);
+  const show = (on, text = "") => {
+    btn.textContent = on ? "🔔 Notiser på" : "🔕 Notis när det är min tur";
+    btn.setAttribute("aria-pressed", on ? "true" : "false");
+    btn.dataset.on = on ? "1" : "";
+    note.textContent = text;
+    note.hidden = !text;
+  };
+  if (!supported()) {
+    btn.hidden = true;
+    show(false, isIOS() && !standalone()
+      ? "Notiser på iPhone: lägg till spelet på hemskärmen (Dela → Lägg till på hemskärmen) och öppna det därifrån."
+      : "Den här webbläsaren kan inte visa notiser.");
+    return row;
+  }
+  show(false);
+  (async () => {
+    const sub = await currentSubscription().catch(() => null);
+    const on = !!sub && Notification.permission === "granted";
+    show(on, Notification.permission === "denied" ? "Notiser är blockerade i webbläsarens inställningar." : "");
+    if (on && await hasSession()) call("push_subscribe", { subscription: sub.toJSON() }).catch(() => {});
+  })();
+  btn.addEventListener("click", async () => {
+    btn.disabled = true;
+    try {
+      if (btn.dataset.on) { await disable(); show(false); }
+      else { await enable(); show(true, "Du får en notis när det blir din tur."); }
+    } catch (err) {
+      show(false, err.message);
+    } finally {
+      btn.disabled = false;
+    }
+  });
+  return row;
+}
