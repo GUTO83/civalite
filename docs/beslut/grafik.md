@@ -109,3 +109,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   som går, en engångsrörelse, när man rör vid kartan), och då högst 30 bilder/s på pekskärm (60 med mus); annars 10
   bilder/s, så att vatten, viloanimationer och facklor ändå lever. Skuggorna räknas om i varje bild bara när pjäser rör
   sig, annars fyra gånger i sekunden. Allt i render/activity.js (`wake`) och render/scene.js.
+- Gustafs önskemål 2026-12-09 (v0.259): det batterisparande ritsättet från v0.244 tas bort igen; scenen ritas för fullt hela
+  tiden som förut (render/activity.js borta).

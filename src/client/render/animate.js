@@ -3,7 +3,6 @@
 // wake avslutar en pågående väntan direkt. Spelvyn (gameview.js) bestämmer vad som animeras.
 import * as THREE from "three";
 import { playOnce } from "./motions.js";
-import { wake } from "./activity.js";
 
 export const smooth = k => k * k * (3 - 2 * k);
 
@@ -20,7 +19,6 @@ export function tween(ms, onFrame, token = {}) {
     token.wake = res;
     const step = now => {
       if (token.stopped) return res();
-      wake(0.2, true);   // pjäser rör sig: rita för fullt och räkna om skuggorna
       const k = Math.min(1, (now - t0) / ms);
       onFrame(k);
       if (k < 1) requestAnimationFrame(step); else res();
