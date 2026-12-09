@@ -13,7 +13,7 @@ import { makeRng, makeNoise, fbm } from "./rng.js";
 import { TERRAIN, FEATURES, SEA, BLOCKER, isPassable, isSea, terrainInfo } from "./terrain.js";
 import { RESOURCES } from "./resources.js";
 
-export const MAP_VERSION = 4;   // 2: floder, 3: rektangel som går runt öster–väster, 4: kustvatten
+export const MAP_VERSION = 5;   // 2: floder, 3: rektangel som går runt öster–väster, 4: kustvatten, 5: öken
 // Terrängtyperna finns i terrain.js
 export const TERRAINS = Object.keys(TERRAIN);
 export { isPassable };

@@ -85,6 +85,12 @@ export const TERRAIN = {
     place: { moisture: [0.65, 1] },
     look: { colors: [0x5f8c44, 0x6a9449], side: 0x3f6230, decor: "trees" },
   },
+  desert: {   // Gustafs önskemål 2026-12-09: som fält men ger ingen mat
+    name: "Öken", passable: true, move: 1,
+    food: 0, production: 0, startValue: 0.3,
+    place: { moisture: [0, 0.14], temperature: [0.55, 1] },
+    look: { colors: [0xe2cc8a, 0xdcc480, 0xe8d495], side: 0xb0955a },
+  },
   field: {
     name: "Fält", passable: true, move: 1,
     food: 2, production: 0, startValue: 2, startTile: true,
