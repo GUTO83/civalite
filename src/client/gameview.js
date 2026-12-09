@@ -306,6 +306,7 @@ export function showGame(data, { keepCamera = false } = {}) {
     const grid = gridOf(pv.map);
     view.setWrap(grid.wrapWidth ? { width: grid.wrapWidth, halfZ: grid.half.z } : null);
     shown = { ...(shown ?? {}), terrain, exploredKey };
+    drawYields(pv);
   }
   if (shown.code !== game.code) { selectedId = null; selectedTile = null; researchOpen = false; }
   // ny teknologi sedan förra gången spelet visades: säg till
@@ -1249,6 +1250,70 @@ function placeCityBadges() {
     b.el.style.transform = `translate(${sx}px, ${sy}px) translate(-50%, -50%)`;
   }
 }
+
+// Avkastningsläget (Gustafs önskemål 2026-12-09): reglaget under kugghjulet visar på varje utforskad ruta hur mycket
+// mat (🌾) och produktion (🔨) den ger en boning (tileYields: terrängen och floden). Valet sparas i webbläsaren.
+let yieldsOn = (() => { try { return localStorage.getItem("civalite-yields") === "1"; } catch { return false; } })();
+const yieldMats = new Map();
+function yieldMaterial(food, prod) {
+  const key = food + "-" + prod;
+  if (yieldMats.has(key)) return yieldMats.get(key);
+  const rows = [["🌾", food], ["🔨", prod]].filter(([, n]) => n > 0);
+  const S = 30, pad = 6, cols = Math.max(...rows.map(([, n]) => n));
+  const canvas = document.createElement("canvas");
+  canvas.width = pad * 2 + cols * S;
+  canvas.height = pad * 2 + rows.length * S;
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "rgba(14, 22, 31, .72)";
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(0, 0, canvas.width, canvas.height, 12); else ctx.rect(0, 0, canvas.width, canvas.height);
+  ctx.fill();
+  ctx.font = `${S - 6}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  rows.forEach(([icon, n], row) => {
+    const w = n * S, x0 = (canvas.width - w) / 2;
+    for (let k = 0; k < n; k++) ctx.fillText(icon, x0 + S * k + S / 2, pad + S * row + S / 2 + 1);
+  });
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false });
+  mat.userData.aspect = canvas.width / canvas.height;
+  mat.userData.rows = rows.length;
+  yieldMats.set(key, mat);
+  return mat;
+}
+function drawYields(pv) {
+  if (shown?.yields) { view.scene.remove(shown.yields); shown.yields = null; }
+  if (!yieldsOn || !pv || !shown?.terrain) return;
+  const grid = gridOf(pv.map), group = new THREE.Group();
+  pv.map.terrain.forEach((t, i) => {
+    if (t == null) return;
+    const { food, production } = tileYields(pv.map, i);
+    if (!food && !production) return;
+    const mat = yieldMaterial(food, production), h = 0.3 * mat.userData.rows + 0.08;
+    const { q, r } = grid.coord(i), { x, z } = grid.pos(q, r);
+    const s = new THREE.Sprite(mat);
+    s.scale.set(h * mat.userData.aspect, h, 1);
+    s.position.set(x, shown.terrain.standAt(i) + 0.35, z);
+    s.renderOrder = 6;
+    group.add(s);
+  });
+  view.scene.add(group);
+  shown.yields = group;
+}
+function syncYieldSwitch() {
+  const sw = $("yieldSwitch");
+  sw.setAttribute("aria-checked", yieldsOn ? "true" : "false");
+  sw.title = yieldsOn ? "Dölj mat och produktion" : "Visa mat och produktion på rutorna";
+}
+$("yieldSwitch").addEventListener("click", () => {
+  yieldsOn = !yieldsOn;
+  try { localStorage.setItem("civalite-yields", yieldsOn ? "1" : "0"); } catch { /* inget sparat */ }
+  syncYieldSwitch();
+  if (shown?.data) drawYields(shown.data.view);
+});
+syncYieldSwitch();
 
 function closeResearchWindow() {
   researchOpen = false;

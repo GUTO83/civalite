@@ -411,6 +411,15 @@
     line-height: 1.25; justify-self: stretch; }
   .settings .cw-body button:not(.primary) { background: rgba(255, 255, 255, .06); color: #fff; border: 1px solid rgba(241, 193, 91, .6); }
   .settings .cw-body button:disabled { opacity: .75; }
+  /* vertikalt reglage under kugghjulet; knoppen är en liten hexagon. Av: nere. På: uppe och guld */
+  .yieldswitch { position: fixed; top: 66px; left: 22px; width: 26px; height: 50px; padding: 0; border-radius: 13px; pointer-events: auto;
+    background: rgba(14, 22, 31, .55); border: 1.5px solid rgba(255, 255, 255, .55); box-shadow: 0 1px 4px rgba(0, 0, 0, .35); cursor: pointer; }
+  .yieldswitch .knob { position: absolute; left: 50%; top: 27px; width: 20px; height: 20px; transform: translateX(-50%);
+    background: #dfe6ec; clip-path: polygon(50% 0, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%); transition: top .18s ease, background .18s ease; }
+  .yieldswitch[aria-checked="true"] { background: rgba(241, 193, 91, .45); border-color: var(--gold); }
+  .yieldswitch[aria-checked="true"] .knob { top: 2px; background: var(--gold); }
+  .yieldswitch:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  #gameView.lobbymode .yieldswitch { display: none; }
   .back:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 
   /* Startsidan */
@@ -458,7 +467,7 @@
 </script>
 </head>
 <body>
-<div class="version" id="version">v0.271</div>
+<div class="version" id="version">v0.272</div>
 <section id="start" class="sea">
   <div class="start-inner">
     <svg id="startArt" class="art" role="img" aria-label="En ö med fält, skogar, kullar och berg"></svg>
@@ -522,6 +531,8 @@
   <div id="gameLoading" class="loading">Världen skapas…</div>
   <div class="bar">
     <a class="back gear" href="#" aria-label="Inställningar" title="Inställningar">⚙</a>
+    <!-- reglaget under kugghjulet: mat och produktion på rutorna (Gustafs önskemål 2026-12-09) -->
+    <button id="yieldSwitch" class="yieldswitch" type="button" role="switch" aria-checked="false" aria-label="Mat och produktion på rutorna"><span class="knob"></span></button>
     <button id="researchBtn" class="researchbtn" type="button" aria-label="Forskning" title="Forskning" hidden>
       <!-- ring runt knappen som sluts i takt med forskningen, och symbolen för teknologin man forskar på -->
       <svg class="ring" viewBox="0 0 48 48" aria-hidden="true"><circle class="track" cx="24" cy="24" r="21"/>
