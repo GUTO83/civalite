@@ -97,7 +97,9 @@
   .seats form.rename { display: flex; gap: 6px; align-items: center; min-width: 0; }
   .seats form.rename input { flex: 1; min-width: 0; min-height: 40px; padding: 0 10px; font: inherit; font-size: 15px; color: #fff;
     background: rgba(0,0,0,.25); border: 1px solid rgba(255,255,255,.3); border-radius: 8px; }
-  .seats form.rename button { padding: 0 12px; }
+  /* knapparna får bara den bredd texten behöver; resten går till namnfältet (mobil, v0.258) */
+  .seats form.rename input { flex: 1 1 auto; min-width: 7em; width: auto; }
+  .seats form.rename button { flex: 0 0 auto; width: auto; min-height: 40px; margin: 0; padding: 0 12px; font-size: 15px; }
   .gamepanel button.primary { color: #1d1a12; background: var(--gold); border: 0; }
   .gamepanel button.primary:disabled { opacity: .45; cursor: not-allowed; }
   .gamepanel .label { font-size: 14px; font-weight: 600; color: var(--ink); margin-top: 4px; }
@@ -445,7 +447,7 @@
 </script>
 </head>
 <body>
-<div class="version" id="version">v0.257</div>
+<div class="version" id="version">v0.258</div>
 <section id="start" class="sea">
   <div class="start-inner">
     <svg id="startArt" class="art" role="img" aria-label="En ö med fält, skogar, kullar och berg"></svg>
