@@ -89,3 +89,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   skickas strax efter 09.00. pg_cron-jobbet `civalite-remind` anropar servern var 15:e minut med hemligheten i tabellen
   `cron_config`; skickade påminnelser i `turn_reminders`. Claudes val: påminnelsen upprepas var tredje timme så länge
   ingenting händer.
+- Gustafs beslut 2026-12-09 (v0.255): regelversion per spel (`RULES_VERSION`, `state.rulesVersion`, `rulesAtLeast` i game.js).
+  Ett spel får versionen när det skapas och behåller den, så att regeländringar kan läggas på main utan att störa pågående
+  spel. Version 2: att förstöra en utvinning eller bro tar en runda och avbryts vid anfall; påbörjad förskansning avbryts
+  vid anfall. Spel skapade före v0.255 har version 1 och spelar vidare med de gamla reglerna.

@@ -73,6 +73,11 @@ for (let g = 0; g < 40 && cases < 15; g++) {
   // vyn visar vems förädlingen är för andra (även utanför gränsen)
   ok(playerView({ ...s1, explored: [[...Array(grid.count).keys()], []] }, 0).map.improvementOwners?.[outT] === 1, "vyn: ägaren syns");
   expectError(() => pillage({ ...s1, currentSeat: 1 }, 0, 9), "inte ens tur");
+  // regelversion 1 (spel skapade före v0.255): förstörelsen sker direkt, som förut (Gustafs beslut 2026-12-09)
+  const v1 = pillage({ ...s1, rulesVersion: 1 }, 0, 9);
+  ok(!v1.state.improvements[outT] && v1.state.pillaged?.[outT] === 1 && !v1.state.units[0].raze, "version 1: borta direkt");
+  ok(v1.event.type === "pillage" && relationBetween(v1.state, 0, 1) === "hostile", "version 1: gammal händelse och fientlig");
+  ok(replayFor([{ id: 6, ...v1.event }], 1).some(e => e.type === "pillaged"), "version 1: ägaren får veta");
 }
 console.log(`förstöra: ${cases} fall, ${checks} kontroller (anfall ${attacks}, avbrutna ${stopped}), bad ${bad}`);
 if (stopped < 3) { bad++; console.log("för få avbrutna förstörelser"); }

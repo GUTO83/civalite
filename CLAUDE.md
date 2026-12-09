@@ -19,12 +19,11 @@ Struktur, terräng, driftsättning i detalj och nästa steg: README.md (läs bar
   utan att fråga. Räkna upp versionen (`id="version"` i index.html, v0.196 → v0.197 …) i varje
   commit, vänta in GitHub Actions (`gh run list`) och säg vilken version som ska synas.
   Radering av data och annat som inte går att ångra: fråga först.
-- Två grenar (Gustafs beslut 2026-12-09), så länge spel pågår:
-  - `utveckling-kompatibel`: det som är kompatibelt med pågående spel (utseende, texter, gränssnitt, nya
-    tabeller och serveranrop, nya val i lobbyn). Läggs på main enligt sjösättningen ovan.
-  - `utveckling-inkompatibel`: det som ändrar regler eller sparat spelläge. Hålls uppdaterad med main (rebase)
-    och läggs på main, med ny version, först när de pågående spelen är klara.
-  Säg i varje svar vilken gren en ändring hamnar i; är det oklart, fråga.
+- Regelversion (Gustafs beslut 2026-12-09): allt går till main, även regeländringar, men en regeländring som
+  skulle störa pågående spel gäller bara spel med ny regelversion. Höj `RULES_VERSION` i src/shared/game.js
+  (skriv vad versionen innebär i kommentaren där) och skydda det nya med `rulesAtLeast(state, N)`; äldre spel
+  behåller sin version och spelar vidare som förut. Testa båda versionerna. Ändringar som inte påverkar
+  pågående spel (utseende, texter, gränssnitt, nya tabeller och serveranrop) behöver ingen ny version.
 - Commits: `git -c user.name="Claude" -c user.email="noreply@anthropic.com" commit`, push med
   `git -c push.negotiate=true push`, med sessionens attributionsrader.
 - Skicka aldrig serverkoden genom chatten (den läggs upp av GitHub Action vid push).

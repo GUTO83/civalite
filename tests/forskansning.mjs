@@ -88,6 +88,9 @@ for (let g = 0; g < 20; g++) {
     ok(!("fortify" in unit(pend.state, 2)), "påbörjad förskansning avbryts vid anfall");
     ok(pend.event.payload.fortifyStopped === true, "anfallet säger att förskansningen avbröts");
   }
+  // regelversion 1 (spel skapade före v0.255): en påbörjad förskansning står kvar vid anfall, som förut
+  const pend1 = applyAttack({ ...state, rulesVersion: 1, units: state.units.map(u => (u.id === 2 ? { ...u, fortify: "pending" } : u)) }, 0, 1, s.d.q, s.d.r);
+  if (unit(pend1.state, 2)) ok(unit(pend1.state, 2).fortify === "pending" && !pend1.event.payload.fortifyStopped, "version 1: förskansningen står kvar");
 
   // går den förskansade figuren bryts förskansningen
   state = endTurn(state, 0).state;   // spelare 2:s tur igen

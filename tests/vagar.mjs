@@ -91,6 +91,9 @@ for (let g = 0; g < 25; g++) {
       ok(bridgeProblem(bw, { ...onBridge, type: "worker" }) != null && bridgeProblem(bw, { ...onBridge, type: "settler" }) != null, "arbetare och nybyggare kan inte riva");
       ok(bridgeProblem({ ...bw, roads: { [river]: 1 } }, { ...onBridge, owner: 1 }) == null, "allas broar");
       expectError(() => destroyBridge(gone, 0, 8), "ingen bro kvar");
+      // regelversion 1 (spel skapade före v0.255): bron försvinner direkt, som förut
+      const v1 = destroyBridge({ ...bw, rulesVersion: 1 }, 0, 8);
+      ok(!v1.state.roads[river] && v1.state.roads[a] && !v1.state.units[0].raze && v1.event.type === "destroy_bridge", "version 1: bron borta direkt");
       const noBridge = reachableTiles({ ...world, roads: { [a]: 1, [b]: 1 } }, w);
       ok(noBridge.get(river)?.left === Math.max(0, 2 - tileMoveCost(state.map, river)), "utan bro stannar man upp vid floden");
       bridges++;

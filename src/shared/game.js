@@ -9,7 +9,12 @@ import { resourceVisible, tileResources, resourceInfo } from "./resources.js";
 import { TECHS, START_TECHS, playerTechs, availableTechs } from "./techs.js";
 import { makeRng } from "./rng.js";
 
-export const RULES_VERSION = 1;
+// Regelversion (Gustafs beslut 2026-12-09): ett spel får versionen när det skapas och behåller den. Regeländringar som
+// inte får störa pågående spel gäller bara från en viss version (rulesAtLeast); äldre spel spelar vidare som förut.
+//   1: reglerna fram till v0.254
+//   2: att förstöra en utvinning eller bro tar en runda och avbryts vid anfall; påbörjad förskansning avbryts vid anfall
+export const RULES_VERSION = 2;
+export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const PLAYER_COLORS = ["#d8453d", "#3a7bd5", "#e9b824", "#8e5cc9"];
 
@@ -463,6 +468,12 @@ export function destroyBridge(state, seat, unitId) {
   const problem = bridgeProblem(state, unit);
   if (problem) throw new Error(problem);
   const i = gridOf(state.map).index(unit.q, unit.r);
+  if (!rulesAtLeast(state, 2)) {   // regelversion 1: bron försvinner direkt
+    const { [i]: _gone, ...roads } = state.roads ?? {};
+    const { [i]: _b, ...bridges } = state.bridges ?? {};   // trät blir ledigt
+    const units = state.units.map(u => { if (u.id !== unitId) return u; const { fortify, work, ...rest } = u; return { ...rest, mp: 0, riverStep: true, acted: true }; });
+    return { state: { ...state, roads, units, ...(state.bridges ? { bridges } : {}) }, event: { type: "destroy_bridge", seat, payload: { unitId, tile: i } } };
+  }
   // tar en hel runda (Gustafs önskemål 2026-12-07): bron försvinner när ägarens nästa tur börjar (razeDone), om
   // figuren inte anfallits innan dess; en förskansning eller ett arbete bryts
   const units = state.units.map(u => { if (u.id !== unitId) return u; const { fortify, work, ...rest } = u; return { ...rest, mp: 0, riverStep: true, acted: true, raze: { kind: "bridge", tile: i } }; });
@@ -569,6 +580,16 @@ export function pillage(state, seat, unitId) {
   const grid = gridOf(state.map), i = grid.index(unit.q, unit.r);
   const owner = improvementOwner(state, i), resource = state.improvements[i];
   const inside = borderOwners(state).get(i) === owner;
+  if (!rulesAtLeast(state, 2)) {   // regelversion 1: utvinningen försvinner direkt
+    const { [i]: _gone, ...improvements } = state.improvements;
+    const { [i]: _for, ...improvedFor } = state.improvedFor ?? {};
+    const units = state.units.map(u => { if (u.id !== unitId) return u; const { fortify, ...rest } = u; return { ...rest, mp: 0, riverStep: true, acted: true }; });
+    const seenBy = [];
+    for (let s = 0; s < state.settings.players; s++) if (s !== seat && visibleTiles(state, s).has(i)) seenBy.push(s);
+    const pillaged = { ...(state.pillaged ?? {}), [i]: 1 };
+    const next = worsenRelation({ ...state, units, improvements, improvedFor, pillaged }, seat, owner, inside ? "war" : "hostile");
+    return { state: next, event: { type: "pillage", seat, payload: { unitId, at: [unit.q, unit.r], resource, owner, inside, seenBy } } };
+  }
   // tar en hel runda (Gustafs önskemål 2026-12-07): figuren bränner med en fackla och utvinningen försvinner när
   // ägarens nästa tur börjar (razeDone), om figuren inte anfallits innan dess. Claudes val: relationen blir sämre
   // redan nu, när förstörelsen börjar (det är då handlingen syns), och ägaren får veta det direkt.
