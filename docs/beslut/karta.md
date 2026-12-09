@@ -3,7 +3,7 @@
 Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skrivs här.
 
 - Kartan: rektangel som går runt öster–väster (som Civ), inte över polerna. Liten 18×12,
-  Mellan 24×15, Stor 30×18. Form: Pangea. Is vid polerna (går inte att passera).
+  Mellan 28×17, Stor 36×22 (se beslut 2026-12-09 nedan). Form: Pangea. Is vid polerna (går inte att passera).
 - Terräng i `src/shared/terrain.js`: hav, sjö, berg, is, kulle, tundra, skog, fält, plus floder
   (tillägg). Floder rinner genom all land utom berg (Gustafs beslut; `rivers: false` på berget),
   även kullar och is, och mynnar i hav och sjöar. Genom en kulle skär floden en dalgång med grön
@@ -48,3 +48,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   kontinentens läge i nord–syd, hur avlång och vriden den är, kustens flikighet (brusets skala och styrka, hur brant
   landet sluttar), en förvrängning av formen, 2–5 halvöar eller vikar och andelen land (ungefär 34–48 % av kartan).
   Kartversion 6; pågående spel behåller sina kartor.
+- Gustafs beslut 2026-12-09 (v0.287): kartstorleken bestämmer hur många spelare som får plats – liten 18 × 12 högst 2,
+  mellan 28 × 17 (förr 24 × 15) högst 4, stor 36 × 22 (förr 30 × 18) högst 6 (`maxPlayers` i `MAP_SIZES`, kontrolleras i
+  `checkSettings`). Två nya spelarfärger (grön, orange) för plats 5 och 6. Pågående spel påverkas inte (kartan sparas när spelet startar).

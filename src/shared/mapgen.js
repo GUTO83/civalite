@@ -20,14 +20,15 @@ export { isPassable };
 
 // Storlekar: bredd och höjd i rutor. Kartan går runt öster–väster; norr och söder tar slut.
 // startSpread: hur långt isär spelarna minst börjar (i rutor, för två spelare)
+// maxPlayers: hur många spelare kartan rymmer (Gustafs beslut 2026-12-09: liten 2, mellan 4, stor 6)
 export const MAP_SIZES = {
-  small: { width: 18, height: 12, startSpread: 7 },    // 216 rutor
-  medium: { width: 24, height: 15, startSpread: 9 },   // 360 rutor
-  large: { width: 30, height: 18, startSpread: 11 },   // 540 rutor
+  small: { width: 18, height: 12, startSpread: 7, maxPlayers: 2 },    // 216 rutor
+  medium: { width: 28, height: 17, startSpread: 10, maxPlayers: 4 },  // 476 rutor (förr 24 × 15)
+  large: { width: 36, height: 22, startSpread: 12, maxPlayers: 6 },   // 792 rutor (förr 30 × 18)
 };
 
-// Hur många spelare ett parti kan ha
-export const PLAYER_COUNTS = [2, 3, 4];
+// Hur många spelare ett parti kan ha (högst MAP_SIZES[size].maxPlayers)
+export const PLAYER_COUNTS = [2, 3, 4, 5, 6];
 
 // Världens form. Varje form ger en höjdkarta; resten (terräng, kontroller) är gemensamt.
 // Nya former (t.ex. flera kontinenter, ögrupper) läggs till här.

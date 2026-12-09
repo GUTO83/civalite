@@ -1,6 +1,6 @@
 # Civalite
 
-Ett strategispel i webbläsaren, inspirerat av Civilization, för 2–4 spelare som gör sina drag när det passar dem.
+Ett strategispel i webbläsaren, inspirerat av Civilization, för 2–6 spelare som gör sina drag när det passar dem.
 3D-grafik i lågpolygonstil med [three.js](https://threejs.org). Partierna sparas i Supabase (projektet `civalite`).
 
 Spelet: https://guto83.github.io/civalite/

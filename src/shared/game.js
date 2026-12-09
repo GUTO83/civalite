@@ -16,7 +16,7 @@ import { makeRng } from "./rng.js";
 export const RULES_VERSION = 1;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
-export const PLAYER_COLORS = ["#d8453d", "#3a7bd5", "#e9b824", "#8e5cc9"];
+export const PLAYER_COLORS = ["#d8453d", "#3a7bd5", "#e9b824", "#8e5cc9", "#2fa36b", "#e27b2e"];
 
 // Spelets hastighet, vald när spelet skapas. factor multipliceras med det som driver spelet
 // framåt (än så länge produktionen; senare t.ex. forskning). available: går att välja nu.
@@ -1087,6 +1087,7 @@ export function createGame({ settings, seed, decoSalt = 1, civs = [] }) {
 // Inställningar från "Nytt spel": form, storlek, antal platser i lobbyn och hastighet
 export function checkSettings({ shape, size, players, speed = DEFAULT_SPEED }) {
   if (!MAP_SHAPES[shape] || !MAP_SIZES[size] || !PLAYER_COUNTS.includes(players) || !GAME_SPEEDS[speed]) throw new Error("Ogiltiga inställningar");
+  if (players > MAP_SIZES[size].maxPlayers) throw new Error(`Kartan rymmer högst ${MAP_SIZES[size].maxPlayers} spelare`);
   if (!GAME_SPEEDS[speed].available) throw new Error(`Hastigheten ${GAME_SPEEDS[speed].name} går inte att välja än`);
 }
 

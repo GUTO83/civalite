@@ -3,7 +3,7 @@
 Struktur, terräng, driftsättning i detalj och nästa steg: README.md (läs bara det avsnitt som behövs).
 
 ## Om projektet
-- Enklare Civilization i webbläsaren: 2–4 spelare, asynkront, 3D lågpoly (three.js). Ägare: Gustaf
+- Enklare Civilization i webbläsaren: 2–6 spelare, asynkront, 3D lågpoly (three.js). Ägare: Gustaf
   (GitHub GUTO83). Spelet: https://guto83.github.io/civalite/ (Pages från main, ingen byggprocess).
 - Server: Supabase-projektet `civalite` (ref `pmyzfnsfdtaeftpbchpc`), Edge Function `game`. Tabellerna
   är låsta (RLS utan policies); bara funktionen läser och skriver. Varje enhet loggar in anonymt och kopplas

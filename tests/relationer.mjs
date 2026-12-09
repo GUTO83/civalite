@@ -7,7 +7,7 @@ let checks = 0, bad = 0;
 const ok = (c, why) => { checks++; if (!c) { bad++; console.log("FEL:", why); } };
 ok(RELATIONS.join() === "war,hostile,neutral,friendly,allied" && START_RELATION === "neutral", "fem stadier, neutral först");
 for (let g = 0; g < 20; g++) {
-  let st = createGame({ settings: { shape: "pangea", size: "small", players: 3 }, seed: 3300 + g });
+  let st = createGame({ settings: { shape: "pangea", size: "medium", players: 3 }, seed: 3300 + g });
   const grid = gridOf(st.map);
   st = updateContacts(st);
   ok(!hasMet(st, 0, 1) && (playerView(st, 0).contacts ?? []).length === 0, "ingen kontakt från början");

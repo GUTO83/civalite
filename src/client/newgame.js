@@ -15,7 +15,7 @@ function notes() {
   $("shapeText").textContent = SHAPE_TEXT[settings.shape]?.[1] ?? "";
   const { width, height } = MAP_SIZES[settings.size];
   $("sizeText").textContent = `${width} × ${height} rutor, runt jorden öster–väster`;
-  $("playersText").textContent = `${settings.players} spelare turas om`;
+  $("playersText").textContent = `${settings.players} spelare turas om · kartan rymmer högst ${MAP_SIZES[settings.size].maxPlayers}`;
   const later = Object.values(GAME_SPEEDS).filter(s => !s.available).map(s => s.name.toLowerCase());
   $("speedText").textContent = `Produktion och forskning går i takt ×${String(GAME_SPEEDS[settings.speed].factor).replace(".", ",")}`
     + (later.length ? ` · ${later.join(" och ")} kommer senare` : "");
@@ -29,11 +29,12 @@ function buildChoices(el, options, label, field, available = () => true) {
     const b = document.createElement("button");
     b.type = "button";
     b.textContent = label(opt);
-    if (!available(opt)) { b.disabled = true; b.title = "Kommer senare"; }
+    if (!available(opt)) { b.disabled = true; b.title = field === "players" ? "Välj en större karta" : "Kommer senare"; }
     const select = on => { b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); };
     select(settings[field] === opt);
     b.addEventListener("click", () => {
       settings[field] = opt;
+      if (field === "size") syncPlayers();
       for (const x of el.children) x.dispatchEvent(new CustomEvent("sync"));
       notes();
     });
@@ -44,6 +45,12 @@ function buildChoices(el, options, label, field, available = () => true) {
 
 buildChoices($("shapes"), Object.keys(MAP_SHAPES), s => SHAPE_TEXT[s]?.[0] ?? s, "shape");
 buildChoices($("sizes"), Object.keys(MAP_SIZES), s => SIZE_TEXT[s] ?? s, "size");
-buildChoices($("players"), PLAYER_COUNTS, n => String(n), "players");
+// Antal spelare: bara så många som kartstorleken rymmer går att välja (liten 2, mellan 4, stor 6)
+const maxPlayers = () => MAP_SIZES[settings.size].maxPlayers;
+function syncPlayers() {
+  settings.players = Math.min(settings.players, maxPlayers());
+  buildChoices($("players"), PLAYER_COUNTS, n => String(n), "players", n => n <= maxPlayers());
+}
+syncPlayers();
 buildChoices($("speeds"), Object.keys(GAME_SPEEDS), s => GAME_SPEEDS[s].name, "speed", s => GAME_SPEEDS[s].available);
 notes();
