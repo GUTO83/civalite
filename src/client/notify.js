@@ -53,11 +53,13 @@ export function notifyControl({ quiet = false } = {}) {
     note.hidden = !text;
   };
   if (!supported()) {
-    btn.hidden = true;
     if (quiet) { row.replaceChildren(); return row; }   // .notifyrow har display: grid, så hidden räcker inte
-    show(false, isIOS() && !standalone()
-      ? "Notiser: lägg till spelet på hemskärmen (Dela → Lägg till på hemskärmen)."
-      : "Den här webbläsaren kan inte visa notiser.");
+    // texten står i knappen, som inte går att trycka på (Gustafs önskemål 2026-12-09)
+    btn.disabled = true;
+    btn.textContent = isIOS() && !standalone()
+      ? "🔕 Notiser: lägg till spelet på hemskärmen (Dela → Lägg till på hemskärmen)"
+      : "🔕 Den här webbläsaren kan inte visa notiser";
+    note.hidden = true;
     return row;
   }
   show(false);

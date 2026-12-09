@@ -404,8 +404,11 @@
   .back.gear { font-size: 24px; }
   .settings .cw-body { display: grid; gap: 10px; min-width: min(280px, 80vw); }
   .settings h3 { margin: 0 0 4px; font: 400 22px Marcellus, Georgia, serif; color: #fff; }
-  .settings .cw-body > button { width: 100%; }
-  .settings .notifybtn { justify-self: stretch; }
+  /* alla knappar i inställningsrutan lika stora (Gustafs önskemål 2026-12-09) */
+  .settings .cw-body button { width: 100%; min-height: 56px; margin: 0; padding: 8px 16px; border-radius: 12px; font-size: 17px;
+    line-height: 1.25; justify-self: stretch; }
+  .settings .cw-body button:not(.primary) { background: rgba(255, 255, 255, .06); color: #fff; border: 1px solid rgba(241, 193, 91, .6); }
+  .settings .cw-body button:disabled { opacity: .75; }
   .back:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 
   /* Startsidan */
@@ -453,7 +456,7 @@
 </script>
 </head>
 <body>
-<div class="version" id="version">v0.269</div>
+<div class="version" id="version">v0.270</div>
 <section id="start" class="sea">
   <div class="start-inner">
     <svg id="startArt" class="art" role="img" aria-label="En ö med fält, skogar, kullar och berg"></svg>
