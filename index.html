@@ -479,7 +479,7 @@
 </script>
 </head>
 <body>
-<div class="version" id="version">v0.287</div>
+<div class="version" id="version">v0.288</div>
 <section id="start" class="sea">
   <div class="start-inner">
     <svg id="startArt" class="art" role="img" aria-label="En ö med fält, skogar, kullar och berg"></svg>
@@ -506,13 +506,14 @@
 <!-- Spelarkonto (Gustafs önskemål 2026-12-09): krävs för att spela; visas när enheten inte är inloggad på något konto -->
 <section id="accountView" hidden>
   <form id="accountForm" class="card account" autocomplete="off">
-    <h2>Spelarkonto</h2>
-    <p class="lead">Logga in, eller skapa ett konto. Med kontot når du dina spel från alla enheter.</p>
+    <h2 id="accountTitle">Spelarkonto</h2>
+    <p id="accountLead" class="lead">Logga in, eller skapa ett konto. Med kontot når du dina spel från alla enheter.</p>
     <label class="field"><span class="label">Spelarnamn</span>
       <input id="accountName" maxlength="20" autocapitalize="words" spellcheck="false" autocomplete="username" required></label>
     <label class="field"><span class="label">Kod (fyra siffror)</span>
       <input id="accountPin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="current-password" required></label>
     <div id="accountError" class="error" role="alert" hidden></div>
+    <!-- Två lägen (Gustafs önskemål 2026-12-09): logga in, eller skapa konto – då finns bara knappen Skapa konto -->
     <button id="accountLogin" type="submit" class="primary">Logga in</button>
     <button id="accountCreate" type="button" class="secondary">Skapa nytt konto</button>
     <button id="accountCancel" type="button" class="link">Avbryt</button>

@@ -331,8 +331,24 @@ let afterLogin = null;
 async function checkAccount() {
   try { account = (await call("account_status")).name ?? null; } catch { account = null; }
 }
+// Kontorutans läge: "login" (Logga in + Skapa nytt konto) eller "create" (bara Skapa konto; man blir inloggad direkt)
+let accountMode = "login";
+function setAccountMode(mode) {
+  accountMode = mode;
+  const create = mode === "create";
+  $("accountTitle").textContent = create ? "Skapa konto" : "Spelarkonto";
+  $("accountLead").textContent = create
+    ? "Välj ett spelarnamn och en kod med fyra siffror. Du loggas in direkt."
+    : "Logga in, eller skapa ett konto. Med kontot når du dina spel från alla enheter.";
+  $("accountLogin").textContent = create ? "Skapa konto" : "Logga in";
+  $("accountCreate").textContent = create ? "Jag har redan ett konto" : "Skapa nytt konto";
+  $("accountCreate").className = create ? "link" : "secondary";
+  $("accountPin").autocomplete = create ? "new-password" : "current-password";
+  $("accountError").hidden = true;
+}
 function showLogin(then) {
   afterLogin = then;
+  setAccountMode("login");
   $("accountError").hidden = true;
   $("accountView").hidden = false;
   requestAnimationFrame(() => $("accountName").focus());
@@ -377,8 +393,11 @@ async function accountSubmit(action) {
     $("accountLogin").disabled = $("accountCreate").disabled = false;
   }
 }
-$("accountForm").addEventListener("submit", e => { e.preventDefault(); accountSubmit("account_login"); });
-$("accountCreate").addEventListener("click", () => accountSubmit("account_create"));
+$("accountForm").addEventListener("submit", e => { e.preventDefault(); accountSubmit(accountMode === "create" ? "account_create" : "account_login"); });
+$("accountCreate").addEventListener("click", () => {
+  setAccountMode(accountMode === "create" ? "login" : "create");
+  $("accountName").focus();
+});
 $("accountLogout").addEventListener("click", async () => {
   try { await call("account_logout"); } catch (err) { flash(err.message); return; }
   account = null;
