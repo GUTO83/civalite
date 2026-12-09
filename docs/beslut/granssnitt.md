@@ -81,5 +81,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   ruta eller ligger inom 28 px från det första (mus 10); då gäller den första rutan och figuren.
 - Gustafs önskemål 2026-12-07 (v0.245, ändrar 2026-12-04): dialogen med en annan civilisation öppnas med ett tryck på dess knapp, inte dubbelklick.
 - Gustafs önskemål 2026-12-09 (v0.260): pilen uppe till vänster i spelet blir ett kugghjul som öppnar en ruta med
-  inställningar: "Gå till huvudmenyn" (förut Paus), notiser av/på och "Ge upp" (bara under ett pågående spel där spelaren
+  inställningar: "Huvudmeny" (förut Paus; först "Gå till huvudmenyn"), notiser av/på och "Ge upp" (bara under ett pågående spel där spelaren
   är kvar). Claudes val: Ge upp frågar en gång till innan det sker; rutan har en Stäng-knapp.

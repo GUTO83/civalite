@@ -83,7 +83,7 @@ export function openSettings() {
   };
   const close = () => { win.hidden = true; };
   const title = Object.assign(document.createElement("h3"), { textContent: "Inställningar" });
-  const menu = btn("Gå till huvudmenyn", "primary", () => { close(); location.hash = ""; });
+  const menu = btn("Huvudmeny", "primary", () => { close(); location.hash = ""; });
   const canResign = d.game.status === "active" && !d.view.eliminated?.includes(d.seat) && !replaying;
   const main = () => {
     body.replaceChildren(title, menu, notifyControl(),
