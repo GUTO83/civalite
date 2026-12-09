@@ -127,6 +127,27 @@ function seatList(game, { mySeat = null, onCiv = null, onJoin = null } = {}) {
   return list;
 }
 
+
+function showPanel(...kids) {
+  const panel = $("gamePanel");
+  panel.replaceChildren(...kids);
+  panel.hidden = kids.length === 0;
+}
+
+// Den som öppnar en länk till ett spel hen inte är med i
+function showJoinOffer(game) {
+  const open = game.status === "lobby" && game.players.length < game.settings.players;
+  const kids = [el("h3", { textContent: `Spel ${game.code}` })];
+  const join = async () => {
+    try { await call("join_game", { code: game.code }); openGame(game.code); }
+    catch (err) { showJoinOffer(game); $("gamePanel").append(el("div", { className: "error", textContent: err.message })); }
+  };
+  kids.push(seatList(game, { onJoin: open ? join : null }));
+  kids.push(el("p", { textContent: open ? "Ta en ledig plats för att gå med. Sedan väljer du civilisation."
+    : game.status === "lobby" ? "Spelet är fullt." : "Spelet har redan börjat, så det går inte att gå med." }));
+  showPanel(...kids);
+}
+
 function showLobby(game, seat, { force = false } = {}) {
   if (game.status !== "lobby") { showLobby.last = null; showPanel(); return; }
   // Rita bara om när något ändrats, så att en öppen lista inte stängs när sidan uppdateras;
