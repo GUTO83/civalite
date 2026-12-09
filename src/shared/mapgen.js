@@ -13,7 +13,7 @@ import { makeRng, makeNoise, fbm } from "./rng.js";
 import { TERRAIN, FEATURES, SEA, BLOCKER, isPassable, isSea, terrainInfo } from "./terrain.js";
 import { RESOURCES } from "./resources.js";
 
-export const MAP_VERSION = 3;   // 2: floder, 3: rektangel som går runt öster–väster
+export const MAP_VERSION = 4;   // 2: floder, 3: rektangel som går runt öster–väster, 4: kustvatten
 // Terrängtyperna finns i terrain.js
 export const TERRAINS = Object.keys(TERRAIN);
 export { isPassable };
@@ -159,7 +159,17 @@ function tryGenerate(seed, grid, shapeDef) {
   all.forEach(i => { if (isPassable(terrain[i]) && walk.comp[i] !== walk.main) terrain[i] = BLOCKER; });
 
   makeLakes(seed, grid, terrain, elevShare);
+  makeCoast(grid, terrain);
   return { terrain, elev };
+}
+
+// Kustvatten (typen med place.coast i terrain.js): havsrutor intill land. Is räknas inte som land; sjöar påverkas inte.
+function makeCoast(grid, terrain) {
+  const coast = Object.keys(TERRAIN).find(t => TERRAIN[t].place?.coast);
+  if (!coast) return;
+  const isLand = j => j !== undefined && !isSea(terrain[j]) && !TERRAIN[terrain[j]]?.place?.poleRows;
+  const near = grid.indices().filter(i => terrain[i] === SEA && grid.neighbors(i).some(({ j }) => isLand(j)));
+  for (const i of near) terrain[i] = coast;
 }
 
 // Sjöar (typen med place.lakes i terrain.js): vatten som är instängt av land blir sjö, och några

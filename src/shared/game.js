@@ -1236,6 +1236,7 @@ export function playerView(state, seat) {
     settings: state.settings,
     map: {
       ...shape,
+      mapVersion: state.map.mapVersion,
       terrain: state.map.terrain.map((t, i) => (explored.has(i) ? t : null)),
       rivers: Object.fromEntries(Object.entries(state.map.rivers ?? {}).filter(([i]) => explored.has(Number(i)))),
       // resurser på utforskade rutor, utom de som kräver en teknologi spelaren inte har

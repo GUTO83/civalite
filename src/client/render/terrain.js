@@ -370,7 +370,8 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
     curTile = i;
     const look = terrainInfo(t).look ?? {};
     if (isSea(t)) {
-      const kind = touchesLand(i) ? "shallow" : "deep";
+      // kartor med kustvatten (version 4): havet är alltid mörkblått; äldre kartor: klarblått intill land
+      const kind = (map.mapVersion ?? 0) < 4 && touchesLand(i) ? "shallow" : "deep";
       waterTiles.push({ i, m: matrix(x, -0.3, z, 1, WATER_TOP + 0.3, 1), c: pick(look[kind] ?? [T.waterFallback]) });
       continue;
     }

@@ -76,7 +76,7 @@ export const RESOURCES = {
   },
   fish: {
     name: "Fisk",
-    place: { terrains: ["water", "lake"], chance: 0.08, coast: true },
+    place: { terrains: ["water", "coast", "lake"], chance: 0.08, coast: true },
     revealedBy: "fishing",
     look: { model: "fish", color: 0xc9d6de },
   },

@@ -38,3 +38,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs beslut 2026-12-05 (v0.163): andras boningar och deras gränser syns på alla utforskade rutor, även i dunklet utom sikt (playerView
   filtrerar på utforskat i stället för synligt). Boningen visas som den är nu (namn, storlek, område, byggnader). Pjäser syns
   fortfarande bara inom sikt.
+- Gustafs önskemål 2026-12-09 (v0.256): ny terrängtyp kustvatten (`coast` i terrain.js): havet närmast land, ljusare och
+  grundare blått. Sjöar påverkas inte. Claudes val: is räknas inte som land. Tills vidare samma egenskaper som hav (fisk
+  kan finnas där); egna egenskaper kommer. Bara nya kartor (kartversion 4); pågående spel behåller sitt hav.

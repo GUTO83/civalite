@@ -24,6 +24,8 @@
 //                 poleRows: n – typen täcker de n raderna närmast polerna (havet där blir t.ex. is)
 //                 lakes: { landPerLake, size: [minst, högst] } – sjöar: vatten som är instängt av
 //                   land, och dessutom en sjö per landPerLake landrutor i låglandet
+//                 coast: true – havet närmast land (rutor intill land, inte is) blir den här typen
+//                   (kustvatten, Gustafs önskemål 2026-12-09; sjöar påverkas inte)
 //   look        utseende: colors (färger på rutan, slumpas), side (rutans sida på startsidans bild),
 //               decor (vad som står på rutan: "grass", "trees", "hills", "peaks", "tundra",
 //               "ice" eller inget),
@@ -38,7 +40,13 @@ export const TERRAIN = {
   water: {
     name: "Hav", sea: true, passable: false,
     food: 1, production: 0, startValue: 0.5,
-    look: { shallow: [0x2f9fd6, 0x34a5db], deep: [0x1b4f80, 0x1d5486] },   // kustvatten klarblått, hav mörkblått
+    look: { shallow: [0x2f9fd6, 0x34a5db], deep: [0x1b4f80, 0x1d5486] },   // kartor före kustvattnet: klarblått intill land, annars mörkblått
+  },
+  coast: {
+    name: "Kustvatten", sea: true, passable: false,
+    food: 1, production: 0, startValue: 0.5,   // tills vidare samma som hav; egna egenskaper kommer (Gustafs önskemål 2026-12-09)
+    place: { coast: true },
+    look: { shallow: [0x3aaee0, 0x40b3e4], deep: [0x3aaee0, 0x40b3e4] },   // ljusare, grunt blått
   },
   lake: {
     name: "Sjö", sea: true, passable: false, freshWater: true,
@@ -113,5 +121,5 @@ export const moveCost = t => (isPassable(t) ? TERRAIN[t].move ?? 1 : null);
 
 // Havet (första vattentypen), och den typ instängda landområden fylls med (första land som
 // inte går att gå på)
-export const SEA = Object.keys(TERRAIN).find(t => TERRAIN[t].sea && !TERRAIN[t].place?.lakes);
+export const SEA = Object.keys(TERRAIN).find(t => TERRAIN[t].sea && !TERRAIN[t].place?.lakes && !TERRAIN[t].place?.coast);
 export const BLOCKER = Object.keys(TERRAIN).find(t => !TERRAIN[t].sea && !TERRAIN[t].passable && !TERRAIN[t].place?.poleRows);
