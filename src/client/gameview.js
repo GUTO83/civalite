@@ -749,6 +749,10 @@ function drawHud() {
   $("turnAlert").setAttribute("aria-expanded", String(alertOpen));
   // guldknappen med frågetecken: syns när någon egen figur har rörelsepoäng kvar
   $("turnMoves").hidden = !(game.status === "active" && myTurn() && !replaying && unitsWithMoves().length > 0);
+  // allt gjort den här rundan (inget som väntar och inga figurer med poäng kvar): lysande ring runt timglaset
+  // (Gustafs önskemål 2026-12-09)
+  $("endTurn").classList.toggle("ready", game.status === "active" && myTurn() && !replaying && !walking
+    && warnings.length === 0 && unitsWithMoves().length === 0);
   const alertList = $("turnAlertList");
   alertList.hidden = !alertOpen;
   if (alertOpen) alertList.replaceChildren(...warnings.map(w => {

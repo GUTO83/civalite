@@ -231,6 +231,13 @@
     box-shadow: 0 4px 0 #11233d, 0 10px 20px rgba(6, 28, 46, .35); transition: transform .08s, box-shadow .08s; }
   .turnbtn svg { width: 30px; height: 30px; }
   button.turnbtn:active { transform: translateY(3px); box-shadow: 0 1px 0 #11233d, 0 5px 12px rgba(6, 28, 46, .35); }
+  /* allt gjort: en lysande, pulserande guldring runt timglaset */
+  button.turnbtn.ready { animation: turnready 1.6s ease-in-out infinite; }
+  @keyframes turnready {
+    0%, 100% { box-shadow: 0 4px 0 #11233d, 0 0 0 3px rgba(241, 193, 91, .95), 0 0 10px 4px rgba(241, 193, 91, .55); }
+    50% { box-shadow: 0 4px 0 #11233d, 0 0 0 3px rgba(241, 193, 91, 1), 0 0 22px 10px rgba(241, 193, 91, .8); }
+  }
+  @media (prefers-reduced-motion: reduce) { button.turnbtn.ready { animation: none; box-shadow: 0 4px 0 #11233d, 0 0 0 3px #f1c15b, 0 0 14px 6px rgba(241, 193, 91, .7); } }
   button.turnbtn.busy svg { animation: turnglass .9s ease-in-out infinite; }
   @keyframes turnglass { to { transform: rotate(180deg); } }
   .turnbtn.clock { background: var(--panel); color: var(--who, var(--muted)); border: 3px solid var(--who, var(--line)); box-shadow: 0 8px 18px rgba(6, 28, 46, .3); }
@@ -467,7 +474,7 @@
 </script>
 </head>
 <body>
-<div class="version" id="version">v0.279</div>
+<div class="version" id="version">v0.280</div>
 <section id="start" class="sea">
   <div class="start-inner">
     <svg id="startArt" class="art" role="img" aria-label="En ö med fält, skogar, kullar och berg"></svg>
