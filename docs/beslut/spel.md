@@ -99,3 +99,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-09 (v0.265): service workern (sw.js) registreras alltid och låter webbläsaren fråga servern
   om spelets egna filer varje gång (`cache: "no-cache"`), så att en ny version inte blandas med gamla skript ur
   webbläsarens minne (GitHub Pages: 10 minuter). Inget sparas för att spela utan nät.
+- Gustafs önskemål 2026-12-09 (v0.279): fem nya civilisationer: Kina, Spanien, Zulu, Ottomanerna och Aztekerna (Gustaf
+  skrev "Aztek"; Claudes val: "Aztekerna" som "Ottomanerna"). Claudes val: flaggorna (Kina röd med gula stjärnor, Spanien
+  rött-gult-rött, Zulu sköld med spjut, Ottomanerna röd med vit halvmåne och stjärna, Aztekerna turkos med en sol) och
+  boningsnamnen.
