@@ -428,7 +428,9 @@ for (const type of ["gesturestart", "gesturechange", "dblclick"]) document.addEv
 route();
 
 setupMoveBox($("moveBox"), () => loadMyGames());   // byt enhet eller app (Gustafs önskemål 2026-12-08)
-$("notifyBox").append(notifyControl({ quiet: true }));   // notis när det blir ens tur, syns alltid (Gustafs önskemål 2026-12-08)
+$("notifyBox").append(notifyControl({ quiet: true }));
+// service workern ser till att spelets filer alltid är senaste versionen (sw.js); den behövs inte bara för notiser
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { scope: "./" }).catch(() => {});   // notis när det blir ens tur, syns alltid (Gustafs önskemål 2026-12-08)
 
 // Fel som ingen fångat visas i en liten ruta nertill (på telefonen syns ingen konsol; felsökning, Gustafs önskemål 2026-12-08)
 function showError(text) {

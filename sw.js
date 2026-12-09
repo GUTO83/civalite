@@ -1,7 +1,15 @@
-// Service worker för webbnotiser (Gustafs önskemål 2026-12-08). Den tar bara emot notiser och öppnar spelet när man
-// trycker på en; den sparar inga filer (ingen fetch-hanterare), så spelet laddas alltid i sin senaste version.
+// Service worker: webbnotiser (Gustafs önskemål 2026-12-08) och att spelets egna filer alltid hämtas i senaste version
+// (Gustafs önskemål 2026-12-09). GitHub Pages låter webbläsaren spara filerna i 10 minuter, så en ny version kunde
+// synas på sidan medan skripten var gamla. Här frågas servern alltid om filen ändrats (snabbt svar om den inte har det).
+// Inget sparas här.
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", e => e.waitUntil(self.clients.claim()));
+
+self.addEventListener("fetch", e => {
+  const req = e.request;
+  if (req.method !== "GET" || new URL(req.url).origin !== self.location.origin) return;   // servern och andra sajter: som vanligt
+  e.respondWith(fetch(req, { cache: "no-cache" }).catch(() => fetch(req)));
+});
 
 self.addEventListener("push", e => {
   let data = {};

@@ -96,3 +96,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-09 (v0.262): har alla andra gett upp säger vinstrutan "Alla andra har gett upp." (blandat:
   "… har gett upp eller förlorat sina boningar"). Spelet noterar vilka som gett upp (`state.resigned`); spel där någon
   gav upp före v0.262 visar den vanliga texten.
+- Gustafs önskemål 2026-12-09 (v0.265): service workern (sw.js) registreras alltid och låter webbläsaren fråga servern
+  om spelets egna filer varje gång (`cache: "no-cache"`), så att en ny version inte blandas med gamla skript ur
+  webbläsarens minne (GitHub Pages: 10 minuter). Inget sparas för att spela utan nät.
