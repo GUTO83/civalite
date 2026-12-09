@@ -401,7 +401,9 @@
     text-shadow: 0 1px 2px rgba(0, 0, 0, .5); }
   .back { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 10px; background: var(--panel); border: 1px solid var(--line);
     color: var(--ink); text-decoration: none; font-size: 26px; line-height: 1; padding-bottom: 3px; }
-  .back.gear { font-size: 24px; }
+  /* kugghjulet utan bakgrund, mörkt så att det syns mot spelet (Gustafs önskemål 2026-12-09) */
+  .back.gear { font-size: 34px; background: none; border: 0; box-shadow: none; color: #1b2a38;
+    text-shadow: 0 0 3px rgba(255, 255, 255, .55), 0 1px 2px rgba(255, 255, 255, .4); }
   .settings .cw-body { display: grid; gap: 10px; min-width: min(280px, 80vw); }
   .settings h3 { margin: 0 0 4px; font: 400 22px Marcellus, Georgia, serif; color: #fff; }
   /* alla knappar i inställningsrutan lika stora (Gustafs önskemål 2026-12-09) */
@@ -456,7 +458,7 @@
 </script>
 </head>
 <body>
-<div class="version" id="version">v0.270</div>
+<div class="version" id="version">v0.271</div>
 <section id="start" class="sea">
   <div class="start-inner">
     <svg id="startArt" class="art" role="img" aria-label="En ö med fält, skogar, kullar och berg"></svg>
