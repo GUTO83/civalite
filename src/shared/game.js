@@ -1267,6 +1267,7 @@ export function playerView(state, seat) {
     // civilisationer spelaren har upptäckt och relationen till dem
     contacts: (state.met?.[seat] ?? []).map(s => ({ seat: s, relation: relationBetween(state, seat, s), ...(state.eliminated?.includes(s) ? { out: true } : {}) })),
     eliminated: state.eliminated ?? [],   // spelare som är ute (har förlorat alla boningar)
+    resigned: state.resigned ?? [],       // av dem: de som gett upp
     ...(state.winner != null ? { winner: state.winner } : {}),   // den som vunnit (bara en spelare kvar)
     // intagen boning där spelaren ska välja att ta över eller rasera (efter en vunnen närstrid)
     ...(state.pendingCapture?.seat === seat ? { pendingCapture: (({ q, r }) => ({ q, r }))(gridOf(state.map).coord(state.pendingCapture.tile)) } : {}),
@@ -1465,7 +1466,9 @@ export function resign(state, seat) {
   const ruins = { ...(state.ruins ?? {}) };
   for (const c of mine) ruins[grid.index(c.q, c.r)] = { name: c.name, owner: seat };
   const gone = new Set(mine.map(c => c.id));
-  let next = { ...state, cities: state.cities.filter(c => c.owner !== seat), ruins,
+  // vilka som gett upp (Gustafs önskemål 2026-12-09: vinstrutan säger om alla andra gett upp; saknas i spel från före v0.262)
+  const resigned = [...new Set([...(state.resigned ?? []), seat])].sort((a, b) => a - b);
+  let next = { ...state, cities: state.cities.filter(c => c.owner !== seat), ruins, resigned,
     units: state.units.map(u => (gone.has(u.home) && u.owner !== seat ? (({ home, ...r }) => r)(u) : u)) };
   // ett val ta över/rasera som gällde en av boningarna har inget kvar att välja; ett eget val försvinner
   const pc = state.pendingCapture;

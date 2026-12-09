@@ -93,3 +93,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   Ett spel får versionen när det skapas och behåller den, så att regeländringar kan läggas på main utan att störa pågående
   spel. Version 2: att förstöra en utvinning eller bro tar en runda och avbryts vid anfall; påbörjad förskansning avbryts
   vid anfall. Spel skapade före v0.255 har version 1 och spelar vidare med de gamla reglerna.
+- Gustafs önskemål 2026-12-09 (v0.262): har alla andra gett upp säger vinstrutan "Alla andra har gett upp." (blandat:
+  "… har gett upp eller förlorat sina boningar"). Spelet noterar vilka som gett upp (`state.resigned`); spel där någon
+  gav upp före v0.262 visar den vanliga texten.

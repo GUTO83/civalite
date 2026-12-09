@@ -109,7 +109,13 @@ function announceVictory() {
   if (shown?.data?.view?.winner !== shown?.data?.seat) return false;
   notices.length = 0;   // inga andra rutor efter vinsten
   // OK: spelet raderas och spelaren kommer till startsidan
-  showNotice("Du har vunnit!", "Alla andra civilisationer har förlorat sina boningar.", null, () => {
+  // alla andra har gett upp (Gustafs önskemål 2026-12-09), eller förlorat sina boningar, eller en blandning
+  const pv = shown.data.view, others = [...Array(pv.settings.players).keys()].filter(s => s !== shown.data.seat);
+  const gaveUp = others.filter(s => pv.resigned?.includes(s)).length;
+  const why = gaveUp === others.length ? "Alla andra har gett upp."
+    : gaveUp ? "Alla andra civilisationer har gett upp eller förlorat sina boningar."
+    : "Alla andra civilisationer har förlorat sina boningar.";
+  showNotice("Du har vunnit!", why, null, () => {
     if (actions?.onCloseGame) actions.onCloseGame(); else location.hash = "";
   });
   return true;

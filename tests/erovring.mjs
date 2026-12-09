@@ -82,6 +82,7 @@ for (let g = 0; g < 30 && cases < 10; g++) {
   ok(!gaveUp.state.units.some(u => u.owner === 1) && gaveUp.state.winner === 0, "ge upp: enheterna borta, den andra vinner");
   ok(replayFor([{ id: 7, ...gaveUp.event }], 0).some(e => e.type === "resigned"), "de andra får veta");
   expectError(() => resign(gaveUp.state, 1), "redan ute");
+  ok(JSON.stringify(gaveUp.state.resigned) === "[1]" && playerView(gaveUp.state, 0).resigned?.includes(1), "ge upp: noteras och syns i vyn");
   const three2 = { ...st, settings: { ...st.settings, players: 3 }, cities: [city], currentSeat: 1, met: [[1], [0], []], explored: [...st.explored, []], techs: [...st.techs, []] };
   const r3 = resign(three2, 1).state;
   ok(r3.winner == null && r3.currentSeat === 2, "tre spelare: turen går vidare till nästa som är kvar");
