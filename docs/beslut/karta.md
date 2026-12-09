@@ -44,3 +44,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-09 (v0.274): ny terrängtyp öken (`desert`): som fält (gå 1) men ger ingen mat eller produktion.
   Claudes val: hamnar på den torraste marken i varma trakter (fuktighet 0–0,14, temperatur 0,55–1; ungefär 7 % av
   landet), sandfärgad utan dekor, ingen startruta. Bara nya kartor (kartversion 5).
+- Gustafs önskemål 2026-12-09 (v0.281): fortfarande bara Pangea, men mer variation mellan kartorna. Varje karta slumpar
+  kontinentens läge i nord–syd, hur avlång och vriden den är, kustens flikighet (brusets skala och styrka, hur brant
+  landet sluttar), en förvrängning av formen, 2–5 halvöar eller vikar och andelen land (ungefär 34–48 % av kartan).
+  Kartversion 6; pågående spel behåller sina kartor.

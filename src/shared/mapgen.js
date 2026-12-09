@@ -13,7 +13,7 @@ import { makeRng, makeNoise, fbm } from "./rng.js";
 import { TERRAIN, FEATURES, SEA, BLOCKER, isPassable, isSea, terrainInfo } from "./terrain.js";
 import { RESOURCES } from "./resources.js";
 
-export const MAP_VERSION = 5;   // 2: floder, 3: rektangel som går runt öster–väster, 4: kustvatten, 5: öken
+export const MAP_VERSION = 6;   // 2: floder, 3: rektangel som går runt öster–väster, 4: kustvatten, 5: öken, 6: mer variation
 // Terrängtyperna finns i terrain.js
 export const TERRAINS = Object.keys(TERRAIN);
 export { isPassable };
@@ -37,16 +37,32 @@ export const MAP_SHAPES = {
     // landmassan blir hav.
     // elevation(rng, grid) ger en funktion: rutindex -> höjd
     elevation(rng, grid) {
-      const noise = makeNoise(rng);
+      // Mer variation mellan kartorna (Gustafs önskemål 2026-12-09): varje karta slumpar kontinentens läge i
+      // nord–syd, hur avlång och vriden den är, hur flikig kusten är (brusets skala och styrka, hur brant landet
+      // sluttar mot havet), en förvrängning av formen och några utbuktningar (halvöar) och inbuktningar (vikar).
+      const noise = makeNoise(rng), warp = makeNoise(rng);
+      const R = (a, b) => a + rng() * (b - a);
+      const cz = R(-0.12, 0.12), ang = R(0, Math.PI), stretch = R(0.7, 1.4);
+      const freq = R(0.11, 0.22), rough = R(0.8, 1.4), fall = R(1.8, 3.4), edge = R(0.5, 0.8), bend = R(0.15, 0.5);
+      const bumps = Array.from({ length: 2 + Math.floor(rng() * 4) }, () => {
+        const a = R(0, Math.PI * 2), d = R(0.35, 0.8);
+        return { u: Math.cos(a) * d, v: Math.sin(a) * d * 0.8, r: R(0.15, 0.35), h: rng() < 0.6 ? R(0.12, 0.3) : -R(0.15, 0.35) };
+      });
+      const cos = Math.cos(ang), sin = Math.sin(ang);
       return i => {
         const { q, r } = grid.coord(i);
         const { x, z } = grid.pos(q, r);
-        // avstånd från mitten, 1 vid kartans kant (en ellips som följer kartans form)
-        const d = Math.hypot(x / grid.half.x, z / grid.half.z);
-        return fbm(noise, x * 0.16 + 3.7, z * 0.16 + 1.3) - Math.pow(d, 2.6) * 0.62;
+        // läge i förhållande till kontinentens mitt (1 vid kartans kant), förvrängt så att formen inte blir en ren ellips
+        let u = x / grid.half.x, v = z / grid.half.z - cz;
+        u += (fbm(warp, x * 0.09 + 7.1, z * 0.09 + 3.3) - 0.5) * bend;
+        v += (fbm(warp, x * 0.09 + 31.7, z * 0.09 + 17.9) - 0.5) * bend;
+        const ru = (u * cos + v * sin) / stretch, rv = (v * cos - u * sin) * stretch;
+        let e = fbm(noise, x * freq + 3.7, z * freq + 1.3) * rough - Math.pow(Math.hypot(ru, rv), fall) * edge;
+        for (const b of bumps) e += b.h * Math.exp(-((u - b.u) ** 2 + (v - b.v) ** 2) / (b.r * b.r));
+        return e;
       };
     },
-    waterShare: 0.5,
+    waterShare: rng => 0.44 + rng() * 0.14,   // 42–56 % land
     singleLandmass: true,
   },
 };
@@ -116,7 +132,8 @@ function tryGenerate(seed, grid, shapeDef) {
 
   // Land eller hav, med tröskel som andel så att alla kartor får ungefär lika mycket land
   const inner = all.filter(i => !border[i]);
-  const waterT = quantile(inner.map(i => elev[i]).sort((a, b) => a - b), shapeDef.waterShare);
+  const waterShare = typeof shapeDef.waterShare === "function" ? shapeDef.waterShare(rng) : shapeDef.waterShare;
+  const waterT = quantile(inner.map(i => elev[i]).sort((a, b) => a - b), waterShare);
   let isLand = all.map(i => !border[i] && elev[i] >= waterT);
 
   if (shapeDef.singleLandmass) {
@@ -124,7 +141,7 @@ function tryGenerate(seed, grid, shapeDef) {
     isLand = isLand.map((l, i) => l && land.comp[i] === land.main);
   }
   const landIdx = inner.filter(i => isLand[i]);
-  if (landIdx.length < inner.length * 0.5) return null;
+  if (landIdx.length < inner.length * (1 - waterShare) * 0.9) return null;   // den stora landmassan är nästan allt land
 
   // Landets typer fördelas efter höjd, fukt och temperatur, enligt `place` i terrain.js. Höjd
   // och fukt räknas som andel av landet (0 = lägst/torrast, 1 = högst/blötast), så att alla
