@@ -1,4 +1,4 @@
-// Boning: nybyggaren anlägger en boning, avståndsregeln, insamling vid turslut,
+// Boning: bosättaren anlägger en boning, avståndsregeln, insamling vid turslut,
 // vad andra får se och att uppspelningen inte avslöjar något utanför synhåll.
 import { createGame, foundCity, foundCityProblem, endTurn, applyMove, reachableTiles, playerView, replayFor,
   visibleTiles, cityYields, renameCity, CITY_MIN_DIST, unitUpkeep } from "../src/shared/game.js";
@@ -26,7 +26,7 @@ for (let g = 0; g < 40; g++) {
   state = res.state;
   const city = state.cities[0];
   if (!city || city.name !== "Uppsala" || city.q !== s0.q || city.r !== s0.r) { bad++; console.log("fel boning", city); }
-  if (state.units.some(u => u.id === s0.id)) { bad++; console.log("nybyggaren finns kvar"); }
+  if (state.units.some(u => u.id === s0.id)) { bad++; console.log("bosättaren finns kvar"); }
   if (!visibleTiles(state, 0).has(grid.index(city.q, city.r))) bad++;
   if (city.size !== 1 || city.territory[0] !== grid.index(city.q, city.r) || city.territory.length < 3 || city.territory.length > 7
     || city.territory.some(i => grid.dist(city, grid.coord(i)) > 1)) { bad++; console.log("fel område", city.territory); }
@@ -58,14 +58,14 @@ for (let g = 0; g < 40; g++) {
   for (const u of state.units.filter(u => u.owner === 1))
     if (reachableTiles(state, u).has(grid.index(city.q, city.r))) { bad++; console.log("fiende kan gå in i boningen"); }
 
-  // spelare 2 för sin nybyggare mot boningen och prövar avståndsregeln
+  // spelare 2 för sin bosättare mot boningen och prövar avståndsregeln
   const s1 = settler(1);
   for (const t of reachableTiles(state, s1).values()) {
     const moved = { ...s1, q: t.q, r: t.r, mp: 1 };
     const tooClose = grid.dist(moved, city) < CITY_MIN_DIST;
     if (!!foundCityProblem(state, moved) !== tooClose) { bad++; console.log("fel avståndsregel"); }
   }
-  // gå ett steg och anlägg om det går; nybyggaren utan förflyttning får inte anlägga
+  // gå ett steg och anlägg om det går; bosättaren utan förflyttning får inte anlägga
   const step = [...reachableTiles(state, s1).values()][0];
   if (step) {
     res = applyMove(state, 1, s1.id, step.q, step.r); events.push({ id: id++, ...res.event }); state = res.state;

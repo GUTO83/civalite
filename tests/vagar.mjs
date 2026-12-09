@@ -88,7 +88,7 @@ for (let g = 0; g < 25; g++) {
       const gone = round(started);
       ok(!gone.roads[river] && gone.roads[a] && !gone.units[0].raze, "bron borta efter en runda, vägarna kvar");
       ok(JSON.stringify(gone.relations ?? {}) === JSON.stringify(bw.relations ?? {}), "relationen påverkas inte");
-      ok(bridgeProblem(bw, { ...onBridge, type: "worker" }) != null && bridgeProblem(bw, { ...onBridge, type: "settler" }) != null, "arbetare och nybyggare kan inte riva");
+      ok(bridgeProblem(bw, { ...onBridge, type: "worker" }) != null && bridgeProblem(bw, { ...onBridge, type: "settler" }) != null, "arbetare och bosättare kan inte riva");
       ok(bridgeProblem({ ...bw, roads: { [river]: 1 } }, { ...onBridge, owner: 1 }) == null, "allas broar");
       expectError(() => destroyBridge(gone, 0, 8), "ingen bro kvar");
       // regelversion 1 (spel skapade före v0.255): bron försvinner direkt, som förut

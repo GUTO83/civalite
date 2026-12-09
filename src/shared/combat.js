@@ -3,7 +3,7 @@
 // och den starkare delar ut mer och tar mindre. En liten slump (±1) gör att det inte alltid blir
 // likadant. Den som försvarar sig får rutans försvarsbonus (terrängens och flodens `defense`).
 // En skadad figur slåss sämre. Når hälsan 0 dör figuren; dör försvararen går anfallaren in på
-// rutan. Civila figurer (nybyggare, arbetare) kan inte strida: går en fiende in på deras ruta
+// rutan. Civila figurer (bosättare, arbetare) kan inte strida: går en fiende in på deras ruta
 // förstörs de. Ett anfall tar resten av rundans förflyttning.
 import { reachableTiles, UNIT_TYPES, unitStrength, unitRangedStrength, movesLeft, maxHp, unitHp, visibleTiles, isFortified, FORTIFY_BONUS, isRanged, facingAngle, borderOwners, worsenRelation, rulesAtLeast } from "./game.js";
 import { gridOf } from "./grid.js";

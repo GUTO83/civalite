@@ -53,11 +53,11 @@ for (let g = 0; g < 40; g++) {
     if (tiles.has(i)) { bad++; console.log("två militära på samma ruta"); }
     tiles.set(i, true);
   }
-  // nybyggare: civil, får stå på boningens ruta tillsammans med en krigare
+  // bosättare: civil, får stå på boningens ruta tillsammans med en krigare
   state = setCityBuild(state, 0, cityId, "settler").state;
   for (let r = 0; r < 60 && state.cities[0].build; r++) { state = endTurn(state, 0).state; state = endTurn(state, 1).state; }
   const s = state.units.filter(u => u.owner === 0 && u.type === "settler");
-  if (s.length !== 1) { bad++; console.log("ingen nybyggare", s.length); }
+  if (s.length !== 1) { bad++; console.log("ingen bosättare", s.length); }
 }
 // Hastighet: bara medel går att välja än; faktorn multipliceras med produktionen
 let speedChecks = 0;

@@ -324,7 +324,7 @@ export function addHealthBar(model, hp, max) {
 }
 
 // Styrkan som en siffra vid figurens fot (Gustafs beslut 2026-12-04; inte för arbetare och
-// nybyggare): en liten rund bricka som vänder sig mot kameran, mitt på foten (framkanten i bilden).
+// bosättare): en liten rund bricka som vänder sig mot kameran, mitt på foten (framkanten i bilden).
 const strengthMats = new Map();
 function strengthMaterial(n) {
   if (!strengthMats.has(n)) {

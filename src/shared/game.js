@@ -30,12 +30,12 @@ export const speedFactor = settings => GAME_SPEEDS[settings?.speed ?? DEFAULT_SP
 // Avrundar till en decimal, så att faktorer som 0,6 inte ger långa decimaler i förrådet
 const round1 = x => Math.round(x * 10) / 10;
 
-// Enhetstyper. Civila enheter (nybyggare) kan dela ruta med en militär enhet.
+// Enhetstyper. Civila enheter (bosättare) kan dela ruta med en militär enhet.
 // cost: produktion det kostar att bygga enheten i en boning.
 // maxHp: hälsa och strength: styrka i strid (bara enheter som kan strida; civila har ingen).
 // icon: symbol (SVG-innehåll i en ruta 24×24, färg currentColor) på boningens produktionsknapp.
 export const UNIT_TYPES = {
-  settler: { name: "Nybyggare", moves: 2, civilian: true, cost: 40,
+  settler: { name: "Bosättare", moves: 2, civilian: true, cost: 40,
     icon: `<path d="M3 14h13v-3H3z" fill="currentColor"/><path d="M4.5 11c0-4 2.5-6 5-6s5 2 5 6" fill="none" stroke="currentColor" stroke-width="1.8"/>
       <circle cx="6" cy="17.5" r="2.3" fill="currentColor"/><circle cx="13.5" cy="17.5" r="2.3" fill="currentColor"/>
       <path d="M16 12.5h4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>` },   // vagn
@@ -856,7 +856,7 @@ export function growthOutlook(map, city, speed = 1, resources = null, blocked = 
   return { kind: "still", rounds: null };
 }
 
-// Varför en nybyggare inte kan anlägga en boning där den står, eller null om det går.
+// Varför en bosättare inte kan anlägga en boning där den står, eller null om det går.
 // world = hela tillståndet eller spelarens vy (med units och cities).
 // ---- Säte (Gustafs beslut 2026-12-06) ----
 // Spelarens första boning blir sätet (city.capital). Med fler än en boning kan sätet flyttas till en annan egen
@@ -888,8 +888,8 @@ export function setCapital(state, seat, cityId) {
 }
 
 export function foundCityProblem(world, unit) {
-  if (unit.type !== "settler") return "Bara en nybyggare kan anlägga en boning";
-  if (movesLeft(unit) <= 0) return "Nybyggaren har inga förflyttningspoäng kvar";
+  if (unit.type !== "settler") return "Bara en bosättare kan anlägga en boning";
+  if (movesLeft(unit) <= 0) return "Bosättaren har inga förflyttningspoäng kvar";
   const grid = gridOf(world.map);
   const near = (world.cities ?? []).find(c => grid.dist(c, unit) < CITY_MIN_DIST);
   if (near) return `För nära ${near.name} (minst ${CITY_MIN_DIST - 1} rutor emellan)`;
@@ -904,7 +904,7 @@ function nextCityName(state, seat) {
   return name ?? `Boning ${count + 1}`;
 }
 
-// Nybyggaren anlägger en boning på sin ruta och försvinner. Ger nytt tillstånd och en
+// Bosättaren anlägger en boning på sin ruta och försvinner. Ger nytt tillstånd och en
 // händelse för uppspelningen (med vilka andra spelare som såg rutan).
 export function foundCity(state, seat, unitId) {
   if (state.currentSeat !== seat) throw new Error("Det är inte din tur");
@@ -1049,7 +1049,7 @@ export function createGame({ settings, seed, decoSalt = 1, civs = [] }) {
   const units = [];
   let nextId = 1;
   starts.forEach((s, seat) => {
-    // nybyggaren på startrutan, krigaren på bästa grannrutan (lättast att gå på, sedan bäst mark)
+    // bosättaren på startrutan, krigaren på bästa grannrutan (lättast att gå på, sedan bäst mark)
     units.push(newUnit(nextId++, seat, "settler", s.q, s.r));
     const next = grid.neighbors(grid.index(s.q, s.r))
       .filter(n => n.j !== undefined && isPassable(map.terrain[n.j]))

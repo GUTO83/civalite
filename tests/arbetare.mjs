@@ -16,7 +16,7 @@ for (let g = 0; g < 60; g++) {
   let state = createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 6100 + g });
   games++;
   const grid = gridOf(state.map);
-  // en resurs under nybyggaren försvinner när boningen anläggs, och boningsrutan har inga resurser (Gustafs beslut 2026-12-03)
+  // en resurs under bosättaren försvinner när boningen anläggs, och boningsrutan har inga resurser (Gustafs beslut 2026-12-03)
   const settler = state.units.find(u => u.owner === 0 && u.type === "settler");
   const under = grid.index(settler.q, settler.r);
   state = { ...state, map: { ...state.map, resources: { ...(state.map.resources ?? {}), [under]: "flint" } } };

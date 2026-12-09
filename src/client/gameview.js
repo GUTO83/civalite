@@ -906,7 +906,7 @@ function showAttackWindow(unit) {
     const risks = attackRelationRisks(shown.data.view, shown.data.seat, a.q, a.r, relationNow);
     if (risks.length) warnRelation(risks, go, () => { if (shown) drawHud(); }); else go();
   };
-  // bara civila figurer på rutan (arbetare, nybyggare): ingen anfallsruta, anfallet sker direkt
+  // bara civila figurer på rutan (arbetare, bosättare): ingen anfallsruta, anfallet sker direkt
   // (varningen om relationen visas fortfarande; Gustafs beslut 2026-12-05)
   if (!prediction.military) { onAttack(); return; }
   const name = t => UNIT_TYPES[t]?.name ?? "Figur";
@@ -1126,7 +1126,7 @@ function workerControls(unit) {
   return out;
 }
 
-// Nybyggaren: vad en boning här skulle samla, och knappen för att anlägga den
+// Bosättaren: vad en boning här skulle samla, och knappen för att anlägga den
 function foundCityControls(unit) {
   const { view: pv } = shown.data;
   const problem = foundCityProblem({ map: pv.map, units: pv.units, cities: pv.cities }, unit);

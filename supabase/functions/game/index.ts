@@ -11,7 +11,7 @@
 //   start_game  { code }                                 -> { code }   (bara den som skapade spelet, när alla valt civilisation;
 //                                                                       skapar världen och lottar startplatserna)
 //   move        { code, unitId, q, r }                   -> samma som get_game
-//   found_city  { code, unitId }                         -> samma som get_game   (nybyggaren anlägger en boning)
+//   found_city  { code, unitId }                         -> samma som get_game   (bosättaren anlägger en boning)
 //   rename_city { code, cityId, name }                   -> samma som get_game   (döp om en egen boning)
 //   set_build   { code, cityId, build }                  -> samma som get_game   (vad boningen bygger: "warrior", "worker", "settler" eller null)
 //   disband     { code, unitId }                         -> samma som get_game   (enheten upplöses)

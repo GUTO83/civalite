@@ -106,7 +106,7 @@ const PROCEDURAL = {
       },
     },
   },
-  // Nybyggaren: gubben kliver och drar, hjulen rullar och flaket skumpar.
+  // Bosättaren: gubben kliver och drar, hjulen rullar och flaket skumpar.
   settler: {
     walk(model, k) {
       stride(model, k, 0.45);

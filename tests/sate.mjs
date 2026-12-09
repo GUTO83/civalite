@@ -11,7 +11,7 @@ for (let g = 0; g < 20 && games < 10; g++) {
   const a = state.cities[0];
   ok(a.capital === true && isCapital(state.cities, a), "första boningen är inte säte");
   expectError(() => setCapital(state, 0, a.id), "redan säte");
-  // en andra boning: en nybyggare en bit bort
+  // en andra boning: en bosättare en bit bort
   const grid = gridOf(state.map);
   let spot = null;
   for (let i = 0; i < grid.count && !spot; i++) {
