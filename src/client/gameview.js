@@ -6,7 +6,7 @@ import * as THREE from "three";
 import { DIRS as HEX_DIRS } from "../shared/hex.js";
 import { createScene } from "./render/scene.js";
 import { buildTerrain, makeSelectionRing, LAND_TOP, surfaceHeight } from "./render/terrain.js";
-import { makeUnit, makeDust, addTorch, makeFarmstead, makeCityPiece, makePalisade, makePillageRuins, makeFlag, makeRuins, makeNamePlate, addHealthBar, addStrengthBadge, addFortifyShield, animateShields, onModelsLoaded, makeArrow, PLAYER_COLORS } from "./render/models.js";
+import { makeUnit, setAfloat, makeDust, addTorch, makeFarmstead, makeCityPiece, makePalisade, makePillageRuins, makeFlag, makeRuins, makeNamePlate, addHealthBar, addStrengthBadge, addFortifyShield, animateShields, onModelsLoaded, makeArrow, PLAYER_COLORS } from "./render/models.js";
 import { makeTileMark, makeFootRing, pulseFootRing, makeMoveGlow, pulseMoveGlow } from "./render/markers.js";
 import { buildBorders, disposeBorders } from "./render/borders.js";
 import { setLoop, updateMotions } from "./render/motions.js";
@@ -419,7 +419,8 @@ function drawUnits(hidden = null, hiddenCities = null) {
   const owners = { map: pv.map, cities: pv.cities, improvedFor: pv.map.improvedFor };
   for (const k of Object.keys(pv.map.improvements ?? {})) {
     const i = Number(k), owner = improvementOwner(owners, i);
-    if (owner == null || pv.map.terrain[i] == null || terrainInfo(pv.map.terrain[i])?.sea) continue;
+    // på vattnet bara fiskebåten (Gustafs önskemål 2026-12-09)
+    if (owner == null || pv.map.terrain[i] == null || (terrainInfo(pv.map.terrain[i])?.sea && resourceInfo(pv.map.improvements[k])?.improvement !== "boat")) continue;
     const { q, r } = gridOf(pv.map).coord(i), { x, z } = tilePos(q, r), lx = 0.36, lz = -0.42;
     const h = shown.terrain.hillHeight(i, lx, lz), flag = makeFlag(PLAYER_COLORS[owner]);
     flag.position.set(x + lx, h ?? standY(q, r), z + lz);
@@ -475,6 +476,7 @@ function drawUnits(hidden = null, hiddenCities = null) {
       const shared = list.length > 1;
       const dx = shared ? (n === 0 ? -0.34 : 0.34) : 0;
       model.position.set(x + dx, standY(u.q, u.r), z + (shared ? 0.1 : 0));
+      if (onWater([u.q, u.r])) setAfloat(model, true);   // arbetare på kustvattnet står i en liten båt
       if (shared) model.scale.multiplyScalar(0.8);
       // dit den senast gick eller anföll (unit.facing från servern), annars framsidan (+z) mot kameran
       model.rotation.y = u.facing ?? headings.get(headingKey(u.id)) ?? (u.id % 5 - 2) * 0.15;
@@ -549,7 +551,7 @@ function drawSelection() {
   highlightPiece(unit?.id);   // ring runt den markerade pjäsens fot, i stället för att rutan ramas in
   if (unit) {
     if (myTurn()) {
-      shown.reach = reachableTiles({ map: pv.map, units: pv.units, cities: pv.cities, relationTo: relationNow }, unit);
+      shown.reach = reachableTiles({ map: pv.map, units: pv.units, cities: pv.cities, techs: pv.techs, relationTo: relationNow }, unit);
       for (const [i, t] of shown.reach) { const p = tilePos(t.q, t.r); marks.add(makeTileMark("reach", p.x, p.z, tileGroundAt(i))); }
       // fiender på granne-rutor som figuren kan anfalla: röd ram
       shown.attacks = attackTargets({ map: pv.map, units: pv.units, cities: pv.cities }, unit);
@@ -1862,6 +1864,8 @@ function nearX(p, x) {
   return p;
 }
 
+// Står en enhet på vatten där (en arbetare på kustvattnet, i båt)?
+const onWater = ([q, r]) => !!terrainInfo(shown.data.view.map.terrain[tileIndex(q, r)])?.sea;
 // Rutans mitt, i den höjd en enhet står
 function standPoint([q, r]) {
   const { x, z } = tilePos(q, r);
@@ -1879,7 +1883,10 @@ async function walkOwn(unitId, path) {
   const token = {};
   walking = { pending: null };
   model.scale.setScalar(1.3);   // full storlek om den delade ruta
-  for (const step of path.slice(1)) await stepTo(model, nearX(standPoint(step), model.position.x), token);
+  for (const step of path.slice(1)) {
+    setAfloat(model, onWater(step), 450);   // ut på vattnet: sockeln blir en båt (och tillbaka i land)
+    await stepTo(model, nearX(standPoint(step), model.position.x), token);
+  }
   headings.set(headingKey(unitId), model.rotation.y);   // står kvar vänd åt det hållet den gick
   const pending = walking.pending;
   walking = null;
@@ -1968,10 +1975,12 @@ async function playReplay() {
       if (!prev) {
         nearX(to, view.controls.target.x);   // den kopia av rutan som ligger närmast kameran
         model.position.copy(to);
+        setAfloat(model, onWater(step));
         model.visible = true;
         await glide(point(), view.controls.target.clone(), to, 500, token, { follow: followCam });   // kameran dit
         await sleep(300, token);
       } else {
+        setAfloat(model, onWater(step), 450);
         await stepTo(model, nearX(to.clone(), model.position.x), token, followCam);
         headings.set(headingKey(ev.unit.id), model.rotation.y);
       }

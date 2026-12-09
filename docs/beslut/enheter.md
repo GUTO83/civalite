@@ -88,3 +88,8 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   "Utvinner …", "Förstör utvinningen", "(utvinns åt …)"). Koden och äldre beslut använder fortfarande förädla/improve.
 - Gustafs önskemål 2026-12-07 (v0.240): att förstöra en bro tar en hel runda och avbryts om figuren anfalls (se strid.md).
 - Gustafs beslut 2026-12-09 (v0.257): enheten nybyggare heter bosättare (bara namnet; typen är fortfarande `settler`).
+- Gustafs önskemål 2026-12-09 (v0.277): arbetare vars ägare har Fiske går på kustvatten (inte hav eller sjö), 1 poäng per
+  ruta (`boatMove`/`boatTech` i terrain.js, `unitMoveCost` i game.js). På vattnet står arbetaren i en liten båt i stället för
+  sockeln; båten växer fram när den går ut (models.js `setAfloat`). Fisk utvinns som vilt: arbetaren förbrukas efter
+  IMPROVE_ROUNDS rundor och boningen får 1 fisk (1 mat per runda). Den utvunna fisken får en fiskebåt med ägarens flagga.
+  Claudes val: andra figurer kan inte gå ut på vattnet, så en arbetare i båt kan inte tas.

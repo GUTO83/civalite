@@ -91,6 +91,22 @@ export function tileMoveCost(map, i) {
   return base + (hasRiver(map, i) ? FEATURES.river.move ?? 0 : 0);
 }
 
+// Vad det kostar för enheten att gå in på rutan, eller null. Som tileMoveCost, men en arbetare vars ägare har
+// teknologin går också på kustvatten, i en liten båt (boatMove/boatTech i terrain.js, Gustafs önskemål 2026-12-09).
+// world = tillståndet (techs per spelare) eller spelarens vy (techs = spelarens egna).
+function ownerTechs(world, owner) {
+  const t = world.techs;
+  if (!t?.length) return START_TECHS;
+  return typeof t[0] === "string" ? t : (t[owner] ?? START_TECHS);
+}
+export function unitMoveCost(world, unit, i) {
+  const cost = tileMoveCost(world.map, i);
+  if (cost != null) return cost;
+  const info = terrainInfo(world.map.terrain[i]);
+  if (info.boatMove != null && unit.type === "worker" && ownerTechs(world, unit.owner).includes(info.boatTech)) return info.boatMove;
+  return null;
+}
+
 // Färskvatten: rutan har en flod eller ligger intill vatten som ger färskvatten (t.ex. en sjö)
 // eller intill en ruta med flod (Gustafs beslut 2026-12-03, som med sjöar). Bra för en boning.
 export function hasFreshWater(map, i) {
@@ -1339,14 +1355,14 @@ export function reachableTiles(world, unit, opts = {}) {
   // in på en väg från en ruta utan väg: kostar som om vägen inte fanns – rutans vanliga kostnad (skog kostar för
   // skogen); men den stoppar inte, inte heller upp på en bro (Gustafs beslut 2026-12-05)
   const stepCost = (from, to, d) => (roadLike(from) && roadLike(to) ? ROAD_MOVE
-    : alongRiver(world.map, from, d) ? RIVER_MOVE : tileMoveCost(world.map, to));
+    : alongRiver(world.map, from, d) ? RIVER_MOVE : unitMoveCost(world, unit, to));
   // en stridande figur får gå in på en annan spelares boning där ingen av dennes enheter står, som sista
   // steg (capture: ta över eller rasera, Gustafs beslut 2026-12-04); andra går inte in på andras boningar
   const military = !civilian && !!UNIT_TYPES[unit.type]?.strength;
   const relationTo = other => (world.relationTo ? world.relationTo(other) : relationBetween(world, unit.owner, other));
   const canPass = i => {
     const t = world.map.terrain[i];
-    if (t == null || tileMoveCost(world.map, i) == null || (foreignCities.has(i) && !military)) return false;
+    if (t == null || unitMoveCost(world, unit, i) == null || (foreignCities.has(i) && !military)) return false;
     return (occupants.get(i) ?? []).every(o => o.owner === unit.owner || PASSABLE_RELATION(relationTo(o.owner)));
   };
   // stanna: ingen annan spelares figur, och ingen egen av samma slag (stridande + civil går bra)

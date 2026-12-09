@@ -21,7 +21,7 @@
 //             på kartan för första gången, och arbetare kan förädla rutan för den. Utan fältet
 //             syns resursen alltid och kan förädlas direkt. Teknologierna står i techs.js.
 //   improvement  byggnaden på en förädlad ruta (3D, resources.js i render): "farm", "tent", "lodge",
-//             "quarry", "mine" eller "pasture"; saknas den ritas ett vanligt staket
+//             "quarry", "mine", "pasture" eller "boat" (fiskebåt på vattnet); saknas den ritas ett vanligt staket
 //   cityFood  mat per runda som boningen får för varje sådan resurs den har (Gustafs beslut 2026-12-04)
 //   look      utseende: model (form: "sheaf", "fish", "stones", "shards", "deer", "horse") och color (huvudfärg)
 //
@@ -78,6 +78,8 @@ export const RESOURCES = {
     name: "Fisk",
     place: { terrains: ["water", "coast", "lake"], chance: 0.08, coast: true },
     revealedBy: "fishing",
+    cityFood: 1,          // som vilt (Gustafs önskemål 2026-12-09)
+    improvement: "boat",  // en fiskebåt
     look: { model: "fish", color: 0xc9d6de },
   },
 };

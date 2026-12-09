@@ -1,0 +1,44 @@
+// Fiske på kustvatten (Gustafs önskemål 2026-12-09): arbetare med Fiske går på kustvatten (inte hav eller sjö), och
+// fisk kan utvinnas där som vilt: arbetaren förbrukas och boningen får 1 fisk (1 mat per runda).
+import { createGame, foundCity, endTurn, startImprove, reachableTiles, unitMoveCost, cityResources, cityTerritory,
+  IMPROVE_ROUNDS } from "../src/shared/game.js";
+import { RESOURCES } from "../src/shared/resources.js";
+import { START_TECHS } from "../src/shared/techs.js";
+import { gridOf } from "../src/shared/grid.js";
+let bad = 0, cases = 0;
+const ok = (c, why) => { if (!c) { bad++; console.log("FEL:", why); } };
+ok(RESOURCES.fish.cityFood === 1 && RESOURCES.fish.improvement === "boat", "fisk ger mat som vilt");
+for (let g = 0; g < 40 && cases < 8; g++) {
+  let st = createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 7700 + g });
+  const grid = gridOf(st.map);
+  const settler = st.units.find(u => u.owner === 0 && u.type === "settler");
+  st = foundCity(st, 0, settler.id).state;
+  const city = st.cities[0];
+  const coast = cityTerritory(st.map, city).find(i => st.map.terrain[i] === "coast");
+  if (coast === undefined) continue;
+  const land = grid.neighbors(coast).map(n => n.j).find(j => j !== undefined && ["field", "desert", "tundra"].includes(st.map.terrain[j])
+    && !st.units.some(u => grid.index(u.q, u.r) === j) && j !== grid.index(city.q, city.r));
+  if (land === undefined) continue;
+  cases++;
+  const worker = { id: st.nextId, owner: 0, type: "worker", ...grid.coord(land), mp: 2, home: city.id };
+  const warrior = { ...worker, id: st.nextId + 1, type: "warrior", hp: 10 };
+  const fishers = { ...st, nextId: st.nextId + 2, techs: [[...START_TECHS, "fishing"], [...START_TECHS]] };
+  const at = (s, u) => reachableTiles(s, u).has(coast);
+  ok(!at({ ...fishers, techs: [[...START_TECHS], [...START_TECHS]], units: [...st.units, worker] }, worker), "utan Fiske: inte ut på vattnet");
+  ok(at({ ...fishers, units: [...st.units, worker] }, worker), "med Fiske: arbetaren går ut på kustvattnet");
+  ok(!at({ ...fishers, units: [...st.units, warrior] }, warrior), "krigaren går inte på vattnet");
+  const ocean = st.map.terrain.findIndex(t => t === "water"), lake = st.map.terrain.findIndex(t => t === "lake");
+  ok(unitMoveCost(fishers, worker, ocean) == null && (lake < 0 || unitMoveCost(fishers, worker, lake) == null), "inte hav eller sjö");
+  ok(unitMoveCost({ map: st.map, techs: [...START_TECHS, "fishing"] }, worker, coast) === 1, "vyn (egna teknologier) fungerar också");
+  // utvinna fisk på kustrutan
+  const fishMap = { ...st.map, resources: { ...(st.map.resources ?? {}), [coast]: "fish" } };
+  const boat = { ...worker, ...grid.coord(coast) };
+  let s = { ...fishers, map: fishMap, units: [...st.units, boat], currentSeat: 0 };
+  s = startImprove(s, 0, boat.id, "fish").state;
+  for (let k = 0; k < IMPROVE_ROUNDS; k++) s = endTurn(endTurn(s, 0).state, 1).state;
+  ok(s.improvements?.[coast] === "fish" && !s.units.some(u => u.id === boat.id), "fisken utvunnen, arbetaren förbrukad");
+  ok(cityResources(s, s.cities[0], s.techs[0]).fish === 1, "boningen har 1 fisk");
+}
+console.log(`kustfiske: ${cases} fall, bad ${bad}`);
+if (cases < 3) { bad++; console.log("för få fall"); }
+process.exitCode = bad ? 1 : 0;

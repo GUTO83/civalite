@@ -43,6 +43,43 @@ function base(color) {
   return g;
 }
 
+// Liten båt i stället för sockeln, för en arbetare på kustvatten (Gustafs önskemål 2026-12-09): skrov i trä med en list i
+// spelarens färg. Figuren står kvar på y = 0.07.
+function boatBase(color) {
+  const g = new THREE.Group();
+  g.add(part(box(0.3, 0.08, 0.5), WOOD, 0, 0.03, 0));                         // skrov
+  g.add(part(cyl(0, 0.15, 0.15, 4), WOOD, 0, 0.03, 0.31, Math.PI / 2, Math.PI / 4, 0));   // för
+  g.add(part(box(0.32, 0.025, 0.52), color, 0, 0.075, 0));                    // list i spelarens färg
+  g.add(part(box(0.24, 0.01, 0.42), DARK, 0, 0.069, 0));                      // durk
+  return g;
+}
+// Byt sockeln mot en båt (afloat = true) eller tillbaka. ms > 0: båten växer fram (eller krymper bort) under så lång tid.
+export function setAfloat(model, afloat, ms = 0) {
+  let boat = model.getObjectByName("boat");
+  const foot = model.getObjectByName("base");
+  if (!foot || !!(boat?.visible) === afloat) return;
+  if (!boat) {
+    const color = foot.children[1]?.material?.color?.getHex?.() ?? 0xffffff;
+    boat = boatBase(color);
+    boat.name = "boat";
+    boat.visible = false;
+    model.add(boat);
+  }
+  const show = afloat ? boat : foot, hide = afloat ? foot : boat;
+  if (!ms) { show.visible = true; show.scale.setScalar(1); hide.visible = false; return; }
+  const t0 = performance.now();
+  show.visible = true;
+  show.scale.setScalar(0.01);
+  const step = now => {
+    const k = Math.min(1, (now - t0) / ms), e = 1 - (1 - k) ** 3;
+    show.scale.setScalar(Math.max(0.01, e * (1 + 0.15 * Math.sin(k * Math.PI))));   // växer fram med en liten guppning
+    hide.scale.setScalar(Math.max(0.01, 1 - e));
+    if (k < 1) requestAnimationFrame(step);
+    else { hide.visible = false; hide.scale.setScalar(1); show.scale.setScalar(1); }
+  };
+  requestAnimationFrame(step);
+}
+
 // En gubbe: ben, kropp i spelarfärg, huvud. Står på y = 0.07 (ovanpå foten).
 function figure(color, { x = 0, z = 0, hat = null } = {}) {
   const g = new THREE.Group();
@@ -222,7 +259,9 @@ function horse() {
 export function makeUnit(type, color, gear = {}, civ = null) {
   const look = unitLook(type, civ);
   const root = new THREE.Group();
-  root.add(base(color));
+  const foot = base(color);
+  foot.name = "base";
+  root.add(foot);
   const file = look.model ? modelFiles.get(look.model) : null;
   if (file?.status === "ready") {
     const m = file.clone(file.scene);

@@ -23,7 +23,8 @@ export const SEA_LEVEL = WATER_TOP - 0.03;
 // Ytans höjd på en ruta, t.ex. för gränser som ritas på marken. På vatten: lite ovanför havsytan.
 const SEA_SURFACE = WATER_TOP + 0.02;
 export const surfaceHeight = terrain => (terrainInfo(terrain).sea ? SEA_SURFACE : LAND_TOP);
-export const standHeight = terrain => LAND_TOP + (terrainInfo(terrain).look?.lift ?? 0);
+// på vatten (en arbetare i båt, en fiskebåt): vattenytan
+export const standHeight = terrain => (terrainInfo(terrain).sea ? WATER_TOP : LAND_TOP + (terrainInfo(terrain).look?.lift ?? 0));
 
 // Färger och utseende per terrängtyp finns i src/shared/terrain.js (look)
 
@@ -573,10 +574,11 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
   // Förädlade rutor: en byggnad bredvid resursen (gård, tält med hägn, stuga, stenbrott, gruva)
   for (const [k, res] of Object.entries(map.improvements ?? {})) {
     const i = Number(k), t = map.terrain[i];
-    if (t == null || !isShown(i) || isSea(t)) continue;
+    const kind = resourceInfo(res)?.improvement;
+    if (t == null || !isShown(i) || (isSea(t) && kind !== "boat")) continue;   // på vatten bara fiskebåten
     const { q, r: row } = grid.coord(i);
     const { x, z } = grid.pos(q, row);
-    const building = makeImprovementMarker(resourceInfo(res)?.improvement);
+    const building = makeImprovementMarker(kind);
     building.position.set(x + 0.22, standHeight(t), z - 0.34);
     building.userData.fogTile = i;
     group.add(building);
