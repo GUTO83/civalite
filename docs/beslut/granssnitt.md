@@ -89,4 +89,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   varje utforskad ruta visar mat (ax) och produktion (hammare, samma symboler som i boningens fönster) som den ger en boning (tileYields: terräng och flod). Claudes
   val: rutor som inte ger något visar ingenting; valet sparas i webbläsaren.
 - Gustafs önskemål 2026-12-09 (v0.280): när allt är gjort i rundan (inget under utropstecknet och inga figurer med
-  förflyttningspoäng kvar) lyser en pulserande guldring runt timglaset.
+  förflyttningspoäng kvar) lyser en pulserande ring runt timglaset (neonblå sedan v0.282).
