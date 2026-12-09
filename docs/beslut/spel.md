@@ -113,3 +113,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   Spelarnamnet används i lobbyn. Borttaget: flytta-kod ("Byt enhet eller app") och namnbyte i lobbyn.
   Claudes val: fem felaktiga koder i rad spärrar kontot i 15 minuter; koden sparas som PBKDF2-SHA256 med salt; en
   glömd kod kan bara återställas av Gustaf (via Claude i databasen); "Logga ut" finns på startsidan.
+- Gustafs önskemål 2026-12-09 (v0.285): startsidan visas alltid först. Inloggningen är en ruta ovanpå som dyker upp när man
+  trycker Skapa nytt spel, Gå med, öppnar en länk till ett spel eller trycker Logga in längst ned; efter inloggningen görs
+  det man ville. Dina spel syns bara när man är inloggad. Rutan har Avbryt.

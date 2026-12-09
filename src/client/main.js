@@ -58,7 +58,7 @@ function drawStartArt(svg) {
 // Dina spel på startsidan. Listan hämtas bara om man redan är inloggad (har spelat förut).
 async function loadMyGames() {
   const box = $("myGames"), list = $("myGamesList");
-  if (!(await hasSession())) { box.hidden = true; return; }
+  if (!account || !(await hasSession())) { box.hidden = true; return; }   // utan spelarkonto: inga spel att visa
   try {
     const { games } = await call("my_games");
     list.replaceChildren(...games.map(g => {
@@ -303,11 +303,34 @@ async function loadGameView() {
 }
 
 // ---- Spelarkonto (Gustafs önskemål 2026-12-09): krävs för att spela ----
+// Startsidan visas alltid; inloggningen dyker upp som en ruta först när man skapar eller går med i ett spel, öppnar
+// ett spel eller servern säger att ett konto behövs (Gustafs önskemål 2026-12-09). Efter inloggningen görs det man ville.
 let account;   // spelarnamnet; null = inte inloggad
+let afterLogin = null;
 async function checkAccount() {
   try { account = (await call("account_status")).name ?? null; } catch { account = null; }
 }
-setNeedLogin(() => { account = null; route(); });
+function showLogin(then) {
+  afterLogin = then;
+  $("accountError").hidden = true;
+  $("accountView").hidden = false;
+  requestAnimationFrame(() => $("accountName").focus());
+}
+function requireAccount(fn) {
+  if (account) fn(); else showLogin(fn);
+}
+$("accountCancel").addEventListener("click", () => {
+  $("accountView").hidden = true;
+  afterLogin = null;
+  if (location.hash.slice(1) !== "") location.hash = "";   // ett spel som krävde inloggning: tillbaka till startsidan
+});
+setNeedLogin(() => { account = null; showAccountLine(); showLogin(() => route()); });
+function showAccountLine() {
+  $("accountShown").textContent = account ?? "";
+  $("accountIn").hidden = !account;
+  $("accountOut").hidden = !!account;
+}
+$("accountLoginLink").addEventListener("click", () => showLogin(() => loadMyGames()));
 async function accountSubmit(action) {
   const name = $("accountName").value.trim(), pin = $("accountPin").value.trim();
   $("accountError").hidden = true;
@@ -320,7 +343,12 @@ async function accountSubmit(action) {
   try {
     account = (await call(action, { name, pin })).name;
     $("accountPin").value = "";
-    route();
+    $("accountView").hidden = true;
+    showAccountLine();
+    const then = afterLogin ?? (() => route());
+    afterLogin = null;
+    then();
+    if (!$("start").hidden) loadMyGames();
   } catch (err) {
     $("accountError").textContent = err.message;
     $("accountError").hidden = false;
@@ -333,20 +361,21 @@ $("accountCreate").addEventListener("click", () => accountSubmit("account_create
 $("accountLogout").addEventListener("click", async () => {
   try { await call("account_logout"); } catch (err) { flash(err.message); return; }
   account = null;
+  showAccountLine();
   location.hash = "";
   route();
 });
 
 function route() {
   const page = location.hash.slice(1);
-  // utan spelarkonto: bara inloggningen (adressen står kvar, så att en länk till ett spel öppnas efteråt)
-  $("accountView").hidden = !!account;
-  if (!account) {
-    for (const id of ["start", "newGameView", "gameView"]) $(id).hidden = true;
+  // ett spel eller nytt spel utan spelarkonto: startsidan med inloggningen ovanpå; därefter dit man skulle
+  if (!account && page !== "") {
+    for (const id of ["newGameView", "gameView"]) $(id).hidden = true;
+    $("start").hidden = false;
     clearTimeout(pollTimer);
+    showLogin(() => route());
     return;
   }
-  $("accountShown").textContent = account;
   const code = page.startsWith("spel-") ? page.slice(5).toUpperCase() : null;
   $("start").hidden = page !== "";
   $("newGameView").hidden = page !== "nytt-spel";
@@ -359,7 +388,7 @@ function route() {
 document.querySelector("#gameView .back")?.addEventListener("click", e => {
   if (gameView?.openSettings()) e.preventDefault();
 });
-$("newGame").addEventListener("click", () => { location.hash = "nytt-spel"; });
+$("newGame").addEventListener("click", () => requireAccount(() => { location.hash = "nytt-spel"; }));
 $("startGame").addEventListener("click", async () => {
   const btn = $("startGame");
   btn.disabled = true;
@@ -382,8 +411,8 @@ $("endTurn").addEventListener("click", () => {
   $("endTurn").classList.add("busy");   // timglaset vänder sig tills servern svarat
   play("end_turn", {});
 });
-$("joinForm").addEventListener("submit", async e => {
-  e.preventDefault();
+$("joinForm").addEventListener("submit", e => { e.preventDefault(); requireAccount(joinWithCode); });
+async function joinWithCode() {
   const code = $("joinCode").value.trim().toUpperCase();
   if (!code) return;
   $("joinBtn").disabled = true;
@@ -397,15 +426,14 @@ $("joinForm").addEventListener("submit", async e => {
   } finally {
     $("joinBtn").disabled = false;
   }
-});
+}
 addEventListener("hashchange", route);
 drawStartArt($("startArt"));
 
 // Safari på iPhone zoomar in hela sidan vid dubbeltryck och nypning, trots user-scalable=no.
 // Spelet har sin egen kamera, så sidan ska aldrig zoomas.
 for (const type of ["gesturestart", "gesturechange", "dblclick"]) document.addEventListener(type, e => e.preventDefault(), { passive: false });
-$("start").hidden = true;   // tills kontot är kontrollerat
-checkAccount().then(route);
+checkAccount().then(() => { showAccountLine(); route(); });
 
 // notiser slås på och av under kugghjulet i ett spel och gäller alla spel (Gustafs önskemål 2026-12-09; inte på startsidan)
 // service workern ser till att spelets filer alltid är senaste versionen (sw.js); den behövs inte bara för notiser

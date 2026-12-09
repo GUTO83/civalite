@@ -37,7 +37,9 @@
   /* Nytt spel */
   #newGameView { display: grid; place-items: center; padding: 72px 16px 24px; }
   /* spelarkontot */
-  #accountView { display: grid; place-items: center; padding: 24px 16px; overflow-y: auto; }
+  /* inloggningen: en ruta ovanpå startsidan */
+  #accountView { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 24px 16px; overflow-y: auto;
+    background: rgba(6, 18, 28, .72); }
   #accountView[hidden] { display: none; }
   .card.account { display: grid; gap: 14px; }
   .card.account .field { display: grid; gap: 6px; }
@@ -477,7 +479,7 @@
 </script>
 </head>
 <body>
-<div class="version" id="version">v0.284</div>
+<div class="version" id="version">v0.285</div>
 <section id="start" class="sea">
   <div class="start-inner">
     <svg id="startArt" class="art" role="img" aria-label="En ö med fält, skogar, kullar och berg"></svg>
@@ -492,7 +494,7 @@
         </div>
         <div id="joinError" class="error" role="alert" hidden></div>
       </form>
-      <p class="accountline">Inloggad som <b id="accountShown"></b> · <button id="accountLogout" type="button" class="link">Logga ut</button></p>
+      <p class="accountline"><span id="accountIn" hidden>Inloggad som <b id="accountShown"></b> · <button id="accountLogout" type="button" class="link">Logga ut</button></span><span id="accountOut"><button id="accountLoginLink" type="button" class="link">Logga in</button></span></p>
       <div id="myGames" class="mygames" hidden>
         <h2>Dina spel</h2>
         <ul id="myGamesList"></ul>
@@ -502,10 +504,10 @@
 </section>
 
 <!-- Spelarkonto (Gustafs önskemål 2026-12-09): krävs för att spela; visas när enheten inte är inloggad på något konto -->
-<section id="accountView" class="sea" hidden>
+<section id="accountView" hidden>
   <form id="accountForm" class="card account" autocomplete="off">
-    <h2>Civalite</h2>
-    <p class="lead">Logga in med ditt spelarkonto, eller skapa ett. Med kontot når du dina spel från alla enheter.</p>
+    <h2>Spelarkonto</h2>
+    <p class="lead">Logga in, eller skapa ett konto. Med kontot når du dina spel från alla enheter.</p>
     <label class="field"><span class="label">Spelarnamn</span>
       <input id="accountName" maxlength="20" autocapitalize="words" spellcheck="false" autocomplete="username" required></label>
     <label class="field"><span class="label">Kod (fyra siffror)</span>
@@ -513,6 +515,7 @@
     <div id="accountError" class="error" role="alert" hidden></div>
     <button id="accountLogin" type="submit" class="primary">Logga in</button>
     <button id="accountCreate" type="button" class="secondary">Skapa nytt konto</button>
+    <button id="accountCancel" type="button" class="link">Avbryt</button>
     <p class="note">Spelarnamnet syns för de andra i spelet. Kom ihåg koden – den går inte att få tillbaka här.</p>
   </form>
 </section>
