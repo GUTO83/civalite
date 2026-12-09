@@ -106,3 +106,10 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs beslut 2026-12-09 (v0.283): alla spel raderades inför en större uppdatering, och koden för regelversionerna 1–3
   togs bort (förstöra tar alltid en runda, förskansning avbryts vid anfall, Fiske finns, gränsen växer vid varje ny
   storlek). Systemet finns kvar (`RULES_VERSION` = 1, `rulesAtLeast`, `fromRules` i techs.js) för framtida ändringar.
+- Gustafs önskemål 2026-12-09 (v0.284): spelarkonto krävs för att spela: spelarnamn (2–20 tecken, unikt utan hänsyn till
+  stora och små bokstäver) och en fyrsiffrig kod. Varje enhet loggar fortfarande in anonymt hos Supabase, och servern
+  kopplar inloggningen till kontot (`account_sessions`); spelen och notiserna hör till kontot (`game_players.user_id` =
+  kontots id), så samma konto når sina spel från alla enheter och spelen går inte förlorade med webbläsaren.
+  Spelarnamnet används i lobbyn. Borttaget: flytta-kod ("Byt enhet eller app") och namnbyte i lobbyn.
+  Claudes val: fem felaktiga koder i rad spärrar kontot i 15 minuter; koden sparas som PBKDF2-SHA256 med salt; en
+  glömd kod kan bara återställas av Gustaf (via Claude i databasen); "Logga ut" finns på startsidan.

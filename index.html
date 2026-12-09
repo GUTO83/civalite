@@ -36,6 +36,17 @@
 
   /* Nytt spel */
   #newGameView { display: grid; place-items: center; padding: 72px 16px 24px; }
+  /* spelarkontot */
+  #accountView { display: grid; place-items: center; padding: 24px 16px; overflow-y: auto; }
+  #accountView[hidden] { display: none; }
+  .card.account { display: grid; gap: 14px; }
+  .card.account .field { display: grid; gap: 6px; }
+  .card.account input { width: 100%; font-size: 18px; }
+  #accountPin { letter-spacing: .5em; text-align: center; font-size: 22px; }
+  .card.account .secondary { width: 100%; background: transparent; color: var(--gold); border: 1px solid rgba(241, 193, 91, .7); }
+  .accountline { margin: 18px 0 0; color: var(--muted); font-size: 15px; }
+  .accountline b { color: #fff; }
+  button.link { background: none; border: 0; padding: 0; color: var(--gold); text-decoration: underline; font: inherit; min-height: 0; box-shadow: none; cursor: pointer; }
   .card { width: min(440px, 100%); background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 22px 22px 24px;
     box-shadow: 0 18px 40px rgba(6, 28, 46, .35); display: grid; gap: 20px; }
   .card h2 { margin: 0; font: 400 32px/1.05 Marcellus, Georgia, serif; color: #fff; }
@@ -52,14 +63,6 @@
   /* Gå med */
   .join { margin-top: 22px; max-width: 380px; display: grid; gap: 8px; }
   .join label { font-size: 15px; color: #e4f1f7; }
-  /* Byt enhet eller app (move.js) */
-  .movebox { margin-top: 16px; max-width: 380px; color: #e4f1f7; font-size: 15px; }
-  .movebox summary { cursor: pointer; color: #e4f1f7; text-decoration: underline; text-underline-offset: 3px; }
-  .movebox p { margin: 14px 0 8px; }
-  .movebox > button { background: rgba(8, 18, 28, .55); border: 1px solid rgba(241, 193, 91, .7); color: var(--gold); min-height: 44px; padding: 0 16px; border-radius: 10px; }
-  .movecode { margin-top: 10px; font: 700 30px/1 ui-monospace, Menlo, monospace; letter-spacing: .2em; color: #fff; }
-  .moverow input { width: 150px; }
-  .movebox .movemsg { color: #fff; font-size: 14px; line-height: 1.4; }
   .joinrow { display: flex; gap: 8px; }
   .joinrow input { width: 120px; min-height: 48px; text-align: center; font: 600 20px/1 ui-monospace, Menlo, monospace; letter-spacing: .18em;
     text-transform: uppercase; color: #fff; background: rgba(8, 18, 28, .55); border: 1px solid var(--line); border-radius: 10px; }
@@ -454,7 +457,7 @@
     .join { margin-top: 16px; }
     .mygames { margin-top: 18px; }
     .primary { width: 100%; max-width: 340px; }
-    .mygames, .join, .movebox, .notifybox { margin-inline: auto; }
+    .mygames, .join, .notifybox { margin-inline: auto; }
     .notifybtn { justify-self: center; }
     .joinrow { justify-content: center; }
   }
@@ -474,7 +477,7 @@
 </script>
 </head>
 <body>
-<div class="version" id="version">v0.283</div>
+<div class="version" id="version">v0.284</div>
 <section id="start" class="sea">
   <div class="start-inner">
     <svg id="startArt" class="art" role="img" aria-label="En ö med fält, skogar, kullar och berg"></svg>
@@ -489,15 +492,29 @@
         </div>
         <div id="joinError" class="error" role="alert" hidden></div>
       </form>
-      <!-- ovanför Dina spel: på mobilen rullar inte startsidan, så det som står under listan syns inte -->
-      <details id="moveBox" class="movebox"><summary>Byt enhet eller app</summary></details>
-      <!-- notisknappen syns alltid, även utan spel (en nyinstallerad hemskärmsapp har inga än) -->
+      <p class="accountline">Inloggad som <b id="accountShown"></b> · <button id="accountLogout" type="button" class="link">Logga ut</button></p>
       <div id="myGames" class="mygames" hidden>
         <h2>Dina spel</h2>
         <ul id="myGamesList"></ul>
       </div>
     </div>
   </div>
+</section>
+
+<!-- Spelarkonto (Gustafs önskemål 2026-12-09): krävs för att spela; visas när enheten inte är inloggad på något konto -->
+<section id="accountView" class="sea" hidden>
+  <form id="accountForm" class="card account" autocomplete="off">
+    <h2>Civalite</h2>
+    <p class="lead">Logga in med ditt spelarkonto, eller skapa ett. Med kontot når du dina spel från alla enheter.</p>
+    <label class="field"><span class="label">Spelarnamn</span>
+      <input id="accountName" maxlength="20" autocapitalize="words" spellcheck="false" autocomplete="username" required></label>
+    <label class="field"><span class="label">Kod (fyra siffror)</span>
+      <input id="accountPin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="current-password" required></label>
+    <div id="accountError" class="error" role="alert" hidden></div>
+    <button id="accountLogin" type="submit" class="primary">Logga in</button>
+    <button id="accountCreate" type="button" class="secondary">Skapa nytt konto</button>
+    <p class="note">Spelarnamnet syns för de andra i spelet. Kom ihåg koden – den går inte att få tillbaka här.</p>
+  </form>
 </section>
 
 <section id="newGameView" class="sea" hidden>

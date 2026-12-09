@@ -3,10 +3,8 @@ import { generateMap } from "../shared/mapgen.js";
 import { toWorld, DIRS } from "../shared/hex.js";
 import { gridOf } from "../shared/grid.js";
 import { settings } from "./newgame.js";
-import { call, hasSession } from "./api.js";
+import { call, hasSession, setNeedLogin } from "./api.js";
 import { notifyControl } from "./notify.js";
-import { setupMoveBox } from "./move.js";
-import { PLAYER_NAME_MAX } from "../shared/players.js";
 import { CIVS, civName } from "../shared/civs.js";
 import { terrainInfo, isSea } from "../shared/terrain.js";
 
@@ -93,8 +91,7 @@ const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.crea
 
 // Platserna i ett spel, i ordning. Den som skapade spelet har plats 1.
 // mySeat: min plats (där väljer jag civilisation i en lista). onJoin: knapp på första lediga plats.
-// onRename: mitt namn är en knapp som öppnar ett fält (renaming: fältet är öppet).
-function seatList(game, { mySeat = null, onCiv = null, onJoin = null, onRename = null, renaming = false } = {}) {
+function seatList(game, { mySeat = null, onCiv = null, onJoin = null } = {}) {
   const list = el("ol", { className: "seats" });
   const firstFree = [...Array(game.settings.players).keys()].find(s => !game.players.some(p => p.seat === s));
   for (let seat = 0; seat < game.settings.players; seat++) {
@@ -102,16 +99,7 @@ function seatList(game, { mySeat = null, onCiv = null, onJoin = null, onRename =
     const dot = el("i");
     if (p) dot.style.background = p.color;
     const mine = p && seat === mySeat;
-    if (mine && onRename && renaming) {
-      list.append(el("li", { className: "renaming" }, nameForm(p.name, onRename)));
-      continue;
-    }
-    let label = el("b", { textContent: p ? p.name : "Ledig plats" });
-    if (mine && onRename) {
-      label = el("button", { type: "button", className: "myname", title: "Byt namn", ariaLabel: `Byt namn (${p.name})` },
-        label, el("span", { className: "pen", textContent: "✎", ariaHidden: "true" }));
-      label.addEventListener("click", () => onRename(undefined));
-    }
+    const label = el("b", { textContent: p ? p.name : "Ledig plats" });   // namnet från spelarkontot
     const who = el("span", { className: "name" }, dot, label,
       ...(mine ? [el("small", { textContent: "du" })] : []));
     let civ;
@@ -139,52 +127,12 @@ function seatList(game, { mySeat = null, onCiv = null, onJoin = null, onRename =
   return list;
 }
 
-// Fält för att byta sitt namn i lobbyn. onDone(namn) sparar; onDone(null) stänger utan att spara.
-function nameForm(current, onDone) {
-  const input = el("input", { type: "text", value: current, maxLength: PLAYER_NAME_MAX, autocomplete: "off",
-    spellcheck: false, ariaLabel: "Ditt namn" });
-  const save = el("button", { type: "submit", className: "primary", textContent: "Spara" });
-  const cancel = el("button", { type: "button", textContent: "Avbryt" });
-  const form = el("form", { className: "rename" }, input, save, cancel);
-  cancel.addEventListener("click", () => onDone(null));
-  input.addEventListener("keydown", e => { if (e.key === "Escape") { e.stopPropagation(); onDone(null); } });
-  form.addEventListener("submit", e => {
-    e.preventDefault();
-    const name = input.value.trim();
-    if (!name || name === current) return onDone(null);
-    save.disabled = cancel.disabled = input.disabled = true;
-    onDone(name);
-  });
-  requestAnimationFrame(() => { if (input.isConnected) { input.focus(); input.select(); } });
-  return form;
-}
-
-function showPanel(...kids) {
-  const panel = $("gamePanel");
-  panel.replaceChildren(...kids);
-  panel.hidden = kids.length === 0;
-}
-
-// Den som öppnar en länk till ett spel hen inte är med i
-function showJoinOffer(game) {
-  const open = game.status === "lobby" && game.players.length < game.settings.players;
-  const kids = [el("h3", { textContent: `Spel ${game.code}` })];
-  const join = async () => {
-    try { await call("join_game", { code: game.code }); openGame(game.code); }
-    catch (err) { showJoinOffer(game); $("gamePanel").append(el("div", { className: "error", textContent: err.message })); }
-  };
-  kids.push(seatList(game, { onJoin: open ? join : null }));
-  kids.push(el("p", { textContent: open ? "Ta en ledig plats för att gå med. Sedan väljer du civilisation."
-    : game.status === "lobby" ? "Spelet är fullt." : "Spelet har redan börjat, så det går inte att gå med." }));
-  showPanel(...kids);
-}
-
 function showLobby(game, seat, { force = false } = {}) {
-  if (game.status !== "lobby") { showLobby.last = null; showLobby.renaming = false; showPanel(); return; }
+  if (game.status !== "lobby") { showLobby.last = null; showPanel(); return; }
   // Rita bara om när något ändrats, så att en öppen lista inte stängs när sidan uppdateras;
   // inte heller medan man skriver sitt namn
   const stamp = JSON.stringify([game.code, seat, game.players]);
-  if (!force && (stamp === showLobby.last || showLobby.renaming) && !$("gamePanel").hidden) return;
+  if (!force && stamp === showLobby.last && !$("gamePanel").hidden) return;
   showLobby.last = stamp;
   const isHost = seat === game.hostSeat;
   const joined = game.players.length;
@@ -204,22 +152,10 @@ function showLobby(game, seat, { force = false } = {}) {
     openGame(game.code, { quiet: true });
   };
 
-  // undefined: öppna fältet; null: stäng; ett namn: spara
-  const rename = async name => {
-    if (name) {
-      try { await call("rename_player", { code: game.code, name }); }
-      catch (err) { flash(err.message); }
-    }
-    showLobby.renaming = name === undefined;   // fältet står kvar tills svaret kommit
-    showLobby.last = null;
-    if (name === undefined) showLobby(game, seat, { force: true });
-    else openGame(game.code, { quiet: true });
-  };
-
   const kids = [
     el("h3", { textContent: "Lobby" }),
     el("div", { className: "coderow" }, el("div", { className: "code", textContent: game.code }), copy),
-    seatList(game, { mySeat: seat, onCiv: chooseCiv, onRename: rename, renaming: !!showLobby.renaming }),
+    seatList(game, { mySeat: seat, onCiv: chooseCiv }),
     (showLobby.notify ??= notifyControl()),   // notis när det blir ens tur (Gustafs önskemål 2026-12-08)
   ];
   if (isHost) {
@@ -366,8 +302,51 @@ async function loadGameView() {
   return m;
 }
 
+// ---- Spelarkonto (Gustafs önskemål 2026-12-09): krävs för att spela ----
+let account;   // spelarnamnet; null = inte inloggad
+async function checkAccount() {
+  try { account = (await call("account_status")).name ?? null; } catch { account = null; }
+}
+setNeedLogin(() => { account = null; route(); });
+async function accountSubmit(action) {
+  const name = $("accountName").value.trim(), pin = $("accountPin").value.trim();
+  $("accountError").hidden = true;
+  if (!name || !/^\d{4}$/.test(pin)) {
+    $("accountError").textContent = "Skriv ditt spelarnamn och en kod med fyra siffror.";
+    $("accountError").hidden = false;
+    return;
+  }
+  $("accountLogin").disabled = $("accountCreate").disabled = true;
+  try {
+    account = (await call(action, { name, pin })).name;
+    $("accountPin").value = "";
+    route();
+  } catch (err) {
+    $("accountError").textContent = err.message;
+    $("accountError").hidden = false;
+  } finally {
+    $("accountLogin").disabled = $("accountCreate").disabled = false;
+  }
+}
+$("accountForm").addEventListener("submit", e => { e.preventDefault(); accountSubmit("account_login"); });
+$("accountCreate").addEventListener("click", () => accountSubmit("account_create"));
+$("accountLogout").addEventListener("click", async () => {
+  try { await call("account_logout"); } catch (err) { flash(err.message); return; }
+  account = null;
+  location.hash = "";
+  route();
+});
+
 function route() {
   const page = location.hash.slice(1);
+  // utan spelarkonto: bara inloggningen (adressen står kvar, så att en länk till ett spel öppnas efteråt)
+  $("accountView").hidden = !!account;
+  if (!account) {
+    for (const id of ["start", "newGameView", "gameView"]) $(id).hidden = true;
+    clearTimeout(pollTimer);
+    return;
+  }
+  $("accountShown").textContent = account;
   const code = page.startsWith("spel-") ? page.slice(5).toUpperCase() : null;
   $("start").hidden = page !== "";
   $("newGameView").hidden = page !== "nytt-spel";
@@ -425,9 +404,9 @@ drawStartArt($("startArt"));
 // Safari på iPhone zoomar in hela sidan vid dubbeltryck och nypning, trots user-scalable=no.
 // Spelet har sin egen kamera, så sidan ska aldrig zoomas.
 for (const type of ["gesturestart", "gesturechange", "dblclick"]) document.addEventListener(type, e => e.preventDefault(), { passive: false });
-route();
+$("start").hidden = true;   // tills kontot är kontrollerat
+checkAccount().then(route);
 
-setupMoveBox($("moveBox"), () => loadMyGames());   // byt enhet eller app (Gustafs önskemål 2026-12-08)
 // notiser slås på och av under kugghjulet i ett spel och gäller alla spel (Gustafs önskemål 2026-12-09; inte på startsidan)
 // service workern ser till att spelets filer alltid är senaste versionen (sw.js); den behövs inte bara för notiser
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { scope: "./" }).catch(() => {});   // notis när det blir ens tur, syns alltid (Gustafs önskemål 2026-12-08)

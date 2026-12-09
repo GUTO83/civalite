@@ -42,8 +42,11 @@
 //   push_key    {}                                       -> { publicKey }   (serverns publika nyckel för webbnotiser)
 //   push_subscribe { subscription }                      -> { ok: true }    (webbläsarens prenumeration: { endpoint, keys: { p256dh, auth } })
 //   push_unsubscribe { endpoint }                        -> { ok: true }
-//   move_code   {}                                       -> { code, minutes }   (flytta-kod för att flytta sina spel till en annan inloggning)
-//   move_claim  { code }                                 -> { moved, skipped }  (flytta spelen från kodens inloggning till min)
+//   account_status {}                                    -> { name }   (spelarkontot den här enheten är inloggad på, eller null)
+//   account_create { name, pin }                         -> { name }   (nytt spelarkonto; enheten loggas in på det)
+//   account_login  { name, pin }                         -> { name }
+//   account_logout {}                                    -> { name: null }
+//   Alla andra anrop kräver ett spelarkonto (annars 403 med needLogin: true).
 //   (rubriken x-remind-secret)                           -> { sent }   (påminnelser; anropas var 15:e minut av pg_cron, ingen inloggning)
 // Webbnotiser (Gustafs önskemål 2026-12-08): när turen går över skickas en notis till den vars tur det blir, och bara till hen
 // (inte till den som nyss spelade). Sändningen sker i bakgrunden och får aldrig stoppa draget.
@@ -77,7 +80,7 @@ const randomU32 = () => crypto.getRandomValues(new Uint32Array(1))[0];
 const CODE_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 const randomCode = () => Array.from(crypto.getRandomValues(new Uint8Array(4)), b => CODE_CHARS[b % CODE_CHARS.length]).join("");
 
-async function createGameAction(userId: string, body: any) {
+async function createGameAction(userId: string, body: any, playerName: string) {
   const s = body?.settings ?? {};
   const settings = { shape: String(s.shape), size: String(s.size), players: Number(s.players), speed: String(s.speed ?? "medium") };
   try {
@@ -104,7 +107,7 @@ async function createGameAction(userId: string, body: any) {
   if (!game) throw new Error("Kunde inte skapa en spelkod");
 
   const { error: playerError } = await db.from("game_players").insert({
-    game_id: game.id, user_id: userId, seat: 0, name: "Spelare 1", color: PLAYER_COLORS[0],
+    game_id: game.id, user_id: userId, seat: 0, name: playerName, color: PLAYER_COLORS[0],
   });
   if (playerError) {
     await db.from("games").delete().eq("id", game.id);
@@ -162,7 +165,7 @@ async function loadReplay(gameId: string, seat: number) {
 }
 
 // Gå med i ett spel som väntar på spelare (lobbyn). Får den första lediga platsen.
-async function joinGameAction(userId: string, body: any) {
+async function joinGameAction(userId: string, body: any, playerName: string) {
   for (let attempt = 0; attempt < 3; attempt++) {
     const { game, players } = await loadGame(body?.code);
     if (players.some(p => p.user_id === userId)) return { code: game.code };
@@ -173,7 +176,7 @@ async function joinGameAction(userId: string, body: any) {
     if (seat === undefined) throw new UserError("Spelet är fullt");
 
     const { error } = await db.from("game_players").insert({
-      game_id: game.id, user_id: userId, seat, name: `Spelare ${seat + 1}`, color: PLAYER_COLORS[seat],
+      game_id: game.id, user_id: userId, seat, name: playerName, color: PLAYER_COLORS[seat],
     });
     if (error?.code === "23505") continue;   // någon annan tog platsen samtidigt: försök igen
     if (error) throw error;
@@ -207,19 +210,67 @@ async function chooseCivAction(userId: string, body: any) {
   return { code: game.code };
 }
 
-// Byt namn i lobbyn. Namnet får inte vara upptaget av en annan spelare i samma spel.
-async function renamePlayerAction(userId: string, body: any) {
-  const name = cleanPlayerName(body?.name);
-  if (!name) throw new UserError("Skriv ett namn");
-  const { game, players } = await loadGame(body?.code);
-  const me = players.find(p => p.user_id === userId);
-  if (!me) throw new UserError("Du är inte med i det här spelet", 403);
-  if (game.status !== "lobby") throw new UserError("Spelet har redan börjat");
-  if (players.some(p => p.user_id !== userId && p.name.toLocaleLowerCase("sv") === name.toLocaleLowerCase("sv")))
-    throw new UserError(`${name} är redan taget`);
-  const { error } = await db.from("game_players").update({ name }).eq("game_id", game.id).eq("user_id", userId);
+// Spelarkonton (Gustafs önskemål 2026-12-09): spelarnamn och fyrsiffrig kod. Varje enhet loggar in anonymt hos
+// Supabase; account_sessions kopplar den anonyma inloggningen till ett konto, så att alla enheter som loggat in på
+// kontot är samma spelare. Spelen och notiserna hör till kontot: userId i resten av funktionen är kontots id.
+// Claudes val: fem fel i rad spärrar kontot i 15 minuter; koden lagras som PBKDF2-SHA256 med salt.
+const PIN_TRIES = 5, PIN_LOCK_MIN = 15;
+const nameKey = (name: string) => name.toLocaleLowerCase("sv");
+function checkName(raw: unknown) {
+  const name = cleanPlayerName(raw);
+  if ([...name].length < 2) throw new UserError("Spelarnamnet behöver minst två tecken");
+  return name;
+}
+function checkPin(raw: unknown) {
+  const pin = String(raw ?? "");
+  if (!/^\d{4}$/.test(pin)) throw new UserError("Koden ska vara fyra siffror");
+  return pin;
+}
+async function hashPin(pin: string, salt: string) {
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey("raw", enc.encode(pin), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: enc.encode(salt), iterations: 100000 }, key, 256);
+  return btoa(String.fromCharCode(...new Uint8Array(bits)));
+}
+async function accountFor(authId: string): Promise<{ id: string; name: string } | null> {
+  const { data, error } = await db.from("account_sessions").select("account_id, accounts(name)").eq("user_id", authId).maybeSingle();
   if (error) throw error;
-  return { code: game.code };
+  return data ? { id: data.account_id, name: (data as any).accounts?.name ?? "" } : null;
+}
+async function linkSession(authId: string, accountId: string) {
+  const { error } = await db.from("account_sessions").upsert({ user_id: authId, account_id: accountId }, { onConflict: "user_id" });
+  if (error) throw error;
+}
+async function accountCreateAction(authId: string, body: any) {
+  const name = checkName(body?.name), pin = checkPin(body?.pin);
+  const salt = crypto.randomUUID();
+  const { data, error } = await db.from("accounts")
+    .insert({ name, name_key: nameKey(name), pin_salt: salt, pin_hash: await hashPin(pin, salt) }).select("id, name").single();
+  if (error?.code === "23505") throw new UserError(`Spelarnamnet ${name} är redan taget`);
+  if (error) throw error;
+  await linkSession(authId, data.id);
+  return { name: data.name };
+}
+async function accountLoginAction(authId: string, body: any) {
+  const name = checkName(body?.name), pin = checkPin(body?.pin);
+  const { data: acc, error } = await db.from("accounts").select("*").eq("name_key", nameKey(name)).maybeSingle();
+  if (error) throw error;
+  if (!acc) throw new UserError("Fel spelarnamn eller kod");
+  const lockedFor = acc.locked_until ? Date.parse(acc.locked_until) - Date.now() : 0;
+  if (lockedFor > 0) throw new UserError(`För många felaktiga försök. Försök igen om ${Math.ceil(lockedFor / 60000)} min.`, 429);
+  if (await hashPin(pin, acc.pin_salt) !== acc.pin_hash) {
+    const failed = (acc.failed ?? 0) + 1, lock = failed >= PIN_TRIES;
+    await db.from("accounts").update(lock ? { failed: 0, locked_until: new Date(Date.now() + PIN_LOCK_MIN * 60000).toISOString() } : { failed }).eq("id", acc.id);
+    throw new UserError(lock ? `För många felaktiga försök. Försök igen om ${PIN_LOCK_MIN} min.` : "Fel spelarnamn eller kod");
+  }
+  if (acc.failed || acc.locked_until) await db.from("accounts").update({ failed: 0, locked_until: null }).eq("id", acc.id);
+  await linkSession(authId, acc.id);
+  return { name: acc.name };
+}
+async function accountLogoutAction(authId: string) {
+  const { error } = await db.from("account_sessions").delete().eq("user_id", authId);
+  if (error) throw error;
+  return { name: null };
 }
 
 // Värden startar spelet med dem som gått med. Därefter kan ingen fler gå med.
@@ -261,50 +312,6 @@ async function startGameAction(userId: string, body: any) {
 }
 
 // ---- Drag under spelet ----
-
-// ---- Flytta spelen till en annan inloggning (Gustafs önskemål 2026-12-08) ----
-// Inloggningen är anonym och knuten till webbläsaren (på iPhone har hemskärmsappen en egen). Med en engångskod från den
-// gamla inloggningen flyttas platserna i alla dess spel, och de spel den skapat, till den nya. Spel där den nya
-// inloggningen redan har en plats hoppas över (två platser kan inte slås ihop).
-const MOVE_MINUTES = 10;
-const MOVE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";   // inga lättförväxlade tecken (0/O, 1/I)
-
-async function moveCodeAction(userId: string) {
-  await db.from("move_codes").delete().eq("user_id", userId);   // bara en kod i taget
-  for (let attempt = 0; attempt < 5; attempt++) {
-    const bytes = crypto.getRandomValues(new Uint8Array(6));
-    const code = [...bytes].map(b => MOVE_ALPHABET[b % MOVE_ALPHABET.length]).join("");
-    const { error } = await db.from("move_codes").insert({ code, user_id: userId, expires_at: new Date(Date.now() + MOVE_MINUTES * 60000).toISOString() });
-    if (!error) return { code, minutes: MOVE_MINUTES };
-    if (error.code !== "23505") throw error;   // annat än att koden redan fanns
-  }
-  throw new Error("Kunde inte skapa en kod");
-}
-
-async function moveClaimAction(userId: string, body: any) {
-  const code = String(body?.code ?? "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
-  const { data: row, error } = await db.from("move_codes").select("user_id, expires_at").eq("code", code).maybeSingle();
-  if (error) throw error;
-  if (!row || new Date(row.expires_at).getTime() < Date.now()) throw new UserError("Koden finns inte eller har gått ut. Skapa en ny.");
-  const from = row.user_id;
-  if (from === userId) throw new UserError("Koden skapades i den här webbläsaren. Skriv in den på den andra enheten.");
-  await db.from("move_codes").delete().eq("code", code);   // en gång
-
-  const gamesOf = async (u: string) => {
-    const { data, error } = await db.from("game_players").select("game_id").eq("user_id", u);
-    if (error) throw error;
-    return new Set(data.map((r: any) => r.game_id));
-  };
-  const mine = await gamesOf(userId), theirs = [...await gamesOf(from)];
-  const move = theirs.filter(id => !mine.has(id)), skipped = theirs.length - move.length;
-  if (move.length) {
-    const { error: pErr } = await db.from("game_players").update({ user_id: userId }).eq("user_id", from).in("game_id", move);
-    if (pErr) throw pErr;
-    const { error: gErr } = await db.from("games").update({ created_by: userId }).eq("created_by", from).in("id", move);
-    if (gErr) throw gErr;
-  }
-  return { moved: move.length, skipped };
-}
 
 // ---- Webbnotiser ----
 
@@ -566,15 +573,24 @@ Deno.serve(async (req) => {
     const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
     const { data: auth, error: authError } = await db.auth.getUser(token);
     if (authError || !auth?.user) return json({ error: "Du är inte inloggad" }, 401);
-    const userId = auth.user.id;
+    const authId = auth.user.id;
 
     const body = await req.json().catch(() => ({}));
+    // spelarkontot: utan konto går bara inloggningen (Gustafs önskemål 2026-12-09)
     switch (body?.action) {
-      case "create_game": return json(await createGameAction(userId, body));
+      case "account_status": return json({ name: (await accountFor(authId))?.name ?? null });
+      case "account_create": return json(await accountCreateAction(authId, body));
+      case "account_login": return json(await accountLoginAction(authId, body));
+      case "account_logout": return json(await accountLogoutAction(authId));
+    }
+    const account = await accountFor(authId);
+    if (!account) return json({ error: "Logga in med ditt spelarkonto", needLogin: true }, 403);
+    const userId = account.id;
+    switch (body?.action) {
+      case "create_game": return json(await createGameAction(userId, body, account.name));
       case "get_game": return json(await getGameAction(userId, body));
-      case "join_game": return json(await joinGameAction(userId, body));
+      case "join_game": return json(await joinGameAction(userId, body, account.name));
       case "choose_civ": return json(await chooseCivAction(userId, body));
-      case "rename_player": return json(await renamePlayerAction(userId, body));
       case "start_game": return json(await startGameAction(userId, body));
       case "move": return json(await moveAction(userId, body));
       case "found_city": return json(await foundCityAction(userId, body));
@@ -605,8 +621,6 @@ Deno.serve(async (req) => {
       case "push_key": return json(await pushKeyAction());
       case "push_subscribe": return json(await pushSubscribeAction(userId, body));
       case "push_unsubscribe": return json(await pushUnsubscribeAction(userId, body));
-      case "move_code": return json(await moveCodeAction(userId));
-      case "move_claim": return json(await moveClaimAction(userId, body));
       default: return json({ error: "Okänd åtgärd" }, 400);
     }
   } catch (e) {

@@ -6,7 +6,8 @@ Struktur, terräng, driftsättning i detalj och nästa steg: README.md (läs bar
 - Enklare Civilization i webbläsaren: 2–4 spelare, asynkront, 3D lågpoly (three.js). Ägare: Gustaf
   (GitHub GUTO83). Spelet: https://guto83.github.io/civalite/ (Pages från main, ingen byggprocess).
 - Server: Supabase-projektet `civalite` (ref `pmyzfnsfdtaeftpbchpc`), Edge Function `game`. Tabellerna
-  är låsta (RLS utan policies); bara funktionen läser och skriver. Anonym inloggning.
+  är låsta (RLS utan policies); bara funktionen läser och skriver. Varje enhet loggar in anonymt och kopplas
+  till ett spelarkonto (spelarnamn + fyrsiffrig kod, tabellerna accounts och account_sessions).
 - Servern bestämmer allt och skickar bara spelarens vy; reglerna i `src/shared/` är samma kod på
   servern och i webbläsaren; grafiken i `src/client/render/`.
 
