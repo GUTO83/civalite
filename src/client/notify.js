@@ -54,7 +54,7 @@ export function notifyControl({ quiet = false } = {}) {
   };
   if (!supported()) {
     btn.hidden = true;
-    if (quiet) { row.hidden = true; return row; }
+    if (quiet) { row.replaceChildren(); return row; }   // .notifyrow har display: grid, så hidden räcker inte
     show(false, isIOS() && !standalone()
       ? "Notiser: lägg till spelet på hemskärmen (Dela → Lägg till på hemskärmen)."
       : "Den här webbläsaren kan inte visa notiser.");
