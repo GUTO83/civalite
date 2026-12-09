@@ -39,7 +39,8 @@ async function disable() {
 }
 
 // En rad med knapp och kort text. Påslagen prenumeration skickas till servern igen i det tysta (om inloggningen bytts).
-export function notifyControl() {
+// quiet: visa ingenting när notiser inte går (startsidan, Gustafs önskemål 2026-12-09: ingen text om hemskärmen där)
+export function notifyControl({ quiet = false } = {}) {
   const row = Object.assign(document.createElement("div"), { className: "notifyrow" });
   const btn = Object.assign(document.createElement("button"), { type: "button", className: "notifybtn" });
   const note = Object.assign(document.createElement("small"), { className: "notifynote" });
@@ -53,6 +54,7 @@ export function notifyControl() {
   };
   if (!supported()) {
     btn.hidden = true;
+    if (quiet) { row.hidden = true; return row; }
     show(false, isIOS() && !standalone()
       ? "Notiser: lägg till spelet på hemskärmen (Dela → Lägg till på hemskärmen)."
       : "Den här webbläsaren kan inte visa notiser.");
