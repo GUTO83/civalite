@@ -14,7 +14,8 @@ import { makeRng } from "./rng.js";
 //   1: reglerna fram till v0.254
 //   2: att förstöra en utvinning eller bro tar en runda och avbryts vid anfall; påbörjad förskansning avbryts vid anfall
 //   3: Fiske går att forska på (fisken syns på kartan med den)
-export const RULES_VERSION = 3;
+//   4: gränsen får en ruta varje gång boningen växer till en ny storlek (förut varannan: 2, 4, 6 …)
+export const RULES_VERSION = 4;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const PLAYER_COLORS = ["#d8453d", "#3a7bd5", "#e9b824", "#8e5cc9"];
@@ -155,7 +156,8 @@ export function cityTiles(map, city) {
 // största storleken den haft, så att den inte får en ruta igen om den krymper och växer). Ägaren
 // väljer en utforskad ruta intill gränsen som inte hör till någon boning, land eller vatten
 // (serveråtgärd expand_border); rutans mat och produktion går sedan till boningen.
-export const growsBorderAt = size => size >= 2 && size % 2 === 0;
+// Regelversion 4 (Gustafs önskemål 2026-12-09): en ruta för varje ny storlek (2, 3, 4 …)
+export const growsBorderAt = (size, state = null) => size >= 2 && (rulesAtLeast(state, 4) || size % 2 === 0);
 
 // Rutor boningen kan utöka gränsen med (index). explored: rutor ägaren utforskat (Set), eller null
 // i spelarens vy (där är okända rutor null i map.terrain).
@@ -1596,7 +1598,7 @@ export function endTurn(state, seat) {
     const peak = Math.max(c.peak ?? citySize(c), citySize(c));
     if (city.size > peak) {
       city.peak = city.size;
-      if (growsBorderAt(city.size)) city.expand = (c.expand ?? 0) + 1;
+      if (growsBorderAt(city.size, state)) city.expand = (c.expand ?? 0) + 1;
     }
     const cost = city.build ? buildInfo(city.build).cost : null;
     // kräver bygget en resurs som inte längre är ledig väntar det (produktionen sparas)

@@ -7,11 +7,14 @@ import { gridOf } from "../src/shared/grid.js";
 let checks = 0, bad = 0, leaks = 0;
 const ok = (c, why) => { checks++; if (!c) { bad++; console.log("FEL:", why); } };
 const expectError = (fn, why) => { checks++; try { fn(); bad++; console.log("borde ha nekats:", why); } catch { /* rätt */ } };
-ok([2, 4, 6, 8].every(growsBorderAt) && ![1, 3, 5, 7].some(growsBorderAt), "varannan storlek");
+ok([2, 4, 6, 8].every(n => growsBorderAt(n)) && ![1, 3, 5, 7].some(n => growsBorderAt(n)), "varannan storlek");
+// regelversion 4 (Gustafs önskemål 2026-12-09): varje ny storlek från 2
+ok([2, 3, 4, 5, 6].every(n => growsBorderAt(n, { rulesVersion: 4 })) && !growsBorderAt(1, { rulesVersion: 4 }), "version 4: varje storlek");
 
 let games = 0;
 for (let g = 0; g < 30; g++) {
-  let st = createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 7100 + g });
+  // regelversion 1–3: en ruta varannan storlek (pågående spel); version 4 provas nedan
+  let st = { ...createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 7100 + g }), rulesVersion: 3 };
   st = foundCity(st, 0, st.units.find(u => u.owner === 0 && u.type === "settler").id).state;
   const grid = gridOf(st.map);
   const id = st.cities[0].id;

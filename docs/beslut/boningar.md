@@ -118,3 +118,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   när ägarens nästa tur börjar försvinner en slumpad enhet med boningen som hemboning, en per tur så länge bristen består; finns
   ingen sådan krymper boningen 1 (aldrig under 1). Ägaren får en ruta om det. Claudes val: matförrådet rörs inte en tur med brist
   (förut åts förrådet först och boningen krympte när det tog slut).
+- Gustafs önskemål 2026-12-09 (v0.278): gränsen får en ruta varje gång boningen växer till en ny största storlek (2, 3, 4 …),
+  inte bara varannan. Regelversion 4 (`growsBorderAt(size, state)`); pågående spel behåller varannan storlek.
