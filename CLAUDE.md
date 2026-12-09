@@ -19,6 +19,11 @@ Struktur, terräng, driftsättning i detalj och nästa steg: README.md (läs bar
   utan att fråga. Räkna upp versionen (`id="version"` i index.html, v0.196 → v0.197 …) i varje
   commit, vänta in GitHub Actions (`gh run list`) och säg vilken version som ska synas.
   Radering av data och annat som inte går att ångra: fråga först.
+- Två spår (Gustafs beslut 2026-12-09), så länge spel pågår: det som är kompatibelt med pågående spel
+  (utseende, texter, gränssnitt, nya tabeller och serveranrop, nya val i lobbyn) går direkt till main enligt
+  sjösättningen ovan. Det som ändrar regler eller sparat spelläge byggs på grenen `utveckling`, som hålls
+  uppdaterad med main och läggs på main först när de pågående spelen är klara. Säg i varje svar vilket spår
+  en ändring hamnar i; är det oklart, fråga.
 - Commits: `git -c user.name="Claude" -c user.email="noreply@anthropic.com" commit`, push med
   `git -c push.negotiate=true push`, med sessionens attributionsrader.
 - Skicka aldrig serverkoden genom chatten (den läggs upp av GitHub Action vid push).
