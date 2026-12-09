@@ -95,7 +95,7 @@ console.log({ games, built, speedChecks, bad, fails, leaks });
   for (const u of enemy) if ("hp" in u) hpBad++;   // andra ser inte hälsan
   s = foundCity(s, 0, s.units.find(u => u.owner === 0 && u.type === "settler").id).state;
   s = setCityBuild(s, 0, s.cities[0].id, "worker").state;
-  for (let r = 0; r < 20 && s.cities[0].build; r++) s = endTurn(endTurn(s, 0).state, 1).state;
+  for (let r = 0; r < 60 && s.cities[0].build; r++) s = endTurn(endTurn(s, 0).state, 1).state;   // startplatsen kan ge lite produktion
   const w = s.units.find(u => u.type === "worker");
   if (!w || "hp" in w) hpBad++;
   console.log({ health: "klar", bad: hpBad });

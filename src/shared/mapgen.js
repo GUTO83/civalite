@@ -331,7 +331,9 @@ export function findStartPositions(map, players, seed = map.seed) {
   if (candidates.length < players) return null;
 
   const spread = map.radius ?? MAP_SIZES[map.size]?.startSpread ?? 8;
-  const minNeeded = Math.max(4, Math.round(spread * (players === 2 ? 1.0 : 0.7)));
+  // minst 6 rutor isär, så att ingen ser en annan spelare från början (startfigurerna ser 3 rutor; öknen, v0.274,
+  // gjorde bra startrutor färre så att det annars kunde hända)
+  const minNeeded = Math.max(6, Math.round(spread * (players === 2 ? 1.0 : 0.7)));
   let best = null;
   for (let trial = 0; trial < 400; trial++) {
     const pick = [];
