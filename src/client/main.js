@@ -224,7 +224,8 @@ async function openGame(code, { quiet = false } = {}) {
   } catch (err) {
     console.error(err);
     // syns spelet inte än (t.ex. när lobbyn just blivit ett spel) skulle ett tyst fel ge en vit sida: visa felet
-    const shown = String(openGame.stamp ?? "").startsWith("active");
+    // en lobby som redan syns räknas också: ett tillfälligt nätfel när lobbyn frågar igen ska inte visas (2026-12-09)
+    const shown = String(openGame.stamp ?? "").startsWith("active") || current?.game?.code === code;
     if (!quiet || !shown) { $("gameLoading").hidden = false; $("gameLoading").textContent = `Spelet kunde inte laddas: ${err.message || err}`;
       if (err.stack) showError(String(err.stack).split("\n").slice(0, 4).join("\n")); }
     if (!quiet) return;
