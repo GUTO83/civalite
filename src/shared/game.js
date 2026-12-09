@@ -11,11 +11,9 @@ import { makeRng } from "./rng.js";
 
 // Regelversion (Gustafs beslut 2026-12-09): ett spel får versionen när det skapas och behåller den. Regeländringar som
 // inte får störa pågående spel gäller bara från en viss version (rulesAtLeast); äldre spel spelar vidare som förut.
-//   1: reglerna fram till v0.254
-//   2: att förstöra en utvinning eller bro tar en runda och avbryts vid anfall; påbörjad förskansning avbryts vid anfall
-//   3: Fiske går att forska på (fisken syns på kartan med den)
-//   4: gränsen får en ruta varje gång boningen växer till en ny storlek (förut varannan: 2, 4, 6 …)
-export const RULES_VERSION = 4;
+// Höj RULES_VERSION, skriv här vad versionen innebär och skydda det nya med rulesAtLeast(state, N).
+//   1: reglerna sedan 2026-12-09 (versionerna före togs bort när alla gamla spel raderats, Gustafs beslut)
+export const RULES_VERSION = 1;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const PLAYER_COLORS = ["#d8453d", "#3a7bd5", "#e9b824", "#8e5cc9"];
@@ -156,8 +154,8 @@ export function cityTiles(map, city) {
 // största storleken den haft, så att den inte får en ruta igen om den krymper och växer). Ägaren
 // väljer en utforskad ruta intill gränsen som inte hör till någon boning, land eller vatten
 // (serveråtgärd expand_border); rutans mat och produktion går sedan till boningen.
-// Regelversion 4 (Gustafs önskemål 2026-12-09): en ruta för varje ny storlek (2, 3, 4 …)
-export const growsBorderAt = (size, state = null) => size >= 2 && (rulesAtLeast(state, 4) || size % 2 === 0);
+// en ruta för varje ny storlek (2, 3, 4 …; Gustafs önskemål 2026-12-09, förut varannan)
+export const growsBorderAt = size => size >= 2;
 
 // Rutor boningen kan utöka gränsen med (index). explored: rutor ägaren utforskat (Set), eller null
 // i spelarens vy (där är okända rutor null i map.terrain).
@@ -487,12 +485,7 @@ export function destroyBridge(state, seat, unitId) {
   const problem = bridgeProblem(state, unit);
   if (problem) throw new Error(problem);
   const i = gridOf(state.map).index(unit.q, unit.r);
-  if (!rulesAtLeast(state, 2)) {   // regelversion 1: bron försvinner direkt
-    const { [i]: _gone, ...roads } = state.roads ?? {};
-    const { [i]: _b, ...bridges } = state.bridges ?? {};   // trät blir ledigt
-    const units = state.units.map(u => { if (u.id !== unitId) return u; const { fortify, work, ...rest } = u; return { ...rest, mp: 0, riverStep: true, acted: true }; });
-    return { state: { ...state, roads, units, ...(state.bridges ? { bridges } : {}) }, event: { type: "destroy_bridge", seat, payload: { unitId, tile: i } } };
-  }
+
   // tar en hel runda (Gustafs önskemål 2026-12-07): bron försvinner när ägarens nästa tur börjar (razeDone), om
   // figuren inte anfallits innan dess; en förskansning eller ett arbete bryts
   const units = state.units.map(u => { if (u.id !== unitId) return u; const { fortify, work, ...rest } = u; return { ...rest, mp: 0, riverStep: true, acted: true, raze: { kind: "bridge", tile: i } }; });
@@ -599,16 +592,7 @@ export function pillage(state, seat, unitId) {
   const grid = gridOf(state.map), i = grid.index(unit.q, unit.r);
   const owner = improvementOwner(state, i), resource = state.improvements[i];
   const inside = borderOwners(state).get(i) === owner;
-  if (!rulesAtLeast(state, 2)) {   // regelversion 1: utvinningen försvinner direkt
-    const { [i]: _gone, ...improvements } = state.improvements;
-    const { [i]: _for, ...improvedFor } = state.improvedFor ?? {};
-    const units = state.units.map(u => { if (u.id !== unitId) return u; const { fortify, ...rest } = u; return { ...rest, mp: 0, riverStep: true, acted: true }; });
-    const seenBy = [];
-    for (let s = 0; s < state.settings.players; s++) if (s !== seat && visibleTiles(state, s).has(i)) seenBy.push(s);
-    const pillaged = { ...(state.pillaged ?? {}), [i]: 1 };
-    const next = worsenRelation({ ...state, units, improvements, improvedFor, pillaged }, seat, owner, inside ? "war" : "hostile");
-    return { state: next, event: { type: "pillage", seat, payload: { unitId, at: [unit.q, unit.r], resource, owner, inside, seenBy } } };
-  }
+
   // tar en hel runda (Gustafs önskemål 2026-12-07): figuren bränner med en fackla och utvinningen försvinner när
   // ägarens nästa tur börjar (razeDone), om figuren inte anfallits innan dess. Claudes val: relationen blir sämre
   // redan nu, när förstörelsen börjar (det är då handlingen syns), och ägaren får veta det direkt.
@@ -839,7 +823,7 @@ export function researchTurnsLeft(research, tech, perRound) {
 export const RESEARCH_CHOICES = 3;
 export function researchOffer(state, seat) {
   const known = playerTechs(state, seat);
-  const options = availableTechs(known, state.rulesVersion ?? 1);
+  const options = availableTechs(known);
   if (options.length <= RESEARCH_CHOICES) return options;
   const rng = makeRng((((state.researchSalt ?? state.decoSalt ?? 1) >>> 0) ^ Math.imul(seat + 1, 0x9e3779b1) ^ Math.imul(known.length + 1, 0x85ebca6b)) >>> 0);
   const pool = [...options];
@@ -848,7 +832,7 @@ export function researchOffer(state, seat) {
 }
 export function setResearch(state, seat, tech) {
   if (state.currentSeat !== seat) throw new Error("Det är inte din tur");
-  if (tech != null && !availableTechs(playerTechs(state, seat), state.rulesVersion ?? 1).includes(tech)) throw new Error("Det går inte att forska på den teknologin");
+  if (tech != null && !availableTechs(playerTechs(state, seat)).includes(tech)) throw new Error("Det går inte att forska på den teknologin");
   if (tech != null && !researchOffer(state, seat).includes(tech)) throw new Error("Den teknologin finns inte bland valen just nu");
   const research = Array.from({ length: state.settings.players }, (_, s) => playerResearch(state, s));
   research[seat] = { ...research[seat], tech: tech ?? null };
@@ -1598,7 +1582,7 @@ export function endTurn(state, seat) {
     const peak = Math.max(c.peak ?? citySize(c), citySize(c));
     if (city.size > peak) {
       city.peak = city.size;
-      if (growsBorderAt(city.size, state)) city.expand = (c.expand ?? 0) + 1;
+      if (growsBorderAt(city.size)) city.expand = (c.expand ?? 0) + 1;
     }
     const cost = city.build ? buildInfo(city.build).cost : null;
     // kräver bygget en resurs som inte längre är ledig väntar det (produktionen sparas)

@@ -5,7 +5,7 @@
 // En skadad figur slåss sämre. Når hälsan 0 dör figuren; dör försvararen går anfallaren in på
 // rutan. Civila figurer (bosättare, arbetare) kan inte strida: går en fiende in på deras ruta
 // förstörs de. Ett anfall tar resten av rundans förflyttning.
-import { reachableTiles, UNIT_TYPES, unitStrength, unitRangedStrength, movesLeft, maxHp, unitHp, visibleTiles, isFortified, FORTIFY_BONUS, isRanged, facingAngle, borderOwners, worsenRelation, rulesAtLeast } from "./game.js";
+import { reachableTiles, UNIT_TYPES, unitStrength, unitRangedStrength, movesLeft, maxHp, unitHp, visibleTiles, isFortified, FORTIFY_BONUS, isRanged, facingAngle, borderOwners, worsenRelation } from "./game.js";
 import { gridOf } from "./grid.js";
 import { terrainInfo, FEATURES } from "./terrain.js";
 import { makeRng } from "./rng.js";
@@ -217,7 +217,6 @@ export function applyAttack(state, seat, unitId, q, r) {
     // en figur som bränner något eller håller på att förskansa sig och anfalls avbryter det (Gustafs önskemål 2026-12-07);
     // en färdig förskansning står kvar
     if (military && u.id === military.id) {
-      if (!rulesAtLeast(state, 2)) return { ...u, hp: defHp };   // regelversion 1: inget avbryts
       const { raze, fortify, ...rest } = u;
       return { ...rest, hp: defHp, ...(fortify && fortify !== "pending" ? { fortify } : {}) };
     }
@@ -241,7 +240,7 @@ export function applyAttack(state, seat, unitId, q, r) {
       defender: military ? info(military) : null, civilians: civilians.map(info),
       toAttacker, toDefender, attackerDied, defenderDied: !!military && defenderDied, moved, ranged, seenBy,
       ...(military?.raze && !defenderDied ? { razeStopped: true } : {}),
-      ...(military?.fortify === "pending" && !defenderDied && rulesAtLeast(state, 2) ? { fortifyStopped: true } : {}),
+      ...(military?.fortify === "pending" && !defenderDied ? { fortifyStopped: true } : {}),
     } },
   };
 }

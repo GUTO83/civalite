@@ -1,4 +1,4 @@
-// Gränsen växer: vid storlek 2, 4, 6 … (första gången) får boningen välja en ruta intill gränsen
+// Gränsen växer: vid storlek 2, 3, 4 … (första gången; förut 2, 4, 6, ändrat 2026-12-09) får boningen välja en ruta intill gränsen
 // som inte hör till någon boning; rutans mat och produktion går till boningen.
 import { createGame, foundCity, endTurn, playerView, cityTerritory, cityYields, borderCandidates, expandBorder,
   growsBorderAt, growthNeeded, tileYields } from "../src/shared/game.js";
@@ -7,14 +7,12 @@ import { gridOf } from "../src/shared/grid.js";
 let checks = 0, bad = 0, leaks = 0;
 const ok = (c, why) => { checks++; if (!c) { bad++; console.log("FEL:", why); } };
 const expectError = (fn, why) => { checks++; try { fn(); bad++; console.log("borde ha nekats:", why); } catch { /* rätt */ } };
-ok([2, 4, 6, 8].every(n => growsBorderAt(n)) && ![1, 3, 5, 7].some(n => growsBorderAt(n)), "varannan storlek");
-// regelversion 4 (Gustafs önskemål 2026-12-09): varje ny storlek från 2
-ok([2, 3, 4, 5, 6].every(n => growsBorderAt(n, { rulesVersion: 4 })) && !growsBorderAt(1, { rulesVersion: 4 }), "version 4: varje storlek");
+// varje ny storlek från 2 (Gustafs önskemål 2026-12-09)
+ok([2, 3, 4, 5, 6].every(n => growsBorderAt(n)) && !growsBorderAt(1), "varje storlek");
 
 let games = 0;
 for (let g = 0; g < 30; g++) {
-  // regelversion 1–3: en ruta varannan storlek (pågående spel); version 4 provas nedan
-  let st = { ...createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 7100 + g }), rulesVersion: 3 };
+  let st = createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 7100 + g });
   st = foundCity(st, 0, st.units.find(u => u.owner === 0 && u.type === "settler").id).state;
   const grid = gridOf(st.map);
   const id = st.cities[0].id;
@@ -30,7 +28,7 @@ for (let g = 0; g < 30; g++) {
   growTo(2);
   ok(city().expand === 1, "storlek 2: en ruta att välja");
   growTo(3);
-  ok(city().expand === 1, "storlek 3: ingen ny");
+  ok(city().expand === 2, "storlek 3: en till");
   // välj en ruta: inte för långt bort, inte en annans boning
   const cands = borderCandidates(st, city(), new Set(st.explored[0]));
   ok(cands.size > 0, "det finns rutor att välja");
@@ -44,16 +42,22 @@ for (let g = 0; g < 30; g++) {
   const other = { id: 999, owner: 1, name: "X", ...grid.coord(pick), size: 1, territory: [pick] };
   ok(!borderCandidates({ ...st, cities: [...st.cities, other] }, city(), new Set(st.explored[0])).has(pick), "inte en annan bonings ruta");
   st = expandBorder({ ...st, currentSeat: 0 }, 0, id, grid.coord(pick).q, grid.coord(pick).r).state;
-  ok(cityTerritory(st.map, city()).includes(pick) && city().expand === 0, "rutan hör till boningen");
+  ok(cityTerritory(st.map, city()).includes(pick) && city().expand === 1, "rutan hör till boningen");
   const after = cityYields(st.map, city()), y = tileYields(st.map, pick);
   ok(after.food === before.food + y.food && Math.abs(after.production - (before.production + y.production)) < 1e-9, "rutans mat och produktion går till boningen");
-  expectError(() => expandBorder({ ...st, currentSeat: 0 }, 0, id, grid.coord([...cands][1] ?? pick).q, grid.coord([...cands][1] ?? pick).r), "inget kvar att välja");
+  const second = [...borderCandidates(st, city(), new Set(st.explored[0]))][0];
+  if (second !== undefined) {
+    st = expandBorder({ ...st, currentSeat: 0 }, 0, id, grid.coord(second).q, grid.coord(second).r).state;
+    ok(city().expand === 0, "andra rutan vald");
+    const third = [...borderCandidates(st, city(), new Set(st.explored[0]))][0] ?? second;
+    expectError(() => expandBorder({ ...st, currentSeat: 0 }, 0, id, grid.coord(third).q, grid.coord(third).r), "inget kvar att välja");
+  }
   // andra ser den nya gränsen (om de ser boningen), men inte expand
   const seen = playerView({ ...st, explored: [st.explored[0], st.explored[0]] }, 1).cities.find(c => c.id === id);
   if (seen) { ok(seen.territory.includes(pick), "andra ser den nya gränsen"); if ("expand" in seen || "peak" in seen) leaks++; }
-  // krymper och växer igen till 2: ingen ny ruta; 4: en ny
-  st = { ...st, cities: st.cities.map(c => (c.id === id ? { ...c, size: 1 } : c)) };
-  growTo(2);
+  // krymper och växer igen till 3: ingen ny ruta; 4: en ny
+  st = { ...st, cities: st.cities.map(c => (c.id === id ? { ...c, size: 1, expand: 0 } : c)) };
+  growTo(3);
   ok(!(city().expand > 0), "ingen ny ruta när den växer till en storlek den redan haft");
   growTo(4);
   ok(city().expand === 1, "storlek 4: en ny ruta");

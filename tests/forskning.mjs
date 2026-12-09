@@ -8,10 +8,10 @@ let games = 0, learned = 0, bad = 0, leaks = 0;
 const expectError = (fn, why) => { try { fn(); bad++; console.log("borde ha nekats:", why); } catch { /* rätt */ } };
 if (JSON.stringify(START_TECHS) !== '["woodworking"]') bad++;
 for (const r of Object.values(RESOURCES)) if (r.revealedBy && !TECHS[r.revealedBy]) { bad++; console.log("okänd teknologi", r.revealedBy); }
-if (JSON.stringify(availableTechs(START_TECHS)) !== '["hunting","agriculture","flintknapping","roadbuilding"]') { bad++; console.log("fel val", availableTechs(START_TECHS)); }
+if (JSON.stringify(availableTechs(START_TECHS)) !== '["hunting","fishing","agriculture","flintknapping","roadbuilding"]') { bad++; console.log("fel val", availableTechs(START_TECHS)); }
 // Brobygge kräver Vägbygge
-// Fiske (Gustafs önskemål 2026-12-09): bara i spel med regelversion 3 eller senare
-if (availableTechs(START_TECHS).includes("fishing") || !availableTechs(START_TECHS, 3).includes("fishing")) { bad++; console.log("Fiske: fel regelversion"); }
+// Fiske går att forska på (Gustafs önskemål 2026-12-09)
+if (!availableTechs(START_TECHS).includes("fishing")) { bad++; console.log("Fiske saknas"); }
 if (availableTechs(START_TECHS).includes("bridgebuilding") || !availableTechs([...START_TECHS, "roadbuilding"]).includes("bridgebuilding")) { bad++; console.log("Brobygge ska kräva Vägbygge"); }
 if (RESOURCES.flint.revealedBy !== "flintknapping" || RESOURCES.stone.revealedBy !== "masonry") bad++;
 
@@ -27,11 +27,11 @@ for (let g = 0; g < 30; g++) {
   state = foundCity(state, 0, state.units.find(u => u.owner === 0 && u.type === "settler").id).state;
   // forskningsvalen (Gustafs beslut 2026-12-04): tre slumpade bland dem man kan forska på, stabila tills en blir klar
   const offer = researchOffer(state, 0);
-  if (offer.length !== Math.min(RESEARCH_CHOICES, availableTechs(state.techs[0], state.rulesVersion).length) || offer.some(t => !availableTechs(state.techs[0], state.rulesVersion).includes(t))) { bad++; console.log("fel val", offer); }
+  if (offer.length !== Math.min(RESEARCH_CHOICES, availableTechs(state.techs[0]).length) || offer.some(t => !availableTechs(state.techs[0]).includes(t))) { bad++; console.log("fel val", offer); }
   if (JSON.stringify(researchOffer(state, 0)) !== JSON.stringify(offer)) { bad++; console.log("valen ändras"); }
   if (JSON.stringify(playerView(state, 0).researchOptions) !== JSON.stringify(offer)) { bad++; console.log("vyn har inte valen"); }
   if ("researchSalt" in playerView(state, 0)) leaks++;
-  const outside = availableTechs(state.techs[0], state.rulesVersion).find(t => !offer.includes(t));
+  const outside = availableTechs(state.techs[0]).find(t => !offer.includes(t));
   if (outside) expectError(() => setResearch(state, 0, outside), "inte bland valen");
   const tech = offer[g % offer.length];
   state = setResearch(state, 0, tech).state;

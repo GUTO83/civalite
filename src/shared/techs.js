@@ -32,8 +32,8 @@ export const TECHS = {
   horsearchery: { name: "Skjuta från hästryggen", cost: 36, requires: ["horseriding"], effect: "häst till bågskyttar (+1 förflyttning)",
     icon: `<path d="M3 21.5l2-6.5c-.8-2.6.4-6 3.4-7.7l1.3-1.8.9 2.2c2.2.5 4.3 2.2 5.2 4.8l-1.7 1.3-2.2-.9-1.3 1.7 1.3 7z" fill="currentColor"/>
       <path d="M17 2.5c4 2.5 4 8.5 0 11" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M13 8h8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>` },   // båge över hästen
-  // gömd 2026-12-04 tills fisk kan förädlas; tillbaka 2026-12-09 (Gustafs önskemål), men bara i spel med regelversion 3
-  fishing: { name: "Fiske", cost: 16, requires: ["woodworking"], fromRules: 3,
+  // gömd 2026-12-04 tills fisk kunde utvinnas; tillbaka 2026-12-09 (Gustafs önskemål)
+  fishing: { name: "Fiske", cost: 16, requires: ["woodworking"],
     icon: `<path d="M2.5 12c3.5-6 11-6.5 15-0.2-4 6.3-11.5 5.8-15 .2z" fill="currentColor"/>
       <path d="M17 11.8l4.5-4v8.4z" fill="currentColor"/>` },   // fisk
   agriculture: { name: "Jordbruk", cost: 20, requires: ["woodworking"],
@@ -69,6 +69,6 @@ export const playerTechs = (state, seat) => state.techs?.[seat] ?? START_TECHS;
 
 // Teknologier spelaren kan forska på nu: har dem inte, men har allt de kräver, och de går att
 // forska på (inte available: false)
-// rules: spelets regelversion (state.rulesVersion; saknas = 1)
+// rules: spelets regelversion (state.rulesVersion; saknas = 1), för teknologier med fromRules
 export const availableTechs = (known, rules = 1) => Object.keys(TECHS).filter(t => TECHS[t].available !== false
   && (TECHS[t].fromRules ?? 1) <= rules && !known.includes(t) && (TECHS[t].requires ?? []).every(r => known.includes(r)));

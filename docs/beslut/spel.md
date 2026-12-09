@@ -103,3 +103,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   skrev "Aztek"; Claudes val: "Aztekerna" som "Ottomanerna"). Claudes val: flaggorna (Kina röd med gula stjärnor, Spanien
   rött-gult-rött, Zulu sköld med spjut, Ottomanerna röd med vit halvmåne och stjärna, Aztekerna turkos med en sol) och
   boningsnamnen.
+- Gustafs beslut 2026-12-09 (v0.283): alla spel raderades inför en större uppdatering, och koden för regelversionerna 1–3
+  togs bort (förstöra tar alltid en runda, förskansning avbryts vid anfall, Fiske finns, gränsen växer vid varje ny
+  storlek). Systemet finns kvar (`RULES_VERSION` = 1, `rulesAtLeast`, `fromRules` i techs.js) för framtida ändringar.

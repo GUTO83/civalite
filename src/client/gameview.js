@@ -14,7 +14,7 @@ import { sleep, glide, stepTo, lunge, shoot, growIn, point, tween } from "./rend
 import { reachableTiles, movesLeft, maxMoves, UNIT_TYPES, tileYields, tileMoveCost, hasRiver, hasFreshWater,
   foundCityProblem, cityYields, cityTerritory, citySize, CITY_NAME_MAX, buildTurnsLeft, speedFactor,
   improveProblem, IMPROVE_ROUNDS, researchPerRound, maxHp, unitHp, isFortified, fortifyProblem, FORTIFY_BONUS, EQUIPMENT, equipTech, equipProblem, transferTargets, unitStrength, unitRangedStrength, unitHomeCity, resourcesOnTile,
-  roadProblem, hasRoad, ROAD_ROUNDS, BUILDABLE, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, buildInfo, fortProblem, FORT_ROUNDS, bridgeProblem, rulesAtLeast, improvementOwner, moveRelationRisks, attackRelationRisks, pillageProblem, pillageRelationRisks, isRanged, RELATION_NAMES, diplomacyChoices, diplomacyChoice, enemyOccupied, isCapital, foundRelationRisks, expandRelationRisks, cityResources, cityFood, unitUpkeep } from "../shared/game.js";
+  roadProblem, hasRoad, ROAD_ROUNDS, BUILDABLE, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, buildInfo, fortProblem, FORT_ROUNDS, bridgeProblem, improvementOwner, moveRelationRisks, attackRelationRisks, pillageProblem, pillageRelationRisks, isRanged, RELATION_NAMES, diplomacyChoices, diplomacyChoice, enemyOccupied, isCapital, foundRelationRisks, expandRelationRisks, cityResources, cityFood, unitUpkeep } from "../shared/game.js";
 import { attackTargets, predictAttack } from "../shared/combat.js";
 import { renderAttackWindow } from "./attackwindow.js";
 import { terrainInfo, FEATURES } from "../shared/terrain.js";
@@ -959,14 +959,12 @@ function cancelAttack() {
 }
 $("attackWindow").addEventListener("click", e => { if (e.target === e.currentTarget) cancelAttack(); });
 addEventListener("keydown", e => { if (e.key === "Escape" && pendingAttack) cancelAttack(); });
-// Regelversion 2 eller senare i det visade spelet (äldre spel: förstörelse direkt, inget avbryts vid anfall)
-const newRules = () => rulesAtLeast(shown.data.view, 2);
 // Förskansning: status och knapp för en egen figur som kan strida
 function fortifyControls(unit) {
   const span = (text, cls = "") => Object.assign(document.createElement("span"), { textContent: text, className: cls });
   const pct = Math.round(FORTIFY_BONUS * 100);
   if (unit.fortify === "done") { panelHints.push("Går eller anfaller figuren bryts förskansningen."); return [span(`Förskansad: +${pct} % i försvar.`)]; }
-  if (unit.fortify === "pending") return [span("Förskansar sig – klar när din nästa tur börjar." + (newRules() ? " Anfalls figuren innan dess avbryts det." : ""))];
+  if (unit.fortify === "pending") return [span("Förskansar sig – klar när din nästa tur börjar. Anfalls figuren innan dess avbryts det.")];
   if (!myTurn() || fortifyProblem(unit)) return [];
   const btn = Object.assign(document.createElement("button"), { type: "button", className: "primary", textContent: "Förskansa" });
   btn.addEventListener("click", () => {
@@ -975,7 +973,7 @@ function fortifyControls(unit) {
     btn.textContent = "Förskansar…";
     actions.onFortify(unit.id);
   });
-  return [withInfo(btn, `+${pct} % i försvar. Tar figurens tur; förskansningen och skölden kommer när din nästa tur börjar.${newRules() ? " Anfalls figuren innan dess avbryts förskansningen." : ""}`)];
+  return [withInfo(btn, `+${pct} % i försvar. Tar figurens tur; förskansningen och skölden kommer när din nästa tur börjar. Anfalls figuren innan dess avbryts förskansningen.`)];
 }
 // Förstöra en annan spelares förädling på rutan (Gustafs beslut 2026-12-05); varnar först om relationen blir sämre
 function pillageControls(unit) {
@@ -991,15 +989,15 @@ function pillageControls(unit) {
     const go = () => {
       if (!actions || replaying || walking) return;
       btn.disabled = true;
-      btn.textContent = newRules() ? "Tänder facklan…" : "Förstör…";
+      btn.textContent = "Tänder facklan…";
       actions.onPillage(unit.id);
     };
     const risks = pillageRelationRisks(pv, unit, relationNow);
     if (risks.length) warnRelation(risks, go); else go();
   });
   return [withInfo(btn, `Utvinningen (${(resourceInfo(res)?.name ?? res ?? "").toLowerCase()}) försvinner och ägarens boning förlorar resursen. `
-    + (newRules() ? "Tar en hel runda: figuren bränner med en fackla och utvinningen försvinner när din nästa tur börjar. Anfalls figuren innan dess avbryts det. "
-      + "Inom ägarens gräns blir det krig, annars fientlighet (redan när du börjar)." : "Tar figurens tur. Inom ägarens gräns blir det krig, annars fientlighet."))];
+    + "Tar en hel runda: figuren bränner med en fackla och utvinningen försvinner när din nästa tur börjar. Anfalls figuren innan dess avbryts det. "
+    + "Inom ägarens gräns blir det krig, annars fientlighet (redan när du börjar).")];
 }
 // Utrustning (Gustafs beslut 2026-12-04): flintyxa och häst. Knapp per sak när spelaren har teknologin
 // (grå med skälet i infosymbolen om det inte går); det figuren redan har står i den stora rutan.
@@ -1064,11 +1062,11 @@ function bridgeControls(unit) {
   btn.addEventListener("click", () => {
     if (!actions || replaying || walking) return;
     btn.disabled = true;
-    btn.textContent = newRules() ? "Tänder facklan…" : "Förstör…";
+    btn.textContent = "Tänder facklan…";
     actions.onDestroyBridge(unit.id);
   });
   return [withInfo(btn, "Bron försvinner och floden måste korsas som vanligt igen. "
-    + (newRules() ? "Tar en hel runda: bron försvinner när din nästa tur börjar. Anfalls figuren innan dess avbryts det. " : "Tar figurens tur. ")
+    + "Tar en hel runda: bron försvinner när din nästa tur börjar. Anfalls figuren innan dess avbryts det. "
     + "Påverkar inte relationen till någon.")];
 }
 // Träfästning (Gustafs beslut 2026-12-05): knapp för arbetaren; gråad med förklaring när det inte går
