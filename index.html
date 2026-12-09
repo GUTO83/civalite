@@ -401,6 +401,11 @@
     text-shadow: 0 1px 2px rgba(0, 0, 0, .5); }
   .back { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 10px; background: var(--panel); border: 1px solid var(--line);
     color: var(--ink); text-decoration: none; font-size: 26px; line-height: 1; padding-bottom: 3px; }
+  .back.gear { font-size: 24px; }
+  .settings .cw-body { display: grid; gap: 10px; min-width: min(280px, 80vw); }
+  .settings h3 { margin: 0 0 4px; font: 400 22px Marcellus, Georgia, serif; color: #fff; }
+  .settings .cw-body > button { width: 100%; }
+  .settings .notifybtn { justify-self: stretch; }
   .back:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 
   /* Startsidan */
@@ -447,7 +452,7 @@
 </script>
 </head>
 <body>
-<div class="version" id="version">v0.259</div>
+<div class="version" id="version">v0.260</div>
 <section id="start" class="sea">
   <div class="start-inner">
     <svg id="startArt" class="art" role="img" aria-label="En ö med fält, skogar, kullar och berg"></svg>
@@ -476,7 +481,7 @@
 
 <section id="newGameView" class="sea" hidden>
   <div class="bar">
-    <a class="back" href="#" aria-label="Till startsidan">‹</a>
+    <a class="back gear" href="#" aria-label="Inställningar" title="Inställningar">⚙</a>
     <div class="brand">Civalite</div>
   </div>
   <div class="card" role="form" aria-labelledby="newGameTitle">

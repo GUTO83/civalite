@@ -1,6 +1,7 @@
 // Spelvyn: visar partiet ur spelarens perspektiv, så som servern skickar det, och låter
 // spelaren välja och flytta sina enheter när det är hens tur. Själva draget görs av servern;
 // här visas bara vart enheten kan gå (samma regler som servern använder).
+import { notifyControl } from "./notify.js";
 import * as THREE from "three";
 import { DIRS as HEX_DIRS } from "../shared/hex.js";
 import { createScene } from "./render/scene.js";
@@ -64,29 +65,43 @@ function announceGameOver() {
   gameOverShown.add(shown.code);
   showNotice("Game over", "Du har förlorat alla dina boningar.");
 }
-// Pilen till startsidan under ett pågående spel (Gustafs beslut 2026-12-05): fråga om spelaren ger upp eller tar
-// en paus. Paus = till startsidan som förut; Ge upp = ute (som när sista boningen går förlorad). Ger true om frågan visas.
-export function askLeave() {
+// Kugghjulet uppe till vänster (Gustafs önskemål 2026-12-09, ersätter pilen): inställningar i en ruta med
+// "Gå till huvudmenyn", notiser av/på och "Ge upp" (bara under ett pågående spel där spelaren är kvar; frågar först).
+// Ge upp = ute (som när sista boningen går förlorad). Ger true om rutan visas.
+export function openSettings() {
   const d = shown?.data;
-  if (!d || d.game.status !== "active" || d.view.eliminated?.includes(d.seat) || replaying) return false;
+  if (!d) return false;
   const win = $("expandNotice");
-  const box = Object.assign(document.createElement("div"), { className: "cw-box info" });
-  box.setAttribute("role", "alertdialog");
+  const box = Object.assign(document.createElement("div"), { className: "cw-box info settings" });
+  box.setAttribute("role", "dialog");
+  box.setAttribute("aria-label", "Inställningar");
   const body = Object.assign(document.createElement("div"), { className: "cw-body" });
-  const text = Object.assign(document.createElement("p"), { textContent: "Vill du ge upp eller bara ta en paus?" });
-  text.style.margin = "0";
-  text.append(document.createElement("br"), "Ger du upp är du ute ur spelet och dina boningar blir ruiner.");
   const btn = (label, cls, fn) => {
     const b = Object.assign(document.createElement("button"), { type: "button", className: cls, textContent: label });
-    b.addEventListener("click", () => { win.hidden = true; fn(); });
+    b.addEventListener("click", fn);
     return b;
   };
-  const pause = btn("Paus", "primary", () => { location.hash = ""; });
-  body.append(text, buttonRow(btn("Ge upp", "", () => actions?.onResign?.()), pause, btn("Avbryt", "secondary", () => {})));
+  const close = () => { win.hidden = true; };
+  const title = Object.assign(document.createElement("h3"), { textContent: "Inställningar" });
+  const menu = btn("Gå till huvudmenyn", "primary", () => { close(); location.hash = ""; });
+  const canResign = d.game.status === "active" && !d.view.eliminated?.includes(d.seat) && !replaying;
+  const main = () => {
+    body.replaceChildren(title, menu, notifyControl(),
+      ...(canResign ? [btn("Ge upp", "", confirmResign)] : []), btn("Stäng", "secondary", close));
+    menu.focus();
+  };
+  const confirmResign = () => {
+    const text = Object.assign(document.createElement("p"), { textContent: "Vill du verkligen ge upp?" });
+    text.style.margin = "0";
+    text.append(document.createElement("br"), "Du är ute ur spelet och dina boningar blir ruiner.");
+    const no = btn("Avbryt", "secondary", main);
+    body.replaceChildren(text, buttonRow(btn("Ge upp", "", () => { close(); actions?.onResign?.(); }), no));
+    no.focus();
+  };
   box.append(body);
   win.replaceChildren(box);
   win.hidden = false;
-  pause.focus();
+  main();
   return true;
 }
 // Vinst (Gustafs beslut 2026-12-05): bara en spelare kvar. OK avslutar och tar spelaren till startsidan.

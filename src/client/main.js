@@ -376,9 +376,9 @@ function route() {
   if (code) openGame(code); else clearTimeout(pollTimer);
 }
 
-// pilen i spelvyn: under ett pågående spel frågar den om man ger upp eller tar en paus (Gustafs beslut 2026-12-05)
+// kugghjulet i spelvyn öppnar inställningarna (Gustafs önskemål 2026-12-09)
 document.querySelector("#gameView .back")?.addEventListener("click", e => {
-  if (gameView?.askLeave()) e.preventDefault();
+  if (gameView?.openSettings()) e.preventDefault();
 });
 $("newGame").addEventListener("click", () => { location.hash = "nytt-spel"; });
 $("startGame").addEventListener("click", async () => {
