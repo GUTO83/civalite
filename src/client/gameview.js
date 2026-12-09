@@ -1252,13 +1252,34 @@ function placeCityBadges() {
 }
 
 // Avkastningsläget (Gustafs önskemål 2026-12-09): reglaget under kugghjulet visar på varje utforskad ruta hur mycket
-// mat (🌾) och produktion (🔨) den ger en boning (tileYields: terrängen och floden). Valet sparas i webbläsaren.
+// mat och produktion den ger en boning (tileYields: terrängen och floden). Valet sparas i webbläsaren.
 let yieldsOn = (() => { try { return localStorage.getItem("civalite-yields") === "1"; } catch { return false; } })();
 const yieldMats = new Map();
+// Samma symboler och färger som i boningens fönster (ICONS i citywindow.js, .ico.food/.ico.production), ritade
+// i en 24×24-ruta: ax för mat och hammare för produktion
+function drawFoodIcon(ctx, x, y, s) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s / 24, s / 24);
+  ctx.strokeStyle = ctx.fillStyle = "#f3c24f";
+  ctx.lineWidth = 2; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(12, 22); ctx.lineTo(12, 8); ctx.stroke();
+  const grain = (cx, cy, rx, ry, deg) => { ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, deg * Math.PI / 180, 0, Math.PI * 2); ctx.fill(); };
+  grain(12, 4.6, 2.1, 3.1, 0);
+  grain(8.7, 9.4, 1.9, 3, -38); grain(15.3, 9.4, 1.9, 3, 38);
+  grain(8.7, 14.6, 1.9, 3, -38); grain(15.3, 14.6, 1.9, 3, 38);
+  ctx.restore();
+}
+function drawProdIcon(ctx, x, y, s) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s / 24, s / 24);
+  ctx.strokeStyle = ctx.fillStyle = "#e8894c";
+  ctx.lineWidth = 3.2; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(5, 20.5); ctx.lineTo(13.5, 12); ctx.stroke();
+  ctx.fill(new Path2D("M10.2 6.6l4.6-3.3 6.4 6.4-3.3 4.6-2.2-2.2-1.3 1.3-2.9-2.9 1.3-1.3z"));
+  ctx.restore();
+}
 function yieldMaterial(food, prod) {
   const key = food + "-" + prod;
   if (yieldMats.has(key)) return yieldMats.get(key);
-  const rows = [["🌾", food], ["🔨", prod]].filter(([, n]) => n > 0);
+  const rows = [[drawFoodIcon, food], [drawProdIcon, prod]].filter(([, n]) => n > 0);
   const S = 30, pad = 6, cols = Math.max(...rows.map(([, n]) => n));
   const canvas = document.createElement("canvas");
   canvas.width = pad * 2 + cols * S;
@@ -1268,12 +1289,9 @@ function yieldMaterial(food, prod) {
   ctx.beginPath();
   if (ctx.roundRect) ctx.roundRect(0, 0, canvas.width, canvas.height, 12); else ctx.rect(0, 0, canvas.width, canvas.height);
   ctx.fill();
-  ctx.font = `${S - 6}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  rows.forEach(([icon, n], row) => {
-    const w = n * S, x0 = (canvas.width - w) / 2;
-    for (let k = 0; k < n; k++) ctx.fillText(icon, x0 + S * k + S / 2, pad + S * row + S / 2 + 1);
+  rows.forEach(([draw, n], row) => {
+    const x0 = (canvas.width - n * S) / 2;
+    for (let k = 0; k < n; k++) draw(ctx, x0 + S * k + 3, pad + S * row + 3, S - 6);
   });
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
