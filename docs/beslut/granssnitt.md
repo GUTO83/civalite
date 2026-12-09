@@ -83,3 +83,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-09 (v0.260): pilen uppe till vänster i spelet blir ett kugghjul som öppnar en ruta med
   inställningar: "Huvudmeny" (förut Paus; först "Gå till huvudmenyn"), notiser av/på och "Ge upp" (bara under ett pågående spel där spelaren
   är kvar). Claudes val: Ge upp frågar en gång till innan det sker; rutan har en Stäng-knapp.
+- Gustafs önskemål 2026-12-09 (v0.266): notisknappen finns inte på startsidan; notiser slås på och av under kugghjulet i
+  ett spel (och i lobbyn) och gäller alla spel.
