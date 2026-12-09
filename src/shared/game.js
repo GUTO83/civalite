@@ -13,7 +13,8 @@ import { makeRng } from "./rng.js";
 // inte får störa pågående spel gäller bara från en viss version (rulesAtLeast); äldre spel spelar vidare som förut.
 //   1: reglerna fram till v0.254
 //   2: att förstöra en utvinning eller bro tar en runda och avbryts vid anfall; påbörjad förskansning avbryts vid anfall
-export const RULES_VERSION = 2;
+//   3: Fiske går att forska på (fisken syns på kartan med den)
+export const RULES_VERSION = 3;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const PLAYER_COLORS = ["#d8453d", "#3a7bd5", "#e9b824", "#8e5cc9"];
@@ -820,7 +821,7 @@ export function researchTurnsLeft(research, tech, perRound) {
 export const RESEARCH_CHOICES = 3;
 export function researchOffer(state, seat) {
   const known = playerTechs(state, seat);
-  const options = availableTechs(known);
+  const options = availableTechs(known, state.rulesVersion ?? 1);
   if (options.length <= RESEARCH_CHOICES) return options;
   const rng = makeRng((((state.researchSalt ?? state.decoSalt ?? 1) >>> 0) ^ Math.imul(seat + 1, 0x9e3779b1) ^ Math.imul(known.length + 1, 0x85ebca6b)) >>> 0);
   const pool = [...options];
@@ -829,7 +830,7 @@ export function researchOffer(state, seat) {
 }
 export function setResearch(state, seat, tech) {
   if (state.currentSeat !== seat) throw new Error("Det är inte din tur");
-  if (tech != null && !availableTechs(playerTechs(state, seat)).includes(tech)) throw new Error("Det går inte att forska på den teknologin");
+  if (tech != null && !availableTechs(playerTechs(state, seat), state.rulesVersion ?? 1).includes(tech)) throw new Error("Det går inte att forska på den teknologin");
   if (tech != null && !researchOffer(state, seat).includes(tech)) throw new Error("Den teknologin finns inte bland valen just nu");
   const research = Array.from({ length: state.settings.players }, (_, s) => playerResearch(state, s));
   research[seat] = { ...research[seat], tech: tech ?? null };

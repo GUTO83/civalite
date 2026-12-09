@@ -24,3 +24,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   Spelets hemliga slump `state.researchSalt` skickas inte till spelarna (äldre spel använder decoSalt). Vyn: `researchOptions`.
 - Gustafs beslut 2026-12-04: Fiske är gömd (available: false) tills fisk kan förädlas; fisken syns därför inte på kartan så länge.
 - Gustafs beslut 2026-12-04 (v0.149): alla teknologier kostar dubbelt så mycket forskning som förut (`cost` i techs.js ×2).
+- Gustafs önskemål 2026-12-09 (v0.276): Fiske tillbaka (fisken syns på kartan med den), men bara i spel med regelversion 3
+  (`fromRules: 3` i techs.js); pågående spel får inte nya forskningsval. Fisk kan fortfarande inte utvinnas.
