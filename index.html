@@ -425,7 +425,8 @@
   @media (max-width: 720px) {
     /* Mobilen: hela startsidan rullar, så att hela listan med egna spel syns när man rullar ned
        (Gustafs önskemål 2026-12-09; förut rullade listan i en liten ruta). Ön har en fast höjd. */
-    #start { place-items: stretch; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+    #start { place-items: stretch; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;   /* bara lodrätt (Gustafs önskemål 2026-12-09) */
       padding: 12px 18px calc(16px + env(safe-area-inset-bottom)); }
     .start-inner { min-height: 100%; grid-template-columns: 1fr; grid-template-rows: auto auto; align-content: start; text-align: center; gap: 4px; }
     .art { width: 100%; height: clamp(180px, 40vh, 420px); height: clamp(180px, 40dvh, 420px); max-width: 520px; margin: 0 auto; aspect-ratio: auto; }
@@ -452,7 +453,7 @@
 </script>
 </head>
 <body>
-<div class="version" id="version">v0.267</div>
+<div class="version" id="version">v0.268</div>
 <section id="start" class="sea">
   <div class="start-inner">
     <svg id="startArt" class="art" role="img" aria-label="En ö med fält, skogar, kullar och berg"></svg>
