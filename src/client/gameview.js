@@ -232,10 +232,12 @@ function showNextNotice() {
   // en begäran besvaras med Acceptera eller Avböj i stället för OK
   let buttons = proposal ? answerButtons(proposal, () => { notices.shift(); showNextNotice(); }) : [ok];
   if (confirm) {
-    const yes = Object.assign(document.createElement("button"), { type: "button", textContent: "Ja" });
-    const no = Object.assign(document.createElement("button"), { type: "button", className: "secondary", textContent: "Nej" });
-    yes.addEventListener("click", () => { notices.shift(); showNextNotice(); confirm(); });
-    no.addEventListener("click", () => { notices.shift(); showNextNotice(); });
+    // confirm: funktion (Ja/Nej) eller { yes, no, yesText, noText } med egna knapptexter och en åtgärd för Nej
+    const c = typeof confirm === "function" ? { yes: confirm } : confirm;
+    const yes = Object.assign(document.createElement("button"), { type: "button", textContent: c.yesText ?? "Ja" });
+    const no = Object.assign(document.createElement("button"), { type: "button", className: "secondary", textContent: c.noText ?? "Nej" });
+    yes.addEventListener("click", () => { notices.shift(); showNextNotice(); c.yes(); });
+    no.addEventListener("click", () => { notices.shift(); showNextNotice(); c.no?.(); });
     buttons = [yes, no];
   }
   body.append(text, buttonRow(...buttons));
@@ -551,7 +553,7 @@ function drawSelection() {
   highlightPiece(unit?.id);   // ring runt den markerade pjäsens fot, i stället för att rutan ramas in
   if (unit) {
     if (myTurn()) {
-      shown.reach = reachableTiles({ map: pv.map, units: pv.units, cities: pv.cities, techs: pv.techs, relationTo: relationNow }, unit);
+      shown.reach = reachableTiles({ map: pv.map, units: pv.units, cities: pv.cities, techs: pv.techs, relationTo: relationNow, rulesVersion: pv.rulesVersion }, unit);
       for (const [i, t] of shown.reach) { const p = tilePos(t.q, t.r); marks.add(makeTileMark("reach", p.x, p.z, tileGroundAt(i))); }
       // fiender på granne-rutor som figuren kan anfalla: röd ram
       shown.attacks = attackTargets({ map: pv.map, units: pv.units, cities: pv.cities }, unit);
@@ -1832,6 +1834,16 @@ function onTile(tile, { orders = true, hitUnitId = null } = {}) {
   const mine = pv.units.filter(u => u.owner === seat && u.q === tile.q && u.r === tile.r);
   const hitMine = hitUnitId != null && mine.some(u => u.id === hitUnitId);
   if (orders && !hitMine && giveOrder(tile)) return;
+  // tryck på en egen figur som den valda kan byta plats med: fråga om byte eller att välja den (Gustafs önskemål
+  // 2026-12-10; på mobilen täcker figuren nästan hela rutan, så det var svårt att träffa marken runt den)
+  const swapWith = orders && hitMine && selectedId != null && selectedId !== hitUnitId
+    && shown.reach.get(tile.index)?.swap?.id === hitUnitId ? pv.units.find(u => u.id === hitUnitId) : null;
+  if (swapWith) {
+    const choose = () => { selectedId = hitUnitId; selectedTile = null; pendingAttack = null; drawSelection(); drawHud(); };
+    showNotice(`Byta plats med ${(UNIT_TYPES[swapWith.type]?.name ?? "figuren").toLowerCase()}?`, "", null, null,
+      { yes: () => giveOrder(tile), no: choose, yesText: "Byt plats", noText: "Välj den" });
+    return;
+  }
   pendingAttack = null;
 
   // Träffade man en egen figur: välj den. Trycker man på den som redan är vald avmarkeras den

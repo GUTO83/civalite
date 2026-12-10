@@ -78,6 +78,8 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-06 (v0.209): två egna figurer av samma slag kan byta plats (man går till den andras ruta). Claudes val (godkänt av Gustaf 2026-12-07):
   bara mellan grannrutor, och den andra figuren måste själv kunna gå till den förstas ruta med sin förflyttning (det kostar den som
   ett vanligt steg och avbryter arbete och förskansning). En stridande figur och en civil står fortsatt på samma ruta utan byte.
+- Gustafs önskemål 2026-12-10 (v0.296): på mobilen gick bytet knappt att göra – ett tryck på figuren valde den i stället. Trycker man nu
+  på en egen figur som den valda kan byta plats med kommer en fråga: "Byt plats" eller "Välj den". (Med mus som förut: högerklick byter.)
 - Gustafs önskemål 2026-12-06 (v0.209): man kan gå igenom rutor med andra spelares figurer om relationen inte är fientlig eller krig
   (neutral, vänlig, allierad), men inte stanna där. Egna figurer har alltid gått att gå igenom (`canPass`/`canStop` i reachableTiles).
 - Gustafs beslut 2026-12-06 (v0.224): en bro kräver 1 ledigt trä i arbetarens hemboning, precis som träfästningen: trät tas i anspråk när bygget börjar och hålls sedan av bron (`state.bridges`, `BRIDGE_RESOURCE`). Bron syns under I anspråk i boningens Resurser och kan återkallas (bron försvinner efter nedräkningen); förstörs bron blir trät ledigt. Broar byggda före v0.224 håller inget trä.
