@@ -45,6 +45,7 @@ export const COLORS = {
   // figurerna (models.js)
   figure: {
     skin: 0xe2b48c, wood: 0x7a5230, dark: 0x3b3026, metal: 0xc3c7cc, cloth: 0xefe6d2,
+    raft: 0x96693c, raftEnd: 0xc9a77a,   // flotte för arbetare på kustvatten
     hood: 0x5b6b3a, fur: 0x7a5536, hair: 0x3a2616, clubKnots: 0x5c3c22, quiver: 0x6b4a2c,
     horse: 0x8a5a36, mane: 0x3d2a1b, apron: 0x8a6a45, dust: 0xc9b99a,
     flint: 0x9a9b93, lashing: 0x7a5232,   // flintyxans blad och surrningen kring det

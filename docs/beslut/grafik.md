@@ -111,3 +111,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   sig, annars fyra gånger i sekunden. Allt i render/activity.js (`wake`) och render/scene.js.
 - Gustafs önskemål 2026-12-09 (v0.259): det batterisparande ritsättet från v0.244 tas bort igen; scenen ritas för fullt hela
   tiden som förut (render/activity.js borta).
+- Gustafs önskemål 2026-12-10 (v0.290): båten under en arbetare på kustvatten var ful – den är nu en flotte av fem stockar
+  i två trätoner, lite olika långa och med ljusa ändar, surrade med två band i spelarens färg (`boatBase` i models.js).

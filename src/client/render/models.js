@@ -43,14 +43,17 @@ function base(color) {
   return g;
 }
 
-// Liten båt i stället för sockeln, för en arbetare på kustvatten (Gustafs önskemål 2026-12-09): skrov i trä med en list i
-// spelarens färg. Figuren står kvar på y = 0.07.
+// Flotte i stället för sockeln, för en arbetare på kustvatten (Gustafs önskemål 2026-12-09, flotte 2026-12-10): fem stockar
+// sida vid sida, lite olika långa, surrade med två band i spelarens färg. Figuren står kvar på y = 0.07.
 function boatBase(color) {
   const g = new THREE.Group();
-  g.add(part(box(0.3, 0.08, 0.5), WOOD, 0, 0.03, 0));                         // skrov
-  g.add(part(cyl(0, 0.15, 0.15, 4), WOOD, 0, 0.03, 0.31, Math.PI / 2, Math.PI / 4, 0));   // för
-  g.add(part(box(0.32, 0.025, 0.52), color, 0, 0.075, 0));                    // list i spelarens färg
-  g.add(part(box(0.24, 0.01, 0.42), DARK, 0, 0.069, 0));                      // durk
+  const lengths = [0.44, 0.5, 0.52, 0.49, 0.42], offs = [0.01, -0.01, 0, 0.015, -0.005];
+  lengths.forEach((len, i) => {
+    const x = (i - 2) * 0.082;
+    g.add(part(cyl(0.04, 0.04, len, 6), i % 2 ? F.raft : WOOD, x, 0.03, offs[i], Math.PI / 2, 0, 0));   // stock
+    g.add(part(cyl(0.032, 0.032, 0.006, 6), F.raftEnd, x, 0.03, offs[i] + len / 2, Math.PI / 2, 0, 0));      // ljus ände
+  });
+  for (const z of [-0.15, 0.15]) g.add(part(box(0.43, 0.014, 0.035), color, 0, 0.068, z));   // surrning
   return g;
 }
 // Byt sockeln mot en båt (afloat = true) eller tillbaka. ms > 0: båten växer fram (eller krymper bort) under så lång tid.
