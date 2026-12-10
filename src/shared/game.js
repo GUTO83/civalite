@@ -16,7 +16,8 @@ import { makeRng } from "./rng.js";
 //   2: gränsen växer bara vid jämn storlek, 2, 4, 6 … (Gustafs önskemål 2026-12-10; version 1: varje ny storlek från 2)
 //   3: att gå ut på vattnet (från land) kostar som att gå in på en flodruta utifrån: vattnets kostnad plus flodens
 //      extra, och extrasteget spärras (Gustafs önskemål 2026-12-10; version 2: 1 poäng som vidare på vattnet)
-export const RULES_VERSION = 3;
+//   4: läkning +2 på en egen boning och +1 inom egen gräns (Gustafs önskemål 2026-12-10; version 3: +3 och +2)
+export const RULES_VERSION = 4;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const PLAYER_COLORS = ["#d8453d", "#3a7bd5", "#e9b824", "#8e5cc9", "#2fa36b", "#e27b2e"];
@@ -1020,6 +1021,9 @@ export const unitHp = u => (maxHp(u) == null ? null : Math.min(u.hp ?? maxHp(u),
 // Läkning per runda för en figur som inte rört sig eller anfallit (Gustafs beslut)
 // Läkning (Gustafs beslut 2026-12-05): +3 på en egen boning, +2 inom egen gräns, +1 utanför men bara förskansad
 export const HEAL = 1, HEAL_HOME = 2, HEAL_CITY = 3;
+// regelversion 4 (Gustafs önskemål 2026-12-10): +2 på en egen boning, +1 inom egen gräns (förskansad utanför: HEAL som förut)
+export const HEAL_HOME_4 = 1, HEAL_CITY_4 = 2;
+export const healAmounts = state => (rulesAtLeast(state, 4) ? { city: HEAL_CITY_4, home: HEAL_HOME_4 } : { city: HEAL_CITY, home: HEAL_HOME });
 // En ny enhet av en typ, med full förflyttning och hälsa
 const newUnit = (id, owner, type, q, r) => ({ id, owner, type, q, r, mp: UNIT_TYPES[type].moves,
   ...(UNIT_TYPES[type].maxHp ? { hp: UNIT_TYPES[type].maxHp } : {}) });
@@ -1672,13 +1676,14 @@ export function endTurn(state, seat) {
   const home = new Set(state.cities.filter(c => c.owner === seat).flatMap(c => cityTerritory(state.map, c)));
   const grid = gridOf(state.map);
   const cityTiles = new Set(state.cities.filter(c => c.owner === seat).map(c => grid.index(c.q, c.r)));
+  const heals = healAmounts(state);
   next.units = next.units.map(u => {
     if (u.owner !== seat) return u;
     const { acted, ...rest } = u;
     const max = maxHp(u);
     if (acted || max == null || unitHp(u) >= max) return rest;
     const i = grid.index(u.q, u.r);
-    const heal = cityTiles.has(i) ? HEAL_CITY : home.has(i) ? HEAL_HOME : u.fortify ? HEAL : 0;
+    const heal = cityTiles.has(i) ? heals.city : home.has(i) ? heals.home : u.fortify ? HEAL : 0;
     return { ...rest, hp: Math.min(max, unitHp(u) + heal) };
   });
 

@@ -1,6 +1,6 @@
 // Strid: skada efter styrka, terrängens försvarsbonus, slumpen, död och att anfallaren går in,
 // civila förstörs, läkning, att andra inte ser hälsan och att anfallet spelas upp för den som såg det.
-import { createGame, endTurn, playerView, reachableTiles, replayFor, unitHp, HEAL, HEAL_HOME, HEAL_CITY } from "../src/shared/game.js";
+import { createGame, endTurn, playerView, reachableTiles, replayFor, unitHp, HEAL, HEAL_HOME, HEAL_CITY, HEAL_HOME_4, HEAL_CITY_4 } from "../src/shared/game.js";
 import { applyAttack, attackProblem, attackTargets, combatStrength, expectedDamage, tileDefense, BASE_DAMAGE } from "../src/shared/combat.js";
 import { gridOf } from "../src/shared/grid.js";
 
@@ -82,8 +82,10 @@ for (const t of ["hill", "forest"]) {
 }
 
 // läkning: stilla figur läker HEAL (HEAL_HOME inom egen gräns), en som anfallit läker inte
-{
-  const s = setup(600, "field");
+for (const v of [3, 4]) {
+  const s0 = setup(600, "field");
+  const s = { ...s0, state: { ...s0.state, rulesVersion: v } };
+  const cityHeal = v >= 4 ? HEAL_CITY_4 : HEAL_CITY, homeHeal = v >= 4 ? HEAL_HOME_4 : HEAL_HOME;
   // utanför egen gräns: bara förskansad läker (Gustafs beslut 2026-12-05)
   const out = endTurn({ ...s.state, units: s.state.units.map(u => ({ ...u, hp: 4 })) }, 0).state;
   if (unitHp(out.units.find(u => u.id === 1)) !== 4) { bad++; console.log("läkte utanför gränsen utan förskansning"); }
@@ -94,7 +96,12 @@ for (const t of ["hill", "forest"]) {
   const u1 = s.state.units.find(u => u.id === 1);
   const onCity = endTurn({ ...s.state, cities: [{ id: 9, owner: u1.owner, name: "X", q: u1.q, r: u1.r, size: 1 }],
     units: s.state.units.map(u => ({ ...u, hp: 4 })) }, 0).state;
-  if (unitHp(onCity.units.find(u => u.id === 1)) !== 4 + HEAL_CITY || HEAL_CITY !== 3) { bad++; console.log("läker inte +3 på boningen"); }
+  if (unitHp(onCity.units.find(u => u.id === 1)) !== 4 + cityHeal || cityHeal !== (v >= 4 ? 2 : 3)) { bad++; console.log(`v${v}: fel läkning på boningen`); }
+  // inom egen gräns men inte på boningen: version 4 +1, äldre +2
+  const cityAt = s.attackerTile === 0 ? 1 : 0, uTile = s.grid.index(u1.q, u1.r);
+  const inBorder = endTurn({ ...s.state, cities: [{ id: 9, owner: u1.owner, name: "X", ...s.grid.coord(cityAt), size: 1, territory: [cityAt, uTile] }],
+    units: s.state.units.map(u => ({ ...u, hp: 4 })) }, 0).state;
+  if (unitHp(inBorder.units.find(u => u.id === 1)) !== 4 + homeHeal || homeHeal !== (v >= 4 ? 1 : 2)) { bad++; console.log(`v${v}: fel läkning inom gränsen`); }
   state = { ...state, units: state.units.map(u => (u.id === 2 ? { ...u, acted: true } : u)) };
   state = endTurn(state, 1).state;
   if (unitHp(state.units.find(u => u.id === 2)) !== 4) { bad++; console.log("läkte fast den agerat"); }

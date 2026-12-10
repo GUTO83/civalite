@@ -95,3 +95,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-07 (v0.241): förskansningen tar fortfarande en tur och gäller när ägarens nästa tur börjar. Anfalls
   figuren innan dess (närstrid eller distans) avbryts den (`fortify` "pending" tas bort i `applyAttack`, `fortifyStopped` i
   anfallet; uppspelningen säger "förskansningen avbröts"). En färdig förskansning står kvar när figuren anfalls.
+- Gustafs önskemål 2026-12-10 (v0.297): läkningen sänks – +2 på en egen boning, +1 inom egen gräns (förut +3 och +2); förskansad
+  utanför gränsen läker +1 som förut. Regelversion 4 (`healAmounts`, `HEAL_CITY_4`, `HEAL_HOME_4`); spel med version 1–3 behåller +3/+2.
