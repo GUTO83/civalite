@@ -51,3 +51,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs beslut 2026-12-09 (v0.287): kartstorleken bestämmer hur många spelare som får plats – liten 18 × 12 högst 2,
   mellan 28 × 17 (förr 24 × 15) högst 4, stor 36 × 22 (förr 30 × 18) högst 6 (`maxPlayers` i `MAP_SIZES`, kontrolleras i
   `checkSettings`). Två nya spelarfärger (grön, orange) för plats 5 och 6. Pågående spel påverkas inte (kartan sparas när spelet startar).
+- Gustafs önskemål 2026-12-10 (v0.302): något färre berg och mindre öken. Berg från höjd 0,945 (förut 0,93), öken vid fukt under
+  0,115 (förut 0,14). Andel av landet på 36 provkartor: öken 5,7 → 4,7 %, berg 5,2 → 4,0 %. Gäller bara nya kartor (kartan sparas i
+  spelet), så ingen ny regelversion.

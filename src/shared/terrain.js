@@ -60,7 +60,7 @@ export const TERRAIN = {
   mountain: {
     name: "Berg", passable: false,
     food: 0, production: 0, startValue: 0,
-    place: { elevation: [0.93, 1] },
+    place: { elevation: [0.945, 1] },   // 0,93 → 0,945: färre berg (Gustafs önskemål 2026-12-10)
     look: { colors: [0x8b877d, 0x837f76], side: 0x5e5a52, decor: "peaks" },
     rivers: false, blocksSight: true, blocksSightFromHill: true,   // berg skymmer även för en bågskytt på en kulle
   },
@@ -91,7 +91,7 @@ export const TERRAIN = {
   desert: {   // Gustafs önskemål 2026-12-09: som fält men ger ingen mat
     name: "Öken", passable: true, move: 1,
     food: 0, production: 0, startValue: 0.3,
-    place: { moisture: [0, 0.14], temperature: [0.55, 1] },
+    place: { moisture: [0, 0.115], temperature: [0.55, 1] },   // fukt 0,14 → 0,115: mindre öken (2026-12-10)
     look: { colors: [0xe2cc8a, 0xdcc480, 0xe8d495], side: 0xb0955a },
   },
   field: {
