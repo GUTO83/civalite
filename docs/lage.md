@@ -1,11 +1,11 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-10, main på v0.289.
+Senast: 2026-12-10, main på v0.292.
 
 ## Pågående spel
 - 3 aktiva spel och 1 lobby (5Y6D, 7KGY, 7WF6, SKDS), 8 spelarkonton. Alla skapade efter att de gamla
-  spelen raderades 2026-12-09 och har regelversion 1. Regeländringar som skulle störa dem: höj
-  `RULES_VERSION` till 2 (se CLAUDE.md).
+  spelen raderades 2026-12-09 och har regelversion 1. Nya spel får regelversion 2 (gränsen växer vid 2, 4, 6 …,
+  v0.292). Nästa regeländring som skulle störa pågående spel: höj `RULES_VERSION` till 3 (se CLAUDE.md).
 
 ## Gjort 2026-12-08–09 (detaljer i docs/beslut/)
 - Spelarkonton (v0.284–0.289): spelarnamn + fyrsiffrig kod, tabellerna `accounts` och `account_sessions`;

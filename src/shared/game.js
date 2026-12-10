@@ -13,7 +13,8 @@ import { makeRng } from "./rng.js";
 // inte får störa pågående spel gäller bara från en viss version (rulesAtLeast); äldre spel spelar vidare som förut.
 // Höj RULES_VERSION, skriv här vad versionen innebär och skydda det nya med rulesAtLeast(state, N).
 //   1: reglerna sedan 2026-12-09 (versionerna före togs bort när alla gamla spel raderats, Gustafs beslut)
-export const RULES_VERSION = 1;
+//   2: gränsen växer bara vid jämn storlek, 2, 4, 6 … (Gustafs önskemål 2026-12-10; version 1: varje ny storlek från 2)
+export const RULES_VERSION = 2;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const PLAYER_COLORS = ["#d8453d", "#3a7bd5", "#e9b824", "#8e5cc9", "#2fa36b", "#e27b2e"];
@@ -154,8 +155,8 @@ export function cityTiles(map, city) {
 // största storleken den haft, så att den inte får en ruta igen om den krymper och växer). Ägaren
 // väljer en utforskad ruta intill gränsen som inte hör till någon boning, land eller vatten
 // (serveråtgärd expand_border); rutans mat och produktion går sedan till boningen.
-// en ruta för varje ny storlek (2, 3, 4 …; Gustafs önskemål 2026-12-09, förut varannan)
-export const growsBorderAt = size => size >= 2;
+// regelversion 2: varannan storlek, 2, 4, 6 … (Gustafs önskemål 2026-12-10); version 1: varje ny storlek 2, 3, 4 …
+export const growsBorderAt = (size, state) => size >= 2 && (!rulesAtLeast(state, 2) || size % 2 === 0);
 
 // Rutor boningen kan utöka gränsen med (index). explored: rutor ägaren utforskat (Set), eller null
 // i spelarens vy (där är okända rutor null i map.terrain).
@@ -1583,7 +1584,7 @@ export function endTurn(state, seat) {
     const peak = Math.max(c.peak ?? citySize(c), citySize(c));
     if (city.size > peak) {
       city.peak = city.size;
-      if (growsBorderAt(city.size)) city.expand = (c.expand ?? 0) + 1;
+      if (growsBorderAt(city.size, state)) city.expand = (c.expand ?? 0) + 1;
     }
     const cost = city.build ? buildInfo(city.build).cost : null;
     // kräver bygget en resurs som inte längre är ledig väntar det (produktionen sparas)

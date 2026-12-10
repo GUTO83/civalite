@@ -1,4 +1,4 @@
-// Gränsen växer: vid storlek 2, 3, 4 … (första gången; förut 2, 4, 6, ändrat 2026-12-09) får boningen välja en ruta intill gränsen
+// Gränsen växer: vid storlek 2, 4, 6 … (regelversion 2, 2026-12-10; version 1: 2, 3, 4 …) första gången får boningen välja en ruta intill gränsen
 // som inte hör till någon boning; rutans mat och produktion går till boningen.
 import { createGame, foundCity, endTurn, playerView, cityTerritory, cityYields, borderCandidates, expandBorder,
   growsBorderAt, growthNeeded, tileYields } from "../src/shared/game.js";
@@ -7,20 +7,25 @@ import { gridOf } from "../src/shared/grid.js";
 let checks = 0, bad = 0, leaks = 0;
 const ok = (c, why) => { checks++; if (!c) { bad++; console.log("FEL:", why); } };
 const expectError = (fn, why) => { checks++; try { fn(); bad++; console.log("borde ha nekats:", why); } catch { /* rätt */ } };
-// varje ny storlek från 2 (Gustafs önskemål 2026-12-09)
-ok([2, 3, 4, 5, 6].every(n => growsBorderAt(n)) && !growsBorderAt(1), "varje storlek");
+// version 1: varje ny storlek från 2; version 2: jämna storlekar (Gustafs önskemål 2026-12-10)
+const v1 = { rulesVersion: 1 }, v2 = { rulesVersion: 2 };
+ok([2, 3, 4, 5, 6].every(n => growsBorderAt(n, v1)) && !growsBorderAt(1, v1), "version 1: varje storlek");
+ok([2, 4, 6, 8].every(n => growsBorderAt(n, v2)) && ![1, 3, 5, 7].some(n => growsBorderAt(n, v2)), "version 2: jämna storlekar");
 
 let games = 0;
 for (let g = 0; g < 30; g++) {
-  let st = createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 7100 + g });
+  // jämna g: regelversion 1 (pågående spel), udda: den nya
+  const v = g % 2 ? 2 : 1;
+  let st = { ...createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 7100 + g }), rulesVersion: v };
   st = foundCity(st, 0, st.units.find(u => u.owner === 0 && u.type === "settler").id).state;
   const grid = gridOf(st.map);
   const id = st.cities[0].id;
   const city = () => st.cities.find(c => c.id === id);
   // låt boningen nå nästa storlek genom att fylla på maten precis innan turslut
   const growTo = size => {
-    while ((city().size ?? 1) < size) {
-      st = { ...st, cities: st.cities.map(c => (c.id === id ? { ...c, food: growthNeeded(c.size ?? 1) + 50 } : c)) };
+    for (let n = 0; (city().size ?? 1) < size; n++) {
+      if (n > 20) throw new Error(`boningen växer inte till ${size} (v${v}, nu ${city().size})`);
+      st = { ...st, cities: st.cities.map(c => (c.id === id ? { ...c, food: growthNeeded(c.size ?? 1) + 500 } : c)) };
       st = endTurn(endTurn(st, 0).state, 1).state;
     }
   };
@@ -28,7 +33,8 @@ for (let g = 0; g < 30; g++) {
   growTo(2);
   ok(city().expand === 1, "storlek 2: en ruta att välja");
   growTo(3);
-  ok(city().expand === 2, "storlek 3: en till");
+  ok(city().expand === (v === 1 ? 2 : 1), "storlek 3: en till i version 1, ingen i version 2");
+  if (v === 2) { growTo(4); ok(city().expand === 2, "version 2, storlek 4: en till"); }
   // välj en ruta: inte för långt bort, inte en annans boning
   const cands = borderCandidates(st, city(), new Set(st.explored[0]));
   ok(cands.size > 0, "det finns rutor att välja");
@@ -57,10 +63,15 @@ for (let g = 0; g < 30; g++) {
   if (seen) { ok(seen.territory.includes(pick), "andra ser den nya gränsen"); if ("expand" in seen || "peak" in seen) leaks++; }
   // krymper och växer igen till 3: ingen ny ruta; 4: en ny
   st = { ...st, cities: st.cities.map(c => (c.id === id ? { ...c, size: 1, expand: 0 } : c)) };
-  growTo(3);
+  growTo(v === 1 ? 3 : 4);
   ok(!(city().expand > 0), "ingen ny ruta när den växer till en storlek den redan haft");
-  growTo(4);
-  ok(city().expand === 1, "storlek 4: en ny ruta");
+  if (v === 1) { growTo(4); ok(city().expand === 1, "storlek 4: en ny ruta"); }
+  else {
+    // större boningar svälter på testkartan; låtsas att den haft storlek 4 och växer från 1 igen
+    st = { ...st, cities: st.cities.map(c => (c.id === id ? { ...c, size: 1, peak: 1, expand: 0 } : c)) };
+    growTo(3);
+    ok(city().expand === 1, "version 2: storlek 2 och 3 ger tillsammans en ruta");
+  }
   games++;
 }
 console.log(`gränser: ${games} spel, ${checks} kontroller, bad ${bad}, leaks ${leaks}`);
