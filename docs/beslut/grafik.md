@@ -96,6 +96,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-06 (v0.207): förädlingsflaggan högre (stång 0,56 i stället för 0,24) och större vimpel, så att den syns
   över skogens träd (en förädlad skog dolde den förut).
 - Gustafs önskemål 2026-12-06 (v0.208): den streckade skiljelinjen mellan egna boningar lite bredare (`DASH_W` 0,03 → 0,045).
+- Gustafs önskemål 2026-12-10 (v0.294): skiljelinjen ännu lite bredare (`DASH_W` 0,045 → 0,065).
 - Gustafs önskemål 2026-12-06 (v0.213): en bro går alltid tvärs över hela floden vid flodens mitt på rutan, även utan väg till den; vägen från en granne med väg går fram till brons fäste på sin sida av floden (render/terrain.js). Utan bro ritas vägen som förut.
 - Gustafs önskemål 2026-12-06 (v0.214): bron tydligare: däcket välver sig lite över vattnet och har räcken (stolpar och ledstång) på båda sidor där den går över floden (`addRailings` i render/terrain.js, färgen `bridgeRail`).
 - Gustafs beslut 2026-12-06 (v0.215, ändrar v0.201): träfästningens mur står där den stod förut (hörnen på 0,91 som pallisaden); jordvallen under den är kvar.

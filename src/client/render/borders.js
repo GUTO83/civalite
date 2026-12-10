@@ -21,7 +21,7 @@ const cornerNeighbors = DIRS.map(dir => {
 });
 const SEG = 6;            // varje kant delas i så många bitar, så att bandet kan följa kullarna
 const LIFT = 0.014;       // så högt över marken
-const DASH_W = 0.045;     // skiljelinjens halva bredd (andel av rutans radie; 0,03 → 0,045, Gustafs önskemål 2026-12-06)
+const DASH_W = 0.065;     // skiljelinjens halva bredd (andel av rutans radie; 0,03 → 0,045 → 0,065, Gustafs önskemål 2026-12-06 och 2026-12-10)
 const DASHES = 9;         // streck och mellanrum längs en kant (udda: streck i båda ändar)
 const mats = new Map();
 const borderMat = (color, opacity = 0.9) => {
