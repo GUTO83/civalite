@@ -87,6 +87,8 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   är kvar). Claudes val: Ge upp frågar en gång till innan det sker; rutan har en Stäng-knapp.
 - Gustafs önskemål 2026-12-09 (v0.266): notisknappen finns inte på startsidan; notiser slås på och av under kugghjulet i
   ett spel (och i lobbyn) och gäller alla spel.
+- Gustafs önskemål 2026-12-10 (v0.293): boningsmärkena (`#cityBadges`) från ett spel man nyss haft öppet syntes uppe till vänster
+  bakom lobbyns ruta – de döljs nu i lobbyn som kartan och knapparna.
 - Gustafs önskemål 2026-12-09 (v0.272): vertikalt reglage under kugghjulet med en liten hexagon som knopp. På (uppe, guld):
   varje utforskad ruta visar mat (ax) och produktion (hammare, samma symboler som i boningens fönster) som den ger en boning (tileYields: terräng och flod). Claudes
   val: rutor som inte ger något visar ingenting; valet sparas i webbläsaren.
