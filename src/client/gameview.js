@@ -743,7 +743,9 @@ function drawHud() {
   for (const c of pv.cities.filter(c => c.owner === seat)) {
     const res = cityResources({ map: pv.map, cities: pv.cities }, c, pv.techs ?? []);
     const { surplus } = cityFood(pv.map, c, speed(), res, enemyTiles(), unitUpkeep(pv.units, c));
-    if (surplus < 0) warnings.push({ text: `${c.name} har brist på mat`, open: () => { openCityOverview(c); } });
+    // regelversion 5: säg om förrådet räcker en tid (Gustafs önskemål 2026-12-10)
+    const left = c.store != null ? Math.floor(c.store / -surplus) : 0;
+    if (surplus < 0) warnings.push({ text: `${c.name} har brist på mat` + (left > 0 ? ` (förrådet räcker ${left === 1 ? "1 runda" : `${left} rundor`})` : ""), open: () => { openCityOverview(c); } });
   }
   const showAlert = game.status === "active" && myTurn() && !replaying && warnings.length > 0;
   if (!showAlert) alertOpen = false;

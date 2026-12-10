@@ -6,7 +6,7 @@
 //   Resurser:   vad boningen har (senare: föra över till andra boningar)
 // Fönstret ritas om från grunden varje gång (render); gameview.js håller reda på läget.
 import { BUILDABLE, BUILDINGS, BUILDING_LIST, buildInfo, cityClaims, EQUIPMENT, UNIT_TYPES, buildProblem, cityYields, cityFood, citySize, buildTurnsLeft, cityTiles, unitUpkeep, isCapital,
-  growthNeeded, growthOutlook, cityResourceBalance, cityResources, buildResourceProblem, resourceEffects } from "../shared/game.js";
+  growthNeeded, growthOutlook, STORE_MAX, cityResourceBalance, cityResources, buildResourceProblem, resourceEffects } from "../shared/game.js";
 import { resourceInfo } from "../shared/resources.js";
 import { RESOURCE_ICONS } from "./resourceicons.js";
 import { watch as watchIcon } from "./watch.js";
@@ -227,7 +227,7 @@ export function renderCityWindow(root, o) {
     const legend = el("div", "cw-row cw-muted");
     legend.append(el("span", "cw-eaten", `Konsumtion: ${num(food.eaten)}${upkeep ? ` (varav enheter ${num(upkeep)})` : ""}`),
       el("span", food.surplus < 0 ? "cw-lack" : "cw-surplus", food.surplus < 0 ? `${num(food.surplus)} underskott` : `+${num(food.surplus)} överskott`));
-    // Tillväxt: överskottet samlas tills det når gränsen för nästa storlek
+    // Tillväxt: överskottet samlas tills det når gränsen för nästa storlek (regelversion 5: när förrådet är fullt)
     const size = citySize(city), need = growthNeeded(size), stored = city.food ?? 0;
     const out = growthOutlook(map, city, speed, res, o.blocked, upkeep);
     const growRow = el("div", "cw-row");
@@ -236,11 +236,25 @@ export function renderCityWindow(root, o) {
     const growFill = el("i");
     growFill.style.width = `${Math.min(100, (stored / need) * 100)}%`;
     growBar.append(growFill);
+    // matförrådet (regelversion 5, Gustafs önskemål 2026-12-10): fylls före tillväxten och tas av vid brist
+    const storeParts = [];
+    if (city.store != null) {
+      const storeRow = el("div", "cw-row");
+      storeRow.append(el("span", "", "Förråd"), el("span", "cw-muted", `${num(city.store)} av ${STORE_MAX}`));
+      const storeBar = el("div", "cw-bar grow");
+      const storeFill = el("i");
+      storeFill.style.width = `${Math.min(100, (city.store / STORE_MAX) * 100)}%`;
+      storeBar.append(storeFill);
+      storeParts.push(storeRow, storeBar);
+    }
+    const loss = out.unit ? "en enhet från boningen försvinner" : "boningen krymper";
     const growText = out.kind === "grow" ? (out.rounds === 1 ? "Växer när din nästa tur börjar" : `Växer om ${out.rounds} rundor`)
-      : out.kind === "starve" ? (out.unit ? "Brist på mat – en enhet från boningen försvinner när din nästa tur börjar" : "Brist på mat – boningen krymper när din nästa tur börjar")
+      : out.kind === "draw" ? `Brist på mat – förrådet räcker ${out.rounds === 1 ? "1 runda" : `${out.rounds} rundor`}, sedan en varningsrunda innan ${loss}`
+      : out.kind === "starve" && out.rounds === 2 ? `Brist på mat och förrådet räcker inte – består bristen ${loss} om 2 rundor`
+      : out.kind === "starve" ? `Brist på mat – ${loss} när din nästa tur börjar`
       : out.kind === "shrink" ? (out.rounds === 1 ? "Krymper när din nästa tur börjar – maten räcker inte" : `Krymper om ${out.rounds} rundor – maten räcker inte`)
       : food.surplus < 0 ? "Maten räcker inte, men storlek 1 är minst" : "Står still – inget överskott";
-    foodBox.append(top, bar, legend, growRow, growBar, el("div", out.kind === "shrink" || out.kind === "starve" ? "cw-lack" : "cw-muted", growText));
+    foodBox.append(top, bar, legend, ...storeParts, growRow, growBar, el("div", ["shrink", "starve", "draw"].includes(out.kind) ? "cw-lack" : "cw-muted", growText));
     body.append(foodBox);
 
     const facts = el("div", "cw-facts");

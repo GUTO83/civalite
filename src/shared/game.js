@@ -17,7 +17,10 @@ import { makeRng } from "./rng.js";
 //   3: att gå ut på vattnet (från land) kostar som att gå in på en flodruta utifrån: vattnets kostnad plus flodens
 //      extra, och extrasteget spärras (Gustafs önskemål 2026-12-10; version 2: 1 poäng som vidare på vattnet)
 //   4: läkning +2 på en egen boning och +1 inom egen gräns (Gustafs önskemål 2026-12-10; version 3: +3 och +2)
-export const RULES_VERSION = 4;
+//   5: matförråd (city.store, högst STORE_MAX) skilt från tillväxten: överskott fyller förrådet först, underskott tas ur
+//      förrådet; räcker det inte blir det en varningstur, sedan försvinner en enhet per tur och sist krymper boningen
+//      (Gustafs önskemål 2026-12-10; version 4: enhet försvann direkt och förrådet var tillväxten)
+export const RULES_VERSION = 5;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const PLAYER_COLORS = ["#d8453d", "#3a7bd5", "#e9b824", "#8e5cc9", "#2fa36b", "#e27b2e"];
@@ -231,6 +234,26 @@ export function enemyOccupied(world, owner) {
 // runda (aldrig under 1) tills maten räcker.
 export const FOOD_PER_SIZE = 2;
 export const growthNeeded = size => 15 + 6 * (size - 1);   // som i Civ 5: 15, 21, 27 …
+// matförrådet (regelversion 5, Gustafs önskemål 2026-12-10): högst 10 mat, samma för alla boningar
+export const STORE_MAX = 10;
+// En runda med matförråd (regelversion 5): överskott fyller förrådet först och resten går till tillväxten; underskott
+// tas ur förrådet. Räcker förrådet inte blir boningen svältande (starving): första gången bara varning, är den redan
+// svältande dör en enhet (dies: true) eller, utan enheter, krymper boningen 1 (aldrig under 1). Ger de nya fälten.
+export function feedCity(city, surplus, hasUnits) {
+  let store = city.store ?? 0, food = city.food ?? 0, size = citySize(city);
+  if (surplus >= 0) {
+    const fill = Math.min(Math.max(0, STORE_MAX - store), surplus);
+    store = round1(store + fill); food = round1(food + surplus - fill);
+    if (food >= growthNeeded(size)) { food = round1(food - growthNeeded(size)); size++; }
+    return { size, food, store, starving: false };
+  }
+  const take = Math.min(store, -surplus);
+  store = round1(store - take);
+  if (take >= -surplus) return { size, food, store, starving: false };
+  if (!city.starving) return { size, food, store, starving: true };   // varningsturen
+  if (hasUnits) return { size, food, store, starving: true, dies: true };
+  return { size: Math.max(1, size - 1), food, store, starving: true, shrank: size > 1 };
+}
 // Varje enhet kostar sin hemboning (unit.home) UNIT_FOOD mat per runda (Gustafs beslut 2026-12-06). Enheter utan
 // hemboning (startenheterna) kostar inget.
 export const UNIT_FOOD = 1;
@@ -856,6 +879,16 @@ export function growCity(city, surplus) {
 export function growthOutlook(map, city, speed = 1, resources = null, blocked = null, upkeep = 0) {
   const { surplus } = cityFood(map, city, speed, resources, blocked, upkeep);
   const food = city.food ?? 0, size = citySize(city);
+  // regelversion 5 (boningen har city.store): förrådet fylls först och tas av vid brist; sedan varningstur, enhet, storlek
+  if (city.store != null) {
+    const store = city.store;
+    if (surplus > 0) return { kind: "grow", rounds: Math.max(1, Math.ceil((Math.max(0, STORE_MAX - store) + growthNeeded(size) - food) / surplus)) };
+    if (surplus === 0) return { kind: "still", rounds: null };
+    if (!(upkeep > 0 || size > 1)) return { kind: "still", rounds: null };
+    const covered = Math.floor(store / -surplus);   // rundor förrådet räcker
+    if (covered > 0) return { kind: "draw", unit: upkeep > 0, rounds: covered };
+    return { kind: "starve", unit: upkeep > 0, rounds: city.starving ? 1 : 2 };
+  }
   // brist: när ägarens nästa tur börjar försvinner en enhet (om boningen har några), annars krymper boningen
   if (surplus < 0 && (upkeep > 0 || size > 1)) return { kind: "starve", unit: upkeep > 0, rounds: 1 };
   if (surplus > 0) return { kind: "grow", rounds: Math.max(1, Math.ceil((growthNeeded(size) - food) / surplus)) };
@@ -926,7 +959,8 @@ export function foundCity(state, seat, unitId) {
   for (let s = 0; s < state.settings.players; s++) if (s !== seat && visibleTiles(state, s).has(tile)) seenBy.push(s);
 
   const city = { id: state.nextId, owner: seat, name: nextCityName(state, seat), q: unit.q, r: unit.r, size: 1,
-    territory: tilesAround(state.map, unit, CITY_WORK_RADIUS), food: 0, production: 0 };
+    territory: tilesAround(state.map, unit, CITY_WORK_RADIUS), food: 0, production: 0,
+    ...(rulesAtLeast(state, 5) ? { store: 0 } : {}) };   // matförråd (regelversion 5)
   // spelarens första boning blir hemboning för startkrigaren (Gustafs beslut 2026-12-03) och spelarens säte (2026-12-06)
   const first = !state.cities.some(c => c.owner === seat);
   if (first) city.capital = true;
@@ -1579,7 +1613,16 @@ export function endTurn(state, seat) {
     // försvinner (en per tur, så länge bristen består); finns ingen sådan krymper boningen 1 (aldrig under 1). Claudes val:
     // förrådet av mat rörs inte den turen.
     let grown;
-    if (surplus < 0) {
+    if (rulesAtLeast(state, 5)) {
+      const homed = next.units.filter(u => u.home === c.id && u.owner === c.owner);
+      const { dies, shrank, starving, ...fed } = feedCity(c, surplus, homed.length > 0);
+      if (dies) {
+        const victim = homed[(((state.turn ?? 0) * 7919 + c.id * 104729 + (state.decoSalt ?? 0)) >>> 0) % homed.length];
+        next.units = next.units.filter(u => u.id !== victim.id);
+        starved.push({ cityId: c.id, name: c.name, unitType: victim.type });
+      } else if (shrank) starved.push({ cityId: c.id, name: c.name, shrank: true });
+      grown = { ...fed, starving };
+    } else if (surplus < 0) {
       const homed = next.units.filter(u => u.home === c.id && u.owner === c.owner);
       if (homed.length) {
         const victim = homed[(((state.turn ?? 0) * 7919 + c.id * 104729 + (state.decoSalt ?? 0)) >>> 0) % homed.length];

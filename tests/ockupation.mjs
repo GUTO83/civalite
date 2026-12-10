@@ -23,7 +23,7 @@ for (let g = 0; g < 30 && games < 12; g++) {
   // vid turens början får boningen mindre mat (spelare 0 avslutar, 1 avslutar, 0 börjar)
   const s = { ...state, units: [...state.units, enemy], relations: { "0-1": "war" } };
   const a = endTurn(endTurn(s, 0).state, 1).state.cities[0], b = endTurn(endTurn(state, 0).state, 1).state.cities[0];
-  if (y.food > 0) ok((a.food ?? 0) < (b.food ?? 0) || a.size < b.size, "turen räknar inte ockupationen");
+  if (y.food > 0) ok((a.food ?? 0) + (a.store ?? 0) < (b.food ?? 0) + (b.store ?? 0) || a.size < b.size, "turen räknar inte ockupationen");
   // vyn: relationTo
   ok(enemyOccupied({ map: state.map, units: [enemy], relationTo: () => "war" }, 0).has(tile), "relationTo");
 }

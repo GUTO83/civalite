@@ -118,6 +118,11 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   när ägarens nästa tur börjar försvinner en slumpad enhet med boningen som hemboning, en per tur så länge bristen består; finns
   ingen sådan krymper boningen 1 (aldrig under 1). Ägaren får en ruta om det. Claudes val: matförrådet rörs inte en tur med brist
   (förut åts förrådet först och boningen krympte när det tog slut).
+- Gustafs önskemål 2026-12-10 (v0.298): matförråd skilt från tillväxten (`city.store`, högst `STORE_MAX` = 10, ny boning 0). Överskott
+  fyller förrådet först, resten går till tillväxten; tillväxt tömmer inte förrådet. Vid underskott tas maten ur förrådet (tillväxten
+  rörs inte). Räcker förrådet inte blir boningen svältande (`starving`): första turen bara varning, sedan försvinner en enhet med
+  boningen som hemboning per tur, och finns ingen krymper boningen 1 per tur (aldrig under 1). Översikten visar förrådet och hur länge
+  det räcker. Regelversion 5 (`feedCity`); spel med version 1–4 behåller den gamla regeln.
 - Gustafs önskemål 2026-12-09 (v0.278): gränsen får en ruta varje gång boningen växer till en ny största storlek (2, 3, 4 …),
   inte bara varannan. Regelversion 4 (`growsBorderAt(size, state)`); pågående spel behåller varannan storlek.
 - Gustafs önskemål 2026-12-10 (v0.292): tillbaka till varannan storlek – gränsen får en ruta vid 2, 4, 6 … (första gången).

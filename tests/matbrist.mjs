@@ -1,10 +1,11 @@
 // Matbrist (Gustafs beslut 2026-12-06): består bristen när ägarens tur börjar försvinner en enhet med boningen som
 // hemboning (en per tur); finns ingen krymper boningen. Ägaren får veta det i uppspelningen.
-import { createGame, foundCity, endTurn, cityFood, cityResources, unitUpkeep, citySize, replayFor, growthOutlook, disbandUnit } from "../src/shared/game.js";
+import { createGame, foundCity, endTurn, cityFood, cityResources, unitUpkeep, citySize, replayFor, growthOutlook, disbandUnit, feedCity, STORE_MAX } from "../src/shared/game.js";
 let checks = 0, bad = 0, games = 0;
 const ok = (c, m) => { checks++; if (!c) { bad++; console.log("fel:", m); } };
 for (let g = 0; g < 20 && games < 10; g++) {
-  let state = createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 3300 + g });
+  // regelversion 4 (pågående spel): enheten försvinner direkt
+  let state = { ...createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 3300 + g }), rulesVersion: 4 };
   const settler = state.units.find(u => u.owner === 0 && u.type === "settler");
   state = foundCity(state, 0, settler.id).state;
   const c0 = state.cities[0];
@@ -30,6 +31,55 @@ for (let g = 0; g < 20 && games < 10; g++) {
     s2 = endTurn(endTurn(s2, 0).state, 1).state;
     ok(citySize(s2.cities[0]) === 2, "boningen krympte inte");
   }
+}
+// regelversion 5: matförråd (Gustafs önskemål 2026-12-10)
+{
+  const c = { size: 2, food: 4, store: 6 };
+  // överskott fyller förrådet först, resten till tillväxten
+  let f = feedCity(c, 7, false);
+  ok(f.store === STORE_MAX && f.food === 7 && f.size === 2, `förrådet fylls först (${JSON.stringify(f)})`);
+  // tillväxt tömmer inte förrådet
+  f = feedCity({ size: 1, food: 14, store: STORE_MAX }, 3, false);
+  ok(f.size === 2 && f.store === STORE_MAX && f.food === 2, "tillväxt tömde förrådet");
+  // underskott tas ur förrådet, tillväxten rörs inte
+  f = feedCity(c, -2, true);
+  ok(f.store === 4 && f.food === 4 && !f.starving && !f.dies, "underskott ur förrådet");
+  // förrådet räcker inte: varning först, sedan dör en enhet, utan enheter krymper boningen
+  f = feedCity({ size: 2, food: 4, store: 1 }, -2, true);
+  ok(f.store === 0 && f.starving && !f.dies, "varningsturen");
+  ok(feedCity({ size: 2, food: 4, store: 0, starving: true }, -2, true).dies, "ingen enhet dör efter varningen");
+  f = feedCity({ size: 2, food: 4, store: 0, starving: true }, -2, false);
+  ok(f.size === 1 && f.shrank, "krymper inte utan enheter");
+  ok(feedCity({ size: 1, store: 0, starving: true }, -2, false).size === 1, "under storlek 1");
+  ok(!feedCity({ size: 2, store: 0, starving: true }, 1, true).starving, "svälten slutar inte");
+}
+// hela turer i regelversion 5: förrådet töms, en varningstur, sedan en enhet per tur
+for (let g = 0; g < 20; g++) {
+  let state = createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 3300 + g });
+  if (state.rulesVersion < 5) { bad++; break; }
+  const settler = state.units.find(u => u.owner === 0 && u.type === "settler");
+  state = foundCity(state, 0, settler.id).state;
+  const c0 = state.cities[0];
+  ok(c0.store === 0, "ny boning saknar förråd");
+  const prod = cityFood(state.map, c0, 1, cityResources(state, c0, []), null, 0).produced;
+  const need = Math.max(0, Math.ceil(prod - 2)) + 3;
+  const extra = Array.from({ length: need }, (_, k) => ({ id: 5000 + k, owner: 0, type: "warrior", q: c0.q, r: c0.r, home: c0.id }));
+  state = { ...state, units: [...state.units.filter(u => u.home !== c0.id), ...extra], cities: state.cities.map(c => ({ ...c, store: STORE_MAX })) };
+  const deficit = -cityFood(state.map, state.cities[0], 1, cityResources(state, state.cities[0], []), null, unitUpkeep(state.units, state.cities[0])).surplus;
+  const homed = () => state.units.filter(u => u.home === c0.id).length;
+  const before = homed(), covered = Math.floor(STORE_MAX / deficit);
+  const out = growthOutlook(state.map, state.cities[0], 1, cityResources(state, state.cities[0], []), null, unitUpkeep(state.units, state.cities[0]));
+  ok(out.kind === "draw" && out.rounds === covered, `utsikten (${JSON.stringify(out)}, ${covered})`);
+  const round = () => { state = endTurn(endTurn(state, 0).state, 1).state; };
+  for (let k = 0; k < covered; k++) round();
+  ok(homed() === before, "en enhet dog medan förrådet räckte");
+  round();   // förrådet räcker inte helt: varningstur
+  ok(homed() === before && state.cities[0].starving, "varningsturen");
+  round();
+  ok(homed() === before - 1, "ingen enhet dog efter varningen");
+  round();
+  ok(homed() === before - 2, "en enhet per tur");
+  break;
 }
 // upplösa en enhet (Gustafs önskemål 2026-12-06)
 {

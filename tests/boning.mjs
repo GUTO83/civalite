@@ -1,7 +1,7 @@
 // Boning: bosättaren anlägger en boning, avståndsregeln, insamling vid turslut,
 // vad andra får se och att uppspelningen inte avslöjar något utanför synhåll.
 import { createGame, foundCity, foundCityProblem, endTurn, applyMove, reachableTiles, playerView, replayFor,
-  visibleTiles, cityYields, renameCity, CITY_MIN_DIST, unitUpkeep } from "../src/shared/game.js";
+  visibleTiles, cityYields, renameCity, CITY_MIN_DIST, unitUpkeep , STORE_MAX } from "../src/shared/game.js";
 import { gridOf } from "../src/shared/grid.js";
 
 let games = 0, bad = 0, fails = 0, leaks = 0, second = 0;
@@ -45,8 +45,10 @@ for (let g = 0; g < 40; g++) {
   res = endTurn(state, 0); events.push({ id: id++, ...res.event }); state = res.state;
   res = endTurn(state, 1); events.push({ id: id++, ...res.event }); state = { ...res.state, currentSeat: 1 };
   const surplus1 = y.food - 2 - unitUpkeep(state.units, state.cities[0]);   // invånarna äter 2 mat per storlek och enheterna 1 var; storlek 1 behöver 15 för att växa
-  const want = surplus1 >= 15 ? surplus1 - 15 : Math.max(0, surplus1);
-  if (state.cities[0].food !== want || state.cities[0].production !== y.production) { bad++; console.log("fel insamling"); }
+  // regelversion 5: överskottet fyller förrådet (högst STORE_MAX) först, resten går till tillväxten
+  const toStore = Math.min(STORE_MAX, Math.max(0, surplus1)), rest = Math.max(0, surplus1) - toStore;
+  const want = rest >= 15 ? rest - 15 : rest;
+  if (state.cities[0].food !== want || (state.cities[0].store ?? 0) !== toStore || state.cities[0].production !== y.production) { bad++; console.log("fel insamling"); }
 
   // spelare 2 ser inte förrådet, och fiendens enheter kan inte gå in i boningen
   for (const c of playerView(state, 1).cities) {
