@@ -39,6 +39,8 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   Dubbelklick (två tryck) på figuren eller rutan öppnar en centrerad inforuta (`#infoWindow`) med allt
   annat: förflyttning, hälsa, mat och produktion, resurser, tips. Dubbelklick på en egen boning öppnar
   som förut boningens fönster.
+- Gustafs önskemål 2026-12-10 (v0.291): på en förädlad ruta visar lilla inforutan under terrängen också "Utvinns (resurs) åt
+  Boningen" – boningen som rutan ger sin resurs till (`improvementCity`); syns inte boningen står ägaren i stället.
 - Gustafs beslut 2026-12-04: när en boning växer och får utöka gränsen visas i början av turen en ruta med texten
   "<namn> växer! Klicka på en ruta för att expandera gränsen." Den stängs bara med en OK-knapp; valläget (gula rutor) startar som förut.
 - Gustafs beslut 2026-12-04: kamerans vinkel och vridning som spelaren ställt in bibehålls. Tidigare återställdes de när kameran

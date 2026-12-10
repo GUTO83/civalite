@@ -14,7 +14,7 @@ import { sleep, glide, stepTo, lunge, shoot, growIn, point, tween } from "./rend
 import { reachableTiles, movesLeft, maxMoves, UNIT_TYPES, tileYields, tileMoveCost, hasRiver, hasFreshWater,
   foundCityProblem, cityYields, cityTerritory, citySize, CITY_NAME_MAX, buildTurnsLeft, speedFactor,
   improveProblem, IMPROVE_ROUNDS, researchPerRound, maxHp, unitHp, isFortified, fortifyProblem, FORTIFY_BONUS, EQUIPMENT, equipTech, equipProblem, transferTargets, unitStrength, unitRangedStrength, unitHomeCity, resourcesOnTile,
-  roadProblem, hasRoad, ROAD_ROUNDS, BUILDABLE, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, buildInfo, fortProblem, FORT_ROUNDS, bridgeProblem, improvementOwner, moveRelationRisks, attackRelationRisks, pillageProblem, pillageRelationRisks, isRanged, RELATION_NAMES, diplomacyChoices, diplomacyChoice, enemyOccupied, isCapital, foundRelationRisks, expandRelationRisks, cityResources, cityFood, unitUpkeep } from "../shared/game.js";
+  roadProblem, hasRoad, ROAD_ROUNDS, BUILDABLE, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, buildInfo, fortProblem, FORT_ROUNDS, bridgeProblem, improvementOwner, moveRelationRisks, attackRelationRisks, pillageProblem, pillageRelationRisks, isRanged, RELATION_NAMES, diplomacyChoices, diplomacyChoice, enemyOccupied, isCapital, foundRelationRisks, expandRelationRisks, improvementCity, cityResources, cityFood, unitUpkeep } from "../shared/game.js";
 import { attackTargets, predictAttack } from "../shared/combat.js";
 import { renderAttackWindow } from "./attackwindow.js";
 import { terrainInfo, FEATURES } from "../shared/terrain.js";
@@ -1444,10 +1444,14 @@ function showTileInfo(panel, i) {
   kids.push(title);
   const y = tileYields(pv.map, i);
   kids.push(line(`${y.food} mat · ${y.production} produktion`));
+  // förädlad ruta: vilken boning den ger sin resurs till (som i reglerna), annars bara ägaren om boningen inte syns
+  const improved = pv.map.improvements?.[i];
+  const forCity = improved ? pv.cities.find(c => c.id === improvementCity(pv, i)) : null;
+  const forOwner = improved && !forCity ? improvementOwner(pv, i) : null;
+  const extracted = improved ? `Utvinns (${(resourceInfo(improved)?.name ?? improved).toLowerCase()})`
+    + (forCity ? ` åt ${forCity.name}` : forOwner != null ? ` åt ${playerLabel(forOwner)}` : "") : null;
   const res = resourcesOnTile(pv, i, pv.techs);
   if (res.length) {
-    const improved = pv.map.improvements?.[i];
-    const forCity = improved ? pv.cities.find(c => c.id === pv.map.improvedFor?.[i]) : null;   // bara egna boningar syns
     kids.push(line(`${res.length > 1 ? "Resurser" : "Resurs"}: ${res.map(r => resourceInfo(r).name + (improved === r ? (forCity ? ` (utvinns åt ${forCity.name})` : " (utvinns)") : "")).join(", ")}`));
     if (!improved) kids.push(line("En arbetare kan utvinna en resurs på rutan; då har boningen 1 av resursen.", "hint"));
   }
@@ -1470,6 +1474,8 @@ function showTileInfo(panel, i) {
   const name = city ? city.name : terrainInfo(t).name;
   showInfoWindow(name, kids.slice(1), "tile:" + i);
   panel.replaceChildren(Object.assign(document.createElement("b"), { textContent: name }));
+  // förädlad ruta: att den utvinns och åt vilken boning (Gustafs önskemål 2026-12-10)
+  if (extracted) panel.append(Object.assign(document.createElement("div"), { textContent: extracted }));
   panel.hidden = false;
 }
 
