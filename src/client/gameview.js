@@ -1232,13 +1232,40 @@ function drawCityBadges() {
     const half = makeNamePlate(c.name, citySize(c), PLAYER_COLORS[c.owner], false, isCapital(pv.cities, c)).scale.x / 2;
     shown.badges.push({ el: b, x, y: standY(c.q, c.r) + 0.1, z: z + 0.86, half });
     els.push(b);
+    // svält: ax med rött streck ovanför namnskylten (Gustafs önskemål 2026-12-10); öppnar boningens översikt
+    if (starvingNow(pv, c)) {
+      const m = document.createElement("button");
+      m.type = "button";
+      m.className = "hungermark";
+      m.innerHTML = HUNGER_ICON;
+      m.title = `${c.name} svälter`;
+      m.setAttribute("aria-label", m.title);
+      m.addEventListener("click", () => { if (!replaying && !walking) openCityOverview(c); });
+      shown.badges.push({ el: m, x, y: standY(c.q, c.r) + 0.1, z: z + 0.86, half: 0, above: true });
+      els.push(m);
+    }
   }
   box.replaceChildren(...els);
 }
+// Svälter boningen? Regelversion 5 (city.store): förrådet räcker inte för bristen (eller den svälter redan);
+// äldre spel: brist på mat
+function starvingNow(pv, c) {
+  const res = cityResources({ map: pv.map, cities: pv.cities }, c, pv.techs ?? []);
+  const { surplus } = cityFood(pv.map, c, speed(), res, enemyTiles(), unitUpkeep(pv.units, c));
+  if (c.store == null) return surplus < 0;
+  return surplus < 0 && (c.starving || c.store < -surplus);
+}
+// mat (samma ax som ICONS.food i citywindow.js) med ett rött snedstreck över
+const HUNGER_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true"><g color="#f3c24f"><path d="M12 22V8" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/>
+  <g fill="currentColor"><ellipse cx="12" cy="4.6" rx="2.1" ry="3.1"/>
+  <ellipse cx="8.7" cy="9.4" rx="1.9" ry="3" transform="rotate(-38 8.7 9.4)"/><ellipse cx="15.3" cy="9.4" rx="1.9" ry="3" transform="rotate(38 15.3 9.4)"/>
+  <ellipse cx="8.7" cy="14.6" rx="1.9" ry="3" transform="rotate(-38 8.7 14.6)"/><ellipse cx="15.3" cy="14.6" rx="1.9" ry="3" transform="rotate(38 15.3 14.6)"/></g></g>
+  <path d="M4 20L20 4" stroke="#d8352b" stroke-width="3" stroke-linecap="round"/></svg>`;
 const HAMMER_ICON = `<path d="M5 20.5l8.5-8.5" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
   <path d="M10.2 6.6l4.6-3.3 6.4 6.4-3.3 4.6-2.2-2.2-1.3 1.3-2.9-2.9 1.3-1.3z" fill="currentColor"/>`;
 const badgeVec = new THREE.Vector3(), badgeEdge = new THREE.Vector3(), camRight = new THREE.Vector3();
 const BADGE_GAP = 6, BADGE_R = 20;   // px mellan skylten och knappen, knappens radie
+const HUNGER_LIFT = 36;   // px som svältmärket ligger ovanför skyltens mitt
 function placeCityBadges() {
   if (!shown?.badges) return;
   const hide = !!replaying || $("gameView").hidden;
@@ -1254,7 +1281,9 @@ function placeCityBadges() {
     const off = badgeVec.z > 1 || Math.abs(badgeVec.x) > 1.2 || Math.abs(badgeVec.y) > 1.2;
     b.el.style.display = off ? "none" : "";
     if (off) continue;
-    const sx = ((badgeEdge.x + 1) / 2) * w + BADGE_GAP + BADGE_R, sy = ((1 - badgeEdge.y) / 2) * h;
+    // above: mitt över namnskylten (svältmärket), annars till höger om den
+    const sx = b.above ? ((badgeVec.x + 1) / 2) * w : ((badgeEdge.x + 1) / 2) * w + BADGE_GAP + BADGE_R;
+    const sy = ((1 - badgeEdge.y) / 2) * h - (b.above ? HUNGER_LIFT : 0);
     b.el.style.transform = `translate(${sx}px, ${sy}px) translate(-50%, -50%)`;
   }
 }

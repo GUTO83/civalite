@@ -123,6 +123,9 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   rörs inte). Räcker förrådet inte blir boningen svältande (`starving`): första turen bara varning, sedan försvinner en enhet med
   boningen som hemboning per tur, och finns ingen krymper boningen 1 per tur (aldrig under 1). Översikten visar förrådet och hur länge
   det räcker. Regelversion 5 (`feedCity`); spel med version 1–4 behåller den gamla regeln.
+- Gustafs önskemål 2026-12-10 (v0.299): en svältande egen boning får ett märke ovanför namnskylten – axet för mat med ett rött
+  snedstreck (`.hungermark`, öppnar Översikten). Svältande = förrådet räcker inte för bristen eller boningen svälter redan
+  (`starvingNow`); i spel med regelversion 1–4: brist på mat.
 - Gustafs önskemål 2026-12-09 (v0.278): gränsen får en ruta varje gång boningen växer till en ny största storlek (2, 3, 4 …),
   inte bara varannan. Regelversion 4 (`growsBorderAt(size, state)`); pågående spel behåller varannan storlek.
 - Gustafs önskemål 2026-12-10 (v0.292): tillbaka till varannan storlek – gränsen får en ruta vid 2, 4, 6 … (första gången).

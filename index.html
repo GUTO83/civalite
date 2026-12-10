@@ -172,6 +172,10 @@
   .citybadge .icon { width: 20px; height: 20px; }
   .citybadge.idle { color: #e8894c; }
   .citybadge.idle .alertdot { display: grid; }
+  /* svält: ax med rött streck ovanför boningens namnskylt (Gustafs önskemål 2026-12-10) */
+  .hungermark { position: absolute; left: 0; top: 0; width: 34px; height: 34px; min-height: 0; display: grid; place-items: center; padding: 0;
+    border-radius: 50%; background: var(--panel); border: 1px solid #d8352b; pointer-events: auto; will-change: transform; }
+  .hungermark svg { width: 22px; height: 22px; }
   .researchbtn[hidden] { display: none; }
   #researchFlask { width: 24px; height: 24px; }
   .researchbtn { position: relative; }
@@ -479,7 +483,7 @@
 </script>
 </head>
 <body>
-<div class="version" id="version">v0.298</div>
+<div class="version" id="version">v0.299</div>
 <section id="start" class="sea">
   <div class="start-inner">
     <svg id="startArt" class="art" role="img" aria-label="En ö med fält, skogar, kullar och berg"></svg>
