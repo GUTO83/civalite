@@ -14,7 +14,9 @@ import { makeRng } from "./rng.js";
 // Höj RULES_VERSION, skriv här vad versionen innebär och skydda det nya med rulesAtLeast(state, N).
 //   1: reglerna sedan 2026-12-09 (versionerna före togs bort när alla gamla spel raderats, Gustafs beslut)
 //   2: gränsen växer bara vid jämn storlek, 2, 4, 6 … (Gustafs önskemål 2026-12-10; version 1: varje ny storlek från 2)
-export const RULES_VERSION = 2;
+//   3: att gå ut på vattnet (från land) kostar som att gå in på en flodruta utifrån: vattnets kostnad plus flodens
+//      extra, och extrasteget spärras (Gustafs önskemål 2026-12-10; version 2: 1 poäng som vidare på vattnet)
+export const RULES_VERSION = 3;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const PLAYER_COLORS = ["#d8453d", "#3a7bd5", "#e9b824", "#8e5cc9", "#2fa36b", "#e27b2e"];
@@ -1342,8 +1344,11 @@ export function reachableTiles(world, unit, opts = {}) {
   // längs floden: som ett vanligt fält, oavsett terräng och flodens extra kostnad (Gustafs beslut 2026-12-03)
   // in på en väg från en ruta utan väg: kostar som om vägen inte fanns – rutans vanliga kostnad (skog kostar för
   // skogen); men den stoppar inte, inte heller upp på en bro (Gustafs beslut 2026-12-05)
+  // ut på vattnet från land (regelversion 3, Gustafs önskemål 2026-12-10): som in på en flodruta utifrån
+  const embarks = (from, to) => rulesAtLeast(world, 3) && tileMoveCost(world.map, to) == null && tileMoveCost(world.map, from) != null;
   const stepCost = (from, to, d) => (roadLike(from) && roadLike(to) ? ROAD_MOVE
-    : alongRiver(world.map, from, d) ? RIVER_MOVE : unitMoveCost(world, unit, to));
+    : alongRiver(world.map, from, d) ? RIVER_MOVE
+    : unitMoveCost(world, unit, to) + (embarks(from, to) ? FEATURES.river.move ?? 0 : 0));
   // en stridande figur får gå in på en annan spelares boning där ingen av dennes enheter står, som sista
   // steg (capture: ta över eller rasera, Gustafs beslut 2026-12-04); andra går inte in på andras boningar
   const military = !civilian && !!UNIT_TYPES[unit.type]?.strength;
@@ -1382,7 +1387,7 @@ export function reachableTiles(world, unit, opts = {}) {
       // spärrar inte (Gustafs beslut 2026-12-04)
       // en bro (väg på flodrutan) stoppar aldrig, inte heller upp på den utifrån; bara en flodruta utan bro gör det
       // (Gustafs beslut 2026-12-05)
-      const viaRiver = !hasRiver(world.map, j) || alongRiver(world.map, cur.i, d) || roadLike(j);
+      const viaRiver = (!hasRiver(world.map, j) || alongRiver(world.map, cur.i, d) || roadLike(j)) && !embarks(cur.i, j);
       const old = best.get(j);
       if (old && (old.left > left || (old.left === left && (!old.bonus || bonus) && (old.viaRiver || !viaRiver)))) continue;
       const { q, r } = grid.coord(j);

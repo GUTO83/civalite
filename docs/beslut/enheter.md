@@ -93,3 +93,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   sockeln; båten växer fram när den går ut (models.js `setAfloat`). Fisk utvinns som vilt: arbetaren förbrukas efter
   IMPROVE_ROUNDS rundor och boningen får 1 fisk (1 mat per runda). Den utvunna fisken får en fiskebåt med ägarens flagga.
   Claudes val: andra figurer kan inte gå ut på vattnet, så en arbetare i båt kan inte tas.
+- Gustafs önskemål 2026-12-10 (v0.295): att gå ut på vattnet från land kostar som att gå in på en flodruta utifrån – vattnets
+  1 poäng plus flodens extra (`FEATURES.river.move`), och extrasteget spärras den turen. Vidare på vattnet och tillbaka i land
+  kostar som förut. Regelversion 3 (`embarks` i `reachableTiles`); spel med regelversion 1–2 behåller 1 poäng.

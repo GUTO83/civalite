@@ -5,7 +5,7 @@ import { createGame, foundCity, endTurn, startImprove, reachableTiles, unitMoveC
 import { RESOURCES } from "../src/shared/resources.js";
 import { START_TECHS } from "../src/shared/techs.js";
 import { gridOf } from "../src/shared/grid.js";
-let bad = 0, cases = 0;
+let bad = 0, cases = 0, furtherCases = 0;
 const ok = (c, why) => { if (!c) { bad++; console.log("FEL:", why); } };
 ok(RESOURCES.fish.cityFood === 1 && RESOURCES.fish.improvement === "boat", "fisk ger mat som vilt");
 for (let g = 0; g < 40 && cases < 8; g++) {
@@ -27,6 +27,15 @@ for (let g = 0; g < 40 && cases < 8; g++) {
   ok(!at({ ...fishers, techs: [[...START_TECHS], [...START_TECHS]], units: [...st.units, worker] }, worker), "utan Fiske: inte ut på vattnet");
   ok(at({ ...fishers, units: [...st.units, worker] }, worker), "med Fiske: arbetaren går ut på kustvattnet");
   ok(!at({ ...fishers, units: [...st.units, warrior] }, warrior), "krigaren går inte på vattnet");
+  // ut på vattnet kostar som in på en flodruta (regelversion 3): med 2 poäng når arbetaren bara första vattenrutan;
+  // i version 2 kostade det 1, så att den nådde en kustruta till
+  const further = grid.neighbors(coast).map(n => n.j).find(j => j !== undefined && st.map.terrain[j] === "coast"
+    && !grid.neighbors(land).some(n => n.j === j));
+  if (further !== undefined) { furtherCases++;
+    const w = { ...fishers, units: [...st.units, worker] };
+    ok(reachableTiles({ ...w, rulesVersion: 2 }, worker).has(further), "version 2: två steg på vattnet");
+    ok(!reachableTiles({ ...w, rulesVersion: 3 }, worker).has(further) && at({ ...w, rulesVersion: 3 }, worker), "version 3: bara första vattenrutan");
+  }
   const ocean = st.map.terrain.findIndex(t => t === "water"), lake = st.map.terrain.findIndex(t => t === "lake");
   ok(unitMoveCost(fishers, worker, ocean) == null && (lake < 0 || unitMoveCost(fishers, worker, lake) == null), "inte hav eller sjö");
   ok(unitMoveCost({ map: st.map, techs: [...START_TECHS, "fishing"] }, worker, coast) === 1, "vyn (egna teknologier) fungerar också");
@@ -39,6 +48,6 @@ for (let g = 0; g < 40 && cases < 8; g++) {
   ok(s.improvements?.[coast] === "fish" && !s.units.some(u => u.id === boat.id), "fisken utvunnen, arbetaren förbrukad");
   ok(cityResources(s, s.cities[0], s.techs[0]).fish === 1, "boningen har 1 fisk");
 }
-console.log(`kustfiske: ${cases} fall, bad ${bad}`);
+console.log(`kustfiske: ${cases} fall (${furtherCases} med vatten längre ut), bad ${bad}`);
 if (cases < 3) { bad++; console.log("för få fall"); }
 process.exitCode = bad ? 1 : 0;
