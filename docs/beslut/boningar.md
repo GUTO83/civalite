@@ -126,6 +126,10 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-10 (v0.299): en svältande egen boning får ett märke ovanför namnskylten – axet för mat med ett rött
   snedstreck (`.hungermark`, öppnar Översikten). Svältande = förrådet räcker inte för bristen eller boningen svälter redan
   (`starvingNow`); i spel med regelversion 1–4: brist på mat.
+- Gustafs önskemål 2026-12-10 (v0.300): ny byggnad Större förråd (`granary` i `BUILDINGS`), från start: matförrådet rymmer 20 i stället
+  för 10 (`storeMax`, `STORE_BIG`). Kräver 1 ledigt trä som pallisaden; kostnad 30 produktion (Claudes förslag). Finns bara i spel med
+  matförråd, regelversion 5 (`rules: 5`, `buildExists`; servern nekar annars `set_build`). Rivs den när trät saknas försvinner det
+  som är över 10.
 - Gustafs önskemål 2026-12-09 (v0.278): gränsen får en ruta varje gång boningen växer till en ny största storlek (2, 3, 4 …),
   inte bara varannan. Regelversion 4 (`growsBorderAt(size, state)`); pågående spel behåller varannan storlek.
 - Gustafs önskemål 2026-12-10 (v0.292): tillbaka till varannan storlek – gränsen får en ruta vid 2, 4, 6 … (första gången).

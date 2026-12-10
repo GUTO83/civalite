@@ -1,6 +1,6 @@
 // Matbrist (Gustafs beslut 2026-12-06): består bristen när ägarens tur börjar försvinner en enhet med boningen som
 // hemboning (en per tur); finns ingen krymper boningen. Ägaren får veta det i uppspelningen.
-import { createGame, foundCity, endTurn, cityFood, cityResources, unitUpkeep, citySize, replayFor, growthOutlook, disbandUnit, feedCity, STORE_MAX } from "../src/shared/game.js";
+import { createGame, foundCity, endTurn, cityFood, cityResources, unitUpkeep, citySize, replayFor, growthOutlook, disbandUnit, feedCity, STORE_MAX, STORE_BIG, buildExists, storeMax } from "../src/shared/game.js";
 let checks = 0, bad = 0, games = 0;
 const ok = (c, m) => { checks++; if (!c) { bad++; console.log("fel:", m); } };
 for (let g = 0; g < 20 && games < 10; g++) {
@@ -52,6 +52,15 @@ for (let g = 0; g < 20 && games < 10; g++) {
   ok(f.size === 1 && f.shrank, "krymper inte utan enheter");
   ok(feedCity({ size: 1, store: 0, starving: true }, -2, false).size === 1, "under storlek 1");
   ok(!feedCity({ size: 2, store: 0, starving: true }, 1, true).starving, "svälten slutar inte");
+}
+// Större förråd (Gustafs önskemål 2026-12-10): rymmer STORE_BIG, finns bara från regelversion 5
+{
+  const big = { size: 2, food: 0, store: 8, buildings: ["granary"] };
+  ok(storeMax(big) === STORE_BIG && STORE_BIG === 20, "förrådet blir inte 20");
+  const f = feedCity(big, 15, false);
+  ok(f.store === 20 && f.food === 3, `större förråd fylls till 20 (${JSON.stringify(f)})`);
+  ok(feedCity({ size: 2, food: 0, store: 18 }, 0, false).store === STORE_MAX, "rivet förråd behåller över 10");
+  ok(buildExists("granary", { rulesVersion: 5 }) && !buildExists("granary", { rulesVersion: 4 }) && buildExists("palisade", {}), "byggnaden finns i fel version");
 }
 // hela turer i regelversion 5: förrådet töms, en varningstur, sedan en enhet per tur
 for (let g = 0; g < 20; g++) {

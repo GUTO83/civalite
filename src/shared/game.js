@@ -72,8 +72,13 @@ export const BUILDINGS = {
   palisade: { name: "Pallisad", cost: 30, needs: "wood",
     icon: `<path d="M4 21V8l2-3 2 3v13zM10 21V7l2-3 2 3v14zM16 21V8l2-3 2 3v13z" fill="currentColor"/>
       <path d="M2.5 11.5h19M2.5 17h19" stroke="currentColor" stroke-width="1.6" opacity=".55"/>` },   // spetsade stockar
+  // Större förråd (Gustafs önskemål 2026-12-10): matförrådet rymmer STORE_BIG i stället för STORE_MAX. Finns från start
+  // men bara i spel med matförråd (rules: regelversion 5). Kostnaden är Claudes förslag, som pallisaden.
+  granary: { name: "Större förråd", cost: 30, needs: "wood", rules: 5,
+    icon: `<path d="M3 10l9-6 9 6v11H3z" fill="currentColor"/><path d="M7 21v-6h10v6" fill="none" stroke="rgba(17,27,38,.75)" stroke-width="1.6"/>
+      <path d="M7 18h10" stroke="rgba(17,27,38,.75)" stroke-width="1.4"/>` },   // bod med dörr
 };
-export const BUILDING_LIST = ["palisade"];
+export const BUILDING_LIST = ["palisade", "granary"];
 // Enhetstypen eller byggnaden som ett bygge gäller
 export const buildInfo = type => UNIT_TYPES[type] ?? BUILDINGS[type];
 // Figurer med distansanfall (bågskytt)
@@ -81,6 +86,8 @@ export const isRanged = u => !!UNIT_TYPES[u.type]?.rangedStrength;
 // Varför spelaren inte kan bygga typen (saknar teknologin), eller null
 export const buildProblem = (type, techs = []) =>
   (buildInfo(type)?.requires && !techs.includes(buildInfo(type).requires) ? `Kräver ${TECHS[buildInfo(type).requires]?.name ?? buildInfo(type).requires}` : null);
+// Finns typen i spelets regelversion? (byggnader med rules finns bara från den versionen)
+export const buildExists = (type, world) => !(buildInfo(type)?.rules && !rulesAtLeast(world, buildInfo(type).rules));
 // Vad det kostar att gå in på en ruta (från terrain.js). Typer som saknas går inte att gå på.
 export const MOVE_COST = Object.fromEntries(Object.keys(TERRAIN).filter(isPassable).map(t => [t, moveCost(t)]));
 
@@ -235,14 +242,16 @@ export function enemyOccupied(world, owner) {
 export const FOOD_PER_SIZE = 2;
 export const growthNeeded = size => 15 + 6 * (size - 1);   // som i Civ 5: 15, 21, 27 …
 // matförrådet (regelversion 5, Gustafs önskemål 2026-12-10): högst 10 mat, samma för alla boningar
-export const STORE_MAX = 10;
+export const STORE_MAX = 10, STORE_BIG = 20;
+// hur mycket boningens förråd rymmer (Större förråd: STORE_BIG)
+export const storeMax = city => (city.buildings?.includes("granary") ? STORE_BIG : STORE_MAX);
 // En runda med matförråd (regelversion 5): överskott fyller förrådet först och resten går till tillväxten; underskott
 // tas ur förrådet. Räcker förrådet inte blir boningen svältande (starving): första gången bara varning, är den redan
 // svältande dör en enhet (dies: true) eller, utan enheter, krymper boningen 1 (aldrig under 1). Ger de nya fälten.
 export function feedCity(city, surplus, hasUnits) {
-  let store = city.store ?? 0, food = city.food ?? 0, size = citySize(city);
+  let store = Math.min(city.store ?? 0, storeMax(city)), food = city.food ?? 0, size = citySize(city);   // rivet förråd: överskjutande försvinner
   if (surplus >= 0) {
-    const fill = Math.min(Math.max(0, STORE_MAX - store), surplus);
+    const fill = Math.min(Math.max(0, storeMax(city) - store), surplus);
     store = round1(store + fill); food = round1(food + surplus - fill);
     if (food >= growthNeeded(size)) { food = round1(food - growthNeeded(size)); size++; }
     return { size, food, store, starving: false };
@@ -331,7 +340,8 @@ export function cityResourceBalance(world, city, techs = []) {
 }
 // Vad en resurs ger boningen, som korta rader (Gustafs beslut 2026-12-05: klick på resursen i boningsfönstret).
 // Byggs ur regeldata: mat (cityFood), utrustning (EQUIPMENT), enheter och byggnader som kräver den (needs).
-export function resourceEffects(r) {
+// world: spelet eller vyn (för regelversionen; byggnader som inte finns i spelet nämns inte)
+export function resourceEffects(r, world = null) {
   const out = [];
   const food = resourceInfo(r)?.cityFood;
   if (food) out.push(`+${food} mat per runda`);
@@ -340,7 +350,7 @@ export function resourceEffects(r) {
     const bonus = [e.strength ? `+${e.strength} styrka` : "", e.moves ? `+${e.moves} förflyttning` : ""].filter(Boolean).join(", ");
     out.push(`${e.name} till ${who} (${bonus})`);
   }
-  for (const [, info] of [...Object.entries(UNIT_TYPES), ...Object.entries(BUILDINGS)].filter(([, i]) => i.needs === r))
+  for (const [, info] of [...Object.entries(UNIT_TYPES), ...Object.entries(BUILDINGS)].filter(([t, i]) => i.needs === r && (!world || buildExists(t, world))))
     out.push(`Behövs för att bygga ${info.name.toLowerCase()}`);
   return out.length ? out : ["Ger inget än"];
 }
@@ -882,7 +892,7 @@ export function growthOutlook(map, city, speed = 1, resources = null, blocked = 
   // regelversion 5 (boningen har city.store): förrådet fylls först och tas av vid brist; sedan varningstur, enhet, storlek
   if (city.store != null) {
     const store = city.store;
-    if (surplus > 0) return { kind: "grow", rounds: Math.max(1, Math.ceil((Math.max(0, STORE_MAX - store) + growthNeeded(size) - food) / surplus)) };
+    if (surplus > 0) return { kind: "grow", rounds: Math.max(1, Math.ceil((Math.max(0, storeMax(city) - store) + growthNeeded(size) - food) / surplus)) };
     if (surplus === 0) return { kind: "still", rounds: null };
     if (!(upkeep > 0 || size > 1)) return { kind: "still", rounds: null };
     const covered = Math.floor(store / -surplus);   // rundor förrådet räcker
@@ -998,6 +1008,7 @@ export function setCityBuild(state, seat, cityId, build) {
   if (!city || city.owner !== seat) throw new Error("Det är inte din boning");
   if (build != null && !BUILDABLE.includes(build) && !BUILDING_LIST.includes(build)) throw new Error("Det går inte att bygga");
   if (build != null && (city.buildings ?? []).includes(build)) throw new Error(`Boningen har redan ${BUILDINGS[build].name.toLowerCase()}`);
+  if (build != null && !buildExists(build, state)) throw new Error("Finns inte i det här spelet");
   if (build != null && buildProblem(build, playerTechs(state, seat))) throw new Error(buildProblem(build, playerTechs(state, seat)));
   const lack = build != null ? buildResourceProblem(build, cityResourceBalance(state, city, playerTechs(state, seat))) : null;
   if (lack) throw new Error(lack);

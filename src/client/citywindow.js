@@ -6,7 +6,7 @@
 //   Resurser:   vad boningen har (senare: föra över till andra boningar)
 // Fönstret ritas om från grunden varje gång (render); gameview.js håller reda på läget.
 import { BUILDABLE, BUILDINGS, BUILDING_LIST, buildInfo, cityClaims, EQUIPMENT, UNIT_TYPES, buildProblem, cityYields, cityFood, citySize, buildTurnsLeft, cityTiles, unitUpkeep, isCapital,
-  growthNeeded, growthOutlook, STORE_MAX, cityResourceBalance, cityResources, buildResourceProblem, resourceEffects } from "../shared/game.js";
+  growthNeeded, growthOutlook, storeMax, buildExists, cityResourceBalance, cityResources, buildResourceProblem, resourceEffects } from "../shared/game.js";
 import { resourceInfo } from "../shared/resources.js";
 import { RESOURCE_ICONS } from "./resourceicons.js";
 import { watch as watchIcon } from "./watch.js";
@@ -103,7 +103,7 @@ export function renderCityWindow(root, o) {
       const item = el("button", "cw-res-item");
       item.type = "button";
       item.title = `Vad ${(resourceInfo(r)?.name ?? r).toLowerCase()} ger`;
-      item.addEventListener("click", e => { e.stopPropagation(); o.onInfo?.(item, `${resourceInfo(r)?.name ?? r}: ${resourceEffects(r).join(". ")}.`); });
+      item.addEventListener("click", e => { e.stopPropagation(); o.onInfo?.(item, `${resourceInfo(r)?.name ?? r}: ${resourceEffects(r, o).join(". ")}.`); });
       const pic = el("span", "cw-res-icon");
       pic.innerHTML = RESOURCE_ICONS[r] ?? "";
       // lediga/alla, i Resurser (Gustafs beslut 2026-12-05) och i Översikt (Gustafs önskemål 2026-12-06)
@@ -201,7 +201,7 @@ export function renderCityWindow(root, o) {
     };
     body.append(el("div", "cw-sub", "Enheter"), choices(BUILDABLE));
     body.append(el("div", "cw-sub", "Byggnader"));
-    const buildings = BUILDING_LIST.filter(b => !(city.buildings ?? []).includes(b));
+    const buildings = BUILDING_LIST.filter(b => !(city.buildings ?? []).includes(b) && buildExists(b, o));   // o.rulesVersion: spelets regelversion
     body.append(buildings.length ? choices(buildings) : el("div", "cw-hint", "Boningen har alla byggnader som finns än."));
     if (!myTurn) body.append(el("div", "cw-hint", "Du kan välja vad den ska bygga när det är din tur."));
     body.append(el("div", "cw-hint", "Det som blir över när något är klart sparas till nästa bygge."));
@@ -240,10 +240,10 @@ export function renderCityWindow(root, o) {
     const storeParts = [];
     if (city.store != null) {
       const storeRow = el("div", "cw-row");
-      storeRow.append(el("span", "", "Förråd"), el("span", "cw-muted", `${num(city.store)} av ${STORE_MAX}`));
+      storeRow.append(el("span", "", "Förråd"), el("span", "cw-muted", `${num(city.store)} av ${storeMax(city)}`));
       const storeBar = el("div", "cw-bar grow");
       const storeFill = el("i");
-      storeFill.style.width = `${Math.min(100, (city.store / STORE_MAX) * 100)}%`;
+      storeFill.style.width = `${Math.min(100, (city.store / storeMax(city)) * 100)}%`;
       storeBar.append(storeFill);
       storeParts.push(storeRow, storeBar);
     }
