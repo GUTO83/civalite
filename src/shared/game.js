@@ -20,7 +20,8 @@ import { makeRng } from "./rng.js";
 //   5: matförråd (city.store, högst STORE_MAX) skilt från tillväxten: överskott fyller förrådet först, underskott tas ur
 //      förrådet; räcker det inte blir det en varningstur, sedan försvinner en enhet per tur och sist krymper boningen
 //      (Gustafs önskemål 2026-12-10; version 4: enhet försvann direkt och förrådet var tillväxten)
-export const RULES_VERSION = 5;
+//   6: arbetare med Fiske kan gå på sjöar på en flotte som på kustvatten (boatRules i terrain.js; Gustafs önskemål 2026-12-10)
+export const RULES_VERSION = 6;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const PLAYER_COLORS = ["#d8453d", "#3a7bd5", "#e9b824", "#8e5cc9", "#2fa36b", "#e27b2e"];
@@ -116,7 +117,8 @@ export function unitMoveCost(world, unit, i) {
   const cost = tileMoveCost(world.map, i);
   if (cost != null) return cost;
   const info = terrainInfo(world.map.terrain[i]);
-  if (info.boatMove != null && unit.type === "worker" && ownerTechs(world, unit.owner).includes(info.boatTech)) return info.boatMove;
+  if (info.boatMove != null && unit.type === "worker" && ownerTechs(world, unit.owner).includes(info.boatTech)
+    && (!info.boatRules || rulesAtLeast(world, info.boatRules))) return info.boatMove;   // boatRules: från den regelversionen (sjön: 6)
   return null;
 }
 

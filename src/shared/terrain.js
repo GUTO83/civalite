@@ -54,6 +54,7 @@ export const TERRAIN = {
     name: "Sjö", sea: true, passable: false, freshWater: true,
     food: 2, production: 0, startValue: 1.5,
     place: { lakes: { landPerLake: 45, size: [1, 3] } },
+    boatMove: 1, boatTech: "fishing", boatRules: 6,   // arbetare med Fiske går här på en flotte, från regelversion 6 (Gustafs önskemål 2026-12-10)
     look: { shallow: [0x8fd2ee, 0x96d6f0], deep: [0x8fd2ee, 0x96d6f0] },   // ljusblått
   },
   mountain: {

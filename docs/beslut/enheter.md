@@ -98,3 +98,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-10 (v0.295): att gå ut på vattnet från land kostar som att gå in på en flodruta utifrån – vattnets
   1 poäng plus flodens extra (`FEATURES.river.move`), och extrasteget spärras den turen. Vidare på vattnet och tillbaka i land
   kostar som förut. Regelversion 3 (`embarks` i `reachableTiles`); spel med regelversion 1–2 behåller 1 poäng.
+- Gustafs önskemål 2026-12-10 (v0.301): arbetare med Fiske kan också gå på sjöar, på en flotte som på kustvattnet (`boatMove`,
+  `boatTech` och `boatRules: 6` på sjön i terrain.js). Ut på sjön från land kostar som in på en flodruta (regel 3 ovan). Regelversion 6;
+  i spel med version 1–5 går det inte.
