@@ -1162,6 +1162,7 @@ export const hasMet = (state, a, b) => !!state.met?.[a]?.includes(b);
 // Vems gräns rutorna ligger inom: Map(rutindex -> ägarens plats)
 export function borderOwners(state) {
   const out = new Map();
+  for (const b of state.foreignBorders ?? []) for (const i of b.tiles) out.set(i, b.owner);   // bara i spelarens vy
   for (const c of state.cities ?? []) for (const i of cityTerritory(state.map, c)) out.set(i, c.owner);
   return out;
 }
@@ -1354,6 +1355,10 @@ export function playerView(state, seat) {
       : { id: c.id, owner: c.owner, name: c.name, q: c.q, r: c.r, size: citySize(c), territory: cityTerritory(state.map, c),
         ...(isCapital(state.cities, c) ? { capital: true } : {}),
         ...(c.buildings?.length ? { buildings: c.buildings } : {}) })),
+    // gränser på utforskade rutor för andras boningar vars ruta spelaren inte känner till (Claudes rättelse 2026-12-10):
+    // servern förklarar krig när man går in där, så varningen och gränslinjen behöver dem. Bara ägaren och rutorna.
+    foreignBorders: state.cities.filter(c => c.owner !== seat && !explored.has(grid.index(c.q, c.r)))
+      .map(c => ({ owner: c.owner, tiles: cityTerritory(state.map, c).filter(i => explored.has(i)) })).filter(b => b.tiles.length),
   };
 }
 
