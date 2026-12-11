@@ -74,6 +74,10 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   gränser åt båda hållen (`hasPassage`). Nytt val, ingen ny regelversion.
 - Gustafs önskemål 2026-12-11 (v0.321): vid Allierade finns "Avsluta allians" (röd knapp, på egen hand utan svar); relationen blir
   Vänlig och den ömsesidiga fria passagen försvinner. Den andra får notisen "… har avslutat er allians."
+- Gustafs önskemål 2026-12-11 (v0.322): krig sprider sig genom allianser (`spreadWar`). Hamnar en allierad i krig med någon – genom
+  krigsförklaring åt något håll eller annat som ger krig (intåg i en gräns, anfall inom gränsen) – hamnar alla dess allierade i krig
+  med den, och den andra sidans allierade i krig med dem, tills inget mer ändras. Fientlighet sprider sig inte. Claudes val: den som är
+  allierad med båda sidor håller sig utanför. De som dras in får ingen egen notis än (relationen syns på civilisationsknappen).
 - Gustafs beslut 2026-12-04: vid Krig finns bara valet "Begär fred", en begäran som den andra måste acceptera (som begäran om
   att upphöra med fientligheterna). Accepterad fred ger Neutral (Gustafs beslut 2026-12-04; först Fientlig).
 - Gustafs beslut 2026-12-04: en spelare som förlorat alla sina boningar (tagna eller raserade) är ute och får en ruta "Game over".

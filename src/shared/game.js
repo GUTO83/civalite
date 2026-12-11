@@ -1198,7 +1198,33 @@ export function worsenRelation(state, a, b, rel) {
   if (!met[b].includes(a)) met[b].push(a);
   const next = { ...state, met: met.map(m => m.sort((x, y) => x - y)) };
   if (RELATIONS.indexOf(rel) >= RELATIONS.indexOf(cur)) return next;
-  return dropPassage({ ...next, relations: { ...(state.relations ?? {}), [pairKey(a, b)]: rel } }, a, b, rel);
+  const out = dropPassage({ ...next, relations: { ...(state.relations ?? {}), [pairKey(a, b)]: rel } }, a, b, rel);
+  return rel === "war" ? spreadWar(out, a, b) : out;
+}
+// Krig sprider sig genom allianser (Gustafs önskemål 2026-12-11; inte fientlighet): hamnar a och b i krig hamnar a:s
+// allierade i krig med b och b:s allierade i krig med a, och så vidare tills inget mer ändras. Claudes val: den som är
+// allierad med båda sidor håller sig utanför (dess allianser består). Möten: de som hamnar i krig har träffats.
+export function spreadWar(state, a, b) {
+  let out = state;
+  const queue = [[a, b]], done = new Set();
+  while (queue.length) {
+    const [x, y] = queue.shift();
+    const key = pairKey(x, y);
+    if (done.has(key)) continue;
+    done.add(key);
+    for (let z = 0; z < (out.settings?.players ?? 0); z++) {
+      if (z === x || z === y || out.eliminated?.includes(z)) continue;
+      for (const [ally, foe] of [[x, y], [y, x]]) {
+        if (relationBetween(out, ally, z) !== "allied" || relationBetween(out, foe, z) === "allied" || relationBetween(out, foe, z) === "war") continue;
+        const met = Array.from({ length: out.settings.players }, (_, s) => [...(out.met?.[s] ?? [])]);
+        if (!met[z].includes(foe)) met[z].push(foe);
+        if (!met[foe].includes(z)) met[foe].push(z);
+        out = dropPassage({ ...out, met: met.map(m => m.sort((p, q) => p - q)), relations: { ...(out.relations ?? {}), [pairKey(z, foe)]: "war" } }, z, foe, "war");
+        queue.push([z, foe]);
+      }
+    }
+  }
+  return out;
 }
 // Fri passage (Gustafs önskemål 2026-12-11): state.passage["a>b"] = true betyder att a får flytta sina enheter inom b:s
 // gräns utan att det blir krig. Inte ömsesidigt; båda måste begära. Gäller bara vid Neutral eller bättre – blir relationen
@@ -1275,7 +1301,8 @@ export function applyDiplomacy(state, seat, other, choiceId) {
     const proposals = [...openProposals(state), { id, from: seat, to: other, choice: choice.id, at: relation }];
     return { state: { ...state, proposals }, event: { type: "diplomacy", seat, payload: { other, choice: choice.id, proposal: id } } };
   }
-  const next = dropPassage({ ...state, relations: { ...(state.relations ?? {}), [pairKey(seat, other)]: choice.to } }, seat, other, choice.to);
+  const set = dropPassage({ ...state, relations: { ...(state.relations ?? {}), [pairKey(seat, other)]: choice.to } }, seat, other, choice.to);
+  const next = choice.to === "war" ? spreadWar(set, seat, other) : set;   // allierade dras med i kriget
   return { state: next, event: { type: "diplomacy", seat, payload: { other, choice: choice.id, relation: choice.to } } };
 }
 // Svar på en begäran (på den egnas tur): accepteras den blir relationen vad valet leder till

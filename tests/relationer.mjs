@@ -1,6 +1,6 @@
 // Relationer (Gustafs beslut 2026-12-04): fem stadier, alla börjar neutrala; spelare upptäcker varandra
 // ömsesidigt när någon av dem ser den andras enhet eller boning; vyn visar bara upptäckta civilisationer.
-import { createGame, updateContacts, relationBetween, hasMet, playerView, RELATIONS, START_RELATION, applyMove, cityTerritory, reachableTiles, applyDiplomacy, diplomacyChoices, replayFor, respondProposal, moveRelationRisks, attackRelationRisks , allianceBlock, hasPassage } from "../src/shared/game.js";
+import { createGame, updateContacts, relationBetween, hasMet, playerView, RELATIONS, START_RELATION, applyMove, cityTerritory, reachableTiles, applyDiplomacy, diplomacyChoices, replayFor, respondProposal, moveRelationRisks, attackRelationRisks , allianceBlock, hasPassage, worsenRelation } from "../src/shared/game.js";
 import { applyAttack } from "../src/shared/combat.js";
 import { gridOf } from "../src/shared/grid.js";
 let checks = 0, bad = 0;
@@ -137,6 +137,19 @@ if (fights < 5) { bad++; console.log("för få fall för anfall och intrång"); 
   // avsluta alliansen: Vänlig, och den ömsesidiga fria passagen försvinner
   const ended = applyDiplomacy({ ...done, currentSeat: 0 }, 0, 1, "endAlliance").state;
   ok(relationBetween(ended, 0, 1) === "friendly" && !hasPassage(ended, 0, 1) && !hasPassage(ended, 1, 0), "avslutad allians");
+  // krig sprider sig genom allianser, fientlighet inte (Gustafs önskemål 2026-12-11)
+  const four = { settings: { players: 4 }, currentSeat: 0, met: [[1, 2, 3], [0, 2, 3], [0, 1, 3], [0, 1, 2]],
+    relations: { "0-1": "allied", "2-3": "allied" } };
+  const w = applyDiplomacy(four, 0, 2, "declareWar").state;
+  ok(["0-2", "1-2", "0-3", "1-3"].every(k => w.relations[k] === "war") && w.relations["0-1"] === "allied", `krigsförklaring drar med allierade (${JSON.stringify(w.relations)})`);
+  const w2 = worsenRelation({ ...four, currentSeat: 2 }, 2, 1, "war");   // t.ex. intåg i en gräns
+  ok(w2.relations["0-2"] === "war" && w2.relations["1-3"] === "war" && w2.relations["0-3"] === "war", "krig utan förklaring drar inte med allierade");
+  const h = applyDiplomacy(four, 0, 2, "insult").state;
+  ok(h.relations["0-2"] === "hostile" && !h.relations["1-2"] && !h.relations["0-3"], "fientlighet drog med allierade");
+  // allierad med båda sidor: håller sig utanför
+  const both = { ...four, relations: { "0-1": "allied", "1-2": "allied" } };
+  const w3 = applyDiplomacy(both, 0, 2, "declareWar").state;
+  ok(w3.relations["0-1"] === "allied" && w3.relations["1-2"] === "allied", "den som är allierad med båda drogs in");
 }
 console.log(`relationer: ${checks} kontroller, bad ${bad}`);
 process.exitCode = bad ? 1 : 0;
