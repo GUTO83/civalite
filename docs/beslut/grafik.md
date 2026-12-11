@@ -121,3 +121,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   ligger i en led vid höften (`body` i `worker` i models.js, `work` i motions.js); hackan hoppar inte längre när varvet börjar om.
 - Gustafs önskemål 2026-12-11 (v0.310): när en figur bränner något svingar facklans topp fram och tillbaka (rörelsen `raze` i
   motions.js), i stället för att veva i en cirkel med kroppen som vrids.
+- Gustafs önskemål 2026-12-11 (v0.325): brickan med styrkan vid foten visar distansstyrkan för figurer som skjuter (bågskytten: 3),
+  inte styrkan i närstrid (1). Andra stridande figurer visar styrkan som förut.

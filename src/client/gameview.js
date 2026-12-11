@@ -504,7 +504,8 @@ function drawUnits(hidden = null, hiddenCities = null) {
       if (u.raze || u.razing) addTorch(model);
       setLoop(model, u.raze || u.razing ? "raze" : u.work || u.working ? "work" : "idle", u.id);   // arbetare som utvinner svingar hackan
       if (maxHp(u)) addHealthBar(model, unitHp(u), maxHp(u));   // hälsa, egna och andras (inte för civila)
-      if (UNIT_TYPES[u.type]?.strength) addStrengthBadge(model, unitStrength(u));   // styrkan vid foten (med utrustning)
+      // styrkan vid foten (med utrustning); distansfigurer visar distansstyrkan (Gustafs önskemål 2026-12-11)
+      if (UNIT_TYPES[u.type]?.strength) addStrengthBadge(model, isRanged(u) ? unitRangedStrength(u) : unitStrength(u));
       if (isFortified(u)) addFortifyShield(model, PLAYER_COLORS[u.owner]);   // förskansad: sköld, syns för alla
       // arbetar eller förskansar sig: dammoln runt foten, syns för alla som ser figuren (Gustafs önskemål 2026-12-06)
       if (u.work || u.working || u.fortify === "pending" || u.fortifying) model.add(makeDust(Number(String(u.id).replace(/\D/g, "")) || 0));
