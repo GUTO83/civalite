@@ -689,6 +689,7 @@ function openDialog(seat) {
   else if (!myTurn()) body.append(p("Du kan välja något när det är din tur."));
   else {
     const row = buttonRow();
+    row.classList.add("choices");   // två per rad på mobilen, så att texten får plats (Gustafs önskemål 2026-12-11)
     body.append(row);
     for (const c of choices) {
     const btn = Object.assign(document.createElement("button"), { type: "button", className: ["requestPeace", "makePeace", "compliment", "requestPassage", "requestAlliance"].includes(c.id) ? "primary peace" : ["declareWar", "insult", "endAlliance"].includes(c.id) ? "primary war" : "primary", textContent: c.name });   // grön

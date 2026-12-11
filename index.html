@@ -348,6 +348,10 @@
   .cw-btnrow > button, .cw-btnrow > .act { flex: 1 1 0; margin-top: 0; }
   .cw-btnrow > .act { display: block; }
   .cw-btnrow > .act > button:not(.infodot) { width: 100%; }
+  /* diplomatins val: rutnät med två per rad på smala skärmar; texten bryts mellan ord i stället för att klippas */
+  .cw-btnrow.choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
+  .cw-btnrow.choices > .act > button:not(.infodot) { height: 100%; min-height: 56px; padding: 16px 12px 10px; font-size: 16px; line-height: 1.2;
+    white-space: normal; overflow-wrap: break-word; }
   .aw-buttons { margin-top: 4px; display: flex; justify-content: center; align-items: center; gap: 8px; }
   @media (max-width: 520px) { .aw-sides { grid-template-columns: 1fr; } .aw-vs { justify-self: center; } }
   .cw-bar.grow { height: 8px; }
@@ -495,7 +499,7 @@
 </script>
 </head>
 <body>
-<div class="version" id="version">v0.334</div>
+<div class="version" id="version">v0.335</div>
 <section id="start" class="sea">
   <div class="start-inner">
     <svg id="startArt" class="art" role="img" aria-label="En ö med fält, skogar, kullar och berg"></svg>
