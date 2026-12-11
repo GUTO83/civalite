@@ -54,11 +54,15 @@ ok(cases > 0, "inget fall att prova");
     r = respondProposal({ ...r.state, currentSeat: 1 }, 1, pid, true);
     let s2 = { ...r.state, currentSeat: 0 };
     ok(hasPassage(s2, 0, 1) && !hasPassage(s2, 1, 0), "fri passage ska gälla bara åt ett håll");
-    ok(relationBetween(s2, 0, 1) === "neutral", "relationen ändrades av fri passage");
-    ok(!diplomacyChoices("neutral", s2, 0, 1).some(c => c.id === "requestPassage"), "kan begära fri passage igen");
+    ok(relationBetween(s2, 0, 1) === "friendly", "accepterad fri passage vid neutral ger inte vänlig");
+    ok(!diplomacyChoices("friendly", s2, 0, 1).some(c => c.id === "requestPassage"), "kan begära fri passage igen");
     const { q, r: rr } = grid.coord(edge), path = [from, edge].map(i => { const c = grid.coord(i); return [c.q, c.r]; });
-    ok(moveRelationRisks(playerView(s2, 0), 0, path, () => "neutral").length === 0, "varning trots fri passage");
-    ok(relationBetween(applyMove(s2, 0, 900, q, rr).state, 0, 1) === "neutral", "krig trots fri passage");
+    ok(moveRelationRisks(playerView(s2, 0), 0, path, () => "friendly").length === 0, "varning trots fri passage");
+    ok(relationBetween(applyMove(s2, 0, 900, q, rr).state, 0, 1) === "friendly", "krig trots fri passage");
+    // vid Vänlig ändras relationen inte av fri passage
+    const f0 = { ...st, relations: { "0-1": "friendly" } };
+    const fr = applyDiplomacy(f0, 0, 1, "requestPassage");
+    ok(relationBetween(respondProposal({ ...fr.state, currentSeat: 1 }, 1, fr.state.proposals.at(-1).id, true).state, 0, 1) === "friendly", "vänlig ändrades");
     ok(relationBetween(applyMove(st, 0, 900, q, rr).state, 0, 1) === "war", "inget krig utan fri passage");
     ok(!hasPassage(worsenRelation(s2, 1, 0, "hostile"), 0, 1), "fri passage kvar fast relationen blev fientlig");
   }

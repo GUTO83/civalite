@@ -63,7 +63,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   komplimang!". Vid Vänlig finns inga val än. Ett nytt val stör inte pågående spel, så ingen ny regelversion.
 - Gustafs önskemål 2026-12-11 (v0.318): "Begär fri passage" (grön knapp) vid Neutral och Vänlig. Den andra spelaren måste acceptera;
   då får den som begärt flytta sina enheter inom den andras gräns utan att det blir krig (ingen varning heller). Inte ömsesidigt:
-  den andra måste själv begära. Relationen ändras inte. `state.passage["a>b"]`, `hasPassage`; vyn får de passager spelaren är med i.
+  den andra måste själv begära. Accepteras den vid Neutral blir relationen Vänlig (v0.319); vid Vänlig ändras den inte. `state.passage["a>b"]`, `hasPassage`; vyn får de passager spelaren är med i.
   Dialogrutan visar "Du har fri passage inom deras gräns" / "De har fri passage inom din gräns", och valet försvinner när man har den.
   Claudes val: blir relationen fientlig eller krig försvinner den fria passagen åt båda hållen; anfall inom gränsen är krig som förut.
   Nytt val, stör inte pågående spel, så ingen ny regelversion.

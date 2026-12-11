@@ -1215,7 +1215,7 @@ function dropPassage(state, a, b, rel) {
 export const DIPLOMACY = {
   neutral: [
     { id: "compliment", name: "Komplimang", to: "friendly" },   // som förolämpningen men åt andra hållet (Gustafs önskemål 2026-12-11)
-    // fri passage: relationen ändras inte; accepteras den får den som begär gå inom den andras gräns (passage, se hasPassage)
+    // fri passage: accepteras den får den som begär gå inom den andras gräns (passage, se hasPassage), och relationen blir Vänlig
     { id: "requestPassage", name: "Begär fri passage", to: null, passage: true, ask: true },
     { id: "insult", name: "Förolämpning", to: "hostile" },
     { id: "declareWar", name: "Förklara krig", to: "war" },
@@ -1261,9 +1261,11 @@ export function respondProposal(state, seat, proposalId, accept) {
   const p = openProposals(state).find(x => x.id === proposalId && x.to === seat);
   if (!p) throw new Error("Begäran gäller inte längre");
   const choice = diplomacyChoice(p.choice);
-  const relation = accept && choice.to ? choice.to : p.at;
+  // accepterad fri passage vid Neutral gör relationen Vänlig (Gustafs önskemål 2026-12-11)
+  const to = choice.passage ? (p.at === "neutral" ? "friendly" : null) : choice.to;
+  const relation = accept && to ? to : p.at;
   const next = { ...state, proposals: openProposals(state).filter(x => x.id !== proposalId),
-    ...(accept && choice.to ? { relations: { ...(state.relations ?? {}), [pairKey(p.from, p.to)]: choice.to } } : {}),
+    ...(accept && to ? { relations: { ...(state.relations ?? {}), [pairKey(p.from, p.to)]: to } } : {}),
     // fri passage: den som begärde får gå inom den andras gräns
     ...(accept && choice.passage ? { passage: { ...(state.passage ?? {}), [`${p.from}>${p.to}`]: true } } : {}) };
   return { state: next, event: { type: "diplomacy", seat, payload: { other: p.from, choice: p.choice, answer: accept ? "accepted" : "declined", relation } } };

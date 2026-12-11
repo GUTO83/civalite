@@ -182,7 +182,8 @@ function announceProposals() {
 // vad det innebär att acceptera en begäran
 function acceptText(choiceId, from) {
   const c = diplomacyChoice(choiceId);
-  if (c?.passage) return `Accepterar du får ${playerLabel(from)} flytta sina enheter inom din gräns utan att det blir krig (inte tvärtom).`;
+  if (c?.passage) return `Accepterar du får ${playerLabel(from)} flytta sina enheter inom din gräns utan att det blir krig (inte tvärtom)`
+    + ((shown.data.view.contacts ?? []).find(x => x.seat === from)?.relation === "neutral" ? ", och relationen blir vänlig." : ".");
   return `Accepterar du blir relationen ${(RELATION_NAMES[c?.to] ?? "").toLowerCase()}.`;
 }
 function announceDiplomacy() {
@@ -672,7 +673,7 @@ function openDialog(seat) {
       closeDialog();
       actions.onDiplomacy(seat, c.id);
     });
-    row.append(withInfo(btn, c.passage ? `${playerLabel(seat)} måste acceptera; då kan du flytta dina enheter inom deras gräns utan att det blir krig. De får inte samma rätt hos dig utan att själva begära det.`
+    row.append(withInfo(btn, c.passage ? `${playerLabel(seat)} måste acceptera; då kan du flytta dina enheter inom deras gräns utan att det blir krig${contact.relation === "neutral" ? ", och relationen blir vänlig" : ""}. De får inte samma rätt hos dig utan att själva begära det.`
       : c.ask ? `${playerLabel(seat)} måste acceptera; då blir relationen ${(RELATION_NAMES[c.to] ?? c.to).toLowerCase()}.`
       : `Relationen blir ${(RELATION_NAMES[c.to] ?? c.to).toLowerCase()}.`));
     }
