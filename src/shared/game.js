@@ -1205,6 +1205,7 @@ export function worsenRelation(state, a, b, rel) {
 // på relationen. Fylls på över tid. to: relationen valet leder till.
 export const DIPLOMACY = {
   neutral: [
+    { id: "compliment", name: "Komplimang", to: "friendly" },   // som förolämpningen men åt andra hållet (Gustafs önskemål 2026-12-11)
     { id: "insult", name: "Förolämpning", to: "hostile" },
     { id: "declareWar", name: "Förklara krig", to: "war" },
   ],

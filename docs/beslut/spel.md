@@ -58,6 +58,9 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-11 (v0.311): knappen heter "Begär slut på fientligheter" (förut "Begär att upphöra med fientligheterna",
   som bröts på fyra rader). Knappen är grön (`.primary.peace`), liksom "Begär fred" (v0.313); "Förklara krig" är röd (`.primary.war`, v0.314), liksom "Förolämpning" (v0.315). Rubriken är civilisationen med spelarens namn inom parentes, t.ex. "England
   (Test1)", och raden under visar bara ansiktet och relationen (v0.316).
+- Gustafs önskemål 2026-12-11 (v0.317): vid Neutral finns valet "Komplimang" (först i raden, grön knapp). Det fungerar som
+  förolämpningen men åt andra hållet: relationen blir Vänlig direkt, utan svar från den andra, som får notisen "… har gett dig en
+  komplimang!". Vid Vänlig finns inga val än. Ett nytt val stör inte pågående spel, så ingen ny regelversion.
 - Gustafs beslut 2026-12-04: vid Krig finns bara valet "Begär fred", en begäran som den andra måste acceptera (som begäran om
   att upphöra med fientligheterna). Accepterad fred ger Neutral (Gustafs beslut 2026-12-04; först Fientlig).
 - Gustafs beslut 2026-12-04: en spelare som förlorat alla sina boningar (tagna eller raserade) är ute och får en ruta "Game over".

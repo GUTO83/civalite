@@ -156,6 +156,7 @@ function announceTechs() {
 // t.ex. "England har förklarat krig mot dig!". Vilka som visats sparas i webbläsaren per spel.
 const DIPLOMACY_NOTICE = {
   insult: who => [`${who} har förolämpat dig!`],
+  compliment: who => [`${who} har gett dig en komplimang!`],
   declareWar: who => [`${who} har förklarat krig mot dig!`],
   "requestPeace:accepted": who => [`${who} har accepterat att upphöra med fientligheterna!`],
   "requestPeace:declined": who => [`${who} har avböjt att upphöra med fientligheterna.`],
@@ -654,7 +655,7 @@ function openDialog(seat) {
     const row = buttonRow();
     body.append(row);
     for (const c of choices) {
-    const btn = Object.assign(document.createElement("button"), { type: "button", className: ["requestPeace", "makePeace"].includes(c.id) ? "primary peace" : ["declareWar", "insult"].includes(c.id) ? "primary war" : "primary", textContent: c.name });   // grön
+    const btn = Object.assign(document.createElement("button"), { type: "button", className: ["requestPeace", "makePeace", "compliment"].includes(c.id) ? "primary peace" : ["declareWar", "insult"].includes(c.id) ? "primary war" : "primary", textContent: c.name });   // grön
     btn.addEventListener("click", () => {
       if (!actions) return;
       closeDialog();
