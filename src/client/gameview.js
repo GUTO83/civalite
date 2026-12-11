@@ -159,7 +159,7 @@ const DIPLOMACY_NOTICE = {
   insult: who => [`${who} har förolämpat dig!`],
   compliment: who => [`${who} har gett dig en komplimang!`],
   endAlliance: who => [`${who} har avslutat er allians.`],
-  declineCall: who => [`${who} har valt att inte hedra er allians i kriget.`],
+  declineCall: who => [`${who} har valt att inte hedra er allians i kriget. Alliansen har upphört och ni är nu vänliga.`],
   declareWar: who => [`${who} har förklarat krig mot dig!`],
   "requestPeace:accepted": who => [`${who} har accepterat att upphöra med fientligheterna!`],
   "requestPeace:declined": who => [`${who} har avböjt att upphöra med fientligheterna.`],
@@ -203,7 +203,7 @@ function announceCalls() {
     askedCalls.add(key);
     const name = s => civName(shown.data.view.civs?.[s]) || playerLabel(s);
     showNotice(`Din allierade ${name(c.ally)} är i krig med ${name(c.enemy)}.`,
-      `Vill du hedra alliansen och också förklara ${name(c.enemy)} krig?`, null, null,
+      `Vill du hedra alliansen och också förklara ${name(c.enemy)} krig? Avstår du upphör alliansen och ni blir vänliga.`, null, null,
       { yes: () => actions?.onAnswerCall(c.id, true), no: () => actions?.onAnswerCall(c.id, false), yesText: "Förklara krig", noText: "Avstå" });
   }
 }
@@ -279,6 +279,8 @@ function showNextNotice() {
 // Före turslut (main.js): måste en gränsruta väljas startas valläget i stället, och då ger den true
 export function mustExpand() {
   if (pendingCaptureChoice()) { askCaptureChoice(); return true; }   // först valet för en intagen boning
+  // obesvarad allianskallelse: visa frågan igen (måste besvaras under turen)
+  if ((shown?.data?.view?.calls ?? []).length) { askedCalls.clear(); announceCalls(); return true; }
   const c = pendingExpand();
   if (!c) return false;
   if (expandingCity == null) startExpand(c);

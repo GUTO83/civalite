@@ -77,8 +77,9 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-11 (v0.323, ersätter v0.322 där kriget spreds av sig självt): allianskallelse. Hamnar en allierad i krig med
   en tredje spelare (krigsförklaring åt något håll, eller annat som ger krig: intåg i en gräns, anfall inom gränsen) får den andra i
   alliansen en ruta när hens tur börjar: "Din allierade X är i krig med Y. Vill du hedra alliansen och också förklara Y krig?" med
-  "Förklara krig" och "Avstå". Förklara krig → krig med Y (som i sin tur ger Y:s allierade frågan); Avstå → inget krig, och den
-  allierade får notisen "… har valt att inte hedra er allians i kriget." Fientlighet ger ingen fråga. `state.calls`, `openCalls`,
+  "Förklara krig" och "Avstå". Förklara krig → krig med Y (som i sin tur ger Y:s allierade frågan); Avstå → inget krig, men
+  alliansen upphör och relationen blir Vänlig (v0.324), och den allierade får notisen om det. Frågan måste besvaras under turen:
+  turen går inte att avsluta innan (frågan visas igen vid tryck på timglaset). Fientlighet ger ingen fråga. `state.calls`, `openCalls`,
   `answerCall`, serveråtgärd `answer_call`. Frågan gäller bara så länge alliansen och kriget består; Claudes val: den som är allierad
   med båda sidor får ingen fråga.
 - Gustafs beslut 2026-12-04: vid Krig finns bara valet "Begär fred", en begäran som den andra måste acceptera (som begäran om

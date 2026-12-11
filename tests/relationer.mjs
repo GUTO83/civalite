@@ -1,6 +1,6 @@
 // Relationer (Gustafs beslut 2026-12-04): fem stadier, alla börjar neutrala; spelare upptäcker varandra
 // ömsesidigt när någon av dem ser den andras enhet eller boning; vyn visar bara upptäckta civilisationer.
-import { createGame, updateContacts, relationBetween, hasMet, playerView, RELATIONS, START_RELATION, applyMove, cityTerritory, reachableTiles, applyDiplomacy, diplomacyChoices, replayFor, respondProposal, moveRelationRisks, attackRelationRisks , allianceBlock, hasPassage, worsenRelation, openCalls, answerCall } from "../src/shared/game.js";
+import { createGame, updateContacts, relationBetween, hasMet, playerView, RELATIONS, START_RELATION, applyMove, cityTerritory, reachableTiles, applyDiplomacy, diplomacyChoices, replayFor, respondProposal, moveRelationRisks, attackRelationRisks , allianceBlock, hasPassage, worsenRelation, openCalls, answerCall, endTurn } from "../src/shared/game.js";
 import { applyAttack } from "../src/shared/combat.js";
 import { gridOf } from "../src/shared/grid.js";
 let checks = 0, bad = 0;
@@ -151,6 +151,10 @@ if (fights < 5) { bad++; console.log("för få fall för anfall och intrång"); 
   // nej: inget krig och frågan är borta
   const no = answerCall({ ...w, currentSeat: 1 }, 1, calls.find(c => c.to === 1).id, false).state;
   ok(!no.relations["1-2"] && !openCalls(no).some(c => c.to === 1), "nej gav krig eller frågan kvar");
+  ok(no.relations["0-1"] === "friendly", "nej avslutade inte alliansen");
+  // frågan måste besvaras innan turen avslutas
+  let blocked = false; try { endTurn({ ...w, currentSeat: 1 }, 1); } catch (e) { blocked = /hedrar alliansen/.test(e.message); }
+  ok(blocked, "turen gick att avsluta med obesvarad fråga");
   const h = applyDiplomacy(four, 0, 2, "insult").state;
   ok(!openCalls(h).length, "fientlighet gav en fråga");
   const w2 = worsenRelation({ ...four, currentSeat: 2 }, 2, 1, "war");   // t.ex. intåg i en gräns

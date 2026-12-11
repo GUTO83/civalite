@@ -1218,13 +1218,18 @@ function addCalls(state, a, b) {
     }
   return { ...state, calls };
 }
-// Svar på en allianskallelse (på den egna turen): Ja = krig mot fienden (som i sin tur kallar på allierade), Nej = inget
+// Svar på en allianskallelse (på den egna turen, måste ges innan turen avslutas): Ja = krig mot fienden (som i sin tur kallar
+// på allierade); Nej = inget krig, men alliansen upphör och relationen till den allierade blir Vänlig (Gustafs önskemål 2026-12-11)
 export function answerCall(state, seat, callId, accept) {
   if (state.currentSeat !== seat) throw new Error("Det är inte din tur");
   const call = openCalls(state).find(c => c.id === callId && c.to === seat);
   if (!call) throw new Error("Frågan gäller inte längre");
   let next = { ...state, calls: openCalls(state).filter(c => c.id !== callId) };
-  if (!accept) return { state: next, event: { type: "diplomacy", seat, payload: { other: call.ally, choice: "declineCall", relation: relationBetween(state, seat, call.ally) } } };
+  if (!accept) {
+    next = { ...next, relations: { ...(next.relations ?? {}), [pairKey(seat, call.ally)]: "friendly" } };
+    next = { ...next, calls: openCalls(next) };   // andra frågor från samma allians gäller inte längre
+    return { state: next, event: { type: "diplomacy", seat, payload: { other: call.ally, choice: "declineCall", relation: "friendly" } } };
+  }
   next = worsenRelation(next, seat, call.enemy, "war");
   return { state: next, event: { type: "diplomacy", seat, payload: { other: call.enemy, choice: "declareWar", relation: "war" } } };
 }
@@ -1690,6 +1695,8 @@ export function applyMove(state, seat, unitId, q, r, choice = null) {
 export function endTurn(state, seat) {
   if (state.currentSeat !== seat) throw new Error("Det är inte din tur");
   if (state.pendingCapture?.seat === seat) throw new Error("Välj först om du vill ta över eller rasera boningen");
+  // allianskallelsen måste besvaras under turen (Gustafs önskemål 2026-12-11)
+  if (openCalls(state).some(c => c.to === seat)) throw new Error("Svara först om du hedrar alliansen");
   // spelare som är ute (har förlorat alla boningar) hoppas över (Gustafs beslut 2026-12-04)
   let nextSeat = seat;
   do nextSeat = (nextSeat + 1) % state.settings.players; while (state.eliminated?.includes(nextSeat) && nextSeat !== seat);
