@@ -97,3 +97,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-11 (v0.305): startsidans lista över spel hämtas på nytt när appen kommer fram igen (`refreshStartList` vid
   visibilitychange, pageshow och focus). Förut stod "Din tur" inte på spelkortet efter en notis, eftersom appen på mobilen öppnades där
   den lämnats utan att laddas om.
+- Gustafs önskemål 2026-12-11 (v0.334): Ge upp-knappen är röd, både i inställningsrutan och i frågan om att ge upp.

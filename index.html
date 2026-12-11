@@ -429,6 +429,8 @@
     line-height: 1.25; justify-self: stretch; }
   .settings .cw-body button:not(.primary) { background: rgba(255, 255, 255, .06); color: #fff; border: 1px solid rgba(241, 193, 91, .6); }
   .settings .cw-body button:disabled { opacity: .75; }
+  /* Ge upp är röd (Gustafs önskemål 2026-12-11) */
+  .settings .cw-body button.danger { background: #b3261e; color: #fff; border: 1px solid #e05a50; }
   /* vertikalt reglage under kugghjulet; knoppen är en liten hexagon. Av: nere. På: uppe och guld */
   .yieldswitch { position: fixed; top: 66px; left: 25px; width: 20px; height: 46px; padding: 0; border-radius: 10px; pointer-events: auto;
     background: rgba(14, 22, 31, .55); border: 1.5px solid rgba(255, 255, 255, .55); box-shadow: 0 1px 4px rgba(0, 0, 0, .35); cursor: pointer; }
@@ -493,7 +495,7 @@
 </script>
 </head>
 <body>
-<div class="version" id="version">v0.333</div>
+<div class="version" id="version">v0.334</div>
 <section id="start" class="sea">
   <div class="start-inner">
     <svg id="startArt" class="art" role="img" aria-label="En ö med fält, skogar, kullar och berg"></svg>

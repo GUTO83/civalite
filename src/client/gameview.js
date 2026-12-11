@@ -89,7 +89,7 @@ export function openSettings() {
     const note = Object.assign(document.createElement("p"), { className: "hint", textContent: "Notiser gäller alla dina spel." });
     note.style.margin = "0";
     body.replaceChildren(title, menu, notifyControl(), note,
-      ...(canResign ? [btn("Ge upp", "", confirmResign)] : []), btn("Stäng", "secondary", close));
+      ...(canResign ? [btn("Ge upp", "danger", confirmResign)] : []), btn("Stäng", "secondary", close));
     menu.focus();
   };
   const confirmResign = () => {
@@ -97,7 +97,7 @@ export function openSettings() {
     text.style.margin = "0";
     text.append(document.createElement("br"), "Du är ute ur spelet och dina boningar blir ruiner.");
     const no = btn("Avbryt", "secondary", main);
-    body.replaceChildren(text, buttonRow(btn("Ge upp", "", () => { close(); actions?.onResign?.(); }), no));
+    body.replaceChildren(text, buttonRow(btn("Ge upp", "danger", () => { close(); actions?.onResign?.(); }), no));
     no.focus();
   };
   box.append(body);
