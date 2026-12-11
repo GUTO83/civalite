@@ -56,7 +56,7 @@ function pendingExpand() {
   if (!shown || !myTurn()) return undefined;
   const pv = shown.data.view;
   return pv.cities.find(c => c.owner === shown.data.seat && c.expand > 0
-    && borderCandidates({ map: pv.map, cities: pv.cities }, c).size > 0);
+    && borderCandidates({ map: pv.map, cities: pv.cities, rulesVersion: pv.rulesVersion }, c).size > 0);
 }
 // Game over (Gustafs beslut 2026-12-04): spelaren har förlorat alla sina boningar. Visas en gång per spel och fönster.
 const gameOverShown = new Set();
@@ -574,7 +574,7 @@ function drawSelection() {
   const unit = pv.units.find(u => u.id === selectedId);
   // rutor boningen kan utöka gränsen med: gula ramar
   const expCity = expandingCity != null && myTurn() ? pv.cities.find(c => c.id === expandingCity && c.expand > 0) : null;
-  shown.expandTiles = expCity ? borderCandidates({ map: pv.map, cities: pv.cities }, expCity) : new Set();
+  shown.expandTiles = expCity ? borderCandidates({ map: pv.map, cities: pv.cities, rulesVersion: pv.rulesVersion }, expCity) : new Set();
   for (const i of shown.expandTiles) { const { q, r } = shown.grid.coord(i), p = tilePos(q, r); marks.add(makeTileMark("expand", p.x, p.z, tileGroundAt(i))); }
   if (!unit && selectedTile != null) {
     const ring = makeSelectionRing();

@@ -25,7 +25,8 @@ import { makeRng } from "./rng.js";
 //      version 6: det som blev över fick nästa bygge)
 //   8: kontrollzon – vid Fientlig eller Krig tar ett steg från en ruta i zonen (med eller intill den andras stridande figur)
 //      till en annan ruta i zonen all förflyttning (Gustafs önskemål 2026-12-11)
-export const RULES_VERSION = 8;
+//   9: gränsen kan inte utökas längre än BORDER_REACH (3) rutor från boningen (Gustafs önskemål 2026-12-11)
+export const RULES_VERSION = 9;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const PLAYER_COLORS = ["#d8453d", "#3a7bd5", "#e9b824", "#8e5cc9", "#2fa36b", "#e27b2e"];
@@ -179,14 +180,18 @@ export const growsBorderAt = (size, state) => size >= 2 && (!rulesAtLeast(state,
 
 // Rutor boningen kan utöka gränsen med (index). explored: rutor ägaren utforskat (Set), eller null
 // i spelarens vy (där är okända rutor null i map.terrain).
+// regelversion 9 (Gustafs önskemål 2026-12-11): gränsen utökas högst så här många rutor från boningens ruta
+export const BORDER_REACH = 3;
 export function borderCandidates(world, city, explored = null) {
   const grid = gridOf(world.map);
+  const reach = rulesAtLeast(world, 9) ? BORDER_REACH : Infinity;
   const own = new Set(cityTerritory(world.map, city));
   const taken = new Set((world.cities ?? []).flatMap(c => cityTerritory(world.map, c)));
   const out = new Set();
   for (const i of own) for (const { j } of grid.neighbors(i)) {
     if (j === undefined || taken.has(j) || world.map.terrain[j] == null) continue;
     if (explored && !explored.has(j)) continue;
+    if (grid.dist(city, grid.coord(j)) > reach) continue;   // för långt från boningen
     out.add(j);
   }
   return out;
@@ -198,7 +203,7 @@ export function expandBorder(state, seat, cityId, q, r) {
   if (!city || city.owner !== seat) throw new Error("Det är inte din boning");
   if (!(city.expand > 0)) throw new Error("Boningen kan inte utöka sin gräns nu");
   const i = gridOf(state.map).index(q, r);
-  if (!borderCandidates(state, city, new Set(state.explored[seat])).has(i)) throw new Error("Rutan ligger inte intill gränsen, eller hör redan till en boning");
+  if (!borderCandidates(state, city, new Set(state.explored[seat])).has(i)) throw new Error(`Rutan ligger inte intill gränsen, hör redan till en boning eller är mer än ${BORDER_REACH} rutor bort`);
   const cities = state.cities.map(c => (c.id === cityId ? { ...c, territory: [...cityTerritory(state.map, c), i], expand: c.expand - 1 } : c));
   // en annan spelares förädling inom den nya gränsen: fientlig (Gustafs beslut 2026-12-06)
   let next = { ...state, cities };

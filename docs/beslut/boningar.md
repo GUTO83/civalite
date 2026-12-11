@@ -138,3 +138,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   produktion om från 0 i stället för att det som blev över går till nästa bygge. Regelversion 7; spel med version 1–6 sparar överskottet.
 - Gustafs önskemål 2026-12-11 (v0.331): knappen "Avbryt bygget" under det pågående bygget i boningens produktionsflik (på ens tur);
   boningen bygger då inget. Finns produktion på bygget frågar spelet först ("Avbryta bygget i …?"), eftersom den går förlorad.
+- Gustafs önskemål 2026-12-11 (v0.332): gränsen kan inte utökas till en ruta som ligger mer än 3 rutor från boningens ruta
+  (`BORDER_REACH` i `borderCandidates`). Finns ingen sådan ruta kvar väntar utökningen (turen spärras inte). Regelversion 9;
+  spel med version 1–8 har ingen gräns.

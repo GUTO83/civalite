@@ -1,6 +1,6 @@
 // Gränsen växer: vid storlek 2, 4, 6 … (regelversion 2, 2026-12-10; version 1: 2, 3, 4 …) första gången får boningen välja en ruta intill gränsen
 // som inte hör till någon boning; rutans mat och produktion går till boningen.
-import { createGame, foundCity, endTurn, playerView, cityTerritory, cityYields, borderCandidates, expandBorder,
+import { createGame, foundCity, endTurn, playerView, cityTerritory, cityYields, borderCandidates, expandBorder, BORDER_REACH,
   growsBorderAt, growthNeeded, tileYields } from "../src/shared/game.js";
 import { gridOf } from "../src/shared/grid.js";
 
@@ -73,6 +73,19 @@ for (let g = 0; g < 30; g++) {
     ok(city().expand === 1, "version 2: storlek 2 och 3 ger tillsammans en ruta");
   }
   games++;
+}
+// gränsen högst BORDER_REACH (3) rutor från boningen (regelversion 9, Gustafs önskemål 2026-12-11)
+{
+  const map = { width: 14, height: 9, wrapX: false, terrain: Array(126).fill("field"), rivers: {} };
+  const grid = gridOf(map);
+  const c0 = grid.coord(grid.index(7, 4));
+  // ett område som redan når 3 rutor åt ett håll (en rad rutor österut)
+  const line = [0, 1, 2, 3].map(k => grid.index(7 + k, 4));
+  const city9 = { id: 1, owner: 0, ...c0, size: 1, territory: line };
+  const far9 = borderCandidates({ map, cities: [city9], rulesVersion: 9 }, city9);
+  const far8 = borderCandidates({ map, cities: [city9], rulesVersion: 8 }, city9);
+  ok([...far9].every(j => grid.dist(c0, grid.coord(j)) <= BORDER_REACH) && BORDER_REACH === 3, "version 9: ruta längre bort än 3");
+  ok([...far8].some(j => grid.dist(c0, grid.coord(j)) > BORDER_REACH), "version 8: gränsen spärrad");
 }
 console.log(`gränser: ${games} spel, ${checks} kontroller, bad ${bad}, leaks ${leaks}`);
 process.exitCode = bad || leaks ? 1 : 0;
