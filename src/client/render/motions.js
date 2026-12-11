@@ -87,15 +87,18 @@ const PROCEDURAL = {
       turn(model, "tool", "x", Math.sin(4 * Math.PI * k) * 0.1);
       lift(model, "tool", Math.abs(Math.sin(2 * Math.PI * k)) * 0.008);
     },
-    // hackan lyfts långsamt och slås ned framför arbetaren, och ett litet dammoln yr upp vid hugget
+    // hackan lyfts långsamt och slås ned framför arbetaren, och ett litet dammoln yr upp vid hugget; han lutar sig
+    // bakåt när hackan lyfts och framåt i hugget (Gustafs önskemål 2026-12-11)
     work: {
       loop(model, t, seed) {
         const tool = joint(model, "tool"), dust = model.getObjectByName("dust");
         if (!tool) return;
         const p = (t * 0.9 + seed * 0.37) % 1;
-        // 0–0,7: lyfts bakåt; 0,7–0,82: slås ned; sedan vilar den i marken
-        tool.rotation.x = p < 0.7 ? 0.25 - 1.05 * smooth(p / 0.7)
+        // 0–0,7: lyfts bakåt; 0,7–0,82: slås ned; sedan vilar den i marken (ingen hoppa när varvet börjar om)
+        tool.rotation.x = p < 0.7 ? 1.05 - 1.85 * smooth(p / 0.7)
           : p < 0.82 ? -0.8 + 1.85 * ((p - 0.7) / 0.12) : 1.05;
+        const lean = p < 0.7 ? 0.3 - 0.48 * smooth(p / 0.7) : p < 0.82 ? -0.18 + 0.48 * ((p - 0.7) / 0.12) : 0.3;
+        turn(model, "body", "x", lean);
         if (dust) {
           const d = p >= 0.8 ? (p - 0.8) / 0.2 : -1;
           dust.material.opacity = d < 0 ? 0 : 0.75 * (1 - d);

@@ -229,6 +229,16 @@ const BUILDERS = {
     dust.name = "dust";
     g.add(dust);
     g.add(part(cyl(0.024, 0.02, 0.13, 5), SKIN, 0.105, 0.3, 0.02, 0, 0, 0.5));             // arm mot skaftet
+    // överkroppen (allt utom benen och dammet) i en led vid höften, så att han kan luta sig när han hugger (motions.js)
+    const body = new THREE.Group();
+    body.name = "body";
+    body.position.set(0, 0.21, 0);
+    for (const o of [...g.children]) {
+      if (["legL", "legR", "dust"].includes(o.name)) continue;
+      o.position.y -= 0.21;
+      body.add(o);
+    }
+    g.add(body);
     return [g];
   },
   settler(color) {
