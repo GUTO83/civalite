@@ -56,7 +56,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   `respondProposal`, serveråtgärd `respond`) väntar tills mottagaren svarar på sin tur: en ruta med Acceptera/Avböj när turen
   börjar, och i dialogrutan. Ändras relationen på annat sätt gäller begäran inte längre. Den som begärde får en ruta med svaret.
 - Gustafs önskemål 2026-12-11 (v0.311): knappen heter "Begär slut på fientligheter" (förut "Begär att upphöra med fientligheterna",
-  som bröts på fyra rader). Knappen är grön (`.primary.peace`).
+  som bröts på fyra rader). Knappen är grön (`.primary.peace`), liksom "Begär fred" (v0.313).
 - Gustafs beslut 2026-12-04: vid Krig finns bara valet "Begär fred", en begäran som den andra måste acceptera (som begäran om
   att upphöra med fientligheterna). Accepterad fred ger Neutral (Gustafs beslut 2026-12-04; först Fientlig).
 - Gustafs beslut 2026-12-04: en spelare som förlorat alla sina boningar (tagna eller raserade) är ute och får en ruta "Game over".
