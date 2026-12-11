@@ -1199,32 +1199,34 @@ export function worsenRelation(state, a, b, rel) {
   const next = { ...state, met: met.map(m => m.sort((x, y) => x - y)) };
   if (RELATIONS.indexOf(rel) >= RELATIONS.indexOf(cur)) return next;
   const out = dropPassage({ ...next, relations: { ...(state.relations ?? {}), [pairKey(a, b)]: rel } }, a, b, rel);
-  return rel === "war" ? spreadWar(out, a, b) : out;
+  return rel === "war" ? addCalls(out, a, b) : out;
 }
-// Krig sprider sig genom allianser (Gustafs önskemål 2026-12-11; inte fientlighet): hamnar a och b i krig hamnar a:s
-// allierade i krig med b och b:s allierade i krig med a, och så vidare tills inget mer ändras. Claudes val: den som är
-// allierad med båda sidor håller sig utanför (dess allianser består). Möten: de som hamnar i krig har träffats.
-export function spreadWar(state, a, b) {
-  let out = state;
-  const queue = [[a, b]], done = new Set();
-  while (queue.length) {
-    const [x, y] = queue.shift();
-    const key = pairKey(x, y);
-    if (done.has(key)) continue;
-    done.add(key);
-    for (let z = 0; z < (out.settings?.players ?? 0); z++) {
-      if (z === x || z === y || out.eliminated?.includes(z)) continue;
-      for (const [ally, foe] of [[x, y], [y, x]]) {
-        if (relationBetween(out, ally, z) !== "allied" || relationBetween(out, foe, z) === "allied" || relationBetween(out, foe, z) === "war") continue;
-        const met = Array.from({ length: out.settings.players }, (_, s) => [...(out.met?.[s] ?? [])]);
-        if (!met[z].includes(foe)) met[z].push(foe);
-        if (!met[foe].includes(z)) met[foe].push(z);
-        out = dropPassage({ ...out, met: met.map(m => m.sort((p, q) => p - q)), relations: { ...(out.relations ?? {}), [pairKey(z, foe)]: "war" } }, z, foe, "war");
-        queue.push([z, foe]);
-      }
+// Allianskallelse (Gustafs önskemål 2026-12-11, ersätter att kriget spreds av sig självt): hamnar a och b i krig får a:s
+// allierade (och b:s) en fråga när deras tur börjar – hedra alliansen och förklara krig mot den andra sidan, eller avstå.
+// state.calls = [{ id, to, ally, enemy }]. Frågan gäller bara så länge to och ally är allierade, ally och enemy är i krig
+// och to varken är i krig eller allierad med enemy (Claudes val: den som är allierad med båda får ingen fråga).
+export const openCalls = state => (state.calls ?? []).filter(c => relationBetween(state, c.to, c.ally) === "allied"
+  && relationBetween(state, c.ally, c.enemy) === "war" && !["war", "allied"].includes(relationBetween(state, c.to, c.enemy))
+  && !state.eliminated?.includes(c.enemy));
+function addCalls(state, a, b) {
+  let calls = openCalls(state), id = (state.calls ?? []).reduce((m, c) => Math.max(m, c.id), 0);
+  for (const [ally, enemy] of [[a, b], [b, a]])
+    for (let z = 0; z < (state.settings?.players ?? 0); z++) {
+      if (z === a || z === b || relationBetween(state, ally, z) !== "allied") continue;
+      if (["war", "allied"].includes(relationBetween(state, z, enemy)) || calls.some(c => c.to === z && c.enemy === enemy)) continue;
+      calls = [...calls, { id: ++id, to: z, ally, enemy }];
     }
-  }
-  return out;
+  return { ...state, calls };
+}
+// Svar på en allianskallelse (på den egna turen): Ja = krig mot fienden (som i sin tur kallar på allierade), Nej = inget
+export function answerCall(state, seat, callId, accept) {
+  if (state.currentSeat !== seat) throw new Error("Det är inte din tur");
+  const call = openCalls(state).find(c => c.id === callId && c.to === seat);
+  if (!call) throw new Error("Frågan gäller inte längre");
+  let next = { ...state, calls: openCalls(state).filter(c => c.id !== callId) };
+  if (!accept) return { state: next, event: { type: "diplomacy", seat, payload: { other: call.ally, choice: "declineCall", relation: relationBetween(state, seat, call.ally) } } };
+  next = worsenRelation(next, seat, call.enemy, "war");
+  return { state: next, event: { type: "diplomacy", seat, payload: { other: call.enemy, choice: "declareWar", relation: "war" } } };
 }
 // Fri passage (Gustafs önskemål 2026-12-11): state.passage["a>b"] = true betyder att a får flytta sina enheter inom b:s
 // gräns utan att det blir krig. Inte ömsesidigt; båda måste begära. Gäller bara vid Neutral eller bättre – blir relationen
@@ -1302,7 +1304,7 @@ export function applyDiplomacy(state, seat, other, choiceId) {
     return { state: { ...state, proposals }, event: { type: "diplomacy", seat, payload: { other, choice: choice.id, proposal: id } } };
   }
   const set = dropPassage({ ...state, relations: { ...(state.relations ?? {}), [pairKey(seat, other)]: choice.to } }, seat, other, choice.to);
-  const next = choice.to === "war" ? spreadWar(set, seat, other) : set;   // allierade dras med i kriget
+  const next = choice.to === "war" ? addCalls(set, seat, other) : set;   // allierade får frågan om de hedrar alliansen
   return { state: next, event: { type: "diplomacy", seat, payload: { other, choice: choice.id, relation: choice.to } } };
 }
 // Svar på en begäran (på den egnas tur): accepteras den blir relationen vad valet leder till
@@ -1406,6 +1408,8 @@ export function playerView(state, seat) {
     ...(state.pendingCapture?.seat === seat ? { pendingCapture: (({ q, r }) => ({ q, r }))(gridOf(state.map).coord(state.pendingCapture.tile)) } : {}),
     // begäran till och från spelaren som väntar på svar
     proposals: openProposals(state).filter(p => p.from === seat || p.to === seat).map(({ id, from, to, choice }) => ({ id, from, to, choice })),
+    // allianskallelser till spelaren (hedra alliansen?)
+    calls: openCalls(state).filter(c => c.to === seat),
     // fri passage där spelaren är med (åt något håll)
     passage: Object.fromEntries(Object.entries(state.passage ?? {}).filter(([k]) => k.split(">").map(Number).includes(seat))),
     visible: [...visible].sort((a, b) => a - b),

@@ -128,6 +128,7 @@ function promptExpand() {
   announceGameOver();
   announceDiplomacy();
   announceProposals();
+  announceCalls();
   announceTechs();
   if (pendingCaptureChoice()) { askCaptureChoice(); return; }
   if (expandingCity != null) return;
@@ -158,6 +159,7 @@ const DIPLOMACY_NOTICE = {
   insult: who => [`${who} har förolämpat dig!`],
   compliment: who => [`${who} har gett dig en komplimang!`],
   endAlliance: who => [`${who} har avslutat er allians.`],
+  declineCall: who => [`${who} har valt att inte hedra er allians i kriget.`],
   declareWar: who => [`${who} har förklarat krig mot dig!`],
   "requestPeace:accepted": who => [`${who} har accepterat att upphöra med fientligheterna!`],
   "requestPeace:declined": who => [`${who} har avböjt att upphöra med fientligheterna.`],
@@ -189,6 +191,21 @@ function acceptText(choiceId, from) {
     + ((shown.data.view.contacts ?? []).find(x => x.seat === from)?.relation === "neutral" ? ", och relationen blir vänlig." : ".");
   if (c?.alliance) return "Accepterar du blir ni allierade och får fri passage genom varandras gränser.";
   return `Accepterar du blir relationen ${(RELATION_NAMES[c?.to] ?? "").toLowerCase()}.`;
+}
+// Allianskallelse (Gustafs önskemål 2026-12-11): när turen börjar frågas spelaren om hen ska hedra alliansen och förklara
+// krig mot den allierades fiende (en gång per fråga och fönster)
+const askedCalls = new Set();
+function announceCalls() {
+  if (!shown || !myTurn()) return;
+  for (const c of shown.data.view.calls ?? []) {
+    const key = `${shown.code}:call:${c.id}`;
+    if (askedCalls.has(key)) continue;
+    askedCalls.add(key);
+    const name = s => civName(shown.data.view.civs?.[s]) || playerLabel(s);
+    showNotice(`Din allierade ${name(c.ally)} är i krig med ${name(c.enemy)}.`,
+      `Vill du hedra alliansen och också förklara ${name(c.enemy)} krig?`, null, null,
+      { yes: () => actions?.onAnswerCall(c.id, true), no: () => actions?.onAnswerCall(c.id, false), yesText: "Förklara krig", noText: "Avstå" });
+  }
 }
 function announceDiplomacy() {
   if (!shown?.data?.diplomacy?.length) return;

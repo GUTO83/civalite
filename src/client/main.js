@@ -312,6 +312,7 @@ async function loadGameView() {
     onTransfer: (unitId, cityId) => play("transfer", { unitId, cityId }),
     onDiplomacy: (other, choice) => play("diplomacy", { other, choice }),
     onRespond: (proposalId, accept) => play("respond", { proposalId, accept }),
+    onAnswerCall: (callId, accept) => play("answer_call", { callId, accept }),
     onBuildRoad: unitId => play("build_road", { unitId }),
     onBuildFort: unitId => play("build_fort", { unitId }),
     onRevoke: (cityId, claim) => play("revoke", { cityId, claim }),
