@@ -123,3 +123,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   motions.js), i stället för att veva i en cirkel med kroppen som vrids.
 - Gustafs önskemål 2026-12-11 (v0.325): brickan med styrkan vid foten visar distansstyrkan för figurer som skjuter (bågskytten: 3),
   inte styrkan i närstrid (1). Andra stridande figurer visar styrkan som förut.
+- Gustafs önskemål 2026-12-11 (v0.326): boningar på kullar svävar inte längre. Den nertrampade marken följer kullens yta (en sexkant
+  delad i små trianglar, `conformedHex`), och hyddorna, eldstaden och flaggstången står på marken där de står. Hyddorna har en låg
+  stengrund som går ned till marken i sluttningen (`makeSettlement(color, ground)`); på slät mark syns grunden som en tunn stenkant.

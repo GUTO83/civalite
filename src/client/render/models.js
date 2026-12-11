@@ -645,14 +645,39 @@ export function makeRuins() {
 }
 
 // Boningarnas procedurmodeller, efter namn (looks.js, settlementLook): standard är hyddorna
-const SETTLEMENT_BUILDERS = { huts: color => makeSettlement(color) };
+const SETTLEMENT_BUILDERS = { huts: (color, ground) => makeSettlement(color, ground) };
+// Sexkant (spetsen åt +z som rutorna) delad i små trianglar där varje hörn får markens höjd + lift (som hexSurface i markers.js)
+function conformedHex(r, rings, heightAt, lift) {
+  const perEdge = 4, around = 6 * perEdge, pos = [0, heightAt(0, 0) + lift, 0], idx = [];
+  const pt = (rad, t) => {
+    const k = Math.floor(t) % 6, f = t - Math.floor(t), a0 = Math.PI / 2 + k * Math.PI / 3, a1 = a0 + Math.PI / 3;
+    return [(Math.cos(a0) * (1 - f) + Math.cos(a1) * f) * rad, (Math.sin(a0) * (1 - f) + Math.sin(a1) * f) * rad];
+  };
+  for (let ring = 1; ring <= rings; ring++)
+    for (let n = 0; n < around; n++) { const [x, z] = pt(r * ring / rings, n / perEdge); pos.push(x, heightAt(x, z) + lift, z); }
+  const v = (ring, n) => (ring === 0 ? 0 : 1 + (ring - 1) * around + (n % around));
+  for (let ring = 0; ring < rings; ring++)
+    for (let n = 0; n < around; n++) {
+      if (ring === 0) { idx.push(0, v(1, n + 1), v(1, n)); continue; }
+      const a = v(ring, n), b = v(ring, n + 1), c = v(ring + 1, n), d = v(ring + 1, n + 1);
+      idx.push(a, b, c, b, d, c);
+    }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  return geo;
+}
 // civ: spelarens civilisation (civilisationsspecifikt utseende, looks.js)
 // city.palisade: boningen har en pallisad (trämur runt sig). groundAt(lx, lz): markens höjd i en punkt
 // på rutan i förhållande till boningens mitt (kullar), så att muren står på marken.
 export function makeCityPiece(city, color, civ = null, groundAt = null) {
   const root = new THREE.Group();
-  const huts = (SETTLEMENT_BUILDERS[settlementLook(civ).build] ?? SETTLEMENT_BUILDERS.huts)(color);
-  huts.rotation.y = (city.id % 6) * Math.PI / 3;
+  // markens höjd i hyddornas egna koordinater (de är vridna och, med pallisad, lite mindre)
+  const rot = (city.id % 6) * Math.PI / 3, sc = city.palisade ? 0.85 : 1, cr = Math.cos(rot), sr = Math.sin(rot);
+  const hutGround = groundAt ? (x, z) => (groundAt(sc * (x * cr + z * sr), sc * (-x * sr + z * cr)) ?? 0) / sc : null;
+  const huts = (SETTLEMENT_BUILDERS[settlementLook(civ).build] ?? SETTLEMENT_BUILDERS.huts)(color, hutGround);
+  huts.rotation.y = rot;
   const plate = makeNamePlate(city.name, city.size, color, false, !!city.capital);
   plate.position.set(0, 0.1, 0.86);
   root.add(huts, plate);
@@ -767,27 +792,41 @@ function makeRampart(corner, gate, ground) {
 
 // Boning: några runda hyddor med halmtak runt en eldstad, och en stång med flagga i
 // spelarens färg. Står på y = 0; mitten lämnas fri så att en enhet kan stå där.
-export function makeSettlement(color) {
+// ground(x, z): markens höjd i boningens egna koordinater (kullar, Gustafs önskemål 2026-12-11), annars plant.
+// På en kulle följer den nertrampade marken kullens yta, och hyddor, eldstad och flaggstång står på marken där de står,
+// med en låg stengrund under hyddorna så att inget svävar i sluttningen.
+export function makeSettlement(color, ground = null) {
   const g = new THREE.Group();
   const WALLS = C.hutWalls, THATCH = C.thatch;
-  g.add(part(cyl(0.8, 0.84, 0.04, 6), C.trampled, 0, 0.02, 0, 0, Math.PI / 6));       // nertrampad mark
+  const at = (x, z) => (ground ? ground(x, z) ?? 0 : 0);
+  if (ground) {   // nertrampad mark som följer kullen
+    const m = new THREE.Mesh(conformedHex(0.8, 5, at, 0.018), mat(C.trampled));
+    m.receiveShadow = true;
+    g.add(m);
+  } else g.add(part(cyl(0.8, 0.84, 0.04, 6), C.trampled, 0, 0.02, 0, 0, Math.PI / 6));   // nertrampad mark
   const huts = [[0.4, 0.62, 1], [2.45, 0.66, 0.9], [4.35, 0.62, 1.05]];               // vinkel, avstånd, storlek
   huts.forEach(([a, r, s], k) => {
     const hut = new THREE.Group();
+    const hx = Math.cos(a) * r, hz = Math.sin(a) * r;
+    // stengrund: lägsta punkten under hyddan avgör hur djupt den går
+    const low = Math.min(...[0, 1, 2, 3, 4, 5].map(j => at(hx + Math.cos(j) * 0.17 * s, hz + Math.sin(j) * 0.17 * s)));
+    const base = at(hx, hz), drop = Math.max(0, base - low) / s;
+    hut.add(part(cyl(0.165, 0.18, 0.05 + drop, 8), C.fireStones, 0, 0.04 - (0.05 + drop) / 2, 0));   // stengrund
     hut.add(part(cyl(0.15, 0.16, 0.14, 8), WALLS[k], 0, 0.11, 0));
     hut.add(part(cone(0.21, 0.2, 8), THATCH[k], 0, 0.28, 0));
     hut.add(part(box(0.07, 0.1, 0.02), DARK, 0, 0.09, 0.155));                        // dörröppning
-    hut.position.set(Math.cos(a) * r, 0, Math.sin(a) * r);
+    hut.position.set(hx, base, hz);
     hut.rotation.y = Math.PI / 2 - a + Math.PI;                                          // dörren mot mitten
     hut.scale.setScalar(s);
     g.add(hut);
   });
   // eldstad mellan hyddorna
-  for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3; g.add(part(ico(0.025), C.fireStones, 0.36 + Math.cos(a) * 0.06, 0.05, -0.5 + Math.sin(a) * 0.06)); }
-  g.add(part(cone(0.035, 0.08, 5), C.fire, 0.36, 0.08, -0.5));
+  const fy = at(0.36, -0.5), py = at(-0.58, -0.42);
+  for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3; g.add(part(ico(0.025), C.fireStones, 0.36 + Math.cos(a) * 0.06, fy + 0.05, -0.5 + Math.sin(a) * 0.06)); }
+  g.add(part(cone(0.035, 0.08, 5), C.fire, 0.36, fy + 0.08, -0.5));
   // flaggstång vid en av hyddorna
-  g.add(part(cyl(0.01, 0.012, 0.6, 4), WOOD, -0.58, 0.32, -0.42));
-  const flag = part(box(0.18, 0.1, 0.01), color, -0.49, 0.56, -0.42);
+  g.add(part(cyl(0.01, 0.012, 0.6, 4), WOOD, -0.58, py + 0.32, -0.42));
+  const flag = part(box(0.18, 0.1, 0.01), color, -0.49, py + 0.56, -0.42);
   g.add(flag);
   g.userData.flag = flag;
   return g;
