@@ -1,35 +1,41 @@
-// Kontrollzon (Gustafs önskemål 2026-12-11, regelversion 8): vid Fientlig eller Krig tar ett steg in på en ruta med eller
-// intill den andras stridande figur all förflyttning; figuren kommer inte förbi. Vid Neutral och i äldre versioner inte.
-import { createGame, reachableTiles, applyMove } from "../src/shared/game.js";
+// Kontrollzon (Gustafs önskemål 2026-12-11, regelversion 8): vid Fientlig eller Krig tar ett steg från en zonruta (med eller
+// intill den andras stridande figur) till en annan zonruta all förflyttning; in i zonen utifrån kostar som vanligt. Figuren
+// kommer inte förbi. Vid Neutral och i äldre versioner inte.
+import { reachableTiles, applyMove } from "../src/shared/game.js";
 import { gridOf } from "../src/shared/grid.js";
 let bad = 0, cases = 0;
 const ok = (c, why) => { if (!c) { bad++; console.log("FEL:", why); } };
 // en smal remsa (3 rader): zonen runt figuren i mitten täcker hela bredden, så att man inte kan gå runt
 const field = { width: 12, height: 3, wrapX: false, terrain: Array(36).fill("field"), rivers: {} };
 const grid = gridOf(field);
+const foeTile = grid.index(5, 1), zone = new Set([foeTile, ...grid.neighbors(foeTile).map(n => n.j).filter(j => j !== undefined)]);
+// (koordinaterna är axiella; zonen är (5,1) och dess grannar (6,1) (6,0) (5,0) (4,1) (4,2) (5,2))
+const edge = grid.index(5, 0);    // zonruta som nås utifrån, från (4, 0)
+const inner = grid.index(6, 0);   // zonruta på andra sidan: från väster bara via andra zonrutor
 for (const [relation, version, zocOn] of [["war", 8, true], ["hostile", 8, true], ["neutral", 8, false], ["war", 7, false]]) {
   cases++;
   const me = { id: 1, owner: 0, type: "warrior", ...grid.coord(grid.index(1, 1)), mp: 8 };
-  const foe = { id: 2, owner: 1, type: "warrior", ...grid.coord(grid.index(5, 1)) };
+  const foe = { id: 2, owner: 1, type: "warrior", ...grid.coord(foeTile) };
   const st = { map: field, units: [me, foe], cities: [], relations: { "0-1": relation }, rulesVersion: version, settings: { players: 2 } };
   const reach = reachableTiles(st, me);
-  const near = grid.neighbors(grid.index(5, 1)).map(n => n.j).filter(j => j !== undefined);
-  const entered = near.filter(j => reach.has(j));
-  ok(entered.length > 0, `${relation} v${version}: kom inte fram till zonen`);
-  const allZero = entered.every(j => reach.get(j).left === 0);
-  ok(zocOn ? allZero : !allZero, `${relation} v${version}: fel förflyttning kvar i zonen`);
-  // förbi figuren: rutan på andra sidan (8, 1) går inte att nå om zonen gäller (8 poäng räcker annars)
-  ok(zocOn ? !reach.has(grid.index(8, 1)) : reach.has(grid.index(8, 1)), `${relation} v${version}: kom förbi figuren`);
-  if (zocOn) {   // efter steget in i zonen: inga poäng och inget extrasteg
-    const j = entered[0], { q, r } = grid.coord(j);
-    const moved = applyMove({ ...st, currentSeat: 0, explored: [[], []], met: [[1], [0]] }, 0, 1, q, r).state.units.find(u => u.id === 1);
-    ok(moved.mp === 0 && moved.riverStep, "efter zonen: förflyttning eller extrasteg kvar");
+  ok(zone.has(edge) && inner !== undefined, "testkartan");
+  ok(reach.get(edge)?.left > 0, `${relation} v${version}: in i zonen utifrån tog all förflyttning`);
+  ok(zocOn ? !reach.has(grid.index(8, 1)) : reach.has(grid.index(8, 1)), `${relation} v${version}: förbi figuren`);
+  // från zonrutan till en zonruta som bara nås inifrån zonen (dit man kan gå runt kostar det som vanligt)
+  const fromEdge = { ...me, ...grid.coord(edge) };
+  const st2 = { ...st, units: [fromEdge, foe] };
+  const step = reachableTiles(st2, fromEdge).get(inner);
+  ok(zocOn ? !step || step.left === 0 : step?.left > 0, `${relation} v${version}: steg inom zonen (${step?.left})`);
+  if (zocOn && step) {
+    const { q, r } = grid.coord(inner);
+    const moved = applyMove({ ...st2, currentSeat: 0, explored: [[], []], met: [[1], [0]] }, 0, 1, q, r).state.units.find(u => u.id === 1);
+    ok(moved.mp === 0 && moved.riverStep, "efter steget inom zonen: förflyttning eller extrasteg kvar");
   }
 }
 // en arbetare (civil) har ingen zon
 {
   const me = { id: 1, owner: 0, type: "warrior", ...grid.coord(grid.index(1, 1)), mp: 8 };
-  const w = { id: 3, owner: 1, type: "worker", ...grid.coord(grid.index(5, 1)) };
+  const w = { id: 3, owner: 1, type: "worker", ...grid.coord(foeTile) };
   const st = { map: field, units: [me, w], cities: [], relations: { "0-1": "war" }, rulesVersion: 8, settings: { players: 2 } };
   ok(reachableTiles(st, me).has(grid.index(8, 1)), "en arbetare har en kontrollzon");
 }

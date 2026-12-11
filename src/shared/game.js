@@ -23,8 +23,8 @@ import { makeRng } from "./rng.js";
 //   6: arbetare med Fiske kan gå på sjöar på en flotte som på kustvatten (boatRules i terrain.js; Gustafs önskemål 2026-12-10)
 //   7: ingen överproduktion sparas när ett bygge blir klart – produktionen börjar om från 0 (Gustafs önskemål 2026-12-11;
 //      version 6: det som blev över fick nästa bygge)
-//   8: kontrollzon – vid Fientlig eller Krig tar ett steg in på en ruta intill (eller med) den andras stridande figur all
-//      förflyttning (Gustafs önskemål 2026-12-11)
+//   8: kontrollzon – vid Fientlig eller Krig tar ett steg från en ruta i zonen (med eller intill den andras stridande figur)
+//      till en annan ruta i zonen all förflyttning (Gustafs önskemål 2026-12-11)
 export const RULES_VERSION = 8;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
@@ -1504,7 +1504,8 @@ export function reachableTiles(world, unit, opts = {}) {
     return (occupants.get(i) ?? []).every(o => o.owner === unit.owner || PASSABLE_RELATION(relationTo(o.owner)));
   };
   // kontrollzon (regelversion 8, Gustafs önskemål 2026-12-11): rutorna med och intill en stridande figur hos en spelare man
-  // är fientlig eller i krig med; ett steg in där tar all förflyttning (figuren kan inte gå förbi/igenom). Claudes val: bara
+  // är fientlig eller i krig med. Ett steg från en zonruta till en annan zonruta tar all förflyttning (figuren kan inte gå
+  // förbi/igenom); in i zonen utifrån och ut ur den kostar som vanligt (Gustafs önskemål 2026-12-11). Claudes val: bara
   // stridande figurer har en zon, men den gäller alla figurer som går
   const zoc = new Set();
   if (rulesAtLeast(world, 8))
@@ -1538,7 +1539,7 @@ export function reachableTiles(world, unit, opts = {}) {
         if (!(bonusFree && (alongRiver(world.map, cur.i, d) || (roadLike(cur.i) && roadLike(j))))) continue;
         bonus = true;
       }
-      const inZoc = zoc.has(j);
+      const inZoc = zoc.has(j) && zoc.has(cur.i);   // från zonen till zonen
       const left = inZoc ? 0 : Math.max(0, thirds(cur.left - cost));
       // spärr för extrasteget bara efter ett steg in på en flodruta utifrån; att gå in på en väg utifrån
       // spärrar inte (Gustafs beslut 2026-12-04)
