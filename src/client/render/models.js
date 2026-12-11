@@ -213,11 +213,11 @@ const BUILDERS = {
     const pick = new THREE.Group();
     pick.add(part(cyl(0.011, 0.011, 0.36, 5), WOOD, 0, 0.18, 0));                         // skaft
     // hackans huvud böjt i en båge som i Minecraft (Gustafs önskemål 2026-12-11): sju bitar längs en båge med
-    // ändarna nedåt, smalare mot spetsarna
+    // ändarna nedåt, smalare mot spetsarna; bågen går framåt–bakåt så att en spets pekar framåt (2026-12-11)
     const R = 0.12, top = 0.37;
     for (let k = -3; k <= 3; k++) {
       const a = k * 0.21, thick = 0.03 - Math.abs(k) * 0.004;
-      pick.add(part(box(0.042, thick, 0.024), METAL, R * Math.sin(a), top - R * (1 - Math.cos(a)), 0, 0, 0, -a));
+      pick.add(part(box(0.024, thick, 0.042), METAL, 0, top - R * (1 - Math.cos(a)), R * Math.sin(a), a, 0, 0));
     }
     pick.position.set(0.11, 0.2, -0.02);
     pick.rotation.set(0.25, 0, -0.45);
