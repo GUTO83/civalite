@@ -134,3 +134,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   inte bara varannan. Regelversion 4 (`growsBorderAt(size, state)`); pågående spel behåller varannan storlek.
 - Gustafs önskemål 2026-12-10 (v0.292): tillbaka till varannan storlek – gränsen får en ruta vid 2, 4, 6 … (första gången).
   Regelversion 2 (`growsBorderAt(size, state)`); spel med regelversion 1 behåller en ruta vid varje ny storlek.
+- Gustafs önskemål 2026-12-11 (v0.328): ingen överproduktion – när ett bygge (enhet eller byggnad) blir klart börjar boningens
+  produktion om från 0 i stället för att det som blev över går till nästa bygge. Regelversion 7; spel med version 1–6 sparar överskottet.

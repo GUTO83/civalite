@@ -1,13 +1,13 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-10, main på v0.301.
+Senast: 2026-12-11, main på v0.328.
 
 ## Pågående spel
 - 3 aktiva spel (7KGY, 7WF6, SKDS; JH8H och lobbyn 5Y6D raderade 2026-12-10, Gustafs beslut), 8 spelarkonton. Alla skapade efter att de gamla
-  spelen raderades 2026-12-09 och har regelversion 1. Nya spel får regelversion 6 (2: gränsen växer vid 2, 4, 6 …,
+  spelen raderades 2026-12-09 och har regelversion 1. Nya spel får regelversion 7 (2: gränsen växer vid 2, 4, 6 …,
   v0.292; 3: ut på vattnet kostar som in på en flodruta, v0.295; 4: läkning +2 på boning, +1 inom gräns, v0.297;
-  5: matförråd skilt från tillväxten, v0.298, och byggnaden Större förråd, v0.300; 6: arbetare på sjöar, v0.301). Nästa
-  regeländring som skulle störa pågående spel: höj `RULES_VERSION` till 7 (se CLAUDE.md).
+  5: matförråd skilt från tillväxten, v0.298, och byggnaden Större förråd, v0.300; 6: arbetare på sjöar, v0.301; 7: ingen
+  överproduktion, v0.328). Nästa regeländring som skulle störa pågående spel: höj `RULES_VERSION` till 8 (se CLAUDE.md).
 
 ## Gjort 2026-12-08–09 (detaljer i docs/beslut/)
 - Spelarkonton (v0.284–0.289): spelarnamn + fyrsiffrig kod, tabellerna `accounts` och `account_sessions`;

@@ -21,7 +21,9 @@ import { makeRng } from "./rng.js";
 //      förrådet; räcker det inte blir det en varningstur, sedan försvinner en enhet per tur och sist krymper boningen
 //      (Gustafs önskemål 2026-12-10; version 4: enhet försvann direkt och förrådet var tillväxten)
 //   6: arbetare med Fiske kan gå på sjöar på en flotte som på kustvatten (boatRules i terrain.js; Gustafs önskemål 2026-12-10)
-export const RULES_VERSION = 6;
+//   7: ingen överproduktion sparas när ett bygge blir klart – produktionen börjar om från 0 (Gustafs önskemål 2026-12-11;
+//      version 6: det som blev över fick nästa bygge)
+export const RULES_VERSION = 7;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const PLAYER_COLORS = ["#d8453d", "#3a7bd5", "#e9b824", "#8e5cc9", "#2fa36b", "#e27b2e"];
@@ -1744,11 +1746,12 @@ export function endTurn(state, seat) {
       if (growsBorderAt(city.size, state)) city.expand = (c.expand ?? 0) + 1;
     }
     const cost = city.build ? buildInfo(city.build).cost : null;
+    const leftover = () => (rulesAtLeast(state, 7) ? 0 : round1(city.production - cost));   // regelversion 7: ingen överproduktion
     // kräver bygget en resurs som inte längre är ledig väntar det (produktionen sparas)
     const lacks = city.build ? buildResourceProblem(city.build, cityResourceBalance({ ...next, cities: state.cities }, city, playerTechs(state, p))) : null;
     if (cost != null && city.production >= cost && !lacks && BUILDINGS[city.build]) {   // byggnaden står i boningen
       built.push({ cityId: city.id, building: city.build });
-      city = { ...city, buildings: [...(city.buildings ?? []), city.build], production: round1(city.production - cost), build: null };
+      city = { ...city, buildings: [...(city.buildings ?? []), city.build], production: leftover(), build: null };
     } else if (cost != null && city.production >= cost && !lacks) {
       const at = placeForNewUnit(next, city, city.build);
       if (at) {
@@ -1757,7 +1760,7 @@ export function endTurn(state, seat) {
           ...(needs ? { uses: { city: city.id, resource: needs } } : {}) });
         built.push({ cityId: city.id, unitId: next.nextId, type: city.build });
         next.nextId++;
-        city = { ...city, production: round1(city.production - cost), build: null };
+        city = { ...city, production: leftover(), build: null };
       }
     }
     next.cities.push(city);

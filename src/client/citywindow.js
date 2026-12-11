@@ -204,7 +204,9 @@ export function renderCityWindow(root, o) {
     const buildings = BUILDING_LIST.filter(b => !(city.buildings ?? []).includes(b) && buildExists(b, o));   // o.rulesVersion: spelets regelversion
     body.append(buildings.length ? choices(buildings) : el("div", "cw-hint", "Boningen har alla byggnader som finns än."));
     if (!myTurn) body.append(el("div", "cw-hint", "Du kan välja vad den ska bygga när det är din tur."));
-    body.append(el("div", "cw-hint", "Det som blir över när något är klart sparas till nästa bygge."));
+    // regelversion 7: ingen överproduktion (Gustafs önskemål 2026-12-11)
+    body.append(el("div", "cw-hint", (o.rulesVersion ?? 1) >= 7 ? "När något är klart börjar produktionen om från 0."
+      : "Det som blir över när något är klart sparas till nästa bygge."));
     // byta eller avbryta ett pågående bygge nollställer produktionen (Gustafs beslut 2026-12-05)
     if (city.build) body.append(el("div", "cw-hint", "Byter du bygge går produktionen förlorad och det nya börjar från noll."));
   } else {

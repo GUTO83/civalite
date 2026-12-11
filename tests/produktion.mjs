@@ -8,7 +8,9 @@ const expectError = (fn, why) => { try { fn(); bad++; console.log("borde ha neka
 
 for (let g = 0; g < 40; g++) {
   games++;
-  let state = createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 9000 + g, civs: ["england", "france"] });
+  // varannat spel regelversion 6 (överskottet sparas), annars den nya (ingen överproduktion, Gustafs önskemål 2026-12-11)
+  const v = g % 2 ? 7 : 6;
+  let state = { ...createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 9000 + g, civs: ["england", "france"] }), rulesVersion: v };
   const grid = gridOf(state.map);
   const settler = state.units.find(u => u.owner === 0 && u.type === "settler");
   state = foundCity(state, 0, settler.id).state;
@@ -35,7 +37,7 @@ for (let g = 0; g < 40; g++) {
   const fresh = state.units.filter(u => u.owner === 0).at(-1);
   if (rounds !== expected) { bad++; console.log("fel antal rundor", rounds, expected); }
   if (fresh.type !== "warrior" || city.build !== null) { bad++; console.log("fel efter bygge", fresh, city.build); }
-  if (city.production !== rounds * per - UNIT_TYPES.warrior.cost) { bad++; console.log("fel överskott"); }
+  if (city.production !== (v >= 7 ? 0 : rounds * per - UNIT_TYPES.warrior.cost)) { bad++; console.log(`fel överskott (version ${v})`, city.production); }
   // boningens ruta hade redan en krigare? då står den nya på en annan ruta inom området
   const onTile = state.units.filter(u => u.owner === 0 && !UNIT_TYPES[u.type].civilian && u.q === city.q && u.r === city.r);
   if (onTile.length > 1) { bad++; console.log("två militära på samma ruta"); }
