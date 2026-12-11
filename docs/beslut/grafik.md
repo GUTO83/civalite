@@ -114,3 +114,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   tiden som förut (render/activity.js borta).
 - Gustafs önskemål 2026-12-10 (v0.290): båten under en arbetare på kustvatten var ful – den är nu en flotte av fem stockar
   i två trätoner, lite olika långa och med ljusa ändar, surrade med två band i spelarens färg (`boatBase` i models.js).
+- Gustafs önskemål 2026-12-11 (v0.306): arbetarens bruna förkläde (som såg ut som en sköld på magen) är borttaget.

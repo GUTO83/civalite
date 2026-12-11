@@ -210,7 +210,6 @@ const BUILDERS = {
   // Arbetare: mössa, förkläde i spelarfärg och en hacka över axeln
   worker(color) {
     const g = figure(color, { hat: "cap" });
-    g.add(part(box(0.11, 0.13, 0.012), F.apron, 0, 0.27, 0.085));                       // förkläde
     const pick = new THREE.Group();
     pick.add(part(cyl(0.011, 0.011, 0.36, 5), WOOD, 0, 0.18, 0));                         // skaft
     pick.add(part(box(0.18, 0.026, 0.026), METAL, 0, 0.35, 0, 0, 0, 0.12));                // hackans blad
