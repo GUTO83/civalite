@@ -1210,7 +1210,7 @@ export const DIPLOMACY = {
   ],
   // ask: den andra spelaren måste acceptera (en begäran, state.proposals)
   hostile: [
-    { id: "requestPeace", name: "Begär att upphöra med fientligheterna", to: "neutral", ask: true },
+    { id: "requestPeace", name: "Begär slut på fientligheter", to: "neutral", ask: true },
     { id: "declareWar", name: "Förklara krig", to: "war" },
   ],
   // krig: bara en begäran om fred, som leder till neutral (Gustafs beslut 2026-12-04)
