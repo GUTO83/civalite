@@ -67,6 +67,11 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   Dialogrutan visar "Du har fri passage inom deras gräns" / "De har fri passage inom din gräns", och valet försvinner när man har den.
   Claudes val: blir relationen fientlig eller krig försvinner den fria passagen åt båda hållen; anfall inom gränsen är krig som förut.
   Nytt val, stör inte pågående spel, så ingen ny regelversion.
+- Gustafs önskemål 2026-12-11 (v0.320): "Begär allians" (grön knapp) vid Vänlig; den andra måste acceptera, då blir relationen Allierade.
+  Villkor: den andra får inte vara i krig med någon man själv är allierad med, och tvärtom (`allianceBlock`). Annars är knappen grå och
+  går inte att trycka på, och info-knappen säger varför ("… är i krig med din allierade …" / "du är i krig med …, som är allierad med
+  …"). Servern kontrollerar villkoret både när man begär och när den andra accepterar. Allierade har fri passage genom varandras
+  gränser åt båda hållen (`hasPassage`). Vid Allierade finns inga val än. Nytt val, ingen ny regelversion.
 - Gustafs beslut 2026-12-04: vid Krig finns bara valet "Begär fred", en begäran som den andra måste acceptera (som begäran om
   att upphöra med fientligheterna). Accepterad fred ger Neutral (Gustafs beslut 2026-12-04; först Fientlig).
 - Gustafs beslut 2026-12-04: en spelare som förlorat alla sina boningar (tagna eller raserade) är ute och får en ruta "Game over".

@@ -163,6 +163,8 @@ const DIPLOMACY_NOTICE = {
   "makePeace:accepted": who => [`${who} har accepterat fred!`],
   "makePeace:declined": who => [`${who} har avböjt fred.`],
   "requestPassage:accepted": who => [`${who} har gett dig fri passage!`],
+  "requestAlliance:accepted": who => [`${who} har accepterat en allians!`],
+  "requestAlliance:declined": who => [`${who} har avböjt en allians.`],
   "requestPassage:declined": who => [`${who} har avböjt att ge dig fri passage.`],
 };
 // Begäran till spelaren som väntar på svar: en ruta med Acceptera och Avböj när turen börjar (en gång per
@@ -175,7 +177,7 @@ function announceProposals() {
     if (askedProposals.has(key)) continue;
     askedProposals.add(key);
     const who = civName(shown.data.view.civs?.[pr.from]) || playerLabel(pr.from);
-    const ASK = { requestPeace: "begär att ni upphör med fientligheterna", makePeace: "begär fred", requestPassage: "begär fri passage" };
+    const ASK = { requestPeace: "begär att ni upphör med fientligheterna", makePeace: "begär fred", requestPassage: "begär fri passage", requestAlliance: "begär allians" };
     showNotice(`${who} ${ASK[pr.choice] ?? diplomacyChoice(pr.choice)?.name.toLowerCase()}.`, acceptText(pr.choice, pr.from), pr);
   }
 }
@@ -184,6 +186,7 @@ function acceptText(choiceId, from) {
   const c = diplomacyChoice(choiceId);
   if (c?.passage) return `Accepterar du får ${playerLabel(from)} flytta sina enheter inom din gräns utan att det blir krig (inte tvärtom)`
     + ((shown.data.view.contacts ?? []).find(x => x.seat === from)?.relation === "neutral" ? ", och relationen blir vänlig." : ".");
+  if (c?.alliance) return "Accepterar du blir ni allierade och får fri passage genom varandras gränser.";
   return `Accepterar du blir relationen ${(RELATION_NAMES[c?.to] ?? "").toLowerCase()}.`;
 }
 function announceDiplomacy() {
@@ -667,13 +670,23 @@ function openDialog(seat) {
     const row = buttonRow();
     body.append(row);
     for (const c of choices) {
-    const btn = Object.assign(document.createElement("button"), { type: "button", className: ["requestPeace", "makePeace", "compliment", "requestPassage"].includes(c.id) ? "primary peace" : ["declareWar", "insult"].includes(c.id) ? "primary war" : "primary", textContent: c.name });   // grön
+    const btn = Object.assign(document.createElement("button"), { type: "button", className: ["requestPeace", "makePeace", "compliment", "requestPassage", "requestAlliance"].includes(c.id) ? "primary peace" : ["declareWar", "insult"].includes(c.id) ? "primary war" : "primary", textContent: c.name });   // grön
     btn.addEventListener("click", () => {
       if (!actions) return;
       closeDialog();
       actions.onDiplomacy(seat, c.id);
     });
-    row.append(withInfo(btn, c.passage ? `${playerLabel(seat)} måste acceptera; då kan du flytta dina enheter inom deras gräns utan att det blir krig${contact.relation === "neutral" ? ", och relationen blir vänlig" : ""}. De får inte samma rätt hos dig utan att själva begära det.`
+    // allians som inte går: grå knapp som inte går att trycka på, och info-knappen säger varför (Gustafs önskemål 2026-12-11)
+    const block = c.alliance ? contact.allianceBlock : null;
+    if (block) {
+      btn.disabled = true;
+      const third = playerLabel(block.third);
+      row.append(withInfo(btn, block.kind === "theirWar" ? `Allians går inte: ${playerLabel(seat)} är i krig med din allierade ${third}.`
+        : `Allians går inte: du är i krig med ${third}, som är allierad med ${playerLabel(seat)}.`));
+      continue;
+    }
+    row.append(withInfo(btn, c.alliance ? `${playerLabel(seat)} måste acceptera; då blir ni allierade och får fri passage genom varandras gränser.`
+      : c.passage ? `${playerLabel(seat)} måste acceptera; då kan du flytta dina enheter inom deras gräns utan att det blir krig${contact.relation === "neutral" ? ", och relationen blir vänlig" : ""}. De får inte samma rätt hos dig utan att själva begära det.`
       : c.ask ? `${playerLabel(seat)} måste acceptera; då blir relationen ${(RELATION_NAMES[c.to] ?? c.to).toLowerCase()}.`
       : `Relationen blir ${(RELATION_NAMES[c.to] ?? c.to).toLowerCase()}.`));
     }

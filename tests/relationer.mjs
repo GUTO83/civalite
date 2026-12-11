@@ -1,6 +1,6 @@
 // Relationer (Gustafs beslut 2026-12-04): fem stadier, alla börjar neutrala; spelare upptäcker varandra
 // ömsesidigt när någon av dem ser den andras enhet eller boning; vyn visar bara upptäckta civilisationer.
-import { createGame, updateContacts, relationBetween, hasMet, playerView, RELATIONS, START_RELATION, applyMove, cityTerritory, reachableTiles, applyDiplomacy, diplomacyChoices, replayFor, respondProposal, moveRelationRisks, attackRelationRisks } from "../src/shared/game.js";
+import { createGame, updateContacts, relationBetween, hasMet, playerView, RELATIONS, START_RELATION, applyMove, cityTerritory, reachableTiles, applyDiplomacy, diplomacyChoices, replayFor, respondProposal, moveRelationRisks, attackRelationRisks , allianceBlock, hasPassage } from "../src/shared/game.js";
 import { applyAttack } from "../src/shared/combat.js";
 import { gridOf } from "../src/shared/grid.js";
 let checks = 0, bad = 0;
@@ -115,5 +115,25 @@ for (let g = 0; g < 40 && fights < 10; g++) {
   ok(threw === 4, "nekas: inte träffats, inte ens tur, valet finns inte vid krig, okänt val");
 }
 if (fights < 5) { bad++; console.log("för få fall för anfall och intrång"); }
+// Allians (Gustafs önskemål 2026-12-11): vid Vänlig, den andra måste acceptera; går inte om någon av dem är i krig med den
+// andras allierade; allierade har fri passage åt båda hållen
+{
+  const base = { settings: { players: 3 }, currentSeat: 0, met: [[1, 2], [0, 2], [0, 1]], relations: { "0-1": "friendly" } };
+  ok(diplomacyChoices("friendly").some(c => c.id === "requestAlliance"), "vänlig: allians saknas");
+  ok(allianceBlock(base, 0, 1) === null, "allians spärrad utan skäl");
+  const theirWar = { ...base, relations: { "0-1": "friendly", "0-2": "allied", "1-2": "war" } };
+  ok(allianceBlock(theirWar, 0, 1)?.kind === "theirWar" && allianceBlock(theirWar, 0, 1).third === 2, "den andra i krig med min allierade");
+  const myWar = { ...base, relations: { "0-1": "friendly", "1-2": "allied", "0-2": "war" } };
+  ok(allianceBlock(myWar, 0, 1)?.kind === "myWar", "jag i krig med den andras allierade");
+  let threw = false; try { applyDiplomacy(theirWar, 0, 1, "requestAlliance"); } catch { threw = true; }
+  ok(threw, "spärrad allians gick att begära");
+  const r = applyDiplomacy(base, 0, 1, "requestAlliance");
+  const done = respondProposal({ ...r.state, currentSeat: 1 }, 1, r.state.proposals.at(-1).id, true).state;
+  ok(relationBetween(done, 0, 1) === "allied", "accepterad allians ger inte allierade");
+  ok(hasPassage(done, 0, 1) && hasPassage(done, 1, 0) && !hasPassage(done, 0, 2), "allierade saknar fri passage åt båda hållen");
+  // i vyn (contacts): samma sak
+  const v = { seat: 0, contacts: [{ seat: 1, relation: "allied" }, { seat: 2, relation: "neutral" }] };
+  ok(hasPassage(v, 0, 1) && hasPassage(v, 1, 0) && !hasPassage(v, 0, 2), "vyn: allierade saknar fri passage");
+}
 console.log(`relationer: ${checks} kontroller, bad ${bad}`);
 process.exitCode = bad ? 1 : 0;

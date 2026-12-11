@@ -1203,7 +1203,24 @@ export function worsenRelation(state, a, b, rel) {
 // Fri passage (Gustafs önskemål 2026-12-11): state.passage["a>b"] = true betyder att a får flytta sina enheter inom b:s
 // gräns utan att det blir krig. Inte ömsesidigt; båda måste begära. Gäller bara vid Neutral eller bättre – blir relationen
 // fientlig eller krig försvinner den åt båda hållen (Claudes val).
-export const hasPassage = (state, a, b) => !!state.passage?.[`${a}>${b}`];
+// Allierade har fri passage hos varandra (ömsesidigt, Gustafs önskemål 2026-12-11). world: tillståndet eller spelarens vy.
+export const hasPassage = (state, a, b) => !!state.passage?.[`${a}>${b}`] || relationOf(state, a, b) === "allied";
+// relationen mellan a och b: ur tillståndet, eller i spelarens vy ur contacts (där a eller b är spelaren själv)
+function relationOf(world, a, b) {
+  if (world.relations !== undefined || !world.contacts) return relationBetween(world, a, b);
+  const other = a === world.seat ? b : b === world.seat ? a : null;
+  return world.contacts.find(c => c.seat === other)?.relation ?? START_RELATION;
+}
+// Allians (Gustafs önskemål 2026-12-11): går inte om den andra är i krig med någon man själv är allierad med, eller
+// tvärtom. Ger { kind: "theirWar" | "myWar", third } eller null.
+export function allianceBlock(state, a, b) {
+  for (let x = 0; x < (state.settings?.players ?? 0); x++) {
+    if (x === a || x === b) continue;
+    if (relationBetween(state, a, x) === "allied" && relationBetween(state, b, x) === "war") return { kind: "theirWar", third: x };
+    if (relationBetween(state, b, x) === "allied" && relationBetween(state, a, x) === "war") return { kind: "myWar", third: x };
+  }
+  return null;
+}
 function dropPassage(state, a, b, rel) {
   if (RELATIONS.indexOf(rel) >= RELATIONS.indexOf("neutral") || !state.passage) return state;
   const { [`${a}>${b}`]: _x, [`${b}>${a}`]: _y, ...rest } = state.passage;
@@ -1231,6 +1248,7 @@ export const DIPLOMACY = {
   ],
   friendly: [
     { id: "requestPassage", name: "Begär fri passage", to: null, passage: true, ask: true },
+    { id: "requestAlliance", name: "Begär allians", to: "allied", ask: true, alliance: true },   // allianceBlock
   ],
 };
 // world och seat/other (valfria): utan fri passage som man redan har
@@ -1246,6 +1264,7 @@ export function applyDiplomacy(state, seat, other, choiceId) {
   const relation = relationBetween(state, seat, other);
   const choice = diplomacyChoices(relation, state, seat, other).find(c => c.id === choiceId);
   if (!choice) throw new Error("Det valet finns inte just nu");
+  if (choice.alliance && allianceBlock(state, seat, other)) throw new Error("Allians går inte: någon av er är i krig med den andras allierade");
   if (choice.ask) {
     if (openProposals(state).some(p => p.from === seat && p.to === other && p.choice === choice.id)) throw new Error("Begäran väntar redan på svar");
     const id = (state.proposals ?? []).reduce((m, p) => Math.max(m, p.id), 0) + 1;
@@ -1261,6 +1280,7 @@ export function respondProposal(state, seat, proposalId, accept) {
   const p = openProposals(state).find(x => x.id === proposalId && x.to === seat);
   if (!p) throw new Error("Begäran gäller inte längre");
   const choice = diplomacyChoice(p.choice);
+  if (accept && choice.alliance && allianceBlock(state, p.from, p.to)) throw new Error("Allians går inte: någon av er är i krig med den andras allierade");
   // accepterad fri passage vid Neutral gör relationen Vänlig (Gustafs önskemål 2026-12-11)
   const to = choice.passage ? (p.at === "neutral" ? "friendly" : null) : choice.to;
   const relation = accept && to ? to : p.at;
@@ -1345,7 +1365,9 @@ export function playerView(state, seat) {
     decoSalt: state.decoSalt,
     civs: state.civs,
     // civilisationer spelaren har upptäckt och relationen till dem
-    contacts: (state.met?.[seat] ?? []).map(s => ({ seat: s, relation: relationBetween(state, seat, s), ...(state.eliminated?.includes(s) ? { out: true } : {}) })),
+    contacts: (state.met?.[seat] ?? []).map(s => ({ seat: s, relation: relationBetween(state, seat, s), ...(state.eliminated?.includes(s) ? { out: true } : {}),
+      // varför allians inte går (bara vid Vänlig)
+      ...(relationBetween(state, seat, s) === "friendly" && allianceBlock(state, seat, s) ? { allianceBlock: allianceBlock(state, seat, s) } : {}) })),
     eliminated: state.eliminated ?? [],   // spelare som är ute (har förlorat alla boningar)
     resigned: state.resigned ?? [],       // av dem: de som gett upp
     ...(state.winner != null ? { winner: state.winner } : {}),   // den som vunnit (bara en spelare kvar)
