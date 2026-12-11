@@ -115,3 +115,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-10 (v0.290): båten under en arbetare på kustvatten var ful – den är nu en flotte av fem stockar
   i två trätoner, lite olika långa och med ljusa ändar, surrade med två band i spelarens färg (`boatBase` i models.js).
 - Gustafs önskemål 2026-12-11 (v0.306): arbetarens bruna förkläde (som såg ut som en sköld på magen) är borttaget.
+- Gustafs önskemål 2026-12-11 (v0.307): hackans metallhuvud är böjt i en båge med ändarna nedåt, ungefär som i Minecraft (sju bitar
+  längs bågen, smalare mot spetsarna) i stället för ett rakt blad.

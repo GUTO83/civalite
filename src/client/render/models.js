@@ -212,8 +212,13 @@ const BUILDERS = {
     const g = figure(color, { hat: "cap" });
     const pick = new THREE.Group();
     pick.add(part(cyl(0.011, 0.011, 0.36, 5), WOOD, 0, 0.18, 0));                         // skaft
-    pick.add(part(box(0.18, 0.026, 0.026), METAL, 0, 0.35, 0, 0, 0, 0.12));                // hackans blad
-    pick.add(part(cone(0.014, 0.05, 4), METAL, 0.1, 0.34, 0, 0, 0, -Math.PI / 2 + 0.1));
+    // hackans huvud böjt i en båge som i Minecraft (Gustafs önskemål 2026-12-11): sju bitar längs en båge med
+    // ändarna nedåt, smalare mot spetsarna
+    const R = 0.12, top = 0.37;
+    for (let k = -3; k <= 3; k++) {
+      const a = k * 0.21, thick = 0.03 - Math.abs(k) * 0.004;
+      pick.add(part(box(0.042, thick, 0.024), METAL, R * Math.sin(a), top - R * (1 - Math.cos(a)), 0, 0, 0, -a));
+    }
     pick.position.set(0.11, 0.2, -0.02);
     pick.rotation.set(0.25, 0, -0.45);
     pick.name = "tool";
