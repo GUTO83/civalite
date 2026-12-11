@@ -1182,7 +1182,7 @@ function relationRisks(changes, current) {
 export function moveRelationRisks(world, seat, path, current) {
   const owners = borderOwners(world), grid = gridOf(world.map);
   return relationRisks(path.slice(1).map(([q, r]) => owners.get(grid.index(q, r)))
-    .filter(o => o != null && o !== seat).map(other => ({ other, to: "war" })), current);
+    .filter(o => o != null && o !== seat && !hasPassage(world, seat, o)).map(other => ({ other, to: "war" })), current);
 }
 export function attackRelationRisks(world, seat, q, r, current) {
   const grid = gridOf(world.map), i = grid.index(q, r);
@@ -1198,7 +1198,16 @@ export function worsenRelation(state, a, b, rel) {
   if (!met[b].includes(a)) met[b].push(a);
   const next = { ...state, met: met.map(m => m.sort((x, y) => x - y)) };
   if (RELATIONS.indexOf(rel) >= RELATIONS.indexOf(cur)) return next;
-  return { ...next, relations: { ...(state.relations ?? {}), [pairKey(a, b)]: rel } };
+  return dropPassage({ ...next, relations: { ...(state.relations ?? {}), [pairKey(a, b)]: rel } }, a, b, rel);
+}
+// Fri passage (Gustafs önskemål 2026-12-11): state.passage["a>b"] = true betyder att a får flytta sina enheter inom b:s
+// gräns utan att det blir krig. Inte ömsesidigt; båda måste begära. Gäller bara vid Neutral eller bättre – blir relationen
+// fientlig eller krig försvinner den åt båda hållen (Claudes val).
+export const hasPassage = (state, a, b) => !!state.passage?.[`${a}>${b}`];
+function dropPassage(state, a, b, rel) {
+  if (RELATIONS.indexOf(rel) >= RELATIONS.indexOf("neutral") || !state.passage) return state;
+  const { [`${a}>${b}`]: _x, [`${b}>${a}`]: _y, ...rest } = state.passage;
+  return { ...state, passage: rest };
 }
 
 // Diplomati (Gustafs beslut 2026-12-04): ingen chatt, bara val i dialogrutan, och vilka val som finns beror
@@ -1206,6 +1215,8 @@ export function worsenRelation(state, a, b, rel) {
 export const DIPLOMACY = {
   neutral: [
     { id: "compliment", name: "Komplimang", to: "friendly" },   // som förolämpningen men åt andra hållet (Gustafs önskemål 2026-12-11)
+    // fri passage: relationen ändras inte; accepteras den får den som begär gå inom den andras gräns (passage, se hasPassage)
+    { id: "requestPassage", name: "Begär fri passage", to: null, passage: true, ask: true },
     { id: "insult", name: "Förolämpning", to: "hostile" },
     { id: "declareWar", name: "Förklara krig", to: "war" },
   ],
@@ -1218,8 +1229,13 @@ export const DIPLOMACY = {
   war: [
     { id: "makePeace", name: "Begär fred", to: "neutral", ask: true },
   ],
+  friendly: [
+    { id: "requestPassage", name: "Begär fri passage", to: null, passage: true, ask: true },
+  ],
 };
-export const diplomacyChoices = relation => DIPLOMACY[relation] ?? [];
+// world och seat/other (valfria): utan fri passage som man redan har
+export const diplomacyChoices = (relation, world = null, seat = null, other = null) =>
+  (DIPLOMACY[relation] ?? []).filter(c => !(c.passage && world && hasPassage(world, seat, other)));
 export const diplomacyChoice = id => Object.values(DIPLOMACY).flat().find(c => c.id === id) ?? null;
 // Begäran som väntar på svar: state.proposals = [{ id, from, to, choice, at }] (at: relationen när den gjordes;
 // ändras relationen på annat sätt gäller begäran inte längre)
@@ -1228,7 +1244,7 @@ export function applyDiplomacy(state, seat, other, choiceId) {
   if (state.currentSeat !== seat) throw new Error("Det är inte din tur");
   if (other === seat || !hasMet(state, seat, other)) throw new Error("Ni har inte träffats");
   const relation = relationBetween(state, seat, other);
-  const choice = diplomacyChoices(relation).find(c => c.id === choiceId);
+  const choice = diplomacyChoices(relation, state, seat, other).find(c => c.id === choiceId);
   if (!choice) throw new Error("Det valet finns inte just nu");
   if (choice.ask) {
     if (openProposals(state).some(p => p.from === seat && p.to === other && p.choice === choice.id)) throw new Error("Begäran väntar redan på svar");
@@ -1236,7 +1252,7 @@ export function applyDiplomacy(state, seat, other, choiceId) {
     const proposals = [...openProposals(state), { id, from: seat, to: other, choice: choice.id, at: relation }];
     return { state: { ...state, proposals }, event: { type: "diplomacy", seat, payload: { other, choice: choice.id, proposal: id } } };
   }
-  const next = { ...state, relations: { ...(state.relations ?? {}), [pairKey(seat, other)]: choice.to } };
+  const next = dropPassage({ ...state, relations: { ...(state.relations ?? {}), [pairKey(seat, other)]: choice.to } }, seat, other, choice.to);
   return { state: next, event: { type: "diplomacy", seat, payload: { other, choice: choice.id, relation: choice.to } } };
 }
 // Svar på en begäran (på den egnas tur): accepteras den blir relationen vad valet leder till
@@ -1245,9 +1261,11 @@ export function respondProposal(state, seat, proposalId, accept) {
   const p = openProposals(state).find(x => x.id === proposalId && x.to === seat);
   if (!p) throw new Error("Begäran gäller inte längre");
   const choice = diplomacyChoice(p.choice);
-  const relation = accept ? choice.to : p.at;
+  const relation = accept && choice.to ? choice.to : p.at;
   const next = { ...state, proposals: openProposals(state).filter(x => x.id !== proposalId),
-    ...(accept ? { relations: { ...(state.relations ?? {}), [pairKey(p.from, p.to)]: choice.to } } : {}) };
+    ...(accept && choice.to ? { relations: { ...(state.relations ?? {}), [pairKey(p.from, p.to)]: choice.to } } : {}),
+    // fri passage: den som begärde får gå inom den andras gräns
+    ...(accept && choice.passage ? { passage: { ...(state.passage ?? {}), [`${p.from}>${p.to}`]: true } } : {}) };
   return { state: next, event: { type: "diplomacy", seat, payload: { other: p.from, choice: p.choice, answer: accept ? "accepted" : "declined", relation } } };
 }
 
@@ -1333,6 +1351,8 @@ export function playerView(state, seat) {
     ...(state.pendingCapture?.seat === seat ? { pendingCapture: (({ q, r }) => ({ q, r }))(gridOf(state.map).coord(state.pendingCapture.tile)) } : {}),
     // begäran till och från spelaren som väntar på svar
     proposals: openProposals(state).filter(p => p.from === seat || p.to === seat).map(({ id, from, to, choice }) => ({ id, from, to, choice })),
+    // fri passage där spelaren är med (åt något håll)
+    passage: Object.fromEntries(Object.entries(state.passage ?? {}).filter(([k]) => k.split(">").map(Number).includes(seat))),
     visible: [...visible].sort((a, b) => a - b),
     techs: playerTechs(state, seat),
     research: playerResearch(state, seat),
@@ -1596,7 +1616,7 @@ export function applyMove(state, seat, unitId, q, r, choice = null) {
   let out = next;
   for (const [pq, pr] of target.path.slice(1)) {
     const o = owners.get(grid.index(pq, pr));
-    if (o != null && o !== seat) out = worsenRelation(out, seat, o, "war");
+    if (o != null && o !== seat && !hasPassage(state, seat, o)) out = worsenRelation(out, seat, o, "war");   // fri passage: inget krig
   }
   return {
     state: out,

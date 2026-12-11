@@ -14,7 +14,7 @@ import { sleep, glide, stepTo, lunge, shoot, growIn, point, tween } from "./rend
 import { reachableTiles, movesLeft, maxMoves, UNIT_TYPES, tileYields, tileMoveCost, hasRiver, hasFreshWater,
   foundCityProblem, cityYields, cityTerritory, citySize, CITY_NAME_MAX, buildTurnsLeft, speedFactor,
   improveProblem, IMPROVE_ROUNDS, researchPerRound, maxHp, unitHp, isFortified, fortifyProblem, FORTIFY_BONUS, EQUIPMENT, equipTech, equipProblem, transferTargets, unitStrength, unitRangedStrength, unitHomeCity, resourcesOnTile,
-  roadProblem, hasRoad, ROAD_ROUNDS, BUILDABLE, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, buildInfo, fortProblem, FORT_ROUNDS, bridgeProblem, improvementOwner, moveRelationRisks, attackRelationRisks, pillageProblem, pillageRelationRisks, isRanged, RELATION_NAMES, diplomacyChoices, diplomacyChoice, enemyOccupied, isCapital, foundRelationRisks, expandRelationRisks, improvementCity, cityResources, cityFood, unitUpkeep } from "../shared/game.js";
+  roadProblem, hasRoad, ROAD_ROUNDS, BUILDABLE, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, buildInfo, fortProblem, FORT_ROUNDS, bridgeProblem, improvementOwner, moveRelationRisks, attackRelationRisks, pillageProblem, pillageRelationRisks, isRanged, RELATION_NAMES, diplomacyChoices, diplomacyChoice, hasPassage, enemyOccupied, isCapital, foundRelationRisks, expandRelationRisks, improvementCity, cityResources, cityFood, unitUpkeep } from "../shared/game.js";
 import { attackTargets, predictAttack } from "../shared/combat.js";
 import { renderAttackWindow } from "./attackwindow.js";
 import { terrainInfo, FEATURES } from "../shared/terrain.js";
@@ -162,6 +162,8 @@ const DIPLOMACY_NOTICE = {
   "requestPeace:declined": who => [`${who} har avböjt att upphöra med fientligheterna.`],
   "makePeace:accepted": who => [`${who} har accepterat fred!`],
   "makePeace:declined": who => [`${who} har avböjt fred.`],
+  "requestPassage:accepted": who => [`${who} har gett dig fri passage!`],
+  "requestPassage:declined": who => [`${who} har avböjt att ge dig fri passage.`],
 };
 // Begäran till spelaren som väntar på svar: en ruta med Acceptera och Avböj när turen börjar (en gång per
 // begäran och fönster; finns kvar i dialogrutan tills den besvarats)
@@ -173,10 +175,15 @@ function announceProposals() {
     if (askedProposals.has(key)) continue;
     askedProposals.add(key);
     const who = civName(shown.data.view.civs?.[pr.from]) || playerLabel(pr.from);
-    const ASK = { requestPeace: "begär att ni upphör med fientligheterna", makePeace: "begär fred" };
-    showNotice(`${who} ${ASK[pr.choice] ?? diplomacyChoice(pr.choice)?.name.toLowerCase()}.`,
-      `Accepterar du blir relationen ${(RELATION_NAMES[diplomacyChoice(pr.choice)?.to] ?? "").toLowerCase()}.`, pr);
+    const ASK = { requestPeace: "begär att ni upphör med fientligheterna", makePeace: "begär fred", requestPassage: "begär fri passage" };
+    showNotice(`${who} ${ASK[pr.choice] ?? diplomacyChoice(pr.choice)?.name.toLowerCase()}.`, acceptText(pr.choice, pr.from), pr);
   }
+}
+// vad det innebär att acceptera en begäran
+function acceptText(choiceId, from) {
+  const c = diplomacyChoice(choiceId);
+  if (c?.passage) return `Accepterar du får ${playerLabel(from)} flytta sina enheter inom din gräns utan att det blir krig (inte tvärtom).`;
+  return `Accepterar du blir relationen ${(RELATION_NAMES[c?.to] ?? "").toLowerCase()}.`;
 }
 function announceDiplomacy() {
   if (!shown?.data?.diplomacy?.length) return;
@@ -637,6 +644,10 @@ function openDialog(seat) {
   face.innerHTML = moodFace(contact.relation);
   rel.append(face, RELATION_NAMES[contact.relation] ?? contact.relation);   // bara relationen; namnen står i rubriken
   body.append(rel);
+  // fri passage åt något håll (Gustafs önskemål 2026-12-11)
+  const me = shown.data.seat;
+  if (hasPassage(pv, me, seat)) body.append(Object.assign(document.createElement("p"), { className: "cw-muted", textContent: "Du har fri passage inom deras gräns." }));
+  if (hasPassage(pv, seat, me)) body.append(Object.assign(document.createElement("p"), { className: "cw-muted", textContent: "De har fri passage inom din gräns." }));
   // valen beror på relationen (ingen chatt); bara på den egna turen
   const props = pv.proposals ?? [];
   const p = (text, cls = "cw-muted") => Object.assign(document.createElement("p"), { className: cls, textContent: text });
@@ -648,20 +659,21 @@ function openDialog(seat) {
   // egen begäran som väntar på svar
   const waiting = new Set(props.filter(x => x.from === shown.data.seat && x.to === seat).map(x => x.choice));
   for (const c of waiting) body.append(p(`Väntar på svar: ${diplomacyChoice(c)?.name.toLowerCase() ?? c}.`));
-  const choices = diplomacyChoices(contact.relation).filter(c => !waiting.has(c.id));
+  const choices = diplomacyChoices(contact.relation, pv, shown.data.seat, seat).filter(c => !waiting.has(c.id));
   if (!choices.length) body.append(p("Inga val just nu."));
   else if (!myTurn()) body.append(p("Du kan välja något när det är din tur."));
   else {
     const row = buttonRow();
     body.append(row);
     for (const c of choices) {
-    const btn = Object.assign(document.createElement("button"), { type: "button", className: ["requestPeace", "makePeace", "compliment"].includes(c.id) ? "primary peace" : ["declareWar", "insult"].includes(c.id) ? "primary war" : "primary", textContent: c.name });   // grön
+    const btn = Object.assign(document.createElement("button"), { type: "button", className: ["requestPeace", "makePeace", "compliment", "requestPassage"].includes(c.id) ? "primary peace" : ["declareWar", "insult"].includes(c.id) ? "primary war" : "primary", textContent: c.name });   // grön
     btn.addEventListener("click", () => {
       if (!actions) return;
       closeDialog();
       actions.onDiplomacy(seat, c.id);
     });
-    row.append(withInfo(btn, c.ask ? `${playerLabel(seat)} måste acceptera; då blir relationen ${(RELATION_NAMES[c.to] ?? c.to).toLowerCase()}.`
+    row.append(withInfo(btn, c.passage ? `${playerLabel(seat)} måste acceptera; då kan du flytta dina enheter inom deras gräns utan att det blir krig. De får inte samma rätt hos dig utan att själva begära det.`
+      : c.ask ? `${playerLabel(seat)} måste acceptera; då blir relationen ${(RELATION_NAMES[c.to] ?? c.to).toLowerCase()}.`
       : `Relationen blir ${(RELATION_NAMES[c.to] ?? c.to).toLowerCase()}.`));
     }
   }

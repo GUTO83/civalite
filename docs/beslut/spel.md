@@ -61,6 +61,12 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-11 (v0.317): vid Neutral finns valet "Komplimang" (först i raden, grön knapp). Det fungerar som
   förolämpningen men åt andra hållet: relationen blir Vänlig direkt, utan svar från den andra, som får notisen "… har gett dig en
   komplimang!". Vid Vänlig finns inga val än. Ett nytt val stör inte pågående spel, så ingen ny regelversion.
+- Gustafs önskemål 2026-12-11 (v0.318): "Begär fri passage" (grön knapp) vid Neutral och Vänlig. Den andra spelaren måste acceptera;
+  då får den som begärt flytta sina enheter inom den andras gräns utan att det blir krig (ingen varning heller). Inte ömsesidigt:
+  den andra måste själv begära. Relationen ändras inte. `state.passage["a>b"]`, `hasPassage`; vyn får de passager spelaren är med i.
+  Dialogrutan visar "Du har fri passage inom deras gräns" / "De har fri passage inom din gräns", och valet försvinner när man har den.
+  Claudes val: blir relationen fientlig eller krig försvinner den fria passagen åt båda hållen; anfall inom gränsen är krig som förut.
+  Nytt val, stör inte pågående spel, så ingen ny regelversion.
 - Gustafs beslut 2026-12-04: vid Krig finns bara valet "Begär fred", en begäran som den andra måste acceptera (som begäran om
   att upphöra med fientligheterna). Accepterad fred ger Neutral (Gustafs beslut 2026-12-04; först Fientlig).
 - Gustafs beslut 2026-12-04: en spelare som förlorat alla sina boningar (tagna eller raserade) är ute och får en ruta "Game over".

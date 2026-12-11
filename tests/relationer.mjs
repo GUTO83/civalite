@@ -77,7 +77,7 @@ for (let g = 0; g < 40 && fights < 10; g++) {
 // diplomati (Gustafs beslut 2026-12-04): val beroende på relationen
 {
   const st = { ...createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 9 }), currentSeat: 0, met: [[1], [0]], relations: {} };
-  ok(diplomacyChoices("neutral").map(c => c.id).join() === "compliment,insult,declareWar", "neutral: komplimang, förolämpning och krigsförklaring");
+  ok(diplomacyChoices("neutral").map(c => c.id).join() === "compliment,requestPassage,insult,declareWar", "neutral: komplimang, fri passage, förolämpning och krigsförklaring");
   ok(relationBetween(applyDiplomacy(st, 0, 1, "compliment").state, 1, 0) === "friendly", "komplimang ger vänlig");
   ok(relationBetween(applyDiplomacy(st, 0, 1, "insult").state, 1, 0) === "hostile", "förolämpning ger fientlig");
   ok(relationBetween(applyDiplomacy(st, 0, 1, "declareWar").state, 0, 1) === "war", "krigsförklaring ger krig");
