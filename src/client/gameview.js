@@ -651,7 +651,7 @@ function openDialog(seat) {
     const row = buttonRow();
     body.append(row);
     for (const c of choices) {
-    const btn = Object.assign(document.createElement("button"), { type: "button", className: "primary", textContent: c.name });
+    const btn = Object.assign(document.createElement("button"), { type: "button", className: c.id === "requestPeace" ? "primary peace" : "primary", textContent: c.name });   // grön
     btn.addEventListener("click", () => {
       if (!actions) return;
       closeDialog();
