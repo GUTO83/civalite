@@ -101,3 +101,8 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-10 (v0.301): arbetare med Fiske kan också gå på sjöar, på en flotte som på kustvattnet (`boatMove`,
   `boatTech` och `boatRules: 6` på sjön i terrain.js). Ut på sjön från land kostar som in på en flodruta (regel 3 ovan). Regelversion 6;
   i spel med version 1–5 går det inte.
+- Gustafs önskemål 2026-12-11 (v0.329): kontrollzon. Är man fientlig eller i krig med en annan spelare tar ett steg in på en ruta med
+  eller intill (en rutas radie) dennes stridande figur all förflyttning, även extrasteget längs flod och väg; man kommer alltså inte
+  förbi eller igenom. Att gå ut ur en zon till en ruta utanför kostar som vanligt. Claudes val: bara stridande figurer har en zon
+  (inte arbetare och nybyggare), men den gäller alla figurer som går. I webbläsaren räknas bara figurer man ser. Regelversion 8
+  (`zoc` i `reachableTiles`, `target.zoc` i `applyMove`); spel med version 1–7 som förut.
