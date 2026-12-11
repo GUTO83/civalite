@@ -1250,6 +1250,10 @@ export const DIPLOMACY = {
     { id: "requestPassage", name: "Begär fri passage", to: null, passage: true, ask: true },
     { id: "requestAlliance", name: "Begär allians", to: "allied", ask: true, alliance: true },   // allianceBlock
   ],
+  // avsluta alliansen på egen hand: relationen blir Vänlig (Gustafs önskemål 2026-12-11)
+  allied: [
+    { id: "endAlliance", name: "Avsluta allians", to: "friendly" },
+  ],
 };
 // world och seat/other (valfria): utan fri passage som man redan har
 export const diplomacyChoices = (relation, world = null, seat = null, other = null) =>

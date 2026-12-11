@@ -134,6 +134,9 @@ if (fights < 5) { bad++; console.log("för få fall för anfall och intrång"); 
   // i vyn (contacts): samma sak
   const v = { seat: 0, contacts: [{ seat: 1, relation: "allied" }, { seat: 2, relation: "neutral" }] };
   ok(hasPassage(v, 0, 1) && hasPassage(v, 1, 0) && !hasPassage(v, 0, 2), "vyn: allierade saknar fri passage");
+  // avsluta alliansen: Vänlig, och den ömsesidiga fria passagen försvinner
+  const ended = applyDiplomacy({ ...done, currentSeat: 0 }, 0, 1, "endAlliance").state;
+  ok(relationBetween(ended, 0, 1) === "friendly" && !hasPassage(ended, 0, 1) && !hasPassage(ended, 1, 0), "avslutad allians");
 }
 console.log(`relationer: ${checks} kontroller, bad ${bad}`);
 process.exitCode = bad ? 1 : 0;
