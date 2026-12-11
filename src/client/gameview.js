@@ -820,7 +820,16 @@ function drawHud() {
   if (researchOpen && !replaying) {
     renderResearchWindow(rwin, { research, techs: pv.techs ?? [], options: pv.researchOptions, perRound, myTurn: myTurn(),
       // fönstret stängs direkt när man valt (Gustafs beslut 2026-12-03)
-      onChoose: tech => { if (actions) { closeResearchWindow(); actions.onSetResearch(tech); } },
+      // regelversion 10: byter man en pågående forskning går poängen förlorade – fråga först (som för produktionen)
+      onChoose: tech => {
+        if (!actions) return;
+        const go = () => { closeResearchWindow(); actions.onSetResearch(tech); };
+        const cur = research?.tech;
+        if ((pv.rulesVersion ?? 1) >= 10 && cur && cur !== (tech ?? null) && (research?.points ?? 0) > 0)
+          showNotice(`Byta forskning?`, `Du har ${String(research.points).replace(".", ",")} forskning på ${TECHS[cur]?.name.toLowerCase() ?? cur}. Byter du går den förlorad och den nya forskningen börjar från början.`, null, null, go);
+        else go();
+      },
+      rulesVersion: pv.rulesVersion,
       onClose: closeResearchWindow });
     panel.hidden = true;
     $("cityWindow").hidden = true;

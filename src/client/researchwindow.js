@@ -87,6 +87,8 @@ export function renderResearchWindow(root, o) {
     }
     body.append(list);
     if (!myTurn) body.append(el("div", "cw-hint", "Du väljer när det är din tur."));
+    // regelversion 10: som produktionen (Gustafs önskemål 2026-12-11)
+    if ((o.rulesVersion ?? 1) >= 10) body.append(el("div", "cw-hint", "Byter du forskning går poängen förlorade, och när något är klart börjar forskningen om från 0."));
   } else {
     body.append(el("div", "cw-hint", "Det finns inget mer att forska på just nu."));
   }

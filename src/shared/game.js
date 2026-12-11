@@ -26,7 +26,9 @@ import { makeRng } from "./rng.js";
 //   8: kontrollzon – vid Fientlig eller Krig tar ett steg från en ruta i zonen (med eller intill den andras stridande figur)
 //      till en annan ruta i zonen all förflyttning (Gustafs önskemål 2026-12-11)
 //   9: gränsen kan inte utökas längre än BORDER_REACH (3) rutor från boningen (Gustafs önskemål 2026-12-11)
-export const RULES_VERSION = 9;
+//  10: forskning som produktion – byter eller avbryter man en pågående forskning går poängen förlorade, och när en teknologi
+//      blir klar börjar poängen om från 0 (Gustafs önskemål 2026-12-11; version 9: poängen följde med / blev över)
+export const RULES_VERSION = 10;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const PLAYER_COLORS = ["#d8453d", "#3a7bd5", "#e9b824", "#8e5cc9", "#2fa36b", "#e27b2e"];
@@ -883,7 +885,9 @@ export function setResearch(state, seat, tech) {
   if (tech != null && !availableTechs(playerTechs(state, seat)).includes(tech)) throw new Error("Det går inte att forska på den teknologin");
   if (tech != null && !researchOffer(state, seat).includes(tech)) throw new Error("Den teknologin finns inte bland valen just nu");
   const research = Array.from({ length: state.settings.players }, (_, s) => playerResearch(state, s));
-  research[seat] = { ...research[seat], tech: tech ?? null };
+  // regelversion 10: byter eller avbryter man en pågående forskning går poängen förlorade (som för produktionen)
+  const lose = rulesAtLeast(state, 10) && research[seat].tech != null && research[seat].tech !== (tech ?? null);
+  research[seat] = { ...research[seat], tech: tech ?? null, ...(lose ? { points: 0 } : {}) };
   return { state: { ...state, research }, event: { type: "set_research", seat, payload: { tech: tech ?? null } } };
 }
 
@@ -1868,7 +1872,7 @@ export function endTurn(state, seat) {
     && !techs[p].includes(mine.tech)) {
     learned = mine.tech;
     techs[p] = [...techs[p], mine.tech];
-    mine = { tech: null, points: round1(mine.points - TECHS[learned].cost) };
+    mine = { tech: null, points: rulesAtLeast(state, 10) ? 0 : round1(mine.points - TECHS[learned].cost) };   // v10: inget överskott
   }
   research[p] = mine;
   next.research = research;

@@ -42,6 +42,8 @@ for (let g = 0; g < 30; g++) {
   if (rounds < 6 || rounds > 18) { bad++; console.log("konstig tid", tech, rounds); }
   if (rounds > before) { bad++; console.log("långsammare än beräknat", rounds, before); }   // boningen växer, så det går ofta fortare
   if (state.research[0].tech !== null || state.research[0].points < 0) bad++;
+  // regelversion 10 (Gustafs önskemål 2026-12-11): inget överskott när teknologin blir klar
+  if (state.rulesVersion >= 10 && state.research[0].points !== 0) { bad++; console.log("överskott kvar", state.research[0].points); }
   if (state.techs[1].includes(tech)) bad++;
   // resursen syns nu för spelare 1 men inte för spelare 2
   const unlocked = Object.keys(RESOURCES).filter(r => RESOURCES[r].revealedBy === tech);
@@ -54,5 +56,18 @@ for (let g = 0; g < 30; g++) {
   if ("research" in v1 && v1.research.tech === tech) leaks++;
   expectError(() => setResearch(state, 0, tech), "redan känd");
   learned++;
+}
+// byta forskning (Gustafs önskemål 2026-12-11): version 10 – poängen går förlorade; version 9 – de följer med; att välja när
+// ingen forskning pågår behåller dem
+{
+  const base = createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 7300 });
+  const [a, b] = researchOffer(base, 0);
+  for (const v of [9, 10]) {
+    let st = { ...base, rulesVersion: v, research: [{ tech: null, points: 7 }, { tech: null, points: 0 }] };
+    st = setResearch(st, 0, a).state;
+    if (st.research[0].points !== 7) { bad++; console.log(`v${v}: val utan pågående forskning tappade poäng`); }
+    st = setResearch(st, 0, b).state;
+    if (st.research[0].points !== (v >= 10 ? 0 : 7)) { bad++; console.log(`v${v}: fel poäng efter byte`, st.research[0].points); }
+  }
 }
 console.log({ games, learned, bad, leaks });

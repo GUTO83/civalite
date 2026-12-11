@@ -26,3 +26,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs beslut 2026-12-04 (v0.149): alla teknologier kostar dubbelt så mycket forskning som förut (`cost` i techs.js ×2).
 - Gustafs önskemål 2026-12-09 (v0.276): Fiske tillbaka (fisken syns på kartan med den), men bara i spel med regelversion 3
   (`fromRules: 3` i techs.js); pågående spel får inte nya forskningsval. Fisk kan fortfarande inte utvinnas.
+- Gustafs önskemål 2026-12-11 (v0.333): forskningen följer samma logik som produktionen. Byter eller avbryter man en pågående forskning
+  går poängen förlorade (spelet frågar först om det finns poäng), och när en teknologi blir klar börjar poängen om från 0. Poäng som
+  samlas medan ingen forskning pågår sparas till nästa val. Regelversion 10; spel med version 1–9 behåller poängen vid byte och överskottet.
