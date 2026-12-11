@@ -161,6 +161,13 @@ export function renderCityWindow(root, o) {
       const nums = el("div", "cw-row cw-muted");
       nums.append(amount("production", `${num(Math.min(stock, cost))} av ${cost}`), el("span", "", `+${num(y.production)} per runda`));
       now.append(top, bar, nums);
+      // avbryta bygget och inte bygga något alls (Gustafs önskemål 2026-12-11)
+      if (myTurn) {
+        const stop = el("button", "cw-stop", "Avbryt bygget");
+        stop.type = "button";
+        stop.addEventListener("click", () => o.onBuild(null));
+        now.append(stop);
+      }
     } else {
       now.append(el("b", "", "Bygger inget"), el("div", "cw-muted", `${num(stock)} produktion sparad till nästa bygge`));
     }

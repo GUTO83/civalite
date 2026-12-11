@@ -136,3 +136,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   Regelversion 2 (`growsBorderAt(size, state)`); spel med regelversion 1 behåller en ruta vid varje ny storlek.
 - Gustafs önskemål 2026-12-11 (v0.328): ingen överproduktion – när ett bygge (enhet eller byggnad) blir klart börjar boningens
   produktion om från 0 i stället för att det som blev över går till nästa bygge. Regelversion 7; spel med version 1–6 sparar överskottet.
+- Gustafs önskemål 2026-12-11 (v0.331): knappen "Avbryt bygget" under det pågående bygget i boningens produktionsflik (på ens tur);
+  boningen bygger då inget. Finns produktion på bygget frågar spelet först ("Avbryta bygget i …?"), eftersom den går förlorad.

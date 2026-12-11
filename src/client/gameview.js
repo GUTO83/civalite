@@ -846,7 +846,9 @@ function drawHud() {
         // byter man ett pågående bygge går produktionen förlorad: fråga först (Gustafs önskemål 2026-12-06)
         if (c.build != null && c.build !== (type ?? null) && (c.production ?? 0) > 0) {
           const now = (buildInfo(c.build)?.name ?? c.build).toLowerCase();
-          showNotice(`Byta produktion i ${c.name}?`, `${c.name} har ${String(c.production).replace(".", ",")} produktion på ${now}. Byter du går den förlorad och det nya bygget börjar från början.`, null, null, go);
+          const amountText = `${c.name} har ${String(c.production).replace(".", ",")} produktion på ${now}.`;
+          if (type == null) showNotice(`Avbryta bygget i ${c.name}?`, `${amountText} Avbryter du går den förlorad och boningen bygger inget.`, null, null, go);
+          else showNotice(`Byta produktion i ${c.name}?`, `${amountText} Byter du går den förlorad och det nya bygget börjar från början.`, null, null, go);
         } else go();
       },
       onRename: () => { renamingId = openCity.id; drawHud(); },

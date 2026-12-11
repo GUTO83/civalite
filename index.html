@@ -308,6 +308,8 @@
   .cw-link { padding: 0; min-height: 32px; color: var(--gold); font-weight: 600; text-align: right; }
   .cw-hint { font-size: 13px; color: var(--muted); }
   .cw-now { display: grid; gap: 6px; padding: 12px 14px; border-radius: 12px; background: rgba(255, 255, 255, .05); border: 1px solid var(--line); }
+  /* avbryta bygget (Gustafs önskemål 2026-12-11): liten knapp med röd kant under stapeln */
+  .cw-stop { justify-self: start; margin-top: 4px; min-height: 34px; padding: 0 14px; color: #fff; background: rgba(217, 72, 59, .15); border: 1px solid #d9483b; border-radius: 8px; }
   .cw-bar { height: 10px; border-radius: 6px; background: rgba(255, 255, 255, .1); overflow: hidden; }
   .cw-bar i { display: block; height: 100%; background: #e8894c; border-radius: 6px; }
   /* anfallsrutan */
@@ -491,7 +493,7 @@
 </script>
 </head>
 <body>
-<div class="version" id="version">v0.330</div>
+<div class="version" id="version">v0.331</div>
 <section id="start" class="sea">
   <div class="start-inner">
     <svg id="startArt" class="art" role="img" aria-label="En ö med fält, skogar, kullar och berg"></svg>
