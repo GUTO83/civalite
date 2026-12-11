@@ -119,3 +119,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   längs bågen, smalare mot spetsarna) i stället för ett rakt blad. v0.308: bågen vänd framåt–bakåt så att en spets pekar framåt.
 - Gustafs önskemål 2026-12-11 (v0.309): arbetaren lutar sig bakåt när han lyfter hackan och framåt när den slås ned i marken. Överkroppen
   ligger i en led vid höften (`body` i `worker` i models.js, `work` i motions.js); hackan hoppar inte längre när varvet börjar om.
+- Gustafs önskemål 2026-12-11 (v0.310): när en figur bränner något svingar facklans topp fram och tillbaka (rörelsen `raze` i
+  motions.js), i stället för att veva i en cirkel med kroppen som vrids.

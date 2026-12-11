@@ -120,17 +120,16 @@ const PROCEDURAL = {
   },
 };
 
-// Rörelser som alla figurtyper har (om figurtypen inte har en egen): "raze" – figuren vevar med en brinnande
-// fackla i en liten cirkel framför sig medan lågan fladdrar och gnistor stiger (Gustafs önskemål 2026-12-07;
+// Rörelser som alla figurtyper har (om figurtypen inte har en egen): "raze" – figuren svingar en brinnande
+// fackla fram och tillbaka framför sig medan lågan fladdrar och gnistor stiger (Gustafs önskemål 2026-12-07;
 // facklan läggs på av addTorch i models.js, som säger vilken led som håller den).
 const GENERIC = {
   raze: {
     loop(model, t, seed) {
       const a = 2 * Math.PI * (t * 0.85 + seed * 0.37);
       const arm = model.userData.torchJoint ?? "torchArm";
-      turn(model, arm, "x", -0.15 + 0.45 * Math.sin(a));
-      turn(model, arm, "z", 0.28 * Math.cos(a));
-      turn(model, "body", "y", 0.08 * Math.sin(a));
+      // facklans topp svingar fram och tillbaka (Gustafs önskemål 2026-12-11; förut en cirkel med vridning av kroppen)
+      turn(model, arm, "x", -0.05 + 0.55 * Math.sin(a));
       model.traverse(o => {
         if (o.name === "flame") o.scale.set(1 + 0.12 * Math.sin(t * 13 + seed), 1 + 0.25 * Math.sin(t * 17 + seed * 2) * Math.sin(t * 5.3), 1 + 0.12 * Math.cos(t * 11 + seed));
         else if (o.name === "ember") {
