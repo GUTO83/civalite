@@ -622,7 +622,10 @@ function openDialog(seat) {
   const f = CIVS[pv.civs?.[seat]]?.flag;
   if (f) flag.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${f}</svg>`;
   flag.style.setProperty("--civ", PLAYER_COLORS[seat]);
-  const h = Object.assign(document.createElement("h2"), { textContent: civName(pv.civs?.[seat]) || playerLabel(seat) });
+  // rubriken: civilisationen och spelarens namn inom parentes (Gustafs önskemål 2026-12-11)
+  const who = shown.data.game.players.find(x => x.seat === seat)?.name;
+  const civ = civName(pv.civs?.[seat]);
+  const h = Object.assign(document.createElement("h2"), { textContent: civ ? (who ? `${civ} (${who})` : civ) : playerLabel(seat) });
   const close = Object.assign(document.createElement("button"), { type: "button", className: "cw-close", textContent: "×" });
   close.setAttribute("aria-label", "Stäng");
   close.addEventListener("click", closeDialog);
@@ -631,7 +634,7 @@ function openDialog(seat) {
   const rel = Object.assign(document.createElement("div"), { className: "dlg-rel" });
   const face = Object.assign(document.createElement("span"), { className: "dlg-mood" });
   face.innerHTML = moodFace(contact.relation);
-  rel.append(face, `${playerLabel(seat)} · ${RELATION_NAMES[contact.relation] ?? contact.relation}`);
+  rel.append(face, RELATION_NAMES[contact.relation] ?? contact.relation);   // bara relationen; namnen står i rubriken
   body.append(rel);
   // valen beror på relationen (ingen chatt); bara på den egna turen
   const props = pv.proposals ?? [];
