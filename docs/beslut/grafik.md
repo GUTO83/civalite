@@ -126,3 +126,10 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-11 (v0.326): boningar på kullar svävar inte längre. Den nertrampade marken följer kullens yta (en sexkant
   delad i små trianglar, `conformedHex`), och hyddorna, eldstaden och flaggstången står på marken där de står. Hyddorna har en låg
   stengrund som går ned till marken i sluttningen (`makeSettlement(color, ground)`); på slät mark syns grunden som en tunn stenkant.
+- Gustafs önskemål 2026-12-11 (v0.327): snyggare boningar (`makeSettlement(color, ground, size)`).
+  - Växer med storleken: 3 hyddor vid storlek 1, sedan en till per storlek, högst 8 (`hutCount`, platserna i `HUT_SLOTS`; de två sista
+    i en inre ring).
+  - Hyddorna: rundhyddor med takskägg och en stolpe genom taket, och långhus (plats 3 och 6) med sadeltak och korsade gavelstolpar.
+    Alla har stengrund och dörren mot mitten.
+  - Detaljer: eldstaden mitt i byn med rök, stigar från eldstaden till varje dörr, en brunn, en vedtrave, en torkställning med en hud,
+    ett staketstycke och flaggstången. Allt följer marken på kullar. Färgerna `path`, `hearthSmoke`, `well`, `wellWater`, `hide`.

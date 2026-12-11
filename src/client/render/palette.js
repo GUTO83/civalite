@@ -55,6 +55,7 @@ export const COLORS = {
   city: {
     hutWalls: [0x9c7a52, 0x8f6f49, 0xa58258], thatch: [0xcfae62, 0xc4a257, 0xd6b76c],
     trampled: 0x9d8f68, fireStones: 0x8a8680, fire: 0xe8833a,
+    path: 0xb3a47c, hearthSmoke: 0xdcd6cc, well: 0x7d7a74, wellWater: 0x3f6f8f, hide: 0xc9a77a,   // boningens detaljer (2026-12-11)
     palisade: 0x8b6a44, palisadeTip: 0x6a4b2c, palisadeRail: 0x5e4329,   // pallisaden (trämur) runt boningen
     rampart: 0x7f6f4c,   // jordvallen under träfästningens mur
     dust: 0xb8a684,   // dammolnet runt en figur som arbetar eller förskansar sig
