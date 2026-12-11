@@ -56,8 +56,10 @@ function drawStartArt(svg) {
 }
 
 // Dina spel på startsidan. Listan hämtas bara om man redan är inloggad (har spelat förut).
+let gamesFetchedAt = 0;   // när startsidans lista senast hämtades
 async function loadMyGames() {
   const box = $("myGames"), list = $("myGamesList");
+  gamesFetchedAt = Date.now();   // (refreshStartList: inte två hämtningar i rad när flera händelser kommer samtidigt)
   if (!account || !(await hasSession())) { box.hidden = true; return; }   // utan spelarkonto: inga spel att visa
   try {
     const { games } = await call("my_games");
@@ -246,7 +248,16 @@ function schedulePoll(data) {
   clearTimeout(pollTimer);
   if (isWaiting(data)) pollTimer = setTimeout(() => openGame(data.game.code, { quiet: true }), document.hidden ? POLL_HIDDEN : POLL_VISIBLE);
 }
+// startsidans lista hämtas på nytt när appen kommer fram igen (Gustafs önskemål 2026-12-11: efter en notis stod
+// "Din tur" inte på spelkortet, eftersom appen på mobilen öppnas där den lämnades utan att laddas om)
+function refreshStartList() {
+  if (document.hidden || $("start").hidden || Date.now() - gamesFetchedAt < 2000) return;
+  loadMyGames();
+}
+window.addEventListener("pageshow", refreshStartList);
+window.addEventListener("focus", refreshStartList);
 document.addEventListener("visibilitychange", () => {
+  refreshStartList();
   if (document.hidden || !current || busy || $("gameView").hidden) return;
   if (location.hash.toUpperCase() !== "#SPEL-" + current.game.code) return;
   if (isWaiting(current)) openGame(current.game.code, { quiet: true });
