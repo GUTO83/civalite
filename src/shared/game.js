@@ -708,13 +708,17 @@ export function startFortify(state, seat, unitId) {
   return { state: { ...state, units }, event: { type: "fortify", seat, payload: { unitId } } };
 }
 
+// Upptagen (Gustafs önskemål 2026-12-12): arbetar, förskansar sig eller är förskansad, förstör något eller utrustas –
+// då finns inget "Stå över"
+export const unitBusy = u => !!(u.work || u.fortify || u.raze || Object.values(u.gear ?? {}).some(g => g && g.ready === false));
 // Stå över (Gustafs önskemål 2026-12-12): enheten gör inget mer den här turen; alla förflyttningspoäng går åt.
-// Den räknas inte som att den har agerat (läker som om den stått still), och en förskansning eller ett arbete fortsätter.
+// Den räknas inte som att den har agerat (läker som om den stått still). Inte för en upptagen enhet (unitBusy).
 export function skipUnit(state, seat, unitId) {
   if (state.currentSeat !== seat) throw new Error("Det är inte din tur");
   const unit = state.units.find(u => u.id === unitId);
   if (!unit || unit.owner !== seat) throw new Error("Det är inte din enhet");
   if (movesLeft(unit) <= 0) throw new Error("Enheten har inga förflyttningspoäng kvar");
+  if (unitBusy(unit)) throw new Error("Enheten är redan upptagen");
   const units = state.units.map(u => (u.id === unitId ? { ...u, mp: 0, riverStep: true } : u));
   return { state: { ...state, units }, event: { type: "skip", seat, payload: { unitId } } };
 }

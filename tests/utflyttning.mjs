@@ -25,6 +25,12 @@ for (let seed = 1; seed < 20; seed++) {
     let threw = false; try { skipUnit(r.state, 0, u.id); } catch { threw = true; }
     ok(threw, "stå över utan förflyttning kvar");
   }
+  // upptagen: inget stå över
+  for (const busy of [{ fortify: "done" }, { fortify: "pending" }, { work: { kind: "farm", left: 2 } }, { raze: { kind: "improvement" } }, { gear: { horse: { ready: false } } }]) {
+    const u = st.units.find(x => x.owner === 0);
+    let t = false; try { skipUnit({ ...st, units: st.units.map(x => (x.id === u.id ? { ...x, ...busy } : x)) }, 0, u.id); } catch { t = true; }
+    ok(t, "stå över för upptagen enhet: " + Object.keys(busy)[0]);
+  }
   let threw = false; try { skipUnit(st, 1, st.units.find(x => x.owner === 1).id); } catch { threw = true; }
   ok(threw, "stå över på någon annans tur");
 }
