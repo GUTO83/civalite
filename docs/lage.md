@@ -1,14 +1,14 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-12, main på v0.339.
+Senast: 2026-12-12, main på v0.340.
 
 ## Pågående spel
 - 3 aktiva spel (7KGY, 7WF6, SKDS; JH8H och lobbyn 5Y6D raderade 2026-12-10, Gustafs beslut), 8 spelarkonton. Alla skapade efter att de gamla
-  spelen raderades 2026-12-09 och har regelversion 1. Nya spel får regelversion 10 (2: gränsen växer vid 2, 4, 6 …,
+  spelen raderades 2026-12-09 och har regelversion 1. Nya spel får regelversion 11 (2: gränsen växer vid 2, 4, 6 …,
   v0.292; 3: ut på vattnet kostar som in på en flodruta, v0.295; 4: läkning +2 på boning, +1 inom gräns, v0.297;
   5: matförråd skilt från tillväxten, v0.298, och byggnaden Större förråd, v0.300; 6: arbetare på sjöar, v0.301; 7: ingen
-  överproduktion, v0.328; 8: kontrollzon, v0.329–0.330; 9: gränsen högst 3 rutor från boningen, v0.332; 10: forskning som produktion, v0.333). Nästa regeländring
-  som skulle störa pågående spel: höj `RULES_VERSION` till 11 (se CLAUDE.md).
+  överproduktion, v0.328; 8: kontrollzon, v0.329–0.330; 9: gränsen högst 3 rutor från boningen, v0.332; 10: forskning som produktion, v0.333; 11: ny gräns flyttar ut andras enheter, v0.340). Nästa regeländring
+  som skulle störa pågående spel: höj `RULES_VERSION` till 12 (se CLAUDE.md).
 
 ## Gjort 2026-12-10–11 (v0.290–0.335; detaljer i docs/beslut/)
 - Regler (regelversion 2–10, se ovan) och utan ny version: fri passage (begärs vid Neutral/Vänlig, ensidig; accepterad vid
@@ -52,6 +52,7 @@ Senast: 2026-12-12, main på v0.339.
   Gustaf har ombetts skicka skärmbilder.
 - Obesvarade frågor: ska förskansad utanför gränsen läka 0 eller mer (nu +1 i version 4)? Ny boning med fullt matförråd (nu tomt)?
   Svarstexter med "upphöra med fientligheterna" kvar. Produktion som samlas utan bygge sparas fortfarande.
+- Claudes val (obekräftat): vid krig flyttas enheter inte ut när en gräns anläggs/utökas (regelversion 11).
 - Claudes val (obekräftade): allierad med båda sidor tillfrågas inte; all väg till krig (intåg, anfall) ger allianskallelse;
   bara stridande figurer har kontrollzon; fri passage försvinner vid Fientlig/Krig; kostnaden 30 för Större förråd.
 - Tips: `sh tests/kor-alla.sh | tail -1` döljer felkoden; kontrollera `$?` innan push. Starta inte `kor-alla.sh` utan timeout

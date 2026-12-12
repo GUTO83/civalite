@@ -28,7 +28,9 @@ import { makeRng } from "./rng.js";
 //   9: gränsen kan inte utökas längre än BORDER_REACH (3) rutor från boningen (Gustafs önskemål 2026-12-11)
 //  10: forskning som produktion – byter eller avbryter man en pågående forskning går poängen förlorade, och när en teknologi
 //      blir klar börjar poängen om från 0 (Gustafs önskemål 2026-12-11; version 9: poängen följde med / blev över)
-export const RULES_VERSION = 10;
+//  11: anlägger eller utökar en spelare sin gräns så att en annan spelares enhet hamnar inom den, flyttas enheten till närmaste
+//      ruta utanför – om spelaren saknar fri passage och de inte är i krig (Gustafs önskemål 2026-12-12; version 10: den stod kvar)
+export const RULES_VERSION = 11;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const PLAYER_COLORS = ["#d8453d", "#3a7bd5", "#e9b824", "#8e5cc9", "#2fa36b", "#e27b2e"];
@@ -210,6 +212,7 @@ export function expandBorder(state, seat, cityId, q, r) {
   // en annan spelares förädling inom den nya gränsen: fientlig (Gustafs beslut 2026-12-06)
   let next = { ...state, cities };
   for (const other of claimedImprovementOwners(state, seat, [i])) next = worsenRelation(next, seat, other, "hostile");
+  next = expelFromNewBorder(next, seat, [i]);
   return { state: next, event: { type: "expand_border", seat, payload: { cityId, tile: i } } };
 }
 
@@ -1007,8 +1010,9 @@ export function foundCity(state, seat, unitId) {
 
   // en annan spelares förädling inom den nya boningens gräns: fientlig (Gustafs beslut 2026-12-06)
   for (const other of claimedImprovementOwners(state, seat, city.territory)) Object.assign(next, worsenRelation(next, seat, other, "hostile"));
+  const out = expelFromNewBorder(next, seat, city.territory);
   const shownCity = { id: city.id, owner: seat, name: city.name, q: city.q, r: city.r };
-  return { state: next, event: { type: "found_city", seat, payload: { unitId, city: shownCity, seenBy } } };
+  return { state: out, event: { type: "found_city", seat, payload: { unitId, city: shownCity, seenBy } } };
 }
 
 // ---- Produktion ----
@@ -1274,26 +1278,33 @@ function dropPassage(state, a, b, rel) {
 }
 
 // Återkalla fri passage (Gustafs önskemål 2026-12-12): seat tar bort others fria passage inom sin gräns. Vid Vänlig blir
-// relationen Neutral (to), vid Neutral ändras den inte. others enheter inom seats gräns flyttas direkt till närmaste ruta
-// utanför, där de kan stå (inte inom en annan gräns de saknar passage till, inte på en annans boning eller enhet). Finns
-// ingen sådan ruta står enheten kvar.
+// relationen Neutral (to), vid Neutral ändras den inte. others enheter inom seats gräns flyttas direkt ut (expelUnits).
 function revokePassage(state, seat, other, to) {
   const { [`${other}>${seat}`]: _x, ...passage } = state.passage ?? {};
-  let next = { ...state, passage, ...(to ? { relations: { ...(state.relations ?? {}), [pairKey(seat, other)]: to } } : {}) };
+  const next = { ...state, passage, ...(to ? { relations: { ...(state.relations ?? {}), [pairKey(seat, other)]: to } } : {}) };
+  return expelUnits(next, seat, u => u.owner === other);
+}
+// Flyttar andra spelares enheter som står inom seats gräns (bara på rutorna tiles, om de ges) och som who(enhet) väljer
+// till närmaste ruta utanför där de kan stå: inte inom seats gräns, inte inom en annan gräns de saknar passage till, inte
+// på en annans boning eller enhet. Förskansning och arbete avbryts. Finns ingen sådan ruta står enheten kvar.
+function expelUnits(state, seat, who, tiles = null) {
   const grid = gridOf(state.map), owners = borderOwners(state);
   const cities = new Set((state.cities ?? []).map(c => grid.index(c.q, c.r)));
-  let units = next.units;
-  for (const unit of state.units.filter(u => u.owner === other && owners.get(grid.index(u.q, u.r)) === seat)) {
+  const only = tiles ? new Set(tiles) : null;
+  let units = state.units, moved = new Set();
+  for (const unit of state.units) {
+    const at = grid.index(unit.q, unit.r);
+    if (unit.owner === seat || owners.get(at) !== seat || (only && !only.has(at)) || !who(unit)) continue;
     const civilian = !!UNIT_TYPES[unit.type]?.civilian;
     const free = i => {
       const o = owners.get(i);
-      if (o === seat || (o != null && o !== other && !hasPassage(next, other, o))) return false;
-      if (unitMoveCost(next, unit, i) == null || cities.has(i)) return false;
-      return !units.some(u => u.id !== unit.id && grid.index(u.q, u.r) === i && (u.owner !== other || !!UNIT_TYPES[u.type]?.civilian === civilian));
+      if (o === seat || (o != null && o !== unit.owner && !hasPassage(state, unit.owner, o))) return false;
+      if (unitMoveCost(state, unit, i) == null || cities.has(i)) return false;
+      return !units.some(u => u.id !== unit.id && grid.index(u.q, u.r) === i && (u.owner !== unit.owner || !!UNIT_TYPES[u.type]?.civilian === civilian));
     };
     // närmaste först: bredden först ut från enheten över alla rutor
-    const start = grid.index(unit.q, unit.r), seen = new Set([start]);
-    let ring = [start], target = null;
+    const seen = new Set([at]);
+    let ring = [at], target = null;
     while (ring.length && target == null) {
       const nextRing = [];
       for (const i of ring) for (const { j } of grid.neighbors(i)) if (j !== undefined && !seen.has(j)) { seen.add(j); nextRing.push(j); }
@@ -1303,13 +1314,22 @@ function revokePassage(state, seat, other, to) {
     if (target == null) continue;
     const { work: _w, fortify: _f, ...rest } = unit;
     units = units.map(u => (u.id === unit.id ? { ...rest, ...grid.coord(target) } : u));
+    moved.add(unit.owner);
   }
-  next = { ...next, units };
-  const explored = new Set(state.explored?.[other] ?? []);
-  for (const i of visibleTiles(next, other)) explored.add(i);
-  if (state.explored) next.explored = state.explored.map((e, s) => (s === other ? [...explored].sort((a, b) => a - b) : e));
+  if (!moved.size) return state;
+  const next = { ...state, units };
+  if (state.explored) next.explored = state.explored.map((e, s) => {
+    if (!moved.has(s)) return e;
+    const explored = new Set(e);
+    for (const i of visibleTiles(next, s)) explored.add(i);
+    return [...explored].sort((a, b) => a - b);
+  });
   return next;
 }
+// Ny gräns (regelversion 11, Gustafs önskemål 2026-12-12): anlägger eller utökar seat sin gräns så att en annan spelares
+// enhet hamnar inom den flyttas enheten ut, om spelaren inte har fri passage hos seat. Claudes val: inte vid krig.
+const expelFromNewBorder = (state, seat, tiles) => !rulesAtLeast(state, 11) ? state
+  : expelUnits(state, seat, u => !hasPassage(state, u.owner, seat) && relationBetween(state, seat, u.owner) !== "war", tiles);
 
 // Diplomati (Gustafs beslut 2026-12-04): ingen chatt, bara val i dialogrutan, och vilka val som finns beror
 // på relationen. Fylls på över tid. to: relationen valet leder till.

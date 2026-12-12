@@ -141,3 +141,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-11 (v0.332): gränsen kan inte utökas till en ruta som ligger mer än 3 rutor från boningens ruta
   (`BORDER_REACH` i `borderCandidates`). Finns ingen sådan ruta kvar väntar utökningen (turen spärras inte). Regelversion 9;
   spel med version 1–8 har ingen gräns.
+- Gustafs önskemål 2026-12-12 (v0.340, regelversion 11): anlägger eller utökar en spelare sin gräns så att en annan spelares enhet
+  hamnar inom den, flyttas enheten direkt till närmaste ruta utanför där den kan stå (samma som när fri passage återkallas,
+  `expelUnits`). Inte om spelaren har fri passage (eller allians). Claudes val (obekräftat): inte heller vid krig. Version 10: den stod kvar.
