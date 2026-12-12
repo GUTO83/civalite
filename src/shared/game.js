@@ -1775,9 +1775,13 @@ export function applyMove(state, seat, unitId, q, r, choice = null) {
     const o = owners.get(grid.index(pq, pr));
     if (o != null && o !== seat && !hasPassage(state, seat, o)) out = worsenRelation(out, seat, o, "war");   // fri passage: inget krig
   }
+  // de som draget gjorde krig med får en notis (Gustafs önskemål 2026-12-12)
+  const intruded = [...new Set(target.path.slice(1).map(([pq, pr]) => owners.get(grid.index(pq, pr))))]
+    .filter(o => o != null && o !== seat && relationBetween(state, seat, o) !== "war" && relationBetween(out, seat, o) === "war");
   return {
     state: out,
     event: { type: "move", seat, payload: { unit: { id: unit.id, type: unit.type, owner: unit.owner }, path: target.path, seenBy, ...(captured ? { captured } : {}),
+      ...(intruded.length ? { intruded } : {}),
       ...(swap ? { swap: (m => ({ unit: { id: m.id, type: m.type, owner: m.owner }, path: [[target.q, target.r], [unit.q, unit.r]],
         seenBy: [[target.q, target.r], [unit.q, unit.r]].map(([pq, pr]) => others.filter(([, vis]) => vis.has(grid.index(pq, pr))).map(([s]) => s)) }))(state.units.find(u => u.id === swap.id)) } : {}) } },
   };
@@ -1985,6 +1989,7 @@ export function replayFor(events, seat) {
       const p = e.payload ?? {};
       if (p.captured?.from === seat) out.push({ id: e.id, seat: e.seat, type: "captured", name: p.captured.name, choice: p.captured.choice });
       if (p.hostileTo === seat) out.push({ id: e.id, seat: e.seat, type: "attacked" });   // anfallen utanför gränsen: en ruta
+      if (p.warTo === seat) out.push({ id: e.id, seat: e.seat, type: "attacked", war: true });   // anfallen inom gränsen: krig
       if (!Array.isArray(p.seenBy) || !p.seenBy.includes(seat)) continue;
       out.push({ id: e.id, seat: e.seat, type: "attack", attacker: p.attacker, at: p.at, defender: p.defender, civilians: p.civilians ?? [],
         attackerDied: p.attackerDied, defenderDied: p.defenderDied, moved: p.moved, ranged: !!p.ranged,
@@ -2037,6 +2042,7 @@ export function replayFor(events, seat) {
     const { unit, path, seenBy, captured } = e.payload ?? {};
     // den som förlorade en boning får veta det (en ruta, spelas inte upp)
     if (captured?.from === seat) out.push({ id: e.id, seat: e.seat, type: "captured", name: captured.name, choice: captured.choice });
+    if (e.payload?.intruded?.includes(seat)) out.push({ id: e.id, seat: e.seat, type: "intruded" });   // in inom gränsen: krig
     if (!Array.isArray(path) || !Array.isArray(seenBy)) continue;
     const seen = path.map((step, i) => (seenBy[i]?.includes(seat) ? step : null));
     if (seen.some(step => step != null)) out.push({ id: e.id, seat: e.seat, type: "move", unit, path: seen });

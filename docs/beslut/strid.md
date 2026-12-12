@@ -100,3 +100,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-12 (v0.341): blir man anfallen utanför sin gräns (relationen blir eller är fientlig) får man en notis:
   "Du har blivit anfallen av Kina (Test1)." och "Relationen är nu fientlig." (`hostileTo` i anfallets händelse, typen `attacked`).
   Inte vid krig (anfall inom gränsen ger krigsförklaringens notis).
+- Gustafs önskemål 2026-12-12 (v0.343): blir det krig av ett drag får den andra en notis: "Kina (Test1) har gått in inom din gräns."
+  (`intruded` i förflyttningen) eller "Du har blivit anfallen av Kina (Test1) inom din gräns." (`warTo` i anfallet), båda med
+  "Relationen är nu krig." Bara när relationen blir krig, inte när den redan var det.

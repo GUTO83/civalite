@@ -54,12 +54,17 @@ for (let g = 0; g < 40 && fights < 10; g++) {
   // anfall inom gränsen: krig
   const me2 = { ...me, ...grid.coord(out1) }, foe2 = { ...foe, ...grid.coord(in1) };
   const r2 = applyAttack({ ...st, units: [me2, foe2] }, 0, 1, foe2.q, foe2.r), a2 = r2.state;
-  ok(!replayFor([{ id: 2, seat: 0, type: "attack", payload: r2.event.payload }], 1).some(e => e.type === "attacked"), "ingen sådan notis vid krig");
+  ok(replayFor([{ id: 2, seat: 0, type: "attack", payload: r2.event.payload }], 1).some(e => e.type === "attacked" && e.war), "notis om anfall inom gränsen: krig");
+  ok(!replayFor([{ id: 2, seat: 0, type: "attack", payload: applyAttack({ ...st, units: [me2, foe2], relations: { "0-1": "war" } }, 0, 1, foe2.q, foe2.r).event.payload }], 1)
+    .some(e => e.type === "attacked"), "ingen notis när det redan är krig");
   ok(relationBetween(a2, 0, 1) === "war", "anfall inom gränsen: krig");
   // gå in på området: krig; går man bara utanför: oförändrat
   const walker = { id: 3, owner: 0, type: "worker", ...grid.coord(out1), mp: 2 };
   const st2 = { ...st, units: [walker] };
-  const m1 = applyMove(st2, 0, 3, grid.coord(in1).q, grid.coord(in1).r).state;
+  const mv = applyMove(st2, 0, 3, grid.coord(in1).q, grid.coord(in1).r), m1 = mv.state;
+  ok(replayFor([{ id: 3, seat: 0, type: "move", payload: mv.event.payload }], 1).some(e => e.type === "intruded"), "notis om intrång");
+  ok(!replayFor([{ id: 3, seat: 0, type: "move", payload: applyMove({ ...st2, relations: { "0-1": "war" } }, 0, 3, grid.coord(in1).q, grid.coord(in1).r).event.payload }], 1)
+    .some(e => e.type === "intruded"), "ingen intrångsnotis vid krig");
   ok(relationBetween(m1, 0, 1) === "war", "in på annans område: krig");
   const m2 = applyMove(st2, 0, 3, grid.coord(out2).q, grid.coord(out2).r).state;
   // varningen före draget (Gustafs beslut 2026-12-05): bara när relationen blir sämre än den är

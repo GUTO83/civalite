@@ -243,6 +243,8 @@ export function applyAttack(state, seat, unitId, q, r) {
       ...(military?.fortify === "pending" && !defenderDied ? { fortifyStopped: true } : {}),
       // anfall utanför den anfallnas gräns som lämnar relationen fientlig: den anfallna får en notis (Gustafs önskemål 2026-12-12)
       ...(victim != null && !inside && relationBetween(after, seat, victim) === "hostile" ? { hostileTo: victim } : {}),
+      // anfall inom gränsen som gjorde krig av relationen: notis till den anfallna (Gustafs önskemål 2026-12-12)
+      ...(victim != null && inside && relationBetween(state, seat, victim) !== "war" ? { warTo: victim } : {}),
     } },
   };
 }
