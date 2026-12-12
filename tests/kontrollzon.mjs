@@ -39,5 +39,18 @@ for (const [relation, version, zocOn] of [["war", 8, true], ["hostile", 8, true]
   const st = { map: field, units: [me, w], cities: [], relations: { "0-1": "war" }, rulesVersion: 8, settings: { players: 2 } };
   ok(reachableTiles(st, me).has(grid.index(8, 1)), "en arbetare har en kontrollzon");
 }
+// regelversion 12: vid Neutral gäller zonen redan i draget in i den andras gräns (där blir det krig), men inte med fri passage
+// och inte utanför gränsen
+{
+  const me = { id: 1, owner: 0, type: "warrior", ...grid.coord(grid.index(1, 1)), mp: 8 };
+  const foe = { id: 2, owner: 1, type: "warrior", ...grid.coord(foeTile) };
+  const city = { id: 9, owner: 1, name: "X", ...grid.coord(grid.index(9, 1)), territory: [...zone, grid.index(9, 1)] };
+  const st = { map: field, units: [me, foe], cities: [city], relations: {}, settings: { players: 2 } };
+  ok(!reachableTiles({ ...st, rulesVersion: 12 }, me).has(grid.index(8, 1)), "v12: zonen gäller i draget in i gränsen");
+  ok(reachableTiles({ ...st, rulesVersion: 11 }, me).has(grid.index(8, 1)), "v11: zonen gällde först nästa drag");
+  ok(reachableTiles({ ...st, rulesVersion: 12, passage: { "0>1": true } }, me).has(grid.index(8, 1)), "v12 med fri passage: ingen zon");
+  ok(reachableTiles({ ...st, rulesVersion: 12, cities: [{ ...city, territory: [grid.index(9, 1)] }] }, me).has(grid.index(8, 1)), "v12 utanför gränsen: ingen zon");
+  cases++;
+}
 console.log(`kontrollzon: ${cases} fall, bad ${bad}`);
 process.exitCode = bad ? 1 : 0;

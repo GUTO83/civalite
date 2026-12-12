@@ -103,3 +103,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-12 (v0.343): blir det krig av ett drag får den andra en notis: "Kina (Test1) har gått in inom din gräns."
   (`intruded` i förflyttningen) eller "Du har blivit anfallen av Kina (Test1) inom din gräns." (`warTo` i anfallet), båda med
   "Relationen är nu krig." Bara när relationen blir krig, inte när den redan var det.
+- Gustafs önskemål 2026-12-12 (v0.344, regelversion 12): kontrollzonen gäller redan i det drag som gör relationen till krig. Utan
+  fri passage (eller allians) gäller den andras zon för steg till eller från en ruta inom dennes gräns, även vid Neutral/Vänlig.
+  (Fientlig uppstår bara genom anfall, och efter ett anfall går figuren inte vidare.) Version 11: zonen gällde först nästa drag.

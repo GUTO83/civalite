@@ -30,7 +30,9 @@ import { makeRng } from "./rng.js";
 //      blir klar börjar poängen om från 0 (Gustafs önskemål 2026-12-11; version 9: poängen följde med / blev över)
 //  11: anlägger eller utökar en spelare sin gräns så att en annan spelares enhet hamnar inom den, flyttas enheten till närmaste
 //      ruta utanför – om spelaren saknar fri passage och de inte är i krig (Gustafs önskemål 2026-12-12; version 10: den stod kvar)
-export const RULES_VERSION = 11;
+//  12: kontrollzonen gäller redan i det drag som gör relationen till krig: utan fri passage gäller den andras zon för steg till
+//      eller från en ruta inom dennes gräns (Gustafs önskemål 2026-12-12; version 11: först från nästa drag)
+export const RULES_VERSION = 12;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const PLAYER_COLORS = ["#d8453d", "#3a7bd5", "#e9b824", "#8e5cc9", "#2fa36b", "#e27b2e"];
@@ -1582,14 +1584,22 @@ export function reachableTiles(world, unit, opts = {}) {
   // är fientlig eller i krig med. Ett steg från en zonruta till en annan zonruta tar all förflyttning (figuren kan inte gå
   // förbi/igenom); in i zonen utifrån och ut ur den kostar som vanligt (Gustafs önskemål 2026-12-11). Claudes val: bara
   // stridande figurer har en zon, men den gäller alla figurer som går
-  const zoc = new Set();
+  // Regelversion 12 (Gustafs önskemål 2026-12-12): zonen gäller redan i det drag som gör relationen till krig – hos en spelare man
+  // inte har fri passage hos gäller dennes zon för steg till eller från en ruta inom dennes gräns (där blir det krig).
+  const zoc = new Map();   // ruta → ägarna vars zon den ligger i
+  const sameMove = rulesAtLeast(world, 12);
+  const owners = sameMove ? borderOwners(world) : null;
+  const passTo = o => !!world.passage?.[`${unit.owner}>${o}`] || relationTo(o) === "allied";
+  const zoneNow = o => !PASSABLE_RELATION(relationTo(o));
   if (rulesAtLeast(world, 8))
     for (const o of world.units)
-      if (o.owner !== unit.owner && UNIT_TYPES[o.type]?.strength && !UNIT_TYPES[o.type]?.civilian && !PASSABLE_RELATION(relationTo(o.owner))) {
+      if (o.owner !== unit.owner && UNIT_TYPES[o.type]?.strength && !UNIT_TYPES[o.type]?.civilian && (zoneNow(o.owner) || (sameMove && !passTo(o.owner)))) {
         const i = grid.index(o.q, o.r);
-        zoc.add(i);
-        for (const { j } of grid.neighbors(i)) if (j !== undefined) zoc.add(j);
+        for (const k of [i, ...grid.neighbors(i).map(({ j }) => j)]) if (k !== undefined) (zoc.get(k) ?? zoc.set(k, new Set()).get(k)).add(o.owner);
       }
+  // steget från a till b går från zonen till zonen hos någon vars zon gäller för steget
+  const zocStep = (a, b) => [...(zoc.get(b) ?? [])].some(o => zoc.get(a)?.has(o)
+    && (zoneNow(o) || owners.get(a) === o || owners.get(b) === o));
   // stanna: ingen annan spelares figur, och ingen egen av samma slag (stridande + civil går bra)
   const canStop = i => !(occupants.get(i) ?? []).some(o => o.owner !== unit.owner || !!UNIT_TYPES[o.type]?.civilian === civilian);
 
@@ -1614,7 +1624,7 @@ export function reachableTiles(world, unit, opts = {}) {
         if (!(bonusFree && (alongRiver(world.map, cur.i, d) || (roadLike(cur.i) && roadLike(j))))) continue;
         bonus = true;
       }
-      const inZoc = zoc.has(j) && zoc.has(cur.i);   // från zonen till zonen
+      const inZoc = zocStep(cur.i, j);   // från zonen till zonen
       const left = inZoc ? 0 : Math.max(0, thirds(cur.left - cost));
       // spärr för extrasteget bara efter ett steg in på en flodruta utifrån; att gå in på en väg utifrån
       // spärrar inte (Gustafs beslut 2026-12-04)
