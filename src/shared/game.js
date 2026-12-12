@@ -38,7 +38,9 @@ import { makeRng } from "./rng.js";
 //  14: avböjer man en begäran om fri passage vid Vänlig blir relationen Neutral (Gustafs önskemål 2026-12-12; version 13: oförändrad)
 //  15: ett bygge som kräver en resurs tar den i anspråk när bygget börjar (city.buildClaim), inte när det är klart; byts eller
 //      avbryts bygget blir resursen ledig (Gustafs önskemål 2026-12-12)
-export const RULES_VERSION = 15;
+//  16: ett steg in på en ruta i en fientlig kontrollzon tar all förflyttning, både utifrån och från en annan ruta i zonen; anfall
+//      som förut (Gustafs önskemål 2026-12-12; version 13–15: zon till zon gick inte alls, in i zonen utifrån kostade som vanligt)
+export const RULES_VERSION = 16;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const PLAYER_COLORS = ["#d8453d", "#3a7bd5", "#e9b824", "#8e5cc9", "#2fa36b", "#e27b2e"];
@@ -1629,7 +1631,11 @@ export function reachableTiles(world, unit, opts = {}) {
         const i = grid.index(o.q, o.r);
         for (const k of [i, ...grid.neighbors(i).map(({ j }) => j)]) if (k !== undefined) (zoc.get(k) ?? zoc.set(k, new Set()).get(k)).add(o.owner);
       }
-  const blockZoc = rulesAtLeast(world, 13);
+  // regelversion 16 (Gustafs önskemål 2026-12-12): steg in på en ruta i zonen tar all förflyttning – från utanför eller från en
+  // annan ruta i zonen (står man i zonen kan man alltså ta ett steg, sedan inget mer). Version 13–15: zon till zon gick inte alls.
+  const stopZoc = rulesAtLeast(world, 16);
+  const blockZoc = rulesAtLeast(world, 13) && !stopZoc;
+  const entersZoc = b => [...(zoc.get(b) ?? [])].some(o => zoneNow(o));
   // steget från a till b går från zonen till zonen hos någon vars zon gäller för steget
   const zocStep = (a, b) => [...(zoc.get(b) ?? [])].some(o => zoc.get(a)?.has(o)
     && (zoneNow(o) || owners.get(a) === o || owners.get(b) === o));
@@ -1657,7 +1663,7 @@ export function reachableTiles(world, unit, opts = {}) {
         if (!(bonusFree && (alongRiver(world.map, cur.i, d) || (roadLike(cur.i) && roadLike(j))))) continue;
         bonus = true;
       }
-      const inZoc = zocStep(cur.i, j);   // från zonen till zonen
+      const inZoc = stopZoc ? entersZoc(j) : zocStep(cur.i, j);   // in i zonen (v16), annars från zonen till zonen
       // regelversion 13 (Gustafs önskemål 2026-12-12): från zonen till zonen går inte alls; ett anfall på en figur
       // (opts.attackAt) går om förflyttningen räcker, och kostar som vanligt
       if (inZoc && blockZoc && j !== opts.attackAt) continue;

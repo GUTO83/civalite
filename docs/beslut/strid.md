@@ -110,3 +110,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   inte gå in på en annan ruta i samma zon. Ut ur zonen går som vanligt. Den andras figur kan anfallas om förflyttningen räcker
   (`attackAt` i reachableTiles), även om rutan ligger i en annan figurs zon. Version 12: steget gick men tog all förflyttning.
   Från version 13 gäller zonen bara vid Fientlig eller Krig (Gustaf: "jag kan ha tänkt fel" om version 12).
+- Gustafs önskemål 2026-12-12 (v0.356, regelversion 16): ett steg in på en ruta i en fientlig kontrollzon (Fientlig eller Krig) tar
+  all förflyttning – både utifrån och från en annan ruta i zonen. Står man i zonen kan man alltså ta ett steg (även till en annan
+  zonruta) och sedan inget mer. Ut ur zonen som vanligt; anfall om förflyttningen räcker. Version 13–15: zon till zon gick inte alls.

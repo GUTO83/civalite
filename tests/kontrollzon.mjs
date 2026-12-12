@@ -65,6 +65,13 @@ for (const [relation, version, zocOn] of [["war", 8, true], ["hostile", 8, true]
   ok(reachableTiles({ ...w, rulesVersion: 13 }, fromEdge).get(grid.index(4, 0))?.left > 0, "v13: ut ur zonen går");
   ok(attackProblem({ ...w, rulesVersion: 13 }, fromEdge, foe.q, foe.r) === null, "v13: anfall från zonen gick inte");
   ok(attackProblem({ ...w, rulesVersion: 13 }, { ...fromEdge, mp: 0 }, foe.q, foe.r) !== null, "v13: anfall utan förflyttning");
+  // version 16: steget inom zonen går men tar all förflyttning; in i zonen utifrån likaså; ut ur zonen som vanligt
+  ok(reachableTiles({ ...w, rulesVersion: 16 }, fromEdge).get(inner)?.left === 0, "v16: ett steg inom zonen, sedan inget mer");
+  ok(reachableTiles({ ...w, rulesVersion: 16 }, fromEdge).get(grid.index(4, 0))?.left > 0, "v16: ut ur zonen går");
+  ok(attackProblem({ ...w, rulesVersion: 16 }, fromEdge, foe.q, foe.r) === null, "v16: anfall från zonen");
+  const outside = { ...fromEdge, ...grid.coord(grid.index(3, 0)) };
+  const r16 = reachableTiles({ ...st, units: [outside, foe], rulesVersion: 16 }, outside);
+  ok(r16.get(edge)?.left === 0 && ![...r16.values()].some(t => t.path.length > 1 && t.path.slice(0, -1).some(([q, r]) => grid.index(q, r) === edge)), "v16: in i zonen utifrån tar all förflyttning");
   // en annan fiendefigur vars zon täcker båda rutorna stoppar inte anfallet
   const foe2 = { id: 3, owner: 1, type: "warrior", ...grid.coord(inner), hp: 10 };
   ok(attackProblem({ ...st, units: [fromEdge, foe, foe2], rulesVersion: 13 }, fromEdge, foe.q, foe.r) === null, "v13: anfall i två figurers zon gick inte");
