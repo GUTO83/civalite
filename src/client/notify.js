@@ -40,13 +40,15 @@ async function disable() {
 
 // En rad med knapp och kort text. Påslagen prenumeration skickas till servern igen i det tysta (om inloggningen bytts).
 // quiet: visa ingenting när notiser inte går (startsidan, Gustafs önskemål 2026-12-09: ingen text om hemskärmen där)
-export function notifyControl({ quiet = false } = {}) {
+// allGames: knappen säger själv att notiser gäller alla ens spel (inställningsrutan, Gustafs önskemål 2026-12-12)
+export function notifyControl({ quiet = false, allGames = false } = {}) {
   const row = Object.assign(document.createElement("div"), { className: "notifyrow" });
   const btn = Object.assign(document.createElement("button"), { type: "button", className: "notifybtn" });
   const note = Object.assign(document.createElement("small"), { className: "notifynote" });
   row.append(btn, note);
   const show = (on, text = "") => {
     btn.textContent = on ? "🔔 Notiser på" : "🔕 Notis när det är min tur";
+    if (allGames) btn.append(Object.assign(document.createElement("small"), { className: "notifyscope", textContent: "Gäller alla dina spel" }));
     btn.setAttribute("aria-pressed", on ? "true" : "false");
     btn.dataset.on = on ? "1" : "";
     note.textContent = text;

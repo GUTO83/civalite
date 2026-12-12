@@ -104,3 +104,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-12 (v0.342): en begäran (fred, fri passage, allians …) besvaras bara i rutan som kommer när turen
   börjar (Acceptera/Avböj), inte i civilisationens dialogruta. Rutan kommer igen vid omladdning tills den besvarats. Rutorna i kön
   väntar om inställningarna, varningen eller ta över/rasera är öppna och visas när de stängs (förut kunde kön fastna).
+- Gustafs önskemål 2026-12-12 (v0.353): i inställningsrutan står "Gäller alla dina spel" som en andra rad i notisknappen, inte som text under den.

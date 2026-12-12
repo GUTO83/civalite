@@ -86,9 +86,7 @@ export function openSettings() {
   const menu = btn("Huvudmeny", "primary", () => { close(); location.hash = ""; });
   const canResign = d.game.status === "active" && !d.view.eliminated?.includes(d.seat) && !replaying;
   const main = () => {
-    const note = Object.assign(document.createElement("p"), { className: "hint", textContent: "Notiser gäller alla dina spel." });
-    note.style.margin = "0";
-    body.replaceChildren(title, menu, notifyControl(), note,
+    body.replaceChildren(title, menu, notifyControl({ allGames: true }),
       ...(canResign ? [btn("Ge upp", "danger", confirmResign)] : []), btn("Stäng", "secondary", close));
     menu.focus();
   };
