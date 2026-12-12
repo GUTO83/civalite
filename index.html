@@ -362,8 +362,10 @@
   .cw-btnrow > button.secondary:active { transform: translateY(4px); box-shadow: 0 2px 0 rgba(0, 0, 0, .35); }
   .cw-btnrow > button.primary { padding: 0 16px; max-width: none; }
   .cw-btnrow.choices { display: grid; grid-template-columns: 1fr; gap: 10px; min-width: min(280px, 80vw); }
-  .cw-btnrow.choices > .act > button:not(.infodot) { width: 100%; min-height: 56px; margin: 0; padding: 8px 16px; border-radius: 12px;
-    font-size: 17px; line-height: 1.25; white-space: normal; overflow-wrap: break-word; }
+  /* knapparna fyller hela bredden som i inställningsrutan (.act är annars bara så bred som knappen, justify-self: start) */
+  .cw-btnrow.choices > .act { justify-self: stretch; width: 100%; margin: 0; }
+  .cw-btnrow.choices > .act > button:not(.infodot) { width: 100%; min-height: 56px; margin: 0; padding: 8px 40px; border-radius: 12px;
+    font-size: 17px; line-height: 1.25; text-align: center; white-space: normal; overflow-wrap: break-word; }
   .aw-buttons { margin-top: 4px; display: flex; justify-content: center; align-items: center; gap: 8px; }
   @media (max-width: 520px) { .aw-sides { grid-template-columns: 1fr; } .aw-vs { justify-self: center; } }
   .cw-bar.grow { height: 8px; }
@@ -511,7 +513,7 @@
 </script>
 </head>
 <body>
-<div class="version" id="version">v0.349</div>
+<div class="version" id="version">v0.350</div>
 <section id="start" class="sea">
   <div class="start-inner">
     <svg id="startArt" class="art" role="img" aria-label="En ö med fält, skogar, kullar och berg"></svg>
