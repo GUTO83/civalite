@@ -144,3 +144,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-12 (v0.340, regelversion 11): anlägger eller utökar en spelare sin gräns så att en annan spelares enhet
   hamnar inom den, flyttas enheten direkt till närmaste ruta utanför där den kan stå (samma som när fri passage återkallas,
   `expelUnits`). Inte om spelaren har fri passage (eller allians). Claudes val (obekräftat): inte heller vid krig. Version 10: den stod kvar.
+- Gustafs önskemål 2026-12-12 (v0.347, regelversion 15): ett bygge som kräver en resurs (t.ex. pallisad, Större förråd) tar den i
+  anspråk när bygget börjar (`city.buildClaim`), inte när det är klart. Byts eller avbryts bygget blir resursen ledig; när det är
+  klart tar enheten eller byggnaden över anspråket. Arbeten (träfästning, bro) tog redan trät i anspråk från start. Version 14: vid klart.

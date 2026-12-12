@@ -36,7 +36,9 @@ import { makeRng } from "./rng.js";
 //      räcker. Zonen gäller bara vid Fientlig eller Krig, som i version 8–11 (version 12:s zon i draget som gör krig gäller inte)
 //      (Gustafs önskemål 2026-12-12; version 12: steget gick men tog all förflyttning)
 //  14: avböjer man en begäran om fri passage vid Vänlig blir relationen Neutral (Gustafs önskemål 2026-12-12; version 13: oförändrad)
-export const RULES_VERSION = 14;
+//  15: ett bygge som kräver en resurs tar den i anspråk när bygget börjar (city.buildClaim), inte när det är klart; byts eller
+//      avbryts bygget blir resursen ledig (Gustafs önskemål 2026-12-12)
+export const RULES_VERSION = 15;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const PLAYER_COLORS = ["#d8453d", "#3a7bd5", "#e9b824", "#8e5cc9", "#2fa36b", "#e27b2e"];
@@ -338,6 +340,8 @@ export function cityResources(world, city, techs = []) {
 export function resourcesInUse(units, city, forts = {}, bridges = {}) {
   const out = {};
   for (const b of city.buildings ?? []) { const r = BUILDINGS[b]?.needs; if (r) out[r] = (out[r] ?? 0) + 1; }
+  // pågående bygge som kräver en resurs (regelversion 15): resursen är i anspråk från att bygget börjar
+  if (city.buildClaim) out[city.buildClaim] = (out[city.buildClaim] ?? 0) + 1;
   // träfästningar: klara och under bygge tar 1 trä i arbetarens hemboning (Gustafs beslut 2026-12-05)
   for (const f of Object.values(forts ?? {})) if (f?.city === city.id) out[FORT_RESOURCE] = (out[FORT_RESOURCE] ?? 0) + 1;
   for (const u of units) if (u.work?.fort && u.work.city === city.id) out[FORT_RESOURCE] = (out[FORT_RESOURCE] ?? 0) + 1;
@@ -1026,6 +1030,7 @@ export function foundCity(state, seat, unitId) {
 // går till bygget; när förrådet räcker till kostnaden blir enheten klar när ägaren avslutar
 // turen, och det som blir över sparas till nästa bygge. Sedan väljer spelaren något nytt.
 
+export const withoutBuildClaim = c => { if (!c?.buildClaim) return c; const { buildClaim: _b, ...rest } = c; return rest; };
 // Spelaren väljer vad en egen boning ska bygga (på sin tur). null = bygg inget.
 export function setCityBuild(state, seat, cityId, build) {
   if (state.currentSeat !== seat) throw new Error("Det är inte din tur");
@@ -1035,12 +1040,17 @@ export function setCityBuild(state, seat, cityId, build) {
   if (build != null && (city.buildings ?? []).includes(build)) throw new Error(`Boningen har redan ${BUILDINGS[build].name.toLowerCase()}`);
   if (build != null && !buildExists(build, state)) throw new Error("Finns inte i det här spelet");
   if (build != null && buildProblem(build, playerTechs(state, seat))) throw new Error(buildProblem(build, playerTechs(state, seat)));
-  const lack = build != null ? buildResourceProblem(build, cityResourceBalance(state, city, playerTechs(state, seat))) : null;
+  // det egna pågående byggets anspråk släpps när man byter, så det räknas som ledigt här
+  const lack = build != null ? buildResourceProblem(build, cityResourceBalance(state, withoutBuildClaim(city), playerTechs(state, seat))) : null;
   if (lack) throw new Error(lack);
   // byter man eller avbryter ett pågående bygge går produktionen förlorad och nästa bygge börjar från noll
   // (Gustafs beslut 2026-12-05); väljer man något när boningen inte bygger något finns produktionen kvar
   const reset = city.build != null && city.build !== (build ?? null);
-  const cities = state.cities.map(c => (c.id === cityId ? { ...c, build: build ?? null, ...(reset ? { production: 0 } : {}) } : c));
+  // regelversion 15 (Gustafs önskemål 2026-12-12): resursen bygget kräver tas i anspråk direkt (city.buildClaim) och blir
+  // ledig igen om bygget byts eller avbryts; när bygget är klart tar enheten eller byggnaden över anspråket
+  const claim = build != null && rulesAtLeast(state, 15) ? buildInfo(build)?.needs ?? null : null;
+  const cities = state.cities.map(c => (c.id === cityId ? { ...withoutBuildClaim(c), build: build ?? null, ...(claim ? { buildClaim: claim } : {}),
+    ...(reset ? { production: 0 } : {}) } : c));
   return { state: { ...state, cities }, event: { type: "set_build", seat, payload: { cityId, build: build ?? null, ...(reset ? { reset: true } : {}) } } };
 }
 
@@ -1690,7 +1700,7 @@ export function captureCity(state, seat, ti, choice) {
   const captured = { cityId: city.id, name: city.name, from: city.owner, choice };
   const next = { ...state };
   if (choice === "take") {
-    next.cities = state.cities.map(c => (c.id !== city.id ? c : (({ capital, capitalPending, ...rest }) => ({ ...rest, owner: seat, build: null, production: 0, expand: 0 }))(c)));
+    next.cities = state.cities.map(c => (c.id !== city.id ? c : (({ capital, capitalPending, buildClaim: _bc, ...rest }) => ({ ...rest, owner: seat, build: null, production: 0, expand: 0 }))(c)));
   } else {
     next.cities = state.cities.filter(c => c.id !== city.id);
     next.ruins = { ...(state.ruins ?? {}), [ti]: { name: city.name, owner: city.owner } };
@@ -1863,10 +1873,10 @@ export function endTurn(state, seat) {
     const cost = city.build ? buildInfo(city.build).cost : null;
     const leftover = () => (rulesAtLeast(state, 7) ? 0 : round1(city.production - cost));   // regelversion 7: ingen överproduktion
     // kräver bygget en resurs som inte längre är ledig väntar det (produktionen sparas)
-    const lacks = city.build ? buildResourceProblem(city.build, cityResourceBalance({ ...next, cities: state.cities }, city, playerTechs(state, p))) : null;
+    const lacks = city.build ? buildResourceProblem(city.build, cityResourceBalance({ ...next, cities: state.cities }, withoutBuildClaim(city), playerTechs(state, p))) : null;
     if (cost != null && city.production >= cost && !lacks && BUILDINGS[city.build]) {   // byggnaden står i boningen
       built.push({ cityId: city.id, building: city.build });
-      city = { ...city, buildings: [...(city.buildings ?? []), city.build], production: leftover(), build: null };
+      city = { ...withoutBuildClaim(city), buildings: [...(city.buildings ?? []), city.build], production: leftover(), build: null };
     } else if (cost != null && city.production >= cost && !lacks) {
       const at = placeForNewUnit(next, city, city.build);
       if (at) {
@@ -1875,7 +1885,7 @@ export function endTurn(state, seat) {
           ...(needs ? { uses: { city: city.id, resource: needs } } : {}) });
         built.push({ cityId: city.id, unitId: next.nextId, type: city.build });
         next.nextId++;
-        city = { ...city, production: leftover(), build: null };
+        city = { ...withoutBuildClaim(city), production: leftover(), build: null };
       }
     }
     next.cities.push(city);

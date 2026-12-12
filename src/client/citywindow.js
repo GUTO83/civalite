@@ -6,7 +6,7 @@
 //   Resurser:   vad boningen har (senare: föra över till andra boningar)
 // Fönstret ritas om från grunden varje gång (render); gameview.js håller reda på läget.
 import { BUILDABLE, BUILDINGS, BUILDING_LIST, buildInfo, cityClaims, EQUIPMENT, UNIT_TYPES, buildProblem, cityYields, cityFood, citySize, buildTurnsLeft, cityTiles, unitUpkeep, isCapital,
-  growthNeeded, growthOutlook, storeMax, buildExists, cityResourceBalance, cityResources, buildResourceProblem, resourceEffects } from "../shared/game.js";
+  growthNeeded, growthOutlook, storeMax, buildExists, cityResourceBalance, cityResources, buildResourceProblem, resourceEffects, withoutBuildClaim } from "../shared/game.js";
 import { resourceInfo } from "../shared/resources.js";
 import { RESOURCE_ICONS } from "./resourceicons.js";
 import { watch as watchIcon } from "./watch.js";
@@ -175,7 +175,8 @@ export function renderCityWindow(root, o) {
 
     // Valen, i kategorier: enheter och byggnader (Gustafs önskemål). Det som kräver en teknologi spelaren
     // inte har syns inte (Gustafs beslut; buildProblem); en byggnad boningen redan har syns inte heller.
-    const balance = cityResourceBalance({ map, units: o.units ?? [], cities: o.cities }, city, o.techs ?? []);
+    // det pågående byggets anspråk släpps om man byter, så det räknas som ledigt för de andra valen
+    const balance = cityResourceBalance({ map, units: o.units ?? [], cities: o.cities }, withoutBuildClaim(city), o.techs ?? []);
     const choices = types => {
       const list = el("div", "cw-choices");
       for (const type of types.filter(t => !buildProblem(t, o.techs ?? []))) {

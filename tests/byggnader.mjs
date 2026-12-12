@@ -25,7 +25,14 @@ for (let g = 0; g < 20; g++) {
   state = { ...state, map: { ...state.map, resources: { ...(state.map.resources ?? {}), [tile]: "wood" } },
     improvements: { [tile]: "wood" }, improvedFor: { [tile]: id } };
   ok(cityResourceBalance(state, city(), START_TECHS).wood?.free === 1, "ett ledigt trä");
+  // regelversion 15 (Gustafs önskemål 2026-12-12): trät tas i anspråk när bygget börjar och släpps om det avbryts eller byts
+  const wood = st => cityResourceBalance(st, st.cities.find(c => c.id === id), START_TECHS).wood;
+  ok(wood(setCityBuild({ ...state, rulesVersion: 14 }, 0, id, "palisade").state)?.used === 0, "v14: i anspråk redan vid start");
   state = setCityBuild(state, 0, id, "palisade").state;
+  ok(state.rulesVersion >= 15 && cityResourceBalance(state, city(), START_TECHS).wood?.free === 0, "v15: trät inte i anspråk när bygget börjar");
+  ok(wood(setCityBuild(state, 0, id, null).state)?.free === 1, "v15: avbrutet bygge släppte inte trät");
+  ok(wood(setCityBuild(state, 0, id, "warrior").state)?.free === 1, "v15: bytt bygge släppte inte trät");
+  ok(setCityBuild(state, 0, id, "palisade").state.cities.find(c => c.id === id).buildClaim === "wood", "v15: samma bygge igen");
   // byta eller avbryta ett pågående bygge nollställer produktionen (Gustafs beslut 2026-12-05)
   const withProd = { ...state, cities: state.cities.map(c => (c.id === id ? { ...c, production: 12 } : c)) };
   ok(setCityBuild(withProd, 0, id, "warrior").state.cities.find(c => c.id === id).production === 0, "byte nollställer produktionen");
