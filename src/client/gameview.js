@@ -187,8 +187,9 @@ function announceProposals() {
 // vad det innebär att acceptera en begäran
 function acceptText(choiceId, from) {
   const c = diplomacyChoice(choiceId);
-  if (c?.passage) return `Accepterar du får ${playerLabel(from)} flytta sina enheter inom din gräns utan att det blir krig (inte tvärtom)`
-    + ((shown.data.view.contacts ?? []).find(x => x.seat === from)?.relation === "neutral" ? ", och relationen blir vänlig." : ".");
+  if (c?.passage) return `Accepterar du får ${playerLabel(from)} flytta sina enheter inom din gräns utan att det blir krig`
+    + ((shown.data.view.contacts ?? []).find(x => x.seat === from)?.relation === "neutral" ? ", och relationen blir vänlig." : ".")
+    + " Du måste fortfarande själv begära fri passage för att få gå inom dennes gräns.";
   if (c?.alliance) return "Accepterar du blir ni allierade och får fri passage genom varandras gränser.";
   return `Accepterar du blir relationen ${(RELATION_NAMES[c?.to] ?? "").toLowerCase()}.`;
 }
