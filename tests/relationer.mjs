@@ -51,6 +51,8 @@ for (let g = 0; g < 40 && fights < 10; g++) {
   // notis till den anfallna (Gustafs önskemål 2026-12-12)
   const ev = { id: 1, seat: 0, type: r1.event.type, payload: r1.event.payload };
   ok(replayFor([ev], 1).some(e => e.type === "attacked") && !replayFor([ev], 0).some(e => e.type === "attacked"), "notis om anfall utanför gränsen");
+  const again = applyAttack({ ...st, relations: { "0-1": "hostile" } }, 0, 1, foe.q, foe.r).event.payload;
+  ok(!replayFor([{ id: 9, seat: 0, type: "attack", payload: again }], 1).some(e => e.type === "attacked"), "ingen ny notis när relationen redan var fientlig");
   // anfall inom gränsen: krig
   const me2 = { ...me, ...grid.coord(out1) }, foe2 = { ...foe, ...grid.coord(in1) };
   const r2 = applyAttack({ ...st, units: [me2, foe2] }, 0, 1, foe2.q, foe2.r), a2 = r2.state;

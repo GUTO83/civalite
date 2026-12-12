@@ -241,8 +241,10 @@ export function applyAttack(state, seat, unitId, q, r) {
       toAttacker, toDefender, attackerDied, defenderDied: !!military && defenderDied, moved, ranged, seenBy,
       ...(military?.raze && !defenderDied ? { razeStopped: true } : {}),
       ...(military?.fortify === "pending" && !defenderDied ? { fortifyStopped: true } : {}),
-      // anfall utanför den anfallnas gräns som lämnar relationen fientlig: den anfallna får en notis (Gustafs önskemål 2026-12-12)
-      ...(victim != null && !inside && relationBetween(after, seat, victim) === "hostile" ? { hostileTo: victim } : {}),
+      // anfall utanför den anfallnas gräns som gör relationen fientlig: den anfallna får en notis (Gustafs önskemål 2026-12-12);
+      // var den redan fientlig kommer ingen ny notis
+      ...(victim != null && !inside && relationBetween(state, seat, victim) !== "hostile" && relationBetween(after, seat, victim) === "hostile"
+        ? { hostileTo: victim } : {}),
       // anfall inom gränsen som gjorde krig av relationen: notis till den anfallna (Gustafs önskemål 2026-12-12)
       ...(victim != null && inside && relationBetween(state, seat, victim) !== "war" ? { warTo: victim } : {}),
     } },

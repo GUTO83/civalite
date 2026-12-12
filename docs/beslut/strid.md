@@ -113,3 +113,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-12 (v0.356, regelversion 16): ett steg in på en ruta i en fientlig kontrollzon (Fientlig eller Krig) tar
   all förflyttning – både utifrån och från en annan ruta i zonen. Står man i zonen kan man alltså ta ett steg (även till en annan
   zonruta) och sedan inget mer. Ut ur zonen som vanligt; anfall om förflyttningen räcker. Version 13–15: zon till zon gick inte alls.
+- Gustafs önskemål 2026-12-12 (v0.357): notisen "Du har blivit anfallen av …" kommer bara när anfallet gör relationen fientlig, inte när den redan var det.
