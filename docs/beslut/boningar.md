@@ -147,3 +147,8 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-12 (v0.347, regelversion 15): ett bygge som kräver en resurs (t.ex. pallisad, Större förråd) tar den i
   anspråk när bygget börjar (`city.buildClaim`), inte när det är klart. Byts eller avbryts bygget blir resursen ledig; när det är
   klart tar enheten eller byggnaden över anspråket. Arbeten (träfästning, bro) tog redan trät i anspråk från start. Version 14: vid klart.
+- Gustafs önskemål 2026-12-12 (v0.358): anspråk följer med resursen. Tar en annan egen boning över resursrutan (ny boning, utökad
+  gräns) och den förra boningen har fler anspråk än resurser, flyttas flyttbara anspråk (träfästningar, broar, arbeten med dem,
+  byggda enheters och utrustningens anspråk) till en egen boning med resursen ledig, i första hand den nya; nedräkningen nollställs.
+  Byggnader och återkallade anspråk flyttas inte. `moveClaims`, körs vid anläggning, utökning och turens början. Claudes val: en
+  felrättelse, så ingen ny regelversion (gäller även pågående spel; ditt spel rättas när din nästa tur börjar).

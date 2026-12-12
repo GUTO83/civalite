@@ -1,6 +1,6 @@
 // Byggnader (Gustafs beslut 2026-12-05): pallisad (trämur) byggs i boningen som en enhet, kräver 1 ledigt
 // trä i boningen och tar det i anspråk när den är klar. En av varje byggnad per boning.
-import { createGame, foundCity, setCityBuild, endTurn, cityResourceBalance, cityTerritory, playerView,
+import { createGame, foundCity, setCityBuild, endTurn, cityResourceBalance, moveClaims, cityTerritory, playerView,
   buildTurnsLeft, BUILDINGS } from "../src/shared/game.js";
 import { START_TECHS } from "../src/shared/techs.js";
 import { combatStrength, predictAttack, WALL_DEFENSE } from "../src/shared/combat.js";
@@ -62,6 +62,27 @@ for (let g = 0; g < 20; g++) {
   ok(!seen || seen.buildings?.includes("palisade"), "andra som ser boningen ser pallisaden");
   // en av varje
   expectError(() => setCityBuild(state, 0, id, "palisade"), "två pallisader");
+}
+// anspråk följer med resursen till en annan egen boning (Gustafs önskemål 2026-12-12)
+{
+  const st0 = createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 1 });
+  const grid = gridOf(st0.map);
+  let checked = false;
+  for (let i = 0; i < st0.map.terrain.length && !checked; i++) {
+    const n = grid.neighbors(i).map(x => x.j).find(j => j !== undefined), c = grid.coord(n);
+    const B = { id: 902, owner: 0, name: "B", q: c.q, r: c.r, territory: [n, i], size: 1 };
+    const A = { id: 901, owner: 0, name: "A", q: 0, r: 0, territory: [grid.index(0, 0)], size: 1 };
+    const st = { ...st0, cities: [A, B], improvements: { [i]: "wood" }, forts: { 5: { city: 901, lost: 2 }, 6: { city: 901, revoked: true, lost: 2 } } };
+    if (!cityResourceBalance(st, B, START_TECHS).wood) continue;
+    const m = moveClaims(st, 0);
+    ok(m.forts[5].city === 902 && m.forts[5].lost == null, "fästningens anspråk följde inte med resursen");
+    ok(m.forts[6].city === 901, "återkallat anspråk flyttades");
+    ok(cityResourceBalance(m, B, START_TECHS).wood.free === 0, "fel saldo efter flytt");
+    // ingen ledig resurs någonstans: inget flyttas
+    ok(moveClaims({ ...st, forts: { ...st.forts, 7: { city: 902 } } }, 0).forts[5].city === 901, "flyttade utan ledig resurs");
+    checked = true;
+  }
+  ok(checked, "inget fall för flytt av anspråk");
 }
 console.log(`byggnader: ${games} spel, ${checks} kontroller, bad ${bad}`);
 if (games < 5) { bad++; console.log("för få spel"); }

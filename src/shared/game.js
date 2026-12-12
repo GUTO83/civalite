@@ -222,7 +222,7 @@ export function expandBorder(state, seat, cityId, q, r) {
   // en annan spelares förädling inom den nya gränsen: fientlig (Gustafs beslut 2026-12-06)
   let next = { ...state, cities };
   for (const other of claimedImprovementOwners(state, seat, [i])) next = worsenRelation(next, seat, other, "hostile");
-  next = expelFromNewBorder(next, seat, [i]);
+  next = moveClaims(expelFromNewBorder(next, seat, [i]), seat, cityId);
   return { state: next, event: { type: "expand_border", seat, payload: { cityId, tile: i } } };
 }
 
@@ -819,6 +819,46 @@ export function revokeClaim(state, seat, cityId, claim) {
   if (c.kind === "bridge") next = { ...state, bridges: { ...state.bridges, [c.tile]: { ...state.bridges[c.tile], ...mark } } };
   return { state: next, event: { type: "revoke", seat, payload: { cityId, claim: { kind: c.kind, unitId: c.unitId, item: c.item, building: c.building, tile: c.tile } } } };
 }
+// Anspråk följer med resursen (Gustafs önskemål 2026-12-12): tar en annan egen boning över resursrutan (t.ex. när en ny boning
+// anläggs) har den förra boningen fler anspråk än resurser. Då flyttas flyttbara anspråk – träfästningar, broar, arbeten med dem,
+// byggda enheters och utrustningens anspråk – till en egen boning som har resursen ledig, i första hand till prefer.
+// Byggnader och återkallade anspråk flyttas inte. Görs när en boning anläggs, när gränsen utökas och när turen börjar.
+export function moveClaims(state, seat, prefer = null) {
+  const own = () => next.cities.filter(c => c.owner === seat);
+  const bal = c => cityResourceBalance(next, c, playerTechs(next, seat));
+  let next = state;
+  for (const city of own()) {
+    for (const [res, b] of Object.entries(bal(city))) {
+      let over = b.used - b.total;
+      while (over > 0) {
+        const target = own().filter(c => c.id !== city.id && (bal(c)[res]?.free ?? 0) > 0)
+          .sort((a, b2) => (b2.id === prefer) - (a.id === prefer))[0];
+        if (!target) break;
+        // ett flyttbart anspråk i city på res
+        const fortKey = res === FORT_RESOURCE ? Object.keys(next.forts ?? {}).find(k => next.forts[k]?.city === city.id && !next.forts[k].revoked) : null;
+        const bridgeKey = !fortKey && res === BRIDGE_RESOURCE ? Object.keys(next.bridges ?? {}).find(k => next.bridges[k]?.city === city.id && !next.bridges[k].revoked) : null;
+        const clear = v => { const { lost: _l, ...rest } = v; return { ...rest, city: target.id }; };
+        if (fortKey) { next = { ...next, forts: { ...next.forts, [fortKey]: clear(next.forts[fortKey]) } }; over--; continue; }
+        if (bridgeKey) { next = { ...next, bridges: { ...next.bridges, [bridgeKey]: clear(next.bridges[bridgeKey]) } }; over--; continue; }
+        const u = next.units.find(u => u.owner === seat && ((u.work?.city === city.id && ((u.work.fort && res === FORT_RESOURCE) || (u.work.bridge && res === BRIDGE_RESOURCE)))
+          || (u.uses?.city === city.id && u.uses.resource === res)
+          || Object.entries(u.gear ?? {}).some(([g, v]) => v?.city === city.id && !v.revoked && EQUIPMENT[g]?.resource === res)));
+        if (!u) break;
+        let moved;
+        if (u.work?.city === city.id && ((u.work.fort && res === FORT_RESOURCE) || (u.work.bridge && res === BRIDGE_RESOURCE))) moved = { ...u, work: { ...u.work, city: target.id } };
+        else if (u.uses?.city === city.id && u.uses.resource === res) moved = { ...u, uses: { ...u.uses, city: target.id } };
+        else {
+          const [g] = Object.entries(u.gear).find(([g, v]) => v?.city === city.id && !v.revoked && EQUIPMENT[g]?.resource === res);
+          moved = { ...u, gear: { ...u.gear, [g]: clear(u.gear[g]) } };
+        }
+        next = { ...next, units: next.units.map(x => (x.id === u.id ? moved : x)) };
+        over--;
+      }
+    }
+  }
+  return next;
+}
+
 // När spelarens tur börjar (endTurn): påbörjad utrustning blir klar; återkallade anspråk och de som boningen inte
 // längre har resurser till räknar ned och försvinner. Ger { units, cities, forts, bridges, roads }.
 function settleClaims(state, seat) {
@@ -1037,7 +1077,7 @@ export function foundCity(state, seat, unitId) {
 
   // en annan spelares förädling inom den nya boningens gräns: fientlig (Gustafs beslut 2026-12-06)
   for (const other of claimedImprovementOwners(state, seat, city.territory)) Object.assign(next, worsenRelation(next, seat, other, "hostile"));
-  const out = expelFromNewBorder(next, seat, city.territory);
+  const out = moveClaims(expelFromNewBorder(next, seat, city.territory), seat, city.id);
   const shownCity = { id: city.id, owner: seat, name: city.name, q: city.q, r: city.r };
   return { state: out, event: { type: "found_city", seat, payload: { unitId, city: shownCity, seenBy } } };
 }
@@ -1956,6 +1996,7 @@ export function endTurn(state, seat) {
   }
 
   // utrustning för spelaren som får turen: blir klar, eller räknar ned när resursen saknas
+  next = moveClaims(next, p);   // anspråken följer med resursen innan nedräkningen
   { const settled = settleClaims(next, p);   // utrustning, byggnader och fästningar som räknar ned
     next.units = settled.units; next.cities = settled.cities;
     if (Object.keys(settled.forts).length || next.forts) next.forts = settled.forts;
