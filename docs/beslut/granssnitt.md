@@ -105,3 +105,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   börjar (Acceptera/Avböj), inte i civilisationens dialogruta. Rutan kommer igen vid omladdning tills den besvarats. Rutorna i kön
   väntar om inställningarna, varningen eller ta över/rasera är öppna och visas när de stängs (förut kunde kön fastna).
 - Gustafs önskemål 2026-12-12 (v0.353): i inställningsrutan står "Gäller alla dina spel" som en andra rad i notisknappen, inte som text under den.
+- Gustafs önskemål 2026-12-12 (v0.354): i inställningarna "Avsluta runda kan göras när:" med en knapp som växlar mellan "Oavsett om det
+  finns saker att göra" (som förut, förval) och "När allt som kan göras har gåtts igenom". I det senare leder timglaset först till
+  forskningen (om man inte forskar), en boning som inte producerar något, sedan en figur som kan flyttas och inte är upptagen (en i
+  taget, kameran dit); först när inget återstår avslutas rundan. Claudes val: sparas i webbläsaren (localStorage) och gäller alla spel.

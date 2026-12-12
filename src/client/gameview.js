@@ -86,7 +86,12 @@ export function openSettings() {
   const menu = btn("Huvudmeny", "primary", () => { close(); location.hash = ""; });
   const canResign = d.game.status === "active" && !d.view.eliminated?.includes(d.seat) && !replaying;
   const main = () => {
-    body.replaceChildren(title, menu, notifyControl({ allGames: true }),
+    // när rundan får avslutas (Gustafs önskemål 2026-12-12); trycket växlar läget
+    const endLabel = () => endTurnWhenDone() ? "När allt som kan göras har gåtts igenom" : "Oavsett om det finns saker att göra";
+    const endBtn = btn(endLabel(), "secondary", () => { setEndTurnWhenDone(!endTurnWhenDone()); endBtn.textContent = endLabel(); });
+    const endNote = Object.assign(document.createElement("p"), { className: "hint", textContent: "Avsluta runda kan göras när:" });
+    endNote.style.margin = "4px 0 0";
+    body.replaceChildren(title, menu, notifyControl({ allGames: true }), endNote, endBtn,
       ...(canResign ? [btn("Ge upp", "danger", confirmResign)] : []), btn("Stäng", "secondary", close));
     menu.focus();
   };
@@ -805,9 +810,9 @@ function drawHud() {
   // Det som väntar på spelaren: rött utropstecken under timglaset, och trycket visar skälen
   const warnings = [];
   if (!research.tech && canChoose)
-    warnings.push({ text: "Du forskar inte på någon teknologi", open: () => { researchOpen = true; cityPanelId = null; } });
+    warnings.push({ text: "Du forskar inte på någon teknologi", todo: true, open: () => { researchOpen = true; cityPanelId = null; } });
   for (const c of pv.cities.filter(c => c.owner === seat && !c.build))
-    warnings.push({ text: `${c.name} producerar inget`, open: () => { openCityProduction(c, true); } });
+    warnings.push({ text: `${c.name} producerar inget`, todo: true, open: () => { openCityProduction(c, true); } });
   for (const c of pv.cities.filter(c => c.owner === seat && c.expand > 0))
     warnings.push({ text: `${c.name} kan utöka sin gräns`, open: () => { startExpand(c); } });
   // brist på mat (Gustafs beslut 2026-12-06): består den när nästa tur börjar försvinner en enhet eller boningen krymper
@@ -818,6 +823,7 @@ function drawHud() {
     const left = c.store != null ? Math.floor(c.store / -surplus) : 0;
     if (surplus < 0) warnings.push({ text: `${c.name} har brist på mat` + (left > 0 ? ` (förrådet räcker ${left === 1 ? "1 runda" : `${left} rundor`})` : ""), open: () => { openCityOverview(c); } });
   }
+  shown.todo = warnings.filter(w => w.todo);   // för endTurnTodo
   const showAlert = game.status === "active" && myTurn() && !replaying && warnings.length > 0;
   if (!showAlert) alertOpen = false;
   $("turnAlert").hidden = !showAlert;
@@ -1476,6 +1482,26 @@ $("researchBtn").addEventListener("click", () => {
 $("researchWindow").addEventListener("click", e => { if (e.target === e.currentTarget) closeResearchWindow(); });
 $("turnAlert").addEventListener("click", () => { if (!shown) return; alertOpen = !alertOpen; drawHud(); });
 // Egna figurer med rörelsepoäng kvar, i fast ordning (samma som det gröna skenet)
+// Avsluta runda (Gustafs önskemål 2026-12-12): inställningen "när allt som kan göras har gåtts igenom" (sparas i webbläsaren,
+// gäller alla spel). Då leder timglaset först till det som återstår: forskning, en boning som inte producerar något, sedan
+// figurer som kan flyttas (inte upptagna). Ger true om det fanns något; annars avslutas rundan som vanligt.
+const END_TURN_KEY = "civalite.endTurnWhenDone";
+export const endTurnWhenDone = () => { try { return localStorage.getItem(END_TURN_KEY) === "1"; } catch { return false; } };
+const setEndTurnWhenDone = on => { try { if (on) localStorage.setItem(END_TURN_KEY, "1"); else localStorage.removeItem(END_TURN_KEY); } catch {} };
+export function endTurnTodo() {
+  if (!shown || !endTurnWhenDone() || replaying || walking) return false;
+  if (shown.todo?.length) { alertOpen = false; shown.todo[0].open(); drawHud(); return true; }
+  const list = unitsWithMoves().filter(u => !unitBusy(u));
+  if (!list.length) return false;
+  const u = list[(list.findIndex(x => x.id === lastMovesId) + 1) % list.length];
+  lastMovesId = u.id;
+  selectedId = u.id; selectedTile = null; pendingAttack = null; cityPanelId = null; alertOpen = false; researchOpen = false; renamingId = null;
+  const p = tilePos(u.q, u.r);
+  view.panTo(p.x, p.z);
+  drawSelection();
+  drawHud();
+  return true;
+}
 const unitsWithMoves = () => !shown ? [] :
   shown.data.view.units.filter(u => u.owner === shown.data.seat && movesLeft(u) > 0).sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 // Trycket på guldknappen: välj nästa figur med rörelsepoäng kvar efter den senast visade och centrera
