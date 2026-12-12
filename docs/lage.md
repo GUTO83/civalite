@@ -1,6 +1,6 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-11, main på v0.333.
+Senast: 2026-12-12, main på v0.335.
 
 ## Pågående spel
 - 3 aktiva spel (7KGY, 7WF6, SKDS; JH8H och lobbyn 5Y6D raderade 2026-12-10, Gustafs beslut), 8 spelarkonton. Alla skapade efter att de gamla
@@ -9,6 +9,18 @@ Senast: 2026-12-11, main på v0.333.
   5: matförråd skilt från tillväxten, v0.298, och byggnaden Större förråd, v0.300; 6: arbetare på sjöar, v0.301; 7: ingen
   överproduktion, v0.328; 8: kontrollzon, v0.329–0.330; 9: gränsen högst 3 rutor från boningen, v0.332; 10: forskning som produktion, v0.333). Nästa regeländring
   som skulle störa pågående spel: höj `RULES_VERSION` till 11 (se CLAUDE.md).
+
+## Gjort 2026-12-10–11 (v0.290–0.335; detaljer i docs/beslut/)
+- Regler (regelversion 2–10, se ovan) och utan ny version: fri passage (begärs vid Neutral/Vänlig, ensidig; accepterad vid
+  Neutral → Vänlig), Komplimang (Neutral → Vänlig), allians (vid Vänlig; spärras med grå knapp om någon är i krig med den andras
+  allierade; ömsesidig fri passage), Avsluta allians (→ Vänlig), allianskallelse (`state.calls`, `answer_call`: den allierade
+  tillfrågas om krig; Avstå → Vänlig; måste besvaras under turen). Knapp för att avbryta bygget.
+- Rättelser: varning och gränslinje även för gräns till boning man inte sett (`foreignBorders` i vyn, v0.303; ledde till krig
+  mellan Martin och Joppe i 7WF6); startsidans lista uppdateras när appen kommer fram igen (v0.305); platsbyte på mobilen (v0.296).
+- Grafik: flotte för arbetare på vatten, böjd hacka, arbetaren lutar sig i hugget, facklan svingar, svältmärke ovanför boningen,
+  styrkebrickan visar distansstyrkan, boningar följer kullar och växer med storleken (fler hyddor, långhus, detaljer), färgade
+  diplomatiknappar (gröna/röda). Kartor: något färre berg och mindre öken.
+- En annan session gjorde v0.334 (röd Ge upp-knapp) och v0.335 (diplomatins knappar två per rad).
 
 ## Gjort 2026-12-08–09 (detaljer i docs/beslut/)
 - Spelarkonton (v0.284–0.289): spelarnamn + fyrsiffrig kod, tabellerna `accounts` och `account_sessions`;
@@ -33,4 +45,14 @@ Senast: 2026-12-11, main på v0.333.
 - Gamla grenar på GitHub kan tas bort av Gustaf (allt finns på main): boning, boning-namn, flytta, notiser,
   spelarkonton, utveckling, utveckling-2, utveckling-inkompatibel, utveckling-kompatibel, versionsnummer.
 - Matförrådet rörs inte under en tur med matbrist (Claudes val, obekräftat).
-- Tips: `sh tests/kor-alla.sh | tail -1` döljer felkoden; kontrollera `$?` innan push.
+- Notiser: bara Toll83 har registrerade enheter; övriga spelare har inte slagit på notiser. Gustaf vill inte ha testknapp eller
+  lobbytext (2026-12-11).
+- 7WF6: Martin och Joppe hamnade i krig utan varning (felet rättat i v0.303). Erbjudet att återställa relationen till Neutral – obesvarat.
+- Grafik som inte setts av Claude (inga skärmbilder av 3D här): flotten, hackan, lutningen, facklan, svältmärket, nya boningar.
+  Gustaf har ombetts skicka skärmbilder.
+- Obesvarade frågor: ska förskansad utanför gränsen läka 0 eller mer (nu +1 i version 4)? Ny boning med fullt matförråd (nu tomt)?
+  Svarstexter med "upphöra med fientligheterna" kvar. Produktion som samlas utan bygge sparas fortfarande.
+- Claudes val (obekräftade): allierad med båda sidor tillfrågas inte; all väg till krig (intåg, anfall) ger allianskallelse;
+  bara stridande figurer har kontrollzon; fri passage försvinner vid Fientlig/Krig; kostnaden 30 för Större förråd.
+- Tips: `sh tests/kor-alla.sh | tail -1` döljer felkoden; kontrollera `$?` innan push. Starta inte `kor-alla.sh` utan timeout
+  (ett test som hänger blockerar i flera minuter).
