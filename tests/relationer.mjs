@@ -196,5 +196,16 @@ if (fights < 5) { bad++; console.log("för få fall för anfall och intrång"); 
     ok(!r.units.some(x => x.id !== u.id && x.q === u.q && x.r === u.r && x.owner !== 1), "inte på en annans enhet");
   }
 }
+// avböjd fri passage vid Vänlig: Neutral från regelversion 14 (Gustafs önskemål 2026-12-12)
+{
+  const base = { ...createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 9 }), currentSeat: 0, met: [[1], [0]], relations: { "0-1": "friendly" } };
+  for (const [v, want] of [[14, "neutral"], [13, "friendly"]]) {
+    const asked = applyDiplomacy({ ...base, rulesVersion: v }, 0, 1, "requestPassage").state;
+    const r = respondProposal({ ...asked, currentSeat: 1 }, 1, asked.proposals.at(-1).id, false);
+    ok(relationBetween(r.state, 0, 1) === want && r.event.payload.relation === want, `avböjd fri passage v${v}: ${want}`);
+  }
+  const n = applyDiplomacy({ ...base, relations: {}, rulesVersion: 14 }, 0, 1, "requestPassage").state;
+  ok(relationBetween(respondProposal({ ...n, currentSeat: 1 }, 1, n.proposals.at(-1).id, false).state, 0, 1) === "neutral", "avböjd vid neutral: neutral");
+}
 console.log(`relationer: ${checks} kontroller, bad ${bad}`);
 process.exitCode = bad ? 1 : 0;

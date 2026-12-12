@@ -35,7 +35,8 @@ import { makeRng } from "./rng.js";
 //  13: från en ruta i kontrollzonen går man inte alls in på en annan ruta i samma zon; anfalla figuren går om förflyttningen
 //      räcker. Zonen gäller bara vid Fientlig eller Krig, som i version 8–11 (version 12:s zon i draget som gör krig gäller inte)
 //      (Gustafs önskemål 2026-12-12; version 12: steget gick men tog all förflyttning)
-export const RULES_VERSION = 13;
+//  14: avböjer man en begäran om fri passage vid Vänlig blir relationen Neutral (Gustafs önskemål 2026-12-12; version 13: oförändrad)
+export const RULES_VERSION = 14;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const PLAYER_COLORS = ["#d8453d", "#3a7bd5", "#e9b824", "#8e5cc9", "#2fa36b", "#e27b2e"];
@@ -1405,9 +1406,11 @@ export function respondProposal(state, seat, proposalId, accept) {
   if (accept && choice.alliance && allianceBlock(state, p.from, p.to)) throw new Error("Allians går inte: någon av er är i krig med den andras allierade");
   // accepterad fri passage vid Neutral gör relationen Vänlig (Gustafs önskemål 2026-12-11)
   const to = choice.passage ? (p.at === "neutral" ? "friendly" : null) : choice.to;
-  const relation = accept && to ? to : p.at;
+  // avböjd fri passage vid Vänlig: relationen blir Neutral (regelversion 14, Gustafs önskemål 2026-12-12)
+  const declineTo = !accept && choice.passage && p.at === "friendly" && rulesAtLeast(state, 14) ? "neutral" : null;
+  const relation = accept && to ? to : declineTo ?? p.at;
   const next = { ...state, proposals: openProposals(state).filter(x => x.id !== proposalId),
-    ...(accept && to ? { relations: { ...(state.relations ?? {}), [pairKey(p.from, p.to)]: to } } : {}),
+    ...((accept && to) || declineTo ? { relations: { ...(state.relations ?? {}), [pairKey(p.from, p.to)]: relation } } : {}),
     // fri passage: den som begärde får gå inom den andras gräns
     ...(accept && choice.passage ? { passage: { ...(state.passage ?? {}), [`${p.from}>${p.to}`]: true } } : {}) };
   return { state: next, event: { type: "diplomacy", seat, payload: { other: p.from, choice: p.choice, answer: accept ? "accepted" : "declined", relation } } };

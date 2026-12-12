@@ -152,3 +152,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   gränsen flyttas direkt till närmaste ruta utanför där de kan stå (inte in i en annan gräns de saknar passage till, inte på en annans
   boning eller enhet; förskansning och arbete avbryts). Den andra får notisen "… har återkallat din fria passage." `revokePassage`.
   Nytt val, ingen ny regelversion.
+- Gustafs önskemål 2026-12-12 (v0.346, regelversion 14): avböjer man en begäran om fri passage blir relationen Neutral (från Vänlig;
+  vid Neutral ändras den inte). Rutan med begäran säger det. Att återkalla fri passage gör redan relationen Neutral (v0.339).
