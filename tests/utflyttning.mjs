@@ -1,7 +1,7 @@
 // Ny gräns flyttar ut andras enheter (regelversion 11, Gustafs önskemål 2026-12-12): anlägger eller utökar en spelare sin
 // gräns så att en annan spelares enhet hamnar inom den, flyttas enheten till närmaste ruta utanför – inte med fri passage,
 // inte vid krig (Claudes val). Version 10: enheten står kvar.
-import { createGame, foundCity, expandBorder, borderCandidates, cityTerritory, unitMoveCost, foundCityProblem } from "../src/shared/game.js";
+import { createGame, skipUnit, movesLeft, foundCity, expandBorder, borderCandidates, cityTerritory, unitMoveCost, foundCityProblem } from "../src/shared/game.js";
 import { gridOf } from "../src/shared/grid.js";
 let checks = 0, bad = 0;
 const ok = (c, why) => { checks++; if (!c) { bad++; console.log("FEL:", why); } };
@@ -14,6 +14,19 @@ for (let seed = 1; seed < 20; seed++) {
     ok(mine.length === 3 && w.length === 2 && s.length === 1, "en bosättare och två krigare");
     ok(w.every(u => Math.max(Math.abs(u.q - s[0].q), Math.abs(u.r - s[0].r), Math.abs(u.q + u.r - s[0].q - s[0].r)) === 1), "krigarna bredvid bosättaren");
   }
+}
+// stå över (Gustafs önskemål 2026-12-12): alla förflyttningspoäng går åt, inte "agerat"
+{
+  const st = createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 3 });
+  for (const u of st.units.filter(x => x.owner === 0)) {
+    const r = skipUnit(st, 0, u.id);
+    const after = r.state.units.find(x => x.id === u.id);
+    ok(movesLeft(after) === 0 && !after.acted && r.event.type === "skip", "stå över");
+    let threw = false; try { skipUnit(r.state, 0, u.id); } catch { threw = true; }
+    ok(threw, "stå över utan förflyttning kvar");
+  }
+  let threw = false; try { skipUnit(st, 1, st.units.find(x => x.owner === 1).id); } catch { threw = true; }
+  ok(threw, "stå över på någon annans tur");
 }
 let tried = 0;
 for (let seed = 1; seed < 40 && tried < 10; seed++) {

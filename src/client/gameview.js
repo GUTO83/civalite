@@ -930,6 +930,7 @@ function drawHud() {
   if (UNIT_TYPES[unit.type]?.strength) kids.push(...pillageControls(unit));
   kids.push(...bridgeControls(unit));
   kids.push(...transferControls(unit));
+  if (myTurn() && unit.owner === seat && left > 0) kids.push(skipButton(unit));
   if (myTurn() && unit.owner === seat) kids.push(disbandButton(unit));
   details.push(...panelHints.map(t => Object.assign(document.createElement("span"), { className: "hint", textContent: t })));
   showInfoWindow(title.textContent, details, "unit:" + unit.id);
@@ -949,6 +950,16 @@ function groupButtons(kids) {
   return out;
 }
 
+// Stå över (Gustafs önskemål 2026-12-12): alla förflyttningspoäng går åt, enheten gör inget mer den här turen
+function skipButton(unit) {
+  const btn = Object.assign(document.createElement("button"), { type: "button", className: "primary", textContent: "Stå över" });
+  btn.addEventListener("click", () => {
+    if (!actions || replaying || walking) return;
+    btn.disabled = true;
+    actions.onSkip(unit.id);
+  });
+  return withInfo(btn, "Enheten står kvar och gör inget mer den här turen; alla förflyttningspoäng går åt. Den läker som om den stått still.");
+}
 // Dödskalle som upplöser enheten, efter en fråga med Ja och Nej (Gustafs önskemål 2026-12-06)
 function disbandButton(unit) {
   const name = UNIT_TYPES[unit.type]?.name ?? "Enheten";

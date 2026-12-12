@@ -708,6 +708,17 @@ export function startFortify(state, seat, unitId) {
   return { state: { ...state, units }, event: { type: "fortify", seat, payload: { unitId } } };
 }
 
+// Stå över (Gustafs önskemål 2026-12-12): enheten gör inget mer den här turen; alla förflyttningspoäng går åt.
+// Den räknas inte som att den har agerat (läker som om den stått still), och en förskansning eller ett arbete fortsätter.
+export function skipUnit(state, seat, unitId) {
+  if (state.currentSeat !== seat) throw new Error("Det är inte din tur");
+  const unit = state.units.find(u => u.id === unitId);
+  if (!unit || unit.owner !== seat) throw new Error("Det är inte din enhet");
+  if (movesLeft(unit) <= 0) throw new Error("Enheten har inga förflyttningspoäng kvar");
+  const units = state.units.map(u => (u.id === unitId ? { ...u, mp: 0, riverStep: true } : u));
+  return { state: { ...state, units }, event: { type: "skip", seat, payload: { unitId } } };
+}
+
 // ---- Utrustning (Gustafs beslut 2026-12-04, ersätter uppgradering till yxkrigare) ----
 // Resurser ger inte nya enhetstyper utan utrustning till stridande figurer: en flintyxa (+1 styrka)
 // och en häst (+1 förflyttning); en figur kan ha båda. Varje sak kräver en teknologi (equipTech). Att utrusta tar figurens tur och är klart när

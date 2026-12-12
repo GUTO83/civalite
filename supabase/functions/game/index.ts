@@ -23,6 +23,7 @@
 //   expand_border { code, cityId, q, r }                 -> samma som get_game   (boningen utökar sin gräns med rutan)
 //   build_road  { code, unitId }                         -> samma som get_game   (arbetaren börjar bygga väg på sin ruta)
 //   fortify     { code, unitId }                         -> samma som get_game   (figuren förskansar sig; klar vid turslut)
+//   skip        { code, unitId }                         -> samma som get_game   (stå över: alla förflyttningspoäng går åt)
 //   diplomacy   { code, other, choice }                  -> samma som get_game   (val i dialogrutan; ändrar relationen)
 //   respond     { code, proposalId, accept }             -> samma som get_game   (svar på en begäran i diplomatin)
 //   answer_call { code, callId, accept }                 -> samma som get_game   (hedra alliansen: krig mot den allierades fiende)
@@ -55,7 +56,7 @@
 
 import { createClient } from "npm:@supabase/supabase-js@2.119.1";
 import webpush from "npm:web-push@3.6.7";
-import { createGame, checkSettings, applyMove, foundCity, renameCity, setCityBuild, setCapital, cancelWork, disbandUnit, startImprove, startRoad, startFortify, pillage, startFort, destroyBridge, revokeClaim, equipUnit, transferUnit, applyDiplomacy, respondProposal, answerCall, chooseCapture, resign, expandBorder, setResearch, endTurn, updateContacts, playerView, replayFor, REPLAY_TYPES, PLAYER_COLORS } from "../../../src/shared/game.js";
+import { createGame, checkSettings, applyMove, foundCity, renameCity, setCityBuild, setCapital, cancelWork, disbandUnit, startImprove, startRoad, startFortify, skipUnit, pillage, startFort, destroyBridge, revokeClaim, equipUnit, transferUnit, applyDiplomacy, respondProposal, answerCall, chooseCapture, resign, expandBorder, setResearch, endTurn, updateContacts, playerView, replayFor, REPLAY_TYPES, PLAYER_COLORS } from "../../../src/shared/game.js";
 import { CIVS } from "../../../src/shared/civs.js";
 import { cleanPlayerName } from "../../../src/shared/players.js";
 import { applyAttack } from "../../../src/shared/combat.js";
@@ -531,6 +532,8 @@ const pillageAction = (userId: string, body: any) =>
   playAction(userId, body, (state, seat) => pillage(state, seat, Number(body?.unitId)));
 const fortifyAction = (userId: string, body: any) =>
   playAction(userId, body, (state, seat) => startFortify(state, seat, Number(body?.unitId)));
+const skipAction = (userId: string, body: any) =>
+  playAction(userId, body, (state, seat) => skipUnit(state, seat, Number(body?.unitId)));
 const diplomacyAction = (userId: string, body: any) =>
   playAction(userId, body, (state, seat) => applyDiplomacy(state, seat, Number(body?.other), String(body?.choice ?? "")));
 const respondAction = (userId: string, body: any) =>
@@ -627,6 +630,7 @@ Deno.serve(async (req) => {
       case "expand_border": return json(await expandBorderAction(userId, body));
       case "build_road": return json(await buildRoadAction(userId, body));
       case "fortify": return json(await fortifyAction(userId, body));
+      case "skip": return json(await skipAction(userId, body));
       case "pillage": return json(await pillageAction(userId, body));
       case "build_fort": return json(await buildFortAction(userId, body));
       case "revoke": return json(await revokeAction(userId, body));

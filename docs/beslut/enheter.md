@@ -107,3 +107,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   kostar som vanligt (v0.330; i v0.329 tog redan steget in i zonen all förflyttning). Claudes val: bara stridande figurer har en
   zon (inte arbetare och nybyggare), men den gäller alla figurer som går. I webbläsaren räknas bara figurer man ser. Regelversion 8
   (`zoc` i `reachableTiles`, `target.zoc` i `applyMove`); spel med version 1–7 som förut.
+- Gustafs önskemål 2026-12-12 (v0.351): alla egna enheter med förflyttning kvar har knappen "Stå över" på ens tur. Den gör av med alla
+  förflyttningspoäng (`skipUnit`, serveråtgärd `skip`). Claudes val: räknas inte som att enheten agerat (den läker som om den stått
+  still), och förskansning eller arbete fortsätter.
