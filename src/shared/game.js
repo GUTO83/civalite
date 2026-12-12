@@ -1984,6 +1984,7 @@ export function replayFor(events, seat) {
       // anfall: den som såg det får veta vad som hände; hälsa visas bara för egna figurer
       const p = e.payload ?? {};
       if (p.captured?.from === seat) out.push({ id: e.id, seat: e.seat, type: "captured", name: p.captured.name, choice: p.captured.choice });
+      if (p.hostileTo === seat) out.push({ id: e.id, seat: e.seat, type: "attacked" });   // anfallen utanför gränsen: en ruta
       if (!Array.isArray(p.seenBy) || !p.seenBy.includes(seat)) continue;
       out.push({ id: e.id, seat: e.seat, type: "attack", attacker: p.attacker, at: p.at, defender: p.defender, civilians: p.civilians ?? [],
         attackerDied: p.attackerDied, defenderDied: p.defenderDied, moved: p.moved, ranged: !!p.ranged,

@@ -46,11 +46,15 @@ for (let g = 0; g < 40 && fights < 10; g++) {
   const me = { id: 1, owner: 0, type: "warrior", ...grid.coord(out2), mp: 2, hp: 10 };
   const foe = { id: 2, owner: 1, type: "warrior", ...grid.coord(out1), hp: 10 };
   const st = { ...base, cities: [city], roads: {}, units: [me, foe], currentSeat: 0, relations: {}, met: [[], []] };
-  const a1 = applyAttack(st, 0, 1, foe.q, foe.r).state;
+  const r1 = applyAttack(st, 0, 1, foe.q, foe.r), a1 = r1.state;
   ok(relationBetween(a1, 0, 1) === "hostile" && hasMet(a1, 0, 1), "anfall utanför gränsen: fientlig");
+  // notis till den anfallna (Gustafs önskemål 2026-12-12)
+  const ev = { id: 1, seat: 0, type: r1.event.type, payload: r1.event.payload };
+  ok(replayFor([ev], 1).some(e => e.type === "attacked") && !replayFor([ev], 0).some(e => e.type === "attacked"), "notis om anfall utanför gränsen");
   // anfall inom gränsen: krig
   const me2 = { ...me, ...grid.coord(out1) }, foe2 = { ...foe, ...grid.coord(in1) };
-  const a2 = applyAttack({ ...st, units: [me2, foe2] }, 0, 1, foe2.q, foe2.r).state;
+  const r2 = applyAttack({ ...st, units: [me2, foe2] }, 0, 1, foe2.q, foe2.r), a2 = r2.state;
+  ok(!replayFor([{ id: 2, seat: 0, type: "attack", payload: r2.event.payload }], 1).some(e => e.type === "attacked"), "ingen sådan notis vid krig");
   ok(relationBetween(a2, 0, 1) === "war", "anfall inom gränsen: krig");
   // gå in på området: krig; går man bara utanför: oförändrat
   const walker = { id: 3, owner: 0, type: "worker", ...grid.coord(out1), mp: 2 };

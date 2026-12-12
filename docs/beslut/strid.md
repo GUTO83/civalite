@@ -97,3 +97,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   anfallet; uppspelningen säger "förskansningen avbröts"). En färdig förskansning står kvar när figuren anfalls.
 - Gustafs önskemål 2026-12-10 (v0.297): läkningen sänks – +2 på en egen boning, +1 inom egen gräns (förut +3 och +2); förskansad
   utanför gränsen läker +1 som förut. Regelversion 4 (`healAmounts`, `HEAL_CITY_4`, `HEAL_HOME_4`); spel med version 1–3 behåller +3/+2.
+- Gustafs önskemål 2026-12-12 (v0.341): blir man anfallen utanför sin gräns (relationen blir eller är fientlig) får man en notis:
+  "Du har blivit anfallen av Kina (Test1)." och "Relationen är nu fientlig." (`hostileTo` i anfallets händelse, typen `attacked`).
+  Inte vid krig (anfall inom gränsen ger krigsförklaringens notis).

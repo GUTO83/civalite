@@ -225,6 +225,11 @@ function announceDiplomacy() {
       showNotice(`Utvinningen av ${res} är klar${city ? ` åt ${city.name}` : ""}.`);
       continue;
     }
+    if (e.type === "attacked") {   // anfallen utanför gränsen (Gustafs önskemål 2026-12-12): civilisationen, spelaren inom parentes
+      const civ = civName(shown.data.view.civs?.[e.seat]), name = shown.data.game.players.find(p => p.seat === e.seat)?.name;
+      showNotice(`Du har blivit anfallen av ${civ && name ? `${civ} (${name})` : civ || name || playerLabel(e.seat)}.`, "Relationen är nu fientlig.");
+      continue;
+    }
     if (e.type === "resigned") { showNotice(`${who} har gett upp.`); continue; }
     if (e.type === "starved") {   // matbrist (Gustafs beslut 2026-12-06)
       showNotice(e.shrank ? `${e.name} har krympt av brist på mat.` : `Brist på mat i ${e.name}: en ${(UNIT_TYPES[e.unitType]?.name ?? "enhet").toLowerCase()} har försvunnit.`);
@@ -300,7 +305,7 @@ export function setActions(a) { actions = a; }
 export function showGame(data, { keepCamera = false } = {}) {
   if (walking) { walking.pending = [data, { keepCamera }]; return; }   // visas när enheten gått klart
   // diplomati spelas inte upp utan visas som rutor när turen börjar (Gustafs beslut 2026-12-04)
-  const note = e => ["diplomacy", "captured", "pillaged", "razing", "resigned", "improved", "starved"].includes(e.type);   // förlorad boning och förstörd förädling visas också som ruta
+  const note = e => ["diplomacy", "captured", "pillaged", "razing", "resigned", "improved", "starved", "attacked"].includes(e.type);   // förlorad boning och förstörd förädling visas också som ruta
   if (data.replay?.some(note)) data = { ...data, diplomacy: data.replay.filter(note), replay: data.replay.filter(e => !note(e)) };
   const { game, seat, view: pv } = data;
   if (!view) {

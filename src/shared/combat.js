@@ -5,7 +5,7 @@
 // En skadad figur slåss sämre. Når hälsan 0 dör figuren; dör försvararen går anfallaren in på
 // rutan. Civila figurer (bosättare, arbetare) kan inte strida: går en fiende in på deras ruta
 // förstörs de. Ett anfall tar resten av rundans förflyttning.
-import { reachableTiles, UNIT_TYPES, unitStrength, unitRangedStrength, movesLeft, maxHp, unitHp, visibleTiles, isFortified, FORTIFY_BONUS, isRanged, facingAngle, borderOwners, worsenRelation } from "./game.js";
+import { reachableTiles, UNIT_TYPES, unitStrength, unitRangedStrength, movesLeft, maxHp, unitHp, visibleTiles, isFortified, FORTIFY_BONUS, isRanged, facingAngle, borderOwners, worsenRelation, relationBetween } from "./game.js";
 import { gridOf } from "./grid.js";
 import { terrainInfo, FEATURES } from "./terrain.js";
 import { makeRng } from "./rng.js";
@@ -241,6 +241,8 @@ export function applyAttack(state, seat, unitId, q, r) {
       toAttacker, toDefender, attackerDied, defenderDied: !!military && defenderDied, moved, ranged, seenBy,
       ...(military?.raze && !defenderDied ? { razeStopped: true } : {}),
       ...(military?.fortify === "pending" && !defenderDied ? { fortifyStopped: true } : {}),
+      // anfall utanför den anfallnas gräns som lämnar relationen fientlig: den anfallna får en notis (Gustafs önskemål 2026-12-12)
+      ...(victim != null && !inside && relationBetween(after, seat, victim) === "hostile" ? { hostileTo: victim } : {}),
     } },
   };
 }
