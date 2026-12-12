@@ -81,7 +81,7 @@ export function openSettings() {
     b.addEventListener("click", fn);
     return b;
   };
-  const close = () => { win.hidden = true; };
+  const close = () => { closeOverlay(); };
   const title = Object.assign(document.createElement("h3"), { textContent: "Inställningar" });
   const menu = btn("Huvudmeny", "primary", () => { close(); location.hash = ""; });
   const canResign = d.game.status === "active" && !d.view.eliminated?.includes(d.seat) && !replaying;
@@ -251,14 +251,19 @@ const notices = [];
 // onOk: körs när rutan stängs med OK. confirm: Ja/Nej i stället för OK; confirm körs vid Ja
 function showNotice(title, more = "", proposal = null, onOk = null, confirm = null) {
   notices.push([title, more, proposal, onOk, confirm]);
-  if (notices.length === 1) showNextNotice();
+  if (notices.length === 1 && !overlayOpen()) showNextNotice();
 }
+// Samma fönster används av inställningarna, varningen och valet ta över/rasera. Är en sådan ruta öppen väntar rutorna i
+// kön, och när den stängs visas kön igen – så att en begäran aldrig försvinner (Gustafs önskemål 2026-12-12).
+const overlayOpen = () => { const win = $("expandNotice"); return !win.hidden && !win.querySelector("[data-notice]"); };
+function closeOverlay() { $("expandNotice").hidden = true; if (notices.length) showNextNotice(); }
 function showNextNotice() {
   const win = $("expandNotice");
   if (!notices.length) { win.hidden = true; return; }
   const [title, more, proposal, onOk, confirm] = notices[0];
   const box = document.createElement("div");
   box.className = "cw-box info";
+  box.dataset.notice = "1";   // en ruta ur kön (overlayOpen)
   box.setAttribute("role", "alertdialog");
   const body = Object.assign(document.createElement("div"), { className: "cw-body" });
   const text = Object.assign(document.createElement("p"), { textContent: title });
@@ -683,11 +688,7 @@ function openDialog(seat) {
   // valen beror på relationen (ingen chatt); bara på den egna turen
   const props = pv.proposals ?? [];
   const p = (text, cls = "cw-muted") => Object.assign(document.createElement("p"), { className: cls, textContent: text });
-  // begäran från den andra som väntar på ditt svar
-  for (const pr of props.filter(x => x.from === seat && x.to === shown.data.seat)) {
-    body.append(p(`${playerLabel(seat)} begär: ${diplomacyChoice(pr.choice)?.name.toLowerCase() ?? pr.choice}.`, ""));
-    if (myTurn()) body.append(buttonRow(...answerButtons(pr, closeDialog)));
-  }
+  // begäran från den andra besvaras i rutan som kommer när turen börjar, inte här (Gustafs önskemål 2026-12-12)
   // egen begäran som väntar på svar
   const waiting = new Set(props.filter(x => x.from === shown.data.seat && x.to === seat).map(x => x.choice));
   for (const c of waiting) body.append(p(`Väntar på svar: ${diplomacyChoice(c)?.name.toLowerCase() ?? c}.`));
@@ -729,7 +730,7 @@ function closeDialog() { dialogSeat = null; $("dialogWindow").hidden = true; }
 // Knapparna Acceptera och Avböj för en begäran; done körs efter valet
 function answerButtons(pr, done) {
   return [["Acceptera", true], ["Avböj", false]].map(([label, yes]) => {
-    const b = Object.assign(document.createElement("button"), { type: "button", className: yes ? "primary" : "", textContent: label });
+    const b = Object.assign(document.createElement("button"), { type: "button", className: yes ? "primary" : "secondary", textContent: label });
     b.addEventListener("click", () => { done?.(); actions?.onRespond(pr.id, yes); });
     return b;
   });
@@ -1844,7 +1845,7 @@ function warnRelation(risks, onYes, onNo = () => {}) {
   text.style.margin = "0";
   const btn = (label, cls, fn) => {
     const b = Object.assign(document.createElement("button"), { type: "button", className: cls, textContent: label });
-    b.addEventListener("click", () => { win.hidden = true; fn(); });
+    b.addEventListener("click", () => { closeOverlay(); fn(); });
     return b;
   };
   const no = btn("Nej", "secondary", onNo);
@@ -1866,14 +1867,14 @@ function askCapture(unitId, target) {
   text.append(document.createElement("br"), "Ta över: boningen blir din. Rasera: bara ruiner återstår.");
   const btn = (label, cls, fn) => { const b = Object.assign(document.createElement("button"), { type: "button", className: cls, textContent: label }); b.addEventListener("click", fn); return b; };
   const go = choice => () => {
-    win.hidden = true;
+    closeOverlay();
     if (!actions || replaying || walking) return;
     pendingAttack = null;
     shown.reach = new Map();
     walkOwn(unitId, target.path);
     actions.onMove(unitId, target.q, target.r, choice);
   };
-  body.append(text, buttonRow(btn("Ta över", "primary", go("take")), btn("Rasera", "primary", go("raze")), btn("Avbryt", "secondary", () => { win.hidden = true; })));
+  body.append(text, buttonRow(btn("Ta över", "primary", go("take")), btn("Rasera", "primary", go("raze")), btn("Avbryt", "secondary", () => { closeOverlay(); })));
   box.append(body);
   win.replaceChildren(box);
   win.hidden = false;
@@ -1896,7 +1897,7 @@ function askCaptureChoice() {
     const b = Object.assign(document.createElement("button"), { type: "button", className: "primary", textContent: label });
     b.addEventListener("click", () => {
       if (!actions || replaying || walking) return;
-      win.hidden = true;
+      closeOverlay();
       actions.onChooseCapture(choice);
     });
     return b;
