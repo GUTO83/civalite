@@ -5,6 +5,16 @@ import { createGame, foundCity, expandBorder, borderCandidates, cityTerritory, u
 import { gridOf } from "../src/shared/grid.js";
 let checks = 0, bad = 0;
 const ok = (c, why) => { checks++; if (!c) { bad++; console.log("FEL:", why); } };
+// start (Gustafs önskemål 2026-12-12): en bosättare och två krigare per spelare, krigarna på var sin ruta bredvid
+for (let seed = 1; seed < 20; seed++) {
+  const st = createGame({ settings: { shape: "pangea", size: "medium", players: 3 }, seed });
+  for (const seat of [0, 1, 2]) {
+    const mine = st.units.filter(u => u.owner === seat);
+    const w = mine.filter(u => u.type === "warrior"), s = mine.filter(u => u.type === "settler");
+    ok(mine.length === 3 && w.length === 2 && s.length === 1, "en bosättare och två krigare");
+    ok(w.every(u => Math.max(Math.abs(u.q - s[0].q), Math.abs(u.r - s[0].r), Math.abs(u.q + u.r - s[0].q - s[0].r)) === 1), "krigarna bredvid bosättaren");
+  }
+}
 let tried = 0;
 for (let seed = 1; seed < 40 && tried < 10; seed++) {
   const base = { ...createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed }), currentSeat: 0, met: [[1], [0]] };

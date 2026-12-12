@@ -31,8 +31,9 @@ for (let g = 0; g < 40 && cases < 8; g++) {
   // i version 2 kostade det 1, så att den nådde en kustruta till
   const further = grid.neighbors(coast).map(n => n.j).find(j => j !== undefined && st.map.terrain[j] === "coast"
     && !grid.neighbors(land).some(n => n.j === j));
-  if (further !== undefined) { furtherCases++;
-    const w = { ...fishers, units: [...st.units, worker] };
+  const w = { ...fishers, units: [...st.units, worker] };
+  // bara fall där steget ut på vattnet kostar som vanligt (en väg på landrutan kan göra det billigare)
+  if (further !== undefined && reachableTiles({ ...w, rulesVersion: 3 }, worker).get(coast)?.left === 0) { furtherCases++;
     ok(reachableTiles({ ...w, rulesVersion: 2 }, worker).has(further), "version 2: två steg på vattnet");
     ok(!reachableTiles({ ...w, rulesVersion: 3 }, worker).has(further) && at({ ...w, rulesVersion: 3 }, worker), "version 3: bara första vattenrutan");
   }

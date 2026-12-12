@@ -154,3 +154,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   Nytt val, ingen ny regelversion.
 - Gustafs önskemål 2026-12-12 (v0.346, regelversion 14): avböjer man en begäran om fri passage blir relationen Neutral (från Vänlig;
   vid Neutral ändras den inte). Rutan med begäran säger det. Att återkalla fri passage gör redan relationen Neutral (v0.339).
+- Gustafs önskemål 2026-12-12 (v0.348): varje spelare börjar med en bosättare och två krigare (förut en krigare). Krigarna står på
+  de två bästa grannrutorna (lättast att gå på, sedan bäst mark). Gäller nya spel; påverkar inte pågående, så ingen ny regelversion.

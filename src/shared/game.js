@@ -1139,13 +1139,14 @@ export function createGame({ settings, seed, decoSalt = 1, civs = [] }) {
   const units = [];
   let nextId = 1;
   starts.forEach((s, seat) => {
-    // bosättaren på startrutan, krigaren på bästa grannrutan (lättast att gå på, sedan bäst mark)
+    // bosättaren på startrutan, två krigare på de två bästa grannrutorna (lättast att gå på, sedan bäst mark)
+    // (Gustafs önskemål 2026-12-12: två krigare; förut en). Bara en passerbar granne: båda krigarna där.
     units.push(newUnit(nextId++, seat, "settler", s.q, s.r));
-    const next = grid.neighbors(grid.index(s.q, s.r))
+    const best = grid.neighbors(grid.index(s.q, s.r))
       .filter(n => n.j !== undefined && isPassable(map.terrain[n.j]))
       .map(n => ({ ...grid.coord(n.j), t: map.terrain[n.j] }))
-      .sort((a, b) => moveCost(a.t) - moveCost(b.t) || terrainInfo(b.t).startValue - terrainInfo(a.t).startValue)[0];
-    units.push(newUnit(nextId++, seat, "warrior", next.q, next.r));
+      .sort((a, b) => moveCost(a.t) - moveCost(b.t) || terrainInfo(b.t).startValue - terrainInfo(a.t).startValue);
+    for (const k of [0, 1]) { const at = best[k] ?? best[0]; units.push(newUnit(nextId++, seat, "warrior", at.q, at.r)); }
   });
 
   const state = {

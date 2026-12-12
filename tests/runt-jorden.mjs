@@ -24,7 +24,9 @@ for (let gm = 0; gm < 60; gm++) {
   const gg = gridOf(st.map);
   for (let step = 0; step < 60; step++) {
     const seat = st.currentSeat;
-    for (const un of st.units.filter(x => x.owner === seat)) {
+    for (const { id } of st.units.filter(x => x.owner === seat)) {
+      const un = st.units.find(x => x.id === id);   // ett tidigare drag kan ha bytt plats med den (två krigare från start)
+      if (!un) continue;
       const opts = [...reachableTiles(st, un).values()];
       if (!opts.length) continue;
       const t = opts[Math.floor(Math.random() * opts.length)];

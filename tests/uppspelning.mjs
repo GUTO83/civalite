@@ -7,7 +7,9 @@ for (let g = 0; g < 60; g++) {
   const events = []; let id = 1;
   for (let step = 0; step < 90; step++) {
     const seat = state.currentSeat;
-    for (const u of state.units.filter(u => u.owner === seat)) {
+    for (const { id: uid } of state.units.filter(u => u.owner === seat)) {
+      const u = state.units.find(x => x.id === uid);   // ett tidigare drag kan ha bytt plats med den
+      if (!u) continue;
       const reach = [...reachableTiles(state, u).values()];
       if (!reach.length) continue;
       // gå mot mitten för att mötas
@@ -30,10 +32,13 @@ for (let g = 0; g < 60; g++) {
         checked++;
         const src = events.find(x => x.id === ev.id);
         if (src.seat === s) throw new Error("eget drag med");
-        ev.path.forEach((p, i) => { if (p && !src.payload.seenBy[i].includes(s)) leaks++; if (p) withSeen++; });
+        // platsbyte (två egna krigare): den andra figurens väg har egen seenBy
+        const seen = ev.unit?.id === src.payload.swap?.unit?.id ? src.payload.swap.seenBy : src.payload.seenBy;
+        ev.path.forEach((p, i) => { if (p && !seen[i].includes(s)) leaks++; if (p) withSeen++; });
         if (ev.path.every(p => !p)) throw new Error("tomt drag med");
       }
     }
   }
 }
 console.log({ checked, withSeen, leaks });
+if (leaks) process.exitCode = 1;
