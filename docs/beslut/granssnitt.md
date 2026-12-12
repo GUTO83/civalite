@@ -99,3 +99,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   den lämnats utan att laddas om.
 - Gustafs önskemål 2026-12-11 (v0.334): Ge upp-knappen är röd, både i inställningsrutan och i frågan om att ge upp.
 - Gustafs önskemål 2026-12-12 (v0.336): diplomatins valknappar ligger i en enda kolumn, lika stora (56 px höga, full bredd), som knapparna i inställningsrutan. Ersätter rutnätet med två per rad (v0.335).
+- Gustafs önskemål 2026-12-12 (v0.338): varningsrutan står i löptext ("Varning – detta kommer innebära krig med Kina."), och den
+  sekundära knappen i valrutorna (Nej, Avböj …) är lika stor som Ja, med ram och bakgrund så att den syns som en knapp.

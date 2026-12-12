@@ -1829,21 +1829,12 @@ function warnRelation(risks, onYes, onNo = () => {}) {
   const box = Object.assign(document.createElement("div"), { className: "cw-box info" });
   box.setAttribute("role", "alertdialog");
   const body = Object.assign(document.createElement("div"), { className: "cw-body" });
-  const text = Object.assign(document.createElement("p"), { textContent: "Varning – detta kommer innebära" });
+  // löptext (Gustafs önskemål 2026-12-12): "Varning – detta kommer innebära krig med Kina."
+  const parts = risks.map(({ other, to }) =>
+    `${(RISK_NAMES[to] ?? to).toLowerCase()} med ${civName(shown.data.view.civs?.[other]) || playerLabel(other)}`);
+  const list = parts.length > 1 ? `${parts.slice(0, -1).join(", ")} och ${parts.at(-1)}` : parts[0];
+  const text = Object.assign(document.createElement("p"), { textContent: `Varning – detta kommer innebära ${list}.` });
   text.style.margin = "0";
-  for (const { other, to } of risks) {
-    const who = civName(shown.data.view.civs?.[other]) || playerLabel(other);
-    const line = document.createElement("b");
-    line.style.display = "block";
-    line.style.fontSize = "1.25em";
-    line.style.margin = ".35em 0 0";
-    line.textContent = RISK_NAMES[to] ?? to;
-    const with_ = Object.assign(document.createElement("span"), { textContent: ` med ${who}` });
-    with_.style.fontWeight = "normal";
-    with_.style.fontSize = ".8em";
-    line.append(with_);
-    text.append(line);
-  }
   const btn = (label, cls, fn) => {
     const b = Object.assign(document.createElement("button"), { type: "button", className: cls, textContent: label });
     b.addEventListener("click", () => { win.hidden = true; fn(); });
