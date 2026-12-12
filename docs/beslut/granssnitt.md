@@ -109,3 +109,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   finns saker att göra" (som förut, förval) och "När allt som kan göras har gåtts igenom". I det senare leder timglaset först till
   forskningen (om man inte forskar), en boning som inte producerar något, sedan en figur som kan flyttas och inte är upptagen (en i
   taget, kameran dit); först när inget återstår avslutas rundan. Claudes val: sparas i webbläsaren (localStorage) och gäller alla spel.
+- Gustafs önskemål 2026-12-12 (v0.355): knappen för när rundan får avslutas är blå med vit text och en pil längst till höger, som en rullgardinsmeny.

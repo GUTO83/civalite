@@ -88,7 +88,8 @@ export function openSettings() {
   const main = () => {
     // när rundan får avslutas (Gustafs önskemål 2026-12-12); trycket växlar läget
     const endLabel = () => endTurnWhenDone() ? "När allt som kan göras har gåtts igenom" : "Oavsett om det finns saker att göra";
-    const endBtn = btn(endLabel(), "secondary", () => { setEndTurnWhenDone(!endTurnWhenDone()); endBtn.textContent = endLabel(); });
+    // blå, med en pil längst till höger som på en rullgardinsmeny (Gustafs önskemål 2026-12-12)
+    const endBtn = btn(endLabel(), "endmode", () => { setEndTurnWhenDone(!endTurnWhenDone()); endBtn.textContent = endLabel(); });
     const endNote = Object.assign(document.createElement("p"), { className: "hint", textContent: "Avsluta runda kan göras när:" });
     endNote.style.margin = "4px 0 0";
     body.replaceChildren(title, menu, notifyControl({ allGames: true }), endNote, endBtn,
