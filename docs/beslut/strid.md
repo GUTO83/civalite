@@ -106,3 +106,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-12 (v0.344, regelversion 12): kontrollzonen gäller redan i det drag som gör relationen till krig. Utan
   fri passage (eller allians) gäller den andras zon för steg till eller från en ruta inom dennes gräns, även vid Neutral/Vänlig.
   (Fientlig uppstår bara genom anfall, och efter ett anfall går figuren inte vidare.) Version 11: zonen gällde först nästa drag.
+- Gustafs önskemål 2026-12-12 (v0.345, regelversion 13): står man i en fientlig spelares kontrollzon (Fientlig eller Krig) kan man
+  inte gå in på en annan ruta i samma zon. Ut ur zonen går som vanligt. Den andras figur kan anfallas om förflyttningen räcker
+  (`attackAt` i reachableTiles), även om rutan ligger i en annan figurs zon. Version 12: steget gick men tog all förflyttning.
+  Från version 13 gäller zonen bara vid Fientlig eller Krig (Gustaf: "jag kan ha tänkt fel" om version 12).

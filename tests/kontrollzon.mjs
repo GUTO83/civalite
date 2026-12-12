@@ -2,6 +2,7 @@
 // intill den andras stridande figur) till en annan zonruta all förflyttning; in i zonen utifrån kostar som vanligt. Figuren
 // kommer inte förbi. Vid Neutral och i äldre versioner inte.
 import { reachableTiles, applyMove } from "../src/shared/game.js";
+import { attackProblem } from "../src/shared/combat.js";
 import { gridOf } from "../src/shared/grid.js";
 let bad = 0, cases = 0;
 const ok = (c, why) => { if (!c) { bad++; console.log("FEL:", why); } };
@@ -47,9 +48,26 @@ for (const [relation, version, zocOn] of [["war", 8, true], ["hostile", 8, true]
   const city = { id: 9, owner: 1, name: "X", ...grid.coord(grid.index(9, 1)), territory: [...zone, grid.index(9, 1)] };
   const st = { map: field, units: [me, foe], cities: [city], relations: {}, settings: { players: 2 } };
   ok(!reachableTiles({ ...st, rulesVersion: 12 }, me).has(grid.index(8, 1)), "v12: zonen gäller i draget in i gränsen");
+  ok(reachableTiles({ ...st, rulesVersion: 13 }, me).has(grid.index(8, 1)), "v13: bara vid Fientlig/Krig");
   ok(reachableTiles({ ...st, rulesVersion: 11 }, me).has(grid.index(8, 1)), "v11: zonen gällde först nästa drag");
   ok(reachableTiles({ ...st, rulesVersion: 12, passage: { "0>1": true } }, me).has(grid.index(8, 1)), "v12 med fri passage: ingen zon");
   ok(reachableTiles({ ...st, rulesVersion: 12, cities: [{ ...city, territory: [grid.index(9, 1)] }] }, me).has(grid.index(8, 1)), "v12 utanför gränsen: ingen zon");
+  cases++;
+}
+// regelversion 13: från zonen till zonen går inte alls, men figuren kan anfallas om förflyttningen räcker
+{
+  const foe = { id: 2, owner: 1, type: "warrior", ...grid.coord(foeTile), hp: 10 };
+  const st = { map: field, cities: [], relations: { "0-1": "war" }, settings: { players: 2 } };
+  const fromEdge = { id: 1, owner: 0, type: "warrior", ...grid.coord(edge), mp: 2, hp: 10 };
+  const w = { ...st, units: [fromEdge, foe] };
+  ok(!reachableTiles({ ...w, rulesVersion: 13 }, fromEdge).has(inner), "v13: steg inom zonen gick");
+  ok(reachableTiles({ ...w, rulesVersion: 12 }, fromEdge).get(inner)?.left === 0, "v12: steget inom zonen tar all förflyttning");
+  ok(reachableTiles({ ...w, rulesVersion: 13 }, fromEdge).get(grid.index(4, 0))?.left > 0, "v13: ut ur zonen går");
+  ok(attackProblem({ ...w, rulesVersion: 13 }, fromEdge, foe.q, foe.r) === null, "v13: anfall från zonen gick inte");
+  ok(attackProblem({ ...w, rulesVersion: 13 }, { ...fromEdge, mp: 0 }, foe.q, foe.r) !== null, "v13: anfall utan förflyttning");
+  // en annan fiendefigur vars zon täcker båda rutorna stoppar inte anfallet
+  const foe2 = { id: 3, owner: 1, type: "warrior", ...grid.coord(inner), hp: 10 };
+  ok(attackProblem({ ...st, units: [fromEdge, foe, foe2], rulesVersion: 13 }, fromEdge, foe.q, foe.r) === null, "v13: anfall i två figurers zon gick inte");
   cases++;
 }
 console.log(`kontrollzon: ${cases} fall, bad ${bad}`);

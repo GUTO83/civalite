@@ -141,7 +141,7 @@ export function attackProblem(world, unit, q, r) {
   // närstrid: figuren måste ha kunnat gå in på rutan om fienden inte stått där (Gustafs beslut 2026-12-04)
   if (!ranged) {
     const empty = { ...world, units: (world.units ?? []).filter(u => u.owner === unit.owner || grid.index(u.q, u.r) !== i) };
-    if (!reachableTiles(empty, unit).has(i)) return "Figuren har inte förflyttning nog för att gå in på rutan";
+    if (!reachableTiles(empty, unit, { attackAt: i }).has(i)) return "Figuren har inte förflyttning nog för att gå in på rutan";
   }
   return null;
 }
