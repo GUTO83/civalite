@@ -156,3 +156,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   vid Neutral ändras den inte). Rutan med begäran säger det. Att återkalla fri passage gör redan relationen Neutral (v0.339).
 - Gustafs önskemål 2026-12-12 (v0.348): varje spelare börjar med en bosättare och två krigare (förut en krigare). Krigarna står på
   de två bästa grannrutorna (lättast att gå på, sedan bäst mark). Gäller nya spel; påverkar inte pågående, så ingen ny regelversion.
+- Gustafs önskemål 2026-12-12 (v0.349): i lobbyn väljer man färg bland de sex spelarfärgerna (rund knapp per färg under ens plats;
+  färger som andra valt är gråa). Serveråtgärd `choose_color`, sparas i `game_players.color`; den som går med får första lediga
+  färg. Spelet använder den valda färgen överallt (`colorOf` i gameview.js); utan val platsens färg som förut.

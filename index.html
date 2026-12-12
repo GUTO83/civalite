@@ -90,6 +90,12 @@
   .seats .name i { flex: none; width: 12px; height: 12px; border-radius: 50%; border: 1px solid rgba(255,255,255,.6); }
   .seats .name small { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--gold); border: 1px solid rgba(241,193,91,.5); border-radius: 6px; padding: 1px 5px; }
   .seats .civ { font-size: 14px; color: var(--ink); }
+  /* färgval på min plats i lobbyn (Gustafs önskemål 2026-12-12) */
+  .seats .colors { grid-column: 1 / -1; display: flex; gap: 10px; flex-wrap: wrap; padding: 2px 0 4px; }
+  .seats .colors button { width: 34px; height: 34px; min-height: 0; padding: 0; margin: 0; border-radius: 50%;
+    border: 2px solid rgba(255,255,255,.35); box-shadow: none; cursor: pointer; }
+  .seats .colors button.on { border: 3px solid #fff; box-shadow: 0 0 0 2px var(--gold); }
+  .seats .colors button:disabled { opacity: .25; cursor: default; }
   .seats .muted { color: var(--muted); font-style: italic; }
   .seats select { min-height: 40px; max-width: 170px; padding: 0 10px; font: inherit; font-size: 14px; color: #fff;
     background: rgba(8, 18, 28, .7); border: 1px solid rgba(241, 193, 91, .7); border-radius: 8px; }
@@ -505,7 +511,7 @@
 </script>
 </head>
 <body>
-<div class="version" id="version">v0.348</div>
+<div class="version" id="version">v0.349</div>
 <section id="start" class="sea">
   <div class="start-inner">
     <svg id="startArt" class="art" role="img" aria-label="En ö med fält, skogar, kullar och berg"></svg>

@@ -7,6 +7,7 @@ import { call, hasSession, setNeedLogin } from "./api.js";
 import { notifyControl } from "./notify.js";
 import { CIVS, civName } from "../shared/civs.js";
 import { terrainInfo, isSea } from "../shared/terrain.js";
+import { PLAYER_COLORS } from "../shared/game.js";
 
 const $ = id => document.getElementById(id);
 const SIZE_TEXT = { small: "Liten", medium: "Mellan", large: "Stor" };
@@ -93,7 +94,7 @@ const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.crea
 
 // Platserna i ett spel, i ordning. Den som skapade spelet har plats 1.
 // mySeat: min plats (där väljer jag civilisation i en lista). onJoin: knapp på första lediga plats.
-function seatList(game, { mySeat = null, onCiv = null, onJoin = null } = {}) {
+function seatList(game, { mySeat = null, onCiv = null, onJoin = null, onColor = null } = {}) {
   const list = el("ol", { className: "seats" });
   const firstFree = [...Array(game.settings.players).keys()].find(s => !game.players.some(p => p.seat === s));
   for (let seat = 0; seat < game.settings.players; seat++) {
@@ -124,7 +125,23 @@ function seatList(game, { mySeat = null, onCiv = null, onJoin = null } = {}) {
       civ = el("span", { className: "civ muted", textContent: "" });
     }
     // ingen numrering och ingen värd-etikett: värden är alltid den överst (Gustafs beslut 2026-12-03)
-    list.append(el("li", { className: p ? "" : "open" }, who, civ));
+    const row = el("li", { className: p ? "" : "open" }, who, civ);
+    // min plats: välj färg bland spelarfärgerna; de som andra har valt går inte att välja (Gustafs önskemål 2026-12-12)
+    if (mine && onColor) {
+      const colors = el("div", { className: "colors", role: "radiogroup", ariaLabel: "Välj färg" });
+      for (const c of PLAYER_COLORS) {
+        const taker = game.players.find(x => x.color === c && x.seat !== seat);
+        const b = el("button", { type: "button", className: p.color === c ? "on" : "", disabled: !!taker,
+          ariaLabel: taker ? `Färgen har ${taker.name}` : "Välj färgen", title: taker ? taker.name : "" });
+        b.setAttribute("role", "radio");
+        b.setAttribute("aria-checked", String(p.color === c));
+        b.style.background = c;
+        if (p.color !== c && !taker) b.addEventListener("click", () => { colors.querySelectorAll("button").forEach(x => { x.disabled = true; }); onColor(c); });
+        colors.append(b);
+      }
+      row.append(colors);
+    }
+    list.append(row);
   }
   return list;
 }
@@ -175,10 +192,17 @@ function showLobby(game, seat, { force = false } = {}) {
     openGame(game.code, { quiet: true });
   };
 
+  const chooseColor = async color => {
+    try { await call("choose_color", { code: game.code, color }); }
+    catch (err) { flash(err.message); }
+    showLobby.last = null;
+    openGame(game.code, { quiet: true });
+  };
+
   const kids = [
     el("h3", { textContent: "Lobby" }),
     el("div", { className: "coderow" }, el("div", { className: "code", textContent: game.code }), copy),
-    seatList(game, { mySeat: seat, onCiv: chooseCiv }),
+    seatList(game, { mySeat: seat, onCiv: chooseCiv, onColor: chooseColor }),
     (showLobby.notify ??= notifyControl()),   // notis när det blir ens tur (Gustafs önskemål 2026-12-08)
   ];
   if (isHost) {

@@ -7,6 +7,7 @@
 //               replay: andras drag sedan spelarens förra tur, det hen kunde se (bara när det är hens tur)
 //   join_game   { code }                                 -> { code }
 //   choose_civ  { code, civ }                            -> { code }   (i lobbyn, unik per spel)
+//   choose_color { code, color }                         -> { code }   (i lobbyn, en av PLAYER_COLORS, unik per spel)
 //   rename_player { code, name }                         -> { code }   (i lobbyn: spelarens namn, unikt per spel)
 //   start_game  { code }                                 -> { code }   (bara den som skapade spelet, när alla valt civilisation;
 //                                                                       skapar världen och lottar startplatserna)
@@ -177,7 +178,9 @@ async function joinGameAction(userId: string, body: any, playerName: string) {
     if (seat === undefined) throw new UserError("Spelet är fullt");
 
     const { error } = await db.from("game_players").insert({
-      game_id: game.id, user_id: userId, seat, name: playerName, color: PLAYER_COLORS[seat],
+      // första lediga färgen (någon kan ha valt platsens färg i lobbyn, Gustafs önskemål 2026-12-12)
+      game_id: game.id, user_id: userId, seat, name: playerName,
+      color: [PLAYER_COLORS[seat], ...PLAYER_COLORS].find(c => !players.some(p => p.color === c)) ?? PLAYER_COLORS[seat],
     });
     if (error?.code === "23505") continue;   // någon annan tog platsen samtidigt: försök igen
     if (error) throw error;
@@ -207,6 +210,21 @@ async function chooseCivAction(userId: string, body: any) {
     const taker = players.find(p => p.civ === civ);
     throw new UserError(`${CIVS[civ as keyof typeof CIVS].name} är redan vald${taker ? " av " + taker.name : ""}`);
   }
+  if (error) throw error;
+  return { code: game.code };
+}
+
+// Välj färg i lobbyn (Gustafs önskemål 2026-12-12): en av spelarfärgerna, som ingen annan i spelet har.
+async function chooseColorAction(userId: string, body: any) {
+  const color = String(body?.color ?? "");
+  if (!PLAYER_COLORS.includes(color)) throw new UserError("Okänd färg");
+  const { game, players } = await loadGame(body?.code);
+  const me = players.find(p => p.user_id === userId);
+  if (!me) throw new UserError("Du är inte med i det här spelet", 403);
+  if (game.status !== "lobby") throw new UserError("Spelet har redan börjat");
+  const taker = players.find(p => p.color === color && p.user_id !== userId);
+  if (taker) throw new UserError(`Färgen är redan vald av ${taker.name}`);
+  const { error } = await db.from("game_players").update({ color }).eq("game_id", game.id).eq("user_id", userId);
   if (error) throw error;
   return { code: game.code };
 }
@@ -594,6 +612,7 @@ Deno.serve(async (req) => {
       case "get_game": return json(await getGameAction(userId, body));
       case "join_game": return json(await joinGameAction(userId, body, account.name));
       case "choose_civ": return json(await chooseCivAction(userId, body));
+      case "choose_color": return json(await chooseColorAction(userId, body));
       case "start_game": return json(await startGameAction(userId, body));
       case "move": return json(await moveAction(userId, body));
       case "found_city": return json(await foundCityAction(userId, body));

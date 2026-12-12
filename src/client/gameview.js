@@ -155,6 +155,9 @@ function announceTechs() {
 }
 // Diplomati som andra riktat mot spelaren sedan förra turen (Gustafs beslut 2026-12-04): en ruta per val,
 // t.ex. "England har förklarat krig mot dig!". Vilka som visats sparas i webbläsaren per spel.
+// Spelarens färg: vald i lobbyn (game_players.color, Gustafs önskemål 2026-12-12), annars platsens färg
+const colorOf = seat => shown?.data?.game?.players?.find(p => p.seat === seat)?.color ?? PLAYER_COLORS[seat];
+
 const DIPLOMACY_NOTICE = {
   insult: who => [`${who} har förolämpat dig!`],
   compliment: who => [`${who} har gett dig en komplimang!`],
@@ -432,7 +435,7 @@ function placeSettlement(c) {
   const i = tileIndex(c.q, c.r), base = shown.terrain.standAt(i);
   const groundAt = (lx, lz) => { const h = shown.terrain.hillHeight(i, lx, lz); return h == null ? 0 : h - base; };
   const root = makeCityPiece({ id: c.id, name: c.name, size: citySize(c), capital: isCapital(shown.data.view.cities, c), palisade: !!c.buildings?.includes("palisade"), gates: roadGates(i) },
-    PLAYER_COLORS[c.owner], civOf(c.owner), groundAt);
+    colorOf(c.owner), civOf(c.owner), groundAt);
   const { x, z } = tilePos(c.q, c.r);
   root.position.set(x, standY(c.q, c.r), z);
   root.traverse(o => { o.userData.tileIndex = tileIndex(c.q, c.r); });
@@ -443,9 +446,9 @@ function placeSettlement(c) {
 function drawBorders(hiddenCities = null) {
   const { view: pv } = shown.data;
   if (shown.borders) { view.scene.remove(shown.borders); disposeBorders(shown.borders); }
-  const areas = pv.cities.filter(c => !hiddenCities?.has(c.id)).map(c => ({ tiles: cityTerritory(pv.map, c), color: PLAYER_COLORS[c.owner], owner: c.owner }));
+  const areas = pv.cities.filter(c => !hiddenCities?.has(c.id)).map(c => ({ tiles: cityTerritory(pv.map, c), color: colorOf(c.owner), owner: c.owner }));
   // andras gränser där boningen själv inte är utforskad
-  for (const b of pv.foreignBorders ?? []) areas.push({ tiles: b.tiles, color: PLAYER_COLORS[b.owner], owner: b.owner });
+  for (const b of pv.foreignBorders ?? []) areas.push({ tiles: b.tiles, color: colorOf(b.owner), owner: b.owner });
   shown.borders = buildBorders(pv.map, shown.grid, areas, (i, lx, lz) => shown.terrain.hillHeight(i, lx, lz));
   view.scene.add(shown.borders);
 }
@@ -476,7 +479,7 @@ function drawUnits(hidden = null, hiddenCities = null) {
     // på vattnet bara fiskebåten (Gustafs önskemål 2026-12-09)
     if (owner == null || pv.map.terrain[i] == null || (terrainInfo(pv.map.terrain[i])?.sea && resourceInfo(pv.map.improvements[k])?.improvement !== "boat")) continue;
     const { q, r } = gridOf(pv.map).coord(i), { x, z } = tilePos(q, r), lx = 0.36, lz = -0.42;
-    const h = shown.terrain.hillHeight(i, lx, lz), flag = makeFlag(PLAYER_COLORS[owner]);
+    const h = shown.terrain.hillHeight(i, lx, lz), flag = makeFlag(colorOf(owner));
     flag.position.set(x + lx, h ?? standY(q, r), z + lz);
     flag.traverse(o => { o.userData.tileIndex = i; });
     pieces.add(flag);
@@ -517,14 +520,14 @@ function drawUnits(hidden = null, hiddenCities = null) {
     if (hidden?.has(u.id)) continue; const k = tileIndex(u.q, u.r); byTile.set(k, [...(byTile.get(k) ?? []), u]); }
   for (const [, list] of byTile) {
     list.forEach((u, n) => {
-      const model = makeUnit(u.type, PLAYER_COLORS[u.owner], readyGear(u), civOf(u.owner));
+      const model = makeUnit(u.type, colorOf(u.owner), readyGear(u), civOf(u.owner));
       // bränner något: fackla i handen som figuren vevar med, syns för alla som ser figuren (Gustafs önskemål 2026-12-07)
       if (u.raze || u.razing) addTorch(model);
       setLoop(model, u.raze || u.razing ? "raze" : u.work || u.working ? "work" : "idle", u.id);   // arbetare som utvinner svingar hackan
       if (maxHp(u)) addHealthBar(model, unitHp(u), maxHp(u));   // hälsa, egna och andras (inte för civila)
       // styrkan vid foten (med utrustning); distansfigurer visar distansstyrkan (Gustafs önskemål 2026-12-11)
       if (UNIT_TYPES[u.type]?.strength) addStrengthBadge(model, isRanged(u) ? unitRangedStrength(u) : unitStrength(u));
-      if (isFortified(u)) addFortifyShield(model, PLAYER_COLORS[u.owner]);   // förskansad: sköld, syns för alla
+      if (isFortified(u)) addFortifyShield(model, colorOf(u.owner));   // förskansad: sköld, syns för alla
       // arbetar eller förskansar sig: dammoln runt foten, syns för alla som ser figuren (Gustafs önskemål 2026-12-06)
       if (u.work || u.working || u.fortify === "pending" || u.fortifying) model.add(makeDust(Number(String(u.id).replace(/\D/g, "")) || 0));
       const { x, z } = tilePos(u.q, u.r);
@@ -634,7 +637,7 @@ function drawContacts() {
   else own.textContent = (civName(pv.civs?.[me]) || playerLabel(me)).charAt(0).toUpperCase();
   own.title = `${civName(pv.civs?.[me]) || playerLabel(me)} (du)`;
   own.setAttribute("aria-label", own.title);
-  own.style.setProperty("--civ", PLAYER_COLORS[me]);
+  own.style.setProperty("--civ", colorOf(me));
   const ownWrap = Object.assign(document.createElement("span"), { className: "contactwrap self" });
   ownWrap.append(own);
   box.replaceChildren(ownWrap, ...list.map(({ seat, relation, out }) => {
@@ -646,7 +649,7 @@ function drawContacts() {
     else b.textContent = (civName(pv.civs?.[seat]) || playerLabel(seat)).charAt(0).toUpperCase();
     b.title = label;
     b.setAttribute("aria-label", label);
-    b.style.setProperty("--civ", PLAYER_COLORS[seat]);
+    b.style.setProperty("--civ", colorOf(seat));
     // relationen som en smiley i hörnet (Gustafs beslut 2026-12-04)
     const wrap = Object.assign(document.createElement("span"), { className: "contactwrap" + (out ? " out" : "") });
     const face = Object.assign(document.createElement("span"), { className: "mood" });
@@ -673,7 +676,7 @@ function openDialog(seat) {
   const flag = Object.assign(document.createElement("span"), { className: "dlg-flag" });
   const f = CIVS[pv.civs?.[seat]]?.flag;
   if (f) flag.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${f}</svg>`;
-  flag.style.setProperty("--civ", PLAYER_COLORS[seat]);
+  flag.style.setProperty("--civ", colorOf(seat));
   // rubriken: civilisationen och spelarens namn inom parentes (Gustafs önskemål 2026-12-11)
   const who = shown.data.game.players.find(x => x.seat === seat)?.name;
   const civ = civName(pv.civs?.[seat]);
@@ -771,7 +774,7 @@ function drawHud() {
   $("waiting").hidden = myTurn();
   if (!myTurn()) {
     $("waitName").textContent = playerLabel(game.currentSeat);
-    $("waiting").style.setProperty("--who", PLAYER_COLORS[game.currentSeat]);
+    $("waiting").style.setProperty("--who", colorOf(game.currentSeat));
   }
   $("replayBar").hidden = !replaying;
   drawContacts();
@@ -862,7 +865,7 @@ function drawHud() {
     panel.hidden = true;
     renderCityWindow(win, {
       city: openCity, map: pv.map, units: pv.units.filter(u => u.owner === seat), blocked: enemyTiles(), cities: pv.cities,
-      onCapital: id => { if (actions && !replaying && !walking) actions.onSetCapital(id); }, speed: speed(), techs: pv.techs, rulesVersion: pv.rulesVersion, color: PLAYER_COLORS[seat], myTurn: myTurn(), tab: cityTab,
+      onCapital: id => { if (actions && !replaying && !walking) actions.onSetCapital(id); }, speed: speed(), techs: pv.techs, rulesVersion: pv.rulesVersion, color: colorOf(seat), myTurn: myTurn(), tab: cityTab,
       renameForm: renamingId === openCity.id && myTurn() ? renameForm(openCity) : null,
       onTab: t => { cityTab = t; renamingId = null; drawHud(); },
       onClose: closeCityWindow,
@@ -1031,7 +1034,7 @@ function showAttackWindow(unit) {
     attackerName: name(unit.type),
     defenderName: prediction.military ? name(prediction.military.type) : civs[0].toUpperCase() + civs.slice(1),
     defenderOwner: playerLabel(enemy.owner),
-    myColor: PLAYER_COLORS[unit.owner], theirColor: PLAYER_COLORS[enemy.owner],
+    myColor: colorOf(unit.owner), theirColor: colorOf(enemy.owner),
     cityName: (c => (c && c.owner !== unit.owner ? c.name : null))(cityAt(q, r)),
     onAttack,
     onCancel: cancelAttack,
@@ -1310,7 +1313,7 @@ function drawCityBadges() {
     b.addEventListener("click", () => { if (!replaying && !walking) openCityProduction(c); });
     // till höger om namnskylten (Gustafs beslut 2026-12-03): skyltens mitt (som i makeCityPiece) och halva bredden
     const { x, z } = tilePos(c.q, c.r);
-    const half = makeNamePlate(c.name, citySize(c), PLAYER_COLORS[c.owner], false, isCapital(pv.cities, c)).scale.x / 2;
+    const half = makeNamePlate(c.name, citySize(c), colorOf(c.owner), false, isCapital(pv.cities, c)).scale.x / 2;
     shown.badges.push({ el: b, x, y: standY(c.q, c.r) + 0.1, z: z + 0.86, half });
     els.push(b);
     // svält: ax med rött streck ovanför namnskylten (Gustafs önskemål 2026-12-10); öppnar boningens översikt
@@ -2084,7 +2087,7 @@ async function playReplay() {
     }
     $("replayText").textContent = `${playerLabel(ev.seat)} flyttar ${(UNIT_TYPES[ev.unit.type]?.name ?? "enhet").toLowerCase()}${count}`;
     token.release(ev.unit.id);   // går den igen: den gamla figuren tas bort
-    const model = makeUnit(ev.unit.type, PLAYER_COLORS[ev.unit.owner], readyGear(shown.data.view.units.find(u => u.id === ev.unit.id)), civOf(ev.unit.owner));
+    const model = makeUnit(ev.unit.type, colorOf(ev.unit.owner), readyGear(shown.data.view.units.find(u => u.id === ev.unit.id)), civOf(ev.unit.owner));
     setLoop(model, "idle", ev.unit.id);
     model.visible = false;
     model.rotation.y = 0;   // mot kameran
@@ -2123,7 +2126,7 @@ async function playReplay() {
 async function showAttack(ev, token) {
   const units = shown.data.view.units;
   const place = (u, [q, r], dx = 0) => {
-    const model = makeUnit(u.type, PLAYER_COLORS[u.owner], readyGear(units.find(x => x.id === u.id) ?? u), civOf(u.owner));
+    const model = makeUnit(u.type, colorOf(u.owner), readyGear(units.find(x => x.id === u.id) ?? u), civOf(u.owner));
     setLoop(model, "idle", u.id);
     const p = standPoint([q, r]);
     model.position.set(p.x + dx, p.y, p.z + (dx ? 0.1 : 0));
