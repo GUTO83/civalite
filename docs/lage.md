@@ -1,6 +1,6 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-12, main på v0.335.
+Senast: 2026-12-12, main på v0.336.
 
 ## Pågående spel
 - 3 aktiva spel (7KGY, 7WF6, SKDS; JH8H och lobbyn 5Y6D raderade 2026-12-10, Gustafs beslut), 8 spelarkonton. Alla skapade efter att de gamla
@@ -20,7 +20,7 @@ Senast: 2026-12-12, main på v0.335.
 - Grafik: flotte för arbetare på vatten, böjd hacka, arbetaren lutar sig i hugget, facklan svingar, svältmärke ovanför boningen,
   styrkebrickan visar distansstyrkan, boningar följer kullar och växer med storleken (fler hyddor, långhus, detaljer), färgade
   diplomatiknappar (gröna/röda). Kartor: något färre berg och mindre öken.
-- En annan session gjorde v0.334 (röd Ge upp-knapp) och v0.335 (diplomatins knappar två per rad).
+- En annan session gjorde v0.334 (röd Ge upp-knapp) och v0.335 (diplomatins knappar två per rad; v0.336 gör dem till en kolumn).
 
 ## Gjort 2026-12-08–09 (detaljer i docs/beslut/)
 - Spelarkonton (v0.284–0.289): spelarnamn + fyrsiffrig kod, tabellerna `accounts` och `account_sessions`;
