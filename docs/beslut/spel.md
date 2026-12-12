@@ -147,3 +147,8 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-09 (v0.285): startsidan visas alltid först. Inloggningen är en ruta ovanpå som dyker upp när man
   trycker Skapa nytt spel, Gå med, öppnar en länk till ett spel eller trycker Logga in längst ned; efter inloggningen görs
   det man ville. Dina spel syns bara när man är inloggad. Rutan har Avbryt.
+- Gustafs önskemål 2026-12-12 (v0.339): "Återkalla fri passage" (röd knapp) när den andra har fri passage inom ens gräns genom en
+  accepterad begäran (inte genom alliansen). Vid Vänlig blir relationen Neutral, vid Neutral ändras den inte. Den andras enheter inom
+  gränsen flyttas direkt till närmaste ruta utanför där de kan stå (inte in i en annan gräns de saknar passage till, inte på en annans
+  boning eller enhet; förskansning och arbete avbryts). Den andra får notisen "… har återkallat din fria passage." `revokePassage`.
+  Nytt val, ingen ny regelversion.

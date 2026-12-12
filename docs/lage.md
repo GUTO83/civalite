@@ -1,6 +1,6 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-12, main på v0.338.
+Senast: 2026-12-12, main på v0.339.
 
 ## Pågående spel
 - 3 aktiva spel (7KGY, 7WF6, SKDS; JH8H och lobbyn 5Y6D raderade 2026-12-10, Gustafs beslut), 8 spelarkonton. Alla skapade efter att de gamla

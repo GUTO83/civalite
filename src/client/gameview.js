@@ -159,6 +159,7 @@ const DIPLOMACY_NOTICE = {
   insult: who => [`${who} har förolämpat dig!`],
   compliment: who => [`${who} har gett dig en komplimang!`],
   endAlliance: who => [`${who} har avslutat er allians.`],
+  revokePassage: who => [`${who} har återkallat din fria passage. Dina enheter inom deras gräns har flyttats ut.`],
   declineCall: who => [`${who} har valt att inte hedra er allians i kriget. Alliansen har upphört och ni är nu vänliga.`],
   declareWar: who => [`${who} har förklarat krig mot dig!`],
   "requestPeace:accepted": who => [`${who} har accepterat att upphöra med fientligheterna!`],
@@ -690,10 +691,10 @@ function openDialog(seat) {
   else if (!myTurn()) body.append(p("Du kan välja något när det är din tur."));
   else {
     const row = buttonRow();
-    row.classList.add("choices");   // två per rad på mobilen, så att texten får plats (Gustafs önskemål 2026-12-11)
+    row.classList.add("choices");   // en kolumn med lika stora knappar (Gustafs önskemål 2026-12-12)
     body.append(row);
     for (const c of choices) {
-    const btn = Object.assign(document.createElement("button"), { type: "button", className: ["requestPeace", "makePeace", "compliment", "requestPassage", "requestAlliance"].includes(c.id) ? "primary peace" : ["declareWar", "insult", "endAlliance"].includes(c.id) ? "primary war" : "primary", textContent: c.name });   // grön
+    const btn = Object.assign(document.createElement("button"), { type: "button", className: ["requestPeace", "makePeace", "compliment", "requestPassage", "requestAlliance"].includes(c.id) ? "primary peace" : ["declareWar", "insult", "endAlliance", "revokePassage"].includes(c.id) ? "primary war" : "primary", textContent: c.name });   // grön
     btn.addEventListener("click", () => {
       if (!actions) return;
       closeDialog();
@@ -709,6 +710,7 @@ function openDialog(seat) {
       continue;
     }
     row.append(withInfo(btn, c.alliance ? `${playerLabel(seat)} måste acceptera; då blir ni allierade och får fri passage genom varandras gränser.`
+      : c.revoke ? `${playerLabel(seat)} förlorar sin fria passage inom din gräns, och deras enheter där flyttas direkt ut till närmaste ruta utanför${c.to ? ". Relationen blir " + (RELATION_NAMES[c.to] ?? c.to).toLowerCase() : ""}.`
       : c.passage ? `${playerLabel(seat)} måste acceptera; då kan du flytta dina enheter inom deras gräns utan att det blir krig${contact.relation === "neutral" ? ", och relationen blir vänlig" : ""}. De får inte samma rätt hos dig utan att själva begära det.`
       : c.ask ? `${playerLabel(seat)} måste acceptera; då blir relationen ${(RELATION_NAMES[c.to] ?? c.to).toLowerCase()}.`
       : `Relationen blir ${(RELATION_NAMES[c.to] ?? c.to).toLowerCase()}.`));

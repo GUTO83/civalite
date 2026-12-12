@@ -163,5 +163,29 @@ if (fights < 5) { bad++; console.log("för få fall för anfall och intrång"); 
   const both = { ...four, relations: { "0-1": "allied", "1-2": "allied" } };
   ok(!openCalls(applyDiplomacy(both, 0, 2, "declareWar").state).length, "den som är allierad med båda fick en fråga");
 }
+// återkalla fri passage (Gustafs önskemål 2026-12-12): Vänlig → Neutral, Neutral oförändrad; enheter inom gränsen flyttas ut
+{
+  const base = { ...createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 9 }), currentSeat: 0, met: [[1], [0]] };
+  const grid = gridOf(base.map);
+  const city = { id: 900, owner: 0, name: "X", q: base.units.find(u => u.owner === 0).q, r: base.units.find(u => u.owner === 0).r, size: 1 };
+  const land = cityTerritory(base.map, city).filter(i => i !== grid.index(city.q, city.r) && base.map.terrain[i]
+    && !base.units.some(u => grid.index(u.q, u.r) === i));
+  const foe = base.units.find(u => u.owner === 1);
+  const inside = land.find(i => ["field", "grass", "plains", "forest", "hills"].includes(base.map.terrain[i])) ?? land[0];
+  const st = { ...base, cities: [city], units: base.units.map(u => (u.id === foe.id ? { ...u, ...grid.coord(inside), fortify: true } : u)) };
+  ok(!diplomacyChoices("friendly", { ...st, relations: { "0-1": "friendly" } }, 0, 1).some(c => c.id === "revokePassage"), "återkalla utan passage");
+  for (const rel of ["friendly", "neutral"]) {
+    const w = { ...st, relations: { "0-1": rel }, passage: { "1>0": true, "0>1": true } };
+    ok(diplomacyChoices(rel, w, 0, 1).some(c => c.id === "revokePassage"), `återkalla finns vid ${rel}`);
+    ok(!diplomacyChoices(rel, w, 1, 0).some(c => c.id === "revokePassage") || w.passage["0>1"], "bara den som gett passagen");
+    const { state: r, event } = applyDiplomacy(w, 0, 1, "revokePassage");
+    ok(!r.passage["1>0"] && r.passage["0>1"], "bara den andras passage försvinner");
+    ok(relationBetween(r, 0, 1) === "neutral" && event.payload.relation === relationBetween(r, 0, 1), `relationen efter återkallande vid ${rel}`);
+    const u = r.units.find(x => x.id === foe.id);
+    const terr = new Set(cityTerritory(r.map, city));
+    ok(!terr.has(grid.index(u.q, u.r)) && !u.fortify, `enheten flyttad ut vid ${rel}`);
+    ok(!r.units.some(x => x.id !== u.id && x.q === u.q && x.r === u.r && x.owner !== 1), "inte på en annans enhet");
+  }
+}
 console.log(`relationer: ${checks} kontroller, bad ${bad}`);
 process.exitCode = bad ? 1 : 0;

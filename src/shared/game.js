@@ -1273,6 +1273,44 @@ function dropPassage(state, a, b, rel) {
   return { ...state, passage: rest };
 }
 
+// Återkalla fri passage (Gustafs önskemål 2026-12-12): seat tar bort others fria passage inom sin gräns. Vid Vänlig blir
+// relationen Neutral (to), vid Neutral ändras den inte. others enheter inom seats gräns flyttas direkt till närmaste ruta
+// utanför, där de kan stå (inte inom en annan gräns de saknar passage till, inte på en annans boning eller enhet). Finns
+// ingen sådan ruta står enheten kvar.
+function revokePassage(state, seat, other, to) {
+  const { [`${other}>${seat}`]: _x, ...passage } = state.passage ?? {};
+  let next = { ...state, passage, ...(to ? { relations: { ...(state.relations ?? {}), [pairKey(seat, other)]: to } } : {}) };
+  const grid = gridOf(state.map), owners = borderOwners(state);
+  const cities = new Set((state.cities ?? []).map(c => grid.index(c.q, c.r)));
+  let units = next.units;
+  for (const unit of state.units.filter(u => u.owner === other && owners.get(grid.index(u.q, u.r)) === seat)) {
+    const civilian = !!UNIT_TYPES[unit.type]?.civilian;
+    const free = i => {
+      const o = owners.get(i);
+      if (o === seat || (o != null && o !== other && !hasPassage(next, other, o))) return false;
+      if (unitMoveCost(next, unit, i) == null || cities.has(i)) return false;
+      return !units.some(u => u.id !== unit.id && grid.index(u.q, u.r) === i && (u.owner !== other || !!UNIT_TYPES[u.type]?.civilian === civilian));
+    };
+    // närmaste först: bredden först ut från enheten över alla rutor
+    const start = grid.index(unit.q, unit.r), seen = new Set([start]);
+    let ring = [start], target = null;
+    while (ring.length && target == null) {
+      const nextRing = [];
+      for (const i of ring) for (const { j } of grid.neighbors(i)) if (j !== undefined && !seen.has(j)) { seen.add(j); nextRing.push(j); }
+      target = nextRing.find(free) ?? null;
+      ring = nextRing;
+    }
+    if (target == null) continue;
+    const { work: _w, fortify: _f, ...rest } = unit;
+    units = units.map(u => (u.id === unit.id ? { ...rest, ...grid.coord(target) } : u));
+  }
+  next = { ...next, units };
+  const explored = new Set(state.explored?.[other] ?? []);
+  for (const i of visibleTiles(next, other)) explored.add(i);
+  if (state.explored) next.explored = state.explored.map((e, s) => (s === other ? [...explored].sort((a, b) => a - b) : e));
+  return next;
+}
+
 // Diplomati (Gustafs beslut 2026-12-04): ingen chatt, bara val i dialogrutan, och vilka val som finns beror
 // på relationen. Fylls på över tid. to: relationen valet leder till.
 export const DIPLOMACY = {
@@ -1280,6 +1318,7 @@ export const DIPLOMACY = {
     { id: "compliment", name: "Komplimang", to: "friendly" },   // som förolämpningen men åt andra hållet (Gustafs önskemål 2026-12-11)
     // fri passage: accepteras den får den som begär gå inom den andras gräns (passage, se hasPassage), och relationen blir Vänlig
     { id: "requestPassage", name: "Begär fri passage", to: null, passage: true, ask: true },
+    { id: "revokePassage", name: "Återkalla fri passage", to: null, revoke: true },   // se revokePassage
     { id: "insult", name: "Förolämpning", to: "hostile" },
     { id: "declareWar", name: "Förklara krig", to: "war" },
   ],
@@ -1295,6 +1334,7 @@ export const DIPLOMACY = {
   friendly: [
     { id: "requestPassage", name: "Begär fri passage", to: null, passage: true, ask: true },
     { id: "requestAlliance", name: "Begär allians", to: "allied", ask: true, alliance: true },   // allianceBlock
+    { id: "revokePassage", name: "Återkalla fri passage", to: "neutral", revoke: true },   // Vänlig → Neutral
   ],
   // avsluta alliansen på egen hand: relationen blir Vänlig (Gustafs önskemål 2026-12-11)
   allied: [
@@ -1302,8 +1342,10 @@ export const DIPLOMACY = {
   ],
 };
 // world och seat/other (valfria): utan fri passage som man redan har
+// återkalla: bara när den andra har fri passage hos en genom en accepterad begäran (inte genom alliansen)
 export const diplomacyChoices = (relation, world = null, seat = null, other = null) =>
-  (DIPLOMACY[relation] ?? []).filter(c => !(c.passage && world && hasPassage(world, seat, other)));
+  (DIPLOMACY[relation] ?? []).filter(c => !(c.passage && world && hasPassage(world, seat, other))
+    && !(c.revoke && !(world && world.passage?.[`${other}>${seat}`])));
 export const diplomacyChoice = id => Object.values(DIPLOMACY).flat().find(c => c.id === id) ?? null;
 // Begäran som väntar på svar: state.proposals = [{ id, from, to, choice, at }] (at: relationen när den gjordes;
 // ändras relationen på annat sätt gäller begäran inte längre)
@@ -1320,6 +1362,10 @@ export function applyDiplomacy(state, seat, other, choiceId) {
     const id = (state.proposals ?? []).reduce((m, p) => Math.max(m, p.id), 0) + 1;
     const proposals = [...openProposals(state), { id, from: seat, to: other, choice: choice.id, at: relation }];
     return { state: { ...state, proposals }, event: { type: "diplomacy", seat, payload: { other, choice: choice.id, proposal: id } } };
+  }
+  if (choice.revoke) {
+    const next = revokePassage(state, seat, other, choice.to);
+    return { state: next, event: { type: "diplomacy", seat, payload: { other, choice: choice.id, relation: relationBetween(next, seat, other) } } };
   }
   const set = dropPassage({ ...state, relations: { ...(state.relations ?? {}), [pairKey(seat, other)]: choice.to } }, seat, other, choice.to);
   const next = choice.to === "war" ? addCalls(set, seat, other) : set;   // allierade får frågan om de hedrar alliansen
