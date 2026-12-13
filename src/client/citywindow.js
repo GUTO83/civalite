@@ -5,7 +5,7 @@
 //   Produktion: pågående bygge med förlopp, och valen med kostnad och hur lång tid de tar
 //   Resurser:   vad boningen har (senare: föra över till andra boningar)
 // Fönstret ritas om från grunden varje gång (render); gameview.js håller reda på läget.
-import { BUILDABLE, BUILDINGS, BUILDING_LIST, buildInfo, cityClaims, EQUIPMENT, UNIT_TYPES, buildProblem, cityYields, cityFood, citySize, buildTurnsLeft, cityTiles, unitUpkeep, isCapital,
+import { BUILDABLE, BUILDINGS, BUILDING_LIST, PROJECT_LIST, isProject, buildInfo, cityClaims, EQUIPMENT, UNIT_TYPES, buildProblem, cityYields, cityFood, citySize, buildTurnsLeft, cityTiles, unitUpkeep, isCapital,
   growthNeeded, growthOutlook, storeMax, buildExists, cityResourceBalance, cityResources, buildResourceProblem, resourceEffects, withoutBuildClaim } from "../shared/game.js";
 import { resourceInfo } from "../shared/resources.js";
 import { RESOURCE_ICONS } from "./resourceicons.js";
@@ -150,7 +150,17 @@ export function renderCityWindow(root, o) {
   } else if (tab === "production") {
     // Pågående bygge
     const now = el("div", "cw-now");
-    if (city.build) {
+    if (city.build && isProject(city.build)) {
+      // projekt (Gustafs önskemål 2026-12-13): pågår tills man byter
+      const info = buildInfo(city.build);
+      now.append(el("b", "", `Projekt: ${info.name.toLowerCase()}`), el("div", "cw-muted", `${info.about}, pågår tills du byter`));
+      if (myTurn) {
+        const stop = el("button", "cw-stop", "Avbryt projektet");
+        stop.type = "button";
+        stop.addEventListener("click", () => o.onBuild(null));
+        now.append(stop);
+      }
+    } else if (city.build) {
       const cost = buildInfo(city.build).cost;
       const top = el("div", "cw-row");
       top.append(el("b", "", `Bygger ${buildInfo(city.build).name.toLowerCase()}`), watch(buildTurnsLeft(map, city, speed, o.blocked)));
@@ -211,6 +221,21 @@ export function renderCityWindow(root, o) {
     body.append(el("div", "cw-sub", "Byggnader"));
     const buildings = BUILDING_LIST.filter(b => !(city.buildings ?? []).includes(b) && buildExists(b, o));   // o.rulesVersion: spelets regelversion
     body.append(buildings.length ? choices(buildings) : el("div", "cw-hint", "Boningen har alla byggnader som finns än."));
+    // projekt: blir aldrig klara, ger något varje runda tills man byter (Gustafs önskemål 2026-12-13)
+    body.append(el("div", "cw-sub", "Projekt"));
+    const projects = el("div", "cw-choices");
+    for (const type of PROJECT_LIST) {
+      const info = buildInfo(type);
+      const row = el("button", "cw-choice" + (city.build === type ? " on" : ""));
+      row.type = "button";
+      row.disabled = !myTurn;
+      const meta = el("span", "cw-meta");
+      meta.append(el("span", "cw-muted", info.about));
+      row.append(el("span", "cw-name", info.name), meta);
+      row.addEventListener("click", () => { if (city.build !== type) o.onBuild(type); });
+      projects.append(row);
+    }
+    body.append(projects, el("div", "cw-hint", "Ett projekt pågår tills du byter; under tiden sparas ingen produktion."));
     if (!myTurn) body.append(el("div", "cw-hint", "Du kan välja vad den ska bygga när det är din tur."));
     // regelversion 7: ingen överproduktion (Gustafs önskemål 2026-12-11)
     body.append(el("div", "cw-hint", (o.rulesVersion ?? 1) >= 7 ? "När något är klart börjar produktionen om från 0."
@@ -273,7 +298,8 @@ export function renderCityWindow(root, o) {
     prodTitle.append(icon("production"), el("span", "", "Produktion"));
     prodRow.append(prodTitle, el("span", "", `${num(y.production)} per runda`));
     const buildRow = el("div", "cw-row");
-    const buildText = city.build ? `${buildInfo(city.build).name}, ${whenText(buildTurnsLeft(map, city, speed, o.blocked))}` : "Inget – välj under Produktion";
+    const buildText = city.build ? (isProject(city.build) ? `${buildInfo(city.build).name} (projekt)`
+      : `${buildInfo(city.build).name}, ${whenText(buildTurnsLeft(map, city, speed, o.blocked))}`) : "Inget – välj under Produktion";
     const link = el("button", "cw-link", buildText);
     link.type = "button";
     link.addEventListener("click", () => o.onTab("production"));

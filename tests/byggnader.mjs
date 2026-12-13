@@ -1,6 +1,6 @@
 // Byggnader (Gustafs beslut 2026-12-05): pallisad (trämur) byggs i boningen som en enhet, kräver 1 ledigt
 // trä i boningen och tar det i anspråk när den är klar. En av varje byggnad per boning.
-import { createGame, foundCity, setCityBuild, endTurn, cityResourceBalance, moveClaims, cityTerritory, playerView,
+import { createGame, foundCity, setCityBuild, endTurn, cityResourceBalance, moveClaims, researchPerRound, cityYields, cityTerritory, playerView,
   buildTurnsLeft, BUILDINGS } from "../src/shared/game.js";
 import { START_TECHS } from "../src/shared/techs.js";
 import { combatStrength, predictAttack, WALL_DEFENSE } from "../src/shared/combat.js";
@@ -83,6 +83,23 @@ for (let g = 0; g < 20; g++) {
     checked = true;
   }
   ok(checked, "inget fall för flytt av anspråk");
+}
+// projekt (Gustafs önskemål 2026-12-13): Samla mat +2 mat, Byäldste tänker +2 forskning; blir aldrig klart, ingen produktion sparas
+{
+  let st = createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 5 });
+  st = foundCity(st, 0, st.units.find(u => u.owner === 0 && u.type === "settler").id).state;
+  const c0 = st.cities.at(-1);
+  const base = cityYields(st.map, c0).food;
+  const fed = setCityBuild(st, 0, c0.id, "gatherFood").state;
+  ok(cityYields(fed.map, fed.cities.at(-1)).food === base + 2, "Samla mat ger inte +2 mat");
+  const r0 = researchPerRound(st.cities, 0), think = setCityBuild(st, 0, c0.id, "elderThinks").state;
+  ok(researchPerRound(think.cities, 0) === r0 + 2, "Byäldste tänker ger inte +2 forskning");
+  let t = think;
+  for (let k = 0; k < 6; k++) t = endTurn(endTurn(t, 0).state, 1).state;
+  const after = t.cities.find(c => c.id === c0.id);
+  ok(after.build === "elderThinks" && (after.production ?? 0) === 0 && !t.units.some(u => u.type === "elderThinks"), "projektet blev klart eller sparade produktion");
+  ok(buildTurnsLeft(t.map, after) === null, "projektet har rundor kvar");
+  ok(setCityBuild(t, 0, c0.id, "warrior").state.cities.find(c => c.id === c0.id).build === "warrior", "kan inte byta från projektet");
 }
 console.log(`byggnader: ${games} spel, ${checks} kontroller, bad ${bad}`);
 if (games < 5) { bad++; console.log("för få spel"); }

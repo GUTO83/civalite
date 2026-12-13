@@ -153,3 +153,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   Byggnader och återkallade anspråk flyttas inte. `moveClaims`, körs vid anläggning, utökning och turens början. Claudes val: en
   felrättelse, så ingen ny regelversion (gäller även pågående spel; ditt spel rättas när din nästa tur börjar).
 - Gustafs önskemål 2026-12-13 (v0.361): när boningen inte bygger något står bara "Bygger inget" – ingen text om sparad produktion. Regeln att produktionen samlas och följer med till nästa bygge (2026-12-05) finns kvar.
+- Gustafs önskemål 2026-12-13 (v0.364): under Produktion finns Projekt, som väljs som ett bygge men aldrig blir klart – det pågår
+  tills man byter. "Samla mat": +2 mat per runda till boningen. "Byäldste tänker": +2 forskning per runda. `PROJECTS`/`PROJECT_LIST`.
+  Claudes val: under ett projekt sparas ingen produktion (även den som samlats utan bygge går förlorad), forskningen räknas inte
+  gånger spelets hastighet, och boningens knapp visar en hel ring. Nytt val, ingen ny regelversion.

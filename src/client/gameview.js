@@ -1305,6 +1305,7 @@ function foundCityControls(unit) {
 // Vad boningen bygger, kort: "bygger Krigare, klar om 2 rundor"
 function buildStatus(city) {
   if (!city.build) return "bygger inget";
+  if (buildInfo(city.build)?.project) return `projekt: ${buildInfo(city.build).name.toLowerCase()}, pågår tills du byter`;
   const n = buildTurnsLeft(shown.data.view.map, city, speed(), enemyTiles());
   const when = n == null ? "ingen produktion" : n === 1 ? "klar när din nästa tur börjar" : `klar om ${n} rundor`;
   return `bygger ${(buildInfo(city.build)?.name ?? city.build).toLowerCase()}, ${when}`;
@@ -1340,7 +1341,7 @@ function drawCityBadges() {
     b.type = "button";
     b.className = "citybadge" + (c.build ? " building" : " idle");
     const cost = c.build ? buildInfo(c.build)?.cost || 1 : 1;
-    const done = c.build ? Math.min(1, (c.production ?? 0) / cost) : 0;
+    const done = c.build ? (buildInfo(c.build)?.project ? 1 : Math.min(1, (c.production ?? 0) / cost)) : 0;   // projekt: hel ring
     b.innerHTML = `<svg class="ring" viewBox="0 0 48 48" aria-hidden="true"><circle class="track" cx="24" cy="24" r="21"/>`
       + `<circle class="fill" cx="24" cy="24" r="21" pathLength="100" stroke-dasharray="100" stroke-dashoffset="${100 - done * 100}"/></svg>`
       + `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${c.build ? buildInfo(c.build)?.icon ?? "" : HAMMER_ICON}</svg>`

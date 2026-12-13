@@ -104,7 +104,18 @@ export const BUILDINGS = {
 };
 export const BUILDING_LIST = ["palisade", "granary"];
 // Enhetstypen eller byggnaden som ett bygge gäller
-export const buildInfo = type => UNIT_TYPES[type] ?? BUILDINGS[type];
+// Projekt (Gustafs önskemål 2026-12-13): väljs som ett bygge men blir aldrig klart – pågår tills spelaren byter. Under tiden
+// sparas ingen produktion (Claudes val). food: mat per runda till boningen; research: forskning per runda (inte gånger
+// hastigheten, Claudes val). icon: symbolen i boningens knapp.
+export const PROJECTS = {
+  gatherFood: { name: "Samla mat", project: true, food: 2, about: "+2 mat per runda",
+    icon: '<path d="M12 3c-2 3-6 5-6 10a6 6 0 0 0 12 0c0-5-4-7-6-10z" fill="currentColor"/>' },
+  elderThinks: { name: "Byäldste tänker", project: true, research: 2, about: "+2 forskning per runda",
+    icon: '<path d="M9 3h6v2l-1 1v4l5 8a2 2 0 0 1-2 3H7a2 2 0 0 1-2-3l5-8V6L9 5z" fill="currentColor"/>' },
+};
+export const PROJECT_LIST = ["gatherFood", "elderThinks"];
+export const isProject = type => !!PROJECTS[type];
+export const buildInfo = type => UNIT_TYPES[type] ?? BUILDINGS[type] ?? PROJECTS[type];
 // Figurer med distansanfall (bågskytt)
 export const isRanged = u => !!UNIT_TYPES[u.type]?.rangedStrength;
 // Varför spelaren inte kan bygga typen (saknar teknologin), eller null
@@ -243,6 +254,7 @@ export function cityYields(map, city, speed = 1, resources = null, blocked = nul
   const center = gridOf(map).index(city.q, city.r);
   let food = 0, production = 0;
   for (const [r, n] of Object.entries(resources ?? {})) food += (resourceInfo(r)?.cityFood ?? 0) * n;
+  food += PROJECTS[city.build]?.food ?? 0;   // projektet Samla mat
   for (const i of cityTiles(map, city)) {
     if (blocked?.has(i)) continue;
     const y = tileYields(map, i);
@@ -969,7 +981,8 @@ export const playerResearch = (state, seat) => state.research?.[seat] ?? { tech:
 
 // Forskning per runda för en spelare. cities: alla boningar som syns (bara spelarens egna räknas).
 export function researchPerRound(cities, seat, speed = 1) {
-  return round1(cities.filter(c => c.owner === seat).reduce((sum, c) => sum + citySize(c), 0) * speed);
+  const mine = cities.filter(c => c.owner === seat);
+  return round1(mine.reduce((sum, c) => sum + citySize(c), 0) * speed + mine.reduce((sum, c) => sum + (PROJECTS[c.build]?.research ?? 0), 0));
 }
 
 // Hur många gånger spelaren ska avsluta sin tur innan teknologin är klar, eller null om aldrig
@@ -1137,7 +1150,7 @@ export function setCityBuild(state, seat, cityId, build) {
   if (state.currentSeat !== seat) throw new Error("Det är inte din tur");
   const city = state.cities.find(c => c.id === cityId);
   if (!city || city.owner !== seat) throw new Error("Det är inte din boning");
-  if (build != null && !BUILDABLE.includes(build) && !BUILDING_LIST.includes(build)) throw new Error("Det går inte att bygga");
+  if (build != null && !BUILDABLE.includes(build) && !BUILDING_LIST.includes(build) && !PROJECT_LIST.includes(build)) throw new Error("Det går inte att bygga");
   if (build != null && (city.buildings ?? []).includes(build)) throw new Error(`Boningen har redan ${BUILDINGS[build].name.toLowerCase()}`);
   if (build != null && !buildExists(build, state)) throw new Error("Finns inte i det här spelet");
   if (build != null && buildProblem(build, playerTechs(state, seat))) throw new Error(buildProblem(build, playerTechs(state, seat)));
@@ -1158,7 +1171,7 @@ export function setCityBuild(state, seat, cityId, build) {
 // Hur många gånger ägaren ska avsluta sin tur innan bygget är klart (1 = när turen avslutas
 // nu), eller null om boningen inte bygger något eller aldrig blir klar (ingen produktion).
 export function buildTurnsLeft(map, city, speed = 1, blocked = null) {
-  if (!city.build) return null;
+  if (!city.build || isProject(city.build)) return null;   // ett projekt blir aldrig klart
   const missing = buildInfo(city.build).cost - (city.production ?? 0);
   const per = cityYields(map, city, speed, null, blocked).production;
   if (missing <= per) return 1;
@@ -1977,7 +1990,8 @@ export function endTurn(state, seat) {
       city.peak = city.size;
       if (growsBorderAt(city.size, state)) city.expand = (c.expand ?? 0) + 1;
     }
-    const cost = city.build ? buildInfo(city.build).cost : null;
+    if (isProject(city.build)) city.production = 0;   // projekt: ingen produktion sparas
+    const cost = city.build && !isProject(city.build) ? buildInfo(city.build).cost : null;
     const leftover = () => (rulesAtLeast(state, 7) ? 0 : round1(city.production - cost));   // regelversion 7: ingen överproduktion
     // kräver bygget en resurs som inte längre är ledig väntar det (produktionen sparas)
     const lacks = city.build ? buildResourceProblem(city.build, cityResourceBalance({ ...next, cities: state.cities }, withoutBuildClaim(city), playerTechs(state, p))) : null;
