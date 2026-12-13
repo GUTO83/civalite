@@ -398,10 +398,12 @@ export function showGame(data, { keepCamera = false } = {}) {
     if (!me) parts.push("Din figur föll i striden");
     else if (isRanged(me)) parts.push("Din bågskytt sköt utan att skadas");
     else if (a.enemy != null) parts.push(`Din figur tog ${a.hp - unitHp(me)} i skada`);
-    if (a.enemy != null) parts.push(pv.units.some(u => u.id === a.enemy) ? "fienden står kvar" : `fiendens ${UNIT_TYPES[a.enemyType]?.name.toLowerCase() ?? "figur"} föll`);
-    else parts.push("fiendens civila figurer förstördes");
-    showToast(parts.join(", ") + ".");
+    if (a.enemy != null && pv.units.some(u => u.id === a.enemy)) parts.push("fienden står kvar");
+    const killed = (a.targets ?? []).filter(t => !pv.units.some(u => u.id === t.id));
+    showToast([...(parts.length ? [parts.join(", ") + "."] : []), ...killed.map(t => destroyedText(UNIT_TYPES[t.type]?.name ?? "en figur", t.owner,
+      shown.data.view.cities.find(c => c.id === t.home)?.name))].join(" "));
   }
+  if (shown.data && shown.code === game.code && shown.data.seat === seat) razedToast(shown.data.view, pv, seat);
   shown.code = game.code;
   shown.data = data;
   shown.grid = gridOf(pv.map);
@@ -1044,7 +1046,9 @@ function showAttackWindow(unit) {
     const go = () => {
       if (!actions || replaying || walking) return;
       const military = prediction.military;
-      shown.attackFrom = { unitId: a.unitId, hp: unitHp(unit), enemy: military?.id ?? null, enemyType: military?.type };
+      // vilka som står på rutan, för "Du förstörde …" efteråt (Gustafs önskemål 2026-12-13)
+      const targets = [military, ...(prediction.civilians ?? [])].filter(Boolean).map(u => ({ id: u.id, type: u.type, owner: u.owner, home: u.home }));
+      shown.attackFrom = { unitId: a.unitId, hp: unitHp(unit), enemy: military?.id ?? null, enemyType: military?.type, targets };
       lungeOwn(a.unitId, a.q, a.r);
       actions.onAttack(a.unitId, a.q, a.r);
     };
@@ -1551,6 +1555,25 @@ $("turnMoves").addEventListener("click", () => {
 });
 addEventListener("keydown", e => { if (e.key === "Escape" && researchOpen) closeResearchWindow(); });
 
+// "Du förstörde krigare som tillhörde Kina (Test1), från Peking." (Gustafs önskemål 2026-12-13): vad, vems, och
+// enhetens hemboning när den syns
+function destroyedText(what, owner, from = null) {
+  return `Du förstörde ${what.toLowerCase()} som tillhörde ${playerLabel(owner)}${from ? `, från ${from}` : ""}.`;
+}
+// Det egna figurer brände (bro, träfästning, utvinning) och som försvann när turen började: jämför förra vyn med den nya
+function razedToast(prev, pv, seat) {
+  const out = [];
+  for (const u of prev.units.filter(u => u.owner === seat && u.raze)) {
+    const i = u.raze.tile;
+    if (u.raze.kind === "fort" && prev.map.forts?.[i] && !pv.map.forts?.[i] && prev.map.forts[i].owner !== seat) out.push(destroyedText("träfästningen", prev.map.forts[i].owner));
+    if (u.raze.kind === "bridge" && prev.map.roads?.[i] && !pv.map.roads?.[i] && prev.map.bridges?.[i]?.owner != null && prev.map.bridges[i].owner !== seat) out.push(destroyedText("bron", prev.map.bridges[i].owner));
+    if (u.raze.kind === "improvement" && prev.map.improvements?.[i] && !pv.map.improvements?.[i]) {
+      const owner = improvementOwner(prev, i);
+      if (owner != null && owner !== seat) out.push(destroyedText(`utvinningen (${(resourceInfo(prev.map.improvements[i])?.name ?? "").toLowerCase()})`, owner));
+    }
+  }
+  if (out.length) showToast(out.join(" "));
+}
 // Kort meddelande i några sekunder (t.ex. ny teknologi)
 let toastTimer = null;
 function showToast(text) {
