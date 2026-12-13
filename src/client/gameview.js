@@ -235,7 +235,11 @@ function announceDiplomacy() {
     const who = playerLabel(e.seat);   // civilisationen (spelaren)
     if (e.type === "improved") {   // egen arbetare har förädlat klart en ruta
       const res = (resourceInfo(e.resource)?.name ?? e.resource ?? "").toLowerCase();
-      const city = shown.data.view.cities.find(c => c.id === e.city);
+      // boningen som får resursen: den vars gräns rutan ligger inom (som i reglerna), inte arbetarens hemboning
+      // (fel rättat 2026-12-13); utan rutan i händelsen: arbetarens boning som förut
+      const pv = shown.data.view;
+      const owner = e.tile != null ? improvementCity(pv, e.tile) : null;
+      const city = pv.cities.find(c => c.id === (owner ?? e.city));
       showNotice(`Utvinningen av ${res} är klar${city ? ` åt ${city.name}` : ""}.`);
       continue;
     }

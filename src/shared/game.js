@@ -2149,7 +2149,7 @@ export function endTurn(state, seat) {
 //    | { id, seat, type: "diplomacy", choice, relation }   (bara till den valet gällde)
 //    | { id, seat, type: "captured", name, choice }   (bara till den som förlorade boningen)
 //    | { id, seat, type: "resigned" }   (en spelare har gett upp)
-//    | { id, seat, type: "improved", resource, city }   (egen arbetare har förädlat klart en ruta)
+//    | { id, seat, type: "improved", resource, city, tile }   (egen arbetare har förädlat klart en ruta)
 //    | { id, seat, type: "pillaged", resource, at }   (bara till ägaren av den förstörda utvinningen; seat = den som förstörde)
 //    | { id, seat, type: "razing", resource, at }     (bara till ägaren: en figur har börjat bränna utvinningen)
 //    | { id, seat, type: "attack", attacker, at, defender, civilians, attackerDied, defenderDied, moved, yourDamage?, dealtDamage? }].
@@ -2180,7 +2180,7 @@ export function replayFor(events, seat) {
     // turslutet som gav spelaren turen: rutor som spelarens arbetare förädlat klart (en ruta var, Gustafs beslut 2026-12-05)
     if (e.type === "end_turn") {
       const p = e.payload ?? {};
-      if (p.nextSeat === seat) for (const x of p.improved ?? []) out.push({ id: e.id, seat: e.seat, type: "improved", resource: x.resource, city: x.city ?? null });
+      if (p.nextSeat === seat) for (const x of p.improved ?? []) out.push({ id: e.id, seat: e.seat, type: "improved", resource: x.resource, city: x.city ?? null, tile: x.tile });
       // matbrist: en enhet försvann eller boningen krympte (Gustafs beslut 2026-12-06)
       if (p.nextSeat === seat) for (const x of p.starved ?? []) out.push({ id: e.id, seat: e.seat, type: "starved", name: x.name, unitType: x.unitType ?? null, shrank: !!x.shrank });
       // en förstörelse som blev klar: ägaren får veta det (Gustafs önskemål 2026-12-07; den förstörande är nextSeat)
