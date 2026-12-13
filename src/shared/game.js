@@ -101,8 +101,13 @@ export const BUILDINGS = {
   granary: { name: "Större förråd", cost: 30, needs: "wood", rules: 5,
     icon: `<path d="M3 10l9-6 9 6v11H3z" fill="currentColor"/><path d="M7 21v-6h10v6" fill="none" stroke="rgba(17,27,38,.75)" stroke-width="1.6"/>
       <path d="M7 18h10" stroke="rgba(17,27,38,.75)" stroke-width="1.4"/>` },   // bod med dörr
+  // Redskapsbod (Gustafs önskemål 2026-12-13): +2 produktion per runda (production; inte gånger hastigheten), kräver ingen
+  // resurs. Kostnaden är Claudes förslag, som de andra byggnaderna.
+  toolshed: { name: "Redskapsbod", cost: 30, production: 2,
+    icon: `<path d="M3 11l9-7 9 7v10H3z" fill="currentColor"/>
+      <path d="M8 19l6-6M13 12.5l2.5-2.5 1.5 1.5-2.5 2.5zM9 13l6 6" stroke="rgba(17,27,38,.8)" stroke-width="1.6" stroke-linecap="round"/>` },   // bod med verktyg
 };
-export const BUILDING_LIST = ["palisade", "granary"];
+export const BUILDING_LIST = ["palisade", "granary", "toolshed"];
 // Enhetstypen eller byggnaden som ett bygge gäller
 // Projekt (Gustafs önskemål 2026-12-13): väljs som ett bygge men blir aldrig klart – pågår tills spelaren byter. Under tiden
 // sparas ingen produktion (Claudes val). food: mat per runda till boningen; research: forskning per runda (inte gånger
@@ -261,7 +266,9 @@ export function cityYields(map, city, speed = 1, resources = null, blocked = nul
     food += i === center ? Math.max(y.food, CITY_CENTER_MIN.food) : y.food;
     production += i === center ? Math.max(y.production, CITY_CENTER_MIN.production) : y.production;
   }
-  return { food, production: round1(production * speed) };
+  // byggnader som ger produktion (Redskapsbod +2), lagt till efter hastigheten
+  const bonus = (city.buildings ?? []).reduce((sum, b) => sum + (BUILDINGS[b]?.production ?? 0), 0);
+  return { food, production: round1(production * speed + bonus) };
 }
 
 // Rutor där en stridande figur står som tillhör en spelare som owner är i krig med (Gustafs önskemål 2026-12-06):

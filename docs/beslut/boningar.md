@@ -157,3 +157,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   tills man byter. "Samla mat": +2 mat per runda till boningen. "Byäldste tänker": +2 forskning per runda. `PROJECTS`/`PROJECT_LIST`.
   Claudes val: under ett projekt sparas ingen produktion (även den som samlats utan bygge går förlorad), forskningen räknas inte
   gånger spelets hastighet, och boningens knapp visar en hel ring. Nytt val, ingen ny regelversion.
+- Gustafs önskemål 2026-12-13 (v0.365): ny byggnad Redskapsbod: +2 produktion per runda, kräver ingen resurs. Claudes val: kostar 30
+  (som de andra byggnaderna), kräver ingen teknologi, +2 läggs till efter spelets hastighet, ingen ny regelversion (nytt val).

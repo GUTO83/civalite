@@ -101,6 +101,18 @@ for (let g = 0; g < 20; g++) {
   ok(buildTurnsLeft(t.map, after) === null, "projektet har rundor kvar");
   ok(setCityBuild(t, 0, c0.id, "warrior").state.cities.find(c => c.id === c0.id).build === "warrior", "kan inte byta från projektet");
 }
+// Redskapsbod (Gustafs önskemål 2026-12-13): +2 produktion, ingen resurs
+{
+  let st = createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 6 });
+  st = foundCity(st, 0, st.units.find(u => u.owner === 0 && u.type === "settler").id).state;
+  const c0 = st.cities.at(-1);
+  const p0 = cityYields(st.map, c0).production;
+  ok(cityYields(st.map, { ...c0, buildings: ["toolshed"] }).production === Math.round((p0 + 2) * 10) / 10, "Redskapsbod ger inte +2 produktion");
+  let t = setCityBuild(st, 0, c0.id, "toolshed").state;
+  ok(!t.cities.at(-1).buildClaim, "Redskapsbod tar en resurs");
+  for (let k = 0; k < 40 && !t.cities.find(c => c.id === c0.id).buildings?.includes("toolshed"); k++) t = endTurn(endTurn(t, 0).state, 1).state;
+  ok(t.cities.find(c => c.id === c0.id).buildings?.includes("toolshed"), "Redskapsboden blev aldrig klar");
+}
 console.log(`byggnader: ${games} spel, ${checks} kontroller, bad ${bad}`);
 if (games < 5) { bad++; console.log("för få spel"); }
 process.exitCode = bad ? 1 : 0;

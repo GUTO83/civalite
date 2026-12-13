@@ -210,6 +210,7 @@ export function renderCityWindow(root, o) {
           miss.setAttribute("aria-label", lack);
           meta.append(miss);
         } else if (needText) meta.append(el("span", "cw-muted", needText));
+        else if (info.production) meta.append(el("span", "cw-muted", `+${info.production} produktion`));   // Redskapsbod
         meta.append(watch(city.build === type ? buildTurnsLeft(map, city, speed, o.blocked) : turns));
         row.append(name, meta);
         row.addEventListener("click", () => { if (city.build !== type) o.onBuild(type); });
