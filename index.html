@@ -38,9 +38,9 @@
   #newGameView { display: grid; place-items: center; padding: 72px 16px 24px; }
   /* spelarkontot */
   /* inloggningen: en ruta ovanpå startsidan */
-  #accountView { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 24px 16px; overflow-y: auto;
+  #accountView, #tempoView { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 24px 16px; overflow-y: auto;
     background: rgba(6, 18, 28, .72); }
-  #accountView[hidden] { display: none; }
+  #accountView[hidden], #tempoView[hidden] { display: none; }
   .card.account { display: grid; gap: 14px; }
   .card.account .field { display: grid; gap: 6px; }
   .card.account input { width: 100%; font-size: 18px; }
@@ -558,7 +558,7 @@
 </script>
 </head>
 <body>
-<div class="version" id="version">v0.388</div>
+<div class="version" id="version">v0.389</div>
 <section id="start" class="sea">
   <div class="start-inner">
     <svg id="startArt" class="art" role="img" aria-label="En ö med fält, skogar, kullar och berg"></svg>
@@ -583,6 +583,14 @@
 </section>
 
 <!-- Spelarkonto (Gustafs önskemål 2026-12-09): krävs för att spela; visas när enheten inte är inloggad på något konto -->
+<section id="tempoView" hidden>
+  <div class="card account">
+    <h2>Passar tempot dig?</h2>
+    <p id="tempoWarning" class="lead"></p>
+    <button id="tempoJoin" class="primary" type="button">Gå med ändå</button>
+    <button id="tempoCancel" class="secondary" type="button">Avbryt</button>
+  </div>
+</section>
 <section id="accountView" hidden>
   <form id="accountForm" class="card account" autocomplete="off">
     <h2 id="accountTitle">Spelarkonto</h2>
@@ -627,6 +635,11 @@
       <div class="label" id="speedLabel">Hastighet</div>
       <div class="seg" id="speeds" role="group" aria-labelledby="speedLabel"></div>
       <div class="note" id="speedText"></div>
+    </div>
+    <div class="field">
+      <div class="label" id="tempoLabel">Speltempo</div>
+      <div class="seg" id="tempos" role="group" aria-labelledby="tempoLabel"></div>
+      <div class="note" id="tempoText"></div>
     </div>
     <button id="startGame" class="primary" type="button">Starta spelet</button>
     <div id="newGameError" class="error" role="alert" hidden></div>

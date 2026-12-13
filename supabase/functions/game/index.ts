@@ -2,7 +2,7 @@
 // Reglerna kommer från src/shared, samma kod som webbläsaren använder.
 //
 // Anrop: POST { action, ...data } med spelarens inloggning (Authorization: Bearer <token>).
-//   create_game { settings: { shape, size, players, speed } }  -> { code }   (en lobby; världen skapas när spelet startar)
+//   create_game { settings: { shape, size, players, speed, tempo } }  -> { code }   (en lobby; världen skapas när spelet startar)
 //   get_game    { code }                                 -> { game, seat, view, replay? }  (eller { game, notPlayer: true })
 //               replay: andras drag sedan spelarens förra tur, det hen kunde se (bara när det är hens tur)
 //   join_game   { code }                                 -> { code }
@@ -60,7 +60,7 @@ import { createClient } from "npm:@supabase/supabase-js@2.119.1";
 import webpush from "npm:web-push@3.6.7";
 import { createGame, checkSettings, applyMove, foundCity, renameCity, setCityBuild, setCapital, cancelWork, disbandUnit, startImprove, startRoad, startFortify, skipUnit, pillage, startFort, destroyBridge, destroyFort, revokeClaim, equipUnit, transferUnit, applyDiplomacy, respondProposal, answerCall, chooseCapture, resign, expandBorder, setResearch, endTurn, updateContacts, playerView, replayFor, REPLAY_TYPES, PLAYER_COLORS } from "../../../src/shared/game.js";
 import { CIVS } from "../../../src/shared/civs.js";
-import { cleanPlayerName } from "../../../src/shared/players.js";
+import { cleanPlayerName, DEFAULT_TEMPO } from "../../../src/shared/players.js";
 import { applyAttack } from "../../../src/shared/combat.js";
 
 const CORS = {
@@ -87,7 +87,8 @@ const randomCode = () => Array.from(crypto.getRandomValues(new Uint8Array(4)), b
 
 async function createGameAction(userId: string, body: any, playerName: string) {
   const s = body?.settings ?? {};
-  const settings = { shape: String(s.shape), size: String(s.size), players: Number(s.players), speed: String(s.speed ?? "medium") };
+  const settings = { shape: String(s.shape), size: String(s.size), players: Number(s.players), speed: String(s.speed ?? "medium"),
+    tempo: String(s.tempo ?? DEFAULT_TEMPO) };
   try {
     checkSettings(settings);
   } catch (e) {

@@ -1,7 +1,8 @@
-// Nytt spel: den som skapar spelet väljer världens form, storlek, antal spelare och hastighet.
+// Nytt spel: den som skapar spelet väljer världens form, storlek, antal spelare, hastighet och speltempo.
 // Själva kartan skapas först när partiet startar och visas inte här (som i Civilization).
 import { MAP_SHAPES, MAP_SIZES, PLAYER_COUNTS } from "../shared/mapgen.js";
 import { GAME_SPEEDS, DEFAULT_SPEED } from "../shared/game.js";
+import { GAME_TEMPOS, DEFAULT_TEMPO } from "../shared/players.js";
 
 const SHAPE_TEXT = { pangea: ["Pangea", "En enda stor kontinent"] };
 const SIZE_TEXT = { small: "Liten", medium: "Mellan", large: "Stor" };
@@ -9,7 +10,7 @@ const SIZE_TEXT = { small: "Liten", medium: "Mellan", large: "Stor" };
 const $ = id => document.getElementById(id);
 
 // Valen som skickas med när spelet skapas
-export const settings = { shape: "pangea", size: "medium", players: 2, speed: DEFAULT_SPEED };
+export const settings = { shape: "pangea", size: "medium", players: 2, speed: DEFAULT_SPEED, tempo: DEFAULT_TEMPO };
 
 function notes() {
   $("shapeText").textContent = SHAPE_TEXT[settings.shape]?.[1] ?? "";
@@ -19,6 +20,7 @@ function notes() {
   const later = Object.values(GAME_SPEEDS).filter(s => !s.available).map(s => s.name.toLowerCase());
   $("speedText").textContent = `Produktion och forskning går i takt ×${String(GAME_SPEEDS[settings.speed].factor).replace(".", ",")}`
     + (later.length ? ` · ${later.join(" och ")} kommer senare` : "");
+  $("tempoText").textContent = `Dragen väntas komma i takt med det: ${GAME_TEMPOS[settings.tempo].text}`;
 }
 
 // Knappar byggs från listorna i den delade koden, så att nya val dyker upp av sig själva
@@ -53,4 +55,5 @@ function syncPlayers() {
 }
 syncPlayers();
 buildChoices($("speeds"), Object.keys(GAME_SPEEDS), s => GAME_SPEEDS[s].name, "speed", s => GAME_SPEEDS[s].available);
+buildChoices($("tempos"), Object.keys(GAME_TEMPOS), t => GAME_TEMPOS[t].name, "tempo");
 notes();

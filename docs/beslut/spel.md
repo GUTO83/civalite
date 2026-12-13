@@ -167,3 +167,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   (konto, spelkod, runda, start, slut, sekunder); `games.turn_started_at` sätts i `saveState` när turen går till en annan plats.
   Claudes val: spelets första tur räknas inte (den lämnades inte över), inte heller tur som slutar med Ge upp; loggen fylldes i
   i efterhand ur `game_events` för spel som fanns kvar; loggen ligger kvar när spelet raderas.
+- Gustafs önskemål 2026-12-13 (v0.389): speltempo väljs i Nytt spel (`settings.tempo`, `GAME_TEMPOS` i players.js): "Var på tå"
+  (snitt per drag högst 1 timme), "Så snart du kan" (1 timme till 1 dygn, förval) och "Ses nästa vecka" (över 1 dygn). Tempot visas
+  när man går med (länk) och i lobbyn. Passar ens snitt inte tempot kommer en varningsruta med "Gå med ändå"/"Avbryt", även när
+  man går med med kod. Konto utan snitt passar alla tempon (Gustafs beslut). Äldre spel utan tempo: ingen rad, ingen varning.

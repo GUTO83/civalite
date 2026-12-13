@@ -8,3 +8,16 @@ assert.equal(formatTurnTime(3 * 3600 + 720), "3,2 timmar");
 assert.equal(formatTurnTime(24 * 3600), "24,0 timmar");
 assert.equal(formatTurnTime(36 * 3600), "1,5 dygn");
 console.log("turlogg: ok");
+
+// Speltempo: högst 1 timme → Var på tå, upp till 1 dygn → Så snart du kan, därefter Ses nästa vecka
+import { tempoOf, tempoFits } from "../src/shared/players.js";
+assert.equal(tempoOf(0), "alert");
+assert.equal(tempoOf(3600), "alert");
+assert.equal(tempoOf(3601), "soon");
+assert.equal(tempoOf(86400), "soon");
+assert.equal(tempoOf(86401), "week");
+assert.ok(tempoFits("alert", null));                 // inget snitt än: passar alla
+assert.ok(tempoFits(undefined, { seconds: 1e6 }));   // äldre spel utan tempo
+assert.ok(!tempoFits("alert", { seconds: 7200 }));
+assert.ok(tempoFits("week", { seconds: 2e5 }));
+console.log("speltempo: ok");

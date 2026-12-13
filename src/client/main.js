@@ -8,7 +8,7 @@ import { notifyControl } from "./notify.js";
 import { CIVS, civName } from "../shared/civs.js";
 import { terrainInfo, isSea } from "../shared/terrain.js";
 import { PLAYER_COLORS } from "../shared/game.js";
-import { formatTurnTime } from "../shared/players.js";
+import { formatTurnTime, GAME_TEMPOS, tempoFits } from "../shared/players.js";
 
 const $ = id => document.getElementById(id);
 const SIZE_TEXT = { small: "Liten", medium: "Mellan", large: "Stor" };
@@ -173,15 +173,37 @@ function showPanel(...kids) {
   panel.hidden = kids.length === 0;
 }
 
+// Speltempo (Gustafs önskemål 2026-12-13): raden som visas när man går med och i lobbyn (äldre spel har inget tempo)
+function tempoLine(game) {
+  const t = GAME_TEMPOS[game.settings?.tempo];
+  return t ? el("p", { className: "tempo", textContent: `Speltempo: ${t.name} (${t.text})` }) : null;
+}
+// Varningsruta när ens snitt per drag inte passar spelets tempo; true = gå med
+function confirmTempo(game) {
+  const tempo = game.settings?.tempo;
+  if (tempoFits(tempo, turnTime)) return Promise.resolve(true);
+  const t = GAME_TEMPOS[tempo];
+  $("tempoWarning").textContent = `Spelet har speltempot ”${t.name}” (${t.text}). Ditt snitt per drag är ${formatTurnTime(turnTime.seconds)}. Vill du gå med ändå?`;
+  $("tempoView").hidden = false;
+  return new Promise(resolve => {
+    const done = ok => () => { $("tempoView").hidden = true; resolve(ok); };
+    $("tempoJoin").onclick = done(true);
+    $("tempoCancel").onclick = done(false);
+  });
+}
+
 // Den som öppnar en länk till ett spel hen inte är med i
 function showJoinOffer(game) {
   const open = game.status === "lobby" && game.players.length < game.settings.players;
   const kids = [el("h3", { textContent: `Spel ${game.code}` })];
   const join = async () => {
+    if (!(await confirmTempo(game))) return;
     try { await call("join_game", { code: game.code }); openGame(game.code); }
     catch (err) { showJoinOffer(game); $("gamePanel").append(el("div", { className: "error", textContent: err.message })); }
   };
   kids.push(seatList(game, { onJoin: open ? join : null }));
+  const tl = tempoLine(game);
+  if (tl) kids.push(tl);
   kids.push(el("p", { textContent: open ? "Ta en ledig plats för att gå med. Sedan väljer du civilisation."
     : game.status === "lobby" ? "Spelet är fullt." : "Spelet har redan börjat, så det går inte att gå med." }));
   showPanel(...kids);
@@ -223,6 +245,7 @@ function showLobby(game, seat, { force = false } = {}) {
     el("h3", { textContent: "Lobby" }),
     el("div", { className: "coderow" }, el("div", { className: "code", textContent: game.code }), copy),
     seatList(game, { mySeat: seat, onCiv: chooseCiv, onColor: chooseColor }),
+    ...[tempoLine(game)].filter(Boolean),
     (showLobby.notify ??= notifyControl()),   // notis när det blir ens tur (Gustafs önskemål 2026-12-08)
   ];
   if (isHost) {
@@ -522,7 +545,12 @@ async function joinWithCode() {
   $("joinBtn").disabled = true;
   $("joinError").hidden = true;
   try {
-    await call("join_game", { code });
+    // först spelet, så att man kan varnas om ens snitt inte passar speltempot
+    const data = await call("get_game", { code });
+    if (data.notPlayer) {
+      if (!(await confirmTempo(data.game))) return;
+      await call("join_game", { code });
+    }
     location.hash = "spel-" + code;
   } catch (err) {
     $("joinError").textContent = err.message;
