@@ -29,6 +29,13 @@ async function currentSubscription() {
   return reg ? reg.pushManager.getSubscription() : null;
 }
 
+// Vid start: är notiser på i den här webbläsaren skickas prenumerationen (med enhetens id) till servern igen
+export async function refreshSubscription() {
+  if (!supported() || Notification.permission !== "granted") return;
+  const sub = await currentSubscription().catch(() => null);
+  if (sub && await hasSession()) await call("push_subscribe", { subscription: sub.toJSON(), device: deviceId() }).catch(() => {});
+}
+
 async function enable() {
   if ((await Notification.requestPermission()) !== "granted") throw new Error("Notiser är blockerade i webbläsarens inställningar");
   const reg = await registration();

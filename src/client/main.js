@@ -4,7 +4,7 @@ import { toWorld, DIRS } from "../shared/hex.js";
 import { gridOf } from "../shared/grid.js";
 import { settings } from "./newgame.js";
 import { call, hasSession, setNeedLogin } from "./api.js";
-import { notifyControl } from "./notify.js";
+import { notifyControl, refreshSubscription } from "./notify.js";
 import { CIVS, civName } from "../shared/civs.js";
 import { terrainInfo, isSea } from "../shared/terrain.js";
 import { PLAYER_COLORS } from "../shared/game.js";
@@ -584,7 +584,7 @@ drawStartArt($("startArt"));
 // Safari på iPhone zoomar in hela sidan vid dubbeltryck och nypning, trots user-scalable=no.
 // Spelet har sin egen kamera, så sidan ska aldrig zoomas.
 for (const type of ["gesturestart", "gesturechange", "dblclick"]) document.addEventListener(type, e => e.preventDefault(), { passive: false });
-checkAccount().then(() => { showAccountLine(); route(); });
+checkAccount().then(() => { showAccountLine(); route(); if (account) refreshSubscription(); });
 
 // notiser slås på och av under kugghjulet i ett spel och gäller alla spel (Gustafs önskemål 2026-12-09; inte på startsidan)
 // service workern ser till att spelets filer alltid är senaste versionen (sw.js); den behövs inte bara för notiser
