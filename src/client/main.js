@@ -8,6 +8,7 @@ import { notifyControl } from "./notify.js";
 import { CIVS, civName } from "../shared/civs.js";
 import { terrainInfo, isSea } from "../shared/terrain.js";
 import { PLAYER_COLORS } from "../shared/game.js";
+import { formatTurnTime } from "../shared/players.js";
 
 const $ = id => document.getElementById(id);
 const SIZE_TEXT = { small: "Liten", medium: "Mellan", large: "Stor" };
@@ -80,6 +81,7 @@ async function loadMyGames() {
   const box = $("myGames"), list = $("myGamesList");
   gamesFetchedAt = Date.now();   // (refreshStartList: inte två hämtningar i rad när flera händelser kommer samtidigt)
   if (!account || !(await hasSession())) { box.hidden = true; return; }   // utan spelarkonto: inga spel att visa
+  checkAccount().then(showAccountLine);   // snittiden per drag kan ha ändrats sedan sist
   try {
     const { games } = await call("my_games");
     list.replaceChildren(...games.map(g => {
@@ -384,9 +386,10 @@ async function loadGameView() {
 // Startsidan visas alltid; inloggningen dyker upp som en ruta först när man skapar eller går med i ett spel, öppnar
 // ett spel eller servern säger att ett konto behövs (Gustafs önskemål 2026-12-09). Efter inloggningen görs det man ville.
 let account;   // spelarnamnet; null = inte inloggad
+let turnTime = null;   // snittid per drag { seconds, count } (turloggen, Gustafs önskemål 2026-12-13)
 let afterLogin = null;
 async function checkAccount() {
-  try { account = (await call("account_status")).name ?? null; } catch { account = null; }
+  try { ({ name: account = null, turnTime = null } = await call("account_status")); } catch { account = null; turnTime = null; }
 }
 // Kontorutans läge: "login" (Logga in + Skapa nytt konto) eller "create" (bara Skapa konto; man blir inloggad direkt)
 let accountMode = "login";
@@ -421,6 +424,7 @@ $("accountCancel").addEventListener("click", () => {
 setNeedLogin(() => { account = null; showAccountLine(); showLogin(() => route()); });
 function showAccountLine() {
   $("accountShown").textContent = account ?? "";
+  $("accountTurnTime").textContent = account && turnTime ? ` · snitt per drag ${formatTurnTime(turnTime.seconds)}` : "";
   $("accountIn").hidden = !account;
   $("accountOut").hidden = !!account;
 }
@@ -438,7 +442,9 @@ async function accountSubmit(action) {
     account = (await call(action, { name, pin })).name;
     $("accountPin").value = "";
     $("accountView").hidden = true;
+    turnTime = null;
     showAccountLine();
+    checkAccount().then(showAccountLine);   // hämtar kontots snittid per drag
     const then = afterLogin ?? (() => route());
     afterLogin = null;
     then();

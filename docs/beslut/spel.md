@@ -159,3 +159,11 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-12 (v0.349): i lobbyn väljer man färg bland de sex spelarfärgerna (rund knapp per färg under ens plats;
   färger som andra valt är gråa). Serveråtgärd `choose_color`, sparas i `game_players.color`; den som går med får första lediga
   färg. Spelet använder den valda färgen överallt (`colorOf` i gameview.js); utan val platsens färg som förut.
+
+## Turlogg (2026-12-13)
+- Gustafs önskemål 2026-12-13 (v0.388): varje spelarkonto har en logg över hur lång tid dragen tar, från att turen lämnades
+  över från en annan spelare tills spelaren avslutar sin tur. Startsidan visar "snitt per drag" bredvid spelarnamnet, i timmar
+  med en decimal, i dygn när snittet är över ett dygn (`formatTurnTime`, test `tests/turlogg.mjs`). Tabellen `turn_log`
+  (konto, spelkod, runda, start, slut, sekunder); `games.turn_started_at` sätts i `saveState` när turen går till en annan plats.
+  Claudes val: spelets första tur räknas inte (den lämnades inte över), inte heller tur som slutar med Ge upp; loggen fylldes i
+  i efterhand ur `game_events` för spel som fanns kvar; loggen ligger kvar när spelet raderas.

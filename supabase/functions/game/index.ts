@@ -46,7 +46,8 @@
 //   push_key    {}                                       -> { publicKey }   (serverns publika nyckel för webbnotiser)
 //   push_subscribe { subscription }                      -> { ok: true }    (webbläsarens prenumeration: { endpoint, keys: { p256dh, auth } })
 //   push_unsubscribe { endpoint }                        -> { ok: true }
-//   account_status {}                                    -> { name }   (spelarkontot den här enheten är inloggad på, eller null)
+//   account_status {}                                    -> { name, turnTime }   (spelarkontot den här enheten är inloggad på, eller null;
+//                                                                       turnTime { seconds, count }: snittid per drag, eller null)
 //   account_create { name, pin }                         -> { name }   (nytt spelarkonto; enheten loggas in på det)
 //   account_login  { name, pin }                         -> { name }
 //   account_logout {}                                    -> { name: null }
@@ -124,7 +125,7 @@ async function createGameAction(userId: string, body: any, playerName: string) {
 async function loadGame(codeInput: unknown) {
   const code = String(codeInput ?? "").trim().toUpperCase();
   const { data: game, error } = await db.from("games")
-    .select("id, code, status, settings, state, turn, current_seat, created_by, version").eq("code", code).maybeSingle();
+    .select("id, code, status, settings, state, turn, current_seat, created_by, version, turn_started_at").eq("code", code).maybeSingle();
   if (error) throw error;
   if (!game) throw new UserError("Det finns inget spel med koden " + code, 404);
   const { data: players, error: pErr } = await db.from("game_players")
@@ -454,8 +455,11 @@ async function remindAction(req: Request) {
 // Sparar nytt tillstånd och händelser. Versionsnumret ser till att två samtidiga drag inte
 // skriver över varandra: den som kommer sist får ladda om och försöka igen.
 async function saveState(game: any, state: any, events: any[]) {
+  const handedOver = state.currentSeat !== game.state.currentSeat;
   const { data, error } = await db.from("games").update({
     state, turn: state.turn, current_seat: state.currentSeat, version: game.version + 1,
+    // när turen lämnas över till en annan spelare börjar klockan för hens drag (turloggen)
+    ...(handedOver ? { turn_started_at: new Date().toISOString() } : {}),
     // bara en spelare kvar: spelet är slut (Gustafs beslut 2026-12-05)
     ...(state.winner != null ? { status: "finished" } : {}),
   }).eq("id", game.id).eq("version", game.version).select("id");
@@ -487,10 +491,29 @@ async function playAction(userId: string, body: any, rule: (state: any, seat: nu
   // civilisationer som har sett varandra har träffats (relationer, Gustafs beslut 2026-12-04)
   result = { ...result, state: updateContacts(result.state) };
   await saveState(game, result.state, [result.event]);
+  if (result.event?.type === "end_turn") await logTurn(game, me.user_id);
   notifyIfTurnPassed(game.code, players, game.state.currentSeat, result.state, userId);
   const after = { ...game, state: result.state, turn: result.state.turn, current_seat: result.state.currentSeat,
     ...(result.state.winner != null ? { status: "finished" } : {}) };
   return { game: publicGame(after, players), seat: me.seat, view: playerView(result.state, me.seat) };
+}
+
+// Turloggen (Gustafs önskemål 2026-12-13): tiden från att turen lämnades över till spelaren tills hen avslutar den.
+// Spelets första tur räknas inte (den lämnades inte över från någon). Får aldrig stoppa draget.
+async function logTurn(game: any, accountId: string) {
+  if (!game.turn_started_at) return;
+  const start = Date.parse(game.turn_started_at), end = Date.now();
+  const { error } = await db.from("turn_log").insert({ account_id: accountId, game_code: game.code, turn: game.state.turn,
+    started_at: new Date(start).toISOString(), ended_at: new Date(end).toISOString(), seconds: Math.max(0, Math.round((end - start) / 1000)) });
+  if (error) console.error("turlogg:", error);
+}
+
+// Snittiden per drag för ett spelarkonto: { seconds, count }, eller null utan loggade drag
+async function turnTimeFor(accountId: string) {
+  const { data, error } = await db.from("turn_log").select("seconds").eq("account_id", accountId);
+  if (error) throw error;
+  if (!data?.length) return null;
+  return { seconds: Math.round(data.reduce((a: number, r: any) => a + r.seconds, 0) / data.length), count: data.length };
 }
 
 const moveAction = (userId: string, body: any) =>
@@ -605,7 +628,10 @@ Deno.serve(async (req) => {
     const body = await req.json().catch(() => ({}));
     // spelarkontot: utan konto går bara inloggningen (Gustafs önskemål 2026-12-09)
     switch (body?.action) {
-      case "account_status": return json({ name: (await accountFor(authId))?.name ?? null });
+      case "account_status": {
+        const acc = await accountFor(authId);
+        return json({ name: acc?.name ?? null, turnTime: acc ? await turnTimeFor(acc.id) : null });
+      }
       case "account_create": return json(await accountCreateAction(authId, body));
       case "account_login": return json(await accountLoginAction(authId, body));
       case "account_logout": return json(await accountLogoutAction(authId));
