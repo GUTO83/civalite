@@ -48,11 +48,27 @@ function conform(geo, heightAt, lift) {
 const flat = (color, opacity) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, side: THREE.DoubleSide, depthWrite: false,
   polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
 const FILL = hexShape(0.94), EDGE = hexShape(0.94, 0.84);
+// streckad ram (kontrollzon): fyra streck per kant mellan radierna 0,84 och 0,94
+const DASHED = (() => {
+  const pos = [];
+  const at = (r, t) => { const k = Math.floor(t) % 6, f = t - Math.floor(t), a0 = Math.PI / 2 + k * Math.PI / 3, a1 = a0 + Math.PI / 3;
+    return [(Math.cos(a0) * (1 - f) + Math.cos(a1) * f) * r, (Math.sin(a0) * (1 - f) + Math.sin(a1) * f) * r]; };
+  for (let e = 0; e < 6; e++) for (let d = 0; d < 4; d++) {
+    const t0 = e + (d + 0.2) / 4, t1 = e + (d + 0.75) / 4;
+    const [ax, az] = at(0.84, t0), [bx, bz] = at(0.94, t0), [cx, cz] = at(0.84, t1), [dx, dz] = at(0.94, t1);
+    pos.push(ax, 0, az, bx, 0, bz, cx, 0, cz, bx, 0, bz, dx, 0, dz, cx, 0, cz);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  return g;
+})();
 // svag fyllning och tydlig ram per sorts markering
 const MARKS = {
   reach: { fill: flat(K.reach, 0.22), edge: flat(K.reach, 0.85), y: 0.012 },
   attack: { fill: flat(K.attack, 0.2), edge: flat(K.attack, 0.95), y: 0.014 },
   expand: { fill: flat(K.expand, 0.28), edge: flat(K.expand, 0.95), y: 0.016 },   // rutor boningen kan utöka gränsen med
+  // rutor man kan gå till inom en fientlig figurs kontrollzon: gul streckad ram (Gustafs önskemål 2026-12-13)
+  zoc: { fill: flat(K.reach, 0.22), edge: flat(0xf2c230, 1), y: 0.012, dashed: true },
 };
 
 // En markerad ruta ("reach" eller "attack") med mitten i (x, z). heightAt(lx, lz): markens höjd på en kulle
@@ -61,7 +77,8 @@ export function makeTileMark(kind, x, z, heightAt = null) {
   const k = MARKS[kind];
   const g = new THREE.Group();
   const hill = heightAt && heightAt(0, 0) != null;
-  const geos = hill ? [hexSurface(0, 0.94, 6, heightAt, k.y), hexSurface(0.84, 0.94, 1, heightAt, k.y + 0.002)] : [FILL, EDGE];
+  const geos = k.dashed ? [hill ? hexSurface(0, 0.94, 6, heightAt, k.y) : FILL, hill ? conform(DASHED.clone(), heightAt, k.y + 0.002) : DASHED]
+    : hill ? [hexSurface(0, 0.94, 6, heightAt, k.y), hexSurface(0.84, 0.94, 1, heightAt, k.y + 0.002)] : [FILL, EDGE];
   geos.forEach((geo, n) => {
     const m = Object.assign(new THREE.Mesh(geo, n ? k.edge : k.fill), { renderOrder: 3 });   // ovanpå gränserna
     if (hill) m.userData.ownGeometry = true;

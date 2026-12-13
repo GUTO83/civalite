@@ -1684,6 +1684,20 @@ export function playerView(state, seat) {
 // deras ruta (Gustafs önskemål 2026-12-06). world.relationTo(seat) ger relationen i spelarens vy; annars state.relations.
 const PASSABLE_RELATION = rel => rel !== "war" && rel !== "hostile";
 // opts.noSwap: räkna inte platsbyten (används när platsbytet själv prövas)
+// Rutor i kontrollzonen hos spelare som unit:s ägare är fientlig eller i krig med (stridande figurers ruta och grannar;
+// regelversion 8 och senare). För markeringen av förflyttningen (Gustafs önskemål 2026-12-13).
+export function enemyZocTiles(world, unit) {
+  const out = new Set();
+  if (!rulesAtLeast(world, 8)) return out;
+  const grid = gridOf(world.map);
+  const relationTo = other => (world.relationTo ? world.relationTo(other) : relationBetween(world, unit.owner, other));
+  for (const o of world.units ?? []) {
+    if (o.owner === unit.owner || !UNIT_TYPES[o.type]?.strength || UNIT_TYPES[o.type]?.civilian || PASSABLE_RELATION(relationTo(o.owner))) continue;
+    const i = grid.index(o.q, o.r);
+    for (const k of [i, ...grid.neighbors(i).map(({ j }) => j)]) if (k !== undefined) out.add(k);
+  }
+  return out;
+}
 export function reachableTiles(world, unit, opts = {}) {
   const grid = gridOf(world.map);
   const civilian = !!UNIT_TYPES[unit.type]?.civilian;
