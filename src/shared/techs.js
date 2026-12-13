@@ -50,10 +50,8 @@ export const TECHS = {
     icon: `<path d="M9 2.5L5 21.5M15 2.5l4 19" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
       <path d="M12 3.5v3M12 10.5v3M12 17.5v3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>` },   // väg
   bridgebuilding: { name: "Brobygge", cost: 32, requires: ["roadbuilding"], effect: "broar över floder, så att vägen kan fortsätta",
-    icon: `<path d="M2 11.5h20" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
-      <path d="M3.5 11.5c3-5 14-5 17 0" fill="none" stroke="currentColor" stroke-width="1.8"/>
-      <path d="M6 11.5v4M12 11.5v4M18 11.5v4" stroke="currentColor" stroke-width="1.6"/>
-      <path d="M2 18.5c2.5-1.6 5-1.6 7.5 0s5 1.6 7.5 0 3.5-1 5-.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" opacity=".7"/>` },   // bro över vatten
+    icon: `<path d="M2.5 8.5h19V15H18c-.8-3-2.8-4.5-6-4.5S6.8 12 6 15H2.5z" fill="currentColor"/>
+      <path d="M2 19c2.5-1.5 5-1.5 7 0s4.5 1.5 7 0 4.5-1.5 6 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>` },   // enkel valvbro över vatten (Gustafs önskemål 2026-12-13)
   masonry: { name: "Stenhuggning", cost: 20, requires: ["woodworking"], available: false,   // kommer senare
     icon: `<g fill="currentColor"><rect x="2.5" y="14" width="9" height="6" rx="1"/><rect x="12.5" y="14" width="9" height="6" rx="1"/>
       <rect x="7.5" y="7" width="9" height="6" rx="1"/></g>` },   // stenblock

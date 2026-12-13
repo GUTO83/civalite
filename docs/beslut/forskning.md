@@ -30,3 +30,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   går poängen förlorade (spelet frågar först om det finns poäng), och när en teknologi blir klar börjar poängen om från 0. Poäng som
   samlas medan ingen forskning pågår sparas till nästa val. Regelversion 10; spel med version 1–9 behåller poängen vid byte och överskottet.
 - Gustafs önskemål 2026-12-13 (v0.374): Flintarbetes symbol är samma kantiga flintskärva som resursen flinta (förut en diamantliknande spets).
+- Gustafs önskemål 2026-12-13 (v0.376): Brobygges symbol är en enkel stenbro med ett valv över en våg.
