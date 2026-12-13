@@ -470,6 +470,12 @@
   .tt-node.now { border-color: var(--gold); background: #3a3220; box-shadow: 0 0 0 2px rgba(241, 193, 91, .35); }
   .tt-node.open { border-color: rgba(255, 255, 255, .7); }
   .tt-node.locked { opacity: .5; }
+  .tt-node.later { opacity: .7; border-style: dashed; border-color: rgba(255, 255, 255, .4); }
+  .tt-node.pick { cursor: pointer; font: inherit; text-align: left; margin: 0; min-height: 0; box-shadow: none; }
+  .tt-node.pick:hover { border-color: var(--gold); background: #26384a; }
+  /* knappen till trädet, direkt över valen */
+  .tt-open { width: 100%; min-height: 44px; margin: 2px 0 0; border-radius: 12px; font-size: 15px; background: rgba(255, 255, 255, .06);
+    color: #fff; border: 1px solid rgba(241, 193, 91, .6); box-shadow: none; }
   .notifybtn .notifyscope { display: block; font-size: 13px; font-weight: 400; opacity: .8; margin-top: 2px; }
   /* Ge upp är röd (Gustafs önskemål 2026-12-11) */
   .settings .cw-body button.endmode { position: relative; padding: 8px 40px; background: #2563b8; color: #fff; border: 1px solid #5b8fd6;
@@ -552,7 +558,7 @@
 </script>
 </head>
 <body>
-<div class="version" id="version">v0.381</div>
+<div class="version" id="version">v0.382</div>
 <section id="start" class="sea">
   <div class="start-inner">
     <svg id="startArt" class="art" role="img" aria-label="En ö med fält, skogar, kullar och berg"></svg>

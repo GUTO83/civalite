@@ -51,6 +51,7 @@ function techTree(o) {
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   svg.setAttribute("class", "tt-lines"); svg.setAttribute("width", W); svg.setAttribute("height", H);
   const options = new Set(availableTechs(o.techs, o.rulesVersion ?? 1));   // kraven uppfyllda
+  const offered = new Set(o.options ?? availableTechs(o.techs, o.rulesVersion ?? 1));   // de som går att välja just nu
   for (const t of list) for (const r of TECHS[t].requires ?? []) {
     if (!list.includes(r)) continue;
     const a = pos(r), b = pos(t), x1 = a.x + NODE_W, y1 = a.y + NODE_H / 2, x2 = b.x, y2 = b.y + NODE_H / 2, mx = (x1 + x2) / 2;
@@ -62,13 +63,17 @@ function techTree(o) {
   area.append(svg);
   for (const t of list) {
     const known = o.techs.includes(t), now = o.research.tech === t, open = !known && options.has(t);
-    const node = el("div", "tt-node" + (known ? " known" : now ? " now" : open ? " open" : " locked"));
+    // klick = börja forska på den (Gustafs önskemål 2026-12-13), bara bland valen just nu och på ens tur
+    const pick = open && !now && offered.has(t) && o.myTurn;
+    const node = el(pick ? "button" : "div", "tt-node" + (known ? " known" : now ? " now" : open ? " open" : " locked") + (pick ? " pick" : "") + (open && !now && !offered.has(t) ? " later" : ""));
+    if (pick) { node.type = "button"; node.addEventListener("click", () => { treeOpen = false; o.onChoose(t); }); }
     const p = pos(t);
     node.style.left = `${p.x}px`; node.style.top = `${p.y}px`; node.style.width = `${NODE_W}px`; node.style.height = `${NODE_H}px`;
     const ic = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     ic.setAttribute("viewBox", "0 0 24 24"); ic.setAttribute("class", "tt-icon"); ic.innerHTML = TECHS[t].icon ?? "";
     const txt = el("div", "tt-text");
-    txt.append(el("b", "", techName(t)), el("small", "", known ? "Klar" : now ? "Forskar nu" : `${TECHS[t].cost} forskning`));
+    txt.append(el("b", "", techName(t)), el("small", "", known ? "Klar" : now ? "Forskar nu"
+      : open && !offered.has(t) ? "Inte bland valen nu" : `${TECHS[t].cost} forskning`));
     node.append(ic, txt);
     node.title = unlocksText(t) || techName(t);
     area.append(node);
@@ -98,12 +103,13 @@ export function renderResearchWindow(root, o) {
 
   const body = el("div", "cw-body");
   // knapp mellan valen och trädet
-  const toggle = el("button", "cw-link tt-toggle", treeOpen ? "← Tillbaka till valen" : "Visa teknologiträdet");
+  const toggle = el("button", treeOpen ? "cw-link tt-toggle" : "tt-open", treeOpen ? "← Tillbaka till valen" : "Visa teknologiträdet");
   toggle.type = "button";
   toggle.addEventListener("click", () => { treeOpen = !treeOpen; renderResearchWindow(root, o); });
   if (treeOpen) {
     box.classList.add("tt-box");
-    body.append(toggle, techTree(o), el("div", "cw-hint", "Grön: klar. Guld: forskar nu. Ljus: kan väljas nu. Dov: kräver något först."));
+    body.append(toggle, techTree(o), el("div", "cw-hint", o.myTurn ? "Tryck på en ljus teknologi för att forska på den. Grön: klar. Guld: forskar nu. Dov: kräver något först."
+      : "Grön: klar. Guld: forskar nu. Ljus: kan väljas. Dov: kräver något först. Du väljer när det är din tur."));
     box.append(head, body);
     root.replaceChildren(box);
     root.hidden = false;
@@ -136,7 +142,7 @@ export function renderResearchWindow(root, o) {
   // de slumpade valen från servern (Gustafs beslut 2026-12-04); äldre vy: alla man kan forska på
   const options = o.options ?? availableTechs(techs);
   if (options.length) {
-    body.append(el("div", "cw-sub", "Välj forskning"));
+    body.append(toggle, el("div", "cw-sub", "Välj forskning"));   // knappen direkt över valen (Gustafs önskemål 2026-12-13)
     const list = el("div", "cw-choices");
     for (const t of options) {
       const row = el("button", "cw-choice" + (research.tech === t ? " on" : ""));
@@ -155,9 +161,8 @@ export function renderResearchWindow(root, o) {
     // regelversion 10: som produktionen (Gustafs önskemål 2026-12-11)
     if ((o.rulesVersion ?? 1) >= 10) body.append(el("div", "cw-hint", "Byter du forskning går poängen förlorade, och när något är klart börjar forskningen om från 0."));
   } else {
-    body.append(el("div", "cw-hint", "Det finns inget mer att forska på just nu."));
+    body.append(toggle, el("div", "cw-hint", "Det finns inget mer att forska på just nu."));
   }
-  body.append(toggle);
 
   box.append(head, body);
   root.replaceChildren(box);
