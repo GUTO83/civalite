@@ -12,7 +12,7 @@ import { buildBorders, disposeBorders } from "./render/borders.js";
 import { setLoop, updateMotions } from "./render/motions.js";
 import { sleep, glide, stepTo, lunge, shoot, growIn, point, tween } from "./render/animate.js";
 import { reachableTiles, movesLeft, maxMoves, UNIT_TYPES, tileYields, tileMoveCost, hasRiver, hasFreshWater,
-  foundCityProblem, cityYields, cityTerritory, citySize, CITY_NAME_MAX, buildTurnsLeft, speedFactor,
+  foundCityProblem, cityYields, cityTerritory, borderOwners, citySize, CITY_NAME_MAX, buildTurnsLeft, speedFactor,
   improveProblem, IMPROVE_ROUNDS, researchPerRound, maxHp, unitHp, isFortified, fortifyProblem, FORTIFY_BONUS, EQUIPMENT, equipTech, equipProblem, transferTargets, unitStrength, unitRangedStrength, unitHomeCity, resourcesOnTile,
   roadProblem, hasRoad, rulesAtLeast, unitBusy, ROAD_ROUNDS, BUILDABLE, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, buildInfo, fortProblem, FORT_ROUNDS, bridgeProblem, destroyFortProblem, razeRelationRisks, improvementOwner, moveRelationRisks, attackRelationRisks, pillageProblem, pillageRelationRisks, isRanged, RELATION_NAMES, diplomacyChoices, diplomacyChoice, hasPassage, enemyOccupied, isCapital, foundRelationRisks, expandRelationRisks, improvementCity, cityResources, cityFood, unitUpkeep } from "../shared/game.js";
 import { attackTargets, predictAttack } from "../shared/combat.js";
@@ -1615,10 +1615,17 @@ function showTileInfo(panel, i) {
       kids.push(line(`Boning, ${playerLabel(city.owner)} · storlek ${citySize(city)}`));
     }
   }
+  // vilken bonings gräns rutan ligger inom (Gustafs önskemål 2026-12-13); syns inte boningen, bara vems gräns
+  const borderCity = city ? null : pv.cities.find(c => cityTerritory(pv.map, c).includes(i));
+  const borderOwner = city || borderCity ? null : borderOwners(pv).get(i);
+  const gen = n => (/[sxz]$/i.test(n) ? n : n + "s");   // svensk genitiv: Paris, Londons
+  const inside = borderCity ? `Inom ${gen(borderCity.name)} gräns${borderCity.owner === shown.data.seat ? "" : ` (${playerLabel(borderCity.owner)})`}`
+    : borderOwner != null ? (borderOwner === shown.data.seat ? "Inom din gräns" : `Inom gränsen för ${playerLabel(borderOwner)}`) : null;
   const title = Object.assign(document.createElement(city ? "span" : "b"), { textContent: terrainInfo(t).name + (river ? " med flod" : "") });
   kids.push(title);
   const y = tileYields(pv.map, i);
   kids.push(line(`${y.food} mat · ${y.production} produktion`));
+  if (inside) kids.push(line(inside));
   // förädlad ruta: vilken boning den ger sin resurs till (som i reglerna), annars bara ägaren om boningen inte syns
   const improved = pv.map.improvements?.[i];
   const forCity = improved ? pv.cities.find(c => c.id === improvementCity(pv, i)) : null;
@@ -1649,6 +1656,7 @@ function showTileInfo(panel, i) {
   const name = city ? city.name : terrainInfo(t).name;
   showInfoWindow(name, kids.slice(1), "tile:" + i);
   panel.replaceChildren(Object.assign(document.createElement("b"), { textContent: name }));
+  if (inside) panel.append(Object.assign(document.createElement("div"), { textContent: inside }));
   // förädlad ruta: att den utvinns och åt vilken boning (Gustafs önskemål 2026-12-10)
   if (extracted) panel.append(Object.assign(document.createElement("div"), { textContent: extracted }));
   panel.hidden = false;
