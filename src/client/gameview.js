@@ -14,7 +14,7 @@ import { sleep, glide, stepTo, lunge, shoot, growIn, point, tween } from "./rend
 import { reachableTiles, movesLeft, maxMoves, UNIT_TYPES, tileYields, tileMoveCost, hasRiver, hasFreshWater,
   foundCityProblem, cityYields, cityTerritory, citySize, CITY_NAME_MAX, buildTurnsLeft, speedFactor,
   improveProblem, IMPROVE_ROUNDS, researchPerRound, maxHp, unitHp, isFortified, fortifyProblem, FORTIFY_BONUS, EQUIPMENT, equipTech, equipProblem, transferTargets, unitStrength, unitRangedStrength, unitHomeCity, resourcesOnTile,
-  roadProblem, hasRoad, rulesAtLeast, unitBusy, ROAD_ROUNDS, BUILDABLE, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, buildInfo, fortProblem, FORT_ROUNDS, bridgeProblem, destroyFortProblem, improvementOwner, moveRelationRisks, attackRelationRisks, pillageProblem, pillageRelationRisks, isRanged, RELATION_NAMES, diplomacyChoices, diplomacyChoice, hasPassage, enemyOccupied, isCapital, foundRelationRisks, expandRelationRisks, improvementCity, cityResources, cityFood, unitUpkeep } from "../shared/game.js";
+  roadProblem, hasRoad, rulesAtLeast, unitBusy, ROAD_ROUNDS, BUILDABLE, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, buildInfo, fortProblem, FORT_ROUNDS, bridgeProblem, destroyFortProblem, razeRelationRisks, improvementOwner, moveRelationRisks, attackRelationRisks, pillageProblem, pillageRelationRisks, isRanged, RELATION_NAMES, diplomacyChoices, diplomacyChoice, hasPassage, enemyOccupied, isCapital, foundRelationRisks, expandRelationRisks, improvementCity, cityResources, cityFood, unitUpkeep } from "../shared/game.js";
 import { attackTargets, predictAttack } from "../shared/combat.js";
 import { renderAttackWindow } from "./attackwindow.js";
 import { terrainInfo, FEATURES } from "../shared/terrain.js";
@@ -246,6 +246,11 @@ function announceDiplomacy() {
     if (e.type === "resigned") { showNotice(`${who} har gett upp.`); continue; }
     if (e.type === "starved") {   // matbrist (Gustafs beslut 2026-12-06)
       showNotice(e.shrank ? `${e.name} har krympt av brist på mat.` : `Brist på mat i ${e.name}: en ${(UNIT_TYPES[e.unitType]?.name ?? "enhet").toLowerCase()} har försvunnit.`);
+      continue;
+    }
+    if (e.type === "razing" && (e.kind === "bridge" || e.kind === "fort")) {   // din bro eller träfästning (Gustafs önskemål 2026-12-13)
+      showNotice(`${who} har börjat bränna ${e.kind === "fort" ? "en träfästning" : "en bro"} hos dig!`,
+        "Den försvinner när deras nästa tur börjar. Anfall figuren innan dess så avbryts det.");
       continue;
     }
     if (e.type === "razing") {   // en figur har börjat bränna (Gustafs önskemål 2026-12-07)
@@ -1166,13 +1171,13 @@ function bridgeControls(unit) {
   const btn = Object.assign(document.createElement("button"), { type: "button", className: "primary", textContent: "Förstör bron" });
   btn.addEventListener("click", () => {
     if (!actions || replaying || walking) return;
-    btn.disabled = true;
-    btn.textContent = "Tänder facklan…";
-    actions.onDestroyBridge(unit.id);
+    const go = () => { btn.disabled = true; btn.textContent = "Tänder facklan…"; actions.onDestroyBridge(unit.id); };
+    const risks = razeRelationRisks(pv, unit, "bridge", relationNow);
+    if (risks.length) warnRelation(risks, go); else go();
   });
   return [withInfo(btn, "Bron försvinner och floden måste korsas som vanligt igen. "
     + "Tar en hel runda: bron försvinner när din nästa tur börjar. Anfalls figuren innan dess avbryts det. "
-    + "Påverkar inte relationen till någon.")];
+    + "Är bron någon annans blir relationen fientlig (redan när du börjar).")];
 }
 // Förstöra träfästningen figuren står på (stridande figurer, allas fästningar; Gustafs önskemål 2026-12-13)
 function destroyFortControls(unit) {
@@ -1181,13 +1186,13 @@ function destroyFortControls(unit) {
   const btn = Object.assign(document.createElement("button"), { type: "button", className: "primary", textContent: "Förstör träfästningen" });
   btn.addEventListener("click", () => {
     if (!actions || replaying || walking) return;
-    btn.disabled = true;
-    btn.textContent = "Tänder facklan…";
-    actions.onDestroyFort(unit.id);
+    const go = () => { btn.disabled = true; btn.textContent = "Tänder facklan…"; actions.onDestroyFort(unit.id); };
+    const risks = razeRelationRisks(pv, unit, "fort", relationNow);
+    if (risks.length) warnRelation(risks, go); else go();
   });
   return [withInfo(btn, "Träfästningen och dess försvarsbonus försvinner, och trät den höll blir ledigt. "
     + "Tar en hel runda: den försvinner när din nästa tur börjar. Anfalls figuren innan dess avbryts det. "
-    + "Påverkar inte relationen till någon.")];
+    + "Är träfästningen någon annans blir relationen fientlig (redan när du börjar).")];
 }
 // Träfästning (Gustafs beslut 2026-12-05): knapp för arbetaren; gråad med förklaring när det inte går
 function fortControls(unit) {

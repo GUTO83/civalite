@@ -1,7 +1,7 @@
 // Träfästning (Gustafs beslut 2026-12-05): en arbetare bygger den på sin ruta; kräver 1 ledigt trä i arbetarens
 // hemboning (tas i anspråk när bygget börjar), tar 3 rundor och förbrukar arbetaren. Vägar går igenom den.
 import { createGame, foundCity, startFort, fortProblem, endTurn, cityResourceBalance, cityTerritory, playerView,
-  startRoad, FORT_ROUNDS, startImprove, replayFor, hasRiver, cancelWork, destroyFort, destroyFortProblem } from "../src/shared/game.js";
+  startRoad, FORT_ROUNDS, startImprove, replayFor, hasRiver, cancelWork, destroyFort, destroyFortProblem, relationBetween } from "../src/shared/game.js";
 import { START_TECHS } from "../src/shared/techs.js";
 import { combatStrength } from "../src/shared/combat.js";
 import { gridOf } from "../src/shared/grid.js";
@@ -69,6 +69,11 @@ for (let g = 0; g < 30 && games < 12; g++) {
   ok(destroyFortProblem(st, enemy) === null, "kan inte förstöra träfästningen");
   const settler = st0.units.find(u => u.owner === 1 && u.type === "settler");
   ok(destroyFortProblem({ ...st, forts: { [grid.index(settler.q, settler.r)]: { owner: 0 } } }, settler) !== null, "civil fick förstöra");
+  // någon annans träfästning (Gustafs önskemål 2026-12-13): fientlig redan när det börjar, ägaren får en ruta
+  const sr = destroyFort({ ...st, met: [[1], [0]] }, 1, enemy.id);
+  ok(relationBetween(sr.state, 0, 1) === "hostile", "någon annans träfästning: inte fientlig");
+  ok(relationBetween(destroyFort({ ...st, relations: { "0-1": "war" } }, 1, enemy.id).state, 0, 1) === "war", "krig förblev inte krig");
+  ok(replayFor([{ id: 1, seat: 1, type: "raze", payload: sr.event.payload }], 0).some(e => e.type === "razing" && e.kind === "fort"), "ägaren fick ingen ruta");
   const started = destroyFort(st, 1, enemy.id).state;
   ok(started.forts[i] && started.units.find(u => u.id === enemy.id).raze?.kind === "fort", "började inte förstöra");
   expectError(() => destroyFort({ ...started, units: started.units.map(u => (u.id === enemy.id ? { ...u, mp: 2 } : u)) }, 1, enemy.id), "förstör redan");

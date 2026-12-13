@@ -3,7 +3,7 @@
 // vägen blir klar efter ROAD_ROUNDS och syns för andra på utforskade rutor, och att det kostar en
 // ROAD_MOVE (som ett fält) att gå från väg till väg (en boning räknas som väg), och att ett steg längs floden kostar
 // som ett vanligt fält (men inte mellan flodrutor som inte hänger ihop).
-import { createGame, endTurn, playerView, roadProblem, startRoad, reachableTiles, hasRiver, alongRiver, tileMoveCost, ROAD_ROUNDS, ROAD_MOVE, RIVER_MOVE, destroyBridge, bridgeProblem, cityResourceBalance, revokeClaim } from "../src/shared/game.js";
+import { createGame, endTurn, playerView, roadProblem, startRoad, reachableTiles, hasRiver, alongRiver, tileMoveCost, ROAD_ROUNDS, ROAD_MOVE, RIVER_MOVE, destroyBridge, bridgeProblem, cityResourceBalance, revokeClaim, relationBetween } from "../src/shared/game.js";
 import { gridOf } from "../src/shared/grid.js";
 import { isSea } from "../src/shared/terrain.js";
 const round = s => endTurn(endTurn(s, 0).state, 1).state;   // en runda: tillbaka till spelare 0
@@ -57,7 +57,9 @@ for (let g = 0; g < 25; g++) {
     ws = { ...ws, units: ws.units.filter(u => u.id === 1) };   // bara den som bygger
     for (let k = 0; k < ROAD_ROUNDS; k++) ws = endTurn(endTurn(ws, 0).state, 1).state;
     ok(ws.roads[river] && ws.bridges?.[river]?.city === 9 && cityResourceBalance(ws, town, BRIDGES).wood?.used === 1, "bron håller trät");
-    ok(playerView(ws, 0).map.bridges?.[river]?.city === 9 && !playerView(ws, 1).map.bridges?.[river], "egna broars anspråk i vyn");
+    // egna broar med anspråket; andras (på utforskade rutor) bara med ägaren (Gustafs önskemål 2026-12-13, för varningen)
+    const other = playerView(ws, 1).map.bridges?.[river];
+    ok(playerView(ws, 0).map.bridges?.[river]?.city === 9 && (!other || (other.owner === 0 && other.city === undefined)), "egna broars anspråk i vyn");
     const w8 = { id: 8, owner: 0, type: "warrior", ...grid.coord(river), mp: 2 };
     // tar en hel runda (Gustafs önskemål 2026-12-07): bron försvinner när spelarens nästa tur börjar
     const razed = round(destroyBridge({ ...ws, units: [...ws.units, w8] }, 0, 8).state);
@@ -79,7 +81,7 @@ for (let g = 0; g < 25; g++) {
       const fromOff = reachableTiles({ ...world, roads: { [river]: 1 } }, w);
       ok(fromOff.get(river)?.viaRiver === true && fromOff.get(river)?.left === Math.max(0, 2 - tileMoveCost(state.map, river)), "upp på bron utifrån: kostar som rutan men stoppar inte");
       ok(reachableTiles({ ...world, roads: {} }, w).get(river)?.viaRiver === false, "flodruta utan bro stoppar");
-      // förstöra bron (Gustafs beslut 2026-12-05): bara stridande figurer, allas broar, ingen relationspåverkan
+      // förstöra bron (Gustafs beslut 2026-12-05): bara stridande figurer, allas broar
       const onBridge = { id: 8, owner: 0, type: "warrior", ...grid.coord(river), mp: 2 };
       const bw = { ...world, currentSeat: 0, roads: { [a]: 1, [river]: 1, [b]: 1 }, units: [onBridge] };
       const started = destroyBridge(bw, 0, 8).state;
@@ -87,7 +89,12 @@ for (let g = 0; g < 25; g++) {
       expectError(() => destroyBridge({ ...started, units: [{ ...started.units[0], mp: 2 }] }, 0, 8), "bränner redan");
       const gone = round(started);
       ok(!gone.roads[river] && gone.roads[a] && !gone.units[0].raze, "bron borta efter en runda, vägarna kvar");
-      ok(JSON.stringify(gone.relations ?? {}) === JSON.stringify(bw.relations ?? {}), "relationen påverkas inte");
+      ok(JSON.stringify(gone.relations ?? {}) === JSON.stringify(bw.relations ?? {}), "egen bro (eller utan ägare): relationen påverkas inte");
+      // någon annans bro (Gustafs önskemål 2026-12-13): fientlig redan när det börjar; krig förblir krig
+      const theirs = { ...bw, bridges: { [river]: { owner: 1, city: 99 } }, met: [[1], [0]] };
+      ok(relationBetween(destroyBridge(theirs, 0, 8).state, 0, 1) === "hostile", "någon annans bro: fientlig");
+      ok(relationBetween(destroyBridge({ ...theirs, relations: { "0-1": "war" } }, 0, 8).state, 0, 1) === "war", "krig förblir krig");
+      ok(destroyBridge(theirs, 0, 8).event.payload.owner === 1, "ägaren i händelsen");
       ok(bridgeProblem(bw, { ...onBridge, type: "worker" }) != null && bridgeProblem(bw, { ...onBridge, type: "settler" }) != null, "arbetare och bosättare kan inte riva");
       ok(bridgeProblem({ ...bw, roads: { [river]: 1 } }, { ...onBridge, owner: 1 }) == null, "allas broar");
       expectError(() => destroyBridge(gone, 0, 8), "ingen bro kvar");

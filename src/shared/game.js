@@ -558,7 +558,9 @@ export function destroyBridge(state, seat, unitId) {
   // tar en hel runda (Gustafs önskemål 2026-12-07): bron försvinner när ägarens nästa tur börjar (razeDone), om
   // figuren inte anfallits innan dess; en förskansning eller ett arbete bryts
   const units = state.units.map(u => { if (u.id !== unitId) return u; const { fortify, work, ...rest } = u; return { ...rest, mp: 0, riverStep: true, acted: true, raze: { kind: "bridge", tile: i } }; });
-  return { state: { ...state, units }, event: { type: "raze", seat, payload: { unitId, kind: "bridge", tile: i, at: [unit.q, unit.r] } } };
+  const owner = razeOwner(state, unit, "bridge");
+  const next = owner == null ? { ...state, units } : worsenRelation({ ...state, units }, seat, owner, "hostile");
+  return { state: next, event: { type: "raze", seat, payload: { unitId, kind: "bridge", tile: i, at: [unit.q, unit.r], ...(owner != null ? { owner } : {}) } } };
 }
 
 // ---- Träfästning (Gustafs beslut 2026-12-05) ----
@@ -676,8 +678,19 @@ export function pillage(state, seat, unitId) {
 // ändrade delarna av tillståndet och vad som förstördes.
 // ---- Förstöra träfästningar (Gustafs önskemål 2026-12-13) ----
 // En stridande figur som står på en träfästning kan förstöra den, som en bro: allas fästningar, tar en hel runda (klar när
-// ägarens nästa tur börjar, razeDone; avbryts om figuren anfalls), påverkar inte relationen (Claudes val, som broar). Trät
+// ägarens nästa tur börjar, razeDone; avbryts om figuren anfalls); någon annans gör relationen fientlig (razeRelationRisks). Trät
 // som fästningen höll blir ledigt.
+// Att bränna någon annans bro eller träfästning gör relationen fientlig (om den inte redan är det eller krig; Gustafs
+// önskemål 2026-12-13). Gäller redan när förstörelsen börjar, som för utvinningar. Broar från före v0.224 har ingen ägare.
+const razeOwner = (world, unit, kind) => {
+  const i = gridOf(world.map).index(unit.q, unit.r);
+  const owner = (kind === "fort" ? fortsOf(world) : bridgesOf(world))[i]?.owner;
+  return owner == null || owner === unit.owner ? null : owner;
+};
+export function razeRelationRisks(world, unit, kind, current) {
+  const owner = razeOwner(world, unit, kind);
+  return owner == null ? [] : relationRisks([{ other: owner, to: "hostile" }], current);
+}
 export function destroyFortProblem(world, unit) {
   if (!UNIT_TYPES[unit.type]?.strength || UNIT_TYPES[unit.type]?.civilian) return "Bara stridande figurer kan förstöra träfästningar";
   const i = gridOf(world.map).index(unit.q, unit.r);
@@ -694,7 +707,9 @@ export function destroyFort(state, seat, unitId) {
   if (problem) throw new Error(problem);
   const i = gridOf(state.map).index(unit.q, unit.r);
   const units = state.units.map(u => { if (u.id !== unitId) return u; const { fortify, work, ...rest } = u; return { ...rest, mp: 0, riverStep: true, acted: true, raze: { kind: "fort", tile: i } }; });
-  return { state: { ...state, units }, event: { type: "raze", seat, payload: { unitId, kind: "fort", tile: i, at: [unit.q, unit.r] } } };
+  const owner = razeOwner(state, unit, "fort");
+  const next = owner == null ? { ...state, units } : worsenRelation({ ...state, units }, seat, owner, "hostile");
+  return { state: next, event: { type: "raze", seat, payload: { unitId, kind: "fort", tile: i, at: [unit.q, unit.r], ...(owner != null ? { owner } : {}) } } };
 }
 function razeDone(state, p) {
   const grid = gridOf(state.map);
@@ -1581,8 +1596,9 @@ export function playerView(state, seat) {
       // träfästningar på utforskade rutor (hemboningen bara för egna, för resursanspråket)
       forts: Object.fromEntries(Object.entries(state.forts ?? {}).filter(([i]) => explored.has(Number(i)))
         .map(([i, f]) => [i, f.owner === seat ? f : { owner: f.owner }])),
-      // broarnas anspråk: bara egna (för resursen)
-      bridges: Object.fromEntries(Object.entries(state.bridges ?? {}).filter(([, b]) => b.owner === seat)),
+      // broar: egna med anspråket (för resursen), andras på utforskade rutor bara med ägaren (för varningen om relationen)
+      bridges: Object.fromEntries(Object.entries(state.bridges ?? {}).filter(([i, b]) => b.owner === seat || explored.has(Number(i)))
+        .map(([i, b]) => [i, b.owner === seat ? b : { owner: b.owner }])),
     },
     decoSalt: state.decoSalt,
     civs: state.civs,
@@ -2138,6 +2154,7 @@ export function replayFor(events, seat) {
     if (e.type === "raze") {
       const p = e.payload ?? {};
       if (p.kind === "improvement" && p.owner === seat) out.push({ id: e.id, seat: e.seat, type: "razing", resource: p.resource, at: p.at });
+      if ((p.kind === "bridge" || p.kind === "fort") && p.owner === seat) out.push({ id: e.id, seat: e.seat, type: "razing", kind: p.kind, at: p.at });
       continue;
     }
     // förstörd förädling (spel från före v0.240, då det skedde direkt): ägaren får veta det (en ruta, spelas inte upp)
