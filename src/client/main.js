@@ -29,14 +29,32 @@ function drawStartArt(svg) {
   // ritas bakifrån och fram så att sidorna hamnar rätt
   const order = grid.indices().map(i => { const h = grid.coord(i); return { i, ...at(h.q, h.r) }; }).sort((a, b) => a.z - b.z || a.x - b.x);
   const box = { x0: Infinity, x1: -Infinity, z0: Infinity, z1: -Infinity };
+  // bara den största ön (Gustafs önskemål 2026-12-13): inga poler, inga småöar, kustvattnet bara runt den
+  const isLand = i => !isSea(map.terrain[i]) && !terrainInfo(map.terrain[i]).place?.poleRows;
+  let island = new Set();
+  const seen = new Set();
+  for (const s0 of grid.indices()) {
+    if (seen.has(s0) || !isLand(s0)) continue;
+    const part = new Set([s0]), stack = [s0];
+    seen.add(s0);
+    while (stack.length) for (const { j } of grid.neighbors(stack.pop()))
+      if (j !== undefined && !seen.has(j) && isLand(j)) { seen.add(j); part.add(j); stack.push(j); }
+    if (part.size > island.size) island = part;
+  }
   for (const { i, x, z } of order) {
     const t = map.terrain[i];
     if (terrainInfo(t).place?.poleRows) continue;   // polernas is hör inte till bilden av landet
     if (isSea(t)) {
-      const coast = grid.neighbors(i).some(({ j }) => j !== undefined && !isSea(map.terrain[j]));
+      // kustvatten bara bredvid ön och inte över kartans kant (rutan bredvid ska ligga intill i bilden)
+      const coast = grid.neighbors(i).some(({ j }) => {
+        if (j === undefined || !island.has(j)) return false;
+        const h = grid.coord(j), p = at(h.q, h.r);
+        return Math.hypot(p.x - x, p.z - z) < S * 2.5;
+      });
       if (coast) shallow += `<polygon points="${pts(x, z + 3, S)}"/>`;
       continue;
     }
+    if (!island.has(i)) continue;
     box.x0 = Math.min(box.x0, x); box.x1 = Math.max(box.x1, x); box.z0 = Math.min(box.z0, z); box.z1 = Math.max(box.z1, z);
     const look = lookOf(t);
     sides += `<polygon points="${pts(x, z + DEPTH, S)}" fill="${hex(look.side ?? 0x6a6a60)}"/>`;

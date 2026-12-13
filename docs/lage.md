@@ -1,6 +1,6 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-12, main på v0.369.
+Senast: 2026-12-12, main på v0.370.
 
 ## Pågående spel
 - 3 aktiva spel (7KGY, 7WF6, SKDS; JH8H och lobbyn 5Y6D raderade 2026-12-10, testspelen 2R85 och ND98 med Test1 och Toll83 raderade 2026-12-12; testspelet 7DU2 flyttat från regelversion 15 till 17 2026-12-13, Gustafs beslut), 8 spelarkonton. Alla skapade efter att de gamla
