@@ -176,3 +176,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   plus raderade spel som finns i turloggen; lobbyer räknas inte. Spel raderade före turloggen (2026-12-13) syns inte.
 - Gustafs önskemål 2026-12-13 (v0.391): det egna namnet på startsidan ("Inloggad som …") öppnar samma ruta; texten med snitt per
   drag på startsidan är borttagen.
+- Gustafs beslut 2026-12-13 (v0.392): natten 00–06 svensk tid räknas inte i snitt per drag (`awakeSeconds` i players.js, med sommartid).
+  Loggen sparar hela tiden (`seconds`); natten räknas bort när snittet räknas ut, så det gäller även redan loggade drag.

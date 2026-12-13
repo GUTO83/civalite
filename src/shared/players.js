@@ -7,6 +7,32 @@ export function cleanPlayerName(name) {
     .slice(0, PLAYER_NAME_MAX).join("").trim();
 }
 
+// Natten räknas inte i tiden för ett drag (Gustafs beslut 2026-12-13): 00–06 svensk tid.
+export const NIGHT_HOURS = [0, 6];
+const TZ = "Europe/Stockholm";
+// Svensk lokal tid (år, månad 1–12, dag, timme) → tidpunkt i ms; tar hänsyn till sommartid
+function stockholmToUtc(y, m, d, h) {
+  const guess = Date.UTC(y, m - 1, d, h);
+  const parts = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { timeZone: TZ, hourCycle: "h23",
+    year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric" }).formatToParts(guess).map(x => [x.type, +x.value]));
+  const offset = Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute) - guess;
+  return guess - offset;
+}
+// Sekunder mellan två tidpunkter (ms) utan nattens timmar
+export function awakeSeconds(start, end) {
+  if (!(end > start)) return 0;
+  const [from, to] = NIGHT_HOURS;
+  const local = new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(start).split("-").map(Number);   // ÅÅÅÅ-MM-DD
+  let night = 0;
+  for (let day = Date.UTC(local[0], local[1] - 1, local[2]); ; day += 86400000) {
+    const dt = new Date(day), y = dt.getUTCFullYear(), m = dt.getUTCMonth() + 1, d = dt.getUTCDate();
+    const n0 = stockholmToUtc(y, m, d, from), n1 = stockholmToUtc(y, m, d, to);
+    if (n0 >= end) break;
+    night += Math.max(0, Math.min(end, n1) - Math.max(start, n0));
+  }
+  return Math.round((end - start - night) / 1000);
+}
+
 // Snittid per drag som text (Gustafs önskemål 2026-12-13): i timmar, men i dygn när den är över ett dygn
 export function formatTurnTime(seconds) {
   const hours = seconds / 3600;

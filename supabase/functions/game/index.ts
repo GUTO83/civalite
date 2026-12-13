@@ -62,7 +62,7 @@ import { createClient } from "npm:@supabase/supabase-js@2.119.1";
 import webpush from "npm:web-push@3.6.7";
 import { createGame, checkSettings, applyMove, foundCity, renameCity, setCityBuild, setCapital, cancelWork, disbandUnit, startImprove, startRoad, startFortify, skipUnit, pillage, startFort, destroyBridge, destroyFort, revokeClaim, equipUnit, transferUnit, applyDiplomacy, respondProposal, answerCall, chooseCapture, resign, expandBorder, setResearch, endTurn, updateContacts, playerView, replayFor, REPLAY_TYPES, PLAYER_COLORS } from "../../../src/shared/game.js";
 import { CIVS } from "../../../src/shared/civs.js";
-import { cleanPlayerName, DEFAULT_TEMPO } from "../../../src/shared/players.js";
+import { cleanPlayerName, DEFAULT_TEMPO, awakeSeconds } from "../../../src/shared/players.js";
 import { applyAttack } from "../../../src/shared/combat.js";
 
 const CORS = {
@@ -511,12 +511,14 @@ async function logTurn(game: any, accountId: string) {
   if (error) console.error("turlogg:", error);
 }
 
-// Snittiden per drag för ett spelarkonto: { seconds, count }, eller null utan loggade drag
+// Snittiden per drag för ett spelarkonto (utan natten): { seconds, count }, eller null utan loggade drag
 async function turnTimeFor(accountId: string) {
-  const { data, error } = await db.from("turn_log").select("seconds").eq("account_id", accountId);
+  // natten (00–06 svensk tid) räknas inte (Gustafs beslut 2026-12-13); seconds i loggen är hela tiden
+  const { data, error } = await db.from("turn_log").select("started_at, ended_at").eq("account_id", accountId);
   if (error) throw error;
   if (!data?.length) return null;
-  return { seconds: Math.round(data.reduce((a: number, r: any) => a + r.seconds, 0) / data.length), count: data.length };
+  const total = data.reduce((a: number, r: any) => a + awakeSeconds(Date.parse(r.started_at), Date.parse(r.ended_at)), 0);
+  return { seconds: Math.round(total / data.length), count: data.length };
 }
 
 // Om en spelare (Gustafs önskemål 2026-12-13): när kontot skapades, antal spel och snittid per drag.

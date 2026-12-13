@@ -21,3 +21,13 @@ assert.ok(tempoFits(undefined, { seconds: 1e6 }));   // äldre spel utan tempo
 assert.ok(!tempoFits("alert", { seconds: 7200 }));
 assert.ok(tempoFits("week", { seconds: 2e5 }));
 console.log("speltempo: ok");
+
+// Natten 00–06 svensk tid räknas inte
+import { awakeSeconds } from "../src/shared/players.js";
+const t = s => Date.parse(s);
+assert.equal(awakeSeconds(t("2026-12-13T10:00:00+01:00"), t("2026-12-13T12:00:00+01:00")), 7200);           // dag: hela tiden
+assert.equal(awakeSeconds(t("2026-12-13T23:00:00+01:00"), t("2026-12-14T07:00:00+01:00")), 2 * 3600);       // över natten: 8 h − 6 h
+assert.equal(awakeSeconds(t("2026-12-14T02:00:00+01:00"), t("2026-12-14T05:00:00+01:00")), 0);              // mitt i natten
+assert.equal(awakeSeconds(t("2026-12-13T12:00:00+01:00"), t("2026-12-15T12:00:00+01:00")), 36 * 3600);      // två dygn: 48 − 12
+assert.equal(awakeSeconds(t("2026-07-01T23:30:00+02:00"), t("2026-07-02T06:30:00+02:00")), 3600);           // sommartid
+console.log("natten: ok");
