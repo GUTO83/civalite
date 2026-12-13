@@ -42,6 +42,7 @@
 //   end_turn    { code }                                 -> samma som get_game
 //   resign      { code }                                 -> samma som get_game   (spelaren ger upp: ute, boningarna blir ruiner; även utanför sin tur)
 //   close_game  { code }                                 -> { closed: true }   (vinnaren stänger ett avslutat spel: det raderas)
+//   player_info { code, seat }                           -> { name, createdAt, games, turnTime }   (rutan när man trycker på ett namn i lobbyn)
 //   my_games    {}                                       -> { games: [...] }
 //   push_key    {}                                       -> { publicKey }   (serverns publika nyckel för webbnotiser)
 //   push_subscribe { subscription }                      -> { ok: true }    (webbläsarens prenumeration: { endpoint, keys: { p256dh, auth } })
@@ -517,6 +518,26 @@ async function turnTimeFor(accountId: string) {
   return { seconds: Math.round(data.reduce((a: number, r: any) => a + r.seconds, 0) / data.length), count: data.length };
 }
 
+// Om en spelare (Gustafs önskemål 2026-12-13): när kontot skapades, antal spel och snittid per drag.
+// Antal spel: startade spel som finns kvar plus raderade spel i turloggen (lobbyer räknas inte; Claudes val).
+async function playerInfoAction(body: any) {
+  const { game, players } = await loadGame(body?.code);
+  const p = players.find(x => x.seat === Number(body?.seat));
+  if (!p) throw new UserError("Ingen spelare på den platsen", 404);
+  const [{ data: acc, error }, { data: rows, error: gErr }, { data: logged, error: lErr }] = await Promise.all([
+    db.from("accounts").select("name, created_at").eq("id", p.user_id).single(),
+    db.from("game_players").select("games(code, status)").eq("user_id", p.user_id),
+    db.from("turn_log").select("game_code").eq("account_id", p.user_id),
+  ]);
+  if (error) throw error;
+  if (gErr) throw gErr;
+  if (lErr) throw lErr;
+  const codes = new Set<string>();
+  for (const r of rows ?? []) if ((r as any).games && (r as any).games.status !== "lobby") codes.add((r as any).games.code);
+  for (const r of logged ?? []) codes.add((r as any).game_code);
+  return { name: acc.name, createdAt: acc.created_at, games: codes.size, turnTime: await turnTimeFor(p.user_id) };
+}
+
 const moveAction = (userId: string, body: any) =>
   playAction(userId, body, (state, seat) => applyMove(state, seat, Number(body?.unitId), Number(body?.q), Number(body?.r), body?.choice ?? null));
 const foundCityAction = (userId: string, body: any) =>
@@ -675,6 +696,7 @@ Deno.serve(async (req) => {
       case "end_turn": return json(await endTurnAction(userId, body));
       case "close_game": return json(await closeGameAction(userId, body));
       case "resign": return json(await resignAction(userId, body));
+      case "player_info": return json(await playerInfoAction(body));
       case "my_games": return json(await myGamesAction(userId));
       case "push_key": return json(await pushKeyAction());
       case "push_subscribe": return json(await pushSubscribeAction(userId, body));

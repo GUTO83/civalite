@@ -38,9 +38,11 @@
   #newGameView { display: grid; place-items: center; padding: 72px 16px 24px; }
   /* spelarkontot */
   /* inloggningen: en ruta ovanpå startsidan */
-  #accountView, #tempoView { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 24px 16px; overflow-y: auto;
+  #accountView, #tempoView, #playerView { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 24px 16px; overflow-y: auto;
     background: rgba(6, 18, 28, .72); }
-  #accountView[hidden], #tempoView[hidden] { display: none; }
+  #accountView[hidden], #tempoView[hidden], #playerView[hidden] { display: none; }
+  #playerFacts { white-space: pre-line; }
+  .seats button.who { display: inline; min-height: 0; padding: 0; margin: 0; background: none; border: 0; box-shadow: none; color: inherit; font: inherit; font-weight: 600; text-decoration: underline dotted; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .card.account { display: grid; gap: 14px; }
   .card.account .field { display: grid; gap: 6px; }
   .card.account input { width: 100%; font-size: 18px; }
@@ -558,7 +560,7 @@
 </script>
 </head>
 <body>
-<div class="version" id="version">v0.389</div>
+<div class="version" id="version">v0.390</div>
 <section id="start" class="sea">
   <div class="start-inner">
     <svg id="startArt" class="art" role="img" aria-label="En ö med fält, skogar, kullar och berg"></svg>
@@ -583,6 +585,13 @@
 </section>
 
 <!-- Spelarkonto (Gustafs önskemål 2026-12-09): krävs för att spela; visas när enheten inte är inloggad på något konto -->
+<section id="playerView" hidden>
+  <div class="card account">
+    <h2 id="playerName"></h2>
+    <p id="playerFacts" class="lead"></p>
+    <button id="playerClose" class="primary" type="button">Stäng</button>
+  </div>
+</section>
 <section id="tempoView" hidden>
   <div class="card account">
     <h2>Passar tempot dig?</h2>

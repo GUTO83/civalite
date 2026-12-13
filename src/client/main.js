@@ -122,7 +122,9 @@ function seatList(game, { mySeat = null, onCiv = null, onJoin = null, onColor = 
     const dot = el("i");
     if (p) dot.style.background = p.color;
     const mine = p && seat === mySeat;
-    const label = el("b", { textContent: p ? p.name : "Ledig plats" });   // namnet från spelarkontot
+    // namnet från spelarkontot; ett tryck visar rutan om spelaren (Gustafs önskemål 2026-12-13)
+    const label = p ? el("button", { type: "button", className: "who", textContent: p.name, onclick: () => showPlayerInfo(game.code, seat, p.name) })
+      : el("b", { textContent: "Ledig plats" });
     const who = el("span", { className: "name" }, dot, label,
       ...(mine ? [el("small", { textContent: "du" })] : []));
     let civ;
@@ -172,6 +174,22 @@ function showPanel(...kids) {
   panel.replaceChildren(...kids);
   panel.hidden = kids.length === 0;
 }
+
+// Rutan om en spelare: när kontot skapades, antal spel och snittid per drag (Gustafs önskemål 2026-12-13)
+async function showPlayerInfo(code, seat, name) {
+  $("playerName").textContent = name;
+  $("playerFacts").textContent = "Hämtar…";
+  $("playerView").hidden = false;
+  try {
+    const info = await call("player_info", { code, seat });
+    const created = new Date(info.createdAt).toLocaleDateString("sv-SE", { day: "numeric", month: "long", year: "numeric" });
+    $("playerFacts").textContent = `Konto skapat ${created}\nSpel: ${info.games}\nSnitt per drag: `
+      + (info.turnTime ? formatTurnTime(info.turnTime.seconds) : "inga drag än");
+  } catch (err) {
+    $("playerFacts").textContent = err.message;
+  }
+}
+$("playerClose").addEventListener("click", () => { $("playerView").hidden = true; });
 
 // Speltempo (Gustafs önskemål 2026-12-13): raden som visas när man går med och i lobbyn (äldre spel har inget tempo)
 function tempoLine(game) {

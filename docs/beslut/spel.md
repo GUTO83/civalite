@@ -171,3 +171,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   (snitt per drag högst 1 timme), "Så snart du kan" (1 timme till 1 dygn, förval) och "Ses nästa vecka" (över 1 dygn). Tempot visas
   när man går med (länk) och i lobbyn. Passar ens snitt inte tempot kommer en varningsruta med "Gå med ändå"/"Avbryt", även när
   man går med med kod. Konto utan snitt passar alla tempon (Gustafs beslut). Äldre spel utan tempo: ingen rad, ingen varning.
+- Gustafs önskemål 2026-12-13 (v0.390): spelarnamnen i lobbyn (och i listan när man går med) går att trycka på; en ruta visar när
+  kontot skapades, antal spel och snitt per drag (serveranrop `player_info`). Claudes val: antal spel = startade spel som finns kvar
+  plus raderade spel som finns i turloggen; lobbyer räknas inte. Spel raderade före turloggen (2026-12-13) syns inte.
