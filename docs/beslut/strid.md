@@ -124,3 +124,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   ägarens utrustning (t.ex. flintyxa), broar och träfästningar, som om ägaren återkallat dem: de räknar ned 3 rundor hos den förra
   ägaren och försvinner. Pågående bygge av bro/träfästning med boningens trä avbryts; byggda enheters anspråk släpps. Utvinningarna
   följer med en övertagen boning. Den nya ägarens boning belastas aldrig av den förra ägarens anspråk (gäller bokföringen i alla spel).
+- Gustafs önskemål 2026-12-13 (v0.387, regelversion 23): ett steg in i en fientlig kontrollzon utifrån kostar som vanligt, så man kan
+  anfalla figuren om förflyttningen räcker – men samma tur går man inte vidare till en annan ruta i zonen. Står figuren i zonen när
+  turen börjar kan den ta ett steg till en annan zonruta, sedan inget mer. Ut ur zonen som vanligt. Version 16–22: steget in tog allt.

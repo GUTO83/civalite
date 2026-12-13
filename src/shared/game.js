@@ -50,7 +50,10 @@ import { makeRng } from "./rng.js";
 //  21: raseras en boning förstörs också dess utvinningar (Gustafs önskemål 2026-12-13; version 20: de stod kvar)
 //  22: tas en boning över eller raseras upphör de resurser den gav till den förra ägarens utrustning, broar och träfästningar,
 //      som om ägaren återkallat dem (Gustafs önskemål 2026-12-13; version 21: de stod kvar och räknades mot nya ägarens boning)
-export const RULES_VERSION = 22;
+//  23: in i en fientlig kontrollzon utifrån kostar som vanligt (man kan anfalla om förflyttningen räcker), men inte gå vidare
+//      till en annan zonruta samma tur; står man i zonen när turen börjar kan man ta ett steg till en annan zonruta, sedan
+//      inget mer (Gustafs önskemål 2026-12-13; version 16–22: steg in i zonen tog all förflyttning)
+export const RULES_VERSION = 23;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const PLAYER_COLORS = ["#d8453d", "#3a7bd5", "#e9b824", "#8e5cc9", "#2fa36b", "#e27b2e"];
@@ -1779,8 +1782,12 @@ export function reachableTiles(world, unit, opts = {}) {
       }
   // regelversion 16 (Gustafs önskemål 2026-12-12): steg in på en ruta i zonen tar all förflyttning – från utanför eller från en
   // annan ruta i zonen (står man i zonen kan man alltså ta ett steg, sedan inget mer). Version 13–15: zon till zon gick inte alls.
-  const stopZoc = rulesAtLeast(world, 16);
-  const blockZoc = rulesAtLeast(world, 13) && !stopZoc;
+  // regelversion 23 (Gustafs önskemål 2026-12-13): in i zonen utifrån kostar som vanligt; från zonen till zonen går bara som
+  // turens första steg från rutan figuren står på (och tar då all förflyttning) – har den gått in i zonen den här turen
+  // kan den inte gå vidare till en annan zonruta, bara anfalla (opts.attackAt) eller gå ut ur zonen.
+  const v23 = rulesAtLeast(world, 23);
+  const stopZoc = rulesAtLeast(world, 16) && !v23;
+  const blockZoc = rulesAtLeast(world, 13) && !rulesAtLeast(world, 16);
   const entersZoc = b => [...(zoc.get(b) ?? [])].some(o => zoneNow(o));
   // steget från a till b går från zonen till zonen hos någon vars zon gäller för steget
   const zocStep = (a, b) => [...(zoc.get(b) ?? [])].some(o => zoc.get(a)?.has(o)
@@ -1809,11 +1816,12 @@ export function reachableTiles(world, unit, opts = {}) {
         if (!(bonusFree && (alongRiver(world.map, cur.i, d) || (roadLike(cur.i) && roadLike(j))))) continue;
         bonus = true;
       }
-      const inZoc = stopZoc ? entersZoc(j) : zocStep(cur.i, j);   // in i zonen (v16), annars från zonen till zonen
+      const inZoc = stopZoc ? entersZoc(j) : zocStep(cur.i, j);   // in i zonen (v16–22), annars från zonen till zonen
+      if (v23 && inZoc && !(cur.i === startIdx && fullMoves) && j !== opts.attackAt) continue;
       // regelversion 13 (Gustafs önskemål 2026-12-12): från zonen till zonen går inte alls; ett anfall på en figur
       // (opts.attackAt) går om förflyttningen räcker, och kostar som vanligt
       if (inZoc && blockZoc && j !== opts.attackAt) continue;
-      const left = inZoc && !blockZoc ? 0 : Math.max(0, thirds(cur.left - cost));
+      const left = inZoc && !blockZoc && !(v23 && j === opts.attackAt) ? 0 : Math.max(0, thirds(cur.left - cost));
       // spärr för extrasteget bara efter ett steg in på en flodruta utifrån; att gå in på en väg utifrån
       // spärrar inte (Gustafs beslut 2026-12-04)
       // en bro (väg på flodrutan) stoppar aldrig, inte heller upp på den utifrån; bara en flodruta utan bro gör det

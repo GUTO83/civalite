@@ -72,6 +72,16 @@ for (const [relation, version, zocOn] of [["war", 8, true], ["hostile", 8, true]
   const outside = { ...fromEdge, ...grid.coord(grid.index(3, 0)) };
   const r16 = reachableTiles({ ...st, units: [outside, foe], rulesVersion: 16 }, outside);
   ok(r16.get(edge)?.left === 0 && ![...r16.values()].some(t => t.path.length > 1 && t.path.slice(0, -1).some(([q, r]) => grid.index(q, r) === edge)), "v16: in i zonen utifrån tar all förflyttning");
+  // version 23 (Gustafs önskemål 2026-12-13): in i zonen utifrån kostar som vanligt och man kan anfalla, men inte gå vidare i zonen
+  const near = { ...outside, ...grid.coord(grid.index(4, 0)) };   // bredvid zonen, utanför den
+  const r23 = reachableTiles({ ...st, units: [near, foe], rulesVersion: 23 }, near);
+  ok(r23.get(edge)?.left > 0, "v23: in i zonen utifrån ska inte ta all förflyttning");
+  ok(!r23.has(inner), "v23: vidare till en annan zonruta samma tur");
+  const atEdge = { ...outside, ...grid.coord(edge), mp: 1 };   // gått in i zonen, förflyttning kvar
+  ok(attackProblem({ ...st, units: [atEdge, foe], rulesVersion: 23 }, atEdge, foe.q, foe.r) === null, "v23: anfall efter att ha gått in i zonen");
+  ok(!reachableTiles({ ...st, units: [atEdge, foe], rulesVersion: 23 }, atEdge).has(inner), "v23: zon till zon efter att ha gått");
+  const r23s = reachableTiles({ ...w, rulesVersion: 23 }, fromEdge);   // står i zonen från turens början
+  ok(r23s.get(inner)?.left === 0, "v23: ett steg inom zonen från turens början, sedan inget mer");
   // en annan fiendefigur vars zon täcker båda rutorna stoppar inte anfallet
   const foe2 = { id: 3, owner: 1, type: "warrior", ...grid.coord(inner), hp: 10 };
   ok(attackProblem({ ...st, units: [fromEdge, foe, foe2], rulesVersion: 13 }, fromEdge, foe.q, foe.r) === null, "v13: anfall i två figurers zon gick inte");
