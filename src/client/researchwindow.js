@@ -73,7 +73,7 @@ function techTree(o) {
     ic.setAttribute("viewBox", "0 0 24 24"); ic.setAttribute("class", "tt-icon"); ic.innerHTML = TECHS[t].icon ?? "";
     const txt = el("div", "tt-text");
     txt.append(el("b", "", techName(t)), el("small", "", known ? "Klar" : now ? "Forskar nu"
-      : open && !offered.has(t) ? "Inte bland valen nu" : `${TECHS[t].cost} forskning`));
+      : open && !offered.has(t) ? "Inte bland valen nu" : `${TECHS[t].cost} forskning`));   // äldre server: 3 slumpade
     node.append(ic, txt);
     node.title = unlocksText(t) || techName(t);
     area.append(node);

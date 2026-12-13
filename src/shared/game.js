@@ -1001,19 +1001,15 @@ export function researchTurnsLeft(research, tech, perRound) {
 }
 
 // Spelaren väljer vad hen forskar på (på sin tur). null = inget.
-// Forskningsval (Gustafs beslut 2026-12-04): varje gång spelaren ska välja dras slumpmässigt RESEARCH_CHOICES
+// Forskningsval (Gustafs beslut 2026-12-04, ersatt 2026-12-13 av alla tillgängliga): förut drogs slumpmässigt RESEARCH_CHOICES
 // teknologier bland dem spelaren kan forska på (alla förutsättningar klara). Dragningen beror bara på
 // spelaren och hur många teknologier hen har, så valen står kvar tills en teknologi blir klar och dras
 // sedan om. state.researchSalt är spelets hemliga slump för detta (skickas inte till spelarna).
 export const RESEARCH_CHOICES = 3;
+// Valen: alla teknologier vars krav är uppfyllda (Gustafs önskemål 2026-12-13; förut 3 slumpade, RESEARCH_CHOICES).
+// Gäller alla spel – det ändrar inget i spelets tillstånd, bara vad man får välja bland.
 export function researchOffer(state, seat) {
-  const known = playerTechs(state, seat);
-  const options = availableTechs(known);
-  if (options.length <= RESEARCH_CHOICES) return options;
-  const rng = makeRng((((state.researchSalt ?? state.decoSalt ?? 1) >>> 0) ^ Math.imul(seat + 1, 0x9e3779b1) ^ Math.imul(known.length + 1, 0x85ebca6b)) >>> 0);
-  const pool = [...options];
-  for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
-  return pool.slice(0, RESEARCH_CHOICES);
+  return availableTechs(playerTechs(state, seat));
 }
 export function setResearch(state, seat, tech) {
   if (state.currentSeat !== seat) throw new Error("Det är inte din tur");

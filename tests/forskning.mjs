@@ -1,6 +1,6 @@
 // Forskning: boningarnas storlek ger forskning varje runda; när den räcker får spelaren
 // teknologin och resursen den låser upp syns. Bara tillgängliga teknologier kan väljas.
-import { createGame, foundCity, endTurn, setResearch, playerView, researchPerRound, researchTurnsLeft, researchOffer, RESEARCH_CHOICES } from "../src/shared/game.js";
+import { createGame, foundCity, endTurn, setResearch, playerView, researchPerRound, researchTurnsLeft, researchOffer } from "../src/shared/game.js";
 import { TECHS, START_TECHS, availableTechs } from "../src/shared/techs.js";
 import { RESOURCES } from "../src/shared/resources.js";
 
@@ -25,9 +25,9 @@ for (let g = 0; g < 30; g++) {
   expectError(() => setResearch(state, 1, "hunting"), "inte din tur");
   expectError(() => setResearch(state, 0, "masonry"), "Stenhuggning kommer senare");
   state = foundCity(state, 0, state.units.find(u => u.owner === 0 && u.type === "settler").id).state;
-  // forskningsvalen (Gustafs beslut 2026-12-04): tre slumpade bland dem man kan forska på, stabila tills en blir klar
+  // forskningsvalen (Gustafs önskemål 2026-12-13): alla man kan forska på (förut tre slumpade)
   const offer = researchOffer(state, 0);
-  if (offer.length !== Math.min(RESEARCH_CHOICES, availableTechs(state.techs[0]).length) || offer.some(t => !availableTechs(state.techs[0]).includes(t))) { bad++; console.log("fel val", offer); }
+  if (JSON.stringify(offer) !== JSON.stringify(availableTechs(state.techs[0]))) { bad++; console.log("fel val", offer); }
   if (JSON.stringify(researchOffer(state, 0)) !== JSON.stringify(offer)) { bad++; console.log("valen ändras"); }
   if (JSON.stringify(playerView(state, 0).researchOptions) !== JSON.stringify(offer)) { bad++; console.log("vyn har inte valen"); }
   if ("researchSalt" in playerView(state, 0)) leaks++;
