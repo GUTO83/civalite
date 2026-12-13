@@ -169,7 +169,7 @@ export function renderCityWindow(root, o) {
         now.append(stop);
       }
     } else {
-      now.append(el("b", "", "Bygger inget"), el("div", "cw-muted", `${num(stock)} produktion sparad till nästa bygge`));
+      now.append(el("b", "", "Bygger inget"));   // ingen text om sparad produktion (Gustafs önskemål 2026-12-13)
     }
     body.append(now);
 

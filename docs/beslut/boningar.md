@@ -152,3 +152,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   byggda enheters och utrustningens anspråk) till en egen boning med resursen ledig, i första hand den nya; nedräkningen nollställs.
   Byggnader och återkallade anspråk flyttas inte. `moveClaims`, körs vid anläggning, utökning och turens början. Claudes val: en
   felrättelse, så ingen ny regelversion (gäller även pågående spel; ditt spel rättas när din nästa tur börjar).
+- Gustafs önskemål 2026-12-13 (v0.361): när boningen inte bygger något står bara "Bygger inget" – ingen text om sparad produktion. Regeln att produktionen samlas och följer med till nästa bygge (2026-12-05) finns kvar.
