@@ -133,3 +133,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
     Alla har stengrund och dörren mot mitten.
   - Detaljer: eldstaden mitt i byn med rök, stigar från eldstaden till varje dörr, en brunn, en vedtrave, en torkställning med en hud,
     ett staketstycke och flaggstången. Allt följer marken på kullar. Färgerna `path`, `hearthSmoke`, `well`, `wellWater`, `hide`.
+- Gustafs önskemål 2026-12-13 (v0.371): vägen fram till en bro är en mjuk kurva (ut från kanten rakt in i rutan, in på bron längs brons riktning) i stället för raka band. Går floden genom kanten mellan två broar (eller bro och boning) flyttas vägens punkt på kanten 0,22 åt sidan (samma sida från båda rutorna), så att vägen inte går över vattnet.

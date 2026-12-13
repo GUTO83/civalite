@@ -433,11 +433,35 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
         segs = [line(ends[0], ends[1], 12)];
         bridgeSeg = segs[0];
         for (const d of toward) {
-          const e = edgeMid(d), side = (e[0] - mid[0]) * cross[0] + (e[1] - mid[1]) * cross[1];
-          segs.push(line(e, ends[side >= 0 ? 1 : 0], 10));
+          // går floden ut genom samma kant (väg mellan två broar) flyttas vägens punkt på kanten åt sidan, så att vägen
+          // inte går över vattnet; båda rutorna väljer samma sida (Gustafs önskemål 2026-12-13)
+          let e = edgeMid(d);
+          if ((map.rivers?.[i] ?? []).includes(d)) {
+            const el = Math.hypot(e[0], e[1]) || 1;
+            let t = [-e[1] / el, e[0] / el];
+            if (t[0] < -1e-6 || (Math.abs(t[0]) <= 1e-6 && t[1] < 0)) t = [-t[0], -t[1]];   // samma riktning i världen från båda håll
+            e = [e[0] + t[0] * 0.22, e[1] + t[1] * 0.22];
+          }
+          const sgn = (e[0] - mid[0]) * cross[0] + (e[1] - mid[1]) * cross[1] >= 0 ? 1 : -1;
+          const end = ends[sgn > 0 ? 1 : 0];
+          // mjuk kurva (Gustafs önskemål 2026-12-13): ut från kanten rakt in i rutan och in på bron längs brons riktning
+          const el = Math.hypot(e[0], e[1]) || 1, inward = [-e[0] / el, -e[1] / el];
+          const span = Math.hypot(end[0] - e[0], end[1] - e[1]), k = Math.min(0.2, span * 0.45);
+          segs.push(Array.from({ length: 13 }, (_, s) => bezier(e, [e[0] + inward[0] * k, e[1] + inward[1] * k],
+            [end[0] + cross[0] * sgn * k, end[1] + cross[1] * sgn * k], end, s / 12)));
         }
       } else {
-        segs = toward.map(d => { const [ex, ez] = edgeMid(d); return Array.from({ length: 13 }, (_, s) => [ex * s / 12, ez * s / 12]); });
+        segs = toward.map(d => {
+          let [ex, ez] = edgeMid(d);
+          // boning vid en flod: vägen mot en bro längs floden når kanten vid samma flyttade punkt som brons väg
+          if (lines && (map.rivers?.[i] ?? []).includes(d)) {
+            const el = Math.hypot(ex, ez) || 1;
+            let t = [-ez / el, ex / el];
+            if (t[0] < -1e-6 || (Math.abs(t[0]) <= 1e-6 && t[1] < 0)) t = [-t[0], -t[1]];
+            ex += t[0] * 0.22; ez += t[1] * 0.22;
+          }
+          return Array.from({ length: 13 }, (_, s) => [ex * s / 12, ez * s / 12]);
+        });
         if (!segs.length && roadHere) segs.push(Array.from({ length: 5 }, (_, s) => [-0.16 + 0.08 * s, 0]));
       }
       for (const pts of segs) {
