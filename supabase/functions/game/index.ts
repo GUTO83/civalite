@@ -42,7 +42,8 @@
 //   end_turn    { code }                                 -> samma som get_game
 //   resign      { code }                                 -> samma som get_game   (spelaren ger upp: ute, boningarna blir ruiner; även utanför sin tur)
 //   close_game  { code }                                 -> { closed: true }   (vinnaren stänger ett avslutat spel: det raderas)
-//   player_info { code, seat }                           -> { name, createdAt, games, turnTime }   (rutan när man trycker på ett namn i lobbyn)
+//   player_info { code, seat } eller {}                  -> { name, createdAt, games, turnTime }   (rutan när man trycker på ett namn i lobbyn;
+//                                                                       utan kod: det egna kontot, från startsidan)
 //   my_games    {}                                       -> { games: [...] }
 //   push_key    {}                                       -> { publicKey }   (serverns publika nyckel för webbnotiser)
 //   push_subscribe { subscription }                      -> { ok: true }    (webbläsarens prenumeration: { endpoint, keys: { p256dh, auth } })
@@ -520,10 +521,14 @@ async function turnTimeFor(accountId: string) {
 
 // Om en spelare (Gustafs önskemål 2026-12-13): när kontot skapades, antal spel och snittid per drag.
 // Antal spel: startade spel som finns kvar plus raderade spel i turloggen (lobbyer räknas inte; Claudes val).
-async function playerInfoAction(body: any) {
-  const { game, players } = await loadGame(body?.code);
-  const p = players.find(x => x.seat === Number(body?.seat));
-  if (!p) throw new UserError("Ingen spelare på den platsen", 404);
+async function playerInfoAction(userId: string, body: any) {
+  let p = { user_id: userId };
+  if (body?.code != null) {
+    const { players } = await loadGame(body.code);
+    const found = players.find(x => x.seat === Number(body?.seat));
+    if (!found) throw new UserError("Ingen spelare på den platsen", 404);
+    p = found;
+  }
   const [{ data: acc, error }, { data: rows, error: gErr }, { data: logged, error: lErr }] = await Promise.all([
     db.from("accounts").select("name, created_at").eq("id", p.user_id).single(),
     db.from("game_players").select("games(code, status)").eq("user_id", p.user_id),
@@ -696,7 +701,7 @@ Deno.serve(async (req) => {
       case "end_turn": return json(await endTurnAction(userId, body));
       case "close_game": return json(await closeGameAction(userId, body));
       case "resign": return json(await resignAction(userId, body));
-      case "player_info": return json(await playerInfoAction(body));
+      case "player_info": return json(await playerInfoAction(userId, body));
       case "my_games": return json(await myGamesAction(userId));
       case "push_key": return json(await pushKeyAction());
       case "push_subscribe": return json(await pushSubscribeAction(userId, body));

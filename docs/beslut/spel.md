@@ -174,3 +174,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-13 (v0.390): spelarnamnen i lobbyn (och i listan när man går med) går att trycka på; en ruta visar när
   kontot skapades, antal spel och snitt per drag (serveranrop `player_info`). Claudes val: antal spel = startade spel som finns kvar
   plus raderade spel som finns i turloggen; lobbyer räknas inte. Spel raderade före turloggen (2026-12-13) syns inte.
+- Gustafs önskemål 2026-12-13 (v0.391): det egna namnet på startsidan ("Inloggad som …") öppnar samma ruta; texten med snitt per
+  drag på startsidan är borttagen.

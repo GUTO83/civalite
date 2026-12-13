@@ -81,7 +81,7 @@ async function loadMyGames() {
   const box = $("myGames"), list = $("myGamesList");
   gamesFetchedAt = Date.now();   // (refreshStartList: inte två hämtningar i rad när flera händelser kommer samtidigt)
   if (!account || !(await hasSession())) { box.hidden = true; return; }   // utan spelarkonto: inga spel att visa
-  checkAccount().then(showAccountLine);   // snittiden per drag kan ha ändrats sedan sist
+  checkAccount().then(showAccountLine);   // snittiden per drag (speltempot) kan ha ändrats sedan sist
   try {
     const { games } = await call("my_games");
     list.replaceChildren(...games.map(g => {
@@ -176,12 +176,13 @@ function showPanel(...kids) {
 }
 
 // Rutan om en spelare: när kontot skapades, antal spel och snittid per drag (Gustafs önskemål 2026-12-13)
+// (code null: det egna kontot, när man trycker på sitt namn på startsidan)
 async function showPlayerInfo(code, seat, name) {
   $("playerName").textContent = name;
   $("playerFacts").textContent = "Hämtar…";
   $("playerView").hidden = false;
   try {
-    const info = await call("player_info", { code, seat });
+    const info = await call("player_info", code == null ? {} : { code, seat });
     const created = new Date(info.createdAt).toLocaleDateString("sv-SE", { day: "numeric", month: "long", year: "numeric" });
     $("playerFacts").textContent = `Konto skapat ${created}\nSpel: ${info.games}\nSnitt per drag: `
       + (info.turnTime ? formatTurnTime(info.turnTime.seconds) : "inga drag än");
@@ -189,6 +190,7 @@ async function showPlayerInfo(code, seat, name) {
     $("playerFacts").textContent = err.message;
   }
 }
+$("accountShown").addEventListener("click", () => showPlayerInfo(null, null, account));
 $("playerClose").addEventListener("click", () => { $("playerView").hidden = true; });
 
 // Speltempo (Gustafs önskemål 2026-12-13): raden som visas när man går med och i lobbyn (äldre spel har inget tempo)
@@ -465,7 +467,6 @@ $("accountCancel").addEventListener("click", () => {
 setNeedLogin(() => { account = null; showAccountLine(); showLogin(() => route()); });
 function showAccountLine() {
   $("accountShown").textContent = account ?? "";
-  $("accountTurnTime").textContent = account && turnTime ? ` · snitt per drag ${formatTurnTime(turnTime.seconds)}` : "";
   $("accountIn").hidden = !account;
   $("accountOut").hidden = !!account;
 }
@@ -485,7 +486,7 @@ async function accountSubmit(action) {
     $("accountView").hidden = true;
     turnTime = null;
     showAccountLine();
-    checkAccount().then(showAccountLine);   // hämtar kontots snittid per drag
+    checkAccount().then(showAccountLine);   // hämtar kontots snittid per drag (för varningen om speltempo)
     const then = afterLogin ?? (() => route());
     afterLogin = null;
     then();
