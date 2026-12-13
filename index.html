@@ -468,6 +468,15 @@
   .yieldswitch[aria-checked="true"] .knob { top: 2px; background: var(--gold); }
   .yieldswitch:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
   #gameView.lobbymode .yieldswitch { display: none; }
+  /* helskärm under reglaget (Gustafs önskemål 2026-12-13); bara där webbläsaren kan (inte iPhone) */
+  .fsbtn { position: fixed; top: 122px; left: 18px; width: 34px; height: 34px; padding: 5px; border-radius: 9px; pointer-events: auto; cursor: pointer;
+    background: rgba(14, 22, 31, .55); border: 1.5px solid rgba(255, 255, 255, .55); box-shadow: 0 1px 4px rgba(0, 0, 0, .35); }
+  .fsbtn svg { width: 100%; height: 100%; fill: none; stroke: #dfe6ec; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  .fsbtn .fs-out { display: none; }
+  .fsbtn.on .fs-in { display: none; }
+  .fsbtn.on .fs-out { display: inline; }
+  .fsbtn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  #gameView.lobbymode .fsbtn { display: none; }
   .back:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 
   /* Startsidan */
@@ -525,7 +534,7 @@
 </script>
 </head>
 <body>
-<div class="version" id="version">v0.378</div>
+<div class="version" id="version">v0.379</div>
 <section id="start" class="sea">
   <div class="start-inner">
     <svg id="startArt" class="art" role="img" aria-label="En ö med fält, skogar, kullar och berg"></svg>
@@ -614,6 +623,7 @@
 <circle cx="14.6" cy="14.4" r="1.1" fill="#fff" opacity=".35"/></svg></a>
     <!-- reglaget under kugghjulet: mat och produktion på rutorna (Gustafs önskemål 2026-12-09) -->
     <button id="yieldSwitch" class="yieldswitch" type="button" role="switch" aria-checked="false" aria-label="Mat och produktion på rutorna"><span class="knob"></span></button>
+    <button id="fullscreenBtn" class="fsbtn" type="button" aria-label="Helskärm" title="Helskärm" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path class="fs-in" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><path class="fs-out" d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg></button>
     <button id="researchBtn" class="researchbtn" type="button" aria-label="Forskning" title="Forskning" hidden>
       <!-- ring runt knappen som sluts i takt med forskningen, och symbolen för teknologin man forskar på -->
       <svg class="ring" viewBox="0 0 48 48" aria-hidden="true"><circle class="track" cx="24" cy="24" r="21"/>

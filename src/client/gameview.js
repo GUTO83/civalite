@@ -1494,6 +1494,20 @@ function syncYieldSwitch() {
   sw.setAttribute("aria-checked", yieldsOn ? "true" : "false");
   sw.title = yieldsOn ? "Dölj mat och produktion" : "Visa mat och produktion på rutorna";
 }
+// Helskärm (Gustafs önskemål 2026-12-13): knappen syns bara där webbläsaren tillåter det (dator, Android; inte iPhone)
+{
+  const fs = $("fullscreenBtn"), root = document.documentElement;
+  const enter = root.requestFullscreen ?? root.webkitRequestFullscreen;
+  const current = () => document.fullscreenElement ?? document.webkitFullscreenElement;
+  const leave = () => (document.exitFullscreen ?? document.webkitExitFullscreen)?.call(document);
+  if (enter && (document.fullscreenEnabled ?? document.webkitFullscreenEnabled)) {
+    fs.hidden = false;
+    const sync = () => { fs.classList.toggle("on", !!current()); fs.setAttribute("aria-label", current() ? "Lämna helskärm" : "Helskärm"); fs.title = fs.getAttribute("aria-label"); };
+    fs.addEventListener("click", () => { try { const r = current() ? leave() : enter.call(root); r?.catch?.(() => {}); } catch { /* nekad */ } });
+    document.addEventListener("fullscreenchange", sync);
+    document.addEventListener("webkitfullscreenchange", sync);
+  }
+}
 $("yieldSwitch").addEventListener("click", () => {
   yieldsOn = !yieldsOn;
   try { localStorage.setItem("civalite-yields", yieldsOn ? "1" : "0"); } catch { /* inget sparat */ }
