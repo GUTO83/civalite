@@ -1161,7 +1161,7 @@ function roadControls(unit) {
     btn.textContent = "Börjar…";
     actions.onBuildRoad(unit.id);
   });
-  return [withInfo(btn, problem ?? (bridge ? `Tar ${ROAD_ROUNDS} rundor och 1 trä från arbetarens boning (hålls av bron). Bron räknas som väg, så vägen kan fortsätta på andra sidan.`
+  return [withInfo(btn, problem ?? (bridge ? `Tar ${ROAD_ROUNDS} rundor och 1 trä från arbetarens boning (hålls av bron)${rulesAtLeast(pv, 19) ? "; arbetaren förbrukas" : ""}. Bron räknas som väg, så vägen kan fortsätta på andra sidan.`
     : `Tar ${ROAD_ROUNDS} rundor; längs vägen kostar ett steg som ett fält oavsett terräng, och figuren får ett steg till (som längs floden).`))];
 }
 // Förstöra bron figuren står på (bara stridande figurer, allas broar; Gustafs beslut 2026-12-05)

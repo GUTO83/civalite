@@ -212,6 +212,20 @@ for (let g = 0; g < 25; g++) {
     if (moveChecked >= games) break;
   }
 }
+// regelversion 19 (Gustafs önskemål 2026-12-13): bron förbrukar arbetaren
+{
+  const st0 = createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 11 });
+  const grid = gridOf(st0.map);
+  const tile = [...st0.map.terrain.keys()].find(i => hasRiver(st0.map, i) && !st0.units.some(u => grid.index(u.q, u.r) === i));
+  if (tile !== undefined) {
+    const w = { id: 77, owner: 1, type: "worker", ...grid.coord(tile), mp: 2, work: { road: true, bridge: true, tile, left: 1, city: 5 } };
+    for (const [v, gone] of [[19, true], [18, false]]) {
+      const after = endTurn({ ...st0, rulesVersion: v, currentSeat: 0, units: [...st0.units, w] }, 0).state;
+      ok(after.roads?.[tile] && after.bridges?.[tile]?.owner === 1, `v${v}: bron byggdes inte`);
+      ok(!after.units.some(u => u.id === 77) === gone, `v${v}: arbetaren ${gone ? "förbrukades inte" : "försvann"}`);
+    }
+  } else ok(false, "ingen flodruta");
+}
 console.log(`vägar: ${games} spel, ${checks} kontroller (flod ${riverChecked}, broar ${bridges}, längs flod ${riverMoves}, skilda floder ${separateRivers}, förflyttning ${moveChecked}), bad ${bad}, leaks ${leaks}`);
 if (games < 10 || riverChecked < 3 || moveChecked < 3 || riverMoves < 3 || bridges < 3) { console.log("för få fall"); bad++; }
 process.exitCode = bad || leaks ? 1 : 0;

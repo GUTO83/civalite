@@ -117,3 +117,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   är den redan fientlig eller krig ändras inget). Varning innan, och ägaren får en ruta ("… har börjat bränna en bro/träfästning hos
   dig!"). `razeRelationRisks`. Broar byggda före v0.224 har ingen ägare och påverkar inget. Vyn visar andras broar på utforskade
   rutor med bara ägaren.
+- Gustafs önskemål 2026-12-13 (v0.366, regelversion 19): en bro förbrukar arbetaren som bygger den, som en träfästning. Version 18: arbetaren stod kvar.

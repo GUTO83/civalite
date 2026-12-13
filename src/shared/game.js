@@ -44,7 +44,8 @@ import { makeRng } from "./rng.js";
 //      (Gustafs önskemål 2026-12-13; version 16: förskansning gav inget extra där)
 //  18: en figur på en kulle kan bara beskjutas från rutan bredvid, om bågskytten inte själv står på en kulle
 //      (Gustafs önskemål 2026-12-13; version 17: på räckvidd 2 om sikten var fri)
-export const RULES_VERSION = 18;
+//  19: en bro förbrukar arbetaren som bygger den, som en träfästning (Gustafs önskemål 2026-12-13; version 18: arbetaren stod kvar)
+export const RULES_VERSION = 19;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const PLAYER_COLORS = ["#d8453d", "#3a7bd5", "#e9b824", "#8e5cc9", "#2fa36b", "#e27b2e"];
@@ -2032,7 +2033,10 @@ export function endTurn(state, seat) {
     if (left > 0) return { ...u, work: { ...u.work, left } };
     if (u.work.road) {
       roads[u.work.tile] = 1; roadsBuilt.push(u.work.tile);
-      if (u.work.bridge) bridges[u.work.tile] = { owner: u.owner, city: u.work.city };   // bron håller trät
+      if (u.work.bridge) {
+        bridges[u.work.tile] = { owner: u.owner, city: u.work.city };   // bron håller trät
+        if (rulesAtLeast(state, 19)) return null;   // regelversion 19 (Gustafs önskemål 2026-12-13): bron förbrukar arbetaren
+      }
     }
     else if (u.work.fort) {   // träfästningen står klar; arbetaren förbrukas
       forts[u.work.tile] = { owner: u.owner, city: u.work.city };
