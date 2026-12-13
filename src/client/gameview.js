@@ -187,7 +187,7 @@ function announceProposals() {
     const key = `${shown.code}:${pr.id}`;
     if (askedProposals.has(key)) continue;
     askedProposals.add(key);
-    const who = civName(shown.data.view.civs?.[pr.from]) || playerLabel(pr.from);
+    const who = playerLabel(pr.from);   // civilisationen (spelaren)
     const ASK = { requestPeace: "begär att ni upphör med fientligheterna", makePeace: "begär fred", requestPassage: "begär fri passage", requestAlliance: "begär allians" };
     showNotice(`${who} ${ASK[pr.choice] ?? diplomacyChoice(pr.choice)?.name.toLowerCase()}.`, acceptText(pr.choice, pr.from), pr);
   }
@@ -227,7 +227,7 @@ function announceDiplomacy() {
   if (!list.length) return;
   try { localStorage.setItem(key, String(list.at(-1).id)); } catch { /* går inte att spara */ }
   for (const e of list) {
-    const who = civName(shown.data.view.civs?.[e.seat]) || playerLabel(e.seat);
+    const who = playerLabel(e.seat);   // civilisationen (spelaren)
     if (e.type === "improved") {   // egen arbetare har förädlat klart en ruta
       const res = (resourceInfo(e.resource)?.name ?? e.resource ?? "").toLowerCase();
       const city = shown.data.view.cities.find(c => c.id === e.city);
@@ -1587,12 +1587,13 @@ function renameForm(city) {
   return form;
 }
 
-// Vem en spelare är: "Spelare 2 (Rom)"
+// Vem en spelare är: civilisationen med spelarnamnet inom parentes, "Rom (Kromfield)" – regeln i hela spelet
+// (Gustafs önskemål 2026-12-13); utan civilisation bara namnet
 function playerLabel(owner) {
   const { game, view: pv } = shown.data;
-  const who = game.players.find(p => p.seat === owner);
-  const civ = pv.civs?.[owner] ? ` (${civName(pv.civs[owner])})` : "";
-  return `${who?.name ?? "Spelare " + (owner + 1)}${civ}`;
+  const name = game.players.find(p => p.seat === owner)?.name ?? "Spelare " + (owner + 1);
+  const civ = pv.civs?.[owner] ? civName(pv.civs[owner]) : "";
+  return civ ? `${civ} (${name})` : name;
 }
 
 // Rutinfo: boningen på rutan, terräng, flod, vad rutan ger och vad det kostar att gå dit
