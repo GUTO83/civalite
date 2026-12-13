@@ -182,7 +182,12 @@ const DIPLOMACY_NOTICE = {
 // begäran och fönster; finns kvar i dialogrutan tills den besvarats)
 const askedProposals = new Set();
 function announceProposals() {
-  if (!shown || !myTurn()) return;
+  if (!shown) return;
+  // en besvarad begäran försvinner ur vyn och dess nummer kan användas igen av nästa begäran (servern räknar från de
+  // öppna): glöm den, annars visas nästa begäran med samma nummer aldrig (fel rättat 2026-12-13)
+  const open = new Set((shown.data.view.proposals ?? []).map(x => `${shown.code}:${x.id}`));
+  for (const key of [...askedProposals]) if (key.startsWith(`${shown.code}:`) && !open.has(key)) askedProposals.delete(key);
+  if (!myTurn()) return;
   for (const pr of (shown.data.view.proposals ?? []).filter(x => x.to === shown.data.seat)) {
     const key = `${shown.code}:${pr.id}`;
     if (askedProposals.has(key)) continue;
