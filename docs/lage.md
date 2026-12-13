@@ -3,7 +3,7 @@
 Senast: 2026-12-12, main på v0.359.
 
 ## Pågående spel
-- 3 aktiva spel (7KGY, 7WF6, SKDS; JH8H och lobbyn 5Y6D raderade 2026-12-10, testspelen 2R85 och ND98 med Test1 och Toll83 raderade 2026-12-12, Gustafs beslut), 8 spelarkonton. Alla skapade efter att de gamla
+- 3 aktiva spel (7KGY, 7WF6, SKDS; JH8H och lobbyn 5Y6D raderade 2026-12-10, testspelen 2R85 och ND98 med Test1 och Toll83 raderade 2026-12-12; testspelet 7DU2 flyttat från regelversion 15 till 17 2026-12-13, Gustafs beslut), 8 spelarkonton. Alla skapade efter att de gamla
   spelen raderades 2026-12-09 och har regelversion 1. Nya spel får regelversion 17 (2: gränsen växer vid 2, 4, 6 …,
   v0.292; 3: ut på vattnet kostar som in på en flodruta, v0.295; 4: läkning +2 på boning, +1 inom gräns, v0.297;
   5: matförråd skilt från tillväxten, v0.298, och byggnaden Större förråd, v0.300; 6: arbetare på sjöar, v0.301; 7: ingen
