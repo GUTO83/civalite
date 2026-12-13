@@ -1,6 +1,6 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-12, main på v0.387.
+Senast: 2026-12-13, main på v0.387.
 
 ## Pågående spel
 - 4 aktiva spel: 7WF6, SKDS, A4AK och 6UPY (kontrollera i databasen). Alla fyra flyttades till regelversion 23 den 2026-12-13
@@ -9,6 +9,18 @@ Senast: 2026-12-12, main på v0.387.
   5: matförråd skilt från tillväxten, v0.298, och byggnaden Större förråd, v0.300; 6: arbetare på sjöar, v0.301; 7: ingen
   överproduktion, v0.328; 8: kontrollzon, v0.329–0.330; 9: gränsen högst 3 rutor från boningen, v0.332; 10: forskning som produktion, v0.333; 11: ny gräns flyttar ut andras enheter, v0.340; 12: kontrollzon redan i draget som gör krig, v0.344; 13: från zonen till zonen går inte, anfall går, och zonen bara vid Fientlig/Krig igen, v0.345; 14: avböjd fri passage vid Vänlig → Neutral, v0.346; 15: byggets resurs i anspråk från start, v0.347; 16: steg in i kontrollzon tar all förflyttning, v0.356; 17: förskansad läker +1 extra överallt, v0.359; 18: kulle beskjuts bara från rutan bredvid, v0.360; 19: bron förbrukar arbetaren, v0.366; 20: inta någons boning är krig, v0.384; 21: raserad boning förlorar sina utvinningar, v0.385; 22: övertagen/raserad bonings anspråk upphör, v0.386; 23: in i kontrollzon utifrån kostar som vanligt, v0.387). Nästa regeländring
   som skulle störa pågående spel: höj `RULES_VERSION` till 24 (se CLAUDE.md).
+
+## Gjort 2026-12-12–13 (v0.336–0.387; detaljer i docs/beslut/)
+- Regler (regelversion 11–23, se ovan). Utan ny version: återkalla fri passage, notiser om anfall/intrång/krig, Stå över (inte
+  för upptagna), projekt (Samla mat, Byäldste tänker), byggnaden Redskapsbod, förstöra träfästningar, bränna andras bro/fästning
+  gör relationen fientlig, start med 2 krigare, färgval i lobbyn, anspråk följer resursen till annan egen boning (`moveClaims`),
+  alla teknologier med uppfyllda krav går att välja (inga 3 slumpade).
+- Gränssnitt: diplomatins knappar i en kolumn, begäran bara i rutan vid turens början (och kön fastnar inte), inställningen
+  "Avsluta runda kan göras när" (localStorage), helskärmsknapp, teknologiträd i forskningsfönstret (klickbart), inforutan visar
+  vems gräns och kan återkalla bros/fästnings trä, "Du förstörde …" överst, spelare skrivs alltid "Civilisation (spelare)".
+- Grafik: mjuka vägar till broar, gul streckad ram för rutor i fiendens kontrollzon, kugghjul som SVG, startbilden en ö,
+  nya symboler för Flintarbete och Brobygge.
+- Data: testspel raderade; alla fyra pågående spel flyttade till regelversion 23 (Gustafs beslut 2026-12-13).
 
 ## Gjort 2026-12-10–11 (v0.290–0.335; detaljer i docs/beslut/)
 - Regler (regelversion 2–10, se ovan) och utan ny version: fri passage (begärs vid Neutral/Vänlig, ensidig; accepterad vid
@@ -40,20 +52,20 @@ Senast: 2026-12-12, main på v0.387.
   (Skapa konto som eget läge).
 
 ## Öppet
+- Teknologiträdet: att blanda teknologiernas ordning när ett spel skapas – Gustaf avvaktar (2026-12-13).
 - Tabellen `move_codes` används inte längre; Gustaf vill vänta med att ta bort den.
 - Byta kod i spelet (föreslaget, inte gjort).
 - Gamla grenar på GitHub kan tas bort av Gustaf (allt finns på main): boning, boning-namn, flytta, notiser,
   spelarkonton, utveckling, utveckling-2, utveckling-inkompatibel, utveckling-kompatibel, versionsnummer.
-- Matförrådet rörs inte under en tur med matbrist (Claudes val, obekräftat).
-- Notiser: bara Toll83 har registrerade enheter; övriga spelare har inte slagit på notiser. Gustaf vill inte ha testknapp eller
-  lobbytext (2026-12-11).
-- 7WF6: Martin och Joppe hamnade i krig utan varning (felet rättat i v0.303). Erbjudet att återställa relationen till Neutral – obesvarat.
-- Grafik som inte setts av Claude (inga skärmbilder av 3D här): flotten, hackan, lutningen, facklan, svältmärket, nya boningar.
-  Gustaf har ombetts skicka skärmbilder.
-- Obesvarade frågor: ska förskansad utanför gränsen läka 0 eller mer (nu +1 i version 4)? Ny boning med fullt matförråd (nu tomt)?
-  Svarstexter med "upphöra med fientligheterna" kvar. Produktion som samlas utan bygge sparas fortfarande.
-- Claudes val (obekräftat): vid krig flyttas enheter inte ut när en gräns anläggs/utökas (regelversion 11).
-- Claudes val (obekräftade): allierad med båda sidor tillfrågas inte; all väg till krig (intåg, anfall) ger allianskallelse;
-  bara stridande figurer har kontrollzon; fri passage försvinner vid Fientlig/Krig; kostnaden 30 för Större förråd.
+- Notiser: bara Toll83 har registrerade enheter. Gustaf vill inte ha testknapp eller lobbytext (2026-12-11).
+- Grafik som Claude inte sett i 3D (inga skärmbilder här): mjuka vägar till broar och vägen mellan två broar, gula streckade
+  zonrutor, samt äldre: flotten, hackan, facklan, svältmärket, boningarna. Be Gustaf om skärmbilder vid behov.
+- Obesvarade frågor: ny boning med fullt matförråd (nu tomt)? Svarstexter med "upphöra med fientligheterna" kvar.
+- Claudes val (obekräftade): vid krig flyttas enheter inte ut när en gräns anläggs/utökas; matförrådet rörs inte under en tur med
+  matbrist; allierad med båda sidor tillfrågas inte; all väg till krig ger allianskallelse; bara stridande figurer har
+  kontrollzon; fri passage försvinner vid Fientlig/Krig; Större förråd och Redskapsbod kostar 30, Redskapsboden kräver ingen
+  teknologi; projekt sparar ingen produktion och ger fast +2; Stå över räknas inte som agerat (läker); "namn på enheten" i
+  "Du förstörde …" tolkat som hemboningen; ägaren till en bränd bro/fästning får en ruta.
 - Tips: `sh tests/kor-alla.sh | tail -1` döljer felkoden; kontrollera `$?` innan push. Starta inte `kor-alla.sh` utan timeout
-  (ett test som hänger blockerar i flera minuter).
+  (ett test som hänger blockerar i flera minuter). deno finns inte i sessionen; servern typkontrolleras inte här.
+- Telefonen kan ligga kvar på gammal version tills sidan laddas om; ny server + gammal sida kan ge fel (t.ex. `ev.unit.type`).
