@@ -209,5 +209,20 @@ if (fights < 5) { bad++; console.log("för få fall för anfall och intrång"); 
   const n = applyDiplomacy({ ...base, relations: {}, rulesVersion: 14 }, 0, 1, "requestPassage").state;
   ok(relationBetween(respondProposal({ ...n, currentSeat: 1 }, 1, n.proposals.at(-1).id, false).state, 0, 1) === "neutral", "avböjd vid neutral: neutral");
 }
+// regelversion 20 (Gustafs önskemål 2026-12-13): att inta en allierads boning är krig
+{
+  const base = { ...createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 9 }), currentSeat: 0, met: [[1], [0]], relations: { "0-1": "allied" } };
+  const grid = gridOf(base.map);
+  const me = base.units.find(u => u.owner === 0 && u.type === "warrior");
+  const n = grid.neighbors(grid.index(me.q, me.r)).map(x => x.j).find(j => j !== undefined && !base.units.some(u => grid.index(u.q, u.r) === j) && reachableTiles(base, me).has(j));
+  const city = { id: 950, owner: 1, name: "Allierad", ...grid.coord(n), size: 1 };
+  const other = { id: 951, owner: 1, name: "Kvar", ...grid.coord(grid.index(0, 0)), size: 1 };   // så att spelaren inte är ute
+  for (const [v, want] of [[20, "war"], [19, "allied"]]) {
+    const st = { ...base, rulesVersion: v, cities: [city, other], units: base.units.filter(u => u.owner === 0) };
+    const r = applyMove(st, 0, me.id, city.q, city.r, "take");
+    ok(relationBetween(r.state, 0, 1) === want, `v${v}: inta en allierads boning gav ${relationBetween(r.state, 0, 1)}`);
+    if (v === 20) ok(r.event.payload.intruded?.includes(1), "ingen krigsnotis");
+  }
+}
 console.log(`relationer: ${checks} kontroller, bad ${bad}`);
 process.exitCode = bad ? 1 : 0;

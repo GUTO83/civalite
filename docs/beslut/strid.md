@@ -118,3 +118,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   gräns +1, utanför 0 – och förskansad +1 utöver det (alltså 3, 2 och 1). Version 4–16: förskansning gav bara något utanför gränsen.
 - Gustafs önskemål 2026-12-13 (v0.360, regelversion 18): en figur på en kulle kan bara beskjutas från rutan bredvid – om inte
   bågskytten själv står på en kulle (då räckvidd 2 som vanligt, med fri sikt). Version 17: räckvidd 2 om sikten var fri.
+- Gustafs önskemål 2026-12-13 (v0.384, regelversion 20): att inta någons boning (gå in i den och ta över eller rasera) är krig, även en allierads eller med fri passage. Varning innan (moveRelationRisks) och den andra får notisen om krig. Version 19: bara gränsen avgjorde.

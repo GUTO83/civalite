@@ -45,7 +45,9 @@ import { makeRng } from "./rng.js";
 //  18: en figur på en kulle kan bara beskjutas från rutan bredvid, om bågskytten inte själv står på en kulle
 //      (Gustafs önskemål 2026-12-13; version 17: på räckvidd 2 om sikten var fri)
 //  19: en bro förbrukar arbetaren som bygger den, som en träfästning (Gustafs önskemål 2026-12-13; version 18: arbetaren stod kvar)
-export const RULES_VERSION = 19;
+//  20: att inta någons boning (gå in i den) är krig, även en allierads eller med fri passage (Gustafs önskemål 2026-12-13;
+//      version 19: bara gränsen avgjorde, så en allierads tomma boning kunde tas utan krig)
+export const RULES_VERSION = 20;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const PLAYER_COLORS = ["#d8453d", "#3a7bd5", "#e9b824", "#8e5cc9", "#2fa36b", "#e27b2e"];
@@ -1333,8 +1335,12 @@ function relationRisks(changes, current) {
 // path: förflyttningens rutor [[q, r], …] med startrutan först
 export function moveRelationRisks(world, seat, path, current) {
   const owners = borderOwners(world), grid = gridOf(world.map);
-  return relationRisks(path.slice(1).map(([q, r]) => owners.get(grid.index(q, r)))
-    .filter(o => o != null && o !== seat && !hasPassage(world, seat, o)).map(other => ({ other, to: "war" })), current);
+  // regelversion 20: att gå in i någon annans boning (ta över/rasera) är krig, även med fri passage eller allians
+  const [lq, lr] = path.at(-1) ?? [];
+  const city = rulesAtLeast(world, 20) && lq != null ? (world.cities ?? []).find(c => c.owner !== seat && grid.index(c.q, c.r) === grid.index(lq, lr)) : null;
+  return relationRisks([...path.slice(1).map(([q, r]) => owners.get(grid.index(q, r)))
+    .filter(o => o != null && o !== seat && !hasPassage(world, seat, o)).map(other => ({ other, to: "war" })),
+    ...(city ? [{ other: city.owner, to: "war" }] : [])], current);
 }
 export function attackRelationRisks(world, seat, q, r, current) {
   const grid = gridOf(world.map), i = grid.index(q, r);
@@ -1931,7 +1937,14 @@ export function applyMove(state, seat, unitId, q, r, choice = null) {
   });
   let next = { ...state, units };
   let captured = null;
-  if (target.capture) ({ state: next, captured } = captureCity(next, seat, grid.index(target.q, target.r), choice));
+  if (target.capture) {
+    // regelversion 20 (Gustafs önskemål 2026-12-13): att inta någons boning är krig, även en allierads eller med fri passage
+    const owner = next.cities.find(c => grid.index(c.q, c.r) === grid.index(target.q, target.r))?.owner;
+    if (rulesAtLeast(state, 20) && owner != null && relationBetween(next, seat, owner) !== "war") {
+      next = worsenRelation(next, seat, owner, "war");   // notisen: intruded nedan
+    }
+    ({ state: next, captured } = captureCity(next, seat, grid.index(target.q, target.r), choice));
+  }
   const explored = new Set(state.explored[seat]);
   for (const i of visibleTiles(next, seat)) explored.add(i);
   next.explored = state.explored.map((e, s) => (s === seat ? [...explored].sort((a, b) => a - b) : e));
