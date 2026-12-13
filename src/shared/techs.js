@@ -42,8 +42,8 @@ export const TECHS = {
       <ellipse cx="8.7" cy="9.4" rx="1.9" ry="3" transform="rotate(-38 8.7 9.4)"/><ellipse cx="15.3" cy="9.4" rx="1.9" ry="3" transform="rotate(38 15.3 9.4)"/>
       <ellipse cx="8.7" cy="14.6" rx="1.9" ry="3" transform="rotate(-38 8.7 14.6)"/><ellipse cx="15.3" cy="14.6" rx="1.9" ry="3" transform="rotate(38 15.3 14.6)"/></g>` },   // ax
   flintknapping: { name: "Flintarbete", cost: 20, requires: ["woodworking"], effect: "flintyxa till krigare (+1 styrka)",
-    icon: `<path d="M12 2l5.5 9.5L12 22l-5.5-10.5z" fill="currentColor"/>
-      <path d="M12 2v20M6.5 11.5l11 0" stroke="#000" stroke-opacity=".25" stroke-width="1"/>` },   // flintspets
+    icon: `<path d="M12 2.5l6.5 7.5-3 11.5H8.5L5.5 10z" fill="currentColor"/>
+      <path d="M12 2.5l-1.5 9 5 10" stroke="#000" stroke-opacity=".35" stroke-width="1.1" fill="none"/>` },   // kantig flintskärva, samma form som resursen flinta (Gustafs önskemål 2026-12-13)
   // Vägar (Gustafs beslut; kostnaderna Claudes förslag): arbetare bygger vägar, som tar stopp vid
   // floder; med Brobygge kan de bygga en bro över floden så att vägen fortsätter (game.js, roadProblem)
   roadbuilding: { name: "Vägbygge", cost: 24, requires: ["woodworking"], effect: "arbetare kan bygga vägar",
