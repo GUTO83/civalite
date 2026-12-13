@@ -42,7 +42,9 @@ import { makeRng } from "./rng.js";
 //      som förut (Gustafs önskemål 2026-12-12; version 13–15: zon till zon gick inte alls, in i zonen utifrån kostade som vanligt)
 //  17: förskansad läker +1 extra även på egen boning (3) och inom egen gräns (2); utanför som förut (1)
 //      (Gustafs önskemål 2026-12-13; version 16: förskansning gav inget extra där)
-export const RULES_VERSION = 17;
+//  18: en figur på en kulle kan bara beskjutas från rutan bredvid, om bågskytten inte själv står på en kulle
+//      (Gustafs önskemål 2026-12-13; version 17: på räckvidd 2 om sikten var fri)
+export const RULES_VERSION = 18;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const PLAYER_COLORS = ["#d8453d", "#3a7bd5", "#e9b824", "#8e5cc9", "#2fa36b", "#e27b2e"];

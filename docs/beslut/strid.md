@@ -116,3 +116,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-12 (v0.357): notisen "Du har blivit anfallen av …" kommer bara när anfallet gör relationen fientlig, inte när den redan var det.
 - Gustafs önskemål 2026-12-13 (v0.359, regelversion 17): läkning per runda för en figur som stått still: egen boning +2, inom egen
   gräns +1, utanför 0 – och förskansad +1 utöver det (alltså 3, 2 och 1). Version 4–16: förskansning gav bara något utanför gränsen.
+- Gustafs önskemål 2026-12-13 (v0.360, regelversion 18): en figur på en kulle kan bara beskjutas från rutan bredvid – om inte
+  bågskytten själv står på en kulle (då räckvidd 2 som vanligt, med fri sikt). Version 17: räckvidd 2 om sikten var fri.

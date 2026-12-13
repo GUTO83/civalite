@@ -617,7 +617,7 @@ function drawSelection() {
         foreignBorders: pv.foreignBorders, passage: pv.passage }, unit);
       for (const [i, t] of shown.reach) { const p = tilePos(t.q, t.r); marks.add(makeTileMark("reach", p.x, p.z, tileGroundAt(i))); }
       // fiender på granne-rutor som figuren kan anfalla: röd ram
-      shown.attacks = attackTargets({ map: pv.map, units: pv.units, cities: pv.cities }, unit);
+      shown.attacks = attackTargets({ map: pv.map, units: pv.units, cities: pv.cities, rulesVersion: pv.rulesVersion }, unit);
       for (const i of shown.attacks) { const { q, r } = shown.grid.coord(i), p = tilePos(q, r); marks.add(makeTileMark("attack", p.x, p.z, tileGroundAt(i))); }
     }
   }

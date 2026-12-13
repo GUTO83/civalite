@@ -37,6 +37,16 @@ for (let g = 0; g < 20; g++) {
   ok(a2.hp === 10 && a2.q === archer.q && a2.r === archer.r && a2.mp === 0, "bågskytten tar ingen skada och står kvar");
   ok(!e2 || e2.hp < 10, "fienden tar skada");
   ok(res.event.payload.ranged === true && res.event.payload.toAttacker === 0, "händelsen är ett distansanfall");
+  // regelversion 18 (Gustafs önskemål 2026-12-13): fienden på en kulle kan bara beskjutas från rutan bredvid, eller från en kulle
+  { const tHill = [...terrain]; tHill[c] = "hill";
+    const onHill = { ...state, map: { ...map, terrain: tHill } };
+    ok(attackProblem({ ...onHill, rulesVersion: 18 }, archer, enemy.q, enemy.r) !== null, "v18: sköt på kullen 2 rutor bort");
+    ok(!attackTargets({ ...onHill, rulesVersion: 18 }, archer).has(c), "v18: kullen syns som mål 2 rutor bort");
+    ok(attackProblem({ ...onHill, rulesVersion: 17 }, archer, enemy.q, enemy.r) === null, "v17: kullen 2 rutor bort gick");
+    const tBoth = [...tHill]; tBoth[a] = "hill";
+    ok(attackProblem({ ...state, map: { ...map, terrain: tBoth }, rulesVersion: 18 }, archer, enemy.q, enemy.r) === null, "v18: från en kulle till en kulle gick inte");
+    const near = { ...enemy, ...grid.coord(b) }, tNear = [...terrain]; tNear[b] = "hill";
+    ok(attackProblem({ ...state, map: { ...map, terrain: tNear }, units: [archer, near], rulesVersion: 18 }, archer, near.q, near.r) === null, "v18: kullen bredvid gick inte"); }
   // skog, kulle eller berg emellan: bara en ruta
   for (const t of ["forest", "hill", "mountain"]) {
     const blocked = { ...state, map: { ...map, terrain: terrain.map((x, i) => (i === b ? t : x)) } };

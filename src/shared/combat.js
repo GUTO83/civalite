@@ -5,7 +5,7 @@
 // En skadad figur slåss sämre. Når hälsan 0 dör figuren; dör försvararen går anfallaren in på
 // rutan. Civila figurer (bosättare, arbetare) kan inte strida: går en fiende in på deras ruta
 // förstörs de. Ett anfall tar resten av rundans förflyttning.
-import { reachableTiles, UNIT_TYPES, unitStrength, unitRangedStrength, movesLeft, maxHp, unitHp, visibleTiles, isFortified, FORTIFY_BONUS, isRanged, facingAngle, borderOwners, worsenRelation, relationBetween } from "./game.js";
+import { reachableTiles, UNIT_TYPES, unitStrength, unitRangedStrength, movesLeft, maxHp, unitHp, visibleTiles, isFortified, FORTIFY_BONUS, isRanged, facingAngle, borderOwners, worsenRelation, relationBetween, rulesAtLeast } from "./game.js";
 import { gridOf } from "./grid.js";
 import { terrainInfo, FEATURES } from "./terrain.js";
 import { makeRng } from "./rng.js";
@@ -135,6 +135,10 @@ export function attackProblem(world, unit, q, r) {
   const i = grid.index(q, r);
   if (ranged && !hasLineOfSight(world.map, grid.index(unit.q, unit.r), i))
     return world.map.terrain[grid.index(unit.q, unit.r)] === "hill" ? "Ingen fri sikt (berg emellan)" : "Ingen fri sikt (kulle, skog eller berg emellan)";
+  // regelversion 18 (Gustafs önskemål 2026-12-13): en figur på en kulle kan bara beskjutas från rutan bredvid, om
+  // bågskytten inte själv står på en kulle
+  if (ranged && dist > 1 && rulesAtLeast(world, 18) && world.map.terrain[i] === "hill" && world.map.terrain[grid.index(unit.q, unit.r)] !== "hill")
+    return "Den står på en kulle: stå bredvid, eller själv på en kulle";
   const { military, civilians } = enemiesAt(world, unit.owner, i);
   if (!military && !civilians.length) return "Det finns ingen fiende där";
   if (ranged && !military) return "Distansanfall träffar bara figurer som kan strida";
