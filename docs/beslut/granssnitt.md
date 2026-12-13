@@ -111,3 +111,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   taget, kameran dit); först när inget återstår avslutas rundan. Claudes val: sparas i webbläsaren (localStorage) och gäller alla spel.
 - Gustafs önskemål 2026-12-12 (v0.355): knappen för när rundan får avslutas är blå med vit text och en pil längst till höger, som en rullgardinsmeny.
 - Gustafs önskemål 2026-12-13 (v0.367): markerar man en ruta inom en gräns står det i inforutan vilken boning den hör till ("Inom Paris gräns", andras med spelaren inom parentes; syns inte boningen: "Inom gränsen för …").
+- Gustafs önskemål 2026-12-13 (v0.368): markerar man en ruta med en egen bro eller träfästning som håller trä står det i inforutan vilken boning trät kommer från, med knappen "Återkalla" (samma som under Resurser); återkallad eller utan resurs: nedräkningen.

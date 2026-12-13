@@ -1657,6 +1657,30 @@ function showTileInfo(panel, i) {
   showInfoWindow(name, kids.slice(1), "tile:" + i);
   panel.replaceChildren(Object.assign(document.createElement("b"), { textContent: name }));
   if (inside) panel.append(Object.assign(document.createElement("div"), { textContent: inside }));
+  // egen bro eller träfästning som håller en resurs: återkalla den här (Gustafs önskemål 2026-12-13), som under Resurser
+  for (const [kind, label, gone] of [["fort", "Träfästningen", "rivs"], ["bridge", "Bron", "rivs"]]) {
+    const held = (kind === "fort" ? pv.map.forts : pv.map.bridges)?.[i];
+    const home = held?.city != null && held.owner === shown.data.seat ? pv.cities.find(c => c.id === held.city) : null;
+    if (!home) continue;
+    const row = document.createElement("div");
+    row.className = "claimrow";
+    if (held.revoked || held.lost != null) {
+      row.textContent = `${label} håller 1 trä från ${home.name} – ${held.revoked ? "återkallad" : "saknar resurs"}, ${gone} om ${held.lost} ${held.lost === 1 ? "runda" : "rundor"}.`;
+    } else {
+      row.append(Object.assign(document.createElement("span"), { textContent: `${label} håller 1 trä från ${home.name}. ` }));
+      if (myTurn()) {
+        const b = Object.assign(document.createElement("button"), { type: "button", className: "secondary", textContent: "Återkalla" });
+        b.title = `Trät blir ledigt om 3 rundor; då ${gone} ${label.toLowerCase()}.`;
+        b.addEventListener("click", () => {
+          if (!actions || replaying || walking) return;
+          b.disabled = true;
+          actions.onRevoke(home.id, { kind, tile: i });
+        });
+        row.append(withInfo(b, `Trät i ${home.name} blir ledigt om 3 rundor; då ${gone} ${label.toLowerCase()}.`));
+      }
+    }
+    panel.append(row);
+  }
   // förädlad ruta: att den utvinns och åt vilken boning (Gustafs önskemål 2026-12-10)
   if (extracted) panel.append(Object.assign(document.createElement("div"), { textContent: extracted }));
   panel.hidden = false;
