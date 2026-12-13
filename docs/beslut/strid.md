@@ -119,3 +119,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-13 (v0.360, regelversion 18): en figur på en kulle kan bara beskjutas från rutan bredvid – om inte
   bågskytten själv står på en kulle (då räckvidd 2 som vanligt, med fri sikt). Version 17: räckvidd 2 om sikten var fri.
 - Gustafs önskemål 2026-12-13 (v0.384, regelversion 20): att inta någons boning (gå in i den och ta över eller rasera) är krig, även en allierads eller med fri passage. Varning innan (moveRelationRisks) och den andra får notisen om krig. Version 19: bara gränsen avgjorde.
+- Gustafs önskemål 2026-12-13 (v0.385, regelversion 21): raseras en boning förstörs också dess utvinningar (de som gav sin resurs till den); rutorna får ruiner som när en utvinning bränns. Den förra ägaren får veta det i rutan om raseringen. Tas boningen över står utvinningarna kvar.

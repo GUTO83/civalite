@@ -1,6 +1,6 @@
 // Relationer (Gustafs beslut 2026-12-04): fem stadier, alla börjar neutrala; spelare upptäcker varandra
 // ömsesidigt när någon av dem ser den andras enhet eller boning; vyn visar bara upptäckta civilisationer.
-import { createGame, updateContacts, relationBetween, hasMet, playerView, RELATIONS, START_RELATION, applyMove, cityTerritory, reachableTiles, applyDiplomacy, diplomacyChoices, replayFor, respondProposal, moveRelationRisks, attackRelationRisks , allianceBlock, hasPassage, worsenRelation, openCalls, answerCall, endTurn } from "../src/shared/game.js";
+import { createGame, captureCity, updateContacts, relationBetween, hasMet, playerView, RELATIONS, START_RELATION, applyMove, cityTerritory, reachableTiles, applyDiplomacy, diplomacyChoices, replayFor, respondProposal, moveRelationRisks, attackRelationRisks , allianceBlock, hasPassage, worsenRelation, openCalls, answerCall, endTurn } from "../src/shared/game.js";
 import { applyAttack } from "../src/shared/combat.js";
 import { gridOf } from "../src/shared/grid.js";
 let checks = 0, bad = 0;
@@ -222,6 +222,22 @@ if (fights < 5) { bad++; console.log("för få fall för anfall och intrång"); 
     const r = applyMove(st, 0, me.id, city.q, city.r, "take");
     ok(relationBetween(r.state, 0, 1) === want, `v${v}: inta en allierads boning gav ${relationBetween(r.state, 0, 1)}`);
     if (v === 20) ok(r.event.payload.intruded?.includes(1), "ingen krigsnotis");
+  }
+}
+// regelversion 21 (Gustafs önskemål 2026-12-13): raseras en boning förstörs dess utvinningar
+{
+  const base = { ...createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 9 }), currentSeat: 0 };
+  const grid = gridOf(base.map);
+  const c = base.units.find(u => u.owner === 1);
+  const n = grid.neighbors(grid.index(c.q, c.r)).map(x => x.j).find(j => j !== undefined);
+  const city = { id: 960, owner: 1, name: "Mål", q: c.q, r: c.r, size: 1, territory: [grid.index(c.q, c.r), n] };
+  const other = { id: 961, owner: 1, name: "Kvar", ...grid.coord(grid.index(0, 0)), size: 1 };
+  for (const [v, gone] of [[21, true], [20, false]]) {
+    const st = { ...base, rulesVersion: v, cities: [city, other], improvements: { [n]: "wood" }, improvedFor: { [n]: 960 } };
+    const r = captureCity(st, 0, grid.index(c.q, c.r), "raze");
+    ok((r.state.improvements[n] == null) === gone && (!gone || r.state.pillaged?.[n]), `v${v}: utvinningen ${gone ? "stod kvar" : "försvann"}`);
+    const t = captureCity(st, 0, grid.index(c.q, c.r), "take");
+    ok(t.state.improvements[n] === "wood", `v${v}: övertagen boning förlorade utvinningen`);
   }
 }
 console.log(`relationer: ${checks} kontroller, bad ${bad}`);

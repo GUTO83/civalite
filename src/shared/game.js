@@ -47,7 +47,8 @@ import { makeRng } from "./rng.js";
 //  19: en bro förbrukar arbetaren som bygger den, som en träfästning (Gustafs önskemål 2026-12-13; version 18: arbetaren stod kvar)
 //  20: att inta någons boning (gå in i den) är krig, även en allierads eller med fri passage (Gustafs önskemål 2026-12-13;
 //      version 19: bara gränsen avgjorde, så en allierads tomma boning kunde tas utan krig)
-export const RULES_VERSION = 20;
+//  21: raseras en boning förstörs också dess utvinningar (Gustafs önskemål 2026-12-13; version 20: de stod kvar)
+export const RULES_VERSION = 21;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const PLAYER_COLORS = ["#d8453d", "#3a7bd5", "#e9b824", "#8e5cc9", "#2fa36b", "#e27b2e"];
@@ -1846,6 +1847,17 @@ export function captureCity(state, seat, ti, choice) {
   if (choice === "take") {
     next.cities = state.cities.map(c => (c.id !== city.id ? c : (({ capital, capitalPending, buildClaim: _bc, ...rest }) => ({ ...rest, owner: seat, build: null, production: 0, expand: 0 }))(c)));
   } else {
+    // regelversion 21 (Gustafs önskemål 2026-12-13): boningens utvinningar förstörs också (ruiner på rutorna, som när en
+    // utvinning bränns). Vilka som hörde till den räknas innan den försvinner.
+    if (rulesAtLeast(state, 21)) {
+      const gone = Object.keys(state.improvements ?? {}).map(Number).filter(i => improvementCity(state, i) === city.id);
+      if (gone.length) {
+        const improvements = { ...state.improvements }, improvedFor = { ...(state.improvedFor ?? {}) }, pillaged = { ...(state.pillaged ?? {}) };
+        for (const i of gone) { delete improvements[i]; delete improvedFor[i]; pillaged[i] = 1; }
+        Object.assign(next, { improvements, improvedFor, pillaged });
+        captured.improvements = gone.length;
+      }
+    }
     next.cities = state.cities.filter(c => c.id !== city.id);
     next.ruins = { ...(state.ruins ?? {}), [ti]: { name: city.name, owner: city.owner } };
   }
@@ -2176,7 +2188,7 @@ export function replayFor(events, seat) {
     if (e.type === "attack") {
       // anfall: den som såg det får veta vad som hände; hälsa visas bara för egna figurer
       const p = e.payload ?? {};
-      if (p.captured?.from === seat) out.push({ id: e.id, seat: e.seat, type: "captured", name: p.captured.name, choice: p.captured.choice });
+      if (p.captured?.from === seat) out.push({ id: e.id, seat: e.seat, type: "captured", name: p.captured.name, choice: p.captured.choice, ...(p.captured.improvements ? { improvements: p.captured.improvements } : {}) });
       if (p.hostileTo === seat) out.push({ id: e.id, seat: e.seat, type: "attacked" });   // anfallen utanför gränsen: en ruta
       if (p.warTo === seat) out.push({ id: e.id, seat: e.seat, type: "attacked", war: true });   // anfallen inom gränsen: krig
       if (!Array.isArray(p.seenBy) || !p.seenBy.includes(seat)) continue;
