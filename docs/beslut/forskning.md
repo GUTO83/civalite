@@ -31,3 +31,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   samlas medan ingen forskning pågår sparas till nästa val. Regelversion 10; spel med version 1–9 behåller poängen vid byte och överskottet.
 - Gustafs önskemål 2026-12-13 (v0.374): Flintarbetes symbol är samma kantiga flintskärva som resursen flinta (förut en diamantliknande spets).
 - Gustafs önskemål 2026-12-13 (v0.376): Brobygges symbol är en enkel stenbro med ett valv över en våg.
+- Gustafs önskemål 2026-12-13 (v0.380): forskningsfönstret har "Visa teknologiträdet": kolumner efter djup, linjer från kraven, klar (grön), forskar nu (guld), kraven uppfyllda (ljus), låst (dov); bara teknologier som finns i spelets regelversion. På mobilen kan trädet dras i sidled. (Att blanda teknologiernas ordning per spel avvaktar Gustaf med; de slumpade 3 valen är kvar.)

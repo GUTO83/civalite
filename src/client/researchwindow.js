@@ -24,6 +24,59 @@ export function unlocksText(tech) {
 }
 const watch = n => watchIcon(n, "ingen forskning");
 
+// Teknologiträdet (Gustafs önskemål 2026-12-13): kolumner efter hur många steg in i trädet teknologin ligger, en linje
+// från varje krav. Klar (grön), forskar (guld), går att välja nu (ljus) eller låst (dov). Bara teknologier som finns i spelet.
+let treeOpen = false;
+const NODE_W = 150, NODE_H = 56, GAP_X = 42, GAP_Y = 12;
+function techTree(o) {
+  const rules = o.rulesVersion ?? 1;
+  const list = Object.keys(TECHS).filter(t => TECHS[t].available !== false && (TECHS[t].fromRules ?? 1) <= rules);
+  const depth = {};
+  const d = t => depth[t] ?? (depth[t] = Math.max(0, ...(TECHS[t].requires ?? []).filter(r => list.includes(r)).map(r => d(r) + 1)));
+  list.forEach(d);
+  const cols = [];
+  for (const t of list) (cols[depth[t]] ??= []).push(t);
+  // i varje kolumn i samma ordning som kraven, så att linjerna korsar varandra så lite som möjligt
+  const row = {};
+  cols.forEach((col, c) => {
+    if (c) col.sort((a, b) => Math.min(...(TECHS[a].requires ?? []).map(r => row[r] ?? 0)) - Math.min(...(TECHS[b].requires ?? []).map(r => row[r] ?? 0)));
+    col.forEach((t, k) => { row[t] = k; });
+  });
+  const rowsMax = Math.max(...cols.map(c => c.length));
+  const W = cols.length * NODE_W + (cols.length - 1) * GAP_X, H = rowsMax * NODE_H + (rowsMax - 1) * GAP_Y;
+  const pos = t => ({ x: depth[t] * (NODE_W + GAP_X), y: row[t] * (NODE_H + GAP_Y) + (rowsMax - cols[depth[t]].length) * (NODE_H + GAP_Y) / 2 });
+  const wrap = el("div", "tt-wrap");
+  const area = el("div", "tt-area");
+  area.style.width = `${W}px`; area.style.height = `${H}px`;
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("class", "tt-lines"); svg.setAttribute("width", W); svg.setAttribute("height", H);
+  const options = new Set(availableTechs(o.techs, o.rulesVersion ?? 1));   // kraven uppfyllda
+  for (const t of list) for (const r of TECHS[t].requires ?? []) {
+    if (!list.includes(r)) continue;
+    const a = pos(r), b = pos(t), x1 = a.x + NODE_W, y1 = a.y + NODE_H / 2, x2 = b.x, y2 = b.y + NODE_H / 2, mx = (x1 + x2) / 2;
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    path.setAttribute("d", `M${x1} ${y1}C${mx} ${y1} ${mx} ${y2} ${x2} ${y2}`);
+    path.setAttribute("class", o.techs.includes(r) ? "done" : "");
+    svg.append(path);
+  }
+  area.append(svg);
+  for (const t of list) {
+    const known = o.techs.includes(t), now = o.research.tech === t, open = !known && options.has(t);
+    const node = el("div", "tt-node" + (known ? " known" : now ? " now" : open ? " open" : " locked"));
+    const p = pos(t);
+    node.style.left = `${p.x}px`; node.style.top = `${p.y}px`; node.style.width = `${NODE_W}px`; node.style.height = `${NODE_H}px`;
+    const ic = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    ic.setAttribute("viewBox", "0 0 24 24"); ic.setAttribute("class", "tt-icon"); ic.innerHTML = TECHS[t].icon ?? "";
+    const txt = el("div", "tt-text");
+    txt.append(el("b", "", techName(t)), el("small", "", known ? "Klar" : now ? "Forskar nu" : `${TECHS[t].cost} forskning`));
+    node.append(ic, txt);
+    node.title = unlocksText(t) || techName(t);
+    area.append(node);
+  }
+  wrap.append(area);
+  return wrap;
+}
+
 /**
  * @param {HTMLElement} root
  * @param {object} o  { research: { tech, points }, techs, options (de slumpade valen), perRound, myTurn, onChoose(tech), onClose }
@@ -40,10 +93,22 @@ export function renderResearchWindow(root, o) {
   const close = el("button", "cw-close", "×");
   close.type = "button";
   close.setAttribute("aria-label", "Stäng");
-  close.addEventListener("click", o.onClose);
+  close.addEventListener("click", () => { treeOpen = false; o.onClose(); });
   head.append(title, close);
 
   const body = el("div", "cw-body");
+  // knapp mellan valen och trädet
+  const toggle = el("button", "cw-link tt-toggle", treeOpen ? "← Tillbaka till valen" : "Visa teknologiträdet");
+  toggle.type = "button";
+  toggle.addEventListener("click", () => { treeOpen = !treeOpen; renderResearchWindow(root, o); });
+  if (treeOpen) {
+    box.classList.add("tt-box");
+    body.append(toggle, techTree(o), el("div", "cw-hint", "Grön: klar. Guld: forskar nu. Ljus: kan väljas nu. Dov: kräver något först."));
+    box.append(head, body);
+    root.replaceChildren(box);
+    root.hidden = false;
+    return;
+  }
   const rate = el("div", "cw-row");
   rate.append(el("span", "", "Forskning per runda"), el("b", "", `+${num(perRound)}`));
   body.append(rate);
@@ -92,6 +157,7 @@ export function renderResearchWindow(root, o) {
   } else {
     body.append(el("div", "cw-hint", "Det finns inget mer att forska på just nu."));
   }
+  body.append(toggle);
 
   box.append(head, body);
   root.replaceChildren(box);

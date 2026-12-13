@@ -452,6 +452,24 @@
   .settings .cw-body button:disabled { opacity: .75; }
   .claimrow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
   .claimrow .act > button, .claimrow > button { min-height: 40px; padding: 4px 34px 4px 14px; font-size: 15px; }
+  /* teknologiträdet i forskningsfönstret (Gustafs önskemål 2026-12-13) */
+  .cw-box.tt-box { width: min(980px, 100%); }
+  .tt-wrap { touch-action: pan-x pan-y; }
+  .tt-toggle { justify-self: start; }
+  .tt-wrap { overflow: auto; max-width: 100%; max-height: 62vh; padding: 4px; -webkit-overflow-scrolling: touch; }
+  .tt-area { position: relative; }
+  .tt-lines { position: absolute; inset: 0; overflow: visible; }
+  .tt-lines path { fill: none; stroke: rgba(255, 255, 255, .28); stroke-width: 2; }
+  .tt-lines path.done { stroke: #6fbf73; }
+  .tt-node { position: absolute; display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 10px; box-sizing: border-box;
+    background: #1e2a36; border: 1.5px solid rgba(255, 255, 255, .25); color: #fff; }
+  .tt-node b { display: block; font-size: 13.5px; line-height: 1.15; }
+  .tt-node small { display: block; font-size: 11.5px; opacity: .8; margin-top: 2px; }
+  .tt-icon { flex: none; width: 22px; height: 22px; color: currentColor; }
+  .tt-node.known { border-color: #6fbf73; background: #1f3a2a; }
+  .tt-node.now { border-color: var(--gold); background: #3a3220; box-shadow: 0 0 0 2px rgba(241, 193, 91, .35); }
+  .tt-node.open { border-color: rgba(255, 255, 255, .7); }
+  .tt-node.locked { opacity: .5; }
   .notifybtn .notifyscope { display: block; font-size: 13px; font-weight: 400; opacity: .8; margin-top: 2px; }
   /* Ge upp är röd (Gustafs önskemål 2026-12-11) */
   .settings .cw-body button.endmode { position: relative; padding: 8px 40px; background: #2563b8; color: #fff; border: 1px solid #5b8fd6;
@@ -534,7 +552,7 @@
 </script>
 </head>
 <body>
-<div class="version" id="version">v0.379</div>
+<div class="version" id="version">v0.380</div>
 <section id="start" class="sea">
   <div class="start-inner">
     <svg id="startArt" class="art" role="img" aria-label="En ö med fält, skogar, kullar och berg"></svg>
