@@ -114,3 +114,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-13 (v0.368): markerar man en ruta med en egen bro eller träfästning som håller trä står det i inforutan vilken boning trät kommer från, med knappen "Återkalla" (samma som under Resurser); återkallad eller utan resurs: nedräkningen.
 - Gustafs önskemål 2026-12-13 (v0.369): på startsidan ligger texten och knapparna ovanför ön (ön svävar med transform och hamnade annars ovanpå listan).
 - Gustafs önskemål 2026-12-13 (v0.370): startsidans bild visar bara den största ön, med kustvatten bara runt den (inga poler, småöar eller kustremsor över kartkanten).
+- Gustafs önskemål 2026-12-13 (v0.372): kugghjulet är en egen ritad, skuggad metallbild (SVG) i stället för tecknet ⚙, så att det ser likadant ut på datorn som på mobilen; det vrider sig lite när musen är över det.
