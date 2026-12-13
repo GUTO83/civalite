@@ -46,7 +46,7 @@
 //                                                                       utan kod: det egna kontot, från startsidan)
 //   my_games    {}                                       -> { games: [...] }
 //   push_key    {}                                       -> { publicKey }   (serverns publika nyckel för webbnotiser)
-//   push_subscribe { subscription }                      -> { ok: true }    (webbläsarens prenumeration: { endpoint, keys: { p256dh, auth } })
+//   push_subscribe { subscription, device? }                      -> { ok: true }    (webbläsarens prenumeration: { endpoint, keys: { p256dh, auth } })
 //   push_unsubscribe { endpoint }                        -> { ok: true }
 //   account_status {}                                    -> { name, turnTime }   (spelarkontot den här enheten är inloggad på, eller null;
 //                                                                       turnTime { seconds, count }: snittid per drag, eller null)
@@ -368,8 +368,14 @@ async function pushSubscribeAction(userId: string, body: any) {
   const s = body?.subscription, endpoint = String(s?.endpoint ?? ""), p256dh = String(s?.keys?.p256dh ?? ""), auth = String(s?.keys?.auth ?? "");
   if (!/^https:\/\//.test(endpoint) || endpoint.length > 2000 || !p256dh || !auth || p256dh.length > 200 || auth.length > 100)
     throw new UserError("Ogiltig prenumeration");
-  const { error } = await db.from("push_subscriptions").upsert({ endpoint, user_id: userId, p256dh, auth }, { onConflict: "endpoint" });
+  // enhetens id: en ny prenumeration från samma enhet ersätter den gamla, annars kan samma telefon få dubbla notiser (2026-12-13)
+  const device = typeof body?.device === "string" && /^[\w-]{8,64}$/.test(body.device) ? body.device : null;
+  const { error } = await db.from("push_subscriptions").upsert({ endpoint, user_id: userId, p256dh, auth, device_id: device }, { onConflict: "endpoint" });
   if (error) throw error;
+  if (device) {
+    const { error: dErr } = await db.from("push_subscriptions").delete().eq("device_id", device).neq("endpoint", endpoint);
+    if (dErr) throw dErr;
+  }
   return { ok: true };
 }
 

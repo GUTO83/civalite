@@ -1,6 +1,6 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-13, main på v0.392.
+Senast: 2026-12-13, main på v0.393.
 
 ## Pågående spel
 - 4 aktiva spel: 7WF6, SKDS, A4AK och 6UPY (kontrollera i databasen). Alla fyra flyttades till regelversion 23 den 2026-12-13
@@ -10,8 +10,8 @@ Senast: 2026-12-13, main på v0.392.
   överproduktion, v0.328; 8: kontrollzon, v0.329–0.330; 9: gränsen högst 3 rutor från boningen, v0.332; 10: forskning som produktion, v0.333; 11: ny gräns flyttar ut andras enheter, v0.340; 12: kontrollzon redan i draget som gör krig, v0.344; 13: från zonen till zonen går inte, anfall går, och zonen bara vid Fientlig/Krig igen, v0.345; 14: avböjd fri passage vid Vänlig → Neutral, v0.346; 15: byggets resurs i anspråk från start, v0.347; 16: steg in i kontrollzon tar all förflyttning, v0.356; 17: förskansad läker +1 extra överallt, v0.359; 18: kulle beskjuts bara från rutan bredvid, v0.360; 19: bron förbrukar arbetaren, v0.366; 20: inta någons boning är krig, v0.384; 21: raserad boning förlorar sina utvinningar, v0.385; 22: övertagen/raserad bonings anspråk upphör, v0.386; 23: in i kontrollzon utifrån kostar som vanligt, v0.387). Nästa regeländring
   som skulle störa pågående spel: höj `RULES_VERSION` till 24 (se CLAUDE.md).
 
-## Gjort 2026-12-12–13 (v0.336–0.392; detaljer i docs/beslut/)
-- Turlogg per spelarkonto (v0.388): snitt per drag på startsidan, tabellen `turn_log`, `games.turn_started_at` (spel.md). Speltempo i Nytt spel med varning när ens snitt inte passar (v0.389). Klickbara spelarnamn i lobbyn med ruta om spelaren (v0.390), även det egna namnet på startsidan (v0.391). Natten 00–06 räknas inte i snittet (v0.392).
+## Gjort 2026-12-12–13 (v0.336–0.393; detaljer i docs/beslut/)
+- Turlogg per spelarkonto (v0.388): snitt per drag på startsidan, tabellen `turn_log`, `games.turn_started_at` (spel.md). Speltempo i Nytt spel med varning när ens snitt inte passar (v0.389). Klickbara spelarnamn i lobbyn med ruta om spelaren (v0.390), även det egna namnet på startsidan (v0.391). Natten 00–06 räknas inte i snittet (v0.392). En notisprenumeration per enhet (v0.393).
 - Regler (regelversion 11–23, se ovan). Utan ny version: återkalla fri passage, notiser om anfall/intrång/krig, Stå över (inte
   för upptagna), projekt (Samla mat, Byäldste tänker), byggnaden Redskapsbod, förstöra träfästningar, bränna andras bro/fästning
   gör relationen fientlig, start med 2 krigare, färgval i lobbyn, anspråk följer resursen till annan egen boning (`moveClaims`),

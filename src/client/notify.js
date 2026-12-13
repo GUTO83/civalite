@@ -12,6 +12,15 @@ function keyBytes(b64) {
   return Uint8Array.from(s, c => c.charCodeAt(0));
 }
 
+// Enhetens slumpade id: servern håller en prenumeration per enhet, så att en ny inte ger dubbla notiser
+function deviceId() {
+  try {
+    let id = localStorage.getItem("civalite-device");
+    if (!id) localStorage.setItem("civalite-device", id = crypto.randomUUID());
+    return id;
+  } catch { return undefined; }
+}
+
 async function registration() {
   return (await navigator.serviceWorker.getRegistration("./")) ?? navigator.serviceWorker.register("sw.js", { scope: "./" });
 }
@@ -27,7 +36,7 @@ async function enable() {
   const { publicKey } = await call("push_key");
   let sub = await reg.pushManager.getSubscription();
   if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(publicKey) });
-  await call("push_subscribe", { subscription: sub.toJSON() });
+  await call("push_subscribe", { subscription: sub.toJSON(), device: deviceId() });
 }
 
 async function disable() {
@@ -69,7 +78,7 @@ export function notifyControl({ quiet = false, allGames = false } = {}) {
     const sub = await currentSubscription().catch(() => null);
     const on = !!sub && Notification.permission === "granted";
     show(on, Notification.permission === "denied" ? "Notiser är blockerade i webbläsarens inställningar." : "");
-    if (on && await hasSession()) call("push_subscribe", { subscription: sub.toJSON() }).catch(() => {});
+    if (on && await hasSession()) call("push_subscribe", { subscription: sub.toJSON(), device: deviceId() }).catch(() => {});
   })();
   btn.addEventListener("click", async () => {
     btn.disabled = true;

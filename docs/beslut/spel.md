@@ -178,3 +178,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   drag på startsidan är borttagen.
 - Gustafs beslut 2026-12-13 (v0.392): natten 00–06 svensk tid räknas inte i snitt per drag (`awakeSeconds` i players.js, med sommartid).
   Loggen sparar hela tiden (`seconds`); natten räknas bort när snittet räknas ut, så det gäller även redan loggade drag.
+- Rättelse 2026-12-13 (v0.393): dubbla "Din tur"-notiser på samma telefon (Toll83 hade fyra Apple-prenumerationer). Webbläsaren
+  skickar nu ett slumpat enhets-id (localStorage `civalite-device`) med `push_subscribe`, och servern tar bort enhetens äldre
+  prenumerationer (`push_subscriptions.device_id`). Äldre rader utan id ligger kvar tills de tas bort.
