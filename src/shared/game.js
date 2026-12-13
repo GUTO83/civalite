@@ -40,7 +40,9 @@ import { makeRng } from "./rng.js";
 //      avbryts bygget blir resursen ledig (Gustafs önskemål 2026-12-12)
 //  16: ett steg in på en ruta i en fientlig kontrollzon tar all förflyttning, både utifrån och från en annan ruta i zonen; anfall
 //      som förut (Gustafs önskemål 2026-12-12; version 13–15: zon till zon gick inte alls, in i zonen utifrån kostade som vanligt)
-export const RULES_VERSION = 16;
+//  17: förskansad läker +1 extra även på egen boning (3) och inom egen gräns (2); utanför som förut (1)
+//      (Gustafs önskemål 2026-12-13; version 16: förskansning gav inget extra där)
+export const RULES_VERSION = 17;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const PLAYER_COLORS = ["#d8453d", "#3a7bd5", "#e9b824", "#8e5cc9", "#2fa36b", "#e27b2e"];
@@ -2022,7 +2024,9 @@ export function endTurn(state, seat) {
     const max = maxHp(u);
     if (acted || max == null || unitHp(u) >= max) return rest;
     const i = grid.index(u.q, u.r);
-    const heal = cityTiles.has(i) ? heals.city : home.has(i) ? heals.home : u.fortify ? HEAL : 0;
+    // regelversion 17 (Gustafs önskemål 2026-12-13): förskansning ger +1 utöver platsens läkning även på boningen och inom gränsen
+    const extra = rulesAtLeast(state, 17) && u.fortify && (cityTiles.has(i) || home.has(i)) ? HEAL : 0;
+    const heal = (cityTiles.has(i) ? heals.city : home.has(i) ? heals.home : u.fortify ? HEAL : 0) + extra;
     return { ...rest, hp: Math.min(max, unitHp(u) + heal) };
   });
 

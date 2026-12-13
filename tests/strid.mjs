@@ -82,7 +82,7 @@ for (const t of ["hill", "forest"]) {
 }
 
 // läkning: stilla figur läker HEAL (HEAL_HOME inom egen gräns), en som anfallit läker inte
-for (const v of [3, 4]) {
+for (const v of [3, 4, 16, 17]) {
   const s0 = setup(600, "field");
   const s = { ...s0, state: { ...s0.state, rulesVersion: v } };
   const cityHeal = v >= 4 ? HEAL_CITY_4 : HEAL_CITY, homeHeal = v >= 4 ? HEAL_HOME_4 : HEAL_HOME;
@@ -102,6 +102,13 @@ for (const v of [3, 4]) {
   const inBorder = endTurn({ ...s.state, cities: [{ id: 9, owner: u1.owner, name: "X", ...s.grid.coord(cityAt), size: 1, territory: [cityAt, uTile] }],
     units: s.state.units.map(u => ({ ...u, hp: 4 })) }, 0).state;
   if (unitHp(inBorder.units.find(u => u.id === 1)) !== 4 + homeHeal || homeHeal !== (v >= 4 ? 1 : 2)) { bad++; console.log(`v${v}: fel läkning inom gränsen`); }
+  // version 17 (Gustafs önskemål 2026-12-13): förskansad +1 extra på boningen och inom gränsen
+  const fort = st => ({ ...st, units: st.units.map(u => ({ ...u, hp: 4, ...(u.id === 1 ? { fortify: "done" } : {}) })) });
+  const extra = v >= 17 ? HEAL : 0;
+  const onCityF = endTurn(fort({ ...s.state, cities: [{ id: 9, owner: u1.owner, name: "X", q: u1.q, r: u1.r, size: 1 }] }), 0).state;
+  if (unitHp(onCityF.units.find(u => u.id === 1)) !== 4 + cityHeal + extra) { bad++; console.log(`v${v}: fel läkning förskansad på boningen`); }
+  const inBorderF = endTurn(fort({ ...s.state, cities: [{ id: 9, owner: u1.owner, name: "X", ...s.grid.coord(cityAt), size: 1, territory: [cityAt, uTile] }] }), 0).state;
+  if (unitHp(inBorderF.units.find(u => u.id === 1)) !== 4 + homeHeal + extra) { bad++; console.log(`v${v}: fel läkning förskansad inom gränsen`); }
   state = { ...state, units: state.units.map(u => (u.id === 2 ? { ...u, acted: true } : u)) };
   state = endTurn(state, 1).state;
   if (unitHp(state.units.find(u => u.id === 2)) !== 4) { bad++; console.log("läkte fast den agerat"); }
