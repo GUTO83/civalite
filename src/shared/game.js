@@ -674,16 +674,41 @@ export function pillage(state, seat, unitId) {
 // En utvinning lämnar ruiner (utbrända stockar och rök) tills rutan utvinns igen; resursen finns kvar på rutan
 // som om den aldrig utvunnits (Gustafs beslut 2026-12-05). En bro försvinner (trät blir ledigt). Returnerar de
 // ändrade delarna av tillståndet och vad som förstördes.
+// ---- Förstöra träfästningar (Gustafs önskemål 2026-12-13) ----
+// En stridande figur som står på en träfästning kan förstöra den, som en bro: allas fästningar, tar en hel runda (klar när
+// ägarens nästa tur börjar, razeDone; avbryts om figuren anfalls), påverkar inte relationen (Claudes val, som broar). Trät
+// som fästningen höll blir ledigt.
+export function destroyFortProblem(world, unit) {
+  if (!UNIT_TYPES[unit.type]?.strength || UNIT_TYPES[unit.type]?.civilian) return "Bara stridande figurer kan förstöra träfästningar";
+  const i = gridOf(world.map).index(unit.q, unit.r);
+  if (fortsOf(world)[i] == null) return "Här finns ingen träfästning";
+  if (unit.raze) return "Figuren håller redan på att förstöra något";
+  if (movesLeft(unit) <= 0) return "Figuren har inga förflyttningspoäng kvar";
+  return null;
+}
+export function destroyFort(state, seat, unitId) {
+  if (state.currentSeat !== seat) throw new Error("Det är inte din tur");
+  const unit = state.units.find(u => u.id === unitId);
+  if (!unit || unit.owner !== seat) throw new Error("Det är inte din enhet");
+  const problem = destroyFortProblem(state, unit);
+  if (problem) throw new Error(problem);
+  const i = gridOf(state.map).index(unit.q, unit.r);
+  const units = state.units.map(u => { if (u.id !== unitId) return u; const { fortify, work, ...rest } = u; return { ...rest, mp: 0, riverStep: true, acted: true, raze: { kind: "fort", tile: i } }; });
+  return { state: { ...state, units }, event: { type: "raze", seat, payload: { unitId, kind: "fort", tile: i, at: [unit.q, unit.r] } } };
+}
 function razeDone(state, p) {
   const grid = gridOf(state.map);
   const improvements = { ...(state.improvements ?? {}) }, improvedFor = { ...(state.improvedFor ?? {}) };
   const roads = { ...(state.roads ?? {}) }, bridges = { ...(state.bridges ?? {}) }, pillaged = { ...(state.pillaged ?? {}) };
+  const forts = { ...(state.forts ?? {}) };
   const razed = [];
   const units = state.units.map(u => {
     if (u.owner !== p || !u.raze) return u;
     const { raze, ...rest } = u, i = raze.tile;
     if (grid.index(u.q, u.r) !== i) return rest;
-    if (raze.kind === "bridge") {
+    if (raze.kind === "fort") {
+      if (forts[i] != null) { delete forts[i]; razed.push({ kind: "fort", tile: i, at: [u.q, u.r], unitId: u.id }); }
+    } else if (raze.kind === "bridge") {
       if (roads[i] != null && hasRiver(state.map, i)) {
         delete roads[i]; delete bridges[i];
         razed.push({ kind: "bridge", tile: i, at: [u.q, u.r], unitId: u.id });
@@ -700,7 +725,7 @@ function razeDone(state, p) {
     }
     return rest;
   });
-  return { units, improvements, improvedFor, roads, bridges, pillaged, razed };
+  return { units, improvements, improvedFor, roads, bridges, forts, pillaged, razed };
 }
 
 // Figuren börjar förskansa sig (och har sedan gått klart den här rundan)
@@ -1997,6 +2022,7 @@ export function endTurn(state, seat) {
   if (razed.length) {
     Object.assign(next, { improvements: rz.improvements, improvedFor: rz.improvedFor, roads: rz.roads, pillaged: rz.pillaged });
     if (next.bridges) next.bridges = rz.bridges;
+    if (next.forts) next.forts = rz.forts;
   }
 
   // utrustning för spelaren som får turen: blir klar, eller räknar ned när resursen saknas

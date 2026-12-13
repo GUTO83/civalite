@@ -14,7 +14,7 @@ import { sleep, glide, stepTo, lunge, shoot, growIn, point, tween } from "./rend
 import { reachableTiles, movesLeft, maxMoves, UNIT_TYPES, tileYields, tileMoveCost, hasRiver, hasFreshWater,
   foundCityProblem, cityYields, cityTerritory, citySize, CITY_NAME_MAX, buildTurnsLeft, speedFactor,
   improveProblem, IMPROVE_ROUNDS, researchPerRound, maxHp, unitHp, isFortified, fortifyProblem, FORTIFY_BONUS, EQUIPMENT, equipTech, equipProblem, transferTargets, unitStrength, unitRangedStrength, unitHomeCity, resourcesOnTile,
-  roadProblem, hasRoad, rulesAtLeast, unitBusy, ROAD_ROUNDS, BUILDABLE, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, buildInfo, fortProblem, FORT_ROUNDS, bridgeProblem, improvementOwner, moveRelationRisks, attackRelationRisks, pillageProblem, pillageRelationRisks, isRanged, RELATION_NAMES, diplomacyChoices, diplomacyChoice, hasPassage, enemyOccupied, isCapital, foundRelationRisks, expandRelationRisks, improvementCity, cityResources, cityFood, unitUpkeep } from "../shared/game.js";
+  roadProblem, hasRoad, rulesAtLeast, unitBusy, ROAD_ROUNDS, BUILDABLE, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, buildInfo, fortProblem, FORT_ROUNDS, bridgeProblem, destroyFortProblem, improvementOwner, moveRelationRisks, attackRelationRisks, pillageProblem, pillageRelationRisks, isRanged, RELATION_NAMES, diplomacyChoices, diplomacyChoice, hasPassage, enemyOccupied, isCapital, foundRelationRisks, expandRelationRisks, improvementCity, cityResources, cityFood, unitUpkeep } from "../shared/game.js";
 import { attackTargets, predictAttack } from "../shared/combat.js";
 import { renderAttackWindow } from "./attackwindow.js";
 import { terrainInfo, FEATURES } from "../shared/terrain.js";
@@ -934,6 +934,7 @@ function drawHud() {
   if (UNIT_TYPES[unit.type]?.strength) kids.push(...equipControls(unit));
   if (UNIT_TYPES[unit.type]?.strength) kids.push(...pillageControls(unit));
   kids.push(...bridgeControls(unit));
+  kids.push(...destroyFortControls(unit));
   kids.push(...transferControls(unit));
   if (myTurn() && unit.owner === seat && left > 0 && !unitBusy(unit)) kids.push(skipButton(unit));
   if (myTurn() && unit.owner === seat) kids.push(disbandButton(unit));
@@ -1084,7 +1085,7 @@ function pillageControls(unit) {
   const { view: pv } = shown.data;
   // bränner: en hel runda (Gustafs önskemål 2026-12-07)
   const span = text => Object.assign(document.createElement("span"), { textContent: text });
-  if (unit.raze) return [span(`${unit.raze.kind === "bridge" ? "Förstör bron" : "Förstör utvinningen"} – klart när din nästa tur börjar. Anfalls figuren innan dess avbryts det.`)];
+  if (unit.raze) return [span(`${unit.raze.kind === "bridge" ? "Förstör bron" : unit.raze.kind === "fort" ? "Förstör träfästningen" : "Förstör utvinningen"} – klart när din nästa tur börjar. Anfalls figuren innan dess avbryts det.`)];
   if (!myTurn() || pillageProblem(pv, unit)) return [];
   const res = pv.map.improvements?.[tileIndex(unit.q, unit.r)];
   const btn = Object.assign(document.createElement("button"), { type: "button", className: "primary", textContent: "Förstör utvinningen" });
@@ -1171,6 +1172,21 @@ function bridgeControls(unit) {
   });
   return [withInfo(btn, "Bron försvinner och floden måste korsas som vanligt igen. "
     + "Tar en hel runda: bron försvinner när din nästa tur börjar. Anfalls figuren innan dess avbryts det. "
+    + "Påverkar inte relationen till någon.")];
+}
+// Förstöra träfästningen figuren står på (stridande figurer, allas fästningar; Gustafs önskemål 2026-12-13)
+function destroyFortControls(unit) {
+  const { view: pv } = shown.data;
+  if (!myTurn() || destroyFortProblem({ map: pv.map, forts: pv.forts }, unit)) return [];
+  const btn = Object.assign(document.createElement("button"), { type: "button", className: "primary", textContent: "Förstör träfästningen" });
+  btn.addEventListener("click", () => {
+    if (!actions || replaying || walking) return;
+    btn.disabled = true;
+    btn.textContent = "Tänder facklan…";
+    actions.onDestroyFort(unit.id);
+  });
+  return [withInfo(btn, "Träfästningen och dess försvarsbonus försvinner, och trät den höll blir ledigt. "
+    + "Tar en hel runda: den försvinner när din nästa tur börjar. Anfalls figuren innan dess avbryts det. "
     + "Påverkar inte relationen till någon.")];
 }
 // Träfästning (Gustafs beslut 2026-12-05): knapp för arbetaren; gråad med förklaring när det inte går

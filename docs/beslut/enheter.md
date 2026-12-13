@@ -110,3 +110,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-12 (v0.351): alla egna enheter med förflyttning kvar har knappen "Stå över" på ens tur. Den gör av med alla
   förflyttningspoäng (`skipUnit`, serveråtgärd `skip`). Claudes val: räknas inte som att enheten agerat (den läker som om den stått
   still). Inte för en upptagen enhet (v0.352, `unitBusy`): arbetar, förskansar sig eller är förskansad, förstör något eller utrustas.
+- Gustafs önskemål 2026-12-13 (v0.362): stridande figurer kan förstöra en träfästning de står på ("Förstör träfästningen",
+  `destroyFort`/`destroyFortProblem`, serveråtgärd `destroy_fort`). Som broar: allas fästningar, tar en hel runda (försvinner när
+  ens nästa tur börjar, avbryts om figuren anfalls eller går därifrån); trät fästningen höll blir ledigt. Claudes val: påverkar
+  inte relationen och ägaren får ingen notis (som broar). Nytt val, ingen ny regelversion.

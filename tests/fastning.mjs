@@ -1,7 +1,7 @@
 // Träfästning (Gustafs beslut 2026-12-05): en arbetare bygger den på sin ruta; kräver 1 ledigt trä i arbetarens
 // hemboning (tas i anspråk när bygget börjar), tar 3 rundor och förbrukar arbetaren. Vägar går igenom den.
 import { createGame, foundCity, startFort, fortProblem, endTurn, cityResourceBalance, cityTerritory, playerView,
-  startRoad, FORT_ROUNDS, startImprove, replayFor, hasRiver, cancelWork } from "../src/shared/game.js";
+  startRoad, FORT_ROUNDS, startImprove, replayFor, hasRiver, cancelWork, destroyFort, destroyFortProblem } from "../src/shared/game.js";
 import { START_TECHS } from "../src/shared/techs.js";
 import { combatStrength } from "../src/shared/combat.js";
 import { gridOf } from "../src/shared/grid.js";
@@ -58,6 +58,25 @@ for (let g = 0; g < 30 && games < 12; g++) {
   const notes = replayFor(events, 0).filter(e => e.type === "improved");
   ok(notes.length === 1 && notes[0].resource === "wood" && notes[0].city === city.id, "ägaren får veta att förädlingen är klar");
   ok(!replayFor(events, 1).some(e => e.type === "improved"), "andra får inte veta");
+}
+// förstöra en träfästning (Gustafs önskemål 2026-12-13): stridande figur på rutan, en hel runda, trät blir ledigt
+{
+  const st0 = createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 7300 });
+  const grid = gridOf(st0.map);
+  const enemy = st0.units.find(u => u.owner === 1 && u.type === "warrior");
+  const i = grid.index(enemy.q, enemy.r);
+  const st = { ...st0, currentSeat: 1, forts: { [i]: { owner: 0, city: 99 } } };
+  ok(destroyFortProblem(st, enemy) === null, "kan inte förstöra träfästningen");
+  const settler = st0.units.find(u => u.owner === 1 && u.type === "settler");
+  ok(destroyFortProblem({ ...st, forts: { [grid.index(settler.q, settler.r)]: { owner: 0 } } }, settler) !== null, "civil fick förstöra");
+  const started = destroyFort(st, 1, enemy.id).state;
+  ok(started.forts[i] && started.units.find(u => u.id === enemy.id).raze?.kind === "fort", "började inte förstöra");
+  expectError(() => destroyFort({ ...started, units: started.units.map(u => (u.id === enemy.id ? { ...u, mp: 2 } : u)) }, 1, enemy.id), "förstör redan");
+  const done = endTurn(endTurn(started, 1).state, 0).state;
+  ok(done.forts[i] == null && !done.units.find(u => u.id === enemy.id).raze, "träfästningen försvann inte när turen började");
+  // flyttade figuren därifrån: inget händer
+  const moved = { ...started, units: started.units.map(u => (u.id === enemy.id ? { ...u, ...grid.coord(grid.neighbors(i).find(n => n.j !== undefined).j) } : u)) };
+  ok(endTurn(endTurn(moved, 1).state, 0).state.forts[i] != null, "försvann fast figuren gått");
 }
 console.log(`träfästning: ${games} spel, ${checks} kontroller, bad ${bad}`);
 if (games < 5) { bad++; console.log("för få spel"); }
