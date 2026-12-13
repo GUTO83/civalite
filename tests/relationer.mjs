@@ -1,6 +1,7 @@
 // Relationer (Gustafs beslut 2026-12-04): fem stadier, alla börjar neutrala; spelare upptäcker varandra
 // ömsesidigt när någon av dem ser den andras enhet eller boning; vyn visar bara upptäckta civilisationer.
-import { createGame, captureCity, updateContacts, relationBetween, hasMet, playerView, RELATIONS, START_RELATION, applyMove, cityTerritory, reachableTiles, applyDiplomacy, diplomacyChoices, replayFor, respondProposal, moveRelationRisks, attackRelationRisks , allianceBlock, hasPassage, worsenRelation, openCalls, answerCall, endTurn } from "../src/shared/game.js";
+import { createGame, captureCity, updateContacts, relationBetween, hasMet, playerView, RELATIONS, START_RELATION, applyMove, cityTerritory, reachableTiles, applyDiplomacy, diplomacyChoices, replayFor, respondProposal, moveRelationRisks, attackRelationRisks , allianceBlock, hasPassage, worsenRelation, openCalls, answerCall, endTurn, cityResourceBalance } from "../src/shared/game.js";
+import { START_TECHS } from "../src/shared/techs.js";
 import { applyAttack } from "../src/shared/combat.js";
 import { gridOf } from "../src/shared/grid.js";
 let checks = 0, bad = 0;
@@ -238,6 +239,29 @@ if (fights < 5) { bad++; console.log("för få fall för anfall och intrång"); 
     ok((r.state.improvements[n] == null) === gone && (!gone || r.state.pillaged?.[n]), `v${v}: utvinningen ${gone ? "stod kvar" : "försvann"}`);
     const t = captureCity(st, 0, grid.index(c.q, c.r), "take");
     ok(t.state.improvements[n] === "wood", `v${v}: övertagen boning förlorade utvinningen`);
+  }
+}
+// regelversion 22 (Gustafs önskemål 2026-12-13): tas en boning över upphör den förra ägarens anspråk på den, som återkallade
+{
+  const base = { ...createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 9 }), currentSeat: 0 };
+  const grid = gridOf(base.map);
+  const c = base.units.find(u => u.owner === 1 && u.type === "settler");
+  const n = grid.neighbors(grid.index(c.q, c.r)).map(x => x.j).find(j => j !== undefined);
+  const city = { id: 970, owner: 1, name: "Mål", q: c.q, r: c.r, size: 1, territory: [grid.index(c.q, c.r), n] };
+  const other = { id: 971, owner: 1, name: "Kvar", ...grid.coord(grid.index(0, 0)), size: 1 };
+  const w = { id: 972, owner: 1, type: "warrior", ...grid.coord(grid.index(1, 0)), gear: { flintaxe: { city: 970, ready: true } } };
+  const st0 = { ...base, cities: [city, other], improvements: { [n]: "wood" }, units: [...base.units, w], forts: { 5: { owner: 1, city: 970 } } };
+  for (const [v, rev] of [[22, true], [21, false]]) {
+    const r = captureCity({ ...st0, rulesVersion: v }, 0, grid.index(c.q, c.r), "take").state;
+    const g = r.units.find(u => u.id === 972).gear.flintaxe;
+    ok(!!g.revoked === rev && !!r.forts[5].revoked === rev, `v${v}: anspråken ${rev ? "återkallades inte" : "återkallades"}`);
+    ok(r.improvements[n] === "wood", `v${v}: utvinningen följde inte med`);
+    if (v === 22) {
+      ok(!cityResourceBalance(r, r.cities.find(x => x.id === 970), START_TECHS).wood?.used, "nya ägaren belastas");
+      let t = { ...r, currentSeat: 0 };
+      for (let k = 0; k < 4; k++) t = endTurn(endTurn(t, 0).state, 1).state;
+      ok(!t.units.find(u => u.id === 972)?.gear?.flintaxe && !t.forts?.[5], "utrustningen/fästningen försvann inte efter nedräkningen");
+    }
   }
 }
 console.log(`relationer: ${checks} kontroller, bad ${bad}`);

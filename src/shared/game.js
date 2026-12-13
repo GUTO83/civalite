@@ -48,7 +48,9 @@ import { makeRng } from "./rng.js";
 //  20: att inta någons boning (gå in i den) är krig, även en allierads eller med fri passage (Gustafs önskemål 2026-12-13;
 //      version 19: bara gränsen avgjorde, så en allierads tomma boning kunde tas utan krig)
 //  21: raseras en boning förstörs också dess utvinningar (Gustafs önskemål 2026-12-13; version 20: de stod kvar)
-export const RULES_VERSION = 21;
+//  22: tas en boning över eller raseras upphör de resurser den gav till den förra ägarens utrustning, broar och träfästningar,
+//      som om ägaren återkallat dem (Gustafs önskemål 2026-12-13; version 21: de stod kvar och räknades mot nya ägarens boning)
+export const RULES_VERSION = 22;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const PLAYER_COLORS = ["#d8453d", "#3a7bd5", "#e9b824", "#8e5cc9", "#2fa36b", "#e27b2e"];
@@ -372,12 +374,15 @@ export function resourcesInUse(units, city, forts = {}, bridges = {}) {
   // pågående bygge som kräver en resurs (regelversion 15): resursen är i anspråk från att bygget börjar
   if (city.buildClaim) out[city.buildClaim] = (out[city.buildClaim] ?? 0) + 1;
   // träfästningar: klara och under bygge tar 1 trä i arbetarens hemboning (Gustafs beslut 2026-12-05)
-  for (const f of Object.values(forts ?? {})) if (f?.city === city.id) out[FORT_RESOURCE] = (out[FORT_RESOURCE] ?? 0) + 1;
-  for (const u of units) if (u.work?.fort && u.work.city === city.id) out[FORT_RESOURCE] = (out[FORT_RESOURCE] ?? 0) + 1;
+  // bara ägarens egna anspråk (en övertagen boning ärver inte den förra ägarens, regelversion 22)
+  const mine = x => x?.owner == null || x.owner === city.owner;
+  for (const f of Object.values(forts ?? {})) if (f?.city === city.id && mine(f)) out[FORT_RESOURCE] = (out[FORT_RESOURCE] ?? 0) + 1;
+  for (const u of units) if (u.work?.fort && u.work.city === city.id && mine(u)) out[FORT_RESOURCE] = (out[FORT_RESOURCE] ?? 0) + 1;
   // broar: samma sak, 1 trä (Gustafs beslut 2026-12-06)
-  for (const b of Object.values(bridges ?? {})) if (b?.city === city.id) out[BRIDGE_RESOURCE] = (out[BRIDGE_RESOURCE] ?? 0) + 1;
-  for (const u of units) if (u.work?.bridge && u.work.city === city.id) out[BRIDGE_RESOURCE] = (out[BRIDGE_RESOURCE] ?? 0) + 1;
+  for (const b of Object.values(bridges ?? {})) if (b?.city === city.id && mine(b)) out[BRIDGE_RESOURCE] = (out[BRIDGE_RESOURCE] ?? 0) + 1;
+  for (const u of units) if (u.work?.bridge && u.work.city === city.id && mine(u)) out[BRIDGE_RESOURCE] = (out[BRIDGE_RESOURCE] ?? 0) + 1;
   for (const u of units) {
+    if (!mine(u)) continue;
     if (u.uses?.city === city.id) out[u.uses.resource] = (out[u.uses.resource] ?? 0) + 1;
     for (const [g, v] of Object.entries(u.gear ?? {}))   // utrustning (flintyxa, häst) tar 1 var
       if (v?.city === city.id && EQUIPMENT[g]) out[EQUIPMENT[g].resource] = (out[EQUIPMENT[g].resource] ?? 0) + 1;
@@ -859,14 +864,14 @@ export function equipUnit(state, seat, unitId, item) {
 export function cityClaims(world, city) {
   const out = [];
   for (const u of world.units ?? []) for (const [g, v] of Object.entries(u.gear ?? {}))
-    if (v?.city === city.id && EQUIPMENT[g]) out.push({ kind: "gear", unitId: u.id, unitType: u.type, item: g, resource: EQUIPMENT[g].resource, lost: v.lost ?? null, revoked: !!v.revoked });
+    if (v?.city === city.id && EQUIPMENT[g] && u.owner === city.owner) out.push({ kind: "gear", unitId: u.id, unitType: u.type, item: g, resource: EQUIPMENT[g].resource, lost: v.lost ?? null, revoked: !!v.revoked });
   for (const b of city.buildings ?? []) if (BUILDINGS[b]?.needs) {
     const l = city.buildingLoss?.[b];
     out.push({ kind: "building", building: b, resource: BUILDINGS[b].needs, lost: l?.lost ?? null, revoked: !!l?.revoked });
   }
-  for (const [k, f] of Object.entries(fortsOf(world))) if (f?.city === city.id)
+  for (const [k, f] of Object.entries(fortsOf(world))) if (f?.city === city.id && (f.owner == null || f.owner === city.owner))
     out.push({ kind: "fort", tile: Number(k), resource: FORT_RESOURCE, lost: f.lost ?? null, revoked: !!f.revoked });
-  for (const [k, b] of Object.entries(bridgesOf(world))) if (b?.city === city.id)
+  for (const [k, b] of Object.entries(bridgesOf(world))) if (b?.city === city.id && (b.owner == null || b.owner === city.owner))
     out.push({ kind: "bridge", tile: Number(k), resource: BRIDGE_RESOURCE, lost: b.lost ?? null, revoked: !!b.revoked });
   return out;
 }
@@ -979,6 +984,24 @@ function settleClaims(state, seat) {
     }
     if (!Object.keys(cityNext.buildingLoss).length) delete cityNext.buildingLoss;
     cities = cities.map(x => (x.id === city.id ? cityNext : x));
+  }
+  // återkallade anspråk vars boning inte längre är spelarens (övertagen eller raserad, regelversion 22): räknar ned som
+  // andra återkallade och försvinner sedan
+  const own = new Set(cities.filter(c => c.owner === seat).map(c => c.id));
+  const orphan = v => v?.revoked && !own.has(v.city);
+  units = units.map(u => {
+    if (u.owner !== seat || !Object.values(u.gear ?? {}).some(orphan)) return u;
+    const gear = { ...u.gear };
+    for (const [g, v] of Object.entries(gear)) if (orphan(v)) { const n = step(v, false), { lost, revoked, ...base } = v; if (n) gear[g] = { ...base, ...n }; else delete gear[g]; }
+    return { ...u, gear };
+  });
+  for (const [k, f] of Object.entries(forts)) if (f?.owner === seat && orphan(f)) {
+    const n = step(f, false), { lost, revoked, ...base } = f;
+    if (n) forts[k] = { ...base, ...n }; else delete forts[k];
+  }
+  for (const [k, b] of Object.entries(bridges)) if (b?.owner === seat && orphan(b)) {
+    const n = step(b, false), { lost, revoked, ...base } = b;
+    if (n) bridges[k] = { ...base, ...n }; else { delete bridges[k]; delete roads[k]; }
   }
   units = units.map(u => (u.gear && !Object.keys(u.gear).length ? (({ gear, ...r }) => r)(u) : u));
   return { units, cities, forts, bridges, roads };
@@ -1843,7 +1866,27 @@ export function captureCity(state, seat, ti, choice) {
   const grid = gridOf(state.map);
   const city = state.cities.find(c => grid.index(c.q, c.r) === ti);
   const captured = { cityId: city.id, name: city.name, from: city.owner, choice };
-  const next = { ...state };
+  let next = { ...state };
+  // regelversion 22 (Gustafs önskemål 2026-12-13): resurser som boningen gav till den förra ägarens enheter (utrustning),
+  // broar och träfästningar upphör, som om ägaren återkallat dem: de räknar ned och försvinner (settleClaims). Pågående
+  // bygge av bro eller träfästning med boningens trä avbryts; byggda enheters anspråk (uses) släpps.
+  if (rulesAtLeast(state, 22)) {
+    const mark = v => (v.revoked ? v : { ...v, lost: GEAR_LOSS_ROUNDS, revoked: true });
+    let n = 0;
+    next.units = state.units.map(u => {
+      if (u.owner !== city.owner) return u;
+      let out = u;
+      if (Object.values(u.gear ?? {}).some(v => v?.city === city.id)) {
+        out = { ...out, gear: Object.fromEntries(Object.entries(u.gear).map(([g, v]) => [g, v?.city === city.id ? (n++, mark(v)) : v])) };
+      }
+      if (u.work && (u.work.fort || u.work.bridge) && u.work.city === city.id) { const { work, ...r } = out; out = r; n++; }
+      if (u.uses?.city === city.id) { const { uses, ...r } = out; out = r; }
+      return out;
+    });
+    for (const key of ["forts", "bridges"]) if (state[key]) next[key] = Object.fromEntries(Object.entries(state[key])
+      .map(([k, v]) => [k, v?.city === city.id && v.owner === city.owner ? (n++, mark(v)) : v]));
+    if (n) captured.revoked = n;
+  }
   if (choice === "take") {
     next.cities = state.cities.map(c => (c.id !== city.id ? c : (({ capital, capitalPending, buildClaim: _bc, ...rest }) => ({ ...rest, owner: seat, build: null, production: 0, expand: 0 }))(c)));
   } else {
@@ -1864,7 +1907,7 @@ export function captureCity(state, seat, ti, choice) {
   // den förra ägarens enheter som hörde hemma där får sätet som ny hemboning (Gustafs beslut 2026-12-06; förut
   // blev de utan hemboning). Finns ingen boning kvar blir de utan (och försvinner när spelaren är ute nedan).
   const capital = next.cities.find(c => c.owner === city.owner && isCapital(next.cities, c));
-  next.units = state.units.map(u => (u.home !== city.id || u.owner === seat ? u
+  next.units = next.units.map(u => (u.home !== city.id || u.owner === seat ? u
     : capital ? { ...u, home: capital.id } : (({ home, ...r }) => r)(u)));
   // har den förra ägaren inga boningar kvar är hen ute: Game over, enheterna försvinner och turerna
   // hoppas över (Gustafs beslut 2026-12-04)
@@ -2188,7 +2231,7 @@ export function replayFor(events, seat) {
     if (e.type === "attack") {
       // anfall: den som såg det får veta vad som hände; hälsa visas bara för egna figurer
       const p = e.payload ?? {};
-      if (p.captured?.from === seat) out.push({ id: e.id, seat: e.seat, type: "captured", name: p.captured.name, choice: p.captured.choice, ...(p.captured.improvements ? { improvements: p.captured.improvements } : {}) });
+      if (p.captured?.from === seat) out.push({ id: e.id, seat: e.seat, type: "captured", name: p.captured.name, choice: p.captured.choice, ...(p.captured.improvements ? { improvements: p.captured.improvements } : {}), ...(p.captured.revoked ? { revoked: p.captured.revoked } : {}) });
       if (p.hostileTo === seat) out.push({ id: e.id, seat: e.seat, type: "attacked" });   // anfallen utanför gränsen: en ruta
       if (p.warTo === seat) out.push({ id: e.id, seat: e.seat, type: "attacked", war: true });   // anfallen inom gränsen: krig
       if (!Array.isArray(p.seenBy) || !p.seenBy.includes(seat)) continue;
