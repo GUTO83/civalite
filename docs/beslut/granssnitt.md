@@ -133,3 +133,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   kugghjulet under den, sedan reglaget för mat/produktion och helskärmsknappen, alla centrerade under varandra.
 - Gustafs beslut 2026-12-14 (v0.436): civilisationsknapparna tillbaka i en rad till vänster om turknappen, "Väntar på …" under
   klockan (kolumnen från v0.434 ångrad); färgringen 4,5px utan rand är kvar.
+- Gustafs önskemål 2026-12-14 (v0.438): resursens runda bricka ligger nu i samma mörka ruta som mat och produktion (överst),
+  med vit bakgrund (yieldMaterial i gameview.js).

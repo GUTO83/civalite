@@ -1464,14 +1464,17 @@ function drawProdIcon(ctx, x, y, s) {
   ctx.fill(new Path2D("M10.2 6.6l4.6-3.3 6.4 6.4-3.3 4.6-2.2-2.2-1.3 1.3-2.9-2.9 1.3-1.3z"));
   ctx.restore();
 }
-function yieldMaterial(food, prod) {
-  const key = food + "-" + prod;
+// Mat, produktion och resursen på rutan i samma mörka ruta (Gustafs önskemål 2026-12-14): resursen överst som en rund
+// vit bricka med samma bild som i boningens fönster. Bilden (SVG) laddas en gång; texturen ritas om när den har laddats.
+function yieldMaterial(food, prod, res = null) {
+  const key = food + "-" + prod + "-" + (res ?? "");
   if (yieldMats.has(key)) return yieldMats.get(key);
   const rows = [[drawFoodIcon, food], [drawProdIcon, prod]].filter(([, n]) => n > 0);
-  const S = 30, pad = 6, cols = Math.max(...rows.map(([, n]) => n));
+  const S = 30, pad = 6, resRow = res && RESOURCE_ICONS[res] ? S + 4 : 0;
+  const cols = Math.max(1, ...rows.map(([, n]) => n));
   const canvas = document.createElement("canvas");
   canvas.width = pad * 2 + cols * S;
-  canvas.height = pad * 2 + rows.length * S;
+  canvas.height = pad * 2 + rows.length * S + resRow;
   const ctx = canvas.getContext("2d");
   ctx.fillStyle = "rgba(14, 22, 31, .72)";
   ctx.beginPath();
@@ -1479,41 +1482,22 @@ function yieldMaterial(food, prod) {
   ctx.fill();
   rows.forEach(([draw, n], row) => {
     const x0 = (canvas.width - n * S) / 2;
-    for (let k = 0; k < n; k++) draw(ctx, x0 + S * k + 3, pad + S * row + 3, S - 6);
+    for (let k = 0; k < n; k++) draw(ctx, x0 + S * k + 3, pad + resRow + S * row + 3, S - 6);
   });
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
-  const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false });
-  mat.userData.aspect = canvas.width / canvas.height;
-  mat.userData.rows = rows.length;
-  yieldMats.set(key, mat);
-  return mat;
-}
-// Resursen på rutan (Gustafs önskemål 2026-12-14): en rund bricka med samma bild som i boningens fönster, ovanför
-// mat och produktion. Bilden (SVG) laddas en gång per resurs; texturen ritas om när den har laddats.
-const resourceBadgeMats = new Map();
-function resourceBadgeMaterial(res) {
-  if (resourceBadgeMats.has(res)) return resourceBadgeMats.get(res);
-  const S = 96, canvas = document.createElement("canvas");
-  canvas.width = canvas.height = S;
-  const ctx = canvas.getContext("2d");
-  const ring = () => {
-    ctx.clearRect(0, 0, S, S);
-    ctx.fillStyle = "#6c7c89";   // mellanton: både mörk flinta och ljus fisk syns
-    ctx.beginPath(); ctx.arc(S / 2, S / 2, S / 2 - 4, 0, Math.PI * 2); ctx.fill();
-    ctx.lineWidth = 4; ctx.strokeStyle = "rgba(255, 255, 255, .85)"; ctx.stroke();
-  };
-  ring();
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  const svg = (RESOURCE_ICONS[res] ?? "").replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" ');
-  if (svg) {
+  if (resRow) {
+    const cx = canvas.width / 2, cy = pad + S / 2, rad = S / 2;
+    ctx.fillStyle = "#fff";
+    ctx.beginPath(); ctx.arc(cx, cy, rad, 0, Math.PI * 2); ctx.fill();
     const img = new Image();
-    img.onload = () => { ring(); ctx.drawImage(img, S * 0.2, S * 0.2, S * 0.6, S * 0.6); tex.needsUpdate = true; };
-    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+    img.onload = () => { ctx.drawImage(img, cx - rad * 0.72, cy - rad * 0.72, rad * 1.44, rad * 1.44); tex.needsUpdate = true; };
+    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(RESOURCE_ICONS[res].replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" '));
   }
   const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false });
-  resourceBadgeMats.set(res, mat);
+  mat.userData.aspect = canvas.width / canvas.height;
+  mat.userData.rows = rows.length + (resRow ? 1 : 0);
+  yieldMats.set(key, mat);
   return mat;
 }
 function drawYields(pv) {
@@ -1524,25 +1508,14 @@ function drawYields(pv) {
     if (t == null) return;
     const { food, production } = tileYields(pv.map, i);
     const res = pv.map.resources?.[i];   // bara resurser spelaren känner till finns i vyn
-    if (!food && !production && !res) return;
+    if (!food && !production && !(res && RESOURCE_ICONS[res])) return;
+    const mat = yieldMaterial(food, production, res), h = 0.3 * mat.userData.rows + 0.08;
     const { q, r } = grid.coord(i), { x, z } = grid.pos(q, r);
-    let top = shown.terrain.standAt(i) + 0.35;
-    if (food || production) {
-      const mat = yieldMaterial(food, production), h = 0.3 * mat.userData.rows + 0.08;
-      const s = new THREE.Sprite(mat);
-      s.scale.set(h * mat.userData.aspect, h, 1);
-      s.position.set(x, top, z);
-      s.renderOrder = 6;
-      group.add(s);
-      top += h / 2;
-    }
-    if (res && RESOURCE_ICONS[res]) {
-      const b = new THREE.Sprite(resourceBadgeMaterial(res));
-      b.scale.set(0.34, 0.34, 1);
-      b.position.set(x, top + 0.2, z);
-      b.renderOrder = 6;
-      group.add(b);
-    }
+    const s = new THREE.Sprite(mat);
+    s.scale.set(h * mat.userData.aspect, h, 1);
+    s.position.set(x, shown.terrain.standAt(i) + 0.35 + (mat.userData.rows - 2) * 0.15, z);
+    s.renderOrder = 6;
+    group.add(s);
   });
   view.scene.add(group);
   shown.yields = group;
