@@ -48,7 +48,7 @@ export const GAME_TEMPOS = {
     newcomer: "Det här spelet har speltempo ”Var på tå”. Du förväntas göra ditt drag snabbt, på upp till en timma. Du har ingen genomsnittstid än. Notera att du kan bli kickad av värden i spelarlobbyn för detta." },
   soon: { name: "Så snart du kan", text: "snitt per drag 1 timme till 1 dygn", max: 86400,
     desc: "Du väntas göra ditt drag så snart du har möjlighet men max ett dygn",
-    newcomer: "Det här spelet har speltempo ”Så snart du kan”. Du förväntas göra ditt drag så snart du har möjlighet, men inom högst ett dygn. Du har ingen genomsnittstid än. Notera att du kan bli kickad av värden i spelarlobbyn för detta." },
+    newcomer: "Det här spelet har speltempo ”Så snart du kan”. Du förväntas göra ditt drag så snart du har möjlighet, men inom högst ett dygn. Du har ingen genomsnittstid än. Notera att du kan bli kickad av värden i spelarlobbyn för detta. Om speltempot inte är i linje med dina förväntningar så ta ingen plats i spelarlobbyn." },
   week: { name: "Om en dag eller två", text: "snitt per drag över 1 dygn", max: Infinity,
     desc: "Lugnaste tempot, ingen särskild förväntan",
     newcomer: "För kännedom så är detta ett långsamt spel. Du har ingen genomsnittstid än. Om detta inte är i linje med dina förväntningar så ta ingen plats i spelarlobbyn." },
