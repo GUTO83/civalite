@@ -136,3 +136,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-13 (v0.371): vägen fram till en bro är en mjuk kurva (ut från kanten rakt in i rutan, in på bron längs brons riktning) i stället för raka band. Går floden genom kanten mellan två broar (eller bro och boning) flyttas vägens punkt på kanten 0,22 åt sidan (samma sida från båda rutorna), så att vägen inte går över vattnet.
 - Gustafs önskemål 2026-12-14 (v0.396): figurer på en kulle med flod står på kullen som om floden inte var där (`unitStandAt` i
   terrain.js, `unitY` i gameview.js), i stället för nere i dalgången. Boningar, odlingar, ruiner och markeringen står kvar i dalen.
+- Gustafs önskemål 2026-12-14 (v0.431): en boning på en flodruta låter floden synas rinna igenom byn. Hyddorna väljer platser
+  (HUT_SLOTS, annars HUT_SPARE) som inte ligger i floden, eldstaden flyttas till torr mark nära mitten, den trampade marken ritas
+  inte över floden, brunn/vedtrave/torkställning/staket utelämnas om de skulle stå i floden, flaggstången flyttas, inga stigar,
+  och pallisaden har en öppning där floden rinner in och ut (`riverDistance` i terrain.js, `river` till makeCityPiece).

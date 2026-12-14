@@ -681,6 +681,19 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
       const { x, z } = grid.pos(grid.coord(i).q, grid.coord(i).r);
       return LAND_TOP + 0.003 + hillSurface(i, x, z, lx, lz, true);
     },
+    // Avståndet från (lx, lz) på ruta i till flodens mittlinje (Infinity utan flod). Boningen håller hyddorna borta från
+    // floden, så att den syns rinna genom byn (Gustafs önskemål 2026-12-14).
+    riverDistance(i, lx, lz) {
+      let best = Infinity;
+      for (const pts of riverLines.get(i) ?? [])
+        for (let k = 1; k < pts.length; k++) {
+          const [ax, az] = pts[k - 1], [bx, bz] = pts[k], dx = bx - ax, dz = bz - az, len2 = dx * dx + dz * dz || 1;
+          const t = Math.max(0, Math.min(1, ((lx - ax) * dx + (lz - az) * dz) / len2));
+          best = Math.min(best, Math.hypot(lx - ax - dx * t, lz - az - dz * t));
+        }
+      return best;
+    },
+    riverWidth: RIVER_W,
     hillHeight(i, lx, lz) {
       if (!isHillTile(i)) return null;
       const { x, z } = grid.pos(grid.coord(i).q, grid.coord(i).r);

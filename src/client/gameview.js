@@ -461,8 +461,10 @@ function placeSettlement(c) {
   // pallisaden ritas runt boningen och följer kullens yta (Gustafs beslut 2026-12-05)
   const i = tileIndex(c.q, c.r), base = shown.terrain.standAt(i);
   const groundAt = (lx, lz) => { const h = shown.terrain.hillHeight(i, lx, lz); return h == null ? 0 : h - base; };
+  // flod genom boningsrutan: byn håller sig borta från floden så att den syns rinna igenom (Gustafs önskemål 2026-12-14)
+  const river = shown.data.view.map.rivers?.[i]?.length ? (lx, lz) => shown.terrain.riverDistance(i, lx, lz) : null;
   const root = makeCityPiece({ id: c.id, name: c.name, size: citySize(c), capital: isCapital(shown.data.view.cities, c), palisade: !!c.buildings?.includes("palisade"), gates: roadGates(i) },
-    colorOf(c.owner), civOf(c.owner), groundAt);
+    colorOf(c.owner), civOf(c.owner), groundAt, river);
   const { x, z } = tilePos(c.q, c.r);
   root.position.set(x, standY(c.q, c.r), z);
   root.traverse(o => { o.userData.tileIndex = tileIndex(c.q, c.r); });
