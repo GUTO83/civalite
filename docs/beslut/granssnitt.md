@@ -129,3 +129,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   färg, 5px i stället för 3px. v0.430: 4px, med en svart rand på båda sidor om färgringen; v0.433: randen vit.
 - Gustafs önskemål 2026-12-14 (v0.434): civilisationsknapparna står i en kolumn under turknappen (efter ! och ?), den egna överst;
   "Väntar på …" står till vänster om klockan. Färgringen 4,5px, utan rand.
+- Gustafs önskemål 2026-12-14 (v0.435): forskningsknappen är lika stor som turknappen (58px) och står längst upp till vänster;
+  kugghjulet under den, sedan reglaget för mat/produktion och helskärmsknappen, alla centrerade under varandra.
