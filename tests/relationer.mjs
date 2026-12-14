@@ -264,5 +264,19 @@ if (fights < 5) { bad++; console.log("för få fall för anfall och intrång"); 
     }
   }
 }
+// Avbryt vänlighet (Gustafs önskemål 2026-12-14): bara vid Vänlig, får effekt när den egna nästa tur börjar, blir Neutral
+{
+  const st = createGame({ settings: { shape: "pangea", size: "medium", players: 3 }, seed: 9100 });
+  const f = { ...st, met: [[1], [0], []], relations: { "0-1": "friendly" }, currentSeat: 0 };
+  ok(diplomacyChoices("friendly", f, 0, 1).some(c => c.id === "endFriendship"), "Avbryt vänlighet vid Vänlig");
+  ok(!diplomacyChoices("neutral", f, 0, 1).some(c => c.id === "endFriendship"), "inte vid Neutral");
+  let r = applyDiplomacy(f, 0, 1, "endFriendship").state;   // spelare 0 avbryter
+  ok(relationBetween(r, 0, 1) === "friendly", "fortfarande Vänlig direkt");
+  ok(!diplomacyChoices("friendly", r, 0, 1).some(c => c.id === "endFriendship"), "valet syns inte medan det väntar");
+  r = endTurn(r, 0).state;   // spelare 1
+  ok(relationBetween(r, 0, 1) === "friendly", "Vänlig under de andras turer");
+  r = endTurn(r, 1).state; r = endTurn(r, 2).state;   // spelare 0 igen
+  ok(relationBetween(r, 0, 1) === "neutral" && !(r.pendingDiplomacy ?? []).length, "Neutral när den egna nästa tur börjar");
+}
 console.log(`relationer: ${checks} kontroller, bad ${bad}`);
 process.exitCode = bad ? 1 : 0;

@@ -199,3 +199,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   linje med dina förväntningar - ta ingen plats i spelarlobbyn".
 - Gustafs önskemål 2026-12-14 (v0.421): långsammare snitt än spelets tempo: "Din genomsnittstid är långsammare än det speltempo som
   förväntas. Värden kan kicka dig för detta om du tar en plats i spelarlobbyn." Den allmänna rutan finns inte längre.
+- Gustafs önskemål 2026-12-14 (v0.424): diplomativalet "Avbryt vänlighet" finns bara vid Vänlig (röd knapp). Det tar en runda:
+  relationen blir Neutral när den som avbröt får sin nästa tur (`state.pendingDiplomacy`, endTurn), om den fortfarande är Vänlig.
+  Den andra får beskedet direkt ("… har avbrutit er vänlighet. Relationen blir neutral när deras nästa tur börjar."); dialogrutan
+  visar att det väntar och valet syns inte under tiden. Fri passage påverkas inte (som vid Neutral annars). Gäller alla spel.

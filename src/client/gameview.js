@@ -168,6 +168,7 @@ const DIPLOMACY_NOTICE = {
   insult: who => [`${who} har förolämpat dig!`],
   compliment: who => [`${who} har gett dig en komplimang!`],
   endAlliance: who => [`${who} har avslutat er allians.`],
+  endFriendship: who => [`${who} har avbrutit er vänlighet.`],
   revokePassage: who => [`${who} har återkallat din fria passage. Dina enheter inom deras gräns har flyttats ut.`],
   declineCall: who => [`${who} har valt att inte hedra er allians i kriget. Alliansen har upphört.`],   // relationen står på raden under
   declareWar: who => [`${who} har förklarat krig mot dig!`],
@@ -274,7 +275,8 @@ function announceDiplomacy() {
       [e.improvements ? `Boningens utvinningar förstördes också (${e.improvements}).` : "",
         e.revoked ? "Utrustning, broar och träfästningar som fick sina resurser därifrån försvinner om 3 rundor; bygge av bro eller träfästning med dess trä avbröts." : ""].filter(Boolean).join(" ")); continue; }
     const [title] = DIPLOMACY_NOTICE[e.answer ? `${e.choice}:${e.answer}` : e.choice]?.(who) ?? [`${who} har ändrat er relation.`];
-    showNotice(title, `Relationen är nu ${(RELATION_NAMES[e.relation] ?? e.relation).toLowerCase()}.`);
+    showNotice(title, e.pending ? `Relationen blir ${(RELATION_NAMES[e.relation] ?? e.relation).toLowerCase()} när deras nästa tur börjar.`
+      : `Relationen är nu ${(RELATION_NAMES[e.relation] ?? e.relation).toLowerCase()}.`);
   }
 }
 // Ruta mitt på skärmen med en text och OK (växande boning, färdig teknologi); flera visas efter varandra
@@ -727,6 +729,10 @@ function openDialog(seat) {
   // egen begäran som väntar på svar
   const waiting = new Set(props.filter(x => x.from === shown.data.seat && x.to === seat).map(x => x.choice));
   for (const c of waiting) body.append(p(`Väntar på svar: ${diplomacyChoice(c)?.name.toLowerCase() ?? c}.`));
+  // avbruten vänlighet som väntar på att få effekt (Gustafs önskemål 2026-12-14)
+  const pend = (pv.pendingDiplomacy ?? []).find(d => (d.from === shown.data.seat && d.to === seat) || (d.from === seat && d.to === shown.data.seat));
+  if (pend) body.append(p(pend.from === shown.data.seat ? "Vänligheten upphör när din nästa tur börjar; då blir relationen neutral."
+    : `${playerLabel(seat)} har avbrutit vänligheten; relationen blir neutral när deras nästa tur börjar.`));
   const choices = diplomacyChoices(contact.relation, pv, shown.data.seat, seat).filter(c => !waiting.has(c.id));
   if (!choices.length) body.append(p("Inga val just nu."));
   else if (!myTurn()) body.append(p("Du kan välja något när det är din tur."));
@@ -735,7 +741,7 @@ function openDialog(seat) {
     row.classList.add("choices");   // en kolumn med lika stora knappar (Gustafs önskemål 2026-12-12)
     body.append(row);
     for (const c of choices) {
-    const btn = Object.assign(document.createElement("button"), { type: "button", className: ["requestPeace", "makePeace", "compliment", "requestPassage", "requestAlliance"].includes(c.id) ? "primary peace" : ["declareWar", "insult", "endAlliance", "revokePassage"].includes(c.id) ? "primary war" : "primary", textContent: c.name });   // grön
+    const btn = Object.assign(document.createElement("button"), { type: "button", className: ["requestPeace", "makePeace", "compliment", "requestPassage", "requestAlliance"].includes(c.id) ? "primary peace" : ["declareWar", "insult", "endAlliance", "revokePassage", "endFriendship"].includes(c.id) ? "primary war" : "primary", textContent: c.name });   // grön
     btn.addEventListener("click", () => {
       if (!actions) return;
       closeDialog();
@@ -753,6 +759,7 @@ function openDialog(seat) {
     row.append(withInfo(btn, c.alliance ? `${playerLabel(seat)} måste acceptera; då blir ni allierade och får fri passage genom varandras gränser.`
       : c.revoke ? `${playerLabel(seat)} förlorar sin fria passage inom din gräns, och deras enheter där flyttas direkt ut till närmaste ruta utanför${c.to ? ". Relationen blir " + (RELATION_NAMES[c.to] ?? c.to).toLowerCase() : ""}.`
       : c.passage ? `${playerLabel(seat)} måste acceptera; då kan du flytta dina enheter inom deras gräns utan att det blir krig${contact.relation === "neutral" ? ", och relationen blir vänlig" : ""}. De får inte samma rätt hos dig utan att själva begära det.`
+      : c.delayed ? `Tar en runda: relationen blir ${(RELATION_NAMES[c.to] ?? c.to).toLowerCase()} när din nästa tur börjar. ${playerLabel(seat)} får veta det direkt.`
       : c.ask ? `${playerLabel(seat)} måste acceptera; då blir relationen ${(RELATION_NAMES[c.to] ?? c.to).toLowerCase()}.`
       : `Relationen blir ${(RELATION_NAMES[c.to] ?? c.to).toLowerCase()}.`));
     }

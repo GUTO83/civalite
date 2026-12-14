@@ -1546,6 +1546,8 @@ export const DIPLOMACY = {
     { id: "requestPassage", name: "Begär fri passage", to: null, passage: true, ask: true },
     { id: "requestAlliance", name: "Begär allians", to: "allied", ask: true, alliance: true },   // allianceBlock
     { id: "revokePassage", name: "Återkalla fri passage", to: "neutral", revoke: true },   // Vänlig → Neutral
+    // avbryt vänligheten på egen hand: relationen blir Neutral när den egna nästa tur börjar (Gustafs önskemål 2026-12-14)
+    { id: "endFriendship", name: "Avbryt vänlighet", to: "neutral", delayed: true },
   ],
   // avsluta alliansen på egen hand: relationen blir Vänlig (Gustafs önskemål 2026-12-11)
   allied: [
@@ -1554,8 +1556,12 @@ export const DIPLOMACY = {
 };
 // world och seat/other (valfria): utan fri passage som man redan har
 // återkalla: bara när den andra har fri passage hos en genom en accepterad begäran (inte genom alliansen)
+// delayed: val som får effekt efter en runda (state.pendingDiplomacy); syns inte medan det väntar
+export const pendingDiplomacy = (world, a, b) => (world?.pendingDiplomacy ?? [])
+  .find(d => (d.from === a && d.to === b) || (d.from === b && d.to === a)) ?? null;
 export const diplomacyChoices = (relation, world = null, seat = null, other = null) =>
-  (DIPLOMACY[relation] ?? []).filter(c => !(c.passage && world && hasPassage(world, seat, other))
+  (DIPLOMACY[relation] ?? []).filter(c => !(c.delayed && world && pendingDiplomacy(world, seat, other))
+    && !(c.passage && world && hasPassage(world, seat, other))
     && !(c.revoke && !(world && world.passage?.[`${other}>${seat}`])));
 export const diplomacyChoice = id => Object.values(DIPLOMACY).flat().find(c => c.id === id) ?? null;
 // Begäran som väntar på svar: state.proposals = [{ id, from, to, choice, at }] (at: relationen när den gjordes;
@@ -1573,6 +1579,10 @@ export function applyDiplomacy(state, seat, other, choiceId) {
     const id = (state.proposals ?? []).reduce((m, p) => Math.max(m, p.id), 0) + 1;
     const proposals = [...openProposals(state), { id, from: seat, to: other, choice: choice.id, at: relation }];
     return { state: { ...state, proposals }, event: { type: "diplomacy", seat, payload: { other, choice: choice.id, proposal: id } } };
+  }
+  if (choice.delayed) {   // får effekt när seats nästa tur börjar (endTurn); den andra får veta det direkt
+    const pendingDiplomacy = [...(state.pendingDiplomacy ?? []), { from: seat, to: other, choice: choice.id, at: relation }];
+    return { state: { ...state, pendingDiplomacy }, event: { type: "diplomacy", seat, payload: { other, choice: choice.id, relation: choice.to, pending: true } } };
   }
   if (choice.revoke) {
     const next = revokePassage(state, seat, other, choice.to);
@@ -1684,6 +1694,8 @@ export function playerView(state, seat) {
     ...(state.winner != null ? { winner: state.winner } : {}),   // den som vunnit (bara en spelare kvar)
     // intagen boning där spelaren ska välja att ta över eller rasera (efter en vunnen närstrid)
     ...(state.pendingCapture?.seat === seat ? { pendingCapture: (({ q, r }) => ({ q, r }))(gridOf(state.map).coord(state.pendingCapture.tile)) } : {}),
+    // val som väntar på att få effekt (avbruten vänlighet) och som rör spelaren
+    pendingDiplomacy: (state.pendingDiplomacy ?? []).filter(d => d.from === seat || d.to === seat),
     // begäran till och från spelaren som väntar på svar
     proposals: openProposals(state).filter(p => p.from === seat || p.to === seat).map(({ id, from, to, choice }) => ({ id, from, to, choice })),
     // allianskallelser till spelaren (hedra alliansen?)
@@ -2183,6 +2195,15 @@ export function endTurn(state, seat) {
     if (Object.keys(settled.bridges).length || next.bridges) next.bridges = settled.bridges;
     if (next.roads || Object.keys(settled.roads).length) next.roads = settled.roads; }
 
+  // avbruten vänlighet (Gustafs önskemål 2026-12-14): relationen blir Neutral när den som avbröt får sin nästa tur, om den
+  // fortfarande är Vänlig (annars har något annat hänt och valet gäller inte)
+  if (next.pendingDiplomacy?.some(d => d.from === p)) {
+    for (const d of next.pendingDiplomacy.filter(d => d.from === p && relationBetween(next, d.from, d.to) === d.at)) {
+      const to = diplomacyChoice(d.choice)?.to ?? "neutral";
+      next = dropPassage({ ...next, relations: { ...(next.relations ?? {}), [pairKey(d.from, d.to)]: to } }, d.from, d.to, to);
+    }
+    next.pendingDiplomacy = next.pendingDiplomacy.filter(d => d.from !== p);
+  }
   // förskansning blir klar när ägarens nästa tur börjar (Gustafs beslut 2026-12-04, tidigare vid turslut)
   next.units = next.units.map(u => (u.owner === p && u.fortify === "pending" ? { ...u, fortify: "done" } : u));
   // sätet flyttar när ägarens nästa tur börjar, som förskansningen (Gustafs beslut 2026-12-06: tar en tur)
@@ -2305,8 +2326,8 @@ export function replayFor(events, seat) {
     }
     // diplomati riktad till spelaren (förolämpning, krigsförklaring …): visas som en ruta, spelas inte upp
     if (e.type === "diplomacy") {
-      const { other, choice, relation, answer, proposal } = e.payload ?? {};
-      if (other === seat && !proposal) out.push({ id: e.id, seat: e.seat, type: "diplomacy", choice, relation, ...(answer ? { answer } : {}) });
+      const { other, choice, relation, answer, proposal, pending } = e.payload ?? {};
+      if (other === seat && !proposal) out.push({ id: e.id, seat: e.seat, type: "diplomacy", choice, relation, ...(answer ? { answer } : {}), ...(pending ? { pending } : {}) });
       continue;
     }
     if (e.type === "found_city") {
