@@ -69,10 +69,10 @@ export const TECHS = {
       <path d="M12 2.5l-1.5 9 5 10" stroke="#000" stroke-opacity=".35" stroke-width="1.1" fill="none"/>` },   // kantig flintskärva, samma form som resursen flinta (Gustafs önskemål 2026-12-13)
   // Vägar (Gustafs beslut; kostnaderna Claudes förslag): arbetare bygger vägar, som tar stopp vid
   // floder; med Brobygge kan de bygga en bro över floden så att vägen fortsätter (game.js, roadProblem)
-  roadbuilding: { era: "stone", name: "Vägbygge", cost: 24, requires: ["woodworking"], effect: "arbetare kan bygga vägar",
+  roadbuilding: { era: "stone", name: "Vägbygge", cost: 24, requires: ["woodworking"], requires25: ["earlytools"], effect: "arbetare kan bygga vägar",
     icon: `<path d="M9 2.5L5 21.5M15 2.5l4 19" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
       <path d="M12 3.5v3M12 10.5v3M12 17.5v3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>` },   // väg
-  bridgebuilding: { era: "stone", name: "Brobygge", cost: 32, requires: ["roadbuilding"], effect: "broar över floder, så att vägen kan fortsätta",
+  bridgebuilding: { era: "stone", name: "Brobygge", cost: 32, requires: ["roadbuilding"], requires25: ["roadbuilding", "woodworking"], effect: "broar över floder, så att vägen kan fortsätta",
     icon: `<path d="M2.5 8.5h19V15H18c-.8-3-2.8-4.5-6-4.5S6.8 12 6 15H2.5z" fill="currentColor"/>
       <path d="M2 19c2.5-1.5 5-1.5 7 0s4.5 1.5 7 0 4.5-1.5 6 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>` },   // enkel valvbro över vatten (Gustafs önskemål 2026-12-13)
   // forskningsbar från regelversion 24 (Gustafs beslut 2026-12-14); antiken; kostnad 40 (Claudes förslag, mer än stenålderns dyraste)
@@ -91,8 +91,8 @@ export const techName = id => TECHS[id]?.name ?? id;
 // En spelares teknologier. Spel som skapades innan teknologier fanns får START_TECHS.
 export const playerTechs = (state, seat) => state.techs?.[seat] ?? START_TECHS;
 
-// En teknologis krav i spelets regelversion: från version 25 kräver Jakt, Fiske, Jordbruk och Flintarbete Tidiga redskap
-// i stället för Träarbete (Gustafs beslut 2026-12-14)
+// En teknologis krav i spelets regelversion: från version 25 kräver Jakt, Fiske, Jordbruk, Flintarbete och Vägbygge Tidiga
+// redskap i stället för Träarbete, och Brobygge kräver både Vägbygge och Träarbete (Gustafs beslut 2026-12-14)
 export const techRequires = (t, rules = 1) => (rules >= 25 && TECHS[t]?.requires25) || TECHS[t]?.requires || [];
 
 // Teknologier spelaren kan forska på nu: har dem inte, men har allt de kräver, och de går att

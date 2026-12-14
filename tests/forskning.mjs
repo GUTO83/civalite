@@ -29,7 +29,7 @@ for (let g = 0; g < 30; g++) {
   expectError(() => setResearch(state, 0, "nope"), "okänd teknologi");
   expectError(() => setResearch(state, 0, "earlytools"), "redan känd");
   // från start (regelversion 25): Träarbete, Jakt, Fiske, Jordbruk och Flintarbete (de fyra kräver Tidiga redskap)
-  if (JSON.stringify(researchOffer(state, 0)) !== '["woodworking","hunting","fishing","agriculture","flintknapping"]') { bad++; console.log("fel val från start", researchOffer(state, 0)); }
+  if (JSON.stringify(researchOffer(state, 0)) !== '["woodworking","hunting","fishing","agriculture","flintknapping","roadbuilding"]') { bad++; console.log("fel val från start", researchOffer(state, 0)); }
   if (researchOffer({ ...state, rulesVersion: 24, techs: [["woodworking"], ["woodworking"]] }, 0).length !== 6) { bad++; console.log("v24: fel val"); }
   state = { ...state, techs: state.techs.map(t => [...t, "woodworking"]) };
   expectError(() => setResearch(state, 1, "hunting"), "inte din tur");
@@ -84,3 +84,12 @@ for (let g = 0; g < 30; g++) {
   }
 }
 console.log({ games, learned, bad, leaks });
+
+// Brobygge (regelversion 25): kräver både Vägbygge och Träarbete
+{
+  const st = createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 7400 });
+  const offer = techs => researchOffer({ ...st, techs: [techs, techs] }, 0);
+  if (offer(["earlytools", "roadbuilding"]).includes("bridgebuilding")) { bad++; console.log("Brobygge utan Träarbete"); }
+  if (!offer(["earlytools", "roadbuilding", "woodworking"]).includes("bridgebuilding")) { bad++; console.log("Brobygge saknas"); }
+  if (bad) process.exit(1);
+}

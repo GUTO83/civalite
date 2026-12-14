@@ -56,3 +56,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   Test som förutsätter Träarbete från start använder tests/hjalp-tra.mjs.
 - Gustafs beslut 2026-12-14 (v0.402, regelversion 25): Jakt, Fiske, Jordbruk och Flintarbete kräver Tidiga redskap i stället för
   Träarbete (`requires25` i techs.js, `techRequires(t, rules)`); äldre spel har kvar Träarbete som krav.
+- Gustafs beslut 2026-12-14 (v0.403, regelversion 25): Vägbygge kräver Tidiga redskap; Brobygge kräver både Vägbygge och Träarbete.
