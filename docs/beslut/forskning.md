@@ -34,3 +34,8 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-13 (v0.380): forskningsfönstret har "Visa teknologiträdet": kolumner efter djup, linjer från kraven, klar (grön), forskar nu (guld), kraven uppfyllda (ljus), låst (dov); bara teknologier som finns i spelets regelversion. På mobilen kan trädet dras i sidled. (Att blanda teknologiernas ordning per spel avvaktar Gustaf med; de slumpade 3 valen är kvar.)
 - Gustafs önskemål 2026-12-13 (v0.382): "Visa teknologiträdet" är en knapp direkt över "Välj forskning". I trädet går de teknologier som står bland valen just nu att trycka på (på ens tur) för att börja forska på dem; de med uppfyllda krav som inte är bland de 3 valen är streckade, "Inte bland valen nu".
 - Gustafs önskemål 2026-12-13 (v0.383): begränsningen till 3 slumpade val är borta – listan och trädet visar alla teknologier vars krav är uppfyllda (`researchOffer` = `availableTechs`), i alla spel (ändrar inget i spelets tillstånd). Ersätter beslutet 2026-12-04 om slumpade val.
+- Gustafs beslut 2026-12-14 (v0.397, regelversion 24): Stenhuggning går att forska på i nya spel (`fromRules: 24`); den visar sten
+  och arbetare kan bygga stenbrott. Äldre spel har den inte. `researchOffer`/`setResearch` tar nu hänsyn till `fromRules`.
+- Gustafs plan 2026-12-14 för eror: stenåldern, antiken, medeltiden, renässansen, industrialismen, modern, framtiden. Man går
+  vidare till nästa era när man har forskat fram 80 % av sin eras teknologier; alla teknologier räknas. Erabytet ska ändra
+  boningars och enheters utseende och egenskaper med mera. Stenhuggning hör till antiken. Ej byggt än.

@@ -140,7 +140,7 @@ export function renderResearchWindow(root, o) {
 
   // Valen
   // de slumpade valen från servern (Gustafs beslut 2026-12-04); äldre vy: alla man kan forska på
-  const options = o.options ?? availableTechs(techs);
+  const options = o.options ?? availableTechs(techs, o.rulesVersion ?? 1);
   if (options.length) {
     body.append(toggle, el("div", "cw-sub", "Välj forskning"));   // knappen direkt över valen (Gustafs önskemål 2026-12-13)
     const list = el("div", "cw-choices");

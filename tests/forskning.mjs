@@ -23,11 +23,14 @@ for (let g = 0; g < 30; g++) {
   expectError(() => setResearch(state, 0, "nope"), "okänd teknologi");
   expectError(() => setResearch(state, 0, "woodworking"), "redan känd");
   expectError(() => setResearch(state, 1, "hunting"), "inte din tur");
-  expectError(() => setResearch(state, 0, "masonry"), "Stenhuggning kommer senare");
+  // Stenhuggning: går att forska på från regelversion 24, inte i äldre spel
+  expectError(() => setResearch({ ...state, rulesVersion: 23 }, 0, "masonry"), "Stenhuggning i regelversion 23");
+  if (!researchOffer(state, 0).includes("masonry")) { bad++; console.log("Stenhuggning saknas bland valen"); }
+  if (researchOffer({ ...state, rulesVersion: 23 }, 0).includes("masonry")) { bad++; console.log("Stenhuggning bland valen i version 23"); }
   state = foundCity(state, 0, state.units.find(u => u.owner === 0 && u.type === "settler").id).state;
   // forskningsvalen (Gustafs önskemål 2026-12-13): alla man kan forska på (förut tre slumpade)
   const offer = researchOffer(state, 0);
-  if (JSON.stringify(offer) !== JSON.stringify(availableTechs(state.techs[0]))) { bad++; console.log("fel val", offer); }
+  if (JSON.stringify(offer) !== JSON.stringify(availableTechs(state.techs[0], state.rulesVersion))) { bad++; console.log("fel val", offer); }
   if (JSON.stringify(researchOffer(state, 0)) !== JSON.stringify(offer)) { bad++; console.log("valen ändras"); }
   if (JSON.stringify(playerView(state, 0).researchOptions) !== JSON.stringify(offer)) { bad++; console.log("vyn har inte valen"); }
   if ("researchSalt" in playerView(state, 0)) leaks++;

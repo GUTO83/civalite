@@ -52,7 +52,8 @@ export const TECHS = {
   bridgebuilding: { name: "Brobygge", cost: 32, requires: ["roadbuilding"], effect: "broar över floder, så att vägen kan fortsätta",
     icon: `<path d="M2.5 8.5h19V15H18c-.8-3-2.8-4.5-6-4.5S6.8 12 6 15H2.5z" fill="currentColor"/>
       <path d="M2 19c2.5-1.5 5-1.5 7 0s4.5 1.5 7 0 4.5-1.5 6 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>` },   // enkel valvbro över vatten (Gustafs önskemål 2026-12-13)
-  masonry: { name: "Stenhuggning", cost: 20, requires: ["woodworking"], available: false,   // kommer senare
+  // forskningsbar från regelversion 24 (Gustafs beslut 2026-12-14); hör till antiken när erorna kommer
+  masonry: { name: "Stenhuggning", cost: 20, requires: ["woodworking"], fromRules: 24,
     icon: `<g fill="currentColor"><rect x="2.5" y="14" width="9" height="6" rx="1"/><rect x="12.5" y="14" width="9" height="6" rx="1"/>
       <rect x="7.5" y="7" width="9" height="6" rx="1"/></g>` },   // stenblock
 };

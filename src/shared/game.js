@@ -54,7 +54,8 @@ import { GAME_TEMPOS } from "./players.js";
 //  23: in i en fientlig kontrollzon utifrån kostar som vanligt (man kan anfalla om förflyttningen räcker), men inte gå vidare
 //      till en annan zonruta samma tur; står man i zonen när turen börjar kan man ta ett steg till en annan zonruta, sedan
 //      inget mer (Gustafs önskemål 2026-12-13; version 16–22: steg in i zonen tog all förflyttning)
-export const RULES_VERSION = 23;
+//  24: Stenhuggning går att forska på (visar sten, arbetare kan bygga stenbrott; Gustafs beslut 2026-12-14)
+export const RULES_VERSION = 24;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const PLAYER_COLORS = ["#d8453d", "#3a7bd5", "#e9b824", "#8e5cc9", "#2fa36b", "#e27b2e"];
@@ -1039,11 +1040,11 @@ export const RESEARCH_CHOICES = 3;
 // Valen: alla teknologier vars krav är uppfyllda (Gustafs önskemål 2026-12-13; förut 3 slumpade, RESEARCH_CHOICES).
 // Gäller alla spel – det ändrar inget i spelets tillstånd, bara vad man får välja bland.
 export function researchOffer(state, seat) {
-  return availableTechs(playerTechs(state, seat));
+  return availableTechs(playerTechs(state, seat), state.rulesVersion ?? 1);
 }
 export function setResearch(state, seat, tech) {
   if (state.currentSeat !== seat) throw new Error("Det är inte din tur");
-  if (tech != null && !availableTechs(playerTechs(state, seat)).includes(tech)) throw new Error("Det går inte att forska på den teknologin");
+  if (tech != null && !availableTechs(playerTechs(state, seat), state.rulesVersion ?? 1).includes(tech)) throw new Error("Det går inte att forska på den teknologin");
   if (tech != null && !researchOffer(state, seat).includes(tech)) throw new Error("Den teknologin finns inte bland valen just nu");
   const research = Array.from({ length: state.settings.players }, (_, s) => playerResearch(state, s));
   // regelversion 10: byter eller avbryter man en pågående forskning går poängen förlorade (som för produktionen)
