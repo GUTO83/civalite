@@ -127,3 +127,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   till). Boskap har fått en bild (ko och får) i resourceicons.js.
 - Gustafs önskemål 2026-12-14 (v0.429): flaggknapparna överst (diplomati, även den egna) har en tjockare kant i civilisationens
   färg, 5px i stället för 3px. v0.430: 4px, med en svart rand på båda sidor om färgringen; v0.433: randen vit.
+- Gustafs önskemål 2026-12-14 (v0.434): civilisationsknapparna står i en kolumn under turknappen (efter ! och ?), den egna överst;
+  "Väntar på …" står till vänster om klockan. Färgringen 4,5px, utan rand.
