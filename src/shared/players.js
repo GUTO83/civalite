@@ -41,11 +41,14 @@ export function formatTurnTime(seconds) {
 }
 
 // Speltempo (Gustafs önskemål 2026-12-13): väljs när spelet skapas och visar hur snabbt dragen väntas komma.
-// max = högsta snittid per drag (sekunder) som passar; den som går med i ett spel där ens snitt inte passar får en varning.
+// desc = texten under valet i Nytt spel (Gustafs önskemål 2026-12-14); max = högsta snittid per drag (sekunder) som passar; den som går med i ett spel där ens snitt inte passar får en varning.
 export const GAME_TEMPOS = {
-  alert: { name: "Var på tå", text: "snitt per drag högst 1 timme", max: 3600 },
-  soon: { name: "Så snart du kan", text: "snitt per drag 1 timme till 1 dygn", max: 86400 },
-  week: { name: "Om en dag eller två", text: "snitt per drag över 1 dygn", max: Infinity },
+  alert: { name: "Var på tå", text: "snitt per drag högst 1 timme", max: 3600,
+    desc: "Du väntas göra ditt drag snabbt så andra inte behöver vänta länge" },
+  soon: { name: "Så snart du kan", text: "snitt per drag 1 timme till 1 dygn", max: 86400,
+    desc: "Du väntas göra ditt drag så snart du har möjlighet men max ett dygn" },
+  week: { name: "Om en dag eller två", text: "snitt per drag över 1 dygn", max: Infinity,
+    desc: "Lugnaste tempot, ingen särskild förväntan" },
 };
 export const DEFAULT_TEMPO = "soon";
 

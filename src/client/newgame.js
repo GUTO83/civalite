@@ -20,7 +20,7 @@ function notes() {
   const later = Object.values(GAME_SPEEDS).filter(s => !s.available).map(s => s.name.toLowerCase());
   $("speedText").textContent = `Produktion och forskning går i takt ×${String(GAME_SPEEDS[settings.speed].factor).replace(".", ",")}`
     + (later.length ? ` · ${later.join(" och ")} kommer senare` : "");
-  $("tempoText").textContent = `Dragen väntas komma i takt med det: ${GAME_TEMPOS[settings.tempo].text}`;
+  $("tempoText").textContent = GAME_TEMPOS[settings.tempo].desc;
 }
 
 // Knappar byggs från listorna i den delade koden, så att nya val dyker upp av sig själva

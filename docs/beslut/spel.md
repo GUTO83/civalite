@@ -182,3 +182,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   skickar nu ett slumpat enhets-id (localStorage `civalite-device`) med `push_subscribe`, och servern tar bort enhetens äldre
   prenumerationer (`push_subscriptions.device_id`). Äldre rader utan id ligger kvar tills de tas bort.
 - Gustafs önskemål 2026-12-14 (v0.414): speltempot "Ses nästa vecka" heter "Om en dag eller två" (nyckeln `week` är kvar).
+- Gustafs önskemål 2026-12-14 (v0.415): texten under speltempot i Nytt spel är tempots `desc` ("Du väntas göra ditt drag snabbt så
+  andra inte behöver vänta länge" / "… så snart du har möjlighet men max ett dygn" / "Lugnaste tempot, ingen särskild förväntan").
