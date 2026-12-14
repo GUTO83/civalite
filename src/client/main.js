@@ -220,6 +220,9 @@ function confirmTempo(game) {
   $("tempoWarning").textContent = !turnTime ? t.newcomer
     : tempoOf(turnTime.seconds) === "alert"
       ? "Detta spel matchar inte ditt snabba spelartempo, om det inte är i linje med dina förväntningar på spel - ta ingen plats i spelarlobbyn"
+    // snitt mellan en timme och ett dygn i ett "Om en dag eller två"-spel (Gustafs önskemål 2026-12-14)
+    : tempoOf(turnTime.seconds) === "soon" && tempo === "week"
+      ? "I det här spelet kan det dröja en dag eller mer innan en spelare gör sitt drag. Du har ett genomsnitt på mellan en timma och en dag. Om detta inte är i linje med dina förväntningar - ta ingen plats i spelarlobbyn"
       : `Spelet har speltempot ”${t.name}” (${t.text}). Ditt snitt per drag är ${formatTurnTime(turnTime.seconds)}. Vill du gå med ändå?`;
   $("tempoJoin").textContent = turnTime ? "Gå med ändå" : "Gå med";
   $("tempoView").hidden = false;

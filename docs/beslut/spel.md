@@ -194,3 +194,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-14 (v0.419): den med snitt per drag högst en timme som går med i ett spel med "Så snart du kan" eller
   "Om en dag eller två" får texten "Detta spel matchar inte ditt snabba spelartempo, om det inte är i linje med dina förväntningar
   på spel - ta ingen plats i spelarlobbyn". Övriga som inte passar tempot: som förut.
+- Gustafs önskemål 2026-12-14 (v0.420): snitt mellan en timme och ett dygn i ett "Om en dag eller två"-spel: "I det här spelet kan
+  det dröja en dag eller mer innan en spelare gör sitt drag. Du har ett genomsnitt på mellan en timma och en dag. Om detta inte är i
+  linje med dina förväntningar - ta ingen plats i spelarlobbyn".
