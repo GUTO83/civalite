@@ -2,6 +2,8 @@
 // regler för förflyttningen som arbetarna. Äldre spel och enheter utan teknologin: inte på vattnet.
 import { createGame, unitMoveCost } from "../src/shared/game.js";
 import { TECHS } from "../src/shared/techs.js";
+import { combatStrength } from "../src/shared/combat.js";
+import { gridOf } from "../src/shared/grid.js";
 let bad = 0, checks = 0;
 const ok = (c, why) => { checks++; if (!c) { bad++; console.log("FEL:", why); } };
 ok(JSON.stringify(TECHS.canoebuilding.requires) === '["woodworking","fishing"]', "Kanotbygge kräver Träarbete och Fiske");
@@ -19,5 +21,12 @@ for (const type of ["warrior", "archer"]) {
 }
 ok(unitMoveCost(canoe, { id: 2, owner: 0, type: "settler", q: 0, r: 0 }, coast) == null, "bosättaren går inte på vattnet");
 ok(unitMoveCost(canoe, { id: 3, owner: 0, type: "warrior", q: 0, r: 0, gear: { horse: { city: 1, ready: true } } }, coast) == null, "till häst: inte i kanot");
+// i kanot: −50 % i försvar (Gustafs beslut 2026-12-14)
+{
+  const g = gridOf(st.map), field = st.map.terrain.findIndex(t => t === "field");
+  const w = i => ({ id: 4, owner: 0, type: "warrior", ...g.coord(i), hp: 10 });
+  ok(Math.abs(combatStrength(w(coast), st.map, true) - combatStrength(w(field), st.map, true) / 2) < 1e-9, "i kanot: halva försvaret");
+  ok(combatStrength(w(coast), st.map, false) === combatStrength(w(field), st.map, false), "i kanot: anfallet som vanligt");
+}
 console.log(`kanot: ${checks} kontroller, bad ${bad}`);
 if (bad) process.exit(1);

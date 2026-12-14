@@ -35,9 +35,13 @@ export function wallAt(unit, map, cities = null, forts = null) {
   if ((forts ?? map.forts ?? {})[gridOf(map).index(unit.q, unit.r)]) return "Träfästning";
   return null;
 }
+// I kanot (Gustafs beslut 2026-12-14): en stridande enhet på vattnet försvarar sig med −50 % (CANOE_DEFENSE).
+export const CANOE_DEFENSE = -0.5;
+export const inCanoe = (unit, map) => !!terrainInfo(map.terrain[gridOf(map).index(unit.q, unit.r)])?.sea;
 export function defenseBonus(unit, map, cities = null, forts = null) {
   const tile = onCity(unit, map, cities) ? 0 : tileDefense(map, gridOf(map).index(unit.q, unit.r));
-  return tile + (isFortified(unit) ? FORTIFY_BONUS : 0) + (wallAt(unit, map, cities, forts) ? WALL_DEFENSE : 0);
+  return tile + (isFortified(unit) ? FORTIFY_BONUS : 0) + (wallAt(unit, map, cities, forts) ? WALL_DEFENSE : 0)
+    + (inCanoe(unit, map) ? CANOE_DEFENSE : 0);
 }
 
 // Styrkan i en strid: grundstyrka (distansstyrkan när en bågskytt skjuter), lägre när figuren är
@@ -72,6 +76,7 @@ export function predictAttack(world, unit, q, r) {
       { name: "Flod", value: !city && world.map.rivers?.[tile]?.length ? FEATURES.river?.defense ?? 0 : 0 },
       { name: "Förskansad", value: isFortified(u) ? FORTIFY_BONUS : 0 },
       { name: wallAt(u, world.map, world.cities, world.forts) ?? "", value: wallAt(u, world.map, world.cities, world.forts) ? WALL_DEFENSE : 0 },
+      { name: "I kanot", value: inCanoe(u, world.map) ? CANOE_DEFENSE : 0 },
     ].filter(b => b.value);
     const base = !defending && isRanged(u) ? unitRangedStrength(u) : unitStrength(u);
     return { unit: u, base, hp: unitHp(u), maxHp: maxHp(u),

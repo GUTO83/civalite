@@ -33,7 +33,7 @@ function sideCard(s, { title, color, defending, ranged }) {
   facts.append(row(ranged ? "Distansstyrka" : "Grundstyrka", num(s.base)));
   facts.append(row("Hälsa", `${s.hp} av ${s.maxHp} · ×${String(Math.round(s.health * 100) / 100).replace(".", ",")}`));
   if (defending) {
-    if (s.bonuses.length) for (const b of s.bonuses) facts.append(row(b.name, `+${pct(b.value)}`));
+    if (s.bonuses.length) for (const b of s.bonuses) facts.append(row(b.name, b.value < 0 ? `−${pct(-b.value)}` : `+${pct(b.value)}`));
     else facts.append(row("Försvar", "ingen bonus"));
   } else {
     facts.append(row(ranged ? "Skjuter" : "Anfaller", ranged ? "tar ingen skada" : "ingen försvarsbonus", "cw-muted"));
