@@ -28,7 +28,9 @@ for (let g = 0; g < 30; g++) {
   for (const r of Object.values(playerView(state, 0).map.resources)) if (RESOURCES[r].revealedBy) leaks++;
   expectError(() => setResearch(state, 0, "nope"), "okänd teknologi");
   expectError(() => setResearch(state, 0, "earlytools"), "redan känd");
-  if (JSON.stringify(researchOffer(state, 0)) !== '["woodworking"]') { bad++; console.log("från start bara Träarbete", researchOffer(state, 0)); }
+  // från start (regelversion 25): Träarbete, Jakt, Fiske, Jordbruk och Flintarbete (de fyra kräver Tidiga redskap)
+  if (JSON.stringify(researchOffer(state, 0)) !== '["woodworking","hunting","fishing","agriculture","flintknapping"]') { bad++; console.log("fel val från start", researchOffer(state, 0)); }
+  if (researchOffer({ ...state, rulesVersion: 24, techs: [["woodworking"], ["woodworking"]] }, 0).length !== 6) { bad++; console.log("v24: fel val"); }
   state = { ...state, techs: state.techs.map(t => [...t, "woodworking"]) };
   expectError(() => setResearch(state, 1, "hunting"), "inte din tur");
   // Stenhuggning: går att forska på från regelversion 24, inte i äldre spel

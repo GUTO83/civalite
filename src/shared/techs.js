@@ -9,6 +9,7 @@
 //   cost      forskning som krävs (forskningen per runda är summan av spelarens boningars
 //             storlek, gånger spelets hastighet – se game.js, researchPerRound)
 //   requires  teknologier spelaren måste ha innan den kan forska på den här
+//   requires25  kraven i spel med regelversion 25 eller senare, om de skiljer sig (techRequires)
 //   available false = finns men går inte att forska på än (kommer senare)
 //   fromRules   går bara att forska på i spel med minst den regelversionen (RULES_VERSION i game.js)
 //   effect    vad teknologin låter spelaren göra, utöver resurser (visas i forskningsfönstret)
@@ -36,7 +37,7 @@ export const TECHS = {
   woodworking: { era: "stone", name: "Träarbete", cost: 12, requires: ["earlytools"],
     icon: `<path d="M5 20.5L15.5 8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
       <path d="M12.6 5.4L16.4 2.6c2.8 1.6 4.6 4.6 4.6 8l-3.4.4z" fill="currentColor"/>` },   // yxa
-  hunting: { era: "stone", name: "Jakt", cost: 16, requires: ["woodworking"],
+  hunting: { era: "stone", name: "Jakt", cost: 16, requires: ["woodworking"], requires25: ["earlytools"],
     icon: `<path d="M7 2.5c7.5 4 7.5 15 0 19" fill="none" stroke="currentColor" stroke-width="2"/>
       <path d="M7 2.5v19" stroke="currentColor" stroke-width="1" opacity=".7"/>
       <path d="M3 12h17.5M20.5 12l-3.2-2.6M20.5 12l-3.2 2.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>` },   // pilbåge
@@ -55,15 +56,15 @@ export const TECHS = {
   earlytools: { era: "stone", name: "Tidiga redskap", cost: 0, requires: [], fromRules: 25,
     icon: `<path d="M6 20l8-8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
       <path d="M11.5 5.5l3-2 6 6-2 3z" fill="currentColor"/>` },   // stenhammare
-  fishing: { era: "stone", name: "Fiske", cost: 16, requires: ["woodworking"],
+  fishing: { era: "stone", name: "Fiske", cost: 16, requires: ["woodworking"], requires25: ["earlytools"],
     icon: `<path d="M2.5 12c3.5-6 11-6.5 15-0.2-4 6.3-11.5 5.8-15 .2z" fill="currentColor"/>
       <path d="M17 11.8l4.5-4v8.4z" fill="currentColor"/>` },   // fisk
-  agriculture: { era: "stone", name: "Jordbruk", cost: 20, requires: ["woodworking"],
+  agriculture: { era: "stone", name: "Jordbruk", cost: 20, requires: ["woodworking"], requires25: ["earlytools"],
     icon: `<path d="M12 22V8" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/>
       <g fill="currentColor"><ellipse cx="12" cy="4.6" rx="2.1" ry="3.1"/>
       <ellipse cx="8.7" cy="9.4" rx="1.9" ry="3" transform="rotate(-38 8.7 9.4)"/><ellipse cx="15.3" cy="9.4" rx="1.9" ry="3" transform="rotate(38 15.3 9.4)"/>
       <ellipse cx="8.7" cy="14.6" rx="1.9" ry="3" transform="rotate(-38 8.7 14.6)"/><ellipse cx="15.3" cy="14.6" rx="1.9" ry="3" transform="rotate(38 15.3 14.6)"/></g>` },   // ax
-  flintknapping: { era: "stone", name: "Flintarbete", cost: 20, requires: ["woodworking"], effect: "flintyxa till krigare (+1 styrka)",
+  flintknapping: { era: "stone", name: "Flintarbete", cost: 20, requires: ["woodworking"], requires25: ["earlytools"], effect: "flintyxa till krigare (+1 styrka)",
     icon: `<path d="M12 2.5l6.5 7.5-3 11.5H8.5L5.5 10z" fill="currentColor"/>
       <path d="M12 2.5l-1.5 9 5 10" stroke="#000" stroke-opacity=".35" stroke-width="1.1" fill="none"/>` },   // kantig flintskärva, samma form som resursen flinta (Gustafs önskemål 2026-12-13)
   // Vägar (Gustafs beslut; kostnaderna Claudes förslag): arbetare bygger vägar, som tar stopp vid
@@ -90,11 +91,15 @@ export const techName = id => TECHS[id]?.name ?? id;
 // En spelares teknologier. Spel som skapades innan teknologier fanns får START_TECHS.
 export const playerTechs = (state, seat) => state.techs?.[seat] ?? START_TECHS;
 
+// En teknologis krav i spelets regelversion: från version 25 kräver Jakt, Fiske, Jordbruk och Flintarbete Tidiga redskap
+// i stället för Träarbete (Gustafs beslut 2026-12-14)
+export const techRequires = (t, rules = 1) => (rules >= 25 && TECHS[t]?.requires25) || TECHS[t]?.requires || [];
+
 // Teknologier spelaren kan forska på nu: har dem inte, men har allt de kräver, och de går att
 // forska på (inte available: false)
 // rules: spelets regelversion (state.rulesVersion; saknas = 1), för teknologier med fromRules
 export const availableTechs = (known, rules = 1) => Object.keys(TECHS).filter(t => TECHS[t].available !== false
-  && (TECHS[t].fromRules ?? 1) <= rules && !known.includes(t) && (TECHS[t].requires ?? []).every(r => known.includes(r)));
+  && (TECHS[t].fromRules ?? 1) <= rules && !known.includes(t) && techRequires(t, rules).every(r => known.includes(r)));
 
 // Teknologierna i en era som finns i spelets regelversion (rules), i TECHS ordning
 export const eraTechs = (era, rules = 1) => Object.keys(TECHS).filter(t => TECHS[t].era === era

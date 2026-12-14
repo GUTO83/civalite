@@ -54,3 +54,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   från start (kostnad 0) i stället för Träarbete. Träarbete kräver Tidiga redskap och forskas fram (kostnad 12, Claudes förslag);
   trä syns först med den. `startTechs(rules)` i techs.js; äldre spel börjar som förut med Träarbete (`START_TECHS`).
   Test som förutsätter Träarbete från start använder tests/hjalp-tra.mjs.
+- Gustafs beslut 2026-12-14 (v0.402, regelversion 25): Jakt, Fiske, Jordbruk och Flintarbete kräver Tidiga redskap i stället för
+  Träarbete (`requires25` i techs.js, `techRequires(t, rules)`); äldre spel har kvar Träarbete som krav.

@@ -1,7 +1,7 @@
 // Forskningsfönstret (knappen uppe till vänster): vad spelaren forskar på och hur långt det
 // kommit, och valen (teknologier spelaren kan forska på nu).
 // Ritas om från grunden varje gång; gameview.js håller reda på om det är öppet.
-import { TECHS, ERAS, availableTechs, techName, eraProgress } from "../shared/techs.js";
+import { TECHS, ERAS, availableTechs, techName, eraProgress, techRequires } from "../shared/techs.js";
 import { RESOURCES } from "../shared/resources.js";
 import { researchTurnsLeft, UNIT_TYPES, BUILDABLE, BUILDINGS, BUILDING_LIST } from "../shared/game.js";
 import { watch as watchIcon } from "./watch.js";
@@ -38,7 +38,7 @@ function techTree(o) {
   const eras = Object.keys(ERAS).filter(e => list.some(t => TECHS[t].era === e));
   // djup inom eran: krav från tidigare eror räknas inte
   const depth = {};
-  const d = t => depth[t] ?? (depth[t] = Math.max(0, ...(TECHS[t].requires ?? []).filter(r => list.includes(r) && TECHS[r].era === TECHS[t].era).map(r => d(r) + 1)));
+  const d = t => depth[t] ?? (depth[t] = Math.max(0, ...techRequires(t, rules).filter(r => list.includes(r) && TECHS[r].era === TECHS[t].era).map(r => d(r) + 1)));
   list.forEach(d);
   const cols = [];   // alla kolumner i ordning, era för era
   const eraStart = {};   // eran -> första kolumnen
@@ -52,7 +52,7 @@ function techTree(o) {
   // i varje kolumn i samma ordning som kraven, så att linjerna korsar varandra så lite som möjligt
   const row = {};
   cols.forEach(col => {
-    col.sort((a, b) => Math.min(...(TECHS[a].requires ?? []).map(r => row[r] ?? 0)) - Math.min(...(TECHS[b].requires ?? []).map(r => row[r] ?? 0)));
+    col.sort((a, b) => Math.min(...techRequires(a, rules).map(r => row[r] ?? 0)) - Math.min(...techRequires(b, rules).map(r => row[r] ?? 0)));
     col.forEach((t, k) => { row[t] = k; });
   });
   const rowsMax = Math.max(...cols.map(c => c.length));
@@ -77,7 +77,7 @@ function techTree(o) {
   svg.setAttribute("class", "tt-lines"); svg.setAttribute("width", W); svg.setAttribute("height", H);
   const options = new Set(availableTechs(o.techs, o.rulesVersion ?? 1));   // kraven uppfyllda
   const offered = new Set(o.options ?? availableTechs(o.techs, o.rulesVersion ?? 1));   // de som går att välja just nu
-  for (const t of list) for (const r of TECHS[t].requires ?? []) {
+  for (const t of list) for (const r of techRequires(t, rules)) {
     if (!list.includes(r) || TECHS[r].era !== TECHS[t].era) continue;   // krav från en tidigare era: ingen linje genom trädet
     const a = pos(r), b = pos(t), x1 = a.x + NODE_W, y1 = a.y + NODE_H / 2, x2 = b.x, y2 = b.y + NODE_H / 2, mx = (x1 + x2) / 2;
     const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
