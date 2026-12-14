@@ -301,9 +301,10 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
     const lines = riverLines.get(i);
     return lines ? VALLEY_FLOOR + (1 - VALLEY_FLOOR) * smooth(VALLEY_IN, VALLEY_OUT, distToLines(lines, lx, lz)) : 1;
   };
-  const hillSurface = (i, cx, cz, lx, lz) => {
+  // noValley: kullens yta som om floden inte var där (där figurerna står, Gustafs önskemål 2026-12-14)
+  const hillSurface = (i, cx, cz, lx, lz, noValley = false) => {
     const m = hillMask(i, lx, lz);
-    return m * (HILL_H + 0.035 * hillNoise(cx + lx, cz + lz)) * valleyAt(i, lx, lz);
+    return m * (HILL_H + 0.035 * hillNoise(cx + lx, cz + lz)) * (noValley ? 1 : valleyAt(i, lx, lz));
   };
   // Kullar som hänger ihop med en kulle med flod delas finare (12 i stället för 6 steg ut från
   // mitten), så att dalgången blir mjuk; hela sammanhängande kullområdet får samma delning, så att
@@ -674,6 +675,12 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
     },
     // Kullens yta (höjd i världen) i en punkt på ruta i, (lx, lz) från rutans mitt; null om rutan inte är
     // en synlig kulle. Används av gränserna, så att de följer kullarna.
+    // Figurer: på kullen som om floden inte var där, så att de inte sjunker ner i dalgången (Gustafs önskemål 2026-12-14)
+    unitStandAt(i, lx = 0, lz = 0) {
+      if (!isHillTile(i)) return standHeight(map.terrain[i] ?? "field");
+      const { x, z } = grid.pos(grid.coord(i).q, grid.coord(i).r);
+      return LAND_TOP + 0.003 + hillSurface(i, x, z, lx, lz, true);
+    },
     hillHeight(i, lx, lz) {
       if (!isHillTile(i)) return null;
       const { x, z } = grid.pos(grid.coord(i).q, grid.coord(i).r);

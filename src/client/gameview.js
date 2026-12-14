@@ -31,6 +31,8 @@ const tileIndex = (q, r) => shown.grid.index(q, r);
 const tilePos = (q, r) => shown.grid.pos(q, r);
 // Höjden där en pjäs står på rutan (markens verkliga höjd på kullar, t.ex. i en dalgång)
 const standY = (q, r) => shown.terrain.standAt(tileIndex(q, r));
+// figurerna: på kullar med flod står de uppe på kullen, inte nere i dalgången (Gustafs önskemål 2026-12-14)
+const unitY = (q, r, lx = 0, lz = 0) => shown.terrain.unitStandAt(tileIndex(q, r), lx, lz);
 let view = null, shown = null, actions = null;
 let selectedId = null;     // vald egen enhet
 let selectedTile = null;   // vald ruta (rutinfo), när ingen enhet är vald
@@ -555,7 +557,7 @@ function drawUnits(hidden = null, hiddenCities = null) {
       const { x, z } = tilePos(u.q, u.r);
       const shared = list.length > 1;
       const dx = shared ? (n === 0 ? -0.34 : 0.34) : 0;
-      model.position.set(x + dx, standY(u.q, u.r), z + (shared ? 0.1 : 0));
+      model.position.set(x + dx, unitY(u.q, u.r, dx, shared ? 0.1 : 0), z + (shared ? 0.1 : 0));
       if (onWater([u.q, u.r])) setAfloat(model, true);   // arbetare på kustvattnet står i en liten båt
       if (shared) model.scale.multiplyScalar(0.8);
       // dit den senast gick eller anföll (unit.facing från servern), annars framsidan (+z) mot kameran
@@ -2135,7 +2137,7 @@ const onWater = ([q, r]) => !!terrainInfo(shown.data.view.map.terrain[tileIndex(
 // Rutans mitt, i den höjd en enhet står
 function standPoint([q, r]) {
   const { x, z } = tilePos(q, r);
-  return new THREE.Vector3(x, standY(q, r), z);
+  return new THREE.Vector3(x, unitY(q, r), z);
 }
 
 // Egen enhet går vägen den valt, medan servern tar emot draget. Svaret från servern
