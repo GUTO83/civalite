@@ -122,3 +122,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-13 (v0.379): knapp för helskärm under reglaget för mat och produktion uppe till vänster (Fullscreen API). Syns bara där webbläsaren tillåter helskärm: dator och Android, inte iPhone (Safari tillåter det inte för sidor; där kan spelet läggas på hemskärmen).
 - Gustafs önskemål 2026-12-14 (v0.422): "Avsluta runda kan göras när" har förvalet "När allt som kan göras har gåtts igenom"
   (localStorage `civalite.endTurnWhenDone`: saknas = på, "0" = av). Den som tidigare stängt av det får förvalet igen en gång.
+- Gustafs önskemål 2026-12-14 (v0.428): när mat och produktion visas på rutorna (knappen för avkastning) visas också resursen på
+  rutan som en rund bricka med samma bild som i boningens fönster, ovanför mat och produktion (bara resurser spelaren känner
+  till). Boskap har fått en bild (ko och får) i resourceicons.js.

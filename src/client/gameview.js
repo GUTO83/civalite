@@ -2,6 +2,7 @@
 // spelaren välja och flytta sina enheter när det är hens tur. Själva draget görs av servern;
 // här visas bara vart enheten kan gå (samma regler som servern använder).
 import { notifyControl } from "./notify.js";
+import { RESOURCE_ICONS } from "./resourceicons.js";
 import * as THREE from "three";
 import { DIRS as HEX_DIRS } from "../shared/hex.js";
 import { createScene } from "./render/scene.js";
@@ -1437,7 +1438,7 @@ function placeCityBadges() {
 }
 
 // Avkastningsläget (Gustafs önskemål 2026-12-09): reglaget under kugghjulet visar på varje utforskad ruta hur mycket
-// mat och produktion den ger en boning (tileYields: terrängen och floden). Valet sparas i webbläsaren.
+// mat och produktion den ger en boning (tileYields: terrängen och floden) och resursen på rutan. Valet sparas i webbläsaren.
 let yieldsOn = (() => { try { return localStorage.getItem("civalite-yields") === "1"; } catch { return false; } })();
 const yieldMats = new Map();
 // Samma symboler och färger som i boningens fönster (ICONS i citywindow.js, .ico.food/.ico.production), ritade
@@ -1486,6 +1487,33 @@ function yieldMaterial(food, prod) {
   yieldMats.set(key, mat);
   return mat;
 }
+// Resursen på rutan (Gustafs önskemål 2026-12-14): en rund bricka med samma bild som i boningens fönster, ovanför
+// mat och produktion. Bilden (SVG) laddas en gång per resurs; texturen ritas om när den har laddats.
+const resourceBadgeMats = new Map();
+function resourceBadgeMaterial(res) {
+  if (resourceBadgeMats.has(res)) return resourceBadgeMats.get(res);
+  const S = 96, canvas = document.createElement("canvas");
+  canvas.width = canvas.height = S;
+  const ctx = canvas.getContext("2d");
+  const ring = () => {
+    ctx.clearRect(0, 0, S, S);
+    ctx.fillStyle = "#6c7c89";   // mellanton: både mörk flinta och ljus fisk syns
+    ctx.beginPath(); ctx.arc(S / 2, S / 2, S / 2 - 4, 0, Math.PI * 2); ctx.fill();
+    ctx.lineWidth = 4; ctx.strokeStyle = "rgba(255, 255, 255, .85)"; ctx.stroke();
+  };
+  ring();
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const svg = (RESOURCE_ICONS[res] ?? "").replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" ');
+  if (svg) {
+    const img = new Image();
+    img.onload = () => { ring(); ctx.drawImage(img, S * 0.2, S * 0.2, S * 0.6, S * 0.6); tex.needsUpdate = true; };
+    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+  }
+  const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false });
+  resourceBadgeMats.set(res, mat);
+  return mat;
+}
 function drawYields(pv) {
   if (shown?.yields) { view.scene.remove(shown.yields); shown.yields = null; }
   if (!yieldsOn || !pv || !shown?.terrain) return;
@@ -1493,14 +1521,26 @@ function drawYields(pv) {
   pv.map.terrain.forEach((t, i) => {
     if (t == null) return;
     const { food, production } = tileYields(pv.map, i);
-    if (!food && !production) return;
-    const mat = yieldMaterial(food, production), h = 0.3 * mat.userData.rows + 0.08;
+    const res = pv.map.resources?.[i];   // bara resurser spelaren känner till finns i vyn
+    if (!food && !production && !res) return;
     const { q, r } = grid.coord(i), { x, z } = grid.pos(q, r);
-    const s = new THREE.Sprite(mat);
-    s.scale.set(h * mat.userData.aspect, h, 1);
-    s.position.set(x, shown.terrain.standAt(i) + 0.35, z);
-    s.renderOrder = 6;
-    group.add(s);
+    let top = shown.terrain.standAt(i) + 0.35;
+    if (food || production) {
+      const mat = yieldMaterial(food, production), h = 0.3 * mat.userData.rows + 0.08;
+      const s = new THREE.Sprite(mat);
+      s.scale.set(h * mat.userData.aspect, h, 1);
+      s.position.set(x, top, z);
+      s.renderOrder = 6;
+      group.add(s);
+      top += h / 2;
+    }
+    if (res && RESOURCE_ICONS[res]) {
+      const b = new THREE.Sprite(resourceBadgeMaterial(res));
+      b.scale.set(0.34, 0.34, 1);
+      b.position.set(x, top + 0.2, z);
+      b.renderOrder = 6;
+      group.add(b);
+    }
   });
   view.scene.add(group);
   shown.yields = group;
