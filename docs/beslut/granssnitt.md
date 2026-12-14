@@ -131,3 +131,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   "Väntar på …" står till vänster om klockan. Färgringen 4,5px, utan rand.
 - Gustafs önskemål 2026-12-14 (v0.435): forskningsknappen är lika stor som turknappen (58px) och står längst upp till vänster;
   kugghjulet under den, sedan reglaget för mat/produktion och helskärmsknappen, alla centrerade under varandra.
+- Gustafs beslut 2026-12-14 (v0.436): civilisationsknapparna tillbaka i en rad till vänster om turknappen, "Väntar på …" under
+  klockan (kolumnen från v0.434 ångrad); färgringen 4,5px utan rand är kvar.

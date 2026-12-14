@@ -225,8 +225,7 @@
   /* Turknappen uppe till höger */
   .turnbox { position: fixed; top: 10px; right: 10px; z-index: 2; display: grid; justify-items: center; }
   /* upptäckta civilisationer, till vänster om turknappen (Gustafs beslut 2026-12-04) */
-  .contacts { margin-top: 12px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
-  .contacts[hidden] { display: none; }
+  .contacts { position: fixed; top: 17px; right: 80px; z-index: 2; display: flex; flex-direction: row-reverse; gap: 8px; }
   .contact { width: 44px; height: 44px; padding: 0; border-radius: 50%; display: grid; place-items: center;
     background: var(--civ); color: #fff; border: 4.5px solid var(--civ);   /* kant i civilisationens färg (Gustafs önskemål 2026-12-14) */
     box-shadow: 0 3px 10px rgba(0, 0, 0, .35); overflow: hidden;
@@ -234,7 +233,7 @@
   .contact svg { width: 100%; height: 100%; display: block; border-radius: 50%; }
   .contactwrap { position: relative; display: block; }
   .contactwrap.out { opacity: .35; }   /* civilisationen är ute (Gustafs beslut 2026-12-04) */
-  .contactwrap.self { margin-bottom: 4px; }   /* den egna civilisationen, lite avskild från de andra */
+  .contactwrap.self { margin-left: 6px; }   /* den egna civilisationen, lite avskild från de andra */
   .cw-box.dialog .cw-head { display: flex; align-items: center; gap: 10px; }
   .dlg-flag { width: 34px; height: 34px; border-radius: 50%; overflow: hidden; flex: none; border: 3px solid var(--civ); background: var(--civ); }
   .dlg-flag svg, .dlg-mood svg { width: 100%; height: 100%; display: block; }
@@ -269,9 +268,8 @@
   @keyframes turnglass { to { transform: rotate(180deg); } }
   .turnbtn.clock { background: var(--panel); color: var(--who, var(--muted)); border: 3px solid var(--who, var(--line)); box-shadow: 0 8px 18px rgba(6, 28, 46, .3); }
   .waiting { display: grid; justify-items: center; gap: 6px; position: relative; }
-  /* texten till vänster om klockan tar ingen bredd, så att klockan och civilisationsknapparna under står still
-     (Gustafs beslut 2026-12-04; till vänster sedan knapparna står under turknappen, 2026-12-14) */
-  .waiting .waittext { position: absolute; top: 50%; right: calc(100% + 8px); transform: translateY(-50%); width: max-content; }
+  /* texten under klockan tar ingen bredd, så att klockan och civilisationsknapparna står still (Gustafs beslut 2026-12-04) */
+  .waiting .waittext { position: absolute; top: calc(100% + 6px); right: 0; width: max-content; }
   .waiting[hidden] { display: none; }
   .waittext { display: grid; justify-items: center; max-width: 150px; padding: 4px 10px; border-radius: 8px; background: var(--panel);
     font-size: 12px; line-height: 1.25; color: var(--muted); text-align: center; }
@@ -575,7 +573,7 @@
 </script>
 </head>
 <body>
-<div class="version" id="version">v0.435</div>
+<div class="version" id="version">v0.436</div>
 <section id="start" class="sea">
   <div class="start-inner">
     <svg id="startArt" class="art" role="img" aria-label="En ö med fält, skogar, kullar och berg"></svg>
@@ -708,6 +706,8 @@
     <label class="dial" title="Vinkla kameran"><span aria-hidden="true">∠</span>
       <input id="camTilt" type="range" min="0" max="100" step="1" value="50" aria-label="Vinkla kameran uppåt eller nedåt"></label>
   </div>
+  <!-- Civilisationer man har upptäckt: runda knappar till vänster om turknappen (dialog kommer senare) -->
+  <div id="contacts" class="contacts" hidden></div>
   <!-- Uppe till höger: timglaset avslutar turen; när det inte är ens tur visas en klocka och vem man väntar på -->
   <div id="turnBox" class="turnbox" hidden>
     <button id="endTurn" class="turnbtn" type="button" aria-label="Avsluta tur" title="Avsluta tur">
@@ -727,8 +727,6 @@
     <div id="turnAlertList" class="turnalertlist" hidden></div>
     <!-- guldknapp med frågetecken när egna figurer har rörelsepoäng kvar; trycket centrerar på nästa -->
     <button id="turnMoves" class="turnmoves" type="button" aria-label="Nästa figur med rörelsepoäng kvar" title="Nästa figur med rörelsepoäng kvar" hidden>?</button>
-    <!-- Civilisationer man har upptäckt: runda knappar i en kolumn under turknappen, den egna överst (Gustafs önskemål 2026-12-14) -->
-    <div id="contacts" class="contacts" hidden></div>
   </div>
   <div id="gamePanel" class="gamepanel" role="status" hidden></div>
   <div id="unitPanel" class="unitpanel" hidden></div>
