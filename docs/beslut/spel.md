@@ -203,3 +203,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   relationen blir Neutral när den som avbröt får sin nästa tur (`state.pendingDiplomacy`, endTurn), om den fortfarande är Vänlig.
   Den andra får beskedet direkt ("… har avbrutit er vänlighet. Relationen blir neutral när deras nästa tur börjar."); dialogrutan
   visar att det väntar och valet syns inte under tiden. Fri passage påverkas inte (som vid Neutral annars). Gäller alla spel.
+- Gustafs beslut 2026-12-14 (v0.425): Avbryt vänlighet får effekt direkt för båda (relationen blir Neutral med en gång); den andra
+  får beskedet "… har avbrutit er vänlighet. Relationen är nu neutral." Uppskjutningen (pendingDiplomacy) används inte längre.

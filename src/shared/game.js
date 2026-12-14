@@ -1546,8 +1546,9 @@ export const DIPLOMACY = {
     { id: "requestPassage", name: "Begär fri passage", to: null, passage: true, ask: true },
     { id: "requestAlliance", name: "Begär allians", to: "allied", ask: true, alliance: true },   // allianceBlock
     { id: "revokePassage", name: "Återkalla fri passage", to: "neutral", revoke: true },   // Vänlig → Neutral
-    // avbryt vänligheten på egen hand: relationen blir Neutral när den egna nästa tur börjar (Gustafs önskemål 2026-12-14)
-    { id: "endFriendship", name: "Avbryt vänlighet", to: "neutral", delayed: true },
+    // avbryt vänligheten på egen hand: relationen blir Neutral direkt (Gustafs önskemål 2026-12-14; först efter en runda,
+    // ändrat samma dag). Uppskjutna val (delayed, state.pendingDiplomacy) finns kvar i koden men används inte.
+    { id: "endFriendship", name: "Avbryt vänlighet", to: "neutral" },
   ],
   // avsluta alliansen på egen hand: relationen blir Vänlig (Gustafs önskemål 2026-12-11)
   allied: [
