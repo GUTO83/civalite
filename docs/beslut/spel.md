@@ -197,3 +197,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-14 (v0.420): snitt mellan en timme och ett dygn i ett "Om en dag eller två"-spel: "I det här spelet kan
   det dröja en dag eller mer innan en spelare gör sitt drag. Du har ett genomsnitt på mellan en timma och en dag. Om detta inte är i
   linje med dina förväntningar - ta ingen plats i spelarlobbyn".
+- Gustafs önskemål 2026-12-14 (v0.421): långsammare snitt än spelets tempo: "Din genomsnittstid är långsammare än det speltempo som
+  förväntas. Värden kan kicka dig för detta om du tar en plats i spelarlobbyn." Den allmänna rutan finns inte längre.

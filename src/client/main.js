@@ -223,7 +223,8 @@ function confirmTempo(game) {
     // snitt mellan en timme och ett dygn i ett "Om en dag eller två"-spel (Gustafs önskemål 2026-12-14)
     : tempoOf(turnTime.seconds) === "soon" && tempo === "week"
       ? "I det här spelet kan det dröja en dag eller mer innan en spelare gör sitt drag. Du har ett genomsnitt på mellan en timma och en dag. Om detta inte är i linje med dina förväntningar - ta ingen plats i spelarlobbyn"
-      : `Spelet har speltempot ”${t.name}” (${t.text}). Ditt snitt per drag är ${formatTurnTime(turnTime.seconds)}. Vill du gå med ändå?`;
+    // långsammare snitt än spelets tempo (Gustafs önskemål 2026-12-14)
+      : "Din genomsnittstid är långsammare än det speltempo som förväntas. Värden kan kicka dig för detta om du tar en plats i spelarlobbyn.";
   $("tempoJoin").textContent = turnTime ? "Gå med ändå" : "Gå med";
   $("tempoView").hidden = false;
   return new Promise(resolve => {
