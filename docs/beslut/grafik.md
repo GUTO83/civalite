@@ -140,3 +140,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   (HUT_SLOTS, annars HUT_SPARE) som inte ligger i floden, eldstaden flyttas till torr mark nära mitten, den trampade marken ritas
   inte över floden, brunn/vedtrave/torkställning/staket utelämnas om de skulle stå i floden, flaggstången flyttas, inga stigar,
   och pallisaden har en öppning där floden rinner in och ut (`riverDistance` i terrain.js, `river` till makeCityPiece).
+- Gustafs önskemål 2026-12-14 (v0.432): genom en boning är floden smalare (0,12 i stället för 0,2; vidgas till vanlig bredd ut
+  mot rutans kant) och har en strand i byns trampade färg på båda sidor (0,38 bred, under vattnet), så att markens kant mot
+  floden blir jämn i stället för taggig (`CITY_RIVER_W`, `SHORE_W`, shoreMesh i terrain.js).

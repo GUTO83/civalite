@@ -130,6 +130,18 @@ function riverMesh(pts, tiles) {
   return mesh;
 }
 
+// Stranden längs floden genom en boning: samma färg som byns trampade mark (models.js), så att markens kant mot floden
+// blir en jämn strand
+function shoreMesh(pts) {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pts, 3));
+  g.computeVertexNormals();
+  const mesh = new THREE.Mesh(g, material(COLORS.city.trampled));
+  mesh.receiveShadow = true;
+  mesh.userData.ownGeometry = true;
+  return mesh;
+}
+
 // Rutan som ritas just nu: varje instans märks med den, så att dunklet (setFog) vet vilka
 // instanser som hör till vilken ruta. -1 = utanför kartan / outforskat.
 let curTile = -1;
@@ -194,9 +206,11 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
   const clouds = [], riverPools = [];
   const riverRibbon = [];   // trianglar (x, y, z) för alla floders vattenband, ritas som en enda mesh
   const riverTiles = [];    // rutan för varje hörn i riverRibbon (för dunklet)
+  const shoreRibbon = [], shoreTiles = [];   // stranden längs floden genom en boning (Gustafs önskemål 2026-12-14)
   // Floden på en ruta: mjuka kurvor från en punkt nära mitten ut till mitten av kanten mot varje
   // riktning den går. Kurvan går in vinkelrätt mot kanten, så att den möter grannrutans flod jämnt.
   const RIVER_W = 0.2, RIVER_Y = LAND_TOP + 0.012;
+  const CITY_RIVER_W = 0.12, SHORE_W = 0.38;   // genom en boning: flodens och strandens bredd (strand under vattnet)
   const edgeMid = d => { const w = toWorld(DIRS[d][0], DIRS[d][1]); return [w.x / 2, w.z / 2]; };
   let riverPts = [];   // punkter längs flodens mitt på rutan (lokala koordinater), för att hålla dekor borta
   const nearRiver = (x, z) => riverPts.some(([px, pz]) => Math.hypot(x - px, z - pz) < RIVER_W / 2 + 0.1);
@@ -206,7 +220,8 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
   };
   // Ett vattenband längs punkterna (lokala), med bredd w(t) (t = 0..1 längs bandet). surf(dx, dz)
   // ger markens höjd över rutans yta (på kullar), så att floden följer kullen.
-  const addRibbon = (x, z, pts, w, surf) => {
+  // out/outTiles/y0: andra band än vattnet (stranden genom en boning)
+  const addRibbon = (x, z, pts, w, surf, out = riverRibbon, outTiles = riverTiles, y0 = RIVER_Y) => {
     for (let k = 0; k < pts.length - 1; k++) {
       const side = (n, [ax, az], [bx, bz]) => {
         const dx = bx - ax, dz = bz - az, len = Math.hypot(dx, dz) || 1, h = w(n / (pts.length - 1)) / 2;
@@ -214,11 +229,11 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
       };
       const a = pts[k], b = pts[k + 1];
       const na = side(k, pts[Math.max(0, k - 1)], pts[k + 1]), nb = side(k + 1, pts[k], pts[Math.min(pts.length - 1, k + 2)]);
-      const at = (px, pz) => [x + px, RIVER_Y + surf(px, pz), z + pz];
+      const at = (px, pz) => [x + px, y0 + surf(px, pz), z + pz];
       const A1 = at(a[0] + na[0], a[1] + na[1]), A2 = at(a[0] - na[0], a[1] - na[1]);
       const B1 = at(b[0] + nb[0], b[1] + nb[1]), B2 = at(b[0] - nb[0], b[1] - nb[1]);
-      riverRibbon.push(...A1, ...B1, ...B2, ...A1, ...B2, ...A2);   // uppåtvända trianglar
-      for (let v = 0; v < 6; v++) riverTiles.push(curTile);
+      out.push(...A1, ...B1, ...B2, ...A1, ...B2, ...A2);   // uppåtvända trianglar
+      for (let v = 0; v < 6; v++) outTiles.push(curTile);
     }
   };
   const isShown = i => !revealed || revealed.has(i);
@@ -405,8 +420,12 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
         return pts;
       });
       riverLines.set(i, lines);   // kullen får en dalgång där floden går, och en väg en bro
+      // genom en boning (Gustafs önskemål 2026-12-14): smalare flod med en strand i byns trampade färg på båda sidor;
+      // ut mot kanten vidgas floden till vanlig bredd och stranden smalnar av, så att floden möter grannrutan som vanligt
+      const inCity = cityTiles.has(i), edge = t => Math.max(0, Math.min(1, (t - 0.6) / 0.4));
       for (const pts of lines) {
-        addRibbon(x, z, pts, () => RIVER_W, surf);
+        addRibbon(x, z, pts, inCity ? t => CITY_RIVER_W + (RIVER_W - CITY_RIVER_W) * edge(t) : () => RIVER_W, surf);
+        if (inCity) addRibbon(x, z, pts, t => SHORE_W + (RIVER_W - SHORE_W) * edge(t), surf, shoreRibbon, shoreTiles, LAND_TOP + 0.006);
         riverPts.push(...pts);
       }
       // källan är en rund prick som floden rinner ut ur; där flera flöden möts en pöl som binder ihop
@@ -578,6 +597,7 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
     instanced(GEO.rock, MAT.rock, rocks),
     instanced(GEO.peak, MAT.peak, peaks, { receive: true }),
     riverMesh(riverRibbon, riverTiles),
+    ...(shoreRibbon.length ? [shoreMesh(shoreRibbon)] : []),
     hillMesh(roadPos, roadCol, roadTiles, MAT.roadByVertex, false),
     instanced(GEO.riverPool, MAT.river, riverPools, { cast: false, receive: true }),
     instanced(GEO.prism, MAT.cloud, clouds, { cast: false, receive: true }),
