@@ -16,7 +16,8 @@
 //   icon      symbol (SVG-innehåll i en ruta 24×24, färg currentColor) som visas på forskningsknappen
 
 // Erorna i ordning (Gustafs plan 2026-12-14). Man går vidare till nästa era när man har forskat fram ERA_SHARE (80 %)
-// av sin eras teknologier; alla teknologier räknas. Än så länge visas erorna bara i teknologiträdet och har ingen
+// av sin eras teknologier; alla teknologier räknas. Man kan forska på teknologier i senare eror när som helst;
+// varje teknologi har sin egen kostnad (cost), senare eror kostar mer. Än så länge visas erorna bara i teknologiträdet och har ingen
 // verkan i spelet.
 export const ERAS = {
   stone: { name: "Stenåldern" },
@@ -67,8 +68,8 @@ export const TECHS = {
   bridgebuilding: { era: "stone", name: "Brobygge", cost: 32, requires: ["roadbuilding"], effect: "broar över floder, så att vägen kan fortsätta",
     icon: `<path d="M2.5 8.5h19V15H18c-.8-3-2.8-4.5-6-4.5S6.8 12 6 15H2.5z" fill="currentColor"/>
       <path d="M2 19c2.5-1.5 5-1.5 7 0s4.5 1.5 7 0 4.5-1.5 6 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>` },   // enkel valvbro över vatten (Gustafs önskemål 2026-12-13)
-  // forskningsbar från regelversion 24 (Gustafs beslut 2026-12-14); hör till antiken när erorna kommer
-  masonry: { era: "ancient", name: "Stenhuggning", cost: 20, requires: ["woodworking"], fromRules: 24,
+  // forskningsbar från regelversion 24 (Gustafs beslut 2026-12-14); antiken; kostnad 40 (Claudes förslag, mer än stenålderns dyraste)
+  masonry: { era: "ancient", name: "Stenhuggning", cost: 40, requires: ["woodworking"], fromRules: 24,
     icon: `<g fill="currentColor"><rect x="2.5" y="14" width="9" height="6" rx="1"/><rect x="12.5" y="14" width="9" height="6" rx="1"/>
       <rect x="7.5" y="7" width="9" height="6" rx="1"/></g>` },   // stenblock
 };

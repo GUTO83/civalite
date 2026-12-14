@@ -43,3 +43,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   `eraProgress`/`playerEra` (80 %, `ERA_SHARE`; alla teknologier räknas, bara de som finns i spelets regelversion). Teknologiträdet
   visar erorna bredvid varandra med namn, "x av y" och hur många som krävs för nästa era; djupet räknas inom eran och krav från en
   tidigare era ritas utan linje (Claudes val, annars går linjen genom hela stenåldern). Stenåldern: dagens tio; antiken: Stenhuggning.
+- Gustafs beslut 2026-12-14 (v0.399): teknologier i senare eror går att forska på när som helst (inget lås), men man går in i en
+  ny era först när 80 % av den tidigare erans teknologier är klara. Varje teknologi har sin egen kostnad (ingen lägsta kostnad per
+  era); senare eror kostar mer. Stenhuggning kostar 40 (Claudes förslag; inga spel med regelversion 24 fanns, så ingen ny version).
