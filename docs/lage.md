@@ -1,6 +1,6 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-14, main på v0.397.
+Senast: 2026-12-14, main på v0.398.
 
 ## Pågående spel
 - 4 aktiva spel: 7WF6, SKDS, A4AK och 6UPY (kontrollera i databasen). Alla fyra flyttades till regelversion 23 den 2026-12-13

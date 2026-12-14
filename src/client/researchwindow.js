@@ -1,7 +1,7 @@
 // Forskningsfönstret (knappen uppe till vänster): vad spelaren forskar på och hur långt det
 // kommit, och valen (teknologier spelaren kan forska på nu).
 // Ritas om från grunden varje gång; gameview.js håller reda på om det är öppet.
-import { TECHS, availableTechs, techName } from "../shared/techs.js";
+import { TECHS, ERAS, availableTechs, techName, eraProgress } from "../shared/techs.js";
 import { RESOURCES } from "../shared/resources.js";
 import { researchTurnsLeft, UNIT_TYPES, BUILDABLE } from "../shared/game.js";
 import { watch as watchIcon } from "./watch.js";
@@ -26,34 +26,57 @@ const watch = n => watchIcon(n, "ingen forskning");
 
 // Teknologiträdet (Gustafs önskemål 2026-12-13): kolumner efter hur många steg in i trädet teknologin ligger, en linje
 // från varje krav. Klar (grön), forskar (guld), går att välja nu (ljus) eller låst (dov). Bara teknologier som finns i spelet.
+// Erorna (Gustafs plan 2026-12-14) står bredvid varandra, var och en med namn och hur många av dess teknologier man har
+// (och hur många som krävs för nästa era, 80 %); kolumnerna räknas inom eran.
 let treeOpen = false;
-const NODE_W = 150, NODE_H = 56, GAP_X = 42, GAP_Y = 12;
+const NODE_W = 150, NODE_H = 56, GAP_X = 42, GAP_Y = 12, ERA_GAP = 70, HEAD_H = 46;
 function techTree(o) {
   const rules = o.rulesVersion ?? 1;
   const list = Object.keys(TECHS).filter(t => TECHS[t].available !== false && (TECHS[t].fromRules ?? 1) <= rules);
+  const eras = Object.keys(ERAS).filter(e => list.some(t => TECHS[t].era === e));
+  // djup inom eran: krav från tidigare eror räknas inte
   const depth = {};
-  const d = t => depth[t] ?? (depth[t] = Math.max(0, ...(TECHS[t].requires ?? []).filter(r => list.includes(r)).map(r => d(r) + 1)));
+  const d = t => depth[t] ?? (depth[t] = Math.max(0, ...(TECHS[t].requires ?? []).filter(r => list.includes(r) && TECHS[r].era === TECHS[t].era).map(r => d(r) + 1)));
   list.forEach(d);
-  const cols = [];
-  for (const t of list) (cols[depth[t]] ??= []).push(t);
+  const cols = [];   // alla kolumner i ordning, era för era
+  const eraStart = {};   // eran -> första kolumnen
+  for (const e of eras) {
+    eraStart[e] = cols.length;
+    const own = list.filter(t => TECHS[t].era === e);
+    const n = Math.max(...own.map(t => depth[t])) + 1;
+    for (let c = 0; c < n; c++) cols.push(own.filter(t => depth[t] === c));
+  }
+  const colOf = t => eraStart[TECHS[t].era] + depth[t];
   // i varje kolumn i samma ordning som kraven, så att linjerna korsar varandra så lite som möjligt
   const row = {};
-  cols.forEach((col, c) => {
-    if (c) col.sort((a, b) => Math.min(...(TECHS[a].requires ?? []).map(r => row[r] ?? 0)) - Math.min(...(TECHS[b].requires ?? []).map(r => row[r] ?? 0)));
+  cols.forEach(col => {
+    col.sort((a, b) => Math.min(...(TECHS[a].requires ?? []).map(r => row[r] ?? 0)) - Math.min(...(TECHS[b].requires ?? []).map(r => row[r] ?? 0)));
     col.forEach((t, k) => { row[t] = k; });
   });
   const rowsMax = Math.max(...cols.map(c => c.length));
-  const W = cols.length * NODE_W + (cols.length - 1) * GAP_X, H = rowsMax * NODE_H + (rowsMax - 1) * GAP_Y;
-  const pos = t => ({ x: depth[t] * (NODE_W + GAP_X), y: row[t] * (NODE_H + GAP_Y) + (rowsMax - cols[depth[t]].length) * (NODE_H + GAP_Y) / 2 });
+  const eraIndex = c => eras.filter(e => eraStart[e] <= c).length - 1;   // hur många eragränser före kolumnen
+  const colX = c => c * (NODE_W + GAP_X) + eraIndex(c) * ERA_GAP;
+  const W = colX(cols.length - 1) + NODE_W, H = HEAD_H + rowsMax * NODE_H + (rowsMax - 1) * GAP_Y;
+  const pos = t => ({ x: colX(colOf(t)), y: HEAD_H + row[t] * (NODE_H + GAP_Y) + (rowsMax - cols[colOf(t)].length) * (NODE_H + GAP_Y) / 2 });
   const wrap = el("div", "tt-wrap");
   const area = el("div", "tt-area");
   area.style.width = `${W}px`; area.style.height = `${H}px`;
+  // erornas rubriker och bakgrund
+  const progress = eraProgress(o.techs, rules);
+  eras.forEach((e, k) => {
+    const x0 = colX(eraStart[e]) - 12, last = k + 1 < eras.length ? eraStart[eras[k + 1]] - 1 : cols.length - 1;
+    const band = el("div", "tt-era");
+    band.style.left = `${x0}px`; band.style.width = `${colX(last) + NODE_W + 12 - x0}px`; band.style.height = `${H + 8}px`;
+    const p = progress[e];
+    band.append(el("b", "", ERAS[e].name), el("small", "", `${p.have} av ${p.total}` + (k + 1 < eras.length ? ` · ${p.needed} för nästa era` : "")));
+    area.append(band);
+  });
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   svg.setAttribute("class", "tt-lines"); svg.setAttribute("width", W); svg.setAttribute("height", H);
   const options = new Set(availableTechs(o.techs, o.rulesVersion ?? 1));   // kraven uppfyllda
   const offered = new Set(o.options ?? availableTechs(o.techs, o.rulesVersion ?? 1));   // de som går att välja just nu
   for (const t of list) for (const r of TECHS[t].requires ?? []) {
-    if (!list.includes(r)) continue;
+    if (!list.includes(r) || TECHS[r].era !== TECHS[t].era) continue;   // krav från en tidigare era: ingen linje genom trädet
     const a = pos(r), b = pos(t), x1 = a.x + NODE_W, y1 = a.y + NODE_H / 2, x2 = b.x, y2 = b.y + NODE_H / 2, mx = (x1 + x2) / 2;
     const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
     path.setAttribute("d", `M${x1} ${y1}C${mx} ${y1} ${mx} ${y2} ${x2} ${y2}`);

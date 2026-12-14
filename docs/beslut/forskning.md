@@ -39,3 +39,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs plan 2026-12-14 för eror: stenåldern, antiken, medeltiden, renässansen, industrialismen, modern, framtiden. Man går
   vidare till nästa era när man har forskat fram 80 % av sin eras teknologier; alla teknologier räknas. Erabytet ska ändra
   boningars och enheters utseende och egenskaper med mera. Stenhuggning hör till antiken. Ej byggt än.
+- Gustafs beslut 2026-12-14 (v0.398): erorna finns i koden utan verkan i spelet: `ERAS` och `era` på varje teknologi i techs.js,
+  `eraProgress`/`playerEra` (80 %, `ERA_SHARE`; alla teknologier räknas, bara de som finns i spelets regelversion). Teknologiträdet
+  visar erorna bredvid varandra med namn, "x av y" och hur många som krävs för nästa era; djupet räknas inom eran och krav från en
+  tidigare era ritas utan linje (Claudes val, annars går linjen genom hela stenåldern). Stenåldern: dagens tio; antiken: Stenhuggning.

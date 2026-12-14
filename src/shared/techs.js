@@ -12,48 +12,63 @@
 //   available false = finns men går inte att forska på än (kommer senare)
 //   fromRules   går bara att forska på i spel med minst den regelversionen (RULES_VERSION i game.js)
 //   effect    vad teknologin låter spelaren göra, utöver resurser (visas i forskningsfönstret)
+//   era       vilken era teknologin hör till (ERAS nedan)
 //   icon      symbol (SVG-innehåll i en ruta 24×24, färg currentColor) som visas på forskningsknappen
 
+// Erorna i ordning (Gustafs plan 2026-12-14). Man går vidare till nästa era när man har forskat fram ERA_SHARE (80 %)
+// av sin eras teknologier; alla teknologier räknas. Än så länge visas erorna bara i teknologiträdet och har ingen
+// verkan i spelet.
+export const ERAS = {
+  stone: { name: "Stenåldern" },
+  ancient: { name: "Antiken" },
+  medieval: { name: "Medeltiden" },
+  renaissance: { name: "Renässansen" },
+  industrial: { name: "Industrialismen" },
+  modern: { name: "Moderna tiden" },
+  future: { name: "Framtiden" },
+};
+export const ERA_SHARE = 0.8;
+
 export const TECHS = {
-  woodworking: { name: "Träarbete", cost: 0, requires: [],
+  woodworking: { era: "stone", name: "Träarbete", cost: 0, requires: [],
     icon: `<path d="M5 20.5L15.5 8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
       <path d="M12.6 5.4L16.4 2.6c2.8 1.6 4.6 4.6 4.6 8l-3.4.4z" fill="currentColor"/>` },   // yxa
-  hunting: { name: "Jakt", cost: 16, requires: ["woodworking"],
+  hunting: { era: "stone", name: "Jakt", cost: 16, requires: ["woodworking"],
     icon: `<path d="M7 2.5c7.5 4 7.5 15 0 19" fill="none" stroke="currentColor" stroke-width="2"/>
       <path d="M7 2.5v19" stroke="currentColor" stroke-width="1" opacity=".7"/>
       <path d="M3 12h17.5M20.5 12l-3.2-2.6M20.5 12l-3.2 2.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>` },   // pilbåge
   // Hästar (Gustafs beslut 2026-12-04): Hästtämjning visar hästarna och låter arbetare förädla dem;
   // Hästridning ger krigare häst, Skjuta från hästryggen ger bågskyttar häst (game.js, EQUIPMENT)
-  horsetaming: { name: "Hästtämjning", cost: 20, requires: ["hunting"],
+  horsetaming: { era: "stone", name: "Hästtämjning", cost: 20, requires: ["hunting"],
     icon: `<path d="M5 21.5l2.5-8c-1-3 .5-7 4-9l1.5-2 1 2.5c2.5.5 5 2.5 6 5.5l-2 1.5-2.5-1-1.5 2 1.5 8.5z" fill="currentColor"/>` },   // hästhuvud
-  horseriding: { name: "Hästridning", cost: 28, requires: ["horsetaming"], effect: "häst till krigare (+1 förflyttning)",
+  horseriding: { era: "stone", name: "Hästridning", cost: 28, requires: ["horsetaming"], effect: "häst till krigare (+1 förflyttning)",
     icon: `<path d="M3 21.5l2-6.5c-.8-2.6.4-6 3.4-7.7l1.3-1.8.9 2.2c2.2.5 4.3 2.2 5.2 4.8l-1.7 1.3-2.2-.9-1.3 1.7 1.3 7z" fill="currentColor"/>
       <circle cx="16.5" cy="4.5" r="2" fill="currentColor"/><path d="M16.5 6.5l-1 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>` },   // ryttare
-  horsearchery: { name: "Skjuta från hästryggen", cost: 36, requires: ["horseriding"], effect: "häst till bågskyttar (+1 förflyttning)",
+  horsearchery: { era: "stone", name: "Skjuta från hästryggen", cost: 36, requires: ["horseriding"], effect: "häst till bågskyttar (+1 förflyttning)",
     icon: `<path d="M3 21.5l2-6.5c-.8-2.6.4-6 3.4-7.7l1.3-1.8.9 2.2c2.2.5 4.3 2.2 5.2 4.8l-1.7 1.3-2.2-.9-1.3 1.7 1.3 7z" fill="currentColor"/>
       <path d="M17 2.5c4 2.5 4 8.5 0 11" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M13 8h8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>` },   // båge över hästen
   // gömd 2026-12-04 tills fisk kunde utvinnas; tillbaka 2026-12-09 (Gustafs önskemål)
-  fishing: { name: "Fiske", cost: 16, requires: ["woodworking"],
+  fishing: { era: "stone", name: "Fiske", cost: 16, requires: ["woodworking"],
     icon: `<path d="M2.5 12c3.5-6 11-6.5 15-0.2-4 6.3-11.5 5.8-15 .2z" fill="currentColor"/>
       <path d="M17 11.8l4.5-4v8.4z" fill="currentColor"/>` },   // fisk
-  agriculture: { name: "Jordbruk", cost: 20, requires: ["woodworking"],
+  agriculture: { era: "stone", name: "Jordbruk", cost: 20, requires: ["woodworking"],
     icon: `<path d="M12 22V8" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/>
       <g fill="currentColor"><ellipse cx="12" cy="4.6" rx="2.1" ry="3.1"/>
       <ellipse cx="8.7" cy="9.4" rx="1.9" ry="3" transform="rotate(-38 8.7 9.4)"/><ellipse cx="15.3" cy="9.4" rx="1.9" ry="3" transform="rotate(38 15.3 9.4)"/>
       <ellipse cx="8.7" cy="14.6" rx="1.9" ry="3" transform="rotate(-38 8.7 14.6)"/><ellipse cx="15.3" cy="14.6" rx="1.9" ry="3" transform="rotate(38 15.3 14.6)"/></g>` },   // ax
-  flintknapping: { name: "Flintarbete", cost: 20, requires: ["woodworking"], effect: "flintyxa till krigare (+1 styrka)",
+  flintknapping: { era: "stone", name: "Flintarbete", cost: 20, requires: ["woodworking"], effect: "flintyxa till krigare (+1 styrka)",
     icon: `<path d="M12 2.5l6.5 7.5-3 11.5H8.5L5.5 10z" fill="currentColor"/>
       <path d="M12 2.5l-1.5 9 5 10" stroke="#000" stroke-opacity=".35" stroke-width="1.1" fill="none"/>` },   // kantig flintskärva, samma form som resursen flinta (Gustafs önskemål 2026-12-13)
   // Vägar (Gustafs beslut; kostnaderna Claudes förslag): arbetare bygger vägar, som tar stopp vid
   // floder; med Brobygge kan de bygga en bro över floden så att vägen fortsätter (game.js, roadProblem)
-  roadbuilding: { name: "Vägbygge", cost: 24, requires: ["woodworking"], effect: "arbetare kan bygga vägar",
+  roadbuilding: { era: "stone", name: "Vägbygge", cost: 24, requires: ["woodworking"], effect: "arbetare kan bygga vägar",
     icon: `<path d="M9 2.5L5 21.5M15 2.5l4 19" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
       <path d="M12 3.5v3M12 10.5v3M12 17.5v3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>` },   // väg
-  bridgebuilding: { name: "Brobygge", cost: 32, requires: ["roadbuilding"], effect: "broar över floder, så att vägen kan fortsätta",
+  bridgebuilding: { era: "stone", name: "Brobygge", cost: 32, requires: ["roadbuilding"], effect: "broar över floder, så att vägen kan fortsätta",
     icon: `<path d="M2.5 8.5h19V15H18c-.8-3-2.8-4.5-6-4.5S6.8 12 6 15H2.5z" fill="currentColor"/>
       <path d="M2 19c2.5-1.5 5-1.5 7 0s4.5 1.5 7 0 4.5-1.5 6 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>` },   // enkel valvbro över vatten (Gustafs önskemål 2026-12-13)
   // forskningsbar från regelversion 24 (Gustafs beslut 2026-12-14); hör till antiken när erorna kommer
-  masonry: { name: "Stenhuggning", cost: 20, requires: ["woodworking"], fromRules: 24,
+  masonry: { era: "ancient", name: "Stenhuggning", cost: 20, requires: ["woodworking"], fromRules: 24,
     icon: `<g fill="currentColor"><rect x="2.5" y="14" width="9" height="6" rx="1"/><rect x="12.5" y="14" width="9" height="6" rx="1"/>
       <rect x="7.5" y="7" width="9" height="6" rx="1"/></g>` },   // stenblock
 };
@@ -71,3 +86,25 @@ export const playerTechs = (state, seat) => state.techs?.[seat] ?? START_TECHS;
 // rules: spelets regelversion (state.rulesVersion; saknas = 1), för teknologier med fromRules
 export const availableTechs = (known, rules = 1) => Object.keys(TECHS).filter(t => TECHS[t].available !== false
   && (TECHS[t].fromRules ?? 1) <= rules && !known.includes(t) && (TECHS[t].requires ?? []).every(r => known.includes(r)));
+
+// Teknologierna i en era som finns i spelets regelversion (rules), i TECHS ordning
+export const eraTechs = (era, rules = 1) => Object.keys(TECHS).filter(t => TECHS[t].era === era
+  && TECHS[t].available !== false && (TECHS[t].fromRules ?? 1) <= rules);
+
+// Hur långt spelaren har kommit i varje era: { era: { have, total, needed } }, needed = teknologier som krävs för nästa era
+export function eraProgress(known, rules = 1) {
+  const out = {};
+  for (const era of Object.keys(ERAS)) {
+    const list = eraTechs(era, rules);
+    out[era] = { have: list.filter(t => known.includes(t)).length, total: list.length, needed: Math.ceil(list.length * ERA_SHARE) };
+  }
+  return out;
+}
+
+// Spelarens era: den första eran där hen ännu inte har ERA_SHARE av teknologierna, eller den sista eran som har
+// teknologier. Ingen verkan i spelet än (Gustafs plan 2026-12-14).
+export function playerEra(known, rules = 1) {
+  const progress = eraProgress(known, rules);
+  const withTechs = Object.keys(ERAS).filter(e => progress[e].total > 0);
+  return withTechs.find(e => progress[e].have < progress[e].needed) ?? withTechs[withTechs.length - 1];
+}

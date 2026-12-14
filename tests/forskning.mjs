@@ -1,11 +1,16 @@
 // Forskning: boningarnas storlek ger forskning varje runda; när den räcker får spelaren
 // teknologin och resursen den låser upp syns. Bara tillgängliga teknologier kan väljas.
 import { createGame, foundCity, endTurn, setResearch, playerView, researchPerRound, researchTurnsLeft, researchOffer } from "../src/shared/game.js";
-import { TECHS, START_TECHS, availableTechs } from "../src/shared/techs.js";
+import { TECHS, START_TECHS, availableTechs, ERAS, eraProgress, playerEra } from "../src/shared/techs.js";
 import { RESOURCES } from "../src/shared/resources.js";
 
 let games = 0, learned = 0, bad = 0, leaks = 0;
 const expectError = (fn, why) => { try { fn(); bad++; console.log("borde ha nekats:", why); } catch { /* rätt */ } };
+// erorna (Gustafs plan 2026-12-14): varje teknologi har en era; 80 % av stenåldern ger antiken (bara visning än)
+for (const t of Object.keys(TECHS)) if (!ERAS[TECHS[t].era]) { bad++; console.log("ingen era", t); }
+if (playerEra(START_TECHS, 24) !== "stone" || eraProgress(START_TECHS, 24).stone.needed !== 8) bad++;
+{ const stone = Object.keys(TECHS).filter(t => TECHS[t].era === "stone");
+  if (playerEra(stone.slice(0, 8), 24) !== "ancient" || playerEra(stone.slice(0, 7), 24) !== "stone") { bad++; console.log("fel era"); } }
 if (JSON.stringify(START_TECHS) !== '["woodworking"]') bad++;
 for (const r of Object.values(RESOURCES)) if (r.revealedBy && !TECHS[r.revealedBy]) { bad++; console.log("okänd teknologi", r.revealedBy); }
 if (JSON.stringify(availableTechs(START_TECHS)) !== '["hunting","fishing","agriculture","flintknapping","roadbuilding"]') { bad++; console.log("fel val", availableTechs(START_TECHS)); }
