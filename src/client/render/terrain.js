@@ -444,7 +444,8 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
       const lines = riverLines.get(i);
       const line = (a, b, n) => Array.from({ length: n + 1 }, (_, s) => [a[0] + (b[0] - a[0]) * s / n, a[1] + (b[1] - a[1]) * s / n]);
       let segs, bridgeSeg = null;
-      if (roadHere && lines?.length && lines[0].length > 1) {
+      // en boning på en flod har också en bro, den fungerar som en (Gustafs önskemål 2026-12-14)
+      if ((roadHere || cityTiles.has(i)) && lines?.length && lines[0].length > 1) {
         // bro (Gustafs önskemål 2026-12-06): går alltid tvärs över hela floden vid flodens mitt på rutan, och vägen
         // från varje granne med väg går fram till brons fäste på sin sida av floden
         const mid = lines[0][0], nx = lines[0][1][0] - mid[0], nz = lines[0][1][1] - mid[1], nl = Math.hypot(nx, nz) || 1;

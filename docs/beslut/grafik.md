@@ -143,3 +143,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-14 (v0.432): genom en boning är floden smalare (0,12 i stället för 0,2; vidgas till vanlig bredd ut
   mot rutans kant) och har en strand i byns trampade färg på båda sidor (0,38 bred, under vattnet), så att markens kant mot
   floden blir jämn i stället för taggig (`CITY_RIVER_W`, `SHORE_W`, shoreMesh i terrain.js).
+- Gustafs önskemål 2026-12-14 (v0.437): en boning på en flod har en träbro över floden mitt i byn (samma bro som på en väg, terrain.js),
+  eftersom boningen fungerar som en bro i reglerna; vägar från grannrutorna går fram till brons fästen.
