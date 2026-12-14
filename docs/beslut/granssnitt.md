@@ -126,4 +126,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   rutan som en rund bricka med samma bild som i boningens fönster, ovanför mat och produktion (bara resurser spelaren känner
   till). Boskap har fått en bild (ko och får) i resourceicons.js.
 - Gustafs önskemål 2026-12-14 (v0.429): flaggknapparna överst (diplomati, även den egna) har en tjockare kant i civilisationens
-  färg, 5px i stället för 3px.
+  färg, 5px i stället för 3px. v0.430: 4px, med en svart rand på båda sidor om färgringen.
