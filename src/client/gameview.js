@@ -1697,7 +1697,10 @@ function showTileInfo(panel, i) {
   const gen = n => (/[sxz]$/i.test(n) ? n : n + "s");   // svensk genitiv: Paris, Londons
   const inside = borderCity ? `Inom ${gen(borderCity.name)} gräns${borderCity.owner === shown.data.seat ? "" : ` (${playerLabel(borderCity.owner)})`}`
     : borderOwner != null ? (borderOwner === shown.data.seat ? "Inom din gräns" : `Inom gränsen för ${playerLabel(borderOwner)}`) : null;
-  const title = Object.assign(document.createElement(city ? "span" : "b"), { textContent: terrainInfo(t).name + (river ? " med flod" : "") });
+  // resursen syns redan i rubriken, som är det enda som syns när rutan är hopfälld (Gustafs önskemål 2026-12-14)
+  const titleRes = resourcesOnTile(pv, i, pv.techs).map(r => resourceInfo(r).name);
+  const title = Object.assign(document.createElement(city ? "span" : "b"),
+    { textContent: terrainInfo(t).name + (river ? " med flod" : "") + (titleRes.length ? ` · ${titleRes.join(", ")}` : "") });
   kids.push(title);
   const y = tileYields(pv.map, i);
   kids.push(line(`${y.food} mat · ${y.production} produktion`));

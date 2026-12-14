@@ -135,3 +135,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   klockan (kolumnen från v0.434 ångrad); färgringen 4,5px utan rand är kvar.
 - Gustafs önskemål 2026-12-14 (v0.438): resursens runda bricka ligger nu i samma mörka ruta som mat och produktion (överst),
   med vit bakgrund (yieldMaterial i gameview.js).
+- Gustafs önskemål 2026-12-14 (v0.439): rutans rubrik i rutan nere till vänster visar också resursen, t.ex. "Tundra · Flinta",
+  så att den syns även när rutan är hopfälld.
