@@ -26,7 +26,9 @@ ok(unitMoveCost(canoe, { id: 3, owner: 0, type: "warrior", q: 0, r: 0, gear: { h
   const g = gridOf(st.map), field = st.map.terrain.findIndex(t => t === "field");
   const w = i => ({ id: 4, owner: 0, type: "warrior", ...g.coord(i), hp: 10 });
   ok(Math.abs(combatStrength(w(coast), st.map, true) - combatStrength(w(field), st.map, true) / 2) < 1e-9, "i kanot: halva försvaret");
-  ok(combatStrength(w(coast), st.map, false) === combatStrength(w(field), st.map, false), "i kanot: anfallet som vanligt");
+  ok(Math.abs(combatStrength(w(coast), st.map, false) - combatStrength(w(field), st.map, false) / 2) < 1e-9, "i kanot: halva anfallet");
+  const a = i => ({ ...w(i), type: "archer" });
+  ok(Math.abs(combatStrength(a(coast), st.map, false) - combatStrength(a(field), st.map, false) / 2) < 1e-9, "i kanot: bågskytten skjuter med halv styrka");
 }
 console.log(`kanot: ${checks} kontroller, bad ${bad}`);
 if (bad) process.exit(1);

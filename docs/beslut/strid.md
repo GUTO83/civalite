@@ -128,4 +128,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   anfalla figuren om förflyttningen räcker – men samma tur går man inte vidare till en annan ruta i zonen. Står figuren i zonen när
   turen börjar kan den ta ett steg till en annan zonruta, sedan inget mer. Ut ur zonen som vanligt. Version 16–22: steget in tog allt.
 - Gustafs beslut 2026-12-14 (v0.411): en stridande enhet i kanot (på kustvatten eller sjö) försvarar sig med −50 % (`CANOE_DEFENSE`
-  i combat.js, läggs till de andra försvarsbonusarna); anfallsrutan visar "I kanot −50 %". Anfall från kanoten: som vanligt.
+  i combat.js, läggs till de andra försvarsbonusarna); anfallsrutan visar "I kanot −50 %". Anfall från kanoten (även skott): −50 % (`CANOE_ATTACK`, Gustafs beslut 2026-12-14, v0.412).

@@ -35,8 +35,9 @@ export function wallAt(unit, map, cities = null, forts = null) {
   if ((forts ?? map.forts ?? {})[gridOf(map).index(unit.q, unit.r)]) return "Träfästning";
   return null;
 }
-// I kanot (Gustafs beslut 2026-12-14): en stridande enhet på vattnet försvarar sig med −50 % (CANOE_DEFENSE).
-export const CANOE_DEFENSE = -0.5;
+// I kanot (Gustafs beslut 2026-12-14): en stridande enhet på vattnet försvarar sig med −50 % (CANOE_DEFENSE) och anfaller
+// med −50 % (CANOE_ATTACK), även när en bågskytt skjuter.
+export const CANOE_DEFENSE = -0.5, CANOE_ATTACK = -0.5;
 export const inCanoe = (unit, map) => !!terrainInfo(map.terrain[gridOf(map).index(unit.q, unit.r)])?.sea;
 export function defenseBonus(unit, map, cities = null, forts = null) {
   const tile = onCity(unit, map, cities) ? 0 : tileDefense(map, gridOf(map).index(unit.q, unit.r));
@@ -50,7 +51,7 @@ export function defenseBonus(unit, map, cities = null, forts = null) {
 export function combatStrength(unit, map, defending, cities = null, forts = null) {
   const base = !defending && isRanged(unit) ? unitRangedStrength(unit) : unitStrength(unit);   // med utrustning (flintyxa)
   const health = 0.5 + 0.5 * (unitHp(unit) / maxHp(unit));
-  return base * health * (defending ? 1 + defenseBonus(unit, map, cities, forts) : 1);
+  return base * health * (defending ? 1 + defenseBonus(unit, map, cities, forts) : 1 + (inCanoe(unit, map) ? CANOE_ATTACK : 0));
 }
 
 // Väntad skada (utan slump): { toDefender, toAttacker }
@@ -71,7 +72,7 @@ export function predictAttack(world, unit, q, r) {
   const side = (u, defending) => {
     const tile = grid.index(u.q, u.r), t = world.map.terrain[tile];
     const city = onCity(u, world.map, world.cities);   // i en boning: som ett fält
-    const bonuses = !defending ? [] : [
+    const bonuses = !defending ? [{ name: "I kanot", value: inCanoe(u, world.map) ? CANOE_ATTACK : 0 }].filter(b => b.value) : [
       { name: terrainInfo(t)?.name ?? "Terrängen", value: city ? 0 : terrainInfo(t)?.defense ?? 0 },
       { name: "Flod", value: !city && world.map.rivers?.[tile]?.length ? FEATURES.river?.defense ?? 0 : 0 },
       { name: "Förskansad", value: isFortified(u) ? FORTIFY_BONUS : 0 },
