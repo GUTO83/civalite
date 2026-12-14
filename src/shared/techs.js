@@ -31,7 +31,9 @@ export const ERAS = {
 export const ERA_SHARE = 0.8;
 
 export const TECHS = {
-  woodworking: { era: "stone", name: "Träarbete", cost: 0, requires: [],
+  // Träarbete: från regelversion 25 kräver den Tidiga redskap och forskas fram (kostnad 12, Claudes förslag); i äldre spel
+  // har man den från start (Gustafs beslut 2026-12-14)
+  woodworking: { era: "stone", name: "Träarbete", cost: 12, requires: ["earlytools"],
     icon: `<path d="M5 20.5L15.5 8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
       <path d="M12.6 5.4L16.4 2.6c2.8 1.6 4.6 4.6 4.6 8l-3.4.4z" fill="currentColor"/>` },   // yxa
   hunting: { era: "stone", name: "Jakt", cost: 16, requires: ["woodworking"],
@@ -49,8 +51,8 @@ export const TECHS = {
     icon: `<path d="M3 21.5l2-6.5c-.8-2.6.4-6 3.4-7.7l1.3-1.8.9 2.2c2.2.5 4.3 2.2 5.2 4.8l-1.7 1.3-2.2-.9-1.3 1.7 1.3 7z" fill="currentColor"/>
       <path d="M17 2.5c4 2.5 4 8.5 0 11" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M13 8h8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>` },   // båge över hästen
   // gömd 2026-12-04 tills fisk kunde utvinnas; tillbaka 2026-12-09 (Gustafs önskemål)
-  // Tidiga redskap (Gustafs beslut 2026-12-14, regelversion 25): ger Redskapsbod. Kostnad och krav: Claudes förslag.
-  earlytools: { era: "stone", name: "Tidiga redskap", cost: 20, requires: ["woodworking"], fromRules: 25,
+  // Tidiga redskap (Gustafs beslut 2026-12-14, regelversion 25): teknologin man har från start; ger Redskapsbod.
+  earlytools: { era: "stone", name: "Tidiga redskap", cost: 0, requires: [], fromRules: 25,
     icon: `<path d="M6 20l8-8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
       <path d="M11.5 5.5l3-2 6 6-2 3z" fill="currentColor"/>` },   // stenhammare
   fishing: { era: "stone", name: "Fiske", cost: 16, requires: ["woodworking"],
@@ -78,8 +80,10 @@ export const TECHS = {
       <rect x="7.5" y="7" width="9" height="6" rx="1"/></g>` },   // stenblock
 };
 
-// Teknologierna varje spelare har från början
+// Teknologierna varje spelare har från början: Tidiga redskap från regelversion 25 (Gustafs beslut 2026-12-14), förut
+// Träarbete. START_TECHS är de äldre spelens (och används när ett spel saknar teknologier).
 export const START_TECHS = ["woodworking"];
+export const startTechs = (rules = 1) => (rules >= 25 ? ["earlytools"] : START_TECHS);
 
 export const techName = id => TECHS[id]?.name ?? id;
 

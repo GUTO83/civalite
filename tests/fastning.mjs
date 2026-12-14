@@ -1,6 +1,7 @@
 // Träfästning (Gustafs beslut 2026-12-05): en arbetare bygger den på sin ruta; kräver 1 ledigt trä i arbetarens
 // hemboning (tas i anspråk när bygget börjar), tar 3 rundor och förbrukar arbetaren. Vägar går igenom den.
-import { createGame, foundCity, startFort, fortProblem, endTurn, cityResourceBalance, cityTerritory, playerView,
+import { createGame } from "./hjalp-tra.mjs";   // med Träarbete från start
+import { foundCity, startFort, fortProblem, endTurn, cityResourceBalance, cityTerritory, playerView,
   startRoad, FORT_ROUNDS, startImprove, replayFor, hasRiver, cancelWork, destroyFort, destroyFortProblem, relationBetween } from "../src/shared/game.js";
 import { START_TECHS } from "../src/shared/techs.js";
 import { combatStrength } from "../src/shared/combat.js";

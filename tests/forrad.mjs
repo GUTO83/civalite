@@ -2,7 +2,8 @@
 // runda), bara av resursen rutan förädlats för. En enhet som kräver en resurs kan bara väljas när
 // boningen har en ledig; när den är klar tas 1 i anspråk, och dör den blir resursen ledig igen.
 // Andra spelare ser inte vem som använder vad.
-import { createGame, foundCity, endTurn, playerView, cityResources, improvementCity, cityResourceBalance, cityTerritory,
+import { createGame } from "./hjalp-tra.mjs";   // med Träarbete från start
+import { foundCity, endTurn, playerView, cityResources, improvementCity, cityResourceBalance, cityTerritory,
   setCityBuild, startImprove, UNIT_TYPES, BUILDABLE, cityYields } from "../src/shared/game.js";
 import { tileResources as anyTileResources } from "../src/shared/resources.js";
 import { START_TECHS } from "../src/shared/techs.js";

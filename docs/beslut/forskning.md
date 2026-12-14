@@ -50,3 +50,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   Större förråd – Jordbruk, Redskapsbod – Tidiga redskap. Tidiga redskap (`earlytools`) är en ny teknologi i stenåldern; kostnad 20
   och krav Träarbete är Claudes förslag. `requires`/`requiresRules` på byggnaden (game.js), `buildProblem(type, techs, world)`.
   Byggnader man inte kan bygga syns inte; forskningen visar byggnaden bland det teknologin låser upp. Äldre spel: som förut.
+- Gustafs beslut 2026-12-14 (v0.401, regelversion 25, inga spel med den versionen fanns): Tidiga redskap är teknologin man har
+  från start (kostnad 0) i stället för Träarbete. Träarbete kräver Tidiga redskap och forskas fram (kostnad 12, Claudes förslag);
+  trä syns först med den. `startTechs(rules)` i techs.js; äldre spel börjar som förut med Träarbete (`START_TECHS`).
+  Test som förutsätter Träarbete från start använder tests/hjalp-tra.mjs.

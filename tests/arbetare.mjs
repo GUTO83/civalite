@@ -1,6 +1,7 @@
 // Arbetare: förädlar en ruta för en resurs på rutan på IMPROVE_ROUNDS rundor (även utanför gränserna,
 // inte inom en annan spelares); sedan har hemboningen resursen. Går arbetaren iväg avbryts arbetet.
-import { createGame, foundCity, endTurn, applyMove, startImprove, improveProblem, reachableTiles, cityTerritory,
+import { createGame } from "./hjalp-tra.mjs";   // med Träarbete från start
+import { foundCity, endTurn, applyMove, startImprove, improveProblem, reachableTiles, cityTerritory,
   IMPROVE_ROUNDS, UNIT_TYPES, BUILDABLE, cityResources, resourcesOnTile } from "../src/shared/game.js";
 import { tileResources as anyTileResources } from "../src/shared/resources.js";
 import { START_TECHS } from "../src/shared/techs.js";

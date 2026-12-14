@@ -20,8 +20,8 @@ export function unlocksText(tech, rules = 1) {   // rules: spelets regelversion 
   const names = [...Object.keys(RESOURCES).filter(r => RESOURCES[r].revealedBy === tech).map(r => RESOURCES[r].name),
     ...(effect ? [effect] : []),
     ...BUILDABLE.filter(u => UNIT_TYPES[u].requires === tech).map(u => UNIT_TYPES[u].name.toLowerCase()).filter(n => !effect.includes(n)),
-    // byggnader (regelversion 25; Träarbete har man från start, så Pallisad nämns inte där)
-    ...BUILDING_LIST.filter(b => BUILDINGS[b].requires === tech && tech !== "woodworking" && (BUILDINGS[b].requiresRules ?? 1) <= rules).map(b => BUILDINGS[b].name.toLowerCase())];
+    // byggnader (regelversion 25)
+    ...BUILDING_LIST.filter(b => BUILDINGS[b].requires === tech && (BUILDINGS[b].requiresRules ?? 1) <= rules).map(b => BUILDINGS[b].name.toLowerCase())];
   return names.length ? names.map((n, i) => (i ? n.toLowerCase() : n[0].toUpperCase() + n.slice(1))).join(" och ") : "";
 }
 const watch = n => watchIcon(n, "ingen forskning");

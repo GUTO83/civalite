@@ -6,7 +6,7 @@ import { TERRAIN, FEATURES, isPassable, moveCost, terrainInfo } from "./terrain.
 import { gridOf } from "./grid.js";
 import { CIVS } from "./civs.js";
 import { resourceVisible, tileResources, resourceInfo } from "./resources.js";
-import { TECHS, START_TECHS, playerTechs, availableTechs } from "./techs.js";
+import { TECHS, START_TECHS, startTechs, playerTechs, availableTechs } from "./techs.js";
 import { makeRng } from "./rng.js";
 import { GAME_TEMPOS } from "./players.js";
 
@@ -56,7 +56,7 @@ import { GAME_TEMPOS } from "./players.js";
 //      inget mer (Gustafs önskemål 2026-12-13; version 16–22: steg in i zonen tog all förflyttning)
 //  24: Stenhuggning går att forska på (visar sten, arbetare kan bygga stenbrott; Gustafs beslut 2026-12-14)
 //  25: byggnader kräver teknologi: Pallisad – Träarbete, Större förråd – Jordbruk, Redskapsbod – Tidiga redskap (ny
-//      teknologi i stenåldern) (Gustafs beslut 2026-12-14)
+//      teknologi i stenåldern som man har från start; Träarbete kräver den och forskas fram) (Gustafs beslut 2026-12-14)
 export const RULES_VERSION = 25;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
@@ -1323,7 +1323,7 @@ export function createGame({ settings, seed, decoSalt = 1, civs = [] }) {
     improvements: {},                 // { rutindex: resurs } – rutor som en arbetare förädlat (för en resurs)
     improvedFor: {},                  // { rutindex: boningens id } – boningen som får resursen (arbetarens hemboning)
     roads: {},                        // { rutindex: 1 } – rutor med väg
-    techs: starts.map(() => [...START_TECHS]),   // per spelare: teknologier (techs.js)
+    techs: starts.map(() => [...startTechs(RULES_VERSION)]),   // per spelare: teknologier (techs.js)
     research: starts.map(() => ({ tech: null, points: 0 })),   // per spelare: vad man forskar på och insamlad forskning
     explored: starts.map(() => []),   // per spelare: index för rutor man sett
   };

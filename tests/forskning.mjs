@@ -24,10 +24,12 @@ if (RESOURCES.flint.revealedBy !== "flintknapping" || RESOURCES.stone.revealedBy
 for (let g = 0; g < 30; g++) {
   let state = createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 7100 + g });
   games++;
-  // utan teknologi syns inte vete, vilt, sten, flinta eller fisk
-  for (const r of Object.values(playerView(state, 0).map.resources)) if (r !== "wood" && RESOURCES[r].revealedBy) leaks++;
+  // utan teknologi syns inte trä, vete, vilt, sten, flinta eller fisk (regelversion 25: man börjar med Tidiga redskap)
+  for (const r of Object.values(playerView(state, 0).map.resources)) if (RESOURCES[r].revealedBy) leaks++;
   expectError(() => setResearch(state, 0, "nope"), "okänd teknologi");
-  expectError(() => setResearch(state, 0, "woodworking"), "redan känd");
+  expectError(() => setResearch(state, 0, "earlytools"), "redan känd");
+  if (JSON.stringify(researchOffer(state, 0)) !== '["woodworking"]') { bad++; console.log("från start bara Träarbete", researchOffer(state, 0)); }
+  state = { ...state, techs: state.techs.map(t => [...t, "woodworking"]) };
   expectError(() => setResearch(state, 1, "hunting"), "inte din tur");
   // Stenhuggning: går att forska på från regelversion 24, inte i äldre spel
   expectError(() => setResearch({ ...state, rulesVersion: 23 }, 0, "masonry"), "Stenhuggning i regelversion 23");

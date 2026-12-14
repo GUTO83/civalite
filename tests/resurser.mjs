@@ -1,9 +1,9 @@
 // Resurser: hamnar bara på rätt terräng (och vid kusten där det krävs), finns på kartorna,
 // är samma för samma seed och syns bara på rutor spelaren har utforskat.
 import { generateMap } from "../src/shared/mapgen.js";
-import { createGame, playerView, resourceEffects } from "../src/shared/game.js";
+import { createGame, playerView, resourceEffects, RULES_VERSION } from "../src/shared/game.js";
 import { RESOURCES, tileResources } from "../src/shared/resources.js";
-import { START_TECHS, TECHS } from "../src/shared/techs.js";
+import { START_TECHS, startTechs, TECHS } from "../src/shared/techs.js";
 const ALL_TECHS = Object.keys(TECHS);
 import { gridOf } from "../src/shared/grid.js";
 import { isSea } from "../src/shared/terrain.js";
@@ -33,7 +33,7 @@ for (let g = 0; g < 20; g++) {
     for (const i of Object.keys(view.map.resources)) if (view.map.terrain[i] == null) leaks++;
     // utforskade rutor visar resursen om spelaren har teknologin för den, annars inte
     for (const [i, r] of Object.entries(state.map.resources)) {
-      const known = !RESOURCES[r].revealedBy || START_TECHS.includes(RESOURCES[r].revealedBy);
+      const known = !RESOURCES[r].revealedBy || state.techs[seat].includes(RESOURCES[r].revealedBy);
       if (view.map.terrain[i] != null && known && view.map.resources[i] !== r) bad++;
       if (!known && view.map.resources[i]) leaks++;
     }
@@ -59,7 +59,7 @@ let hidden = 0;
 RESOURCES.testmalm = { name: "Testmalm", place: { terrains: ["field"], chance: 0.5 }, revealedBy: "testteknik", look: {} };
 for (let g = 0; g < 10; g++) {
   const state = createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 800 + g });
-  if (JSON.stringify(state.techs) !== JSON.stringify([START_TECHS, START_TECHS])) { bad++; console.log("fel startteknologier"); }
+  if (JSON.stringify(state.techs) !== JSON.stringify([startTechs(RULES_VERSION), startTechs(RULES_VERSION)])) { bad++; console.log("fel startteknologier"); }
   state.techs = [[], ["testteknik"]];
   const ore = Object.entries(state.map.resources).filter(([, r]) => r === "testmalm").map(([i]) => i);
   if (!ore.length) { bad++; continue; }
