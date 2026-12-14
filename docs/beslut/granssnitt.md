@@ -137,3 +137,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   med vit bakgrund (yieldMaterial i gameview.js).
 - Gustafs önskemål 2026-12-14 (v0.439): rutans rubrik i rutan nere till vänster visar också resursen, t.ex. "Tundra · Flinta",
   så att den syns även när rutan är hopfälld.
+- Gustafs önskemål 2026-12-14 (v0.440): på mobil ligger rutan nere till vänster en bit upp från kanten (24px + hemknappens marginal).
