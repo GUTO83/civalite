@@ -191,3 +191,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   (serveranrop `kick_player`; bara värden, bara i lobbyn). Platsen blir ledig. Den kickade hamnar i startmenyn med rutan "Du har
   blivit kickad av värden" nästa gång spelet hämtas (lobbyn frågar var 5:e sekund); tabellen `game_kicks` håller beskedet tills dess.
   Den kickade kan gå med igen via länken (Claudes val). Ingen fråga "Är du säker?" innan kicken.
+- Gustafs önskemål 2026-12-14 (v0.419): den med snitt per drag högst en timme som går med i ett spel med "Så snart du kan" eller
+  "Om en dag eller två" får texten "Detta spel matchar inte ditt snabba spelartempo, om det inte är i linje med dina förväntningar
+  på spel - ta ingen plats i spelarlobbyn". Övriga som inte passar tempot: som förut.

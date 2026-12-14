@@ -8,7 +8,7 @@ import { notifyControl, refreshSubscription } from "./notify.js";
 import { CIVS, civName } from "../shared/civs.js";
 import { terrainInfo, isSea } from "../shared/terrain.js";
 import { PLAYER_COLORS } from "../shared/game.js";
-import { formatTurnTime, GAME_TEMPOS, tempoFits } from "../shared/players.js";
+import { formatTurnTime, GAME_TEMPOS, tempoFits, tempoOf } from "../shared/players.js";
 
 const $ = id => document.getElementById(id);
 const SIZE_TEXT = { small: "Liten", medium: "Mellan", large: "Stor" };
@@ -216,9 +216,11 @@ function tempoLine(game) {
 function confirmTempo(game) {
   const tempo = game.settings?.tempo, t = GAME_TEMPOS[tempo];
   if (!t || (turnTime && tempoFits(tempo, turnTime))) return Promise.resolve(true);
-  $("tempoWarning").textContent = turnTime
-    ? `Spelet har speltempot ”${t.name}” (${t.text}). Ditt snitt per drag är ${formatTurnTime(turnTime.seconds)}. Vill du gå med ändå?`
-    : t.newcomer;
+  // snitt högst en timme i ett långsammare spel: egen text (Gustafs önskemål 2026-12-14)
+  $("tempoWarning").textContent = !turnTime ? t.newcomer
+    : tempoOf(turnTime.seconds) === "alert"
+      ? "Detta spel matchar inte ditt snabba spelartempo, om det inte är i linje med dina förväntningar på spel - ta ingen plats i spelarlobbyn"
+      : `Spelet har speltempot ”${t.name}” (${t.text}). Ditt snitt per drag är ${formatTurnTime(turnTime.seconds)}. Vill du gå med ändå?`;
   $("tempoJoin").textContent = turnTime ? "Gå med ändå" : "Gå med";
   $("tempoView").hidden = false;
   return new Promise(resolve => {
