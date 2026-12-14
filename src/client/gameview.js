@@ -1541,8 +1541,9 @@ $("turnAlert").addEventListener("click", () => { if (!shown) return; alertOpen =
 // gäller alla spel). Då leder timglaset först till det som återstår: forskning, en boning som inte producerar något, sedan
 // figurer som kan flyttas (inte upptagna). Ger true om det fanns något; annars avslutas rundan som vanligt.
 const END_TURN_KEY = "civalite.endTurnWhenDone";
-export const endTurnWhenDone = () => { try { return localStorage.getItem(END_TURN_KEY) === "1"; } catch { return false; } };
-const setEndTurnWhenDone = on => { try { if (on) localStorage.setItem(END_TURN_KEY, "1"); else localStorage.removeItem(END_TURN_KEY); } catch {} };
+// Förval: på, "När allt som kan göras har gåtts igenom" (Gustafs önskemål 2026-12-14); av sparas som "0"
+export const endTurnWhenDone = () => { try { return localStorage.getItem(END_TURN_KEY) !== "0"; } catch { return true; } };
+const setEndTurnWhenDone = on => { try { localStorage.setItem(END_TURN_KEY, on ? "1" : "0"); } catch {} };
 export function endTurnTodo() {
   if (!shown || !endTurnWhenDone() || replaying || walking) return false;
   if (shown.todo?.length) { alertOpen = false; shown.todo[0].open(); drawHud(); return true; }
