@@ -822,7 +822,7 @@ export function skipUnit(state, seat, unitId) {
 // dess avbryts nedräkningen). unit.gear = { flintaxe: { city, ready, lost? } }.
 export const EQUIPMENT = {
   flintaxe: { name: "Flintyxa", resource: "flint", tech: "flintknapping", strength: 1, units: ["warrior"] },
-  // teknologin per enhetstyp (Gustafs beslut 2026-12-04): krigare med Hästridning, bågskyttar med Skjuta från hästryggen
+  // teknologin per enhetstyp (Gustafs beslut 2026-12-04): krigare med Hästridning, bågskyttar med Beridet bågskytte
   horse: { name: "Häst", resource: "horse", tech: { warrior: "horseriding", archer: "horsearchery" }, moves: 1, units: ["warrior", "archer"] },
 };
 // Teknologin som krävs för att ge typen utrustningen

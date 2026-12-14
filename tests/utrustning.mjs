@@ -43,7 +43,7 @@ for (let g = 0; g < 30; g++) {
   ok(equipProblem(state, { ...warrior(), mp: 0 }, "flintaxe", TECHS) != null, "kräver förflyttning kvar");
   ok(equipProblem(state, { ...warrior(), type: "archer" }, "flintaxe", TECHS) != null, "bågskytten får ingen flintyxa");
   ok(equipProblem(state, { ...warrior(), type: "archer" }, "horse", TECHS) == null, "bågskytten kan få häst");
-  ok(equipProblem(state, { ...warrior(), type: "archer" }, "horse", TECHS.filter(t => t !== "horsearchery"))?.startsWith("Kräver Skjuta från hästryggen"), "bågskytten kräver Skjuta från hästryggen");
+  ok(equipProblem(state, { ...warrior(), type: "archer" }, "horse", TECHS.filter(t => t !== "horsearchery"))?.startsWith("Kräver Beridet bågskytte"), "bågskytten kräver Beridet bågskytte");
   ok(equipProblem(state, { ...warrior(), type: "worker" }, "horse", TECHS) != null, "arbetaren får ingen häst");
   expectError(() => equipUnit(state, 1, wid, "flintaxe"), "inte ens egen figur");
   const base = UNIT_TYPES.warrior.strength, baseMoves = UNIT_TYPES.warrior.moves;
