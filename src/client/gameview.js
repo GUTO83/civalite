@@ -14,7 +14,7 @@ import { sleep, glide, stepTo, lunge, shoot, growIn, point, tween } from "./rend
 import { reachableTiles, movesLeft, maxMoves, UNIT_TYPES, tileYields, tileMoveCost, hasRiver, hasFreshWater,
   foundCityProblem, cityYields, cityTerritory, borderOwners, citySize, CITY_NAME_MAX, buildTurnsLeft, speedFactor,
   improveProblem, IMPROVE_ROUNDS, researchPerRound, maxHp, unitHp, isFortified, fortifyProblem, FORTIFY_BONUS, EQUIPMENT, equipTech, equipProblem, transferTargets, unitStrength, unitRangedStrength, unitHomeCity, resourcesOnTile,
-  roadProblem, hasRoad, rulesAtLeast, unitBusy, enemyZocTiles, ROAD_ROUNDS, BUILDABLE, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, buildInfo, fortProblem, FORT_ROUNDS, bridgeProblem, destroyFortProblem, razeRelationRisks, improvementOwner, moveRelationRisks, attackRelationRisks, pillageProblem, pillageRelationRisks, isRanged, RELATION_NAMES, diplomacyChoices, diplomacyChoice, hasPassage, enemyOccupied, isCapital, foundRelationRisks, expandRelationRisks, improvementCity, cityResources, cityFood, unitUpkeep } from "../shared/game.js";
+  roadProblem, hasRoad, rulesAtLeast, unitBusy, enemyZocTiles, ROAD_ROUNDS, BUILDABLE, buildRequires, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, buildInfo, fortProblem, FORT_ROUNDS, bridgeProblem, destroyFortProblem, razeRelationRisks, improvementOwner, moveRelationRisks, attackRelationRisks, pillageProblem, pillageRelationRisks, isRanged, RELATION_NAMES, diplomacyChoices, diplomacyChoice, hasPassage, enemyOccupied, isCapital, foundRelationRisks, expandRelationRisks, improvementCity, cityResources, cityFood, unitUpkeep } from "../shared/game.js";
 import { attackTargets, predictAttack } from "../shared/combat.js";
 import { renderAttackWindow } from "./attackwindow.js";
 import { terrainInfo, FEATURES } from "../shared/terrain.js";
@@ -393,7 +393,7 @@ export function showGame(data, { keepCamera = false } = {}) {
       const unlocks = Object.keys(RESOURCES).filter(r => RESOURCES[r].revealedBy === t).map(r => RESOURCES[r].name.toLowerCase());
       return `Ny teknologi: ${techName(t)}` + (unlocks.length ? ` – nu syns ${unlocks.join(" och ")} på kartan` : "")
         + (TECHS[t]?.effect ? ` – ${TECHS[t].effect}` : "")
-        + (BUILDABLE.filter(u => UNIT_TYPES[u].requires === t).map(u => ` – nu kan du bygga ${UNIT_TYPES[u].name.toLowerCase()}`).join(""));
+        + (BUILDABLE.filter(u => buildRequires(u, pv) === t).map(u => ` – nu kan du bygga ${UNIT_TYPES[u].name.toLowerCase()}`).join(""));
     }).join(". "));
   }
   shown.techs = [...(pv.techs ?? [])];

@@ -66,3 +66,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   (`pasture`, som hästar), ligger på fält och tundra. Utseende: en ko och ett får. Förekomst i nya kartor: vete, vilt och boskap
   ungefär lika vanliga, boskap lite ovanligare (vilt 0,1 → 0,123; boskap 0,082; ca 480/490/420 per 60 kartor). Stenåldern har nu
   11 teknologier i nya spel (9 krävs).
+- Gustafs beslut 2026-12-14 (v0.408, regelversion 25): teknologin Pilbåge (`archery`, stenåldern, kräver Jakt, kostnad 20 – Claudes
+  förslag) ger Bågskytt; i nya spel kräver Bågskytt Pilbåge i stället för Jakt (`requires25` på enheten, `buildRequires`).
+  Stenåldern har nu 12 teknologier i nya spel (10 krävs).

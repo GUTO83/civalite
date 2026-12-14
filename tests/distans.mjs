@@ -93,7 +93,7 @@ for (let g = 0; g < 20; g++) {
   let st = createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 1 });
   st = { ...st, currentSeat: 0, cities: [{ id: 50, owner: 0, name: "Test", q: 0, r: 0, size: 1 }] };
   expectError(() => setCityBuild(st, 0, 50, "archer"), "bågskytt utan Jakt");
-  const withHunting = { ...st, techs: [["woodworking", "hunting"], ["woodworking"]] };
+  const withHunting = { ...st, techs: [["woodworking", "hunting", "archery"], ["woodworking"]] };   // regelversion 25: Pilbåge
   ok(setCityBuild(withHunting, 0, 50, "archer").state.cities[0].build === "archer", "bågskytt med Jakt");
   ok(UNIT_TYPES.archer.range === 2 && UNIT_TYPES.archer.rangedStrength === 3 && UNIT_TYPES.archer.strength === 1, "bågskyttens värden");
 }

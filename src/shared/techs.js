@@ -57,6 +57,11 @@ export const TECHS = {
   earlytools: { era: "stone", name: "Tidiga redskap", cost: 0, requires: [], fromRules: 25,
     icon: `<path d="M6 20l8-8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
       <path d="M11.5 5.5l3-2 6 6-2 3z" fill="currentColor"/>` },   // stenhammare
+  // Pilbåge (Gustafs beslut 2026-12-14, regelversion 25): ger Bågskytt (förut Jakt). Kostnad 20: Claudes förslag.
+  archery: { era: "stone", name: "Pilbåge", cost: 20, requires: ["hunting"], fromRules: 25,
+    icon: `<path d="M5 19L19 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+      <path d="M19 5l-5 .8M19 5l-.8 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+      <path d="M5 19l1-3.5M5 19l3.5-1M7.5 16.5l1-3.5M7.5 16.5l3.5-1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>` },   // pil
   // Boskapsskötsel (Gustafs önskemål 2026-12-14, regelversion 25): boskap syns och kan förädlas, som vilt. Krav (Jakt) och
   // kostnad (20) är Claudes förslag.
   husbandry: { era: "stone", name: "Boskapsskötsel", cost: 20, requires: ["hunting"], fromRules: 25,

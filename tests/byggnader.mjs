@@ -1,6 +1,7 @@
 // Byggnader (Gustafs beslut 2026-12-05): pallisad (trämur) byggs i boningen som en enhet, kräver 1 ledigt
 // trä i boningen och tar det i anspråk när den är klar. En av varje byggnad per boning.
-import { createGame } from "./hjalp-tra.mjs";   // med Träarbete från start
+import { createGame } from "./hjalp-tra.mjs";
+import { buildProblem } from "../src/shared/game.js";   // med Träarbete från start
 import { foundCity, setCityBuild, endTurn, cityResourceBalance, moveClaims, researchPerRound, cityYields, cityTerritory, playerView,
   buildTurnsLeft, BUILDINGS } from "../src/shared/game.js";
 import { START_TECHS } from "../src/shared/techs.js";
@@ -119,6 +120,14 @@ for (let g = 0; g < 20; g++) {
   for (let k = 0; k < 40 && !t.cities.find(c => c.id === c0.id).buildings?.includes("toolshed"); k++) t = endTurn(endTurn(t, 0).state, 1).state;
   ok(t.cities.find(c => c.id === c0.id).buildings?.includes("toolshed"), "Redskapsboden blev aldrig klar");
 }
+// Bågskytt kräver Pilbåge från regelversion 25, Jakt i äldre spel (Gustafs beslut 2026-12-14)
+{
+  ok(buildProblem("archer", ["earlytools", "hunting"], { rulesVersion: 25 }) === "Kräver Pilbåge", "v25: bågskytt utan Pilbåge");
+  ok(buildProblem("archer", ["earlytools", "hunting", "archery"], { rulesVersion: 25 }) === null, "v25: bågskytt med Pilbåge");
+  ok(buildProblem("archer", ["woodworking", "hunting"], { rulesVersion: 24 }) === null, "v24: bågskytt med Jakt");
+}
+
 console.log(`byggnader: ${games} spel, ${checks} kontroller, bad ${bad}`);
 if (games < 5) { bad++; console.log("för få spel"); }
 process.exitCode = bad ? 1 : 0;
+

@@ -92,7 +92,7 @@ export const UNIT_TYPES = {
   // som behövs för att bygga den.
   // needs: resurs som enheten kräver 1 av (tas i anspråk när den är klar, se cityResourceBalance);
   // ingen enhet kräver någon just nu – resurser ger i stället utrustning (EQUIPMENT, Gustafs beslut 2026-12-04)
-  archer: { name: "Bågskytt", moves: 2, civilian: false, cost: 28, maxHp: 10, strength: 1, rangedStrength: 3, range: 2, requires: "hunting",
+  archer: { name: "Bågskytt", moves: 2, civilian: false, cost: 28, maxHp: 10, strength: 1, rangedStrength: 3, range: 2, requires: "hunting", requires25: "archery",   // regelversion 25: Pilbåge (Gustafs beslut 2026-12-14)
     icon: `<path d="M7 2.5c7.5 4 7.5 15 0 19" fill="none" stroke="currentColor" stroke-width="2"/>
       <path d="M7 2.5v19" stroke="currentColor" stroke-width="1" opacity=".7"/>
       <path d="M3 12h17.5M20.5 12l-3.2-2.6M20.5 12l-3.2 2.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>` },   // pilbåge
@@ -139,8 +139,10 @@ export const buildInfo = type => UNIT_TYPES[type] ?? BUILDINGS[type] ?? PROJECTS
 export const isRanged = u => !!UNIT_TYPES[u.type]?.rangedStrength;
 // Varför spelaren inte kan bygga typen (saknar teknologin), eller null. world: spelet eller vyn (rulesVersion), för
 // krav som bara gäller från en viss regelversion (requiresRules; byggnader från regelversion 25)
+// requires25: kravet i spel med regelversion 25 eller senare (Bågskytt: Pilbåge)
 export const buildRequires = (type, world) => {
   const info = buildInfo(type);
+  if (info?.requires25 && rulesAtLeast(world, 25)) return info.requires25;
   return info?.requires && !(info.requiresRules && !rulesAtLeast(world, info.requiresRules)) ? info.requires : null;
 };
 export const buildProblem = (type, techs = [], world = null) => {
