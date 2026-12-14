@@ -1,6 +1,6 @@
 // Kanotbygge (Gustafs beslut 2026-12-14, regelversion 25): stridande enheter går på kustvatten och sjöar (inte hav), med samma
 // regler för förflyttningen som arbetarna. Äldre spel och enheter utan teknologin: inte på vattnet.
-import { createGame, unitMoveCost } from "../src/shared/game.js";
+import { createGame, unitMoveCost, foundCityProblem } from "../src/shared/game.js";
 import { TECHS } from "../src/shared/techs.js";
 import { combatStrength } from "../src/shared/combat.js";
 import { gridOf } from "../src/shared/grid.js";
@@ -19,7 +19,11 @@ for (const type of ["warrior", "archer"]) {
   ok(unitMoveCost(st, u, coast) == null, `${type}: utan Kanotbygge inte på vattnet`);
   ok(unitMoveCost({ ...canoe, rulesVersion: 24 }, u, coast) == null, `${type}: regelversion 24 inte på vattnet`);
 }
-ok(unitMoveCost(canoe, { id: 2, owner: 0, type: "settler", q: 0, r: 0 }, coast) == null, "bosättaren går inte på vattnet");
+// bosättaren går på vattnet med Kanotbygge (på flotten) men anlägger ingen boning där
+ok(unitMoveCost(canoe, { id: 2, owner: 0, type: "settler", q: 0, r: 0 }, coast) === 1, "bosättaren med Kanotbygge på kustvattnet");
+if (sea >= 0) ok(unitMoveCost(canoe, { id: 2, owner: 0, type: "settler", q: 0, r: 0 }, sea) == null, "bosättaren inte på hav");
+ok(unitMoveCost(st, { id: 2, owner: 0, type: "settler", q: 0, r: 0 }, coast) == null, "bosättaren utan Kanotbygge");
+ok(foundCityProblem(canoe, { id: 2, owner: 0, type: "settler", ...gridOf(st.map).coord(coast), mp: 2 }) === "Det går inte att anlägga en boning på vattnet", "boning på vattnet");
 ok(unitMoveCost(canoe, { id: 3, owner: 0, type: "warrior", q: 0, r: 0, gear: { horse: { city: 1, ready: true } } }, coast) == null, "till häst: inte i kanot");
 // i kanot: −50 % i försvar (Gustafs beslut 2026-12-14)
 {

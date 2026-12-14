@@ -183,7 +183,9 @@ export function unitMoveCost(world, unit, i) {
     && (!info.boatRules || rulesAtLeast(world, info.boatRules))) return info.boatMove;   // boatRules: från den regelversionen (sjön: 6)
   // Kanotbygge (Gustafs beslut 2026-12-14, regelversion 25): stridande enheter går på kustvatten och sjöar (inte hav) i en
   // urgröpt stock, med samma regler för förflyttningen som arbetarna. En enhet till häst får inte plats (Gustafs beslut 2026-12-14).
-  if (info.boatMove != null && info.canoe && UNIT_TYPES[unit.type] && !UNIT_TYPES[unit.type].civilian && !unit.gear?.horse && rulesAtLeast(world, 25)
+  // Bosättare med Kanotbygge går också på vattnet, på arbetarnas flotte (Gustafs beslut 2026-12-14)
+  if (info.boatMove != null && info.canoe && UNIT_TYPES[unit.type] && (!UNIT_TYPES[unit.type].civilian || unit.type === "settler")
+    && !unit.gear?.horse && rulesAtLeast(world, 25)
     && ownerTechs(world, unit.owner).includes("canoebuilding")) return info.boatMove;
   return null;
 }
@@ -1135,6 +1137,7 @@ export function foundCityProblem(world, unit) {
   if (unit.type !== "settler") return "Bara en bosättare kan anlägga en boning";
   if (movesLeft(unit) <= 0) return "Bosättaren har inga förflyttningspoäng kvar";
   const grid = gridOf(world.map);
+  if (terrainInfo(world.map.terrain[grid.index(unit.q, unit.r)])?.sea) return "Det går inte att anlägga en boning på vattnet";
   const near = (world.cities ?? []).find(c => grid.dist(c, unit) < CITY_MIN_DIST);
   if (near) return `För nära ${near.name} (minst ${CITY_MIN_DIST - 1} rutor emellan)`;
   return null;
