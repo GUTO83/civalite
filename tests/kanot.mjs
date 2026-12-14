@@ -2,7 +2,7 @@
 // regler för förflyttningen som arbetarna. Äldre spel och enheter utan teknologin: inte på vattnet.
 import { createGame, unitMoveCost, foundCityProblem } from "../src/shared/game.js";
 import { TECHS } from "../src/shared/techs.js";
-import { combatStrength } from "../src/shared/combat.js";
+import { combatStrength, RIVER_CITY_DEFENSE } from "../src/shared/combat.js";
 import { gridOf } from "../src/shared/grid.js";
 let bad = 0, checks = 0;
 const ok = (c, why) => { checks++; if (!c) { bad++; console.log("FEL:", why); } };
@@ -33,6 +33,16 @@ ok(unitMoveCost(canoe, { id: 3, owner: 0, type: "warrior", q: 0, r: 0, gear: { h
   ok(Math.abs(combatStrength(w(coast), st.map, false) - combatStrength(w(field), st.map, false) / 2) < 1e-9, "i kanot: halva anfallet");
   const a = i => ({ ...w(i), type: "archer" });
   ok(Math.abs(combatStrength(a(coast), st.map, false) - combatStrength(a(field), st.map, false) / 2) < 1e-9, "i kanot: bågskytten skjuter med halv styrka");
+}
+// boning på en flod: försvararen +25 % från regelversion 27 (Gustafs beslut 2026-12-14)
+{
+  const g = gridOf(st.map), ri = st.map.terrain.findIndex((t, k) => t === "field" && st.map.rivers?.[k]?.length);
+  const fi = st.map.terrain.findIndex((t, k) => t === "field" && !st.map.rivers?.[k]?.length);
+  const w = i => ({ id: 4, owner: 0, type: "warrior", ...g.coord(i), hp: 10 });
+  const city = i => [{ id: 1, owner: 0, ...g.coord(i), size: 1 }];
+  const plain = combatStrength(w(fi), st.map, true, city(fi), null, 27);
+  ok(Math.abs(combatStrength(w(ri), st.map, true, city(ri), null, 27) - plain * (1 + RIVER_CITY_DEFENSE)) < 1e-9, "boning vid flod +25 %");
+  ok(Math.abs(combatStrength(w(ri), st.map, true, city(ri), null, 26) - plain) < 1e-9, "v26: ingen bonus");
 }
 console.log(`kanot: ${checks} kontroller, bad ${bad}`);
 if (bad) process.exit(1);

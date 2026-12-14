@@ -60,7 +60,8 @@ import { GAME_TEMPOS } from "./players.js";
 //  26: ensidiga diplomatival (Komplimang, Förolämpning, Förklara krig, Avbryt vänlighet, Avsluta allians, Återkalla fri
 //      passage) börjar gälla när
 //      den som valde avslutar sin tur (Gustafs beslut 2026-12-14)
-export const RULES_VERSION = 26;
+//  27: den som försvarar en boning på en flod får +25 % (Gustafs beslut 2026-12-14)
+export const RULES_VERSION = 27;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const PLAYER_COLORS = ["#d8453d", "#3a7bd5", "#e9b824", "#8e5cc9", "#2fa36b", "#e27b2e"];

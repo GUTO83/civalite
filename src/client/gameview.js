@@ -1054,7 +1054,7 @@ addEventListener("keydown", e => { if (e.key === "Escape" && infoPopFor) hideInf
 function showAttackWindow(unit) {
   const { view: pv } = shown.data;
   const { q, r } = pendingAttack;
-  const prediction = predictAttack({ map: pv.map, units: pv.units, cities: pv.cities }, unit, q, r);
+  const prediction = predictAttack({ map: pv.map, units: pv.units, cities: pv.cities, forts: pv.map?.forts, rulesVersion: pv.rulesVersion }, unit, q, r);
   const enemy = prediction.military ?? prediction.civilians[0];
   if (!enemy) { pendingAttack = null; $("attackWindow").hidden = true; return; }
   const onAttack = () => {

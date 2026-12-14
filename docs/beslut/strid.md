@@ -129,3 +129,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   turen börjar kan den ta ett steg till en annan zonruta, sedan inget mer. Ut ur zonen som vanligt. Version 16–22: steget in tog allt.
 - Gustafs beslut 2026-12-14 (v0.411): en stridande enhet i kanot (på kustvatten eller sjö) försvarar sig med −50 % (`CANOE_DEFENSE`
   i combat.js, läggs till de andra försvarsbonusarna); anfallsrutan visar "I kanot −50 %". Anfall från kanoten (även skott): −50 % (`CANOE_ATTACK`, Gustafs beslut 2026-12-14, v0.412).
+- Gustafs beslut 2026-12-14 (v0.442, regelversion 27): den som försvarar en boning som står på en flod får +25 %
+  (`RIVER_CITY_DEFENSE`, `riverCity` i combat.js); anfallsrutan visar "Boning vid flod +25 %". Äldre spel: ingen bonus.
