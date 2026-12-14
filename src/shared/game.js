@@ -55,7 +55,7 @@ import { GAME_TEMPOS } from "./players.js";
 //      till en annan zonruta samma tur; står man i zonen när turen börjar kan man ta ett steg till en annan zonruta, sedan
 //      inget mer (Gustafs önskemål 2026-12-13; version 16–22: steg in i zonen tog all förflyttning)
 //  24: Stenhuggning går att forska på (visar sten, arbetare kan bygga stenbrott; Gustafs beslut 2026-12-14)
-//  25: byggnader kräver teknologi: Pallisad – Träarbete, Större förråd – Jordbruk, Redskapsbod – Tidiga redskap (ny
+//  25: (även Kanotbygge: stridande enheter på kustvatten och sjöar) byggnader kräver teknologi: Pallisad – Träarbete, Större förråd – Jordbruk, Redskapsbod – Tidiga redskap (ny
 //      teknologi i stenåldern som man har från start; Träarbete kräver den och forskas fram) (Gustafs beslut 2026-12-14)
 export const RULES_VERSION = 25;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
@@ -181,6 +181,10 @@ export function unitMoveCost(world, unit, i) {
   const info = terrainInfo(world.map.terrain[i]);
   if (info.boatMove != null && unit.type === "worker" && ownerTechs(world, unit.owner).includes(info.boatTech)
     && (!info.boatRules || rulesAtLeast(world, info.boatRules))) return info.boatMove;   // boatRules: från den regelversionen (sjön: 6)
+  // Kanotbygge (Gustafs beslut 2026-12-14, regelversion 25): stridande enheter går på kustvatten och sjöar (inte hav) i en
+  // urgröpt stock, med samma regler för förflyttningen som arbetarna
+  if (info.boatMove != null && info.canoe && UNIT_TYPES[unit.type] && !UNIT_TYPES[unit.type].civilian && rulesAtLeast(world, 25)
+    && ownerTechs(world, unit.owner).includes("canoebuilding")) return info.boatMove;
   return null;
 }
 

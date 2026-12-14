@@ -56,18 +56,46 @@ function boatBase(color) {
   for (const z of [-0.15, 0.15]) g.add(part(box(0.43, 0.014, 0.035), color, 0, 0.068, z));   // surrning
   return g;
 }
+// Kanot (Kanotbygge, Gustafs beslut 2026-12-14): en halv urgröpt stock längs z med öppningen uppåt; stridande enheter sitter
+// i den utan underkropp, som på hästen
+const CANOE_SEAT = 0.075;   // där bålens botten hamnar (lite nere i stocken)
+function canoeBase() {
+  const g = new THREE.Group();
+  // nedre halvan av en stock (öppna sidan uppåt), insidan syns
+  const shell = part(new THREE.CylinderGeometry(0.075, 0.075, 0.5, 10, 1, true, -Math.PI / 2, Math.PI), WOOD, 0, 0.1, 0, Math.PI / 2, 0, 0);
+  shell.material = shell.material.clone(); shell.material.side = THREE.DoubleSide;
+  g.add(shell);
+  g.add(part(box(0.1, 0.01, 0.44), F.raft, 0, 0.04, 0));                                 // urgröpt botten, mörkare
+  for (const z of [-0.25, 0.25]) {                                                      // ändarna: halva skivor i ljust trä
+    const end = part(new THREE.CircleGeometry(0.075, 10, Math.PI, Math.PI), F.raftEnd, 0, 0.1, z);
+    end.material = end.material.clone(); end.material.side = THREE.DoubleSide;
+    g.add(end);
+  }
+  return g;
+}
+// En stridande enhet i kanoten: sockel, ben och häst döljs och bålen sänks ned i stocken (och tillbaka i land)
+function seatInCanoe(model, afloat) {
+  const seat = model.userData.seat;
+  if (!seat || seat.afloat === afloat) return;
+  seat.afloat = afloat;
+  const dy = afloat ? CANOE_SEAT - seat.low : seat.low - CANOE_SEAT;
+  for (const p of seat.parts) p.position.y += dy;
+  model.traverse(o => { if (o.name === "legL" || o.name === "legR" || o.name === "horse") o.visible = !afloat; });
+}
 // Byt sockeln mot en båt (afloat = true) eller tillbaka. ms > 0: båten växer fram (eller krymper bort) under så lång tid.
+// Arbetare får en flotte, stridande enheter en kanot.
 export function setAfloat(model, afloat, ms = 0) {
   let boat = model.getObjectByName("boat");
   const foot = model.getObjectByName("base");
   if (!foot || !!(boat?.visible) === afloat) return;
   if (!boat) {
     const color = foot.children[1]?.material?.color?.getHex?.() ?? 0xffffff;
-    boat = boatBase(color);
+    boat = model.userData.seat ? canoeBase() : boatBase(color);
     boat.name = "boat";
     boat.visible = false;
     model.add(boat);
   }
+  seatInCanoe(model, afloat);
   const show = afloat ? boat : foot, hide = afloat ? foot : boat;
   if (!ms) { show.visible = true; show.scale.setScalar(1); hide.visible = false; return; }
   const t0 = performance.now();
@@ -314,6 +342,20 @@ export function makeUnit(type, color, gear = {}, civ = null) {
       if (low < Infinity) for (const p of parts) p.position.y += HORSE_BACK - low;
     }
     for (const p of parts) root.add(p);
+    // stridande enheter kan sitta i en kanot (setAfloat): bålens botten, utan benen
+    if (type !== "worker" && type !== "settler") {
+      let low = Infinity;
+      const b = new THREE.Box3();
+      for (const p of parts) { p.updateMatrixWorld(true); p.traverse(o => {
+        if (!o.isMesh) return;
+        let leg = false;
+        for (let q = o; q && q !== p.parent; q = q.parent) if (q.name === "legL" || q.name === "legR") leg = true;
+        if (leg) return;
+        b.setFromObject(o);
+        if (Math.abs((b.min.x + b.max.x) / 2) < 0.06 && Math.abs((b.min.z + b.max.z) / 2) < 0.06) low = Math.min(low, b.min.y);
+      }); }
+      if (low < Infinity) root.userData.seat = { low, parts, afloat: false };
+    }
   }
   if (gear.horse) { const h = horse(); h.position.y = 0.05; root.add(h); }
   root.scale.setScalar(1.3);

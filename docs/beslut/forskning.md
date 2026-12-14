@@ -69,3 +69,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs beslut 2026-12-14 (v0.408, regelversion 25): teknologin Pilbåge (`archery`, stenåldern, kräver Jakt, kostnad 20 – Claudes
   förslag) ger Bågskytt; i nya spel kräver Bågskytt Pilbåge i stället för Jakt (`requires25` på enheten, `buildRequires`).
   Stenåldern har nu 12 teknologier i nya spel (10 krävs).
+- Gustafs beslut 2026-12-14 (v0.409, regelversion 25): Kanotbygge (`canoebuilding`, stenåldern, kräver Träarbete och Fiske; kostnad
+  24 – Claudes förslag). Stridande enheter går på kustvatten och sjöar, inte hav, med samma förflyttningsregler som arbetarna
+  (`canoe` i terrain.js, unitMoveCost). Utseende: enheten sitter utan underkropp i en halv urgröpt stock (models.js, canoeBase,
+  seatInCanoe); häst och sockel döljs på vattnet. Strid från eller mot vattnet följer de vanliga reglerna (inget särskilt än).

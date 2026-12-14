@@ -1,0 +1,22 @@
+// Kanotbygge (Gustafs beslut 2026-12-14, regelversion 25): stridande enheter går på kustvatten och sjöar (inte hav), med samma
+// regler för förflyttningen som arbetarna. Äldre spel och enheter utan teknologin: inte på vattnet.
+import { createGame, unitMoveCost } from "../src/shared/game.js";
+import { TECHS } from "../src/shared/techs.js";
+let bad = 0, checks = 0;
+const ok = (c, why) => { checks++; if (!c) { bad++; console.log("FEL:", why); } };
+ok(JSON.stringify(TECHS.canoebuilding.requires) === '["woodworking","fishing"]', "Kanotbygge kräver Träarbete och Fiske");
+const st = createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 7800 });
+const find = t => st.map.terrain.findIndex(x => x === t);
+const coast = find("coast"), sea = find("water"), lake = find("lake");
+const canoe = { ...st, techs: [["earlytools", "woodworking", "fishing", "canoebuilding"], ["earlytools"]] };
+for (const type of ["warrior", "archer"]) {
+  const u = { id: 1, owner: 0, type, q: 0, r: 0 };
+  ok(unitMoveCost(canoe, u, coast) === 1, `${type}: kustvatten med Kanotbygge`);
+  if (lake >= 0) ok(unitMoveCost(canoe, u, lake) === 1, `${type}: sjö med Kanotbygge`);
+  if (sea >= 0) ok(unitMoveCost(canoe, u, sea) == null, `${type}: inte hav`);
+  ok(unitMoveCost(st, u, coast) == null, `${type}: utan Kanotbygge inte på vattnet`);
+  ok(unitMoveCost({ ...canoe, rulesVersion: 24 }, u, coast) == null, `${type}: regelversion 24 inte på vattnet`);
+}
+ok(unitMoveCost(canoe, { id: 2, owner: 0, type: "settler", q: 0, r: 0 }, coast) == null, "bosättaren går inte på vattnet");
+console.log(`kanot: ${checks} kontroller, bad ${bad}`);
+if (bad) process.exit(1);
