@@ -155,7 +155,7 @@ function announceTechs() {
   try { localStorage.setItem(key, JSON.stringify(now)); } catch { /* går inte att spara */ }
   if (!Array.isArray(seen)) return;
   for (const t of now.filter(t => !seen.includes(t))) {
-    const what = unlocksText(t);
+    const what = unlocksText(t, shown.data?.view?.rulesVersion ?? 1);
     showNotice(`${TECHS[t]?.name ?? t} är färdigforskad!`, what ? `Den låser upp: ${what}.` : "");
   }
 }

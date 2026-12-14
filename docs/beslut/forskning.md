@@ -46,3 +46,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs beslut 2026-12-14 (v0.399): teknologier i senare eror går att forska på när som helst (inget lås), men man går in i en
   ny era först när 80 % av den tidigare erans teknologier är klara. Varje teknologi har sin egen kostnad (ingen lägsta kostnad per
   era); senare eror kostar mer. Stenhuggning kostar 40 (Claudes förslag; inga spel med regelversion 24 fanns, så ingen ny version).
+- Gustafs beslut 2026-12-14 (v0.400, regelversion 25): byggnaderna kräver teknologi: Pallisad – Träarbete (som man har från start),
+  Större förråd – Jordbruk, Redskapsbod – Tidiga redskap. Tidiga redskap (`earlytools`) är en ny teknologi i stenåldern; kostnad 20
+  och krav Träarbete är Claudes förslag. `requires`/`requiresRules` på byggnaden (game.js), `buildProblem(type, techs, world)`.
+  Byggnader man inte kan bygga syns inte; forskningen visar byggnaden bland det teknologin låser upp. Äldre spel: som förut.

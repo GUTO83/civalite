@@ -108,6 +108,11 @@ for (let g = 0; g < 20; g++) {
   const c0 = st.cities.at(-1);
   const p0 = cityYields(st.map, c0).production;
   ok(cityYields(st.map, { ...c0, buildings: ["toolshed"] }).production === Math.round((p0 + 2) * 10) / 10, "Redskapsbod ger inte +2 produktion");
+  // regelversion 25 (Gustafs beslut 2026-12-14): kräver Tidiga redskap; version 24 inte
+  expectError(() => setCityBuild(st, 0, c0.id, "toolshed"), "Redskapsbod utan Tidiga redskap");
+  ok(setCityBuild({ ...st, rulesVersion: 24 }, 0, c0.id, "toolshed").state.cities.at(-1).build === "toolshed", "v24: Redskapsbod kräver teknologi");
+  expectError(() => setCityBuild(st, 0, c0.id, "granary"), "Större förråd utan Jordbruk");
+  st = { ...st, techs: st.techs.map((t, s) => (s === 0 ? [...t, "earlytools"] : t)) };
   let t = setCityBuild(st, 0, c0.id, "toolshed").state;
   ok(!t.cities.at(-1).buildClaim, "Redskapsbod tar en resurs");
   for (let k = 0; k < 40 && !t.cities.find(c => c.id === c0.id).buildings?.includes("toolshed"); k++) t = endTurn(endTurn(t, 0).state, 1).state;

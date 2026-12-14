@@ -189,7 +189,7 @@ export function renderCityWindow(root, o) {
     const balance = cityResourceBalance({ map, units: o.units ?? [], cities: o.cities }, withoutBuildClaim(city), o.techs ?? []);
     const choices = types => {
       const list = el("div", "cw-choices");
-      for (const type of types.filter(t => !buildProblem(t, o.techs ?? []))) {
+      for (const type of types.filter(t => !buildProblem(t, o.techs ?? [], o))) {   // o.rulesVersion: spelets regelversion
         const info = buildInfo(type);
         const lack = city.build === type ? null : buildResourceProblem(type, balance);   // saknar en resurs
         const row = el("button", "cw-choice" + (city.build === type ? " on" : "") + (lack ? " locked" : ""));
@@ -221,7 +221,9 @@ export function renderCityWindow(root, o) {
     body.append(el("div", "cw-sub", "Enheter"), choices(BUILDABLE));
     body.append(el("div", "cw-sub", "Byggnader"));
     const buildings = BUILDING_LIST.filter(b => !(city.buildings ?? []).includes(b) && buildExists(b, o));   // o.rulesVersion: spelets regelversion
-    body.append(buildings.length ? choices(buildings) : el("div", "cw-hint", "Boningen har alla byggnader som finns än."));
+    const canBuild = buildings.filter(b => !buildProblem(b, o.techs ?? [], o));
+    body.append(canBuild.length ? choices(canBuild) : el("div", "cw-hint", buildings.length ? "Fler byggnader kräver teknologier du inte har än."
+      : "Boningen har alla byggnader som finns än."));
     // projekt: blir aldrig klara, ger något varje runda tills man byter (Gustafs önskemål 2026-12-13)
     body.append(el("div", "cw-sub", "Projekt"));
     const projects = el("div", "cw-choices");

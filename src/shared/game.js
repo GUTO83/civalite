@@ -55,7 +55,9 @@ import { GAME_TEMPOS } from "./players.js";
 //      till en annan zonruta samma tur; står man i zonen när turen börjar kan man ta ett steg till en annan zonruta, sedan
 //      inget mer (Gustafs önskemål 2026-12-13; version 16–22: steg in i zonen tog all förflyttning)
 //  24: Stenhuggning går att forska på (visar sten, arbetare kan bygga stenbrott; Gustafs beslut 2026-12-14)
-export const RULES_VERSION = 24;
+//  25: byggnader kräver teknologi: Pallisad – Träarbete, Större förråd – Jordbruk, Redskapsbod – Tidiga redskap (ny
+//      teknologi i stenåldern) (Gustafs beslut 2026-12-14)
+export const RULES_VERSION = 25;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const PLAYER_COLORS = ["#d8453d", "#3a7bd5", "#e9b824", "#8e5cc9", "#2fa36b", "#e27b2e"];
@@ -103,18 +105,19 @@ export const BUILDABLE = ["warrior", "archer", "worker", "settler"];
 // Byggnader (Gustafs beslut 2026-12-05): byggs i boningen som en enhet (city.build) och står sedan i
 // city.buildings (en av varje). needs: resurs som tas i anspråk när byggnaden är klar (som för enheter).
 // Pallisad (trämur): vad den gör bestämmer Gustaf senare; kostnaden är Claudes förslag.
+// requires: teknologin som krävs, från regelversion requiresRules (Gustafs beslut 2026-12-14, regelversion 25).
 export const BUILDINGS = {
-  palisade: { name: "Pallisad", cost: 30, needs: "wood",
+  palisade: { name: "Pallisad", cost: 30, needs: "wood", requires: "woodworking", requiresRules: 25,
     icon: `<path d="M4 21V8l2-3 2 3v13zM10 21V7l2-3 2 3v14zM16 21V8l2-3 2 3v13z" fill="currentColor"/>
       <path d="M2.5 11.5h19M2.5 17h19" stroke="currentColor" stroke-width="1.6" opacity=".55"/>` },   // spetsade stockar
   // Större förråd (Gustafs önskemål 2026-12-10): matförrådet rymmer STORE_BIG i stället för STORE_MAX. Finns från start
   // men bara i spel med matförråd (rules: regelversion 5). Kostnaden är Claudes förslag, som pallisaden.
-  granary: { name: "Större förråd", cost: 30, needs: "wood", rules: 5,
+  granary: { name: "Större förråd", cost: 30, needs: "wood", rules: 5, requires: "agriculture", requiresRules: 25,
     icon: `<path d="M3 10l9-6 9 6v11H3z" fill="currentColor"/><path d="M7 21v-6h10v6" fill="none" stroke="rgba(17,27,38,.75)" stroke-width="1.6"/>
       <path d="M7 18h10" stroke="rgba(17,27,38,.75)" stroke-width="1.4"/>` },   // bod med dörr
   // Redskapsbod (Gustafs önskemål 2026-12-13): +2 produktion per runda (production; inte gånger hastigheten), kräver ingen
   // resurs. Kostnaden är Claudes förslag, som de andra byggnaderna.
-  toolshed: { name: "Redskapsbod", cost: 30, production: 2,
+  toolshed: { name: "Redskapsbod", cost: 30, production: 2, requires: "earlytools", requiresRules: 25,
     icon: `<path d="M3 11l9-7 9 7v10H3z" fill="currentColor"/>
       <path d="M8 19l6-6M13 12.5l2.5-2.5 1.5 1.5-2.5 2.5zM9 13l6 6" stroke="rgba(17,27,38,.8)" stroke-width="1.6" stroke-linecap="round"/>` },   // bod med verktyg
 };
@@ -134,9 +137,16 @@ export const isProject = type => !!PROJECTS[type];
 export const buildInfo = type => UNIT_TYPES[type] ?? BUILDINGS[type] ?? PROJECTS[type];
 // Figurer med distansanfall (bågskytt)
 export const isRanged = u => !!UNIT_TYPES[u.type]?.rangedStrength;
-// Varför spelaren inte kan bygga typen (saknar teknologin), eller null
-export const buildProblem = (type, techs = []) =>
-  (buildInfo(type)?.requires && !techs.includes(buildInfo(type).requires) ? `Kräver ${TECHS[buildInfo(type).requires]?.name ?? buildInfo(type).requires}` : null);
+// Varför spelaren inte kan bygga typen (saknar teknologin), eller null. world: spelet eller vyn (rulesVersion), för
+// krav som bara gäller från en viss regelversion (requiresRules; byggnader från regelversion 25)
+export const buildRequires = (type, world) => {
+  const info = buildInfo(type);
+  return info?.requires && !(info.requiresRules && !rulesAtLeast(world, info.requiresRules)) ? info.requires : null;
+};
+export const buildProblem = (type, techs = [], world = null) => {
+  const req = buildRequires(type, world);
+  return req && !techs.includes(req) ? `Kräver ${TECHS[req]?.name ?? req}` : null;
+};
 // Finns typen i spelets regelversion? (byggnader med rules finns bara från den versionen)
 export const buildExists = (type, world) => !(buildInfo(type)?.rules && !rulesAtLeast(world, buildInfo(type).rules));
 // Vad det kostar att gå in på en ruta (från terrain.js). Typer som saknas går inte att gå på.
@@ -1188,7 +1198,7 @@ export function setCityBuild(state, seat, cityId, build) {
   if (build != null && !BUILDABLE.includes(build) && !BUILDING_LIST.includes(build) && !PROJECT_LIST.includes(build)) throw new Error("Det går inte att bygga");
   if (build != null && (city.buildings ?? []).includes(build)) throw new Error(`Boningen har redan ${BUILDINGS[build].name.toLowerCase()}`);
   if (build != null && !buildExists(build, state)) throw new Error("Finns inte i det här spelet");
-  if (build != null && buildProblem(build, playerTechs(state, seat))) throw new Error(buildProblem(build, playerTechs(state, seat)));
+  if (build != null && buildProblem(build, playerTechs(state, seat), state)) throw new Error(buildProblem(build, playerTechs(state, seat), state));
   // det egna pågående byggets anspråk släpps när man byter, så det räknas som ledigt här
   const lack = build != null ? buildResourceProblem(build, cityResourceBalance(state, withoutBuildClaim(city), playerTechs(state, seat))) : null;
   if (lack) throw new Error(lack);

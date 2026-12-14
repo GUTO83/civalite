@@ -3,7 +3,7 @@
 // Ritas om från grunden varje gång; gameview.js håller reda på om det är öppet.
 import { TECHS, ERAS, availableTechs, techName, eraProgress } from "../shared/techs.js";
 import { RESOURCES } from "../shared/resources.js";
-import { researchTurnsLeft, UNIT_TYPES, BUILDABLE } from "../shared/game.js";
+import { researchTurnsLeft, UNIT_TYPES, BUILDABLE, BUILDINGS, BUILDING_LIST } from "../shared/game.js";
 import { watch as watchIcon } from "./watch.js";
 
 const num = n => String(n).replace(".", ",");
@@ -15,11 +15,13 @@ function el(tag, cls = "", text = "") {
 }
 // Vad en teknologi låser upp, kort: "Vilt och bågskytt", "Flinta och flintyxa till krigare"
 // (resurser, effect i techs.js och enheter som inte redan nämns i effect)
-export function unlocksText(tech) {
+export function unlocksText(tech, rules = 1) {   // rules: spelets regelversion (byggnadernas krav från version 25)
   const effect = TECHS[tech]?.effect ?? "";
   const names = [...Object.keys(RESOURCES).filter(r => RESOURCES[r].revealedBy === tech).map(r => RESOURCES[r].name),
     ...(effect ? [effect] : []),
-    ...BUILDABLE.filter(u => UNIT_TYPES[u].requires === tech).map(u => UNIT_TYPES[u].name.toLowerCase()).filter(n => !effect.includes(n))];
+    ...BUILDABLE.filter(u => UNIT_TYPES[u].requires === tech).map(u => UNIT_TYPES[u].name.toLowerCase()).filter(n => !effect.includes(n)),
+    // byggnader (regelversion 25; Träarbete har man från start, så Pallisad nämns inte där)
+    ...BUILDING_LIST.filter(b => BUILDINGS[b].requires === tech && tech !== "woodworking" && (BUILDINGS[b].requiresRules ?? 1) <= rules).map(b => BUILDINGS[b].name.toLowerCase())];
   return names.length ? names.map((n, i) => (i ? n.toLowerCase() : n[0].toUpperCase() + n.slice(1))).join(" och ") : "";
 }
 const watch = n => watchIcon(n, "ingen forskning");
@@ -98,7 +100,7 @@ function techTree(o) {
     txt.append(el("b", "", techName(t)), el("small", "", known ? "Klar" : now ? "Forskar nu"
       : open && !offered.has(t) ? "Inte bland valen nu" : `${TECHS[t].cost} forskning`));   // äldre server: 3 slumpade
     node.append(ic, txt);
-    node.title = unlocksText(t) || techName(t);
+    node.title = unlocksText(t, rules) || techName(t);
     area.append(node);
   }
   wrap.append(area);
@@ -153,7 +155,7 @@ export function renderResearchWindow(root, o) {
     fill.style.width = `${Math.min(100, (research.points / cost) * 100)}%`;
     bar.append(fill);
     const nums = el("div", "cw-row cw-muted");
-    nums.append(el("span", "", `${num(Math.min(research.points, cost))} av ${cost}`), el("span", "", unlocksText(research.tech)));
+    nums.append(el("span", "", `${num(Math.min(research.points, cost))} av ${cost}`), el("span", "", unlocksText(research.tech, o.rulesVersion ?? 1)));
     now.append(top, bar, nums);
   } else {
     now.append(el("b", "", "Forskar inte på något"));
@@ -173,7 +175,7 @@ export function renderResearchWindow(root, o) {
       row.disabled = !myTurn;
       const name = el("span", "cw-name");
       name.append(el("span", "", techName(t)));
-      if (unlocksText(t)) name.append(el("small", "", unlocksText(t)));
+      if (unlocksText(t, o.rulesVersion ?? 1)) name.append(el("small", "", unlocksText(t, o.rulesVersion ?? 1)));
       const left = research.tech === t ? researchTurnsLeft(research, t, perRound) : researchTurnsLeft({ points: research.points ?? 0 }, t, perRound);
       row.append(name, watch(left));
       row.addEventListener("click", () => { if (research.tech !== t) o.onChoose(t); });
