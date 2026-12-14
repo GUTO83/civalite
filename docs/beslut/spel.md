@@ -184,3 +184,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-14 (v0.414): speltempot "Ses nästa vecka" heter "Om en dag eller två" (nyckeln `week` är kvar).
 - Gustafs önskemål 2026-12-14 (v0.415): texten under speltempot i Nytt spel är tempots `desc` ("Du väntas göra ditt drag snabbt så
   andra inte behöver vänta länge" / "… så snart du har möjlighet men max ett dygn" / "Lugnaste tempot, ingen särskild förväntan").
+- Gustafs önskemål 2026-12-14 (v0.416): den som går med utan snitt per drag får också en ruta, med tempots `newcomer`-text
+  (Var på tå / Så snart du kan: förväntan och att värden kan kicka; Om en dag eller två: att spelet är långsamt). Knappen heter
+  då "Gå med". Obs: det finns ännu inget sätt för värden att kicka en spelare ur lobbyn.

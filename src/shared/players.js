@@ -41,14 +41,17 @@ export function formatTurnTime(seconds) {
 }
 
 // Speltempo (Gustafs önskemål 2026-12-13): väljs när spelet skapas och visar hur snabbt dragen väntas komma.
-// desc = texten under valet i Nytt spel (Gustafs önskemål 2026-12-14); max = högsta snittid per drag (sekunder) som passar; den som går med i ett spel där ens snitt inte passar får en varning.
+// desc = texten under valet i Nytt spel; newcomer = rutan för den som går med utan snitt per drag (Gustafs önskemål 2026-12-14); max = högsta snittid per drag (sekunder) som passar; den som går med i ett spel där ens snitt inte passar får en varning.
 export const GAME_TEMPOS = {
   alert: { name: "Var på tå", text: "snitt per drag högst 1 timme", max: 3600,
-    desc: "Du väntas göra ditt drag snabbt så andra inte behöver vänta länge" },
+    desc: "Du väntas göra ditt drag snabbt så andra inte behöver vänta länge",
+    newcomer: "Det här spelet har speltempo ”Var på tå”. Du förväntas göra ditt drag snabbt, på upp till en timma. Du har ingen genomsnittstid än. Notera att du kan bli kickad av värden i spelarlobbyn för detta." },
   soon: { name: "Så snart du kan", text: "snitt per drag 1 timme till 1 dygn", max: 86400,
-    desc: "Du väntas göra ditt drag så snart du har möjlighet men max ett dygn" },
+    desc: "Du väntas göra ditt drag så snart du har möjlighet men max ett dygn",
+    newcomer: "Det här spelet har speltempo ”Så snart du kan”. Du förväntas göra ditt drag så snart du har möjlighet, men inom högst ett dygn. Du har ingen genomsnittstid än. Notera att du kan bli kickad av värden i spelarlobbyn för detta." },
   week: { name: "Om en dag eller två", text: "snitt per drag över 1 dygn", max: Infinity,
-    desc: "Lugnaste tempot, ingen särskild förväntan" },
+    desc: "Lugnaste tempot, ingen särskild förväntan",
+    newcomer: "För kännedom så är detta ett långsamt spel. Du har ingen genomsnittstid än. Om detta inte är i linje med dina förväntningar så ta ingen plats i spelarlobbyn." },
 };
 export const DEFAULT_TEMPO = "soon";
 

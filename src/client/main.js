@@ -199,11 +199,14 @@ function tempoLine(game) {
   return t ? el("p", { className: "tempo", textContent: `Speltempo: ${t.name} (${t.text})` }) : null;
 }
 // Varningsruta när ens snitt per drag inte passar spelets tempo; true = gå med
+// Utan snitt per drag (Gustafs önskemål 2026-12-14): en ruta om vad tempot innebär (tempots newcomer-text).
 function confirmTempo(game) {
-  const tempo = game.settings?.tempo;
-  if (tempoFits(tempo, turnTime)) return Promise.resolve(true);
-  const t = GAME_TEMPOS[tempo];
-  $("tempoWarning").textContent = `Spelet har speltempot ”${t.name}” (${t.text}). Ditt snitt per drag är ${formatTurnTime(turnTime.seconds)}. Vill du gå med ändå?`;
+  const tempo = game.settings?.tempo, t = GAME_TEMPOS[tempo];
+  if (!t || (turnTime && tempoFits(tempo, turnTime))) return Promise.resolve(true);
+  $("tempoWarning").textContent = turnTime
+    ? `Spelet har speltempot ”${t.name}” (${t.text}). Ditt snitt per drag är ${formatTurnTime(turnTime.seconds)}. Vill du gå med ändå?`
+    : t.newcomer;
+  $("tempoJoin").textContent = turnTime ? "Gå med ändå" : "Gå med";
   $("tempoView").hidden = false;
   return new Promise(resolve => {
     const done = ok => () => { $("tempoView").hidden = true; resolve(ok); };
