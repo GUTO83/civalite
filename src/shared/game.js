@@ -57,7 +57,8 @@ import { GAME_TEMPOS } from "./players.js";
 //  24: Stenhuggning går att forska på (visar sten, arbetare kan bygga stenbrott; Gustafs beslut 2026-12-14)
 //  25: (även Kanotbygge: stridande enheter på kustvatten och sjöar) byggnader kräver teknologi: Pallisad – Träarbete, Större förråd – Jordbruk, Redskapsbod – Tidiga redskap (ny
 //      teknologi i stenåldern som man har från start; Träarbete kräver den och forskas fram) (Gustafs beslut 2026-12-14)
-//  26: ensidiga diplomatival (Komplimang, Förolämpning, Förklara krig, Avbryt vänlighet, Avsluta allians) börjar gälla när
+//  26: ensidiga diplomatival (Komplimang, Förolämpning, Förklara krig, Avbryt vänlighet, Avsluta allians, Återkalla fri
+//      passage) börjar gälla när
 //      den som valde avslutar sin tur (Gustafs beslut 2026-12-14)
 export const RULES_VERSION = 26;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
@@ -1561,7 +1562,8 @@ export const DIPLOMACY = {
 // Ensidiga val (inte begäran eller återkallelse) börjar från regelversion 26 gälla när den som valde avslutar sin tur
 // (state.pendingDiplomacy, endTurn; Gustafs beslut 2026-12-14): den andra ser den nya relationen på sin tur, den som
 // valde på sin nästa. Medan valet väntar finns inga andra val mot samma spelare.
-export const diplomacyDelayed = (choice, world) => !!choice && rulesAtLeast(world, 26) && !choice.ask && !choice.revoke && !choice.passage;
+// Återkallad fri passage likaså (Gustafs beslut 2026-12-14): enheterna flyttas ut när den som återkallade avslutar sin tur.
+export const diplomacyDelayed = (choice, world) => !!choice && rulesAtLeast(world, 26) && !choice.ask && !choice.passage;
 export const pendingDiplomacy = (world, a, b) => (world?.pendingDiplomacy ?? [])
   .find(d => (d.from === a && d.to === b) || (d.from === b && d.to === a)) ?? null;
 export const diplomacyChoices = (relation, world = null, seat = null, other = null) =>
@@ -1586,8 +1588,9 @@ export function applyDiplomacy(state, seat, other, choiceId) {
     return { state: { ...state, proposals }, event: { type: "diplomacy", seat, payload: { other, choice: choice.id, proposal: id } } };
   }
   if (diplomacyDelayed(choice, state)) {   // gäller när seat avslutar sin tur (endTurn); den andra får beskedet då
-    const pendingDiplomacy = [...(state.pendingDiplomacy ?? []), { from: seat, to: other, choice: choice.id, at: relation }];
-    return { state: { ...state, pendingDiplomacy }, event: { type: "diplomacy", seat, payload: { other, choice: choice.id, relation: choice.to } } };
+    // rel: relationen valet leder till (samma id kan leda olika långt beroende på relationen, t.ex. Återkalla fri passage)
+    const pendingDiplomacy = [...(state.pendingDiplomacy ?? []), { from: seat, to: other, choice: choice.id, at: relation, rel: choice.to ?? null }];
+    return { state: { ...state, pendingDiplomacy }, event: { type: "diplomacy", seat, payload: { other, choice: choice.id, relation: choice.to ?? relation } } };
   }
   if (choice.revoke) {
     const next = revokePassage(state, seat, other, choice.to);
@@ -2208,8 +2211,9 @@ export function endTurn(state, seat) {
   // om relationen fortfarande är densamma (annars har något annat hänt och valet gäller inte)
   if (next.pendingDiplomacy?.some(d => d.from === seat)) {
     for (const d of next.pendingDiplomacy.filter(d => d.from === seat && relationBetween(next, d.from, d.to) === d.at)) {
-      const to = diplomacyChoice(d.choice)?.to;
-      if (to) next = setRelation(next, d.from, d.to, to);
+      const choice = diplomacyChoice(d.choice);
+      if (choice?.revoke) next = revokePassage(next, d.from, d.to, d.rel);
+      else if (d.rel) next = setRelation(next, d.from, d.to, d.rel);
     }
     next.pendingDiplomacy = next.pendingDiplomacy.filter(d => d.from !== seat);
   }

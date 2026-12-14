@@ -190,9 +190,12 @@ if (fights < 5) { bad++; console.log("för få fall för anfall och intrång"); 
     const w = { ...st, relations: { "0-1": rel }, passage: { "1>0": true, "0>1": true } };
     ok(diplomacyChoices(rel, w, 0, 1).some(c => c.id === "revokePassage"), `återkalla finns vid ${rel}`);
     ok(!diplomacyChoices(rel, w, 1, 0).some(c => c.id === "revokePassage") || w.passage["0>1"], "bara den som gett passagen");
-    const { state: r, event } = applyDiplomacy(w, 0, 1, "revokePassage");
+    const { state: r0, event } = applyDiplomacy(w, 0, 1, "revokePassage");
+    // regelversion 26 (Gustafs beslut 2026-12-14): gäller när den som återkallade avslutar sin tur
+    ok(r0.passage["1>0"] && r0.units.find(x => x.id === foe.id).q === grid.coord(inside).q, `v26: passagen kvar under turen vid ${rel}`);
+    const r = endTurn(r0, 0).state;
     ok(!r.passage["1>0"] && r.passage["0>1"], "bara den andras passage försvinner");
-    ok(relationBetween(r, 0, 1) === "neutral" && event.payload.relation === relationBetween(r, 0, 1), `relationen efter återkallande vid ${rel}`);
+    ok(relationBetween(r, 0, 1) === "neutral" && event.payload.relation === relationBetween(r, 0, 1), `relationen efter återkallande vid ${rel}: ${relationBetween(r, 0, 1)} ${event.payload.relation}`);
     const u = r.units.find(x => x.id === foe.id);
     const terr = new Set(cityTerritory(r.map, city));
     ok(!terr.has(grid.index(u.q, u.r)) && !u.fortify, `enheten flyttad ut vid ${rel}`);

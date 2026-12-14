@@ -210,3 +210,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   endTurn). Den som valde får en ruta "… gäller från nästa spelares tur. Du ser den nya relationen när din nästa tur börjar.";
   under resten av turen finns inga fler val mot samma spelare. Den andra får beskedet på sin tur, när relationen redan gäller.
   Krig: allierade får frågan när kriget börjar gälla. Begäran och återkallad passage: som förut. Äldre spel: direkt som förut.
+- Gustafs beslut 2026-12-14 (v0.427, regelversion 26 – inga sådana spel hade startat): även Återkalla fri passage gäller först när
+  den som återkallade avslutar sin tur; då försvinner passagen och enheterna flyttas ut.
