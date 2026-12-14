@@ -720,11 +720,16 @@ function openDialog(seat) {
   const face = Object.assign(document.createElement("span"), { className: "dlg-mood" });
   face.innerHTML = moodFace(contact.relation);
   rel.append(face, RELATION_NAMES[contact.relation] ?? contact.relation);   // bara relationen; namnen står i rubriken
-  body.append(rel);
-  // deras relation med andra civilisationer du har mött (Gustafs önskemål 2026-12-14)
+  // deras relationer (Gustafs önskemål 2026-12-14): med dig överst, sedan med andra civilisationer du har mött
   if (contact.others?.length && !contact.out) {
     const list = Object.assign(document.createElement("div"), { className: "dlg-others" });
     list.append(Object.assign(document.createElement("span"), { className: "cw-muted", textContent: "Deras relationer:" }));
+    const meRow = Object.assign(document.createElement("div"), { className: "dlg-rel small" });
+    const meDot = Object.assign(document.createElement("span"), { className: "dlg-dot" });
+    meDot.style.background = colorOf(shown.data.seat);
+    face.classList.add("small");
+    meRow.append(meDot, "Du: ", face, RELATION_NAMES[contact.relation] ?? contact.relation);
+    list.append(meRow);
     for (const o of contact.others) {
       const row = Object.assign(document.createElement("div"), { className: "dlg-rel small" });
       const dot = Object.assign(document.createElement("span"), { className: "dlg-dot" });
@@ -735,7 +740,7 @@ function openDialog(seat) {
       list.append(row);
     }
     body.append(list);
-  }
+  } else body.append(rel);
   // fri passage åt något håll (Gustafs önskemål 2026-12-11)
   const me = shown.data.seat;
   if (hasPassage(pv, me, seat)) body.append(Object.assign(document.createElement("p"), { className: "cw-muted", textContent: "Du har fri passage inom deras gräns." }));

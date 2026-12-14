@@ -214,4 +214,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   den som återkallade avslutar sin tur; då försvinner passagen och enheterna flyttas ut.
 - Gustafs önskemål 2026-12-14 (v0.444): diplomatirutan visar också civilisationens relationer med de andra civilisationer man själv
   har mött ("Deras relationer:", med färgprick och smiley; "har inte mötts" om de inte har mötts). Vyn: `contacts[].others`.
-  Utslagna civilisationer visas inte.
+  Utslagna civilisationer visas inte. v0.445: relationen med en själv står överst i listan ("Du: …") i stället för på egen rad.
