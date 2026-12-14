@@ -75,3 +75,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   seatInCanoe); sockeln döljs på vattnet. Enheter till häst kan inte gå i kanot (Gustafs beslut 2026-12-14, v0.410). Strid från eller mot vattnet följer de vanliga reglerna (inget särskilt än).
 - Gustafs beslut 2026-12-14 (v0.413): bosättare med Kanotbygge går också på kustvatten och sjöar (inte hav), på arbetarnas flotte;
   en boning kan inte anläggas på vattnet (foundCityProblem).
+- Gustafs önskemål 2026-12-14 (v0.423, regelversion 25): Segling (`sailing`, antiken) kräver Träarbete och Kanotbygge. Ingen
+  effekt än; kostnad 48 (Claudes förslag).

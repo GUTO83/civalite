@@ -68,6 +68,12 @@ export const TECHS = {
     effect: "stridande enheter kan gå på kustvatten och sjöar",
     icon: `<path d="M2 12h20c-1.5 4-5 6-10 6S3.5 16 2 12z" fill="currentColor"/>
       <path d="M15 4l-4 13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M10.5 15.5l-1 3.5 2.5-.5z" fill="currentColor"/>` },   // kanot med paddel
+  // Segling (Gustafs önskemål 2026-12-14, regelversion 25): antiken, kräver Träarbete och Kanotbygge. Ingen effekt än;
+  // kostnad 48: Claudes förslag.
+  sailing: { era: "ancient", name: "Segling", cost: 48, requires: ["woodworking", "canoebuilding"], fromRules: 25,
+    icon: `<path d="M12 3v14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+      <path d="M13 4c4 3 5.5 7 5.5 11H13z" fill="currentColor"/><path d="M11 7v8H6.5c0-3 1.5-6 4.5-8z" fill="currentColor"/>
+      <path d="M3 18h18c-1.5 2.5-4 3.5-9 3.5S4.5 20.5 3 18z" fill="currentColor"/>` },   // segelbåt
   // Boskapsskötsel (Gustafs önskemål 2026-12-14, regelversion 25): boskap syns och kan förädlas, som vilt. Krav (Jakt) och
   // kostnad (20) är Claudes förslag.
   husbandry: { era: "stone", name: "Boskapsskötsel", cost: 20, requires: ["hunting"], fromRules: 25,
