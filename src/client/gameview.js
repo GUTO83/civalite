@@ -14,7 +14,7 @@ import { sleep, glide, stepTo, lunge, shoot, growIn, point, tween } from "./rend
 import { reachableTiles, movesLeft, maxMoves, UNIT_TYPES, tileYields, tileMoveCost, hasRiver, hasFreshWater,
   foundCityProblem, cityYields, cityTerritory, borderOwners, citySize, CITY_NAME_MAX, buildTurnsLeft, speedFactor,
   improveProblem, IMPROVE_ROUNDS, researchPerRound, maxHp, unitHp, isFortified, fortifyProblem, FORTIFY_BONUS, EQUIPMENT, equipTech, equipProblem, transferTargets, unitStrength, unitRangedStrength, unitHomeCity, resourcesOnTile,
-  roadProblem, hasRoad, rulesAtLeast, unitBusy, enemyZocTiles, ROAD_ROUNDS, BUILDABLE, buildRequires, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, buildInfo, fortProblem, FORT_ROUNDS, bridgeProblem, destroyFortProblem, razeRelationRisks, improvementOwner, moveRelationRisks, attackRelationRisks, pillageProblem, pillageRelationRisks, isRanged, RELATION_NAMES, diplomacyChoices, diplomacyChoice, hasPassage, enemyOccupied, isCapital, foundRelationRisks, expandRelationRisks, improvementCity, cityResources, cityFood, unitUpkeep } from "../shared/game.js";
+  roadProblem, hasRoad, rulesAtLeast, unitBusy, enemyZocTiles, ROAD_ROUNDS, BUILDABLE, buildRequires, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, buildInfo, fortProblem, FORT_ROUNDS, bridgeProblem, destroyFortProblem, razeRelationRisks, improvementOwner, moveRelationRisks, attackRelationRisks, pillageProblem, pillageRelationRisks, isRanged, RELATION_NAMES, diplomacyChoices, diplomacyChoice, diplomacyDelayed, hasPassage, enemyOccupied, isCapital, foundRelationRisks, expandRelationRisks, improvementCity, cityResources, cityFood, unitUpkeep } from "../shared/game.js";
 import { attackTargets, predictAttack } from "../shared/combat.js";
 import { renderAttackWindow } from "./attackwindow.js";
 import { terrainInfo, FEATURES } from "../shared/terrain.js";
@@ -729,10 +729,9 @@ function openDialog(seat) {
   // egen begäran som väntar på svar
   const waiting = new Set(props.filter(x => x.from === shown.data.seat && x.to === seat).map(x => x.choice));
   for (const c of waiting) body.append(p(`Väntar på svar: ${diplomacyChoice(c)?.name.toLowerCase() ?? c}.`));
-  // avbruten vänlighet som väntar på att få effekt (Gustafs önskemål 2026-12-14)
-  const pend = (pv.pendingDiplomacy ?? []).find(d => (d.from === shown.data.seat && d.to === seat) || (d.from === seat && d.to === shown.data.seat));
-  if (pend) body.append(p(pend.from === shown.data.seat ? "Vänligheten upphör när din nästa tur börjar; då blir relationen neutral."
-    : `${playerLabel(seat)} har avbrutit vänligheten; relationen blir neutral när deras nästa tur börjar.`));
+  // eget ensidigt val som gäller från nästa spelares tur (regelversion 26, Gustafs beslut 2026-12-14)
+  const pend = (pv.pendingDiplomacy ?? []).find(d => d.from === shown.data.seat && d.to === seat);
+  if (pend) body.append(p(`${diplomacyChoice(pend.choice)?.name ?? pend.choice}: gäller från nästa spelares tur. Du ser den nya relationen när din nästa tur börjar.`));
   const choices = diplomacyChoices(contact.relation, pv, shown.data.seat, seat).filter(c => !waiting.has(c.id));
   if (!choices.length) body.append(p("Inga val just nu."));
   else if (!myTurn()) body.append(p("Du kan välja något när det är din tur."));
@@ -745,7 +744,10 @@ function openDialog(seat) {
     btn.addEventListener("click", () => {
       if (!actions) return;
       closeDialog();
-      actions.onDiplomacy(seat, c.id);
+      // ensidigt val (regelversion 26): en ruta om att det gäller först från nästa spelares tur (Gustafs beslut 2026-12-14)
+      const delayed = diplomacyDelayed(c, pv);
+      Promise.resolve(actions.onDiplomacy(seat, c.id)).then(done => { if (done && delayed)
+        showNotice(`${c.name}: gäller från nästa spelares tur.`, `Du ser den nya relationen med ${playerLabel(seat)} när din nästa tur börjar.`); });
     });
     // allians som inte går: grå knapp som inte går att trycka på, och info-knappen säger varför (Gustafs önskemål 2026-12-11)
     const block = c.alliance ? contact.allianceBlock : null;
@@ -759,9 +761,8 @@ function openDialog(seat) {
     row.append(withInfo(btn, c.alliance ? `${playerLabel(seat)} måste acceptera; då blir ni allierade och får fri passage genom varandras gränser.`
       : c.revoke ? `${playerLabel(seat)} förlorar sin fria passage inom din gräns, och deras enheter där flyttas direkt ut till närmaste ruta utanför${c.to ? ". Relationen blir " + (RELATION_NAMES[c.to] ?? c.to).toLowerCase() : ""}.`
       : c.passage ? `${playerLabel(seat)} måste acceptera; då kan du flytta dina enheter inom deras gräns utan att det blir krig${contact.relation === "neutral" ? ", och relationen blir vänlig" : ""}. De får inte samma rätt hos dig utan att själva begära det.`
-      : c.delayed ? `Tar en runda: relationen blir ${(RELATION_NAMES[c.to] ?? c.to).toLowerCase()} när din nästa tur börjar. ${playerLabel(seat)} får veta det direkt.`
       : c.ask ? `${playerLabel(seat)} måste acceptera; då blir relationen ${(RELATION_NAMES[c.to] ?? c.to).toLowerCase()}.`
-      : `Relationen blir ${(RELATION_NAMES[c.to] ?? c.to).toLowerCase()}.`));
+      : `Relationen blir ${(RELATION_NAMES[c.to] ?? c.to).toLowerCase()}${diplomacyDelayed(c, pv) ? " från nästa spelares tur" : ""}.`));
     }
   }
   box.append(head, body);

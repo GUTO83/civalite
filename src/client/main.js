@@ -401,6 +401,7 @@ async function play(action, data) {
     openGame.stamp = `${result.game.status}|${result.view.turn}|${result.game.currentSeat}|${result.game.players.length}`;
     gameView.showGame(result, { keepCamera: true });
     schedulePoll(result);
+    return true;
   } catch (err) {
     flash(err.message);
     openGame.stamp = null;   // rita om även om inget ändrats, så att en enhet som gått tillbaka står rätt

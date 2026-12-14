@@ -205,3 +205,8 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   visar att det väntar och valet syns inte under tiden. Fri passage påverkas inte (som vid Neutral annars). Gäller alla spel.
 - Gustafs beslut 2026-12-14 (v0.425): Avbryt vänlighet får effekt direkt för båda (relationen blir Neutral med en gång); den andra
   får beskedet "… har avbrutit er vänlighet. Relationen är nu neutral." Uppskjutningen (pendingDiplomacy) används inte längre.
+- Gustafs beslut 2026-12-14 (v0.426, regelversion 26): ensidiga diplomatival – Komplimang, Förolämpning, Förklara krig, Avbryt
+  vänlighet, Avsluta allians – börjar gälla när den som valde avslutar sin tur (`state.pendingDiplomacy`, `diplomacyDelayed`,
+  endTurn). Den som valde får en ruta "… gäller från nästa spelares tur. Du ser den nya relationen när din nästa tur börjar.";
+  under resten av turen finns inga fler val mot samma spelare. Den andra får beskedet på sin tur, när relationen redan gäller.
+  Krig: allierade får frågan när kriget börjar gälla. Begäran och återkallad passage: som förut. Äldre spel: direkt som förut.

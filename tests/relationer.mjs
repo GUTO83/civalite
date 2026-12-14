@@ -88,7 +88,7 @@ for (let g = 0; g < 40 && fights < 10; g++) {
 }
 // diplomati (Gustafs beslut 2026-12-04): val beroende på relationen
 {
-  const st = { ...createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 9 }), currentSeat: 0, met: [[1], [0]], relations: {} };
+  const st = { ...createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 9 }), currentSeat: 0, met: [[1], [0]], relations: {}, rulesVersion: 25 };   // v25: val gäller direkt
   ok(diplomacyChoices("neutral").map(c => c.id).join() === "compliment,requestPassage,insult,declareWar", "neutral: komplimang, fri passage, förolämpning och krigsförklaring");
   ok(relationBetween(applyDiplomacy(st, 0, 1, "compliment").state, 1, 0) === "friendly", "komplimang ger vänlig");
   ok(relationBetween(applyDiplomacy(st, 0, 1, "insult").state, 1, 0) === "hostile", "förolämpning ger fientlig");
@@ -270,8 +270,19 @@ if (fights < 5) { bad++; console.log("för få fall för anfall och intrång"); 
   const f = { ...st, met: [[1], [0], []], relations: { "0-1": "friendly" }, currentSeat: 0 };
   ok(diplomacyChoices("friendly", f, 0, 1).some(c => c.id === "endFriendship"), "Avbryt vänlighet vid Vänlig");
   ok(!diplomacyChoices("neutral", f, 0, 1).some(c => c.id === "endFriendship"), "inte vid Neutral");
-  const r = applyDiplomacy(f, 0, 1, "endFriendship").state;   // spelare 0 avbryter
-  ok(relationBetween(r, 0, 1) === "neutral", "Neutral direkt");
+  // regelversion 25: direkt
+  ok(relationBetween(applyDiplomacy({ ...f, rulesVersion: 25 }, 0, 1, "endFriendship").state, 0, 1) === "neutral", "v25: Neutral direkt");
+  // regelversion 26 (Gustafs beslut 2026-12-14): gäller när den som valde avslutar sin tur
+  let r = applyDiplomacy(f, 0, 1, "endFriendship").state;
+  ok(relationBetween(r, 0, 1) === "friendly", "v26: Vänlig under resten av turen");
+  ok(diplomacyChoices("friendly", r, 0, 1).length === 0, "v26: inga fler val mot samma spelare under turen");
+  r = endTurn(r, 0).state;
+  ok(relationBetween(r, 0, 1) === "neutral" && !(r.pendingDiplomacy ?? []).length, "v26: Neutral från nästa spelares tur");
+  // krigsförklaring: gäller först efter turen
+  let w = applyDiplomacy({ ...f, relations: {} }, 0, 1, "declareWar").state;
+  ok(relationBetween(w, 0, 1) === "neutral", "v26: krig först efter turen");
+  w = endTurn(w, 0).state;
+  ok(relationBetween(w, 0, 1) === "war", "v26: krig från nästa spelares tur");
 }
 console.log(`relationer: ${checks} kontroller, bad ${bad}`);
 process.exitCode = bad ? 1 : 0;
