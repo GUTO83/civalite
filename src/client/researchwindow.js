@@ -1,7 +1,7 @@
 // Forskningsfönstret (knappen uppe till vänster): vad spelaren forskar på och hur långt det
 // kommit, och valen (teknologier spelaren kan forska på nu).
 // Ritas om från grunden varje gång; gameview.js håller reda på om det är öppet.
-import { TECHS, ERAS, availableTechs, techName, eraProgress, techRequires } from "../shared/techs.js";
+import { TECHS, ERAS, availableTechs, techName, eraProgress, techRequires, techCost } from "../shared/techs.js";
 import { RESOURCES } from "../shared/resources.js";
 import { researchTurnsLeft, UNIT_TYPES, BUILDABLE, BUILDINGS, BUILDING_LIST } from "../shared/game.js";
 import { watch as watchIcon } from "./watch.js";
@@ -98,7 +98,7 @@ function techTree(o) {
     ic.setAttribute("viewBox", "0 0 24 24"); ic.setAttribute("class", "tt-icon"); ic.innerHTML = TECHS[t].icon ?? "";
     const txt = el("div", "tt-text");
     txt.append(el("b", "", techName(t)), el("small", "", known ? "Klar" : now ? "Forskar nu"
-      : open && !offered.has(t) ? "Inte bland valen nu" : `${TECHS[t].cost} forskning`));   // äldre server: 3 slumpade
+      : open && !offered.has(t) ? "Inte bland valen nu" : `${techCost(t, rules)} forskning`));   // äldre server: 3 slumpade
     node.append(ic, txt);
     node.title = unlocksText(t, rules) || techName(t);
     area.append(node);
@@ -147,9 +147,9 @@ export function renderResearchWindow(root, o) {
   // Pågående forskning
   const now = el("div", "cw-now");
   if (research.tech && TECHS[research.tech]) {
-    const cost = TECHS[research.tech].cost;
+    const cost = techCost(research.tech, o.rulesVersion ?? 1);
     const top = el("div", "cw-row");
-    top.append(el("b", "", `Forskar på ${techName(research.tech).toLowerCase()}`), watch(researchTurnsLeft(research, research.tech, perRound)));
+    top.append(el("b", "", `Forskar på ${techName(research.tech).toLowerCase()}`), watch(researchTurnsLeft(research, research.tech, perRound, o.rulesVersion ?? 1)));
     const bar = el("div", "cw-bar research");
     const fill = el("i");
     fill.style.width = `${Math.min(100, (research.points / cost) * 100)}%`;
@@ -176,7 +176,7 @@ export function renderResearchWindow(root, o) {
       const name = el("span", "cw-name");
       name.append(el("span", "", techName(t)));
       if (unlocksText(t, o.rulesVersion ?? 1)) name.append(el("small", "", unlocksText(t, o.rulesVersion ?? 1)));
-      const left = research.tech === t ? researchTurnsLeft(research, t, perRound) : researchTurnsLeft({ points: research.points ?? 0 }, t, perRound);
+      const left = research.tech === t ? researchTurnsLeft(research, t, perRound, o.rulesVersion ?? 1) : researchTurnsLeft({ points: research.points ?? 0 }, t, perRound, o.rulesVersion ?? 1);
       row.append(name, watch(left));
       row.addEventListener("click", () => { if (research.tech !== t) o.onChoose(t); });
       list.append(row);

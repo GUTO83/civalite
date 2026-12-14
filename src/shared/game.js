@@ -6,7 +6,7 @@ import { TERRAIN, FEATURES, isPassable, moveCost, terrainInfo } from "./terrain.
 import { gridOf } from "./grid.js";
 import { CIVS } from "./civs.js";
 import { resourceVisible, tileResources, resourceInfo } from "./resources.js";
-import { TECHS, START_TECHS, startTechs, playerTechs, availableTechs } from "./techs.js";
+import { TECHS, START_TECHS, startTechs, playerTechs, availableTechs, techCost } from "./techs.js";
 import { makeRng } from "./rng.js";
 import { GAME_TEMPOS } from "./players.js";
 
@@ -1035,8 +1035,9 @@ export function researchPerRound(cities, seat, speed = 1) {
 }
 
 // Hur många gånger spelaren ska avsluta sin tur innan teknologin är klar, eller null om aldrig
-export function researchTurnsLeft(research, tech, perRound) {
-  const missing = (TECHS[tech]?.cost ?? 0) - (research.points ?? 0);
+// rules: spelets regelversion (kostnaden kan bero på den, techCost)
+export function researchTurnsLeft(research, tech, perRound, rules = 1) {
+  const missing = techCost(tech, rules) - (research.points ?? 0);
   if (missing <= perRound) return 1;
   return perRound > 0 ? Math.ceil(missing / perRound) : null;
 }
@@ -2203,11 +2204,11 @@ export function endTurn(state, seat) {
   const techs = Array.from({ length: state.settings.players }, (_, s) => playerTechs(state, s));
   let mine = { ...research[p], points: round1(research[p].points + researchPerRound(state.cities, p, speedFactor(state.settings))) };
   let learned = null;
-  if (mine.tech && TECHS[mine.tech] && TECHS[mine.tech].available !== false && mine.points >= TECHS[mine.tech].cost
+  if (mine.tech && TECHS[mine.tech] && TECHS[mine.tech].available !== false && mine.points >= techCost(mine.tech, state.rulesVersion ?? 1)
     && !techs[p].includes(mine.tech)) {
     learned = mine.tech;
     techs[p] = [...techs[p], mine.tech];
-    mine = { tech: null, points: rulesAtLeast(state, 10) ? 0 : round1(mine.points - TECHS[learned].cost) };   // v10: inget överskott
+    mine = { tech: null, points: rulesAtLeast(state, 10) ? 0 : round1(mine.points - techCost(learned, state.rulesVersion ?? 1)) };   // v10: inget överskott
   }
   research[p] = mine;
   next.research = research;

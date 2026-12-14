@@ -1,17 +1,17 @@
 // Forskning: boningarnas storlek ger forskning varje runda; när den räcker får spelaren
 // teknologin och resursen den låser upp syns. Bara tillgängliga teknologier kan väljas.
 import { createGame, foundCity, endTurn, setResearch, playerView, researchPerRound, researchTurnsLeft, researchOffer } from "../src/shared/game.js";
-import { TECHS, START_TECHS, availableTechs, ERAS, eraProgress, playerEra, eraTechs } from "../src/shared/techs.js";
+import { TECHS, START_TECHS, availableTechs, ERAS, eraProgress, playerEra, eraTechs, techCost } from "../src/shared/techs.js";
 import { RESOURCES } from "../src/shared/resources.js";
 
 let games = 0, learned = 0, bad = 0, leaks = 0;
 const expectError = (fn, why) => { try { fn(); bad++; console.log("borde ha nekats:", why); } catch { /* rätt */ } };
 // erorna (Gustafs plan 2026-12-14): varje teknologi har en era; 80 % av stenåldern ger antiken (bara visning än)
 for (const t of Object.keys(TECHS)) if (!ERAS[TECHS[t].era]) { bad++; console.log("ingen era", t); }
-// regelversion 25: stenåldern har 11 teknologier (med Tidiga redskap), 9 krävs; version 24: 10, 8 krävs
-if (playerEra(START_TECHS, 25) !== "stone" || eraProgress(START_TECHS, 25).stone.needed !== 9 || eraProgress(START_TECHS, 24).stone.needed !== 8) bad++;
+// regelversion 25: stenåldern har 10 teknologier (med Tidiga redskap, utan Skjuta från hästryggen), 8 krävs
+if (playerEra(START_TECHS, 25) !== "stone" || eraProgress(START_TECHS, 25).stone.needed !== 8) bad++;
 { const stone = eraTechs("stone", 25);
-  if (playerEra(stone.slice(0, 9), 25) !== "ancient" || playerEra(stone.slice(0, 8), 25) !== "stone") { bad++; console.log("fel era"); } }
+  if (playerEra(stone.slice(0, 8), 25) !== "ancient" || playerEra(stone.slice(0, 7), 25) !== "stone") { bad++; console.log("fel era"); } }
 if (JSON.stringify(START_TECHS) !== '["woodworking"]') bad++;
 for (const r of Object.values(RESOURCES)) if (r.revealedBy && !TECHS[r.revealedBy]) { bad++; console.log("okänd teknologi", r.revealedBy); }
 if (JSON.stringify(availableTechs(START_TECHS)) !== '["hunting","fishing","agriculture","flintknapping","roadbuilding"]') { bad++; console.log("fel val", availableTechs(START_TECHS)); }
@@ -91,5 +91,12 @@ console.log({ games, learned, bad, leaks });
   const offer = techs => researchOffer({ ...st, techs: [techs, techs] }, 0);
   if (offer(["earlytools", "roadbuilding"]).includes("bridgebuilding")) { bad++; console.log("Brobygge utan Träarbete"); }
   if (!offer(["earlytools", "roadbuilding", "woodworking"]).includes("bridgebuilding")) { bad++; console.log("Brobygge saknas"); }
+  if (bad) process.exit(1);
+}
+
+// Skjuta från hästryggen (Gustafs beslut 2026-12-14): antiken, kostar 44 från regelversion 25, 36 i äldre spel
+{
+  if (TECHS.horsearchery.era !== "ancient" || techCost("horsearchery", 25) !== 44 || techCost("horsearchery", 24) !== 36) { bad++; console.log("fel kostnad/era"); }
+  if (eraProgress(["earlytools"], 25).stone.total !== 10 || eraProgress(["earlytools"], 25).stone.needed !== 8) { bad++; console.log("fel antal i stenåldern"); }
   if (bad) process.exit(1);
 }

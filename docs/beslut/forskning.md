@@ -57,3 +57,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs beslut 2026-12-14 (v0.402, regelversion 25): Jakt, Fiske, Jordbruk och Flintarbete kräver Tidiga redskap i stället för
   Träarbete (`requires25` i techs.js, `techRequires(t, rules)`); äldre spel har kvar Träarbete som krav.
 - Gustafs beslut 2026-12-14 (v0.403, regelversion 25): Vägbygge kräver Tidiga redskap; Brobygge kräver både Vägbygge och Träarbete.
+- Gustafs beslut 2026-12-14 (v0.404): Skjuta från hästryggen hör till antiken (Hästridning stannar i stenåldern) och kostar 44 i
+  spel med regelversion 25 (`cost25`, `techCost(t, rules)`); äldre spel 36. Stenåldern har nu 10 teknologier i nya spel (8 krävs).

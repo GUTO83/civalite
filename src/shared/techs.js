@@ -9,6 +9,7 @@
 //   cost      forskning som krävs (forskningen per runda är summan av spelarens boningars
 //             storlek, gånger spelets hastighet – se game.js, researchPerRound)
 //   requires  teknologier spelaren måste ha innan den kan forska på den här
+//   cost25    kostnaden i spel med regelversion 25 eller senare, om den skiljer sig (techCost)
 //   requires25  kraven i spel med regelversion 25 eller senare, om de skiljer sig (techRequires)
 //   available false = finns men går inte att forska på än (kommer senare)
 //   fromRules   går bara att forska på i spel med minst den regelversionen (RULES_VERSION i game.js)
@@ -48,7 +49,7 @@ export const TECHS = {
   horseriding: { era: "stone", name: "Hästridning", cost: 28, requires: ["horsetaming"], effect: "häst till krigare (+1 förflyttning)",
     icon: `<path d="M3 21.5l2-6.5c-.8-2.6.4-6 3.4-7.7l1.3-1.8.9 2.2c2.2.5 4.3 2.2 5.2 4.8l-1.7 1.3-2.2-.9-1.3 1.7 1.3 7z" fill="currentColor"/>
       <circle cx="16.5" cy="4.5" r="2" fill="currentColor"/><path d="M16.5 6.5l-1 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>` },   // ryttare
-  horsearchery: { era: "stone", name: "Skjuta från hästryggen", cost: 36, requires: ["horseriding"], effect: "häst till bågskyttar (+1 förflyttning)",
+  horsearchery: { era: "ancient", name: "Skjuta från hästryggen", cost: 36, cost25: 44, requires: ["horseriding"], effect: "häst till bågskyttar (+1 förflyttning)",
     icon: `<path d="M3 21.5l2-6.5c-.8-2.6.4-6 3.4-7.7l1.3-1.8.9 2.2c2.2.5 4.3 2.2 5.2 4.8l-1.7 1.3-2.2-.9-1.3 1.7 1.3 7z" fill="currentColor"/>
       <path d="M17 2.5c4 2.5 4 8.5 0 11" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M13 8h8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>` },   // båge över hästen
   // gömd 2026-12-04 tills fisk kunde utvinnas; tillbaka 2026-12-09 (Gustafs önskemål)
@@ -93,6 +94,8 @@ export const playerTechs = (state, seat) => state.techs?.[seat] ?? START_TECHS;
 
 // En teknologis krav i spelets regelversion: från version 25 kräver Jakt, Fiske, Jordbruk, Flintarbete och Vägbygge Tidiga
 // redskap i stället för Träarbete, och Brobygge kräver både Vägbygge och Träarbete (Gustafs beslut 2026-12-14)
+// En teknologis kostnad i spelets regelversion (Skjuta från hästryggen: 44 från version 25, Gustafs beslut 2026-12-14)
+export const techCost = (t, rules = 1) => (rules >= 25 && TECHS[t]?.cost25) || TECHS[t]?.cost || 0;
 export const techRequires = (t, rules = 1) => (rules >= 25 && TECHS[t]?.requires25) || TECHS[t]?.requires || [];
 
 // Teknologier spelaren kan forska på nu: har dem inte, men har allt de kräver, och de går att

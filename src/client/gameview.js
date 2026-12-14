@@ -19,7 +19,7 @@ import { attackTargets, predictAttack } from "../shared/combat.js";
 import { renderAttackWindow } from "./attackwindow.js";
 import { terrainInfo, FEATURES } from "../shared/terrain.js";
 import { resourceInfo, tileResources, RESOURCES } from "../shared/resources.js";
-import { TECHS, techName, availableTechs } from "../shared/techs.js";
+import { TECHS, techName, availableTechs, techCost } from "../shared/techs.js";
 import { renderResearchWindow, unlocksText } from "./researchwindow.js";
 import { renderCityWindow } from "./citywindow.js";
 import { gridOf } from "../shared/grid.js";
@@ -812,7 +812,7 @@ function drawHud() {
   const rwin = $("researchWindow");
   const perRound = researchPerRound(pv.cities, seat, speed());
   const research = pv.research ?? { tech: null, points: 0 };
-  const canChoose = availableTechs(pv.techs ?? []).length > 0;
+  const canChoose = availableTechs(pv.techs ?? [], pv.rulesVersion ?? 1).length > 0;
   const rbtn = $("researchBtn");
   rbtn.hidden = game.status !== "active";
   rbtn.classList.toggle("alert", !research.tech && canChoose);   // rött utropstecken
@@ -820,7 +820,7 @@ function drawHud() {
   const researching = research.tech && TECHS[research.tech];
   rbtn.classList.toggle("researching", !!researching);
   if (researching) {
-    const cost = TECHS[research.tech].cost || 1, done = Math.min(1, (research.points ?? 0) / cost);
+    const cost = techCost(research.tech, pv.rulesVersion ?? 1) || 1, done = Math.min(1, (research.points ?? 0) / cost);
     if (rbtn.dataset.tech !== research.tech) { $("researchIcon").innerHTML = TECHS[research.tech].icon ?? ""; rbtn.dataset.tech = research.tech; }
     $("researchRing").setAttribute("stroke-dashoffset", String(100 - done * 100));
     rbtn.title = `Forskar på ${techName(research.tech).toLowerCase()} – ${String(Math.min(research.points ?? 0, cost)).replace(".", ",")} av ${cost}`;
