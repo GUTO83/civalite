@@ -72,4 +72,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs beslut 2026-12-14 (v0.409, regelversion 25): Kanotbygge (`canoebuilding`, stenåldern, kräver Träarbete och Fiske; kostnad
   24 – Claudes förslag). Stridande enheter går på kustvatten och sjöar, inte hav, med samma förflyttningsregler som arbetarna
   (`canoe` i terrain.js, unitMoveCost). Utseende: enheten sitter utan underkropp i en halv urgröpt stock (models.js, canoeBase,
-  seatInCanoe); häst och sockel döljs på vattnet. Strid från eller mot vattnet följer de vanliga reglerna (inget särskilt än).
+  seatInCanoe); sockeln döljs på vattnet. Enheter till häst kan inte gå i kanot (Gustafs beslut 2026-12-14, v0.410). Strid från eller mot vattnet följer de vanliga reglerna (inget särskilt än).

@@ -18,5 +18,6 @@ for (const type of ["warrior", "archer"]) {
   ok(unitMoveCost({ ...canoe, rulesVersion: 24 }, u, coast) == null, `${type}: regelversion 24 inte på vattnet`);
 }
 ok(unitMoveCost(canoe, { id: 2, owner: 0, type: "settler", q: 0, r: 0 }, coast) == null, "bosättaren går inte på vattnet");
+ok(unitMoveCost(canoe, { id: 3, owner: 0, type: "warrior", q: 0, r: 0, gear: { horse: { city: 1, ready: true } } }, coast) == null, "till häst: inte i kanot");
 console.log(`kanot: ${checks} kontroller, bad ${bad}`);
 if (bad) process.exit(1);

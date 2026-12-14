@@ -182,8 +182,8 @@ export function unitMoveCost(world, unit, i) {
   if (info.boatMove != null && unit.type === "worker" && ownerTechs(world, unit.owner).includes(info.boatTech)
     && (!info.boatRules || rulesAtLeast(world, info.boatRules))) return info.boatMove;   // boatRules: från den regelversionen (sjön: 6)
   // Kanotbygge (Gustafs beslut 2026-12-14, regelversion 25): stridande enheter går på kustvatten och sjöar (inte hav) i en
-  // urgröpt stock, med samma regler för förflyttningen som arbetarna
-  if (info.boatMove != null && info.canoe && UNIT_TYPES[unit.type] && !UNIT_TYPES[unit.type].civilian && rulesAtLeast(world, 25)
+  // urgröpt stock, med samma regler för förflyttningen som arbetarna. En enhet till häst får inte plats (Gustafs beslut 2026-12-14).
+  if (info.boatMove != null && info.canoe && UNIT_TYPES[unit.type] && !UNIT_TYPES[unit.type].civilian && !unit.gear?.horse && rulesAtLeast(world, 25)
     && ownerTechs(world, unit.owner).includes("canoebuilding")) return info.boatMove;
   return null;
 }
