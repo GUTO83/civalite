@@ -42,6 +42,7 @@
 //   end_turn    { code }                                 -> samma som get_game
 //   resign      { code }                                 -> samma som get_game   (spelaren ger upp: ute, boningarna blir ruiner; även utanför sin tur)
 //   close_game  { code }                                 -> { closed: true }   (vinnaren stänger ett avslutat spel: det raderas)
+//   kick_player { code, seat }                           -> { ok }   (värden kickar en spelare ur lobbyn)
 //   player_info { code, seat } eller {}                  -> { name, createdAt, games, turnTime }   (rutan när man trycker på ett namn i lobbyn;
 //                                                                       utan kod: det egna kontot, från startsidan)
 //   my_games    {}                                       -> { games: [...] }
@@ -150,8 +151,11 @@ const publicGame = (game: any, players: any[]) => ({
 async function getGameAction(userId: string, body: any) {
   const { game, players } = await loadGame(body?.code);
   const me = players.find(p => p.user_id === userId);
-  // Den som inte är med får bara veta om det går att gå med
-  if (!me) return { game: publicGame(game, players), notPlayer: true };
+  // Den som inte är med får bara veta om det går att gå med; den som värden just kickat får veta det en gång
+  if (!me) {
+    const { data: kick } = await db.from("game_kicks").delete().eq("game_id", game.id).eq("user_id", userId).select("user_id");
+    return { game: publicGame(game, players), notPlayer: true, ...(kick?.length ? { kicked: true } : {}) };
+  }
   await db.from("game_players").update({ last_seen_at: new Date().toISOString() }).eq("game_id", game.id).eq("user_id", userId);
 
   const replay = game.status === "active" && game.current_seat === me.seat ? await loadReplay(game.id, me.seat) : undefined;
@@ -178,6 +182,7 @@ async function joinGameAction(userId: string, body: any, playerName: string) {
     const { game, players } = await loadGame(body?.code);
     if (players.some(p => p.user_id === userId)) return { code: game.code };
     if (game.status !== "lobby") throw new UserError("Spelet har redan börjat");
+    await db.from("game_kicks").delete().eq("game_id", game.id).eq("user_id", userId);   // en kickad som går med igen
     const total = game.settings.players;
     const taken = new Set(players.map(p => p.seat));
     const seat = [...Array(total).keys()].find(s => !taken.has(s));
@@ -527,6 +532,23 @@ async function turnTimeFor(accountId: string) {
   return { seconds: Math.round(total / data.length), count: data.length };
 }
 
+// Värden kickar en spelare ur lobbyn (Gustafs önskemål 2026-12-14): platsen blir ledig och den kickade får beskedet
+// "Du har blivit kickad av värden" nästa gång spelet hämtas (game_kicks).
+async function kickPlayerAction(userId: string, body: any) {
+  const { game, players } = await loadGame(body?.code);
+  if (game.created_by !== userId) throw new UserError("Bara värden kan kicka en spelare", 403);
+  if (game.status !== "lobby") throw new UserError("Spelet har redan börjat");
+  const p = players.find(x => x.seat === Number(body?.seat));
+  if (!p) throw new UserError("Ingen spelare på den platsen", 404);
+  if (p.user_id === userId) throw new UserError("Värden kan inte kicka sig själv");
+  const { error } = await db.from("game_players").delete().eq("game_id", game.id).eq("user_id", p.user_id);
+  if (error) throw error;
+  const { error: kErr } = await db.from("game_kicks").upsert({ game_id: game.id, user_id: p.user_id }, { onConflict: "game_id,user_id" });
+  if (kErr) throw kErr;
+  await db.from("game_events").insert({ game_id: game.id, turn: game.turn, seat: p.seat, type: "kick_player", payload: {} });
+  return { ok: true };
+}
+
 // Om en spelare (Gustafs önskemål 2026-12-13): när kontot skapades, antal spel och snittid per drag.
 // Antal spel: startade spel som finns kvar plus raderade spel i turloggen (lobbyer räknas inte; Claudes val).
 async function playerInfoAction(userId: string, body: any) {
@@ -710,6 +732,7 @@ Deno.serve(async (req) => {
       case "close_game": return json(await closeGameAction(userId, body));
       case "resign": return json(await resignAction(userId, body));
       case "player_info": return json(await playerInfoAction(userId, body));
+      case "kick_player": return json(await kickPlayerAction(userId, body));
       case "my_games": return json(await myGamesAction(userId));
       case "push_key": return json(await pushKeyAction());
       case "push_subscribe": return json(await pushSubscribeAction(userId, body));

@@ -114,7 +114,8 @@ const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.crea
 
 // Platserna i ett spel, i ordning. Den som skapade spelet har plats 1.
 // mySeat: min plats (där väljer jag civilisation i en lista). onJoin: knapp på första lediga plats.
-function seatList(game, { mySeat = null, onCiv = null, onJoin = null, onColor = null } = {}) {
+// onKick(seat): värden kan kicka andra spelare med ett rött kryss längst till höger (Gustafs önskemål 2026-12-14)
+function seatList(game, { mySeat = null, onCiv = null, onJoin = null, onColor = null, onKick = null } = {}) {
   const list = el("ol", { className: "seats" });
   const firstFree = [...Array(game.settings.players).keys()].find(s => !game.players.some(p => p.seat === s));
   for (let seat = 0; seat < game.settings.players; seat++) {
@@ -148,6 +149,12 @@ function seatList(game, { mySeat = null, onCiv = null, onJoin = null, onColor = 
     }
     // ingen numrering och ingen värd-etikett: värden är alltid den överst (Gustafs beslut 2026-12-03)
     const row = el("li", { className: p ? "" : "open" }, who, civ);
+    if (p && onKick && seat !== mySeat) {
+      const kick = el("button", { type: "button", className: "kick", textContent: "✕", ariaLabel: `Kicka ${p.name}`, title: `Kicka ${p.name}` });
+      kick.addEventListener("click", () => { kick.disabled = true; onKick(seat); });
+      row.classList.add("kickable");
+      row.append(kick);
+    }
     // min plats: välj färg bland spelarfärgerna; de som andra har valt går inte att välja (Gustafs önskemål 2026-12-12)
     if (mine && onColor) {
       const colors = el("div", { className: "colors", role: "radiogroup", ariaLabel: "Välj färg" });
@@ -191,6 +198,12 @@ async function showPlayerInfo(code, seat, name) {
   }
 }
 $("accountShown").addEventListener("click", () => showPlayerInfo(null, null, account));
+// Enkelt besked med en OK-knapp
+function showNotice(text) {
+  $("noticeText").textContent = text;
+  $("noticeView").hidden = false;
+}
+$("noticeOk").addEventListener("click", () => { $("noticeView").hidden = true; });
 $("playerClose").addEventListener("click", () => { $("playerView").hidden = true; });
 
 // Speltempo (Gustafs önskemål 2026-12-13): raden som visas när man går med och i lobbyn (äldre spel har inget tempo)
@@ -264,10 +277,17 @@ function showLobby(game, seat, { force = false } = {}) {
     openGame(game.code, { quiet: true });
   };
 
+  const kickPlayer = async kickSeat => {
+    try { await call("kick_player", { code: game.code, seat: kickSeat }); }
+    catch (err) { flash(err.message); }
+    showLobby.last = null;
+    openGame(game.code, { quiet: true });
+  };
+
   const kids = [
     el("h3", { textContent: "Lobby" }),
     el("div", { className: "coderow" }, el("div", { className: "code", textContent: game.code }), copy),
-    seatList(game, { mySeat: seat, onCiv: chooseCiv, onColor: chooseColor }),
+    seatList(game, { mySeat: seat, onCiv: chooseCiv, onColor: chooseColor, onKick: isHost ? kickPlayer : null }),
     ...[tempoLine(game)].filter(Boolean),
     (showLobby.notify ??= notifyControl()),   // notis när det blir ens tur (Gustafs önskemål 2026-12-08)
   ];
@@ -298,6 +318,8 @@ async function openGame(code, { quiet = false } = {}) {
     const lobby = data.notPlayer || data.game.status === "lobby";
     $("gameView").classList.toggle("lobbymode", lobby);
     $("gameLoading").hidden = true;
+    // kickad av värden: tillbaka till startmenyn med beskedet (Gustafs önskemål 2026-12-14)
+    if (data.kicked) { clearTimeout(pollTimer); current = null; location.hash = ""; showNotice("Du har blivit kickad av värden"); return; }
     if (data.notPlayer) { showJoinOffer(data.game); return; }
     if (lobby) {
       current = data;

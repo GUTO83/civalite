@@ -38,9 +38,9 @@
   #newGameView { display: grid; place-items: center; padding: 72px 16px 24px; }
   /* spelarkontot */
   /* inloggningen: en ruta ovanpå startsidan */
-  #accountView, #tempoView, #playerView { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 24px 16px; overflow-y: auto;
+  #accountView, #tempoView, #playerView, #noticeView { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 24px 16px; overflow-y: auto;
     background: rgba(6, 18, 28, .72); }
-  #accountView[hidden], #tempoView[hidden], #playerView[hidden] { display: none; }
+  #accountView[hidden], #tempoView[hidden], #playerView[hidden], #noticeView[hidden] { display: none; }
   #playerFacts { white-space: pre-line; }
   .seats button.who { display: inline; min-height: 0; padding: 0; margin: 0; background: none; border: 0; box-shadow: none; color: inherit; font: inherit; font-weight: 600; text-decoration: underline dotted; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .card.account { display: grid; gap: 14px; }
@@ -87,6 +87,9 @@
   .seats li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 48px;
     padding: 6px 8px 6px 10px; border: 1px solid var(--line); border-radius: 10px; background: rgba(8, 18, 28, .35); }
   .seats li.open { border-style: dashed; background: transparent; }
+  .seats li.kickable { grid-template-columns: minmax(0, 1fr) auto auto; }
+  .seats button.kick { min-height: 0; width: 34px; height: 34px; padding: 0; border-radius: 50%; background: #b3261e; border: 0;
+    color: #fff; font-size: 16px; font-weight: 700; line-height: 1; box-shadow: none; }
   .seats .name { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 15px; color: var(--ink); }
   .seats .name b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .seats li.open .name b { font-weight: 400; color: var(--muted); }
@@ -565,7 +568,7 @@
 </script>
 </head>
 <body>
-<div class="version" id="version">v0.417</div>
+<div class="version" id="version">v0.418</div>
 <section id="start" class="sea">
   <div class="start-inner">
     <svg id="startArt" class="art" role="img" aria-label="En ö med fält, skogar, kullar och berg"></svg>
@@ -590,6 +593,12 @@
 </section>
 
 <!-- Spelarkonto (Gustafs önskemål 2026-12-09): krävs för att spela; visas när enheten inte är inloggad på något konto -->
+<section id="noticeView" hidden>
+  <div class="card account">
+    <p id="noticeText" class="lead"></p>
+    <button id="noticeOk" class="primary" type="button">OK</button>
+  </div>
+</section>
 <section id="playerView" hidden>
   <div class="card account">
     <h2 id="playerName"></h2>
