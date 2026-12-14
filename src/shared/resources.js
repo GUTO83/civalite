@@ -23,7 +23,7 @@
 //   improvement  byggnaden på en förädlad ruta (3D, resources.js i render): "farm", "tent", "lodge",
 //             "quarry", "mine", "pasture" eller "boat" (fiskebåt på vattnet); saknas den ritas ett vanligt staket
 //   cityFood  mat per runda som boningen får för varje sådan resurs den har (Gustafs beslut 2026-12-04)
-//   look      utseende: model (form: "sheaf", "fish", "stones", "shards", "deer", "horse") och color (huvudfärg)
+//   look      utseende: model (form: "sheaf", "fish", "stones", "shards", "deer", "horse", "cattle") och color (huvudfärg)
 //
 // En ruta har högst en utströdd resurs (plus de som följer terrängen). De utströdda prövas i
 // den ordning de står här.
@@ -46,7 +46,7 @@ export const RESOURCES = {
   },
   deer: {
     name: "Vilt",
-    place: { terrains: ["forest", "tundra"], chance: 0.1 },
+    place: { terrains: ["forest", "tundra"], chance: 0.123 },   // 0,1 → 0,123: lika vanligt som vete (Gustafs önskemål 2026-12-14)
     revealedBy: "hunting",
     cityFood: 1,
     improvement: "tent",
@@ -81,6 +81,16 @@ export const RESOURCES = {
     cityFood: 1,          // som vilt (Gustafs önskemål 2026-12-09)
     improvement: "boat",  // en fiskebåt
     look: { model: "fish", color: 0xc9d6de },
+  },
+  // Boskap (Gustafs önskemål 2026-12-14): fungerar som vilt (+1 mat per runda när rutan är förädlad), en ko och ett får.
+  // Sist i listan så att de andra resursernas placering inte ändras; lite ovanligare än vete och vilt.
+  cattle: {
+    name: "Boskap",
+    place: { terrains: ["field", "tundra"], chance: 0.082 },
+    revealedBy: "husbandry",
+    cityFood: 1,
+    improvement: "pasture",
+    look: { model: "cattle", color: 0x8a5a3c },
   },
 };
 

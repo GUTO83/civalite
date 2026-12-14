@@ -100,6 +100,34 @@ const ONE = {
     g.rotation.y = -0.5;
     return g;
   },
+  // Ko (boskap, Gustafs önskemål 2026-12-14): brun med vit fläck, små horn
+  cow(color) {
+    const g = new THREE.Group();
+    const bx = (w, h, d) => geo(`cb${w},${h},${d}`, () => new THREE.BoxGeometry(w, h, d));
+    g.add(part(bx(0.075, 0.07, 0.16), color, 0, 0.11, 0));                                  // kropp
+    g.add(part(bx(0.077, 0.05, 0.06), R.tail, 0, 0.12, -0.02));                              // vit fläck
+    for (const [x, z] of [[-0.025, 0.055], [0.025, 0.055], [-0.025, -0.055], [0.025, -0.055]])
+      g.add(part(bx(0.02, 0.08, 0.02), darker(color, 0.6), x, 0.04, z));                     // ben
+    g.add(part(bx(0.045, 0.045, 0.055), color, 0, 0.15, 0.1));                                // huvud
+    g.add(part(bx(0.035, 0.025, 0.02), R.tail, 0, 0.135, 0.13));                              // mule
+    const horn = geo("cowHorn", () => new THREE.CylinderGeometry(0.005, 0.007, 0.035, 3));
+    for (const s of [-1, 1]) g.add(part(horn, R.horn, s * 0.03, 0.18, 0.1, 0, 0, -s * 1.1));
+    g.add(part(bx(0.01, 0.06, 0.01), darker(color, 0.6), 0, 0.1, -0.085, 0.3, 0, 0));        // svans
+    g.rotation.y = 1.1;   // från sidan
+    return g;
+  },
+  // Får (boskap): rund ullkropp, mörkt huvud och mörka ben
+  sheep() {
+    const g = new THREE.Group();
+    const wool = part(geo("sheepWool", () => new THREE.IcosahedronGeometry(0.055, 0)), 0xeeeae0, 0, 0.1, 0);
+    wool.scale.set(0.9, 0.85, 1.25);
+    g.add(wool);
+    const bx = (w, h, d) => geo(`sb${w},${h},${d}`, () => new THREE.BoxGeometry(w, h, d));
+    for (const [x, z] of [[-0.02, 0.04], [0.02, 0.04], [-0.02, -0.04], [0.02, -0.04]]) g.add(part(bx(0.014, 0.06, 0.014), 0x3a3330, x, 0.03, z));
+    g.add(part(bx(0.028, 0.032, 0.04), 0x3a3330, 0, 0.12, 0.075));                           // huvud
+    g.rotation.y = -0.9;
+    return g;
+  },
   // Fisk: en fisk som hoppar ur vattnet
   fish(color) {
     const g = new THREE.Group();
@@ -138,6 +166,8 @@ const MODELS = {
   shards: c => cluster(ONE.shards, c, [[0, 0, 1.7, 0]]),
   horse: c => cluster(ONE.horse, c, [[0, 0, 1.6, 0], [0.24, 0.12, 1.35, 0.9], [-0.08, 0.26, 1.15, -0.7]]),
   fish: c => cluster(ONE.fish, c, [[0, 0, 1.7, 0], [0.22, 0.14, 1.4, 2.2], [-0.14, 0.2, 1.2, 4]]),
+  // boskap: en ko och ett får
+  cattle: c => { const g = cluster(ONE.cow, c, [[0, 0, 1.6, 0]]); g.add(cluster(ONE.sheep, c, [[0.26, 0.2, 1.5, 0]])); return g; },
 };
 
 // ---- Byggnader på förädlade rutor ----

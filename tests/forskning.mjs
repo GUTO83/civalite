@@ -8,10 +8,10 @@ let games = 0, learned = 0, bad = 0, leaks = 0;
 const expectError = (fn, why) => { try { fn(); bad++; console.log("borde ha nekats:", why); } catch { /* rätt */ } };
 // erorna (Gustafs plan 2026-12-14): varje teknologi har en era; 80 % av stenåldern ger antiken (bara visning än)
 for (const t of Object.keys(TECHS)) if (!ERAS[TECHS[t].era]) { bad++; console.log("ingen era", t); }
-// regelversion 25: stenåldern har 10 teknologier (med Tidiga redskap, utan Beridet bågskytte), 8 krävs
-if (playerEra(START_TECHS, 25) !== "stone" || eraProgress(START_TECHS, 25).stone.needed !== 8) bad++;
+// regelversion 25: stenåldern har 11 teknologier (med Tidiga redskap och Boskapsskötsel, utan Beridet bågskytte), 9 krävs
+if (playerEra(START_TECHS, 25) !== "stone" || eraProgress(START_TECHS, 25).stone.needed !== 9) bad++;
 { const stone = eraTechs("stone", 25);
-  if (playerEra(stone.slice(0, 8), 25) !== "ancient" || playerEra(stone.slice(0, 7), 25) !== "stone") { bad++; console.log("fel era"); } }
+  if (playerEra(stone.slice(0, 9), 25) !== "ancient" || playerEra(stone.slice(0, 8), 25) !== "stone") { bad++; console.log("fel era"); } }
 if (JSON.stringify(START_TECHS) !== '["woodworking"]') bad++;
 for (const r of Object.values(RESOURCES)) if (r.revealedBy && !TECHS[r.revealedBy]) { bad++; console.log("okänd teknologi", r.revealedBy); }
 if (JSON.stringify(availableTechs(START_TECHS)) !== '["hunting","fishing","agriculture","flintknapping","roadbuilding"]') { bad++; console.log("fel val", availableTechs(START_TECHS)); }
@@ -97,7 +97,7 @@ console.log({ games, learned, bad, leaks });
 // Beridet bågskytte (Gustafs beslut 2026-12-14): antiken, kostar 44 från regelversion 25, 36 i äldre spel
 {
   if (TECHS.horsearchery.era !== "ancient" || techCost("horsearchery", 25) !== 44 || techCost("horsearchery", 24) !== 36) { bad++; console.log("fel kostnad/era"); }
-  if (eraProgress(["earlytools"], 25).stone.total !== 10 || eraProgress(["earlytools"], 25).stone.needed !== 8) { bad++; console.log("fel antal i stenåldern"); }
+  if (eraProgress(["earlytools"], 25).stone.total !== 11 || eraProgress(["earlytools"], 25).stone.needed !== 9) { bad++; console.log("fel antal i stenåldern"); }
   if (bad) process.exit(1);
 }
 

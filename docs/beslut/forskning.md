@@ -61,3 +61,8 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   spel med regelversion 25 (`cost25`, `techCost(t, rules)`); äldre spel 36. Stenåldern har nu 10 teknologier i nya spel (8 krävs).
 - Gustafs önskemål 2026-12-14 (v0.405): Skjuta från hästryggen heter Beridet bågskytte (i alla spel; bara namnet).
 - Gustafs beslut 2026-12-14 (v0.406, regelversion 25): Jordbruk kräver Jakt (i stället för Tidiga redskap).
+- Gustafs önskemål 2026-12-14 (v0.407, regelversion 25): teknologin Boskapsskötsel (`husbandry`, stenåldern) visar resursen Boskap
+  (`cattle`), som fungerar som vilt: +1 mat per runda när rutan är förädlad. Claudes val: kräver Jakt, kostar 20, förädlas med hage
+  (`pasture`, som hästar), ligger på fält och tundra. Utseende: en ko och ett får. Förekomst i nya kartor: vete, vilt och boskap
+  ungefär lika vanliga, boskap lite ovanligare (vilt 0,1 → 0,123; boskap 0,082; ca 480/490/420 per 60 kartor). Stenåldern har nu
+  11 teknologier i nya spel (9 krävs).

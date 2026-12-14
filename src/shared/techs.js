@@ -57,6 +57,11 @@ export const TECHS = {
   earlytools: { era: "stone", name: "Tidiga redskap", cost: 0, requires: [], fromRules: 25,
     icon: `<path d="M6 20l8-8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
       <path d="M11.5 5.5l3-2 6 6-2 3z" fill="currentColor"/>` },   // stenhammare
+  // Boskapsskötsel (Gustafs önskemål 2026-12-14, regelversion 25): boskap syns och kan förädlas, som vilt. Krav (Jakt) och
+  // kostnad (20) är Claudes förslag.
+  husbandry: { era: "stone", name: "Boskapsskötsel", cost: 20, requires: ["hunting"], fromRules: 25,
+    icon: `<path d="M4 6c1.5 0 3 1 3.5 2h9C17 7 18.5 6 20 6c0 2-1 3-2.5 3.2V15a5.5 5.5 0 0 1-11 0V9.2C5 9 4 8 4 6z" fill="currentColor"/>
+      <ellipse cx="12" cy="16.5" rx="3.2" ry="2.2" fill="rgba(17,27,38,.55)"/>` },   // kohuvud med mule
   fishing: { era: "stone", name: "Fiske", cost: 16, requires: ["woodworking"], requires25: ["earlytools"],
     icon: `<path d="M2.5 12c3.5-6 11-6.5 15-0.2-4 6.3-11.5 5.8-15 .2z" fill="currentColor"/>
       <path d="M17 11.8l4.5-4v8.4z" fill="currentColor"/>` },   // fisk

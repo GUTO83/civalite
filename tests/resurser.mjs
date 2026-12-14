@@ -72,7 +72,7 @@ for (let g = 0; g < 10; g++) {
 }
 delete RESOURCES.testmalm;
 // vad en resurs ger (klick i boningsfönstret, Gustafs beslut 2026-12-05)
-for (const [r, want] of [["wheat", "+1 mat per runda"], ["deer", "+1 mat per runda"], ["flint", "Flintyxa"], ["horse", "Häst"], ["wood", "pallisad"]])
+for (const [r, want] of [["wheat", "+1 mat per runda"], ["deer", "+1 mat per runda"], ["cattle", "+1 mat per runda"], ["flint", "Flintyxa"], ["horse", "Häst"], ["wood", "pallisad"]])
   if (!resourceEffects(r).some(t => t.includes(want))) { bad++; console.log("fel förklaring", r, resourceEffects(r)); }
 if (resourceEffects("stone").join() !== "Ger inget än") { bad++; console.log("sten ska inte ge något än"); }
 console.log({ maps, ...counts, woods, hidden, bad, leaks });
