@@ -60,3 +60,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs beslut 2026-12-14 (v0.404): Skjuta från hästryggen hör till antiken (Hästridning stannar i stenåldern) och kostar 44 i
   spel med regelversion 25 (`cost25`, `techCost(t, rules)`); äldre spel 36. Stenåldern har nu 10 teknologier i nya spel (8 krävs).
 - Gustafs önskemål 2026-12-14 (v0.405): Skjuta från hästryggen heter Beridet bågskytte (i alla spel; bara namnet).
+- Gustafs beslut 2026-12-14 (v0.406, regelversion 25): Jordbruk kräver Jakt (i stället för Tidiga redskap).

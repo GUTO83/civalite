@@ -60,7 +60,7 @@ export const TECHS = {
   fishing: { era: "stone", name: "Fiske", cost: 16, requires: ["woodworking"], requires25: ["earlytools"],
     icon: `<path d="M2.5 12c3.5-6 11-6.5 15-0.2-4 6.3-11.5 5.8-15 .2z" fill="currentColor"/>
       <path d="M17 11.8l4.5-4v8.4z" fill="currentColor"/>` },   // fisk
-  agriculture: { era: "stone", name: "Jordbruk", cost: 20, requires: ["woodworking"], requires25: ["earlytools"],
+  agriculture: { era: "stone", name: "Jordbruk", cost: 20, requires: ["woodworking"], requires25: ["hunting"],
     icon: `<path d="M12 22V8" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/>
       <g fill="currentColor"><ellipse cx="12" cy="4.6" rx="2.1" ry="3.1"/>
       <ellipse cx="8.7" cy="9.4" rx="1.9" ry="3" transform="rotate(-38 8.7 9.4)"/><ellipse cx="15.3" cy="9.4" rx="1.9" ry="3" transform="rotate(38 15.3 9.4)"/>
@@ -92,8 +92,8 @@ export const techName = id => TECHS[id]?.name ?? id;
 // En spelares teknologier. Spel som skapades innan teknologier fanns får START_TECHS.
 export const playerTechs = (state, seat) => state.techs?.[seat] ?? START_TECHS;
 
-// En teknologis krav i spelets regelversion: från version 25 kräver Jakt, Fiske, Jordbruk, Flintarbete och Vägbygge Tidiga
-// redskap i stället för Träarbete, och Brobygge kräver både Vägbygge och Träarbete (Gustafs beslut 2026-12-14)
+// En teknologis krav i spelets regelversion: från version 25 kräver Jakt, Fiske, Flintarbete och Vägbygge Tidiga redskap
+// i stället för Träarbete, Jordbruk kräver Jakt, och Brobygge kräver både Vägbygge och Träarbete (Gustafs beslut 2026-12-14)
 // En teknologis kostnad i spelets regelversion (Beridet bågskytte: 44 från version 25, Gustafs beslut 2026-12-14)
 export const techCost = (t, rules = 1) => (rules >= 25 && TECHS[t]?.cost25) || TECHS[t]?.cost || 0;
 export const techRequires = (t, rules = 1) => (rules >= 25 && TECHS[t]?.requires25) || TECHS[t]?.requires || [];

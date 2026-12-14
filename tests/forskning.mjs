@@ -28,8 +28,8 @@ for (let g = 0; g < 30; g++) {
   for (const r of Object.values(playerView(state, 0).map.resources)) if (RESOURCES[r].revealedBy) leaks++;
   expectError(() => setResearch(state, 0, "nope"), "okänd teknologi");
   expectError(() => setResearch(state, 0, "earlytools"), "redan känd");
-  // från start (regelversion 25): Träarbete, Jakt, Fiske, Jordbruk och Flintarbete (de fyra kräver Tidiga redskap)
-  if (JSON.stringify(researchOffer(state, 0)) !== '["woodworking","hunting","fishing","agriculture","flintknapping","roadbuilding"]') { bad++; console.log("fel val från start", researchOffer(state, 0)); }
+  // från start (regelversion 25): Träarbete, Jakt, Fiske, Flintarbete och Vägbygge (Jordbruk kräver Jakt)
+  if (JSON.stringify(researchOffer(state, 0)) !== '["woodworking","hunting","fishing","flintknapping","roadbuilding"]') { bad++; console.log("fel val från start", researchOffer(state, 0)); }
   if (researchOffer({ ...state, rulesVersion: 24, techs: [["woodworking"], ["woodworking"]] }, 0).length !== 6) { bad++; console.log("v24: fel val"); }
   state = { ...state, techs: state.techs.map(t => [...t, "woodworking"]) };
   expectError(() => setResearch(state, 1, "hunting"), "inte din tur");
@@ -48,11 +48,11 @@ for (let g = 0; g < 30; g++) {
   if (outside) expectError(() => setResearch(state, 0, outside), "inte bland valen");
   const tech = offer[g % offer.length];
   state = setResearch(state, 0, tech).state;
-  const before = researchTurnsLeft(state.research[0], tech, researchPerRound(state.cities, 0));
+  const before = researchTurnsLeft(state.research[0], tech, researchPerRound(state.cities, 0), state.rulesVersion);
   let rounds = 0;
   while (!state.techs[0].includes(tech) && rounds < 40) { rounds++; state = endTurn(endTurn(state, 0).state, 1).state; }
   if (!state.techs[0].includes(tech)) { bad++; console.log("fick aldrig", tech); continue; }
-  if (rounds < 6 || rounds > 18) { bad++; console.log("konstig tid", tech, rounds); }
+  if (rounds < 6 || rounds > 22) { bad++; console.log("konstig tid", tech, rounds); }   // 22: Stenhuggning kostar 40
   if (rounds > before) { bad++; console.log("långsammare än beräknat", rounds, before); }   // boningen växer, så det går ofta fortare
   if (state.research[0].tech !== null || state.research[0].points < 0) bad++;
   // regelversion 10 (Gustafs önskemål 2026-12-11): inget överskott när teknologin blir klar
@@ -98,5 +98,13 @@ console.log({ games, learned, bad, leaks });
 {
   if (TECHS.horsearchery.era !== "ancient" || techCost("horsearchery", 25) !== 44 || techCost("horsearchery", 24) !== 36) { bad++; console.log("fel kostnad/era"); }
   if (eraProgress(["earlytools"], 25).stone.total !== 10 || eraProgress(["earlytools"], 25).stone.needed !== 8) { bad++; console.log("fel antal i stenåldern"); }
+  if (bad) process.exit(1);
+}
+
+// Jordbruk kräver Jakt (regelversion 25)
+{
+  const st = createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 7500 });
+  const offer = techs => researchOffer({ ...st, techs: [techs, techs] }, 0);
+  if (offer(["earlytools"]).includes("agriculture") || !offer(["earlytools", "hunting"]).includes("agriculture")) { bad++; console.log("Jordbruk ska kräva Jakt"); }
   if (bad) process.exit(1);
 }
