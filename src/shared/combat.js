@@ -43,20 +43,25 @@ export const inCanoe = (unit, map) => !!terrainInfo(map.terrain[gridOf(map).inde
 export const RIVER_CITY_DEFENSE = 0.25;
 export const riverCity = (unit, map, cities, rules = 1) => rules >= 27 && onCity(unit, map, cities)
   && !!map.rivers?.[gridOf(map).index(unit.q, unit.r)]?.length;
-// rules: spelets regelversion
-export function defenseBonus(unit, map, cities = null, forts = null, rules = 1) {
-  const tile = onCity(unit, map, cities) ? 0 : tileDefense(map, gridOf(map).index(unit.q, unit.r));
+// Mot distansanfall ger floden ingen försvarsbonus, varken flodrutan eller boningen vid floden (Gustafs beslut 2026-12-14,
+// regelversion 27).
+export const riverHelps = (rules, vsRanged) => !(vsRanged && rules >= 27);
+const riverDefense = (map, i) => (map.rivers?.[i]?.length ? FEATURES.river?.defense ?? 0 : 0);
+// rules: spelets regelversion; vsRanged: anfallet är ett distansanfall
+export function defenseBonus(unit, map, cities = null, forts = null, rules = 1, vsRanged = false) {
+  const i = gridOf(map).index(unit.q, unit.r);
+  const tile = onCity(unit, map, cities) ? 0 : tileDefense(map, i) - (riverHelps(rules, vsRanged) ? 0 : riverDefense(map, i));
   return tile + (isFortified(unit) ? FORTIFY_BONUS : 0) + (wallAt(unit, map, cities, forts) ? WALL_DEFENSE : 0)
-    + (inCanoe(unit, map) ? CANOE_DEFENSE : 0) + (riverCity(unit, map, cities, rules) ? RIVER_CITY_DEFENSE : 0);
+    + (inCanoe(unit, map) ? CANOE_DEFENSE : 0) + (riverCity(unit, map, cities, rules) && riverHelps(rules, vsRanged) ? RIVER_CITY_DEFENSE : 0);
 }
 
 // Styrkan i en strid: grundstyrka (distansstyrkan när en bågskytt skjuter), lägre när figuren är
 // skadad (halv styrka vid nästan 0), och för den som försvarar sig rutans och förskansningens
 // försvarsbonus. En bågskytt som själv blir anfallen försvarar sig med sin vanliga styrka.
-export function combatStrength(unit, map, defending, cities = null, forts = null, rules = 1) {
+export function combatStrength(unit, map, defending, cities = null, forts = null, rules = 1, vsRanged = false) {
   const base = !defending && isRanged(unit) ? unitRangedStrength(unit) : unitStrength(unit);   // med utrustning (flintyxa)
   const health = 0.5 + 0.5 * (unitHp(unit) / maxHp(unit));
-  return base * health * (defending ? 1 + defenseBonus(unit, map, cities, forts, rules) : 1 + (inCanoe(unit, map) ? CANOE_ATTACK : 0));
+  return base * health * (defending ? 1 + defenseBonus(unit, map, cities, forts, rules, vsRanged) : 1 + (inCanoe(unit, map) ? CANOE_ATTACK : 0));
 }
 
 // Väntad skada (utan slump): { toDefender, toAttacker }
@@ -79,15 +84,15 @@ export function predictAttack(world, unit, q, r) {
     const city = onCity(u, world.map, world.cities);   // i en boning: som ett fält
     const bonuses = !defending ? [{ name: "I kanot", value: inCanoe(u, world.map) ? CANOE_ATTACK : 0 }].filter(b => b.value) : [
       { name: terrainInfo(t)?.name ?? "Terrängen", value: city ? 0 : terrainInfo(t)?.defense ?? 0 },
-      { name: "Flod", value: !city && world.map.rivers?.[tile]?.length ? FEATURES.river?.defense ?? 0 : 0 },
+      { name: "Flod", value: !city && riverHelps(world.rulesVersion ?? 1, isRanged(unit)) && world.map.rivers?.[tile]?.length ? FEATURES.river?.defense ?? 0 : 0 },
       { name: "Förskansad", value: isFortified(u) ? FORTIFY_BONUS : 0 },
       { name: wallAt(u, world.map, world.cities, world.forts) ?? "", value: wallAt(u, world.map, world.cities, world.forts) ? WALL_DEFENSE : 0 },
       { name: "I kanot", value: inCanoe(u, world.map) ? CANOE_DEFENSE : 0 },
-      { name: "Boning vid flod", value: riverCity(u, world.map, world.cities, world.rulesVersion ?? 1) ? RIVER_CITY_DEFENSE : 0 },
+      { name: "Boning vid flod", value: riverCity(u, world.map, world.cities, world.rulesVersion ?? 1) && riverHelps(world.rulesVersion ?? 1, isRanged(unit)) ? RIVER_CITY_DEFENSE : 0 },
     ].filter(b => b.value);
     const base = !defending && isRanged(u) ? unitRangedStrength(u) : unitStrength(u);
     return { unit: u, base, hp: unitHp(u), maxHp: maxHp(u),
-      health: 0.5 + 0.5 * (unitHp(u) / maxHp(u)), bonuses, strength: combatStrength(u, world.map, defending, world.cities, world.forts, world.rulesVersion ?? 1) };
+      health: 0.5 + 0.5 * (unitHp(u) / maxHp(u)), bonuses, strength: combatStrength(u, world.map, defending, world.cities, world.forts, world.rulesVersion ?? 1, isRanged(unit)) };
   };
   const ranged = isRanged(unit);
   const attacker = side(unit, false), defender = side(military, true);
@@ -208,7 +213,7 @@ export function applyAttack(state, seat, unitId, q, r) {
   let attHp = unitHp(unit), defHp = military ? unitHp(military) : 0;
   let toAttacker = 0, toDefender = 0;
   if (military) {
-    const exp = expectedDamage(combatStrength(unit, state.map, false), combatStrength(military, state.map, true, state.cities, state.forts, state.rulesVersion ?? 1));
+    const exp = expectedDamage(combatStrength(unit, state.map, false), combatStrength(military, state.map, true, state.cities, state.forts, state.rulesVersion ?? 1, isRanged(unit)));
     toDefender = Math.max(0, Math.round(exp.toDefender) + roll());
     toAttacker = ranged ? 0 : Math.max(0, Math.round(exp.toAttacker) + roll());   // den som skjuter skadas inte
     defHp -= toDefender;

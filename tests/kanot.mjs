@@ -43,6 +43,10 @@ ok(unitMoveCost(canoe, { id: 3, owner: 0, type: "warrior", q: 0, r: 0, gear: { h
   const plain = combatStrength(w(fi), st.map, true, city(fi), null, 27);
   ok(Math.abs(combatStrength(w(ri), st.map, true, city(ri), null, 27) - plain * (1 + RIVER_CITY_DEFENSE)) < 1e-9, "boning vid flod +25 %");
   ok(Math.abs(combatStrength(w(ri), st.map, true, city(ri), null, 26) - plain) < 1e-9, "v26: ingen bonus");
+  // mot distansanfall ingen flodbonus (regelversion 27)
+  ok(Math.abs(combatStrength(w(ri), st.map, true, city(ri), null, 27, true) - plain) < 1e-9, "boning vid flod: ingen bonus mot distans");
+  ok(Math.abs(combatStrength(w(ri), st.map, true, null, null, 27, true) - combatStrength(w(fi), st.map, true, null, null, 27, true)) < 1e-9, "flodruta: ingen bonus mot distans");
+  ok(combatStrength(w(ri), st.map, true, null, null, 26, true) > combatStrength(w(fi), st.map, true, null, null, 26, true), "v26: flodbonus även mot distans");
 }
 console.log(`kanot: ${checks} kontroller, bad ${bad}`);
 if (bad) process.exit(1);
