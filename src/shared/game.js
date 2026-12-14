@@ -1701,7 +1701,10 @@ export function playerView(state, seat) {
     // civilisationer spelaren har upptäckt och relationen till dem
     contacts: (state.met?.[seat] ?? []).map(s => ({ seat: s, relation: relationBetween(state, seat, s), ...(state.eliminated?.includes(s) ? { out: true } : {}),
       // varför allians inte går (bara vid Vänlig)
-      ...(relationBetween(state, seat, s) === "friendly" && allianceBlock(state, seat, s) ? { allianceBlock: allianceBlock(state, seat, s) } : {}) })),
+      ...(relationBetween(state, seat, s) === "friendly" && allianceBlock(state, seat, s) ? { allianceBlock: allianceBlock(state, seat, s) } : {}),
+      // deras relation med de andra civilisationer spelaren har mött (Gustafs önskemål 2026-12-14); null = de har inte mötts
+      others: (state.met?.[seat] ?? []).filter(t => t !== s && !state.eliminated?.includes(t))
+        .map(t => ({ seat: t, relation: (state.met?.[s] ?? []).includes(t) ? relationBetween(state, s, t) : null })) })),
     eliminated: state.eliminated ?? [],   // spelare som är ute (har förlorat alla boningar)
     resigned: state.resigned ?? [],       // av dem: de som gett upp
     ...(state.winner != null ? { winner: state.winner } : {}),   // den som vunnit (bara en spelare kvar)

@@ -212,3 +212,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   Krig: allierade får frågan när kriget börjar gälla. Begäran och återkallad passage: som förut. Äldre spel: direkt som förut.
 - Gustafs beslut 2026-12-14 (v0.427, regelversion 26 – inga sådana spel hade startat): även Återkalla fri passage gäller först när
   den som återkallade avslutar sin tur; då försvinner passagen och enheterna flyttas ut.
+- Gustafs önskemål 2026-12-14 (v0.444): diplomatirutan visar också civilisationens relationer med de andra civilisationer man själv
+  har mött ("Deras relationer:", med färgprick och smiley; "har inte mötts" om de inte har mötts). Vyn: `contacts[].others`.
+  Utslagna civilisationer visas inte.

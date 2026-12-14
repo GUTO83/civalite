@@ -721,6 +721,21 @@ function openDialog(seat) {
   face.innerHTML = moodFace(contact.relation);
   rel.append(face, RELATION_NAMES[contact.relation] ?? contact.relation);   // bara relationen; namnen står i rubriken
   body.append(rel);
+  // deras relation med andra civilisationer du har mött (Gustafs önskemål 2026-12-14)
+  if (contact.others?.length && !contact.out) {
+    const list = Object.assign(document.createElement("div"), { className: "dlg-others" });
+    list.append(Object.assign(document.createElement("span"), { className: "cw-muted", textContent: "Deras relationer:" }));
+    for (const o of contact.others) {
+      const row = Object.assign(document.createElement("div"), { className: "dlg-rel small" });
+      const dot = Object.assign(document.createElement("span"), { className: "dlg-dot" });
+      dot.style.background = colorOf(o.seat);
+      const m = Object.assign(document.createElement("span"), { className: "dlg-mood" });
+      if (o.relation) m.innerHTML = moodFace(o.relation);
+      row.append(dot, `${playerLabel(o.seat)}: `, m, o.relation ? RELATION_NAMES[o.relation] ?? o.relation : "har inte mötts");
+      list.append(row);
+    }
+    body.append(list);
+  }
   // fri passage åt något håll (Gustafs önskemål 2026-12-11)
   const me = shown.data.seat;
   if (hasPassage(pv, me, seat)) body.append(Object.assign(document.createElement("p"), { className: "cw-muted", textContent: "Du har fri passage inom deras gräns." }));
