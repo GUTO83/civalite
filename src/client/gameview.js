@@ -1717,7 +1717,7 @@ function showTileInfo(panel, i) {
     if (!improved) kids.push(line("En arbetare kan utvinna en resurs på rutan; då har boningen 1 av resursen.", "hint"));
   }
   const cost = tileMoveCost(pv.map, i);
-  kids.push(line(cost == null ? "Går inte att gå på" : `Rörelse ${cost}`));
+  kids.push(line(cost == null ? "Går inte att gå på" : `Rörelsekostnad ${cost}`));
   if (hasRoad(pv, i)) kids.push(line(river ? "Bro: räknas som väg; längs vägen kostar ett steg som ett fält, plus ett steg till" : "Väg: längs vägen kostar ett steg som ett fält, plus ett steg till", "hint"));
   if (river) kids.push(line("Längs floden går det som på ett vanligt fält", "hint"));
   if (terrainInfo(t).freshWater) kids.push(line("Ger färskvatten åt rutorna runt omkring", "hint"));
