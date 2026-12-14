@@ -45,7 +45,7 @@ export function formatTurnTime(seconds) {
 export const GAME_TEMPOS = {
   alert: { name: "Var på tå", text: "snitt per drag högst 1 timme", max: 3600 },
   soon: { name: "Så snart du kan", text: "snitt per drag 1 timme till 1 dygn", max: 86400 },
-  week: { name: "Ses nästa vecka", text: "snitt per drag över 1 dygn", max: Infinity },
+  week: { name: "Om en dag eller två", text: "snitt per drag över 1 dygn", max: Infinity },
 };
 export const DEFAULT_TEMPO = "soon";
 
