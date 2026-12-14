@@ -223,10 +223,10 @@
   /* upptäckta civilisationer, till vänster om turknappen (Gustafs beslut 2026-12-04) */
   .contacts { position: fixed; top: 17px; right: 80px; z-index: 2; display: flex; flex-direction: row-reverse; gap: 8px; }
   .contact { width: 44px; height: 44px; padding: 0; border-radius: 50%; display: grid; place-items: center;
-    background: var(--civ); color: #fff; border: 4px solid var(--civ);   /* kant i civilisationens färg med svart rand på båda sidor (Gustafs önskemål 2026-12-14) */
-    box-shadow: 0 0 0 1.5px #000, 0 3px 10px rgba(0, 0, 0, .35);
+    background: var(--civ); color: #fff; border: 4px solid var(--civ);   /* kant i civilisationens färg med vit rand på båda sidor (Gustafs önskemål 2026-12-14) */
+    box-shadow: 0 0 0 1.5px #fff, 0 3px 10px rgba(0, 0, 0, .35);
     font: 400 19px/1 Marcellus, Georgia, serif; text-shadow: 0 1px 2px rgba(0, 0, 0, .6); }
-  .contact svg { width: 100%; height: 100%; display: block; border-radius: 50%; box-shadow: 0 0 0 1.5px #000; }   /* inre svarta randen */
+  .contact svg { width: 100%; height: 100%; display: block; border-radius: 50%; box-shadow: 0 0 0 1.5px #fff; }   /* inre vita randen */
   .contactwrap { position: relative; display: block; }
   .contactwrap.out { opacity: .35; }   /* civilisationen är ute (Gustafs beslut 2026-12-04) */
   .contactwrap.self { margin-left: 6px; }   /* den egna civilisationen, lite avskild från de andra */
@@ -569,7 +569,7 @@
 </script>
 </head>
 <body>
-<div class="version" id="version">v0.432</div>
+<div class="version" id="version">v0.433</div>
 <section id="start" class="sea">
   <div class="start-inner">
     <svg id="startArt" class="art" role="img" aria-label="En ö med fält, skogar, kullar och berg"></svg>
