@@ -146,3 +146,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs beslut 2026-12-15 (v0.469, regelversion 31): en boning på en kulle ger försvararen kullens försvarsbonus (+25 %, raden
   "Kulle" i anfallsrutan), utöver boning vid flod, pallisad och förskansning. Förut räknades boningens ruta alltid som ett fält.
   Andra terränger under en boning (t.ex. skog) räknas fortfarande som fält (Claudes tolkning).
+- Gustafs beslut 2026-12-15 (v0.470, regelversion 32): ingen slump i striderna – skadan är alltid den väntade, avrundad
+  (`damageSpread` i combat.js; samma i förhandsbeskedet). Version 31 och äldre: ±DAMAGE_SPREAD.

@@ -138,4 +138,24 @@ for (let seed = 500; seed < 560 && enterChecks < 10; seed++) {
 }
 if (enterChecks < 5) { bad++; console.log("för få fall för närstridsvillkoret"); }
 
+// regelversion 32 (Gustafs beslut 2026-12-15): ingen slump – samma strid ger alltid samma skada, och den väntade
+{
+  const base = createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 4242 });
+  const g = gridOf(base.map);
+  const a = base.map.terrain.findIndex((t, k) => t === "field" && !base.map.rivers?.[k]?.length
+    && g.neighbors(k).some(({ j }) => j !== undefined && base.map.terrain[j] === "field" && !base.map.rivers?.[j]?.length));
+  const d = g.neighbors(a).find(({ j }) => j !== undefined && base.map.terrain[j] === "field" && !base.map.rivers?.[j]?.length).j;
+  const units = [{ id: 1, owner: 0, type: "warrior", ...g.coord(a), mp: 2, hp: 10 }, { id: 2, owner: 1, type: "warrior", ...g.coord(d), hp: 10 }];
+  for (const rules of [31, 32]) {
+    const seen = new Set();
+    for (let c = 0; c < 12; c++) {
+      const st = { ...base, rulesVersion: rules, units, cities: [], currentSeat: 0, combats: c, relations: { "0-1": "war" } };
+      const ev = applyAttack(st, 0, 1, g.coord(d).q, g.coord(d).r).event.payload;
+      seen.add(`${ev.toDefender}/${ev.toAttacker}`);
+    }
+    const exp = expectedDamage(3, 3);
+    if (rules >= 32 && (seen.size !== 1 || ![...seen][0].startsWith(String(Math.round(exp.toDefender))))) { bad++; console.log("v32: slump kvar", [...seen]); }
+    if (rules < 32 && seen.size < 2) { bad++; console.log("v31: ingen slump", [...seen]); }
+  }
+}
 console.log({ fights, avgTaken: n ? [(sumA / n).toFixed(2), (sumD / n).toFixed(2)] : null, bad, leaks });
