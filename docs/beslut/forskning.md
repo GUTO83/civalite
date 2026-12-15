@@ -81,3 +81,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   valen, servern nekar `set_research`). Man går över till nästa era när man har 80 % av sin eras teknologier (`playerEra`,
   `eraAllowed` i techs.js). I teknologiträdet står "Kräver antiken" (osv.) på sådana teknologier i stället för kostnaden.
   Version 29 och äldre: alla eror när som helst.
+- Gustafs önskemål 2026-12-15 (v0.480): eran som hette Antiken heter "Tidiga antiken – bronsåldern" (bara namnet; id `ancient`).

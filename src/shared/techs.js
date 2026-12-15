@@ -23,7 +23,7 @@
 // (playerEra, eraAllowed); förut gick det när som helst.
 export const ERAS = {
   stone: { name: "Stenåldern" },
-  ancient: { name: "Antiken" },
+  ancient: { name: "Tidiga antiken – bronsåldern" },   // namnet: Gustafs önskemål 2026-12-15 (förut Antiken)
   medieval: { name: "Medeltiden" },
   renaissance: { name: "Renässansen" },
   industrial: { name: "Industrialismen" },
