@@ -541,7 +541,8 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
           cs.push(ROAD_RGB.map((c, k) => c + (BRIDGE_RGB[k] - c) * b));
         }
         addRoad(x, z, pts, ys, cs);
-        if (pts === bridgeSeg) addRailings(x, z, pts, ys, pts.map(([px, pz]) => 1 - smooth(ROAD_BRIDGE_IN, ROAD_BRIDGE_OUT, distToLines(lines, px, pz))));
+        // i en boning inga räcken: de stack upp genom foten på figurer som står där (Gustafs önskemål 2026-12-15)
+        if (pts === bridgeSeg && !cityTiles.has(i)) addRailings(x, z, pts, ys, pts.map(([px, pz]) => 1 - smooth(ROAD_BRIDGE_IN, ROAD_BRIDGE_OUT, distToLines(lines, px, pz))));
         riverPts.push(...pts);   // ingen dekor på vägen
       }
       // en liten roddbåt på floden bredvid bron (Gustafs beslut 2026-12-05): punkten på floden en bit från vägen,
