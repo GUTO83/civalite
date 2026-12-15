@@ -99,6 +99,12 @@ export const TECHS = {
   bridgebuilding: { era: "stone", name: "Brobygge", cost: 32, requires: ["roadbuilding"], requires25: ["roadbuilding", "woodworking"], effect: "broar över floder, så att vägen kan fortsätta",
     icon: `<path d="M2.5 8.5h19V15H18c-.8-3-2.8-4.5-6-4.5S6.8 12 6 15H2.5z" fill="currentColor"/>
       <path d="M2 19c2.5-1.5 5-1.5 7 0s4.5 1.5 7 0 4.5-1.5 6 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>` },   // enkel valvbro över vatten (Gustafs önskemål 2026-12-13)
+  // Bronssmide (Gustafs beslut 2026-12-15, regelversion 36): den första teknologin i tidiga antiken; de andra i eran kräver
+  // den (ERA_GATE). Ingen effekt än; kostnad 36: Claudes förslag (som eras billigaste).
+  bronzeworking: { era: "ancient", name: "Bronssmide", cost: 36, requires: [], fromRules: 36,
+    icon: `<path d="M2.5 11h13c.5 2 2.5 3 6 3v1.6c-3 0-4.6 1.2-5.2 2.9H14v1.5h3v2.5H6v-2.5h3V18.5H7.5C7 15.5 5 13.5 2.5 13z" fill="currentColor"/>
+      <path d="M5.5 9L12.5 2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+      <rect x="9.6" y="0.3" width="9" height="4.2" rx="0.8" transform="rotate(45 14.1 2.4)" fill="currentColor"/>` },   // städ och hammare
   // forskningsbar från regelversion 24 (Gustafs beslut 2026-12-14); antiken; kostnad 40 (Claudes förslag, mer än stenålderns dyraste)
   masonry: { era: "ancient", name: "Stenhuggning", cost: 40, requires: ["woodworking"], fromRules: 24,
     icon: `<g fill="currentColor"><rect x="2.5" y="14" width="9" height="6" rx="1"/><rect x="12.5" y="14" width="9" height="6" rx="1"/>
@@ -119,7 +125,14 @@ export const playerTechs = (state, seat) => state.techs?.[seat] ?? START_TECHS;
 // i stället för Träarbete, Jordbruk kräver Jakt, och Brobygge kräver både Vägbygge och Träarbete (Gustafs beslut 2026-12-14)
 // En teknologis kostnad i spelets regelversion (Beridet bågskytte: 44 från version 25, Gustafs beslut 2026-12-14)
 export const techCost = (t, rules = 1) => (rules >= 25 && TECHS[t]?.cost25) || TECHS[t]?.cost || 0;
-export const techRequires = (t, rules = 1) => (rules >= 25 && TECHS[t]?.requires25) || TECHS[t]?.requires || [];
+// Regelversion 36 (Gustafs beslut 2026-12-15): erans första teknologi (ERA_GATE) krävs av alla andra i eran
+export const ERA_GATE = { ancient: "bronzeworking" };
+export const ERA_GATE_RULES = 36;
+export const techRequires = (t, rules = 1) => {
+  const own = (rules >= 25 && TECHS[t]?.requires25) || TECHS[t]?.requires || [];
+  const gate = rules >= ERA_GATE_RULES ? ERA_GATE[TECHS[t]?.era] : null;
+  return gate && gate !== t && !own.includes(gate) ? [...own, gate] : own;
+};
 
 // Teknologier spelaren kan forska på nu: har dem inte, men har allt de kräver, och de går att
 // forska på (inte available: false)

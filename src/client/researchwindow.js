@@ -34,8 +34,11 @@ let treeOpen = false;
 const NODE_W = 150, NODE_H = 56, GAP_X = 42, GAP_Y = 12, ERA_GAP = 70, HEAD_H = 46;
 function techTree(o) {
   const rules = o.rulesVersion ?? 1;
-  const list = Object.keys(TECHS).filter(t => TECHS[t].available !== false && (TECHS[t].fromRules ?? 1) <= rules);
+  const all = Object.keys(TECHS).filter(t => TECHS[t].available !== false && (TECHS[t].fromRules ?? 1) <= rules);
+  // teknologier i en senare era än ens egen syns inte alls (regelversion 30; Gustafs önskemål 2026-12-15)
+  const list = all.filter(t => o.techs.includes(t) || eraAllowed(t, o.techs, rules));
   const eras = Object.keys(ERAS).filter(e => list.some(t => TECHS[t].era === e));
+  const laterEra = e => all.some(t => Object.keys(ERAS).indexOf(TECHS[t].era) > Object.keys(ERAS).indexOf(e));
   // djup inom eran: krav från tidigare eror räknas inte
   const depth = {};
   const d = t => depth[t] ?? (depth[t] = Math.max(0, ...techRequires(t, rules).filter(r => list.includes(r) && TECHS[r].era === TECHS[t].era).map(r => d(r) + 1)));
@@ -70,7 +73,7 @@ function techTree(o) {
     const band = el("div", "tt-era");
     band.style.left = `${x0}px`; band.style.width = `${colX(last) + NODE_W + 12 - x0}px`; band.style.height = `${H + 8}px`;
     const p = progress[e];
-    band.append(el("b", "", ERAS[e].name), el("small", "", `${p.have} av ${p.total}` + (k + 1 < eras.length ? ` · ${p.needed} för nästa era` : "")));
+    band.append(el("b", "", ERAS[e].name), el("small", "", `${p.have} av ${p.total}` + (laterEra(e) ? ` · ${p.needed} för nästa era` : "")));
     area.append(band);
   });
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");

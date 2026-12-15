@@ -82,3 +82,8 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   `eraAllowed` i techs.js). I teknologiträdet står "Kräver antiken" (osv.) på sådana teknologier i stället för kostnaden.
   Version 29 och äldre: alla eror när som helst.
 - Gustafs önskemål 2026-12-15 (v0.480): eran som hette Antiken heter "Tidiga antiken – bronsåldern" (bara namnet; id `ancient`).
+- Gustafs beslut 2026-12-15 (v0.481, regelversion 36): ny teknologi Bronssmide (tidiga antiken, kostnad 36 – Claudes förslag, ingen
+  effekt än, städ och hammare). När man går över till tidiga antiken är den erans enda val; alla andra teknologier i eran kräver
+  den utöver sina egna krav (`ERA_GATE` i techs.js). Version 35 och äldre: ingen Bronssmide.
+- Gustafs önskemål 2026-12-15 (v0.481): teknologiträdet visar inte teknologier i en senare era än ens egen (regelversion 30 och
+  senare; förut med texten "Kräver …"). Eran man är i säger fortfarande hur många som krävs för nästa era.

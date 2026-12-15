@@ -1,7 +1,7 @@
 // Forskning: boningarnas storlek ger forskning varje runda; när den räcker får spelaren
 // teknologin och resursen den låser upp syns. Bara tillgängliga teknologier kan väljas.
 import { createGame, foundCity, endTurn, setResearch, playerView, researchPerRound, researchTurnsLeft, researchOffer } from "../src/shared/game.js";
-import { TECHS, START_TECHS, availableTechs, ERAS, eraProgress, playerEra, eraTechs, techCost } from "../src/shared/techs.js";
+import { TECHS, START_TECHS, availableTechs, ERAS, eraProgress, playerEra, eraTechs, techCost, techRequires } from "../src/shared/techs.js";
 import { RESOURCES } from "../src/shared/resources.js";
 
 let games = 0, learned = 0, bad = 0, leaks = 0;
@@ -125,5 +125,20 @@ console.log({ games, learned, bad, leaks });
   const st = { ...createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 31 }), rulesVersion: 30, currentSeat: 0 };
   try { setResearch({ ...st, techs: [few, few] }, 0, "masonry"); fail("servern ska neka Stenhuggning i stenåldern"); } catch { /* rätt */ }
   console.log(`eralås: bad ${bad}`);
+  if (bad) process.exit(1);
+}
+// Regelversion 36 (Gustafs beslut 2026-12-15): i tidiga antiken går först bara Bronssmide; de andra kräver den
+{
+  let bad = 0;
+  const fail = m => { bad++; console.log("FEL:", m); };
+  const known = ["earlytools"];
+  while (playerEra(known, 36) === "stone") { const n = availableTechs(known, 36).find(t => TECHS[t].era === "stone"); if (!n) break; known.push(n); }
+  const anc = rules => availableTechs(known, rules).filter(t => TECHS[t].era === "ancient");
+  if (JSON.stringify(anc(36)) !== JSON.stringify(["bronzeworking"])) fail(`v36: valen i antiken ${anc(36)}`);
+  if (anc(35).includes("bronzeworking") || !anc(35).length) fail(`v35: ${anc(35)}`);
+  const after = availableTechs([...known, "bronzeworking"], 36).filter(t => TECHS[t].era === "ancient");
+  if (!after.includes("masonry") || after.includes("bronzeworking")) fail(`v36 efter Bronssmide: ${after}`);
+  if (!techRequires("sailing", 36).includes("bronzeworking") || techRequires("sailing", 35).includes("bronzeworking")) fail("Seglings krav");
+  console.log(`bronssmide: bad ${bad}`);
   if (bad) process.exit(1);
 }

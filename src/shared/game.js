@@ -61,6 +61,8 @@ import { GAME_TEMPOS } from "./players.js";
 //      passage) börjar gälla när
 //      den som valde avslutar sin tur (Gustafs beslut 2026-12-14)
 //  27: den som försvarar en boning på en flod får +25 %; mot distansanfall ger floden ingen försvarsbonus (Gustafs beslut 2026-12-14)
+//  36: tidiga antiken börjar med Bronssmide: den är erans enda teknologi utan andra krav, och de andra i eran kräver den
+//      (ERA_GATE i techs.js; Gustafs beslut 2026-12-15). Teknologiträdet visar inte senare eror än ens egen (gränssnitt).
 //  35: en ny boning kostar inte längre bosättarens hemboning mat (tar bort den delen av 28; bosättare kan fortfarande inte
 //      överlåtas; Gustafs beslut 2026-12-15)
 //  34: slumpen i striderna tillbaka men nedtonad: oftast den väntade skadan, ±1 med 20 % chans åt vardera hållet
@@ -77,7 +79,7 @@ import { GAME_TEMPOS } from "./players.js";
 //      första steg med alla poäng kvar (Gustafs önskemål 2026-12-15; version 28: som andra steg)
 //  28: en boning som anläggs av en bosättare med hemboning kostar den hemboningen FOUNDED_FOOD (2) mat per runda så länge båda
 //      har samma ägare (city.founder), och en bosättare kan inte överlåtas till en annan boning (Gustafs beslut 2026-12-15)
-export const RULES_VERSION = 35;
+export const RULES_VERSION = 36;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const PLAYER_COLORS = ["#d8453d", "#3a7bd5", "#e9b824", "#8e5cc9", "#2fa36b", "#e27b2e"];
