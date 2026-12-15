@@ -61,13 +61,15 @@ import { GAME_TEMPOS } from "./players.js";
 //      passage) börjar gälla när
 //      den som valde avslutar sin tur (Gustafs beslut 2026-12-14)
 //  27: den som försvarar en boning på en flod får +25 %; mot distansanfall ger floden ingen försvarsbonus (Gustafs beslut 2026-12-14)
+//  31: en boning på en kulle ger försvararen kullens försvarsbonus (+25 %); förut räknades boningen som ett fält
+//      (cityHillDefense i combat.js; Gustafs beslut 2026-12-15)
 //  30: teknologier i en senare era än spelarens egen går inte att forska på; man går över till nästa era när man har 80 % av
 //      sin eras teknologier (eraAllowed i techs.js; Gustafs beslut 2026-12-15; version 29: alla eror när som helst)
 //  29: en stridande enhet som går ut på vattnet (i kanot) får all förflyttning förbrukad, och den går bara i land som turens
 //      första steg med alla poäng kvar (Gustafs önskemål 2026-12-15; version 28: som andra steg)
 //  28: en boning som anläggs av en bosättare med hemboning kostar den hemboningen FOUNDED_FOOD (2) mat per runda så länge båda
 //      har samma ägare (city.founder), och en bosättare kan inte överlåtas till en annan boning (Gustafs beslut 2026-12-15)
-export const RULES_VERSION = 30;
+export const RULES_VERSION = 31;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const PLAYER_COLORS = ["#d8453d", "#3a7bd5", "#e9b824", "#8e5cc9", "#2fa36b", "#e27b2e"];

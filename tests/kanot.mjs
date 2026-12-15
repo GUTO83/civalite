@@ -90,5 +90,15 @@ ok(unitMoveCost(canoe, { id: 3, owner: 0, type: "warrior", q: 0, r: 0, gear: { h
   }
   ok(cases >= 3, `för få fall (${cases})`);
 }
+// boning på en kulle: kullens försvarsbonus från regelversion 31 (Gustafs beslut 2026-12-15)
+{
+  const g = gridOf(st.map), hi = st.map.terrain.findIndex((t, k) => t === "hill" && !st.map.rivers?.[k]?.length);
+  const fi = st.map.terrain.findIndex((t, k) => t === "field" && !st.map.rivers?.[k]?.length);
+  const w = i => ({ id: 6, owner: 0, type: "warrior", ...g.coord(i), hp: 10 });
+  const city = i => [{ id: 1, owner: 0, ...g.coord(i), size: 1 }];
+  const s = (i, rules) => combatStrength(w(i), st.map, true, city(i), null, rules);
+  ok(Math.abs(s(hi, 31) - s(fi, 31) * 1.25) < 1e-9, "v31: boning på kulle +25 %");
+  ok(Math.abs(s(hi, 30) - s(fi, 30)) < 1e-9, "v30: boning på kulle som fält");
+}
 console.log(`kanot: ${checks} kontroller, bad ${bad}`);
 if (bad) process.exit(1);

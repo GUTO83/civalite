@@ -143,3 +143,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   bara "Anfaller · ingen försvarsbonus" och styrkan halverades utan förklaring).
 - Gustafs önskemål 2026-12-15 (v0.468, ersätter beskedet i v0.455 som låg ovanpå det vanliga): skadan fienden tog står i samma besked
   som efter varje eget anfall, t.ex. "Din figur tog 3 i skada, fiendens krigare tog 4 i skada och står kvar." (eller "och föll").
+- Gustafs beslut 2026-12-15 (v0.469, regelversion 31): en boning på en kulle ger försvararen kullens försvarsbonus (+25 %, raden
+  "Kulle" i anfallsrutan), utöver boning vid flod, pallisad och förskansning. Förut räknades boningens ruta alltid som ett fält.
+  Andra terränger under en boning (t.ex. skog) räknas fortfarande som fält (Claudes tolkning).

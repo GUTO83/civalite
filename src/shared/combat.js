@@ -47,10 +47,12 @@ export const riverCity = (unit, map, cities, rules = 1) => rules >= 27 && onCity
 // regelversion 27).
 export const riverHelps = (rules, vsRanged) => !(vsRanged && rules >= 27);
 const riverDefense = (map, i) => (map.rivers?.[i]?.length ? FEATURES.river?.defense ?? 0 : 0);
+// En boning räknas som ett fält, men från regelversion 31 ger en boning på en kulle kullens försvarsbonus (Gustafs beslut 2026-12-15)
+export const cityHillDefense = (map, i, rules = 1) => (rules >= 31 && map.terrain[i] === "hill" ? terrainInfo("hill")?.defense ?? 0 : 0);
 // rules: spelets regelversion; vsRanged: anfallet är ett distansanfall
 export function defenseBonus(unit, map, cities = null, forts = null, rules = 1, vsRanged = false) {
   const i = gridOf(map).index(unit.q, unit.r);
-  const tile = onCity(unit, map, cities) ? 0 : tileDefense(map, i) - (riverHelps(rules, vsRanged) ? 0 : riverDefense(map, i));
+  const tile = onCity(unit, map, cities) ? cityHillDefense(map, i, rules) : tileDefense(map, i) - (riverHelps(rules, vsRanged) ? 0 : riverDefense(map, i));
   return tile + (isFortified(unit) ? FORTIFY_BONUS : 0) + (wallAt(unit, map, cities, forts) ? WALL_DEFENSE : 0)
     + (inCanoe(unit, map) ? CANOE_DEFENSE : 0) + (riverCity(unit, map, cities, rules) && riverHelps(rules, vsRanged) ? RIVER_CITY_DEFENSE : 0);
 }
@@ -83,7 +85,7 @@ export function predictAttack(world, unit, q, r) {
     const tile = grid.index(u.q, u.r), t = world.map.terrain[tile];
     const city = onCity(u, world.map, world.cities);   // i en boning: som ett fält
     const bonuses = !defending ? [{ name: "I kanot", value: inCanoe(u, world.map) ? CANOE_ATTACK : 0 }].filter(b => b.value) : [
-      { name: terrainInfo(t)?.name ?? "Terrängen", value: city ? 0 : terrainInfo(t)?.defense ?? 0 },
+      { name: terrainInfo(t)?.name ?? "Terrängen", value: city ? cityHillDefense(world.map, tile, world.rulesVersion ?? 1) : terrainInfo(t)?.defense ?? 0 },
       { name: "Flod", value: !city && riverHelps(world.rulesVersion ?? 1, isRanged(unit)) && world.map.rivers?.[tile]?.length ? FEATURES.river?.defense ?? 0 : 0 },
       { name: "Förskansad", value: isFortified(u) ? FORTIFY_BONUS : 0 },
       { name: wallAt(u, world.map, world.cities, world.forts) ?? "", value: wallAt(u, world.map, world.cities, world.forts) ? WALL_DEFENSE : 0 },
