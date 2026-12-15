@@ -170,3 +170,8 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-15 (v0.484, ändrar v0.483): bondgårdarna på fälten inom en bonings gräns är borttagna helt
   (makeFarmstead och placeringen i gameview.js). Hyddorna i boningen behåller 80 % (`HUT_SCALE`); pallisaden och träfästningen
   har sin förra höjd igen (0,19–0,24, portstolparna 0,3).
+- Gustafs önskemål 2026-12-15 (v0.485): när en spelare går in i tidiga antiken (med Bronssmide, regelversion 36; äldre spel vid
+  80 %) får hens boningar antika byggnader i stället för hyddor (`SETTLEMENT_BUILDERS.classical`, `makeSettlement(…, "classical")`):
+  kalkvita hus med låga valmade tegeltak och fönster på de runda hyddornas platser, och tempel (trappsteg, cella, tio kolonner,
+  bjälklag, sadeltak i tegel, gaveln mot mitten) på långhusens. Eldstaden, brunnen och stigarna är kvar. Vyn har `eras` (varje
+  spelares era, playerEra), så att alla ser rätt utseende på andras boningar.

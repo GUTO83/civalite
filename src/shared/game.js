@@ -6,7 +6,7 @@ import { TERRAIN, FEATURES, isPassable, moveCost, terrainInfo } from "./terrain.
 import { gridOf } from "./grid.js";
 import { CIVS } from "./civs.js";
 import { resourceVisible, tileResources, resourceInfo } from "./resources.js";
-import { TECHS, START_TECHS, startTechs, playerTechs, availableTechs, techCost } from "./techs.js";
+import { TECHS, START_TECHS, startTechs, playerTechs, availableTechs, techCost, playerEra } from "./techs.js";
 import { makeRng } from "./rng.js";
 import { GAME_TEMPOS } from "./players.js";
 
@@ -1768,6 +1768,8 @@ export function playerView(state, seat) {
     passage: Object.fromEntries(Object.entries(state.passage ?? {}).filter(([k]) => k.split(">").map(Number).includes(seat))),
     visible: [...visible].sort((a, b) => a - b),
     techs: playerTechs(state, seat),
+    // varje spelares era (för boningarnas utseende, Gustafs önskemål 2026-12-15)
+    eras: (state.techs ?? []).map((_, s) => playerEra(playerTechs(state, s), state.rulesVersion ?? 1)),
     research: playerResearch(state, seat),
     researchOptions: researchOffer(state, seat),   // de slumpade teknologierna spelaren kan välja mellan
     // andras enheter syns med sin hälsa (Gustafs beslut 2026-12-03), men inte hur mycket förflyttning de har kvar; en arbetare som förädlar

@@ -653,7 +653,11 @@ export function makeRuins() {
 }
 
 // Boningarnas procedurmodeller, efter namn (looks.js, settlementLook): standard är hyddorna
-const SETTLEMENT_BUILDERS = { huts: (color, ground, size, river) => makeSettlement(color, ground, size, river) };
+const SETTLEMENT_BUILDERS = {
+  huts: (color, ground, size, river) => makeSettlement(color, ground, size, river),
+  // tidiga antiken (Gustafs önskemål 2026-12-15): kalkvita hus med tegeltak och ett tempel med kolonner
+  classical: (color, ground, size, river) => makeSettlement(color, ground, size, river, "classical"),
+};
 // Sexkant (spetsen åt +z som rutorna) delad i små trianglar där varje hörn får markens höjd + lift (som hexSurface i markers.js)
 // skip(x, z): trianglar vars mitt ska utelämnas (där en flod rinner genom byn)
 function conformedHex(r, rings, heightAt, lift, skip = null) {
@@ -695,7 +699,9 @@ export function makeCityPiece(city, color, civ = null, groundAt = null, river = 
   const rot = (city.id % 6) * Math.PI / 3, sc = city.palisade ? 0.85 : 1, cr = Math.cos(rot), sr = Math.sin(rot);
   const hutGround = groundAt ? (x, z) => (groundAt(sc * (x * cr + z * sr), sc * (-x * sr + z * cr)) ?? 0) / sc : null;
   const hutRiver = river ? (x, z) => river(sc * (x * cr + z * sr), sc * (-x * sr + z * cr)) / sc : null;
-  const huts = (SETTLEMENT_BUILDERS[settlementLook(civ).build] ?? SETTLEMENT_BUILDERS.huts)(color, hutGround ?? (() => 0), city.size ?? 1, hutRiver);
+  // city.era: ägarens era (vyns eras); från tidiga antiken antika byggnader i stället för hyddor
+  const build = city.era && city.era !== "stone" ? "classical" : settlementLook(civ).build;
+  const huts = (SETTLEMENT_BUILDERS[build] ?? SETTLEMENT_BUILDERS.huts)(color, hutGround ?? (() => 0), city.size ?? 1, hutRiver);
   huts.rotation.y = rot;
   const plate = makeNamePlate(city.name, city.size, color, false, !!city.capital);
   plate.position.set(0, 0.1, 0.86);
@@ -830,7 +836,11 @@ const HUT_SCALE = 0.8;
 export const hutCount = size => Math.min(HUT_SLOTS.length, 2 + Math.max(1, size ?? 1));
 let longRoofGeo = null;
 // river(x, z): avståndet till flodens mitt (null utan flod); hyddorna, eldstaden och den trampade marken håller sig borta
-export function makeSettlement(color, ground = null, size = 1, river = null) {
+// style: "huts" (stenåldern) eller "classical" (tidiga antiken: kalkvita hus med låga tegeltak på de runda hyddornas platser,
+// tempel med kolonner på långhusens)
+const LIME = [0xefe6d2, 0xe4d6ba, 0xf3ede1], TILES = [0xb75a3c, 0xa64e33, 0xc26a40], MARBLE = 0xf1ebdc;
+let templeRoofGeo = null;
+export function makeSettlement(color, ground = null, size = 1, river = null, style = "huts") {
   const g = new THREE.Group();
   const WALLS = C.hutWalls, THATCH = C.thatch;
   const at = (x, z) => (ground ? ground(x, z) ?? 0 : 0);
@@ -869,7 +879,30 @@ export function makeSettlement(color, ground = null, size = 1, river = null) {
     const [hx, hz] = polar(a, r);
     const { base, drop } = footing(hx, hz, (kind === "long" ? 0.24 : 0.17) * s);
     const d = drop / s;
-    if (kind === "round") {
+    if (style === "classical" && kind === "round") {
+      hut.add(part(box(0.3, 0.05 + d, 0.26), C.fireStones, 0, 0.04 - (0.05 + d) / 2, 0));       // stengrund
+      hut.add(part(box(0.26, 0.15, 0.22), LIME[k % 3], 0, 0.115, 0));                         // kalkade väggar
+      const roof = part(cone(0.19, 0.085, 4), TILES[k % 3], 0, 0.232, 0, 0, Math.PI / 4, 0);    // valmat tegeltak
+      roof.scale.set(1.25, 1, 1.05);
+      hut.add(roof);
+      hut.add(part(box(0.06, 0.095, 0.02), DARK, 0, 0.088, 0.111));                          // dörröppning
+      hut.add(part(box(0.04, 0.035, 0.02), DARK, 0.085, 0.14, 0.111));                       // fönster
+    } else if (style === "classical") {
+      // tempel: trappsteg, cella, kolonner runt om, bjälklag och sadeltak i tegel; gaveln (ingången) mot mitten
+      templeRoofGeo ??= (() => {
+        const sh = new THREE.Shape([new THREE.Vector2(-0.16, 0), new THREE.Vector2(0.16, 0), new THREE.Vector2(0, 0.075)]);
+        return new THREE.ExtrudeGeometry(sh, { depth: 0.5, bevelEnabled: false }).translate(0, 0, -0.25);
+      })();
+      hut.add(part(box(0.32, 0.04 + d, 0.52), C.fireStones, 0, 0.04 - (0.04 + d) / 2, 0));     // grund
+      hut.add(part(box(0.3, 0.03, 0.5), MARBLE, 0, 0.055, 0));                               // trappsteg
+      hut.add(part(box(0.27, 0.03, 0.47), MARBLE, 0, 0.085, 0));
+      hut.add(part(box(0.15, 0.13, 0.28), LIME[k % 3], 0, 0.165, -0.04));                     // cella
+      for (const x of [-0.115, 0.115]) for (const z of [-0.2, -0.067, 0.067, 0.2]) hut.add(part(cyl(0.014, 0.016, 0.14, 6), MARBLE, x, 0.17, z));
+      for (const x of [-0.04, 0.04]) hut.add(part(cyl(0.014, 0.016, 0.14, 6), MARBLE, x, 0.17, 0.2));
+      hut.add(part(box(0.28, 0.03, 0.48), MARBLE, 0, 0.255, 0));                              // bjälklag
+      hut.add(part(templeRoofGeo, TILES[k % 3], 0, 0.27, 0));
+      hut.add(part(box(0.05, 0.08, 0.01), DARK, 0, 0.14, 0.101));                             // cellans dörr
+    } else if (kind === "round") {
       hut.add(part(cyl(0.165, 0.18, 0.05 + d, 8), C.fireStones, 0, 0.04 - (0.05 + d) / 2, 0));   // stengrund
       hut.add(part(cyl(0.15, 0.16, 0.14, 8), WALLS[k % 3], 0, 0.11, 0));
       hut.add(part(cone(0.235, 0.22, 8), THATCH[k % 3], 0, 0.29, 0));                         // tak med takskägg
