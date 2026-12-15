@@ -1,6 +1,6 @@
 // Förskansning: bara figurer som kan strida, tar turen, blir klar vid turslut, +25 % i försvar,
 // syns för andra först när den är klar, bryts när figuren går eller anfaller.
-import { createGame, endTurn, playerView, applyMove, startFortify, fortifyProblem, canStillStep, isFortified, FORTIFY_BONUS, reachableTiles } from "../src/shared/game.js";
+import { createGame, endTurn, playerView, applyMove, startFortify, fortifyProblem, canAct, foundCityProblem, isFortified, FORTIFY_BONUS, reachableTiles } from "../src/shared/game.js";
 import { applyAttack, combatStrength, tileDefense } from "../src/shared/combat.js";
 import { gridOf } from "../src/shared/grid.js";
 
@@ -117,7 +117,12 @@ for (let g = 0; g < 20; g++) {
     const st = { ...base, units: [w], cities: [], currentSeat: 0 };
     if (!reachableTiles(st, w).size) continue;
     river++;
-    ok(canStillStep(st, w), "extrasteget kvar räknas inte");
+    ok(canAct(st, w), "extrasteget kvar räknas inte");
+    ok(!canAct(st, { ...w, riverStep: true }), "extrasteget använt räknas ändå");
+    // bosättare och arbetare: samma sak (Gustafs önskemål 2026-12-15)
+    const s = { ...w, id: 78, type: "settler" };
+    ok(!/förflyttningspoäng/.test(foundCityProblem(st, s) ?? ""), `bosättaren: ${foundCityProblem(st, s)}`);
+    ok(/förflyttningspoäng/.test(foundCityProblem(st, { ...s, riverStep: true }) ?? ""), "bosättaren utan extrasteg");
     ok(unitOf(startFortify(st, 0, 77).state).fortify === "pending", "förskansa med extrasteget kvar gick inte");
     expectError(() => startFortify({ ...st, units: [{ ...w, riverStep: true }] }, 0, 77), "förskansa utan poäng och utan extrasteg");
     expectError(() => startFortify({ ...st, units: [{ ...w, viaRiver: false }] }, 0, 77), "förskansa när extrasteget är spärrat");

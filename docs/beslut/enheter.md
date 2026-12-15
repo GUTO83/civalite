@@ -119,3 +119,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   rutor med bara ägaren.
 - Gustafs önskemål 2026-12-13 (v0.366, regelversion 19): en bro förbrukar arbetaren som bygger den, som en träfästning. Version 18: arbetaren stod kvar.
 - Fel rättat 2026-12-13 (v0.381): rutan "Utvinningen av … är klar åt …" nämner boningen vars gräns rutan ligger inom (den som får resursen), inte arbetarens hemboning.
+- Gustafs önskemål 2026-12-15 (v0.456, sett i GPA9; utvidgar v0.453 för förskansning): har en enhet poängen slut men extrasteget
+  längs flod eller väg oanvänt där den står (`canAct`: inte `riverStep`, inte `viaRiver === false`, på en flodruta eller på
+  väg/boning med väg/boning intill) kan den göra allt som kräver förflyttning kvar: anlägga boning, förädla, bygga väg/bro/
+  träfästning, förskansa, förstöra, utrusta, Stå över. Anfall kräver fortfarande poäng. Ingen ny regelversion (lättar en spärr).

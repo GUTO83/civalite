@@ -14,7 +14,7 @@ import { setLoop, updateMotions } from "./render/motions.js";
 import { sleep, glide, stepTo, lunge, shoot, growIn, point, tween } from "./render/animate.js";
 import { reachableTiles, movesLeft, maxMoves, UNIT_TYPES, tileYields, tileMoveCost, hasRiver, hasFreshWater,
   foundCityProblem, cityYields, cityTerritory, borderOwners, citySize, CITY_NAME_MAX, buildTurnsLeft, speedFactor,
-  improveProblem, IMPROVE_ROUNDS, researchPerRound, maxHp, unitHp, isFortified, fortifyProblem, FORTIFY_BONUS, EQUIPMENT, equipTech, equipProblem, transferTargets, unitStrength, unitRangedStrength, unitHomeCity, resourcesOnTile,
+  improveProblem, IMPROVE_ROUNDS, researchPerRound, maxHp, unitHp, isFortified, fortifyProblem, canAct, FORTIFY_BONUS, EQUIPMENT, equipTech, equipProblem, transferTargets, unitStrength, unitRangedStrength, unitHomeCity, resourcesOnTile,
   roadProblem, hasRoad, rulesAtLeast, unitBusy, enemyZocTiles, ROAD_ROUNDS, BUILDABLE, buildRequires, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, buildInfo, fortProblem, FORT_ROUNDS, bridgeProblem, destroyFortProblem, razeRelationRisks, improvementOwner, moveRelationRisks, attackRelationRisks, pillageProblem, pillageRelationRisks, isRanged, RELATION_NAMES, diplomacyChoices, diplomacyChoice, diplomacyDelayed, hasPassage, enemyOccupied, isCapital, foundRelationRisks, expandRelationRisks, improvementCity, cityResources, cityFood, unitUpkeep, foundedUpkeep } from "../shared/game.js";
 import { attackTargets, predictAttack } from "../shared/combat.js";
 import { renderAttackWindow } from "./attackwindow.js";
@@ -980,7 +980,8 @@ function drawHud() {
       : "Enhetens hemboning. Resurser som enheten tar i anspråk (flinta till en flintyxa, hästar till en häst) räknas från den."));
     kids.push(row);
   }
-  if (unit.type === "settler" && myTurn() && left > 0) kids.push(...foundCityControls(unit));
+  const acts = canAct(pv, unit);   // poäng kvar eller extrasteget längs flod/väg (Gustafs önskemål 2026-12-15)
+  if (unit.type === "settler" && myTurn() && acts) kids.push(...foundCityControls(unit));
   if (unit.type === "worker") kids.push(...workerControls(unit));
   if (UNIT_TYPES[unit.type]?.strength) kids.push(...fortifyControls(unit));
   if (UNIT_TYPES[unit.type]?.strength) kids.push(...equipControls(unit));
@@ -988,7 +989,7 @@ function drawHud() {
   kids.push(...bridgeControls(unit));
   kids.push(...destroyFortControls(unit));
   kids.push(...transferControls(unit));
-  if (myTurn() && unit.owner === seat && left > 0 && !unitBusy(unit)) kids.push(skipButton(unit));
+  if (myTurn() && unit.owner === seat && acts && !unitBusy(unit)) kids.push(skipButton(unit));
   if (myTurn() && unit.owner === seat) kids.push(disbandButton(unit));
   details.push(...panelHints.map(t => Object.assign(document.createElement("span"), { className: "hint", textContent: t })));
   showInfoWindow(title.textContent, details, "unit:" + unit.id);
@@ -1124,8 +1125,7 @@ function fortifyControls(unit) {
   const pct = Math.round(FORTIFY_BONUS * 100);
   if (unit.fortify === "done") { panelHints.push("Går eller anfaller figuren bryts förskansningen."); return [span(`Förskansad: +${pct} % i försvar.`)]; }
   if (unit.fortify === "pending") return [span("Förskansar sig – klar när din nästa tur börjar. Anfalls figuren innan dess avbryts det.")];
-  // extrasteget längs flod eller väg kvar (shown.reach har rutor fast poängen är slut): går också (Gustafs önskemål 2026-12-15)
-  if (!myTurn() || fortifyProblem(unit, movesLeft(unit) <= 0 && !unit.riverStep && unit.viaRiver !== false && shown.reach?.size > 0)) return [];
+  if (!myTurn() || fortifyProblem(unit, shown.data.view)) return [];   // extrasteget kvar räcker (canAct)
   const btn = Object.assign(document.createElement("button"), { type: "button", className: "primary", textContent: "Förskansa" });
   btn.addEventListener("click", () => {
     if (!actions || replaying || walking) return;
@@ -1307,7 +1307,7 @@ function workerControls(unit) {
     }
     return out;
   }
-  if (!myTurn() || movesLeft(unit) <= 0) return out;
+  if (!myTurn() || !canAct(pv, unit)) return out;
   out.push(...roadControls(unit));
   out.push(...fortControls(unit));
   const i = tileIndex(unit.q, unit.r);

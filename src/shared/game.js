@@ -465,7 +465,7 @@ export const IMPROVE_ROUNDS = 3;
 // world = tillståndet (improvements) eller spelarens vy (map.improvements); techs = ägarens teknologier.
 export function improveProblem(world, unit, resource, techs = []) {
   if (unit.type !== "worker") return "Bara en arbetare kan utvinna resurser";
-  if (movesLeft(unit) <= 0) return "Arbetaren har inga förflyttningspoäng kvar";
+  if (!canAct(world, unit)) return "Arbetaren har inga förflyttningspoäng kvar";
   const i = gridOf(world.map).index(unit.q, unit.r);
   const improvements = world.improvements ?? world.map.improvements ?? {};
   // rutor utanför gränserna går också (Gustafs beslut 2026-12-03), men inte inom en annan spelares
@@ -561,7 +561,7 @@ export function roadProblem(world, unit, techs = []) {
     if ((cityResourceBalance(world, home, techs)[BRIDGE_RESOURCE]?.free ?? 0) < 1)
       return `Kräver 1 ${(resourceInfo(BRIDGE_RESOURCE)?.name ?? BRIDGE_RESOURCE).toLowerCase()} i ${home.name}`;
   }
-  if (movesLeft(unit) <= 0) return "Arbetaren har inga förflyttningspoäng kvar";
+  if (!canAct(world, unit)) return "Arbetaren har inga förflyttningspoäng kvar";
   return null;
 }
 
@@ -607,7 +607,7 @@ export function bridgeProblem(world, unit) {
   const i = gridOf(world.map).index(unit.q, unit.r);
   if (!hasRiver(world.map, i) || !hasRoad(world, i)) return "Här finns ingen bro";
   if (unit.raze) return "Figuren håller redan på att förstöra något";
-  if (movesLeft(unit) <= 0) return "Figuren har inga förflyttningspoäng kvar";
+  if (!canAct(world, unit)) return "Figuren har inga förflyttningspoäng kvar";
   return null;
 }
 export function destroyBridge(state, seat, unitId) {
@@ -647,7 +647,7 @@ export function fortProblem(world, unit, techs = []) {
   if (!home || home.owner !== unit.owner) return "Arbetaren hör inte till någon boning";
   const free = cityResourceBalance(world, home, techs)[FORT_RESOURCE]?.free ?? 0;
   if (free < 1) return `Kräver 1 ${(resourceInfo(FORT_RESOURCE)?.name ?? FORT_RESOURCE).toLowerCase()} i ${home.name}`;
-  if (movesLeft(unit) <= 0) return "Arbetaren har inga förflyttningspoäng kvar";
+  if (!canAct(world, unit)) return "Arbetaren har inga förflyttningspoäng kvar";
   return null;
 }
 export function startFort(state, seat, unitId) {
@@ -671,13 +671,12 @@ export const FORTIFY_BONUS = 0.25;
 export const isFortified = u => u.fortify === "done" || u.fortified === true;
 
 // Varför figuren inte kan förskansa sig, eller null om det går
-// canStep: figuren kan fortfarande ta ett steg (extrasteget längs flod eller väg) fast poängen är slut – då går det också
-// att förskansa sig (Gustafs önskemål 2026-12-15); se canStillStep
-export function fortifyProblem(unit, canStep = false) {
+// world (spelet eller vyn): med extrasteget längs flod eller väg kvar går det också att förskansa sig (canAct)
+export function fortifyProblem(unit, world = null) {
   if (!UNIT_TYPES[unit.type]?.strength) return "Bara figurer som kan strida kan förskansa sig";
   if (unit.fortify === "done") return "Figuren är redan förskansad";
   if (unit.fortify === "pending") return "Figuren förskansar sig redan";
-  if (movesLeft(unit) <= 0 && !canStep) return "Figuren har inga förflyttningspoäng kvar";
+  if (!canAct(world, unit)) return "Figuren har inga förflyttningspoäng kvar";
   return null;
 }
 
@@ -699,7 +698,7 @@ export function pillageProblem(world, unit) {
   const owner = improvementOwner(world, i);
   if (owner == null || owner === unit.owner) return "Bara andra spelares utvinningar kan förstöras";
   if (unit.raze) return "Figuren håller redan på att förstöra något";
-  if (movesLeft(unit) <= 0) return "Figuren har inga förflyttningspoäng kvar";
+  if (!canAct(world, unit)) return "Figuren har inga förflyttningspoäng kvar";
   return null;
 }
 // Hur relationen till ägaren skulle ändras (för varningen; current(other) = relationen nu)
@@ -761,7 +760,7 @@ export function destroyFortProblem(world, unit) {
   const i = gridOf(world.map).index(unit.q, unit.r);
   if (fortsOf(world)[i] == null) return "Här finns ingen träfästning";
   if (unit.raze) return "Figuren håller redan på att förstöra något";
-  if (movesLeft(unit) <= 0) return "Figuren har inga förflyttningspoäng kvar";
+  if (!canAct(world, unit)) return "Figuren har inga förflyttningspoäng kvar";
   return null;
 }
 export function destroyFort(state, seat, unitId) {
@@ -813,15 +812,23 @@ export function startFortify(state, seat, unitId) {
   if (state.currentSeat !== seat) throw new Error("Det är inte din tur");
   const unit = state.units.find(u => u.id === unitId);
   if (!unit || unit.owner !== seat) throw new Error("Det är inte din enhet");
-  const problem = fortifyProblem(unit, canStillStep(state, unit));
+  const problem = fortifyProblem(unit, state);
   if (problem) throw new Error(problem);
   const units = state.units.map(u => (u.id === unitId ? { ...u, mp: 0, riverStep: true, fortify: "pending" } : u));
   return { state: { ...state, units }, event: { type: "fortify", seat, payload: { unitId } } };
 }
 
-// Kan figuren gå någonstans fast poängen är slut, med extrasteget längs flod eller väg? (world: spelet eller vyn)
-export const canStillStep = (world, unit) => movesLeft(unit) <= 0 && !unit.riverStep && unit.viaRiver !== false
-  && reachableTiles(world, unit).size > 0;
+// Kan enheten fortfarande göra något den här turen: poäng kvar, eller extrasteget längs flod eller väg oanvänt där den står
+// (på en flodruta, eller på väg/boning med väg/boning intill). Allt som kräver förflyttning kvar (anlägga boning, förädla,
+// bygga, förskansa, förstöra, utrusta, stå över) går då också (Gustafs önskemål 2026-12-15, sett i GPA9). Anfall kräver poäng.
+export function canAct(world, unit) {
+  if (movesLeft(unit) > 0) return true;
+  if (unit.riverStep || unit.viaRiver === false || !world?.map) return false;
+  const grid = gridOf(world.map), i = grid.index(unit.q, unit.r);
+  if (world.map.rivers?.[i]?.length) return true;
+  const roads = roadsOf(world), roadLike = j => !!roads[j] || (world.cities ?? []).some(c => grid.index(c.q, c.r) === j);
+  return roadLike(i) && grid.neighbors(i).some(({ j }) => j !== undefined && roadLike(j));
+}
 
 // Upptagen (Gustafs önskemål 2026-12-12): arbetar, förskansar sig eller är förskansad, förstör något eller utrustas –
 // då finns inget "Stå över"
@@ -832,7 +839,7 @@ export function skipUnit(state, seat, unitId) {
   if (state.currentSeat !== seat) throw new Error("Det är inte din tur");
   const unit = state.units.find(u => u.id === unitId);
   if (!unit || unit.owner !== seat) throw new Error("Det är inte din enhet");
-  if (movesLeft(unit) <= 0) throw new Error("Enheten har inga förflyttningspoäng kvar");
+  if (!canAct(state, unit)) throw new Error("Enheten har inga förflyttningspoäng kvar");
   if (unitBusy(unit)) throw new Error("Enheten är redan upptagen");
   const units = state.units.map(u => (u.id === unitId ? { ...u, mp: 0, riverStep: true } : u));
   return { state: { ...state, units }, event: { type: "skip", seat, payload: { unitId } } };
@@ -872,7 +879,7 @@ export function equipProblem(world, unit, item, techs = []) {
   const tech = equipTech(item, unit.type);
   if (!techs.includes(tech)) return `Kräver ${TECHS[tech]?.name ?? tech}`;
   if (unit.gear?.[item]) return `Figuren har redan ${e.name.toLowerCase()}`;
-  if (movesLeft(unit) <= 0) return "Figuren har inga förflyttningspoäng kvar";
+  if (!canAct(world, unit)) return "Figuren har inga förflyttningspoäng kvar";
   const home = unitHomeCity(world, unit);
   if (!home) return "Figuren hör inte till någon boning";
   if (!cityTerritory(world.map, home).includes(gridOf(world.map).index(unit.q, unit.r))) return `Figuren måste stå inom ${home.name}s gräns`;
@@ -1153,7 +1160,7 @@ export function setCapital(state, seat, cityId) {
 
 export function foundCityProblem(world, unit) {
   if (unit.type !== "settler") return "Bara en bosättare kan anlägga en boning";
-  if (movesLeft(unit) <= 0) return "Bosättaren har inga förflyttningspoäng kvar";
+  if (!canAct(world, unit)) return "Bosättaren har inga förflyttningspoäng kvar";
   const grid = gridOf(world.map);
   if (terrainInfo(world.map.terrain[grid.index(unit.q, unit.r)])?.sea) return "Det går inte att anlägga en boning på vattnet";
   const near = (world.cities ?? []).find(c => grid.dist(c, unit) < CITY_MIN_DIST);

@@ -28,7 +28,7 @@ for (let g = 0; g < 40 && cases < 15; g++) {
   const at = i => ({ id: 9, owner: 0, type: "warrior", ...grid.coord(i), mp: 2, hp: 10 });
   const worker = i => ({ ...at(i), type: "worker" });
   ok(pillageProblem({ ...st, units: [worker(outT)] }, worker(outT)) != null, "arbetare kan inte förstöra");
-  ok(pillageProblem(st, { ...at(outT), mp: 0 }) != null, "kräver förflyttning kvar");
+  ok(pillageProblem(st, { ...at(outT), mp: 0, riverStep: true }) != null, "kräver förflyttning kvar");
   ok(pillageProblem(st, { ...at(outT), owner: 1 }) != null, "inte egna förädlingar");
   // utanför gränsen: fientlig
   const s1 = { ...st, units: [at(outT)] };

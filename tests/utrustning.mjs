@@ -40,7 +40,7 @@ for (let g = 0; g < 30; g++) {
   // utanför hembonings gräns går det inte
   const outside = [...Array(grid.count).keys()].find(i => state.map.terrain[i] != null && !terr.includes(i));
   ok(/gräns/.test(equipProblem(state, { ...warrior(), ...grid.coord(outside) }, "flintaxe", TECHS) ?? ""), "bara inom hembonings gräns");
-  ok(equipProblem(state, { ...warrior(), mp: 0 }, "flintaxe", TECHS) != null, "kräver förflyttning kvar");
+  ok(equipProblem(state, { ...warrior(), mp: 0, riverStep: true }, "flintaxe", TECHS) != null, "kräver förflyttning kvar");
   ok(equipProblem(state, { ...warrior(), type: "archer" }, "flintaxe", TECHS) != null, "bågskytten får ingen flintyxa");
   ok(equipProblem(state, { ...warrior(), type: "archer" }, "horse", TECHS) == null, "bågskytten kan få häst");
   ok(equipProblem(state, { ...warrior(), type: "archer" }, "horse", TECHS.filter(t => t !== "horsearchery"))?.startsWith("Kräver Beridet bågskytte"), "bågskytten kräver Beridet bågskytte");
