@@ -166,3 +166,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   boningar M". Version 27: ingen kostnad, bosättare kan överlåtas.
 - Gustafs önskemål 2026-12-15 (v0.457, ändrar v0.299): svältmärket ovanför namnskylten visas så fort boningen äter mer än den får,
   även när matförrådet täcker bristen (och när den redan svälter). Verktygstipset: "… har brist på mat".
+- Gustafs önskemål 2026-12-15 (v0.465): "Gör till säte" när det inte är ens tur gick inte att trycka på men såg likadan ut; nu står
+  "Kan flyttas hit på din tur" i grått. Länkknappar som inte går att trycka på (`.cw-link:disabled`) är grå.

@@ -335,6 +335,9 @@ export function renderCityWindow(root, o) {
       const right = el("span", "", "Flyttas hit när din nästa tur börjar · ");
       right.append(undo);
       capRow.append(el("span", "", "Säte"), right);
+    } else if (own.length > 1 && !myTurn) {
+      // inte ens tur: knappen gick inte att trycka på men såg likadan ut (Gustafs önskemål 2026-12-15)
+      capRow.append(el("span", "", "Säte"), el("span", "cw-muted", "Kan flyttas hit på din tur"));
     } else if (own.length > 1) {
       const move = el("button", "cw-link", "Gör till säte");
       move.type = "button";
