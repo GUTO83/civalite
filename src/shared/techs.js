@@ -18,9 +18,9 @@
 //   icon      symbol (SVG-innehåll i en ruta 24×24, färg currentColor) som visas på forskningsknappen
 
 // Erorna i ordning (Gustafs plan 2026-12-14). Man går vidare till nästa era när man har forskat fram ERA_SHARE (80 %)
-// av sin eras teknologier; alla teknologier räknas. Man kan forska på teknologier i senare eror när som helst;
-// varje teknologi har sin egen kostnad (cost), senare eror kostar mer. Än så länge visas erorna bara i teknologiträdet och har ingen
-// verkan i spelet.
+// av sin eras teknologier; alla teknologier räknas. Varje teknologi har sin egen kostnad (cost), senare eror kostar mer.
+// Från regelversion 30 (Gustafs beslut 2026-12-15) går det inte att forska på teknologier i en senare era än ens egen
+// (playerEra, eraAllowed); förut gick det när som helst.
 export const ERAS = {
   stone: { name: "Stenåldern" },
   ancient: { name: "Antiken" },
@@ -125,7 +125,14 @@ export const techRequires = (t, rules = 1) => (rules >= 25 && TECHS[t]?.requires
 // forska på (inte available: false)
 // rules: spelets regelversion (state.rulesVersion; saknas = 1), för teknologier med fromRules
 export const availableTechs = (known, rules = 1) => Object.keys(TECHS).filter(t => TECHS[t].available !== false
-  && (TECHS[t].fromRules ?? 1) <= rules && !known.includes(t) && techRequires(t, rules).every(r => known.includes(r)));
+  && (TECHS[t].fromRules ?? 1) <= rules && !known.includes(t) && techRequires(t, rules).every(r => known.includes(r))
+  && eraAllowed(t, known, rules));
+// Regelversion 30 (Gustafs beslut 2026-12-15): bara teknologier i ens egen era eller tidigare går att forska på
+export const ERA_LOCK_RULES = 30;
+const eraIndex = e => Object.keys(ERAS).indexOf(e);
+export function eraAllowed(t, known, rules = 1) {
+  return rules < ERA_LOCK_RULES || eraIndex(TECHS[t]?.era) <= eraIndex(playerEra(known, rules));
+}
 
 // Teknologierna i en era som finns i spelets regelversion (rules), i TECHS ordning
 export const eraTechs = (era, rules = 1) => Object.keys(TECHS).filter(t => TECHS[t].era === era
@@ -142,7 +149,7 @@ export function eraProgress(known, rules = 1) {
 }
 
 // Spelarens era: den första eran där hen ännu inte har ERA_SHARE av teknologierna, eller den sista eran som har
-// teknologier. Ingen verkan i spelet än (Gustafs plan 2026-12-14).
+// teknologier. Från regelversion 30 styr den vilka teknologier som går att forska på (eraAllowed).
 export function playerEra(known, rules = 1) {
   const progress = eraProgress(known, rules);
   const withTechs = Object.keys(ERAS).filter(e => progress[e].total > 0);

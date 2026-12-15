@@ -77,3 +77,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   en boning kan inte anläggas på vattnet (foundCityProblem).
 - Gustafs önskemål 2026-12-14 (v0.423, regelversion 25): Segling (`sailing`, antiken) kräver Träarbete och Kanotbygge. Ingen
   effekt än; kostnad 48 (Claudes förslag).
+- Gustafs beslut 2026-12-15 (v0.466, regelversion 30): teknologier i en senare era än ens egen går inte att forska på (inte bland
+  valen, servern nekar `set_research`). Man går över till nästa era när man har 80 % av sin eras teknologier (`playerEra`,
+  `eraAllowed` i techs.js). I teknologiträdet står "Kräver antiken" (osv.) på sådana teknologier i stället för kostnaden.
+  Version 29 och äldre: alla eror när som helst.

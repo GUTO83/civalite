@@ -35,7 +35,7 @@ for (let g = 0; g < 30; g++) {
   expectError(() => setResearch(state, 1, "hunting"), "inte din tur");
   // Stenhuggning: går att forska på från regelversion 24, inte i äldre spel
   expectError(() => setResearch({ ...state, rulesVersion: 23 }, 0, "masonry"), "Stenhuggning i regelversion 23");
-  if (!researchOffer(state, 0).includes("masonry")) { bad++; console.log("Stenhuggning saknas bland valen"); }
+  if (!researchOffer({ ...state, rulesVersion: 29 }, 0).includes("masonry")) { bad++; console.log("Stenhuggning saknas bland valen"); }
   if (researchOffer({ ...state, rulesVersion: 23 }, 0).includes("masonry")) { bad++; console.log("Stenhuggning bland valen i version 23"); }
   state = foundCity(state, 0, state.units.find(u => u.owner === 0 && u.type === "settler").id).state;
   // forskningsvalen (Gustafs önskemål 2026-12-13): alla man kan forska på (förut tre slumpade)
@@ -105,5 +105,25 @@ console.log({ games, learned, bad, leaks });
   const st = createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 7500 });
   const offer = techs => researchOffer({ ...st, techs: [techs, techs] }, 0);
   if (offer(["earlytools"]).includes("agriculture") || !offer(["earlytools", "hunting"]).includes("agriculture")) { bad++; console.log("Jordbruk ska kräva Jakt"); }
+  if (bad) process.exit(1);
+}
+// Regelversion 30 (Gustafs beslut 2026-12-15): ingen forskning i en senare era förrän man gått över till den (80 %)
+{
+  let bad = 0;
+  const fail = m => { bad++; console.log("FEL:", m); };
+  const stone = eraTechs("stone", 30), need = Math.ceil(stone.length * 0.8);
+  const ancient = t => TECHS[t].era !== "stone";
+  const few = ["earlytools", "woodworking"];
+  if (availableTechs(few, 30).some(ancient)) fail("v30: antiken går att forska på i stenåldern");
+  if (!availableTechs(few, 29).some(ancient)) fail("v29: antiken ska gå att forska på när som helst");
+  // en stenålder med kraven i ordning: forska fram tills 80 %
+  const known = ["earlytools"];
+  while (known.length < need) { const next = availableTechs(known, 30).find(t => !ancient(t)); if (!next) break; known.push(next); }
+  if (known.length < need) fail("kom inte till 80 % i stenåldern");
+  if (playerEra(known, 30) !== "ancient") fail(`efter ${known.length} av ${stone.length}: era ${playerEra(known, 30)}`);
+  if (!availableTechs(known, 30).some(ancient)) fail("v30: antiken ska gå efter 80 %");
+  const st = { ...createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 31 }), rulesVersion: 30, currentSeat: 0 };
+  try { setResearch({ ...st, techs: [few, few] }, 0, "masonry"); fail("servern ska neka Stenhuggning i stenåldern"); } catch { /* rätt */ }
+  console.log(`eralås: bad ${bad}`);
   if (bad) process.exit(1);
 }

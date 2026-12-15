@@ -1,7 +1,7 @@
 // Forskningsfönstret (knappen uppe till vänster): vad spelaren forskar på och hur långt det
 // kommit, och valen (teknologier spelaren kan forska på nu).
 // Ritas om från grunden varje gång; gameview.js håller reda på om det är öppet.
-import { TECHS, ERAS, availableTechs, techName, eraProgress, techRequires, techCost } from "../shared/techs.js";
+import { TECHS, ERAS, availableTechs, techName, eraProgress, techRequires, techCost, eraAllowed } from "../shared/techs.js";
 import { RESOURCES } from "../shared/resources.js";
 import { researchTurnsLeft, UNIT_TYPES, BUILDABLE, BUILDINGS, BUILDING_LIST, buildRequires } from "../shared/game.js";
 import { watch as watchIcon } from "./watch.js";
@@ -88,6 +88,8 @@ function techTree(o) {
   area.append(svg);
   for (const t of list) {
     const known = o.techs.includes(t), now = o.research.tech === t, open = !known && options.has(t);
+    // regelversion 30: i en senare era än ens egen (kraven kan vara uppfyllda) – säg vilken era som krävs
+    const eraLocked = !known && !now && !eraAllowed(t, o.techs, rules);
     // klick = börja forska på den (Gustafs önskemål 2026-12-13), bara bland valen just nu och på ens tur
     const pick = open && !now && offered.has(t) && o.myTurn;
     const node = el(pick ? "button" : "div", "tt-node" + (known ? " known" : now ? " now" : open ? " open" : " locked") + (pick ? " pick" : "") + (open && !now && !offered.has(t) ? " later" : ""));
@@ -98,7 +100,7 @@ function techTree(o) {
     ic.setAttribute("viewBox", "0 0 24 24"); ic.setAttribute("class", "tt-icon"); ic.innerHTML = TECHS[t].icon ?? "";
     const txt = el("div", "tt-text");
     txt.append(el("b", "", techName(t)), el("small", "", known ? "Klar" : now ? "Forskar nu"
-      : open && !offered.has(t) ? "Inte bland valen nu" : `${techCost(t, rules)} forskning`));   // äldre server: 3 slumpade
+      : open && !offered.has(t) ? "Inte bland valen nu" : eraLocked ? `Kräver ${ERAS[TECHS[t].era].name.toLowerCase()}` : `${techCost(t, rules)} forskning`));   // äldre server: 3 slumpade
     node.append(ic, txt);
     node.title = unlocksText(t, rules) || techName(t);
     area.append(node);
