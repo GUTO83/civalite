@@ -57,18 +57,22 @@ function boatBase(color) {
   return g;
 }
 // Kanot (Kanotbygge, Gustafs beslut 2026-12-14): en halv urgröpt stock längs z med öppningen uppåt; stridande enheter sitter
-// i den utan underkropp, som på hästen
-const CANOE_SEAT = 0.075;   // där bålens botten hamnar (lite nere i stocken)
+// i den utan underkropp, som på hästen. Gustafs önskemål 2026-12-15: figuren sitter djupare (höftskynket under relingen och
+// vattnet) och kanoten är bredare (stocken utdragen i sidled, CANOE_WIDE), så att kroppen ryms inom den.
+const CANOE_SEAT = -0.01;   // där bålens botten hamnar (under vattenytan, nere i stocken)
+const CANOE_R = 0.11, CANOE_Y = 0.09, CANOE_WIDE = 1.45, CANOE_LEN = 0.56;
 function canoeBase() {
   const g = new THREE.Group();
   // nedre halvan av en stock (öppna sidan uppåt), insidan syns
-  const shell = part(new THREE.CylinderGeometry(0.075, 0.075, 0.5, 10, 1, true, -Math.PI / 2, Math.PI), WOOD, 0, 0.1, 0, Math.PI / 2, 0, 0);
+  const shell = part(new THREE.CylinderGeometry(CANOE_R, CANOE_R, CANOE_LEN, 12, 1, true, -Math.PI / 2, Math.PI), WOOD, 0, CANOE_Y, 0, Math.PI / 2, 0, 0);
   shell.material = shell.material.clone(); shell.material.side = THREE.DoubleSide;
+  shell.scale.x = CANOE_WIDE;
   g.add(shell);
-  g.add(part(box(0.1, 0.01, 0.44), F.raft, 0, 0.04, 0));                                 // urgröpt botten, mörkare
-  for (const z of [-0.25, 0.25]) {                                                      // ändarna: halva skivor i ljust trä
-    const end = part(new THREE.CircleGeometry(0.075, 10, Math.PI, Math.PI), F.raftEnd, 0, 0.1, z);
+  g.add(part(box(0.16, 0.01, CANOE_LEN - 0.06), F.raft, 0, 0.0, 0));                      // urgröpt botten, mörkare
+  for (const z of [-CANOE_LEN / 2, CANOE_LEN / 2]) {                                    // ändarna: halva skivor i ljust trä
+    const end = part(new THREE.CircleGeometry(CANOE_R, 12, Math.PI, Math.PI), F.raftEnd, 0, CANOE_Y, z);
     end.material = end.material.clone(); end.material.side = THREE.DoubleSide;
+    end.scale.x = CANOE_WIDE;
     g.add(end);
   }
   return g;

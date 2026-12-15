@@ -153,3 +153,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   Bron ligger i samma höjd som förut. Figurer på en platt flodruta står kvar i markens höjd (Claude har inte sett det i 3D).
 - Gustafs önskemål 2026-12-15 (v0.454): Träarbetes symbol är en tydlig yxa (skaft, utsvängt blad med rundad egg och en nacke),
   lutad 32° (techs.js).
+- Gustafs önskemål 2026-12-15 (v0.459): stridande enheter i kanot sitter djupare (`CANOE_SEAT` −0,01: höftskynket under relingen
+  och vattnet, bältet vid relingen) och kanoten är bredare och lite längre (radie 0,11 utdragen 1,45 gånger i sidled, längd 0,56),
+  så att kroppen ryms inom den (models.js).
