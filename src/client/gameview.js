@@ -1410,7 +1410,7 @@ function drawCityBadges() {
       m.type = "button";
       m.className = "hungermark";
       m.innerHTML = HUNGER_ICON;
-      m.title = `${c.name} svälter`;
+      m.title = `${c.name} har brist på mat`;
       m.setAttribute("aria-label", m.title);
       m.addEventListener("click", () => { if (!replaying && !walking) openCityOverview(c); });
       shown.badges.push({ el: m, x, y: standY(c.q, c.r) + 0.1, z: z + 0.86, half: 0, above: true });
@@ -1419,13 +1419,12 @@ function drawCityBadges() {
   }
   box.replaceChildren(...els);
 }
-// Svälter boningen? Regelversion 5 (city.store): förrådet räcker inte för bristen (eller den svälter redan);
-// äldre spel: brist på mat
+// Svältmärket: boningen äter mer än den får, även när förrådet täcker bristen (Gustafs önskemål 2026-12-15; förut bara när
+// förrådet inte räckte), eller den svälter redan
 function starvingNow(pv, c) {
   const res = cityResources({ map: pv.map, cities: pv.cities }, c, pv.techs ?? []);
   const { surplus } = cityFood(pv.map, c, speed(), res, enemyTiles(), unitUpkeep(pv.units, c) + foundedUpkeep(pv.cities, c));
-  if (c.store == null) return surplus < 0;
-  return surplus < 0 && (c.starving || c.store < -surplus);
+  return surplus < 0 || !!c.starving;
 }
 // mat (samma ax som ICONS.food i citywindow.js) med ett rött snedstreck över
 const HUNGER_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true"><g color="#f3c24f"><path d="M12 22V8" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/>

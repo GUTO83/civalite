@@ -164,3 +164,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   länge båda boningarna har samma ägare (tas eller raseras någon av dem upphör kostnaden); startbosättaren (utan hemboning) kostar
   inget. En bosättare kan inte överlåtas till en annan boning (`transferProblem`). Boningens fönster visar "varav enheter N,
   boningar M". Version 27: ingen kostnad, bosättare kan överlåtas.
+- Gustafs önskemål 2026-12-15 (v0.457, ändrar v0.299): svältmärket ovanför namnskylten visas så fort boningen äter mer än den får,
+  även när matförrådet täcker bristen (och när den redan svälter). Verktygstipset: "… har brist på mat".
