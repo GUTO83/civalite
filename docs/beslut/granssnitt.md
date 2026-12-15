@@ -145,3 +145,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   stora rutan (v0.450) togs bort igen i v0.451 (Gustafs önskemål 2026-12-15).
 - Gustafs önskemål 2026-12-15 (v0.458): den lilla inforutan nere till vänster visar för en terrängruta samma rubrik som den stora
   rutan: terrängen, "med flod" och resursen, t.ex. "Skog · Vilt" (förut bara terrängen).
+- Gustafs önskemål 2026-12-15 (v0.471): forskningsknappen ligger under timglaset (avsluta tur) uppe till höger, och det röda
+  utropstecknet och guldknappen med frågetecken under den. Förut låg forskningsknappen uppe till vänster.
