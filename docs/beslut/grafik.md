@@ -164,3 +164,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-15 (v0.467): en boning på en kulle med flod ligger inte längre nere i dalgången (under grannrutorna). På
   boningens kullruta finns ingen dalgång inom 0,45 från mitten (den kommer tillbaka ut mot kanterna, så att den möter grannkullarnas
   dal), bara flodens fåra; boningen och namnskylten står på kullens höjd (`standAt` utan dal och fåra, som figurerna).
+- Gustafs önskemål 2026-12-15 (v0.483): proportionerna mellan boning och gårdar. Hyddorna i boningen 80 % av förut
+  (`HUT_SCALE`), gårdens stuga, träd och höstack 1,6 gånger förut (`FARM_SCALE`, åkrarna lika stora), och pallisadens stockar
+  85 % så höga (0,16–0,205, portstolparna 0,26), så att muren står i proportion till de mindre hyddorna.

@@ -658,6 +658,7 @@ function fieldPatch(w, d, ripe, ry) {
   p.rotation.y = ry;
   return p;
 }
+const FARM_SCALE = 1.6;
 export function makeFarmstead(seed = 0) {
   const g = new THREE.Group(), h = farmHash(seed), bit = (s, n) => (h >>> s) % n;
   const home = bit(0, 3);   // stugans plats; åkrarna på de två andra
@@ -670,9 +671,10 @@ export function makeFarmstead(seed = 0) {
     patch.position.set(x + jx, 0, z + jz);
     g.add(patch);
   });
-  // stugan (mindre än förut), ett träd bredvid och en höstack
-  const [hx, hz] = FARM_SLOTS[home], k = seed % 3, side = home === 2 ? -1 : 1;
+  // stugan, ett träd bredvid och en höstack – 1,6 gånger förut, i proportion till boningens hyddor (Gustafs önskemål 2026-12-15)
+  const [hx, hz] = FARM_SLOTS[home], k = seed % 3, side = home === 2 ? -1 : 1, F = FARM_SCALE;
   const hut = new THREE.Group();
+  hut.scale.setScalar(F);
   hut.add(part(box(0.09, 0.062, 0.07), C.walls[k], 0, 0.031, 0));
   const roof = part(cyl(0.001, 0.056, 0.105, 3), C.roofs[k], 0, 0.083, 0, 0, 0, Math.PI / 2);   // sadeltak (liggande prisma)
   roof.scale.set(1, 1, 0.72);
@@ -681,11 +683,12 @@ export function makeFarmstead(seed = 0) {
   hut.position.set(hx, 0, hz - 0.02);
   hut.rotation.y = (bit(27, 5) - 2) * 0.18;
   g.add(hut);
-  g.add(part(cyl(0.008, 0.01, 0.05, 5), C.trunk, hx + side * 0.1, 0.025, hz - 0.05));            // träd
-  g.add(part(cone(0.045, 0.11, 6), C.leaves, hx + side * 0.1, 0.1, hz - 0.05));
-  const sx = hx - side * 0.09, sz = hz + 0.06;                                                    // höstack
-  g.add(part(cyl(0.022, 0.026, 0.03, 7), C.crop, sx, 0.015, sz));
-  g.add(part(cone(0.024, 0.024, 7), C.crop, sx, 0.042, sz));
+  const tx = hx + side * 0.14, tz = hz - 0.06;                                                    // träd
+  g.add(part(cyl(0.008 * F, 0.01 * F, 0.05 * F, 5), C.trunk, tx, 0.025 * F, tz));
+  g.add(part(cone(0.045 * F, 0.11 * F, 6), C.leaves, tx, 0.1 * F, tz));
+  const sx = hx - side * 0.13, sz = hz + 0.08;                                                    // höstack
+  g.add(part(cyl(0.022 * F, 0.026 * F, 0.03 * F, 7), C.crop, sx, 0.015 * F, sz));
+  g.add(part(cone(0.024 * F, 0.024 * F, 7), C.crop, sx, 0.042 * F, sz));
   return g;
 }
 
@@ -791,7 +794,8 @@ export function makePalisade(groundAt = null, seed = 0, gates = null, { radius =
       if (gate.has(k) && t > 0.36 && t < 0.64) continue;   // porten
       if (river && river(ax + (bx - ax) * t, az + (bz - az) * t) < RIVER_CLEAR) continue;   // floden rinner igenom
       const gatePost = gate.has(k) && (Math.abs(t - 0.36) < 0.03 || Math.abs(t - 0.64) < 0.03);
-      stakes.push([ax + (bx - ax) * t, az + (bz - az) * t, gatePost ? 0.3 : 0.19 + rnd() * 0.05,
+      // höjden 85 % av förut, i proportion till de mindre hyddorna (Gustafs önskemål 2026-12-15)
+      stakes.push([ax + (bx - ax) * t, az + (bz - az) * t, gatePost ? 0.26 : 0.16 + rnd() * 0.045,
         (rnd() - 0.5) * 0.05, (rnd() - 0.5) * 0.05, s === 0 || gatePost ? 1.25 : 0.9 + rnd() * 0.2]);
     }
   }
@@ -876,6 +880,8 @@ const HUT_SLOTS = [   // vinkel, avstånd från mitten, storlek, sort – i den 
   [0.4, 0.62, 1, "round"], [2.45, 0.66, 0.9, "round"], [4.35, 0.6, 1, "long"], [1.45, 0.65, 0.85, "round"],
   [3.4, 0.65, 0.95, "round"], [5.35, 0.62, 0.9, "long"], [0.95, 0.33, 0.72, "round"], [3.9, 0.33, 0.72, "round"],
 ];
+// Hyddorna i boningen 80 % av sin förra storlek, i proportion till gårdarna på fälten (Gustafs önskemål 2026-12-15)
+const HUT_SCALE = 0.8;
 export const hutCount = size => Math.min(HUT_SLOTS.length, 2 + Math.max(1, size ?? 1));
 let longRoofGeo = null;
 // river(x, z): avståndet till flodens mitt (null utan flod); hyddorna, eldstaden och den trampade marken håller sig borta
@@ -938,9 +944,9 @@ export function makeSettlement(color, ground = null, size = 1, river = null) {
     }
     hut.position.set(hx, base, hz);
     hut.rotation.y = Math.PI / 2 - a + Math.PI;   // dörren mot mitten
-    hut.scale.setScalar(s);
+    hut.scale.setScalar(s * HUT_SCALE);
     g.add(hut);
-    const door = (kind === "long" ? 0.13 : 0.17) * s;
+    const door = (kind === "long" ? 0.13 : 0.17) * s * HUT_SCALE;
     if (!river) path(0.07 * Math.cos(a), 0.07 * Math.sin(a), hx - Math.cos(a) * door, hz - Math.sin(a) * door);   // stig till eldstaden
   });
   // eldstad mitt i byn med rök
