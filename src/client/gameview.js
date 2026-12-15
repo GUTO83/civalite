@@ -716,31 +716,36 @@ function openDialog(seat) {
   close.addEventListener("click", closeDialog);
   head.append(flag, h, close);
   const body = Object.assign(document.createElement("div"), { className: "cw-body" });
+  // "Din relation:" med smiley och namn, och till höger en knapp som visar deras alla relationer i en liten ruta
+  // (Gustafs önskemål 2026-12-15; förut stod listan direkt i dialogen och bara när de hade mött fler)
   const rel = Object.assign(document.createElement("div"), { className: "dlg-rel" });
   const face = Object.assign(document.createElement("span"), { className: "dlg-mood" });
   face.innerHTML = moodFace(contact.relation);
-  rel.append(face, RELATION_NAMES[contact.relation] ?? contact.relation);   // bara relationen; namnen står i rubriken
-  // deras relationer (Gustafs önskemål 2026-12-14): med dig överst, sedan med andra civilisationer du har mött
-  if (contact.others?.length && !contact.out) {
-    const list = Object.assign(document.createElement("div"), { className: "dlg-others" });
-    list.append(Object.assign(document.createElement("span"), { className: "cw-muted", textContent: "Deras relationer:" }));
-    const meRow = Object.assign(document.createElement("div"), { className: "dlg-rel small" });
-    const meDot = Object.assign(document.createElement("span"), { className: "dlg-dot" });
-    meDot.style.background = colorOf(shown.data.seat);
-    face.classList.add("small");
-    meRow.append(meDot, "Du: ", face, RELATION_NAMES[contact.relation] ?? contact.relation);
-    list.append(meRow);
-    for (const o of contact.others) {
-      const row = Object.assign(document.createElement("div"), { className: "dlg-rel small" });
-      const dot = Object.assign(document.createElement("span"), { className: "dlg-dot" });
-      dot.style.background = colorOf(o.seat);
-      const m = Object.assign(document.createElement("span"), { className: "dlg-mood" });
-      if (o.relation) m.innerHTML = moodFace(o.relation);
-      row.append(dot, `${playerLabel(o.seat)}: `, m, o.relation ? RELATION_NAMES[o.relation] ?? o.relation : "har inte mötts");
-      list.append(row);
-    }
-    body.append(list);
-  } else body.append(rel);
+  rel.append(Object.assign(document.createElement("span"), { className: "cw-muted", textContent: "Din relation:" }), face,
+    RELATION_NAMES[contact.relation] ?? contact.relation);
+  if (!contact.out) {
+    const all = Object.assign(document.createElement("button"), { type: "button", className: "dlg-all", textContent: "Se alla relationer" });
+    all.addEventListener("click", e => {
+      e.stopPropagation();
+      const list = Object.assign(document.createElement("div"), { className: "dlg-others" });
+      list.append(Object.assign(document.createElement("b"), { textContent: "Deras relationer" }));
+      const relRow = (dotSeat, label, relation) => {
+        const row = Object.assign(document.createElement("div"), { className: "dlg-rel small" });
+        const dot = Object.assign(document.createElement("span"), { className: "dlg-dot" });
+        dot.style.background = colorOf(dotSeat);
+        const m = Object.assign(document.createElement("span"), { className: "dlg-mood" });
+        if (relation) m.innerHTML = moodFace(relation);
+        row.append(dot, `${label}: `, m, relation ? RELATION_NAMES[relation] ?? relation : "har inte mötts");
+        return row;
+      };
+      list.append(relRow(shown.data.seat, "Du", contact.relation));
+      for (const o of contact.others ?? []) list.append(relRow(o.seat, playerLabel(o.seat), o.relation));
+      if (!contact.others?.length) list.append(Object.assign(document.createElement("span"), { className: "cw-muted", textContent: "De har inte mött någon annan civilisation." }));
+      toggleInfoPop(all, list);
+    });
+    rel.append(all);
+  }
+  body.append(rel);
   // fri passage åt något håll (Gustafs önskemål 2026-12-11)
   const me = shown.data.seat;
   if (hasPassage(pv, me, seat)) body.append(Object.assign(document.createElement("p"), { className: "cw-muted", textContent: "Du har fri passage inom deras gräns." }));
@@ -1045,7 +1050,7 @@ function toggleInfoPop(anchor, text) {
   const pop = $("infoPop");
   if (infoPopFor === anchor) { hideInfoPop(); return; }
   infoPopFor = anchor;
-  pop.textContent = text;
+  if (text instanceof Node) pop.replaceChildren(text); else pop.textContent = text;   // text eller färdigt innehåll
   pop.hidden = false;
   const a = anchor.getBoundingClientRect(), w = Math.min(260, innerWidth - 16);
   pop.style.width = w + "px";

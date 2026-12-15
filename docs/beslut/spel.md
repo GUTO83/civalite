@@ -215,3 +215,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-14 (v0.444): diplomatirutan visar också civilisationens relationer med de andra civilisationer man själv
   har mött ("Deras relationer:", med färgprick och smiley; "har inte mötts" om de inte har mötts). Vyn: `contacts[].others`.
   Utslagna civilisationer visas inte. v0.445: relationen med en själv står överst i listan ("Du: …") i stället för på egen rad.
+- Gustafs önskemål 2026-12-15 (v0.464, ändrar 2026-12-14): dialogen med en annan civilisation visar alltid "Din relation:" med
+  smiley och relationen, och till höger knappen "Se alla relationer". Den öppnar en liten ruta (samma som infosymbolerna) med
+  deras relationer: med dig först, sedan med andra du har mött ("har inte mötts" annars; "De har inte mött någon annan
+  civilisation." när listan är tom). Förut stod listan direkt i dialogen och bara när de hade mött fler än dig.
