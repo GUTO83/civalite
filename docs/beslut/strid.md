@@ -136,3 +136,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-15 (v0.453, sett i GPA9): en stridande figur kan förskansa sig även när poängen är slut, om extrasteget
   längs flod eller väg är oanvänt och den kan ta det (`canStillStep`: inte `riverStep`, inte `viaRiver === false`, minst en ruta att
   gå till). Förskansningen spärrar extrasteget. Claudes val: ingen ny regelversion (lättar bara en spärr, gäller även pågående spel).
+- Gustafs önskemål 2026-12-15 (v0.455): efter ett anfall får anfallaren ett besked överst (6 s, mörk ruta i stället för felens röda,
+  `.gamemsg.info`): "Din krigare anföll: bågskytt tog 4 i skada (och föll). Din krigare tog 2." Distansanfall: "sköt". Servern skickar
+  `attackOutcome` med svaret på draget (bara när en stridande enhet anfölls).
