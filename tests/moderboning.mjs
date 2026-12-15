@@ -5,7 +5,7 @@ import { gridOf } from "../src/shared/grid.js";
 let checks = 0, bad = 0, games = 0;
 const ok = (c, m) => { checks++; if (!c) { bad++; console.log("fel:", m); } };
 for (let g = 0; g < 30 && games < 10; g++) {
-  for (const rules of [27, 28]) {
+  for (const rules of [27, 28, 35]) {
     let state = { ...createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 7100 + g }), rulesVersion: rules };
     const grid = gridOf(state.map);
     const settler = state.units.find(u => u.owner === 0 && u.type === "settler");
@@ -25,13 +25,16 @@ for (let g = 0; g < 30 && games < 10; g++) {
     state = { ...state, units: [...state.units, s2] };
     state = foundCity(state, 0, s2.id).state;
     const daughter = state.cities.find(c => c.owner === 0 && c.id !== mother.id);
-    ok(rules >= 28 ? daughter.founder === mother.id : daughter.founder == null, `v${rules}: founder ${daughter.founder}`);
-    const cost = foundedUpkeep(state.cities, mother);
-    ok(cost === (rules >= 28 ? FOUNDED_FOOD : 0), `v${rules}: moderboningen betalar ${cost}`);
+    const paid = rules >= 28 && rules < 35;   // version 35: kostnaden borttagen
+    ok(paid ? daughter.founder === mother.id : daughter.founder == null, `v${rules}: founder ${daughter.founder}`);
+    const cost = foundedUpkeep(state.cities, mother, rules);
+    ok(cost === (paid ? FOUNDED_FOOD : 0), `v${rules}: moderboningen betalar ${cost}`);
+    // ett spel som lyfts från 34 till 35 har founder kvar men betalar inte
+    ok(foundedUpkeep(state.cities.map(c => (c.id === daughter.id ? { ...c, founder: mother.id } : c)), mother, 35) === 0, "lyft till 35 betalar ändå");
     ok(foundedUpkeep(state.cities, daughter) === 0, "dotterboningen ska inte betala");
     // annan ägare: kostnaden upphör
     const taken = state.cities.map(c => (c.id === daughter.id ? { ...c, owner: 1 } : c));
-    ok(foundedUpkeep(taken, mother) === 0, "övertagen dotterboning kostar fortfarande");
+    ok(foundedUpkeep(taken, mother, rules) === 0, "övertagen dotterboning kostar fortfarande");
     // turen räknar med kostnaden: jämför moderboningens mat efter en runda med och utan dotterboningens founder
     const round = st => endTurn(endTurn(st, 0).state, 1).state;
     const fill = c => (c.id === mother.id ? { ...c, size: 2, store: 0, food: 0 } : c);
@@ -39,7 +42,7 @@ for (let g = 0; g < 30 && games < 10; g++) {
     const without = round({ ...state, cities: state.cities.map(fill).map(c => { const { founder: _f, ...rest } = c; return rest; }) });
     const total = st => { const c = st.cities.find(x => x.id === mother.id); return (c.store ?? 0) + (c.food ?? 0) + c.size * 100; };
     const diff = Math.round((total(without) - total(withCost)) * 10) / 10;
-    ok(rules >= 28 ? diff > 0 : diff === 0, `v${rules}: matskillnad efter en runda ${diff}`);
+    ok(paid ? diff > 0 : diff === 0, `v${rules}: matskillnad efter en runda ${diff}`);
   }
   games++;
 }
