@@ -36,8 +36,9 @@ export const TECHS = {
   // Träarbete: från regelversion 25 kräver den Tidiga redskap och forskas fram (kostnad 12, Claudes förslag); i äldre spel
   // har man den från start (Gustafs beslut 2026-12-14)
   woodworking: { era: "stone", name: "Träarbete", cost: 12, requires: ["earlytools"],
-    icon: `<path d="M5 20.5L15.5 8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
-      <path d="M12.6 5.4L16.4 2.6c2.8 1.6 4.6 4.6 4.6 8l-3.4.4z" fill="currentColor"/>` },   // yxa
+    icon: `<g transform="rotate(32 12 12)"><path d="M14 22.5V3.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M12.6 4.2L6.4 1.6Q2.6 7 6.4 12.4L12.6 8.6z" fill="currentColor"/>
+      <rect x="12.4" y="3.6" width="4.6" height="5.6" rx="1" fill="currentColor"/></g>` },   // yxa: skaft, utsvängt blad och nacke (Gustafs önskemål 2026-12-15)
   hunting: { era: "stone", name: "Jakt", cost: 16, requires: ["woodworking"], requires25: ["earlytools"],
     icon: `<path d="M7 2.5c7.5 4 7.5 15 0 19" fill="none" stroke="currentColor" stroke-width="2"/>
       <path d="M7 2.5v19" stroke="currentColor" stroke-width="1" opacity=".7"/>

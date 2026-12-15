@@ -151,3 +151,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   genom en boning smalare och i byns trampade färg (ersätter strandbandet från v0.432). Rutor med flod ritas som en egen yta
   (`addSurface`, 18 steg) med rutans sexkant nedsänkt under fåran och en kant ned till den; rutnätslinjerna följer fåran.
   Bron ligger i samma höjd som förut. Figurer på en platt flodruta står kvar i markens höjd (Claude har inte sett det i 3D).
+- Gustafs önskemål 2026-12-15 (v0.454): Träarbetes symbol är en tydlig yxa (skaft, utsvängt blad med rundad egg och en nacke),
+  lutad 32° (techs.js).
