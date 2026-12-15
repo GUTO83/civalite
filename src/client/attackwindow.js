@@ -37,6 +37,8 @@ function sideCard(s, { title, color, defending, ranged }) {
     else facts.append(row("Försvar", "ingen bonus"));
   } else {
     facts.append(row(ranged ? "Skjuter" : "Anfaller", ranged ? "tar ingen skada" : "ingen försvarsbonus", "cw-muted"));
+    // anfallarens avdrag, t.ex. i kanot −50 % (Gustafs önskemål 2026-12-15: syntes inte)
+    for (const b of s.bonuses ?? []) facts.append(row(b.name, b.value < 0 ? `−${pct(-b.value)}` : `+${pct(b.value)}`));
   }
   card.append(facts);
   const total = el("div", "aw-total");
