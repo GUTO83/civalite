@@ -636,61 +636,7 @@ export function makeDust(seed = 0) {
   return g;
 }
 
-// Liten bondgård på ett fält inom en bonings gräns (Gustafs beslut 2026-12-06): en stuga och åkrar i rutans nedre del.
-// Gustafs önskemål 2026-12-07 (v0.237): platta åkerlappar målade på marken (ränder i gult eller grönt), en mindre stuga
-// med ett träd och en höstack, och variation per ruta i läge och vridning. seed (rutans nummer) styr allt, så att
-// alla spelare ser samma gård. Gruppens mitt är rutans mitt; delarna ligger i nedre delen (z 0,35–0,75).
-const FARM_SLOTS = [[-0.3, 0.46], [0, 0.6], [0.3, 0.46]];   // tre platser i en båge nertill i rutan
-function farmHash(n) {   // enkel heltalshash, 0 … 2³²-1
-  n = Math.imul(n ^ 0x9e3779b9, 0x85ebca6b); n ^= n >>> 13; n = Math.imul(n, 0xc2b2ae35); return (n ^ (n >>> 16)) >>> 0;
-}
-function fieldPatch(w, d, ripe, ry) {
-  const p = new THREE.Group(), stripes = 5;
-  const base = part(box(w, 0.006, d), ripe ? C.crop : C.cropGreen, 0, 0.003, 0);
-  base.castShadow = false;
-  p.add(base);
-  for (let k = 0; k < stripes; k++) {   // smala, mörkare ränder ovanpå
-    const st = part(box(w * 0.92, 0.003, d / (stripes * 2.4)), ripe ? C.cropRow : C.cropGreenRow,
-      0, 0.0075, -d / 2 + (k + 0.5) * d / stripes);
-    st.castShadow = false;
-    p.add(st);
-  }
-  p.rotation.y = ry;
-  return p;
-}
-const FARM_SCALE = 1.6;
-export function makeFarmstead(seed = 0) {
-  const g = new THREE.Group(), h = farmHash(seed), bit = (s, n) => (h >>> s) % n;
-  const home = bit(0, 3);   // stugans plats; åkrarna på de två andra
-  FARM_SLOTS.forEach(([x, z], k) => {
-    if (k === home) return;
-    const jx = (bit(4 + k * 3, 5) - 2) * 0.015, jz = (bit(13 + k * 3, 5) - 2) * 0.012;
-    const along = bit(22 + k, 2) === 0;   // ränderna på längden eller tvären
-    const ry = (along ? 0 : Math.PI / 2) + (1 - k) * 0.35 + (bit(26 + k, 5) - 2) * 0.06;   // följer bågen, lite skev
-    const patch = fieldPatch(0.24, 0.15, bit(24 + k, 3) !== 0, ry);   // två av tre mogna, annars gröna
-    patch.position.set(x + jx, 0, z + jz);
-    g.add(patch);
-  });
-  // stugan, ett träd bredvid och en höstack – 1,6 gånger förut, i proportion till boningens hyddor (Gustafs önskemål 2026-12-15)
-  const [hx, hz] = FARM_SLOTS[home], k = seed % 3, side = home === 2 ? -1 : 1, F = FARM_SCALE;
-  const hut = new THREE.Group();
-  hut.scale.setScalar(F);
-  hut.add(part(box(0.09, 0.062, 0.07), C.walls[k], 0, 0.031, 0));
-  const roof = part(cyl(0.001, 0.056, 0.105, 3), C.roofs[k], 0, 0.083, 0, 0, 0, Math.PI / 2);   // sadeltak (liggande prisma)
-  roof.scale.set(1, 1, 0.72);
-  hut.add(roof);
-  hut.add(part(box(0.02, 0.034, 0.004), DARK, 0.018, 0.017, 0.036));                             // dörr
-  hut.position.set(hx, 0, hz - 0.02);
-  hut.rotation.y = (bit(27, 5) - 2) * 0.18;
-  g.add(hut);
-  const tx = hx + side * 0.14, tz = hz - 0.06;                                                    // träd
-  g.add(part(cyl(0.008 * F, 0.01 * F, 0.05 * F, 5), C.trunk, tx, 0.025 * F, tz));
-  g.add(part(cone(0.045 * F, 0.11 * F, 6), C.leaves, tx, 0.1 * F, tz));
-  const sx = hx - side * 0.13, sz = hz + 0.08;                                                    // höstack
-  g.add(part(cyl(0.022 * F, 0.026 * F, 0.03 * F, 7), C.crop, sx, 0.015 * F, sz));
-  g.add(part(cone(0.024 * F, 0.024 * F, 7), C.crop, sx, 0.042 * F, sz));
-  return g;
-}
+// (Bondgårdarna på fälten inom en bonings gräns togs bort 2026-12-15, v0.484, Gustafs önskemål.)
 
 export function makeRuins() {
   const g = new THREE.Group();
@@ -794,8 +740,7 @@ export function makePalisade(groundAt = null, seed = 0, gates = null, { radius =
       if (gate.has(k) && t > 0.36 && t < 0.64) continue;   // porten
       if (river && river(ax + (bx - ax) * t, az + (bz - az) * t) < RIVER_CLEAR) continue;   // floden rinner igenom
       const gatePost = gate.has(k) && (Math.abs(t - 0.36) < 0.03 || Math.abs(t - 0.64) < 0.03);
-      // höjden 85 % av förut, i proportion till de mindre hyddorna (Gustafs önskemål 2026-12-15)
-      stakes.push([ax + (bx - ax) * t, az + (bz - az) * t, gatePost ? 0.26 : 0.16 + rnd() * 0.045,
+      stakes.push([ax + (bx - ax) * t, az + (bz - az) * t, gatePost ? 0.3 : 0.19 + rnd() * 0.05,
         (rnd() - 0.5) * 0.05, (rnd() - 0.5) * 0.05, s === 0 || gatePost ? 1.25 : 0.9 + rnd() * 0.2]);
     }
   }

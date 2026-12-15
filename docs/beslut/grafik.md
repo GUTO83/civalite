@@ -167,3 +167,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-15 (v0.483): proportionerna mellan boning och gårdar. Hyddorna i boningen 80 % av förut
   (`HUT_SCALE`), gårdens stuga, träd och höstack 1,6 gånger förut (`FARM_SCALE`, åkrarna lika stora), och pallisadens stockar
   85 % så höga (0,16–0,205, portstolparna 0,26), så att muren står i proportion till de mindre hyddorna.
+- Gustafs önskemål 2026-12-15 (v0.484, ändrar v0.483): bondgårdarna på fälten inom en bonings gräns är borttagna helt
+  (makeFarmstead och placeringen i gameview.js). Hyddorna i boningen behåller 80 % (`HUT_SCALE`); pallisaden och träfästningen
+  har sin förra höjd igen (0,19–0,24, portstolparna 0,3).
