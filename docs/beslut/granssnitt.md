@@ -152,3 +152,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   forskningsknappen under texten "Väntar på …" (den låg över texten på mobilen).
 - Gustafs önskemål 2026-12-15 (v0.474, ändrar v0.473): rutan "Väntar på …" ligger till vänster om forskningsknappen, under
   civilisationernas knappar; forskningsknappen ligger direkt under klockan.
+- Gustafs önskemål 2026-12-15 (v0.475): färgringen runt civilisationernas knappar är bredare (6,5 px i stället för 4,5).
