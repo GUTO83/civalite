@@ -1,6 +1,6 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-15, main på v0.466.
+Senast: 2026-12-15, main på v0.467.
 
 ## Pågående spel
 - Aktiva spel (kontrollera i databasen): GPA9 med regelversion 28 (Gustafs testspel); 7WF6, A4AK och 6UPY med regelversion 23 (flyttade dit 2026-12-13, Gustafs

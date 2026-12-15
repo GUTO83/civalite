@@ -161,3 +161,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   halva bredden 0,16, längd 0,84, djup 0,11; models.js). Ersätter den halva stocken med raka ändar.
 - Gustafs önskemål 2026-12-15 (v0.461): bron mitt i en boning har inga räcken (de stack upp genom foten på figurer som står i
   boningen). Broar utanför boningar har kvar räckena.
+- Gustafs önskemål 2026-12-15 (v0.467): en boning på en kulle med flod ligger inte längre nere i dalgången (under grannrutorna). På
+  boningens kullruta finns ingen dalgång inom 0,45 från mitten (den kommer tillbaka ut mot kanterna, så att den möter grannkullarnas
+  dal), bara flodens fåra; boningen och namnskylten står på kullens höjd (`standAt` utan dal och fåra, som figurerna).

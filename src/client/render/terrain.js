@@ -310,9 +310,13 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
     }
     return best;
   };
+  // en boning på kullen (Gustafs önskemål 2026-12-15): ingen dalgång i byn, bara fåran; dalen kommer tillbaka ut mot kanterna,
+  // så att den möter grannkullarnas dal där floden går vidare
   const valleyAt = (i, lx, lz) => {
     const lines = riverLines.get(i);
-    return lines ? VALLEY_FLOOR + (1 - VALLEY_FLOOR) * smooth(VALLEY_IN, VALLEY_OUT, distToLines(lines, lx, lz)) : 1;
+    if (!lines) return 1;
+    const v = VALLEY_FLOOR + (1 - VALLEY_FLOOR) * smooth(VALLEY_IN, VALLEY_OUT, distToLines(lines, lx, lz));
+    return cityTiles.has(i) ? 1 + (v - 1) * smooth(0.45, 0.8, Math.hypot(lx, lz)) : v;
   };
   // Fåran på ruta i i punkten (lx, lz): { h: hur mycket lägre marken är (≤ 0), wet: 1 i fåran → 0 utanför slänten }.
   // Avståndet räknas i förhållande till flodens bredd (smalare genom en boning).
@@ -738,10 +742,10 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
     // hit = träffen från intersectObjects(pickMeshes)
     tileAt: hit => { const i = hit.object.userData.items[hit.instanceId].i; return { ...grid.coord(i), index: i, terrain: map.terrain[i] }; },
     indexOf: (q, r) => grid.index(q, r),
-    // Höjden där en pjäs eller boning står på ruta i: på kullar markens verkliga höjd i mitten
-    // (så att den står i dalen om en flod skär genom kullen), annars terrängens vanliga höjd
+    // Höjden där en pjäs eller boning står på ruta i: på kullar kullens höjd i mitten utan dalgången och fåran (Gustafs
+    // önskemål 2026-12-15: boningen sjunker inte ned under grannrutorna), annars terrängens vanliga höjd
     standAt(i) {
-      return this.hillHeight(i, 0, 0) ?? standHeight(map.terrain[i] ?? "field");
+      return isHillTile(i) ? this.unitStandAt(i, 0, 0) : standHeight(map.terrain[i] ?? "field");
     },
     // Kullens yta (höjd i världen) i en punkt på ruta i, (lx, lz) från rutans mitt; null om rutan inte är
     // en synlig kulle. Används av gränserna, så att de följer kullarna.
