@@ -156,3 +156,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-15 (v0.459): stridande enheter i kanot sitter djupare (`CANOE_SEAT` −0,01: höftskynket under relingen
   och vattnet, bältet vid relingen) och kanoten är bredare och lite längre (radie 0,11 utdragen 1,45 gånger i sidled, längd 0,56),
   så att kroppen ryms inom den (models.js).
+- Gustafs önskemål 2026-12-15 (v0.460): kanoten har tjocka kanter (en rund reling runt öppningen, insidan i mörkare trä) och rundad
+  för och akter: skrovet är ett halvklot som smalnar av mot ändarna och relingen reser sig lite där (`canoeShape`/`canoeHull`,
+  halva bredden 0,16, längd 0,84, djup 0,11; models.js). Ersätter den halva stocken med raka ändar.

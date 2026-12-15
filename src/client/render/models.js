@@ -56,25 +56,38 @@ function boatBase(color) {
   for (const z of [-0.15, 0.15]) g.add(part(box(0.43, 0.014, 0.035), color, 0, 0.068, z));   // surrning
   return g;
 }
-// Kanot (Kanotbygge, Gustafs beslut 2026-12-14): en halv urgröpt stock längs z med öppningen uppåt; stridande enheter sitter
-// i den utan underkropp, som på hästen. Gustafs önskemål 2026-12-15: figuren sitter djupare (höftskynket under relingen och
-// vattnet) och kanoten är bredare (stocken utdragen i sidled, CANOE_WIDE), så att kroppen ryms inom den.
+// Kanot (Kanotbygge, Gustafs beslut 2026-12-14): en urgröpt stock med öppningen uppåt; stridande enheter sitter i den utan
+// underkropp, som på hästen. Gustafs önskemål 2026-12-15: figuren sitter djupare (höftskynket under relingen och vattnet), kanoten
+// är bredare så att kroppen ryms, har tjocka kanter (en rund reling ovanpå, insidan i mörkare trä) och rundad för och akter
+// (skrovet är en halv ellipsoid).
 const CANOE_SEAT = -0.01;   // där bålens botten hamnar (under vattenytan, nere i stocken)
-const CANOE_R = 0.11, CANOE_Y = 0.09, CANOE_WIDE = 1.45, CANOE_LEN = 0.56;
+const CANOE_W = 0.16, CANOE_D = 0.11, CANOE_L = 0.42, CANOE_Y = 0.09, CANOE_WALL = 0.022;   // halva bredden, djupet, halva längden
+// Kanotens form ur en punkt på enhetsklotet (z = -1..1 längs kanoten): smalnar av mot ändarna till en rundad spets och
+// relingen reser sig lite i för och akter
+const canoeShape = (x, y, z, w, d, l) => new THREE.Vector3(w * x * Math.sqrt(Math.max(0, 1 - z * z)), CANOE_Y + d * y + 0.035 * z ** 4, l * z);
+function canoeHull(w, d, l) {
+  const geo = new THREE.SphereGeometry(1, 18, 6, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2);   // nedre halvklotet
+  const pos = geo.attributes.position, v = new THREE.Vector3();
+  for (let k = 0; k < pos.count; k++) {
+    v.fromBufferAttribute(pos, k);
+    pos.setXYZ(k, ...canoeShape(v.x, v.y, v.z, w, d, l).toArray());
+  }
+  geo.computeVertexNormals();
+  return geo;
+}
 function canoeBase() {
   const g = new THREE.Group();
-  // nedre halvan av en stock (öppna sidan uppåt), insidan syns
-  const shell = part(new THREE.CylinderGeometry(CANOE_R, CANOE_R, CANOE_LEN, 12, 1, true, -Math.PI / 2, Math.PI), WOOD, 0, CANOE_Y, 0, Math.PI / 2, 0, 0);
-  shell.material = shell.material.clone(); shell.material.side = THREE.DoubleSide;
-  shell.scale.x = CANOE_WIDE;
-  g.add(shell);
-  g.add(part(box(0.16, 0.01, CANOE_LEN - 0.06), F.raft, 0, 0.0, 0));                      // urgröpt botten, mörkare
-  for (const z of [-CANOE_LEN / 2, CANOE_LEN / 2]) {                                    // ändarna: halva skivor i ljust trä
-    const end = part(new THREE.CircleGeometry(CANOE_R, 12, Math.PI, Math.PI), F.raftEnd, 0, CANOE_Y, z);
-    end.material = end.material.clone(); end.material.side = THREE.DoubleSide;
-    end.scale.x = CANOE_WIDE;
-    g.add(end);
+  const outer = part(canoeHull(CANOE_W, CANOE_D, CANOE_L), WOOD);                        // skrovet utanpå
+  const inner = part(canoeHull(CANOE_W - CANOE_WALL, CANOE_D - CANOE_WALL, CANOE_L - CANOE_WALL), F.raft);   // urgröpt insida, mörkare
+  inner.material = inner.material.clone(); inner.material.side = THREE.BackSide;
+  // relingen: en rund list runt öppningen, så att kanterna blir tjocka
+  const pts = [];
+  for (let k = 0; k < 40; k++) {
+    const a = (k / 40) * Math.PI * 2;
+    pts.push(canoeShape(Math.cos(a), 0, Math.sin(a), CANOE_W - CANOE_WALL / 2, 0, CANOE_L - CANOE_WALL / 2));
   }
+  const rim = part(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 64, CANOE_WALL * 0.62, 6, true), F.raftEnd);
+  g.add(outer, inner, rim);
   return g;
 }
 // En stridande enhet i kanoten: sockel, ben och häst döljs och bålen sänks ned i stocken (och tillbaka i land)
