@@ -7,7 +7,7 @@ import { call, hasSession, setNeedLogin } from "./api.js";
 import { notifyControl, refreshSubscription } from "./notify.js";
 import { CIVS, civName } from "../shared/civs.js";
 import { terrainInfo, isSea } from "../shared/terrain.js";
-import { PLAYER_COLORS, UNIT_TYPES } from "../shared/game.js";
+import { PLAYER_COLORS } from "../shared/game.js";
 import { formatTurnTime, GAME_TEMPOS, tempoFits, tempoOf } from "../shared/players.js";
 
 const $ = id => document.getElementById(id);
@@ -390,15 +390,6 @@ function flash(message, info = false, ms = 4000) {
   clearTimeout(flash.t);
   flash.t = setTimeout(() => { box.hidden = true; }, ms);
 }
-// Efter ett anfall: hur mycket skada den andras enhet tog (Gustafs önskemål 2026-12-15)
-function attackOutcomeText(o) {
-  const name = t => (UNIT_TYPES[t]?.name ?? "enheten").toLowerCase();
-  let text = `Din ${name(o.attacker)} ${o.ranged ? "sköt" : "anföll"}: ${name(o.defender)} tog ${o.toDefender} i skada`;
-  if (o.defenderDied) text += " och föll";
-  if (o.attackerDied) text += `. Din ${name(o.attacker)} föll`;
-  else if (o.toAttacker > 0) text += `. Din ${name(o.attacker)} tog ${o.toAttacker}`;
-  return text + ".";
-}
 
 // Skickar ett drag till servern och visar resultatet
 async function play(action, data) {
@@ -411,7 +402,6 @@ async function play(action, data) {
     current = result;
     openGame.stamp = `${result.game.status}|${result.view.turn}|${result.game.currentSeat}|${result.game.players.length}`;
     gameView.showGame(result, { keepCamera: true });
-    if (result.attackOutcome) flash(attackOutcomeText(result.attackOutcome), true, 6000);
     schedulePoll(result);
     return true;
   } catch (err) {

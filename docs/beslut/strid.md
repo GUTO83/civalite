@@ -141,3 +141,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   `attackOutcome` med svaret på draget (bara när en stridande enhet anfölls).
 - Gustafs önskemål 2026-12-15 (v0.462): anfallsrutan visar anfallarens avdrag som en egen rad, t.ex. "I kanot −50 %" (förut syntes
   bara "Anfaller · ingen försvarsbonus" och styrkan halverades utan förklaring).
+- Gustafs önskemål 2026-12-15 (v0.468, ersätter beskedet i v0.455 som låg ovanpå det vanliga): skadan fienden tog står i samma besked
+  som efter varje eget anfall, t.ex. "Din figur tog 3 i skada, fiendens krigare tog 4 i skada och står kvar." (eller "och föll").

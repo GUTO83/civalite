@@ -409,7 +409,10 @@ export function showGame(data, { keepCamera = false } = {}) {
     if (!me) parts.push("Din figur föll i striden");
     else if (isRanged(me)) parts.push("Din bågskytt sköt utan att skadas");
     else if (a.enemy != null) parts.push(`Din figur tog ${a.hp - unitHp(me)} i skada`);
-    if (a.enemy != null && pv.units.some(u => u.id === a.enemy)) parts.push("fienden står kvar");
+    // skadan fienden tog (Gustafs önskemål 2026-12-15; servern skickar attackOutcome med svaret), i samma besked
+    const out = data.attackOutcome;
+    if (out) parts.push(`fiendens ${(UNIT_TYPES[out.defender]?.name ?? "figur").toLowerCase()} tog ${out.toDefender} i skada${out.defenderDied ? " och föll" : " och står kvar"}`);
+    else if (a.enemy != null && pv.units.some(u => u.id === a.enemy)) parts.push("fienden står kvar");
     const killed = (a.targets ?? []).filter(t => !pv.units.some(u => u.id === t.id));
     showToast([...(parts.length ? [parts.join(", ") + "."] : []), ...killed.map(t => destroyedText(UNIT_TYPES[t.type]?.name ?? "en figur", t.owner,
       shown.data.view.cities.find(c => c.id === t.home)?.name))].join(" "));
