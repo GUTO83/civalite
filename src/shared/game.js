@@ -61,9 +61,11 @@ import { GAME_TEMPOS } from "./players.js";
 //      passage) börjar gälla när
 //      den som valde avslutar sin tur (Gustafs beslut 2026-12-14)
 //  27: den som försvarar en boning på en flod får +25 %; mot distansanfall ger floden ingen försvarsbonus (Gustafs beslut 2026-12-14)
+//  29: en stridande enhet som går ut på vattnet (i kanot) får all förflyttning förbrukad, och den går bara i land som turens
+//      första steg med alla poäng kvar (Gustafs önskemål 2026-12-15; version 28: som andra steg)
 //  28: en boning som anläggs av en bosättare med hemboning kostar den hemboningen FOUNDED_FOOD (2) mat per runda så länge båda
 //      har samma ägare (city.founder), och en bosättare kan inte överlåtas till en annan boning (Gustafs beslut 2026-12-15)
-export const RULES_VERSION = 28;
+export const RULES_VERSION = 29;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const PLAYER_COLORS = ["#d8453d", "#3a7bd5", "#e9b824", "#8e5cc9", "#2fa36b", "#e27b2e"];
@@ -1871,6 +1873,10 @@ export function reachableTiles(world, unit, opts = {}) {
 
   const startIdx = grid.index(unit.q, unit.r);
   const fullMoves = movesLeft(unit) >= maxMoves(unit);
+  // regelversion 29 (Gustafs önskemål 2026-12-15): stridande enheter – ut på vattnet tar all förflyttning, i land bara som
+  // turens första steg med alla poäng kvar
+  const canoeRule = rulesAtLeast(world, 29) && !!UNIT_TYPES[unit.type]?.strength && !UNIT_TYPES[unit.type]?.civilian;
+  const wet = k => tileMoveCost(world.map, k) == null;
   // viaRiver: kom figuren hit längs floden (eller över en bro)? Efter ett steg in på en flodruta utifrån får den
   // inte gå vidare med extrasteget (Gustafs beslut 2026-12-04); unit.viaRiver === false sparas av applyMove.
   const best = new Map([[startIdx, { i: startIdx, q: unit.q, r: unit.r, left: movesLeft(unit), viaRiver: unit.viaRiver !== false, path: [[unit.q, unit.r]] }]]);
@@ -1881,9 +1887,11 @@ export function reachableTiles(world, unit, opts = {}) {
     // extrasteget längs floden eller vägen (Gustafs beslut 2026-12-04): ett steg utöver poängen, ett per tur
     // (floden och vägen delar på det), och det blir alltid det sista steget (poängen är då slut)
     const bonusFree = !unit.riverStep && !cur.bonus && cur.viaRiver;
-    if (cur.zoc || (cur.left <= 0 && !bonusFree)) continue;   // i en kontrollzon tar förflyttningen slut
+    if (cur.zoc || cur.stop || (cur.left <= 0 && !bonusFree)) continue;   // i en kontrollzon (och ut på vattnet, v29) tar förflyttningen slut
     for (const { j, d } of grid.neighbors(cur.i)) {
       if (j === undefined || !canPass(j)) continue;
+      const ashore = canoeRule && wet(cur.i) && !wet(j), afloat = canoeRule && !wet(cur.i) && wet(j);
+      if (ashore && !(cur.i === startIdx && fullMoves)) continue;   // i land: bara först, med alla poäng
       const cost = stepCost(cur.i, j, d);
       let bonus = false;
       if (cost > cur.left + 1e-6 && !(fullMoves && cur.i === startIdx)) {   // poängen räcker inte
@@ -1895,7 +1903,7 @@ export function reachableTiles(world, unit, opts = {}) {
       // regelversion 13 (Gustafs önskemål 2026-12-12): från zonen till zonen går inte alls; ett anfall på en figur
       // (opts.attackAt) går om förflyttningen räcker, och kostar som vanligt
       if (inZoc && blockZoc && j !== opts.attackAt) continue;
-      const left = inZoc && !blockZoc && !(v23 && j === opts.attackAt) ? 0 : Math.max(0, thirds(cur.left - cost));
+      const left = afloat || (inZoc && !blockZoc && !(v23 && j === opts.attackAt)) ? 0 : Math.max(0, thirds(cur.left - cost));
       // spärr för extrasteget bara efter ett steg in på en flodruta utifrån; att gå in på en väg utifrån
       // spärrar inte (Gustafs beslut 2026-12-04)
       // en bro (väg på flodrutan) stoppar aldrig, inte heller upp på den utifrån; bara en flodruta utan bro gör det
@@ -1904,7 +1912,8 @@ export function reachableTiles(world, unit, opts = {}) {
       const old = best.get(j);
       if (old && (old.left > left || (old.left === left && (!old.bonus || bonus) && (old.viaRiver || !viaRiver)))) continue;
       const { q, r } = grid.coord(j);
-      const step = { i: j, q, r, left, bonus, viaRiver, path: [...cur.path, [q, r]], ...(inZoc && !blockZoc ? { zoc: true } : {}) };
+      const step = { i: j, q, r, left, bonus, viaRiver, path: [...cur.path, [q, r]], ...(inZoc && !blockZoc ? { zoc: true } : {}),
+        ...(afloat ? { stop: true } : {}) };
       if (foreignCities.has(j)) { best.set(j, { ...step, capture: true }); continue; }   // in i boningen, inte igenom
       best.set(j, step);
       queue.push(step);
@@ -2069,7 +2078,7 @@ export function applyMove(state, seat, unitId, q, r, choice = null) {
     if (u.id !== unitId) return u;
     const { work, fortify, viaRiver: _prev, ...rest } = u;
     const [a, b] = target.path.slice(-2).map(([pq, pr]) => ({ q: pq, r: pr }));
-    return { ...rest, q: target.q, r: target.r, mp: target.left, ...(target.bonus || target.zoc ? { riverStep: true } : {}),   // kontrollzon: inget extrasteg efteråt
+    return { ...rest, q: target.q, r: target.r, mp: target.left, ...(target.bonus || target.zoc || target.stop ? { riverStep: true } : {}),   // kontrollzon: inget extrasteg efteråt
        ...(target.viaRiver ? {} : { viaRiver: false }), acted: true, facing: facingAngle(grid, a, b) };   // acted: läker inte den här rundan
   });
   let next = { ...state, units };

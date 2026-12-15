@@ -123,3 +123,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   längs flod eller väg oanvänt där den står (`canAct`: inte `riverStep`, inte `viaRiver === false`, på en flodruta eller på
   väg/boning med väg/boning intill) kan den göra allt som kräver förflyttning kvar: anlägga boning, förädla, bygga väg/bro/
   träfästning, förskansa, förstöra, utrusta, Stå över. Anfall kräver fortfarande poäng. Ingen ny regelversion (lättar en spärr).
+- Gustafs önskemål 2026-12-15 (v0.463, regelversion 29): en stridande enhet som går ut på vattnet (i kanot) får all förflyttning
+  förbrukad, även extrasteget (`stop` i reachableTiles, `riverStep` i applyMove). I land går den bara som turens första steg, med
+  alla poäng kvar. Claudes val: gäller bara stridande enheter, inte bosättare eller arbetare. Version 28: som andra steg (att gå ut
+  kostade ändå oftast allt: vattnet plus flodens extra).

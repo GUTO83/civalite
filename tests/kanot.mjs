@@ -1,6 +1,6 @@
 // Kanotbygge (Gustafs beslut 2026-12-14, regelversion 25): stridande enheter går på kustvatten och sjöar (inte hav), med samma
 // regler för förflyttningen som arbetarna. Äldre spel och enheter utan teknologin: inte på vattnet.
-import { createGame, unitMoveCost, foundCityProblem } from "../src/shared/game.js";
+import { createGame, unitMoveCost, foundCityProblem, reachableTiles, applyMove } from "../src/shared/game.js";
 import { TECHS } from "../src/shared/techs.js";
 import { combatStrength, RIVER_CITY_DEFENSE } from "../src/shared/combat.js";
 import { gridOf } from "../src/shared/grid.js";
@@ -47,6 +47,48 @@ ok(unitMoveCost(canoe, { id: 3, owner: 0, type: "warrior", q: 0, r: 0, gear: { h
   ok(Math.abs(combatStrength(w(ri), st.map, true, city(ri), null, 27, true) - plain) < 1e-9, "boning vid flod: ingen bonus mot distans");
   ok(Math.abs(combatStrength(w(ri), st.map, true, null, null, 27, true) - combatStrength(w(fi), st.map, true, null, null, 27, true)) < 1e-9, "flodruta: ingen bonus mot distans");
   ok(combatStrength(w(ri), st.map, true, null, null, 26, true) > combatStrength(w(fi), st.map, true, null, null, 26, true), "v26: flodbonus även mot distans");
+}
+// regelversion 29 (Gustafs önskemål 2026-12-15): ut på vattnet tar all förflyttning; i land bara som första steg med alla poäng
+{
+  let cases = 0;
+  for (let seed = 7800; seed < 7840 && cases < 6; seed++) {
+    const base = createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed });
+    const g = gridOf(base.map), T = base.map.terrain;
+    const isLand = k => ["field", "forest"].includes(T[k]) && !base.map.rivers?.[k]?.length;
+    // land l intill kustvatten c, och c har en kustvattengranne c2
+    let l, c, c2;
+    for (let k = 0; k < g.count && c2 === undefined; k++) {
+      if (!isLand(k)) continue;
+      for (const { j } of g.neighbors(k)) {
+        if (j === undefined || T[j] !== "coast") continue;
+        const n2 = g.neighbors(j).find(({ j: x }) => x !== undefined && x !== k && T[x] === "coast");
+        if (n2) { l = k; c = j; c2 = n2.j; break; }
+      }
+    }
+    if (c2 === undefined) continue;
+    cases++;
+    const techs = [["earlytools", "woodworking", "fishing", "canoebuilding"], ["earlytools"]];
+    for (const rules of [28, 29]) {
+      const st = { ...base, rulesVersion: rules, techs, units: [], cities: [], currentSeat: 0 };
+      const w = { id: 50, owner: 0, type: "warrior", ...g.coord(l), mp: 2, hp: 10 };
+      const out = reachableTiles({ ...st, units: [w] }, w).get(c);
+      ok(out, `v${rules}: kan gå ut på vattnet`);
+      if (!out) continue;
+      if (rules >= 29) ok(out.left === 0 && out.stop, `v29: kvar efter steget ut ${out.left}`);   // v28: kostar ofta ändå allt (vatten + flodens extra)
+      const moved = applyMove({ ...st, units: [w] }, 0, 50, out.q, out.r).state.units.find(u => u.id === 50);
+      if (rules >= 29) ok(moved.mp === 0 && moved.riverStep, `v29: mp ${moved.mp}`);
+      // på vattnet: i land med alla poäng går, efter ett steg på vattnet inte (v29)
+      const onWater = { ...w, ...g.coord(c2), mp: 2 };
+      const reach = reachableTiles({ ...st, units: [onWater] }, onWater);
+      const ashoreLater = [...reach.values()].some(t => !["coast", "lake", "water"].includes(T[t.i]) && t.path.length > 2
+        && ["coast", "lake"].includes(T[g.index(...t.path[t.path.length - 2])]));
+      if (rules >= 29) ok(!ashoreLater, "v29: i land efter ett steg på vattnet");
+      const fromC = { ...w, ...g.coord(c), mp: 2 };
+      ok(reachableTiles({ ...st, units: [fromC] }, fromC).has(l), `v${rules}: i land med alla poäng`);
+      ok(rules < 29 || !reachableTiles({ ...st, units: [{ ...fromC, mp: 1 }] }, { ...fromC, mp: 1 }).has(l), "v29: i land utan alla poäng");
+    }
+  }
+  ok(cases >= 3, `för få fall (${cases})`);
 }
 console.log(`kanot: ${checks} kontroller, bad ${bad}`);
 if (bad) process.exit(1);
