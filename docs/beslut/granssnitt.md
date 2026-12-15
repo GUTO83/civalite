@@ -147,3 +147,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   rutan: terrängen, "med flod" och resursen, t.ex. "Skog · Vilt" (förut bara terrängen).
 - Gustafs önskemål 2026-12-15 (v0.471): forskningsknappen ligger under timglaset (avsluta tur) uppe till höger, och det röda
   utropstecknet och guldknappen med frågetecken under den. Förut låg forskningsknappen uppe till vänster.
+- Gustafs önskemål 2026-12-15 (v0.473): reglaget för mat/produktion på rutorna ligger direkt under kugghjulet (top 66 px) och
+  helskärmsknappen under det (122 px); förut var det plats för forskningsknappen ovanför. När det inte är ens tur ligger
+  forskningsknappen under texten "Väntar på …" (den låg över texten på mobilen).

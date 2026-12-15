@@ -162,6 +162,7 @@
   /* forskningsknappen lika stor som turknappen, längst upp till vänster; kugghjulet under (Gustafs önskemål 2026-12-14) */
   #gameView .bar { flex-direction: column; align-items: flex-start; right: auto; }
   .turnbox .researchbtn { margin-top: 8px; }
+  .turnbox .waiting:not([hidden]) ~ .researchbtn { margin-top: 66px; }   /* under texten "Väntar på …" */
   #gameView .bar .back.gear { margin-left: 9px; }
   .researchbtn { width: 58px; height: 58px; display: grid; place-items: center; padding: 0; border-radius: 50%; background: var(--panel);
     border: 1px solid var(--line); color: var(--ink); }
@@ -508,7 +509,7 @@
     border-right: 2.5px solid #fff; border-bottom: 2.5px solid #fff; transform: translateY(-70%) rotate(45deg); }
   .settings .cw-body button.danger { background: #b3261e; color: #fff; border: 1px solid #e05a50; }
   /* vertikalt reglage under kugghjulet; knoppen är en liten hexagon. Av: nere. På: uppe och guld */
-  .yieldswitch { position: fixed; top: 132px; left: 29px; width: 20px; height: 46px; padding: 0; border-radius: 10px; pointer-events: auto;
+  .yieldswitch { position: fixed; top: 66px; left: 29px; width: 20px; height: 46px; padding: 0; border-radius: 10px; pointer-events: auto;
     background: rgba(14, 22, 31, .55); border: 1.5px solid rgba(255, 255, 255, .55); box-shadow: 0 1px 4px rgba(0, 0, 0, .35); cursor: pointer; }
   .yieldswitch .knob { position: absolute; left: 50%; top: 26px; width: 15px; height: 15px; transform: translateX(-50%);
     background: #dfe6ec; clip-path: polygon(50% 0, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%); transition: top .18s ease, background .18s ease; }
@@ -517,7 +518,7 @@
   .yieldswitch:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
   #gameView.lobbymode .yieldswitch { display: none; }
   /* helskärm under reglaget (Gustafs önskemål 2026-12-13); bara där webbläsaren kan (inte iPhone) */
-  .fsbtn { position: fixed; top: 188px; left: 22px; width: 34px; height: 34px; padding: 5px; border-radius: 9px; pointer-events: auto; cursor: pointer;
+  .fsbtn { position: fixed; top: 122px; left: 22px; width: 34px; height: 34px; padding: 5px; border-radius: 9px; pointer-events: auto; cursor: pointer;
     background: rgba(14, 22, 31, .55); border: 1.5px solid rgba(255, 255, 255, .55); box-shadow: 0 1px 4px rgba(0, 0, 0, .35); }
   .fsbtn svg { width: 100%; height: 100%; fill: none; stroke: #dfe6ec; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
   .fsbtn .fs-out { display: none; }
@@ -582,7 +583,7 @@
 </script>
 </head>
 <body>
-<div class="version" id="version">v0.472</div>
+<div class="version" id="version">v0.473</div>
 <section id="start" class="sea">
   <div class="start-inner">
     <svg id="startArt" class="art" role="img" aria-label="En ö med fält, skogar, kullar och berg"></svg>
