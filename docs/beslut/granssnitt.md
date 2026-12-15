@@ -143,3 +143,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   bosättare), utöka gränsen mot mat, förädla vilt och vete, projektet Samla mat. Inforutan (`.infopop`) radbryter vid \n.
 - Infosymbolens stil gäller även i `.cw-box` (boningens fönster; i v0.449 saknades den där). Infosymbolen om enhetstypen i den
   stora rutan (v0.450) togs bort igen i v0.451 (Gustafs önskemål 2026-12-15).
+- Gustafs önskemål 2026-12-15 (v0.458): den lilla inforutan nere till vänster visar för en terrängruta samma rubrik som den stora
+  rutan: terrängen, "med flod" och resursen, t.ex. "Skog · Vilt" (förut bara terrängen).

@@ -1754,7 +1754,8 @@ function showTileInfo(panel, i) {
   // lilla inforutan: bara vad det är (boningens namn eller terrängen); resten vid dubbelklick
   const name = city ? city.name : terrainInfo(t).name;
   showInfoWindow(name, kids.slice(1), "tile:" + i);
-  panel.replaceChildren(Object.assign(document.createElement("b"), { textContent: name }));
+  // lilla rutan: terrängen med flod och resurs, t.ex. "Skog · Vilt" (Gustafs önskemål 2026-12-15)
+  panel.replaceChildren(Object.assign(document.createElement("b"), { textContent: city ? name : title.textContent }));
   if (inside) panel.append(Object.assign(document.createElement("div"), { textContent: inside }));
   // egen bro eller träfästning som håller en resurs: återkalla den här (Gustafs önskemål 2026-12-13), som under Resurser
   for (const [kind, label, gone] of [["fort", "Träfästningen", "rivs"], ["bridge", "Bron", "rivs"]]) {
