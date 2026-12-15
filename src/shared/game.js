@@ -118,12 +118,17 @@ export const UNIT_TYPES = {
     icon: `<path d="M7 2.5c7.5 4 7.5 15 0 19" fill="none" stroke="currentColor" stroke-width="2"/>
       <path d="M7 2.5v19" stroke="currentColor" stroke-width="1" opacity=".7"/>
       <path d="M3 12h17.5M20.5 12l-3.2-2.6M20.5 12l-3.2 2.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>` },   // pilbåge
+  // Spjutman (Gustafs beslut 2026-12-16): kräver Bronssmide (finns bara från regelversion 36). Styrka 5 och kostnad 32 är
+  // Claudes förslag (lite starkare än krigaren i tidiga antiken, 3 + 1).
+  spearman: { name: "Spjutman", moves: 2, civilian: false, cost: 32, maxHp: 10, strength: 5, requires: "bronzeworking",
+    icon: `<path d="M4 20L18 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+      <path d="M21.5 2.5l-6.2 2.2 4 4z" fill="currentColor"/>` },   // spjut
   worker: { name: "Arbetare", moves: 2, civilian: true, cost: 30,
     icon: `<path d="M12 9v12.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
       <path d="M3 8.5c3-3.2 6-4.4 9-4.4s6 1.2 9 4.4c-3-1.4-6-2-9-2s-6 .6-9 2z" fill="currentColor"/>` },   // hacka
 };
 // Det boningar kan bygga, i den ordning valen visas
-export const BUILDABLE = ["warrior", "archer", "worker", "settler"];
+export const BUILDABLE = ["warrior", "archer", "spearman", "worker", "settler"];
 // Byggnader (Gustafs beslut 2026-12-05): byggs i boningen som en enhet (city.build) och står sedan i
 // city.buildings (en av varje). needs: resurs som tas i anspråk när byggnaden är klar (som för enheter).
 // Pallisad (trämur): vad den gör bestämmer Gustaf senare; kostnaden är Claudes förslag.

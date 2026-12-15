@@ -223,7 +223,14 @@ function swordWeapon() {
   sw.add(part(cone(0.013, 0.04, 4), BRONZE, 0, 0.273, 0, 0, Math.PI / 4, 0));         // spets
   return sw;
 }
-function swordsman(color) {
+function spearWeapon() {
+  const sp = new THREE.Group();
+  sp.add(part(cyl(0.011, 0.011, 0.62, 6), WOOD, 0, 0.2, 0));                         // långt brunt skaft (håll nedtill)
+  sp.add(part(cone(0.022, 0.07, 4), BRONZE, 0, 0.545, 0, 0, Math.PI / 4, 0));         // spjutspets
+  sp.add(part(cyl(0.014, 0.014, 0.02, 6), BRONZE, 0, 0.505, 0));                      // hylsa
+  return sp;
+}
+function swordsman(color, weapon = null) {
   const g = new THREE.Group();
   g.add(joint("legL", -0.036, 0.21, 0, part(cyl(0.036, 0.04, 0.14, 6), SKIN, 0, -0.07, 0),
     part(box(0.05, 0.02, 0.075), LEATHER, 0, -0.135, 0.01)));                         // ben med sandal
@@ -250,9 +257,9 @@ function swordsman(color) {
     part(cyl(0.025, 0.021, 0.14, 5), SKIN, -0.014, -0.07, 0.01, 0, 0, -0.2),
     part(ico(0.025), SKIN, -0.03, -0.14, 0.02),
     shield));
-  const sword = swordWeapon();
+  const sword = weapon ?? swordWeapon();
   sword.position.set(0.168 - 0.097, 0.252 - 0.402, 0.034 - 0.028);
-  sword.rotation.z = -0.32;
+  sword.rotation.z = weapon ? -0.08 : -0.32;   // spjutet nästan rakt upp
   g.add(joint("armR", 0.097, 0.405, 0.028,
     part(ico(0.03), color, 0, 0, 0),
     part(cyl(0.027, 0.023, 0.14, 5), SKIN, 0.138 - 0.097, 0.345 - 0.402, 0, 0, 0, 0.63),
@@ -329,14 +336,8 @@ const BUILDERS = {
     g.add(part(cyl(0.035, 0.03, 0.18, 6), F.quiver, -0.06, 0.34, -0.08, 0.3, 0, 0.2));  // koger
     return [g];
   },
-  spearman(color) {
-    const g = figure(color, { hat: "helmet" });
-    g.add(part(cyl(0.012, 0.012, 0.66, 5), WOOD, 0.12, 0.36, 0.03));                  // spjut
-    g.add(part(cone(0.025, 0.07, 4), METAL, 0.12, 0.72, 0.03));
-    g.add(part(box(0.03, 0.22, 0.15), color, -0.11, 0.3, 0.02));                       // avlång sköld
-    g.add(part(box(0.034, 0.06, 0.04), METAL, -0.115, 0.3, 0.02));
-    return [g];
-  },
+  // Spjutman (Gustafs önskemål 2026-12-16): som krigaren i tidiga antiken, med ett långt brunt spjut i stället för svärdet
+  spearman(color) { return swordsman(color, spearWeapon()); },
   horseman(color) {
     const g = new THREE.Group();
     const HORSE = F.horse, MANE = F.mane;

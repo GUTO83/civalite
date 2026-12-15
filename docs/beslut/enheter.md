@@ -127,3 +127,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   förbrukad, även extrasteget (`stop` i reachableTiles, `riverStep` i applyMove). I land går den bara som turens första steg, med
   alla poäng kvar. Claudes val: gäller bara stridande enheter, inte bosättare eller arbetare. Version 28: som andra steg (att gå ut
   kostade ändå oftast allt: vattnet plus flodens extra).
+- Gustafs beslut 2026-12-16 (v0.491): ny enhet Spjutman, kräver Bronssmide (alltså regelversion 36 och senare; ingen ny version).
+  Claudes förslag: styrka 5, kostnad 32, 2 i förflyttning, ingen särskild bonus (t.ex. mot hästar) än. Ser ut som krigaren i
+  tidiga antiken (tunika, rund sköld) med ett långt brunt spjut med bronsspets i stället för svärdet (`spearman` i models.js).
+  Står bland valen mellan Bågskytt och Arbetare; Bronssmide visar "Spjutman" i teknologiträdet.
