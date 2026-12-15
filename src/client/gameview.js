@@ -542,7 +542,7 @@ function drawUnits(hidden = null, hiddenCities = null) {
     if (hidden?.has(u.id)) continue; const k = tileIndex(u.q, u.r); byTile.set(k, [...(byTile.get(k) ?? []), u]); }
   for (const [, list] of byTile) {
     list.forEach((u, n) => {
-      const model = makeUnit(u.type, colorOf(u.owner), readyGear(u), civOf(u.owner));
+      const model = makeUnit(u.type, colorOf(u.owner), readyGear(u), civOf(u.owner), shown.data.view.eras?.[u.owner]);
       // bränner något: fackla i handen som figuren vevar med, syns för alla som ser figuren (Gustafs önskemål 2026-12-07)
       if (u.raze || u.razing) addTorch(model);
       setLoop(model, u.raze || u.razing ? "raze" : u.work || u.working ? "work" : "idle", u.id);   // arbetare som utvinner svingar hackan
@@ -2282,7 +2282,7 @@ async function playReplay() {
     }
     $("replayText").textContent = `${playerLabel(ev.seat)} flyttar ${(UNIT_TYPES[ev.unit.type]?.name ?? "enhet").toLowerCase()}${count}`;
     token.release(ev.unit.id);   // går den igen: den gamla figuren tas bort
-    const model = makeUnit(ev.unit.type, colorOf(ev.unit.owner), readyGear(shown.data.view.units.find(u => u.id === ev.unit.id)), civOf(ev.unit.owner));
+    const model = makeUnit(ev.unit.type, colorOf(ev.unit.owner), readyGear(shown.data.view.units.find(u => u.id === ev.unit.id)), civOf(ev.unit.owner), shown.data.view.eras?.[ev.unit.owner]);
     setLoop(model, "idle", ev.unit.id);
     model.visible = false;
     model.rotation.y = 0;   // mot kameran
@@ -2321,7 +2321,7 @@ async function playReplay() {
 async function showAttack(ev, token) {
   const units = shown.data.view.units;
   const place = (u, [q, r], dx = 0) => {
-    const model = makeUnit(u.type, colorOf(u.owner), readyGear(units.find(x => x.id === u.id) ?? u), civOf(u.owner));
+    const model = makeUnit(u.type, colorOf(u.owner), readyGear(units.find(x => x.id === u.id) ?? u), civOf(u.owner), shown.data.view.eras?.[u.owner]);
     setLoop(model, "idle", u.id);
     const p = standPoint([q, r]);
     model.position.set(p.x + dx, p.y, p.z + (dx ? 0.1 : 0));

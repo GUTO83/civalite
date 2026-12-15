@@ -175,3 +175,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   kalkvita hus med låga valmade tegeltak och fönster på de runda hyddornas platser, och tempel (trappsteg, cella, tio kolonner,
   bjälklag, sadeltak i tegel, gaveln mot mitten) på långhusens. Eldstaden, brunnen och stigarna är kvar. Vyn har `eras` (varje
   spelares era, playerEra), så att alla ser rätt utseende på andras boningar.
+- Gustafs önskemål 2026-12-15 (v0.489): krigaren i tidiga antiken och senare (ägarens era i vyns `eras`) är en enkel krigare
+  (`swordsman` i models.js): knälång tunika i spelarfärg, läderbälte, sandaler, kort mörkt hår, kort bronssvärd i höger hand och
+  en liten rund sköld (radie 0,08, spelarfärg med bronskant och buckla) på vänster arm, riktad rakt ut åt sidan. Samma leder som
+  grottmänniskan, så rörelserna, hästen och kanoten fungerar som förut.

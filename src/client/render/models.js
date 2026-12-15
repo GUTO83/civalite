@@ -211,12 +211,64 @@ function axeWeapon() {
   return axe;
 }
 
+// Krigare i tidiga antiken (Gustafs önskemål 2026-12-15): tunika i spelarfärg, läderbälte, sandalben, kort hår, kort
+// bronssvärd i höger hand och en rund sköld (spelarfärg med bronsbuckla och kant) på vänster arm. Samma leder som grottmänniskan.
+const BRONZE = 0xb48a4a, LEATHER = 0x6b4a2e, HAIR_DARK = 0x3b2a1e;
+function swordWeapon() {
+  const sw = new THREE.Group();
+  sw.add(part(cyl(0.011, 0.011, 0.05, 5), LEATHER, 0, 0.025, 0));                    // fäste
+  sw.add(part(ico(0.016), BRONZE, 0, 0.002, 0));                                     // knapp
+  sw.add(part(box(0.075, 0.014, 0.02), BRONZE, 0, 0.056, 0));                        // parerstång
+  sw.add(part(box(0.026, 0.19, 0.008), BRONZE, 0, 0.158, 0));                        // klinga
+  sw.add(part(cone(0.013, 0.04, 4), BRONZE, 0, 0.273, 0, 0, Math.PI / 4, 0));         // spets
+  return sw;
+}
+function swordsman(color) {
+  const g = new THREE.Group();
+  g.add(joint("legL", -0.036, 0.21, 0, part(cyl(0.036, 0.04, 0.14, 6), SKIN, 0, -0.07, 0),
+    part(box(0.05, 0.02, 0.075), LEATHER, 0, -0.135, 0.01)));                         // ben med sandal
+  g.add(joint("legR", 0.036, 0.21, 0, part(cyl(0.036, 0.04, 0.14, 6), SKIN, 0, -0.07, 0),
+    part(box(0.05, 0.02, 0.075), LEATHER, 0, -0.135, 0.01)));
+  g.add(part(cyl(0.085, 0.115, 0.13, 8), color, 0, 0.215, 0));                       // tunikans kjol
+  g.add(part(cyl(0.09, 0.09, 0.024, 8), LEATHER, 0, 0.28, 0));                        // bälte
+  g.add(part(cyl(0.098, 0.084, 0.15, 8), color, 0, 0.36, 0));                         // tunikans överdel
+  g.add(part(cyl(0.035, 0.04, 0.03, 6), SKIN, 0, 0.44, 0));                           // hals
+  g.add(part(ico(0.066), SKIN, 0, 0.485, 0));                                         // huvud
+  const hair = part(ico(0.07), HAIR_DARK, 0, 0.505, -0.012);                          // kort hår
+  hair.scale.set(1, 0.72, 1);
+  g.add(hair);
+  // sköld på vänster arm, vänd utåt och lite framåt
+  const shield = new THREE.Group();
+  shield.add(part(cyl(0.08, 0.08, 0.016, 14), color, 0, 0, 0));
+  shield.add(part(new THREE.TorusGeometry(0.08, 0.009, 4, 16), BRONZE, 0, 0, 0, Math.PI / 2, 0, 0));   // kant
+  shield.add(part(ico(0.026), BRONZE, 0, 0.012, 0));                                   // buckla
+  shield.rotation.set(0, 0, Math.PI / 2);
+  shield.rotation.y = 0;   // rakt ut åt sidan (Gustafs önskemål 2026-12-15)
+  shield.position.set(-0.052, -0.13, 0.02);
+  g.add(joint("armL", -0.092, 0.405, 0,
+    part(ico(0.03), color, 0, 0, 0),                                                    // ärm
+    part(cyl(0.025, 0.021, 0.14, 5), SKIN, -0.014, -0.07, 0.01, 0, 0, -0.2),
+    part(ico(0.025), SKIN, -0.03, -0.14, 0.02),
+    shield));
+  const sword = swordWeapon();
+  sword.position.set(0.168 - 0.097, 0.252 - 0.402, 0.034 - 0.028);
+  sword.rotation.z = -0.32;
+  g.add(joint("armR", 0.097, 0.405, 0.028,
+    part(ico(0.03), color, 0, 0, 0),
+    part(cyl(0.027, 0.023, 0.14, 5), SKIN, 0.138 - 0.097, 0.345 - 0.402, 0, 0, 0, 0.63),
+    part(ico(0.029), SKIN, 0.18 - 0.097, 0.29 - 0.402, 0.034 - 0.028),
+    sword));
+  return [g];
+}
+
 const BUILDERS = {
   // Grottmänniska: bar överkropp, pälshöftskynke, hår och skägg, stor klubba över axeln.
   // Spelarfärgen syns på remmen över bröstet och på bältet.
   warrior(color) { return caveman(color, clubWeapon()); },
   // Krigare med flintyxa (utrustning, Gustafs beslut 2026-12-04): samma grottmänniska, med yxan i stället för klubban
   axeman(color) { return caveman(color, axeWeapon()); },
+  // tidiga antiken: tunika, svärd och rund sköld
+  swordsman(color) { return swordsman(color); },
   archer(color) {
     const g = figure(color);   // utan mössa (Gustafs beslut 2026-12-04)
     // bågen med strängen i en led vid handen, så att den kan lyftas och siktas (motions.js)
@@ -318,7 +370,8 @@ function horse() {
 }
 
 // civ: spelarens civilisation (looks.js, CIV_LOOKS), för civilisationsspecifikt utseende
-export function makeUnit(type, color, gear = {}, civ = null) {
+// era: ägarens era (vyns eras) – krigaren i tidiga antiken och senare har tunika, svärd och sköld (Gustafs önskemål 2026-12-15)
+export function makeUnit(type, color, gear = {}, civ = null, era = null) {
   const look = unitLook(type, civ);
   const root = new THREE.Group();
   const foot = base(color);
@@ -338,7 +391,7 @@ export function makeUnit(type, color, gear = {}, civ = null) {
   } else {
     if (look.model && !file) loadModelFile(look.model);
     // en krigare med flintyxa har yxan i stället för klubban
-    const build = type === "warrior" && gear.flintaxe ? "axeman" : look.build ?? type;
+    const build = type === "warrior" && era && era !== "stone" ? "swordsman" : type === "warrior" && gear.flintaxe ? "axeman" : look.build ?? type;
     const parts = (BUILDERS[build] ?? BUILDERS.warrior)(color);
     for (const p of parts) { p.position.y += 0.07; p.name ||= "body"; }
     if (gear.horse) {
