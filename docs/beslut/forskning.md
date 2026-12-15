@@ -94,3 +94,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   resurs för hen (`hiddenBy: "bronzeworking"` i resources.js: syns inte, ger ingen produktion, ingen utrustning), och flintyxan
   försvinner från hens enheter, färdig eller på väg (endTurn, när teknologin lärs). Claudes val: ingen ny regelversion, eftersom
   Bronssmide bara finns från version 36 och ingen i de pågående spelen (AA5T, PH2M) har den än. Förädlingen (gruvan) står kvar på kartan.
+- Gustafs önskemål 2026-12-15 (v0.487): när Bronssmide lärs tas också spelarens förädlingar av flinta (gruvorna) bort från kartan
+  (endTurn; ägaren enligt improvementOwner). Andras flintgruvor står kvar tills de själva lär sig Bronssmide.

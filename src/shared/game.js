@@ -2316,6 +2316,13 @@ export function endTurn(state, seat) {
     // enheter, färdig eller på väg (Gustafs beslut 2026-12-15)
     const goneRes = Object.keys(RESOURCES).filter(r => RESOURCES[r].hiddenBy === learned);
     const goneGear = Object.keys(EQUIPMENT).filter(g => goneRes.includes(EQUIPMENT[g].resource));
+    // och spelarens förädlingar av resursen (flintgruvorna) tas bort (Gustafs önskemål 2026-12-15)
+    const goneTiles = Object.keys(next.improvements ?? {}).filter(i => goneRes.includes(next.improvements[i]) && improvementOwner(next, Number(i)) === p);
+    if (goneTiles.length) {
+      const improvements = { ...next.improvements }, improvedFor = { ...(next.improvedFor ?? {}) };
+      for (const i of goneTiles) { delete improvements[i]; delete improvedFor[i]; }
+      next.improvements = improvements; next.improvedFor = improvedFor;
+    }
     if (goneGear.length) next.units = next.units.map(u => {
       if (u.owner !== p || !goneGear.some(g => u.gear?.[g])) return u;
       const gear = Object.fromEntries(Object.entries(u.gear).filter(([g]) => !goneGear.includes(g)));

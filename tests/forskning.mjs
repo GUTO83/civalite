@@ -1,6 +1,6 @@
 // Forskning: boningarnas storlek ger forskning varje runda; när den räcker får spelaren
 // teknologin och resursen den låser upp syns. Bara tillgängliga teknologier kan väljas.
-import { createGame, foundCity, endTurn, setResearch, playerView, researchPerRound, researchTurnsLeft, researchOffer } from "../src/shared/game.js";
+import { createGame, foundCity, endTurn, cityTerritory, setResearch, playerView, researchPerRound, researchTurnsLeft, researchOffer } from "../src/shared/game.js";
 import { TECHS, START_TECHS, availableTechs, ERAS, eraProgress, playerEra, eraTechs, techCost, techRequires } from "../src/shared/techs.js";
 import { RESOURCES } from "../src/shared/resources.js";
 
@@ -160,11 +160,14 @@ console.log({ games, learned, bad, leaks });
   let st = foundCity(base, 0, base.units.find(u => u.owner === 0 && u.type === "settler").id).state;
   const w = { id: 900, owner: 0, type: "warrior", q: st.cities[0].q, r: st.cities[0].r, mp: 2, hp: 10, gear: { flintaxe: { city: st.cities[0].id, ready: true } } };
   const known = ["earlytools", "woodworking", "flintknapping"];
+  const mineAt = cityTerritory(st.map, st.cities[0])[0];
+  st = { ...st, improvements: { [mineAt]: "flint" }, improvedFor: { [mineAt]: st.cities[0].id } };
   st = { ...st, units: [...st.units, w], techs: [known, st.techs[1]], research: [{ tech: "bronzeworking", points: 999 }, st.research?.[1] ?? { tech: null, points: 0 }] };
   const after = endTurn({ ...st, currentSeat: 1 }, 1).state;   // spelare 0:s runda räknas när spelaren före avslutar
   const u = after.units.find(x => x.id === 900);
   if (!after.techs[0].includes("bronzeworking")) fail("Bronssmide lärdes inte");
   if (u?.gear?.flintaxe) fail("flintyxan ska försvinna med Bronssmide");
+  if (after.improvements?.[mineAt]) fail("flintgruvan ska försvinna med Bronssmide");
   console.log(`flinta i antiken: bad ${bad}`);
   if (bad) process.exit(1);
 }
