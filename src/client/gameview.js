@@ -1124,7 +1124,8 @@ function fortifyControls(unit) {
   const pct = Math.round(FORTIFY_BONUS * 100);
   if (unit.fortify === "done") { panelHints.push("Går eller anfaller figuren bryts förskansningen."); return [span(`Förskansad: +${pct} % i försvar.`)]; }
   if (unit.fortify === "pending") return [span("Förskansar sig – klar när din nästa tur börjar. Anfalls figuren innan dess avbryts det.")];
-  if (!myTurn() || fortifyProblem(unit)) return [];
+  // extrasteget längs flod eller väg kvar (shown.reach har rutor fast poängen är slut): går också (Gustafs önskemål 2026-12-15)
+  if (!myTurn() || fortifyProblem(unit, movesLeft(unit) <= 0 && !unit.riverStep && unit.viaRiver !== false && shown.reach?.size > 0)) return [];
   const btn = Object.assign(document.createElement("button"), { type: "button", className: "primary", textContent: "Förskansa" });
   btn.addEventListener("click", () => {
     if (!actions || replaying || walking) return;

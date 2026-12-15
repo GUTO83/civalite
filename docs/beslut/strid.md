@@ -133,3 +133,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   (`RIVER_CITY_DEFENSE`, `riverCity` i combat.js); anfallsrutan visar "Boning vid flod +25 %". Äldre spel: ingen bonus.
 - Gustafs beslut 2026-12-14 (v0.443, regelversion 27 – inga sådana spel fanns): mot distansanfall ger floden ingen försvarsbonus,
   varken på en flodruta ("Flod") eller i en boning vid floden ("Boning vid flod") (`riverHelps` i combat.js).
+- Gustafs önskemål 2026-12-15 (v0.453, sett i GPA9): en stridande figur kan förskansa sig även när poängen är slut, om extrasteget
+  längs flod eller väg är oanvänt och den kan ta det (`canStillStep`: inte `riverStep`, inte `viaRiver === false`, minst en ruta att
+  gå till). Förskansningen spärrar extrasteget. Claudes val: ingen ny regelversion (lättar bara en spärr, gäller även pågående spel).

@@ -671,11 +671,13 @@ export const FORTIFY_BONUS = 0.25;
 export const isFortified = u => u.fortify === "done" || u.fortified === true;
 
 // Varför figuren inte kan förskansa sig, eller null om det går
-export function fortifyProblem(unit) {
+// canStep: figuren kan fortfarande ta ett steg (extrasteget längs flod eller väg) fast poängen är slut – då går det också
+// att förskansa sig (Gustafs önskemål 2026-12-15); se canStillStep
+export function fortifyProblem(unit, canStep = false) {
   if (!UNIT_TYPES[unit.type]?.strength) return "Bara figurer som kan strida kan förskansa sig";
   if (unit.fortify === "done") return "Figuren är redan förskansad";
   if (unit.fortify === "pending") return "Figuren förskansar sig redan";
-  if (movesLeft(unit) <= 0) return "Figuren har inga förflyttningspoäng kvar";
+  if (movesLeft(unit) <= 0 && !canStep) return "Figuren har inga förflyttningspoäng kvar";
   return null;
 }
 
@@ -811,11 +813,15 @@ export function startFortify(state, seat, unitId) {
   if (state.currentSeat !== seat) throw new Error("Det är inte din tur");
   const unit = state.units.find(u => u.id === unitId);
   if (!unit || unit.owner !== seat) throw new Error("Det är inte din enhet");
-  const problem = fortifyProblem(unit);
+  const problem = fortifyProblem(unit, canStillStep(state, unit));
   if (problem) throw new Error(problem);
   const units = state.units.map(u => (u.id === unitId ? { ...u, mp: 0, riverStep: true, fortify: "pending" } : u));
   return { state: { ...state, units }, event: { type: "fortify", seat, payload: { unitId } } };
 }
+
+// Kan figuren gå någonstans fast poängen är slut, med extrasteget längs flod eller väg? (world: spelet eller vyn)
+export const canStillStep = (world, unit) => movesLeft(unit) <= 0 && !unit.riverStep && unit.viaRiver !== false
+  && reachableTiles(world, unit).size > 0;
 
 // Upptagen (Gustafs önskemål 2026-12-12): arbetar, förskansar sig eller är förskansad, förstör något eller utrustas –
 // då finns inget "Stå över"

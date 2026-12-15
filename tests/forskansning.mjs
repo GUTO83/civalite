@@ -1,6 +1,6 @@
 // Förskansning: bara figurer som kan strida, tar turen, blir klar vid turslut, +25 % i försvar,
 // syns för andra först när den är klar, bryts när figuren går eller anfaller.
-import { createGame, endTurn, playerView, applyMove, startFortify, fortifyProblem, isFortified, FORTIFY_BONUS, reachableTiles } from "../src/shared/game.js";
+import { createGame, endTurn, playerView, applyMove, startFortify, fortifyProblem, canStillStep, isFortified, FORTIFY_BONUS, reachableTiles } from "../src/shared/game.js";
 import { applyAttack, combatStrength, tileDefense } from "../src/shared/combat.js";
 import { gridOf } from "../src/shared/grid.js";
 
@@ -103,6 +103,28 @@ for (let g = 0; g < 20; g++) {
   const after = endTurn(hurt, 1).state;
   ok(unit(after, 2).fortify === "done" && unit(after, 2).hp > 6, "står den kvar är den förskansad och läker");
 }
+// Extrasteget kvar (Gustafs önskemål 2026-12-15): poängen slut men extrasteget längs floden oanvänt – förskansa går;
+// med extrasteget använt går det inte
+{
+  let river = 0;
+  for (let seed = 900; seed < 960 && river < 5; seed++) {
+    const base = createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed });
+    const grid = gridOf(base.map);
+    const i = [...Array(grid.count).keys()].find(k => base.map.rivers?.[k]?.length === 2 && base.map.terrain[k] === "field"
+      && grid.neighbors(k).some(({ j, d }) => base.map.rivers[k].includes(d) && j !== undefined && base.map.terrain[j] === "field"));
+    if (i === undefined) continue;
+    const w = { id: 77, owner: 0, type: "warrior", ...grid.coord(i), mp: 0, hp: 10 };
+    const st = { ...base, units: [w], cities: [], currentSeat: 0 };
+    if (!reachableTiles(st, w).size) continue;
+    river++;
+    ok(canStillStep(st, w), "extrasteget kvar räknas inte");
+    ok(unitOf(startFortify(st, 0, 77).state).fortify === "pending", "förskansa med extrasteget kvar gick inte");
+    expectError(() => startFortify({ ...st, units: [{ ...w, riverStep: true }] }, 0, 77), "förskansa utan poäng och utan extrasteg");
+    expectError(() => startFortify({ ...st, units: [{ ...w, viaRiver: false }] }, 0, 77), "förskansa när extrasteget är spärrat");
+  }
+  ok(river >= 3, `för få flodfall (${river})`);
+}
+function unitOf(state) { return state.units.find(u => u.id === 77); }
 console.log(`förskansning: ${games} spel, ${checks} kontroller, bad ${bad}, leaks ${leaks}`);
 if (games < 5) { console.log("för få spel"); bad++; }
 process.exitCode = bad || leaks ? 1 : 0;
