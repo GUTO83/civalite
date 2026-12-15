@@ -99,8 +99,9 @@ export const TECHS = {
   bridgebuilding: { era: "stone", name: "Brobygge", cost: 32, requires: ["roadbuilding"], requires25: ["roadbuilding", "woodworking"], effect: "broar över floder, så att vägen kan fortsätta",
     icon: `<path d="M2.5 8.5h19V15H18c-.8-3-2.8-4.5-6-4.5S6.8 12 6 15H2.5z" fill="currentColor"/>
       <path d="M2 19c2.5-1.5 5-1.5 7 0s4.5 1.5 7 0 4.5-1.5 6 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>` },   // enkel valvbro över vatten (Gustafs önskemål 2026-12-13)
-  // Bronssmide (Gustafs beslut 2026-12-15, regelversion 36): den första teknologin i tidiga antiken; de andra i eran kräver
-  // den (ERA_GATE). Ingen effekt än; kostnad 36: Claudes förslag (som eras billigaste).
+  // Bronssmide (Gustafs beslut 2026-12-15, regelversion 36): inträdet i tidiga antiken – går att forska på när man har 80 %
+  // av stenåldern, och först när den är klar är man i tidiga antiken; de andra i eran kräver den (ERA_GATE). Ingen effekt än;
+  // kostnad 36: Claudes förslag (som erans billigaste).
   bronzeworking: { era: "ancient", name: "Bronssmide", cost: 36, requires: [], fromRules: 36,
     icon: `<path d="M2.5 11h13c.5 2 2.5 3 6 3v1.6c-3 0-4.6 1.2-5.2 2.9H14v1.5h3v2.5H6v-2.5h3V18.5H7.5C7 15.5 5 13.5 2.5 13z" fill="currentColor"/>
       <path d="M5.5 9L12.5 2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
@@ -125,7 +126,8 @@ export const playerTechs = (state, seat) => state.techs?.[seat] ?? START_TECHS;
 // i stället för Träarbete, Jordbruk kräver Jakt, och Brobygge kräver både Vägbygge och Träarbete (Gustafs beslut 2026-12-14)
 // En teknologis kostnad i spelets regelversion (Beridet bågskytte: 44 från version 25, Gustafs beslut 2026-12-14)
 export const techCost = (t, rules = 1) => (rules >= 25 && TECHS[t]?.cost25) || TECHS[t]?.cost || 0;
-// Regelversion 36 (Gustafs beslut 2026-12-15): erans första teknologi (ERA_GATE) krävs av alla andra i eran
+// Regelversion 36 (Gustafs beslut 2026-12-15): erans inträdesteknologi (ERA_GATE) krävs av alla andra i eran, och man går
+// in i eran först när den är klar (playerEra)
 export const ERA_GATE = { ancient: "bronzeworking" };
 export const ERA_GATE_RULES = 36;
 export const techRequires = (t, rules = 1) => {
@@ -144,7 +146,12 @@ export const availableTechs = (known, rules = 1) => Object.keys(TECHS).filter(t 
 export const ERA_LOCK_RULES = 30;
 const eraIndex = e => Object.keys(ERAS).indexOf(e);
 export function eraAllowed(t, known, rules = 1) {
-  return rules < ERA_LOCK_RULES || eraIndex(TECHS[t]?.era) <= eraIndex(playerEra(known, rules));
+  if (rules < ERA_LOCK_RULES) return true;
+  const era = playerEra(known, rules);
+  if (eraIndex(TECHS[t]?.era) <= eraIndex(era)) return true;
+  // regelversion 36: nästa eras inträdesteknologi går när man har ERA_SHARE av sin era
+  const p = eraProgress(known, rules)[era];
+  return rules >= ERA_GATE_RULES && ERA_GATE[TECHS[t]?.era] === t && eraIndex(TECHS[t].era) === eraIndex(era) + 1 && p.have >= p.needed;
 }
 
 // Teknologierna i en era som finns i spelets regelversion (rules), i TECHS ordning
@@ -163,8 +170,17 @@ export function eraProgress(known, rules = 1) {
 
 // Spelarens era: den första eran där hen ännu inte har ERA_SHARE av teknologierna, eller den sista eran som har
 // teknologier. Från regelversion 30 styr den vilka teknologier som går att forska på (eraAllowed).
+// Från regelversion 36 (Gustafs beslut 2026-12-15): man går in i en era med en inträdesteknologi (ERA_GATE, t.ex. Bronssmide)
+// först när den är framforskad; den går att forska på när man har ERA_SHARE av eran man är i.
 export function playerEra(known, rules = 1) {
   const progress = eraProgress(known, rules);
   const withTechs = Object.keys(ERAS).filter(e => progress[e].total > 0);
-  return withTechs.find(e => progress[e].have < progress[e].needed) ?? withTechs[withTechs.length - 1];
+  if (rules < ERA_GATE_RULES) return withTechs.find(e => progress[e].have < progress[e].needed) ?? withTechs[withTechs.length - 1];
+  let cur = withTechs[0];
+  for (const next of withTechs.slice(1)) {
+    const gate = ERA_GATE[next];
+    if (progress[cur].have < progress[cur].needed || (gate && !known.includes(gate))) break;
+    cur = next;
+  }
+  return cur;
 }

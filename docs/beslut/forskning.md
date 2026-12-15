@@ -87,3 +87,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   den utöver sina egna krav (`ERA_GATE` i techs.js). Version 35 och äldre: ingen Bronssmide.
 - Gustafs önskemål 2026-12-15 (v0.481): teknologiträdet visar inte teknologier i en senare era än ens egen (regelversion 30 och
   senare; förut med texten "Kräver …"). Eran man är i säger fortfarande hur många som krävs för nästa era.
+- Gustafs beslut 2026-12-15 (v0.482, ändrar v0.481 inom regelversion 36): man går in i tidiga antiken först när Bronssmide är
+  framforskad. Bronssmide går att forska på när man har 80 % av stenålderns teknologier (`playerEra`, `eraAllowed`); den syns i
+  trädet först då, och stenålderns rad säger "11 för Bronssmide". Version 30–35: 80 % räcker för nästa era.

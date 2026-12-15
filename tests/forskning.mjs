@@ -132,7 +132,14 @@ console.log({ games, learned, bad, leaks });
   let bad = 0;
   const fail = m => { bad++; console.log("FEL:", m); };
   const known = ["earlytools"];
-  while (playerEra(known, 36) === "stone") { const n = availableTechs(known, 36).find(t => TECHS[t].era === "stone"); if (!n) break; known.push(n); }
+  const need = Math.ceil(eraTechs("stone", 36).length * 0.8);
+  while (known.length < need) { const n = availableTechs(known, 36).find(t => TECHS[t].era === "stone"); if (!n) break; known.push(n); }
+  // 80 % av stenåldern men utan Bronssmide: fortfarande stenåldern (version 36); i version 35 redan antiken
+  if (playerEra(known, 36) !== "stone") fail(`v36 utan Bronssmide: ${playerEra(known, 36)}`);
+  if (playerEra(known, 35) !== "ancient") fail(`v35 vid 80 %: ${playerEra(known, 35)}`);
+  if (playerEra([...known, "bronzeworking"], 36) !== "ancient") fail("v36 med Bronssmide ska vara tidiga antiken");
+  const before = availableTechs(known.slice(0, -1), 36);
+  if (before.includes("bronzeworking")) fail("Bronssmide före 80 %");
   const anc = rules => availableTechs(known, rules).filter(t => TECHS[t].era === "ancient");
   if (JSON.stringify(anc(36)) !== JSON.stringify(["bronzeworking"])) fail(`v36: valen i antiken ${anc(36)}`);
   if (anc(35).includes("bronzeworking") || !anc(35).length) fail(`v35: ${anc(35)}`);
