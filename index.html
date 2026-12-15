@@ -276,8 +276,8 @@
   .turnbtn.clock { background: var(--panel); color: var(--who, var(--muted)); border: 3px solid var(--who, var(--line)); box-shadow: 0 8px 18px rgba(6, 28, 46, .3); }
   .waiting { display: grid; justify-items: center; gap: 6px; position: relative; }
   /* texten under klockan tar ingen bredd, så att klockan och civilisationsknapparna står still (Gustafs beslut 2026-12-04) */
-  /* till vänster om forskningsknappen, under civilisationernas knappar (Gustafs önskemål 2026-12-15) */
-  .waiting .waittext { position: absolute; top: calc(100% + 8px); right: calc(100% + 8px); width: max-content; }
+  /* mitt på skärmen, i höjd med forskningsknappen under klockan (top 10 + 58 + 8; Gustafs önskemål 2026-12-15) */
+  .waiting .waittext { position: fixed; top: 76px; left: 50%; transform: translateX(-50%); width: max-content; }
   .waiting[hidden] { display: none; }
   .waittext { display: grid; justify-items: center; max-width: 150px; padding: 4px 10px; border-radius: 8px; background: var(--panel);
     font-size: 12px; line-height: 1.25; color: var(--muted); text-align: center; }
@@ -583,7 +583,7 @@
 </script>
 </head>
 <body>
-<div class="version" id="version">v0.476</div>
+<div class="version" id="version">v0.477</div>
 <section id="start" class="sea">
   <div class="start-inner">
     <svg id="startArt" class="art" role="img" aria-label="En ö med fält, skogar, kullar och berg"></svg>
