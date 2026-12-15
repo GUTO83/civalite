@@ -34,6 +34,7 @@ export const COLORS = {
     rock: 0x9a968c,
     ice: [0xf6fafb, 0xeaf2f5, 0xdfe9ee],
     mountain: [0x7d786e, 0x86817a, 0x726d64], snowCap: 0xf3f3ef,
+    riverBank: 0x7d6a4c,                          // fårans slänter längs floden (lera)
     river: 0x4fa3c7,                              // om FEATURES.river.look.color saknas
     road: 0x8a7148, bridge: 0x7d5c3a, bridgeRail: 0x5a3f26,             // vägar (grus) och broar (trä)
     waterFallback: 0x3c8fbf, landFallback: 0x9a9a8e,   // om en terrängtyp saknar färger

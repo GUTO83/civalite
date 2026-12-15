@@ -145,3 +145,9 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   floden blir jämn i stället för taggig (`CITY_RIVER_W`, `SHORE_W`, shoreMesh i terrain.js).
 - Gustafs önskemål 2026-12-14 (v0.437): en boning på en flod har en träbro över floden mitt i byn (samma bro som på en väg, terrain.js),
   eftersom boningen fungerar som en bro i reglerna; vägar från grannrutorna går fram till brons fästen.
+- Gustafs önskemål 2026-12-15 (v0.452): floden ligger nedsänkt i en fåra, med vattenytan i samma höjd som sjöar och kustvatten
+  (`WATER_LEVEL`), så att den möter dem jämnt där den mynnar; på kullar följer vattnet dalgången som förut men fåran skär ned i
+  den. Fåran: 0,07 djup, botten 0,07 och slänter upp till 0,2 från mittlinjen (`channelAt`), slänterna i lerfärg (`riverBank`),
+  genom en boning smalare och i byns trampade färg (ersätter strandbandet från v0.432). Rutor med flod ritas som en egen yta
+  (`addSurface`, 18 steg) med rutans sexkant nedsänkt under fåran och en kant ned till den; rutnätslinjerna följer fåran.
+  Bron ligger i samma höjd som förut. Figurer på en platt flodruta står kvar i markens höjd (Claude har inte sett det i 3D).
