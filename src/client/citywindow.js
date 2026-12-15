@@ -5,7 +5,7 @@
 //   Produktion: pågående bygge med förlopp, och valen med kostnad och hur lång tid de tar
 //   Resurser:   vad boningen har (senare: föra över till andra boningar)
 // Fönstret ritas om från grunden varje gång (render); gameview.js håller reda på läget.
-import { BUILDABLE, BUILDINGS, BUILDING_LIST, PROJECT_LIST, isProject, buildInfo, cityClaims, EQUIPMENT, UNIT_TYPES, buildProblem, cityYields, cityFood, citySize, buildTurnsLeft, cityTiles, unitUpkeep, isCapital,
+import { BUILDABLE, BUILDINGS, BUILDING_LIST, PROJECT_LIST, isProject, buildInfo, cityClaims, EQUIPMENT, UNIT_TYPES, buildProblem, cityYields, cityFood, citySize, buildTurnsLeft, cityTiles, unitUpkeep, foundedUpkeep, isCapital,
   growthNeeded, growthOutlook, storeMax, buildExists, cityResourceBalance, cityResources, buildResourceProblem, resourceEffects, withoutBuildClaim } from "../shared/game.js";
 import { resourceInfo } from "../shared/resources.js";
 import { RESOURCE_ICONS } from "./resourceicons.js";
@@ -247,7 +247,9 @@ export function renderCityWindow(root, o) {
     if (city.build) body.append(el("div", "cw-hint", "Byter du bygge går produktionen förlorad och det nya börjar från noll."));
   } else {
     // Mat: hela stapeln är det som produceras, den röda delen det som äts, resten överskottet
-    const upkeep = unitUpkeep(o.units, city);   // enheterna kostar 1 mat var (Gustafs beslut 2026-12-06)
+    const unitFood = unitUpkeep(o.units, city);   // enheterna kostar 1 mat var (Gustafs beslut 2026-12-06)
+    const daughterFood = foundedUpkeep(o.cities, city);   // regelversion 28: 2 mat per boning dess bosättare anlagt
+    const upkeep = unitFood + daughterFood;
     const food = cityFood(map, city, speed, res, o.blocked, upkeep);
     const foodBox = el("div", "cw-food");
     const top = el("div", "cw-row");
@@ -263,7 +265,7 @@ export function renderCityWindow(root, o) {
     bar.append(eaten, surplus);
     if (food.surplus < 0) { const lack = el("i", "lack"); lack.style.width = `${(-food.surplus / total) * 100}%`; bar.append(lack); }
     const legend = el("div", "cw-row cw-muted");
-    legend.append(el("span", "cw-eaten", `Konsumtion: ${num(food.eaten)}${upkeep ? ` (varav enheter ${num(upkeep)})` : ""}`),
+    legend.append(el("span", "cw-eaten", `Konsumtion: ${num(food.eaten)}${upkeep ? ` (varav ${[unitFood ? `enheter ${num(unitFood)}` : "", daughterFood ? `boningar ${num(daughterFood)}` : ""].filter(Boolean).join(", ")})` : ""}`),
       el("span", food.surplus < 0 ? "cw-lack" : "cw-surplus", food.surplus < 0 ? `${num(food.surplus)} underskott` : `+${num(food.surplus)} överskott`));
     // Tillväxt: överskottet samlas tills det når gränsen för nästa storlek (regelversion 5: när förrådet är fullt)
     const size = citySize(city), need = growthNeeded(size), stored = city.food ?? 0;

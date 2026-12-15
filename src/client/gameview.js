@@ -15,7 +15,7 @@ import { sleep, glide, stepTo, lunge, shoot, growIn, point, tween } from "./rend
 import { reachableTiles, movesLeft, maxMoves, UNIT_TYPES, tileYields, tileMoveCost, hasRiver, hasFreshWater,
   foundCityProblem, cityYields, cityTerritory, borderOwners, citySize, CITY_NAME_MAX, buildTurnsLeft, speedFactor,
   improveProblem, IMPROVE_ROUNDS, researchPerRound, maxHp, unitHp, isFortified, fortifyProblem, FORTIFY_BONUS, EQUIPMENT, equipTech, equipProblem, transferTargets, unitStrength, unitRangedStrength, unitHomeCity, resourcesOnTile,
-  roadProblem, hasRoad, rulesAtLeast, unitBusy, enemyZocTiles, ROAD_ROUNDS, BUILDABLE, buildRequires, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, buildInfo, fortProblem, FORT_ROUNDS, bridgeProblem, destroyFortProblem, razeRelationRisks, improvementOwner, moveRelationRisks, attackRelationRisks, pillageProblem, pillageRelationRisks, isRanged, RELATION_NAMES, diplomacyChoices, diplomacyChoice, diplomacyDelayed, hasPassage, enemyOccupied, isCapital, foundRelationRisks, expandRelationRisks, improvementCity, cityResources, cityFood, unitUpkeep } from "../shared/game.js";
+  roadProblem, hasRoad, rulesAtLeast, unitBusy, enemyZocTiles, ROAD_ROUNDS, BUILDABLE, buildRequires, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, buildInfo, fortProblem, FORT_ROUNDS, bridgeProblem, destroyFortProblem, razeRelationRisks, improvementOwner, moveRelationRisks, attackRelationRisks, pillageProblem, pillageRelationRisks, isRanged, RELATION_NAMES, diplomacyChoices, diplomacyChoice, diplomacyDelayed, hasPassage, enemyOccupied, isCapital, foundRelationRisks, expandRelationRisks, improvementCity, cityResources, cityFood, unitUpkeep, foundedUpkeep } from "../shared/game.js";
 import { attackTargets, predictAttack } from "../shared/combat.js";
 import { renderAttackWindow } from "./attackwindow.js";
 import { terrainInfo, FEATURES } from "../shared/terrain.js";
@@ -871,7 +871,7 @@ function drawHud() {
   // brist på mat (Gustafs beslut 2026-12-06): består den när nästa tur börjar försvinner en enhet eller boningen krymper
   for (const c of pv.cities.filter(c => c.owner === seat)) {
     const res = cityResources({ map: pv.map, cities: pv.cities }, c, pv.techs ?? []);
-    const { surplus } = cityFood(pv.map, c, speed(), res, enemyTiles(), unitUpkeep(pv.units, c));
+    const { surplus } = cityFood(pv.map, c, speed(), res, enemyTiles(), unitUpkeep(pv.units, c) + foundedUpkeep(pv.cities, c));
     // regelversion 5: säg om förrådet räcker en tid (Gustafs önskemål 2026-12-10)
     const left = c.store != null ? Math.floor(c.store / -surplus) : 0;
     if (surplus < 0) warnings.push({ text: `${c.name} har brist på mat` + (left > 0 ? ` (förrådet räcker ${left === 1 ? "1 runda" : `${left} rundor`})` : ""), open: () => { openCityOverview(c); } });
@@ -1262,7 +1262,7 @@ function transferControls(unit) {
   const { view: pv } = shown.data;
   const out = [];
   // överlåta till en annan egen boning vars gräns enheten står inom (Gustafs beslut 2026-12-04; alla enheter och tar draget 2026-12-05)
-  if (myTurn()) for (const c of transferTargets({ map: pv.map, cities: pv.cities }, unit)) {
+  if (myTurn()) for (const c of transferTargets({ map: pv.map, cities: pv.cities, rulesVersion: pv.rulesVersion }, unit)) {
     const btn = Object.assign(document.createElement("button"), { type: "button", className: "primary", textContent: `Överlåt till ${c.name}` });
     btn.addEventListener("click", () => {
       if (!actions || replaying || walking) return;
@@ -1422,7 +1422,7 @@ function drawCityBadges() {
 // äldre spel: brist på mat
 function starvingNow(pv, c) {
   const res = cityResources({ map: pv.map, cities: pv.cities }, c, pv.techs ?? []);
-  const { surplus } = cityFood(pv.map, c, speed(), res, enemyTiles(), unitUpkeep(pv.units, c));
+  const { surplus } = cityFood(pv.map, c, speed(), res, enemyTiles(), unitUpkeep(pv.units, c) + foundedUpkeep(pv.cities, c));
   if (c.store == null) return surplus < 0;
   return surplus < 0 && (c.starving || c.store < -surplus);
 }

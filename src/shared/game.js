@@ -61,7 +61,9 @@ import { GAME_TEMPOS } from "./players.js";
 //      passage) börjar gälla när
 //      den som valde avslutar sin tur (Gustafs beslut 2026-12-14)
 //  27: den som försvarar en boning på en flod får +25 %; mot distansanfall ger floden ingen försvarsbonus (Gustafs beslut 2026-12-14)
-export const RULES_VERSION = 27;
+//  28: en boning som anläggs av en bosättare med hemboning kostar den hemboningen FOUNDED_FOOD (2) mat per runda så länge båda
+//      har samma ägare (city.founder), och en bosättare kan inte överlåtas till en annan boning (Gustafs beslut 2026-12-15)
+export const RULES_VERSION = 28;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const PLAYER_COLORS = ["#d8453d", "#3a7bd5", "#e9b824", "#8e5cc9", "#2fa36b", "#e27b2e"];
@@ -349,6 +351,10 @@ export function feedCity(city, surplus, hasUnits) {
 // hemboning (startenheterna) kostar inget.
 export const UNIT_FOOD = 1;
 export const unitUpkeep = (units, city) => (units ?? []).filter(u => u.home === city.id && u.owner === city.owner).length * UNIT_FOOD;
+// Regelversion 28 (Gustafs beslut 2026-12-15): varje boning som anlagts av en bosättare från boningen (city.founder) kostar
+// den FOUNDED_FOOD mat per runda, för alltid, så länge båda har samma ägare. city.founder sätts bara från version 28.
+export const FOUNDED_FOOD = 2;
+export const foundedUpkeep = (cities, city) => (cities ?? []).filter(c => c.founder === city.id && c.owner === city.owner).length * FOUNDED_FOOD;
 // upkeep: maten enheterna kostar (unitUpkeep)
 export function cityFood(map, city, speed = 1, resources = null, blocked = null, upkeep = 0) {
   const produced = cityYields(map, city, speed, resources, blocked).food;
@@ -495,6 +501,8 @@ export function transferProblem(world, unit, cityId) {
   const city = (world.cities ?? []).find(c => c.id === cityId);
   if (!city || city.owner !== unit.owner) return "Det är inte din boning";
   if (unitHomeCity(world, unit)?.id === cityId) return `Enheten hör redan till ${city.name}`;
+  // regelversion 28 (Gustafs beslut 2026-12-15): bosättaren hör till boningen som byggde den
+  if (unit.type === "settler" && rulesAtLeast(world, 28)) return "En bosättare kan inte överlåtas";
   if (!cityTerritory(world.map, city).includes(gridOf(world.map).index(unit.q, unit.r))) return `Enheten måste stå inom ${city.name}s gräns`;
   return null;
 }
@@ -1171,7 +1179,9 @@ export function foundCity(state, seat, unitId) {
 
   const city = { id: state.nextId, owner: seat, name: nextCityName(state, seat), q: unit.q, r: unit.r, size: 1,
     territory: tilesAround(state.map, unit, CITY_WORK_RADIUS), food: 0, production: 0,
-    ...(rulesAtLeast(state, 5) ? { store: 0 } : {}) };   // matförråd (regelversion 5)
+    ...(rulesAtLeast(state, 5) ? { store: 0 } : {}),   // matförråd (regelversion 5)
+    // regelversion 28: boningen som byggde bosättaren betalar mat för den nya boningen (foundedUpkeep)
+    ...(rulesAtLeast(state, 28) && state.cities.some(c => c.id === unit.home && c.owner === seat) ? { founder: unit.home } : {}) };
   // spelarens första boning blir hemboning för startkrigaren (Gustafs beslut 2026-12-03) och spelarens säte (2026-12-06)
   const first = !state.cities.some(c => c.owner === seat);
   if (first) city.capital = true;
@@ -2105,7 +2115,7 @@ export function endTurn(state, seat) {
     const res = cityResources(state, c, playerTechs(state, p));   // vilt och vete ger mat
     const blocked = enemyOccupied(state, p);   // rutor där en fiende i krig står ger inget (Gustafs önskemål 2026-12-06)
     const y = cityYields(state.map, c, speedFactor(state.settings), res, blocked);
-    const { surplus } = cityFood(state.map, c, speedFactor(state.settings), res, blocked, unitUpkeep(next.units, c));
+    const { surplus } = cityFood(state.map, c, speedFactor(state.settings), res, blocked, unitUpkeep(next.units, c) + foundedUpkeep(state.cities, c));
     // brist på mat när ägarens tur börjar (Gustafs beslut 2026-12-06): en slumpad enhet med boningen som hemboning
     // försvinner (en per tur, så länge bristen består); finns ingen sådan krymper boningen 1 (aldrig under 1). Claudes val:
     // förrådet av mat rörs inte den turen.

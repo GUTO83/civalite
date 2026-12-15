@@ -159,3 +159,8 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   gånger spelets hastighet, och boningens knapp visar en hel ring. Nytt val, ingen ny regelversion.
 - Gustafs önskemål 2026-12-13 (v0.365): ny byggnad Redskapsbod: +2 produktion per runda, kräver ingen resurs. Claudes val: kostar 30
   (som de andra byggnaderna), kräver ingen teknologi, +2 läggs till efter spelets hastighet, ingen ny regelversion (nytt val).
+- Gustafs beslut 2026-12-15 (v0.448, regelversion 28): en boning som anläggs av en bosättare med hemboning kostar hemboningen
+  2 mat per runda för alltid (`FOUNDED_FOOD`, `foundedUpkeep`, `city.founder`), läggs till det boningen äter. Claudes val: bara så
+  länge båda boningarna har samma ägare (tas eller raseras någon av dem upphör kostnaden); startbosättaren (utan hemboning) kostar
+  inget. En bosättare kan inte överlåtas till en annan boning (`transferProblem`). Boningens fönster visar "varav enheter N,
+  boningar M". Version 27: ingen kostnad, bosättare kan överlåtas.
