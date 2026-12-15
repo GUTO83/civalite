@@ -1364,7 +1364,8 @@ function foundCityControls(unit) {
 function buildStatus(city) {
   if (!city.build) return "bygger inget";
   if (buildInfo(city.build)?.project) return `projekt: ${buildInfo(city.build).name.toLowerCase()}, pågår tills du byter`;
-  const n = buildTurnsLeft(shown.data.view.map, city, speed(), enemyTiles());
+  const pv = shown.data.view;
+  const n = buildTurnsLeft(pv.map, city, speed(), enemyTiles(), cityResources({ map: pv.map, cities: pv.cities }, city, pv.techs ?? []), pv.rulesVersion ?? 1);
   const when = n == null ? "ingen produktion" : n === 1 ? "klar när din nästa tur börjar" : `klar om ${n} rundor`;
   return `bygger ${(buildInfo(city.build)?.name ?? city.build).toLowerCase()}, ${when}`;
 }

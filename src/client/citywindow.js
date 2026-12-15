@@ -6,7 +6,7 @@
 //   Resurser:   vad boningen har (senare: föra över till andra boningar)
 // Fönstret ritas om från grunden varje gång (render); gameview.js håller reda på läget.
 import { BUILDABLE, BUILDINGS, BUILDING_LIST, PROJECT_LIST, isProject, buildInfo, cityClaims, EQUIPMENT, UNIT_TYPES, buildProblem, cityYields, cityFood, citySize, buildTurnsLeft, cityTiles, unitUpkeep, foundedUpkeep, FOUNDED_FOOD, UNIT_FOOD, FOOD_PER_SIZE, isCapital,
-  growthNeeded, growthOutlook, storeMax, buildExists, cityResourceBalance, cityResources, buildResourceProblem, resourceEffects, withoutBuildClaim } from "../shared/game.js";
+  growthNeeded, growthOutlook, storeMax, buildExists, cityResourceBalance, cityResources, buildResourceProblem, resourceEffects, withoutBuildClaim, resourceProduction } from "../shared/game.js";
 import { resourceInfo } from "../shared/resources.js";
 import { RESOURCE_ICONS } from "./resourceicons.js";
 import { watch as watchIcon } from "./watch.js";
@@ -88,7 +88,7 @@ export function renderCityWindow(root, o) {
   // alla boningar behövs: en förädling inom en annan bonings gräns går dit, inte till arbetarens hemboning (Gustafs
   // önskemål 2026-12-06: rättat, förut räknades den i båda fönstren)
   const res = cityResources({ map, cities: o.cities }, city, o.techs ?? []);   // vilt och vete ger mat
-  const y = cityYields(map, city, speed, res, o.blocked);
+  const y = cityYields(map, city, speed, res, o.blocked, o.rulesVersion ?? 1);
   // rutor där en fiende i krig står ger inget (Gustafs önskemål 2026-12-06)
   const occupied = o.blocked ? cityTiles(map, city).filter(i => o.blocked.has(i)).length : 0;
   if (occupied) body.append(el("div", "cw-warn", `${occupied === 1 ? "En ruta" : `${occupied} rutor`} med fiender i krig ger ingen mat eller produktion.`));
@@ -163,7 +163,7 @@ export function renderCityWindow(root, o) {
     } else if (city.build) {
       const cost = buildInfo(city.build).cost;
       const top = el("div", "cw-row");
-      top.append(el("b", "", `Bygger ${buildInfo(city.build).name.toLowerCase()}`), watch(buildTurnsLeft(map, city, speed, o.blocked)));
+      top.append(el("b", "", `Bygger ${buildInfo(city.build).name.toLowerCase()}`), watch(buildTurnsLeft(map, city, speed, o.blocked, res, o.rulesVersion ?? 1)));
       const bar = el("div", "cw-bar");
       const fill = el("i");
       fill.style.width = `${Math.min(100, (stock / cost) * 100)}%`;
@@ -196,7 +196,7 @@ export function renderCityWindow(root, o) {
         row.type = "button";
         row.disabled = !myTurn || !!lack;
         const name = el("span", "cw-name", info.name);
-        const turns = buildTurnsLeft(map, { ...city, build: type }, speed, o.blocked);
+        const turns = buildTurnsLeft(map, { ...city, build: type }, speed, o.blocked, res, o.rulesVersion ?? 1);
         const meta = el("span", "cw-meta");
         const needs = info.needs;
         const needText = needs ? `tar 1 ${(resourceInfo(needs)?.name ?? needs).toLowerCase()}` : "";
@@ -211,7 +211,7 @@ export function renderCityWindow(root, o) {
           meta.append(miss);
         } else if (needText) meta.append(el("span", "cw-muted", needText));
         else if (info.production) meta.append(el("span", "cw-muted", `+${info.production} produktion`));   // Redskapsbod
-        meta.append(watch(city.build === type ? buildTurnsLeft(map, city, speed, o.blocked) : turns));
+        meta.append(watch(city.build === type ? buildTurnsLeft(map, city, speed, o.blocked, res, o.rulesVersion ?? 1) : turns));
         row.append(name, meta);
         row.addEventListener("click", () => { if (city.build !== type) o.onBuild(type); });
         list.append(row);
@@ -309,14 +309,18 @@ export function renderCityWindow(root, o) {
     const prodTitle = el("span", "amount");
     prodTitle.append(icon("production"), el("span", "", "Produktion"));
     prodRow.append(prodTitle, el("span", "", `${num(y.production)} per runda`));
+    // varav från resurser (regelversion 33): "+1 från trä, +1 från flinta" (Gustafs beslut 2026-12-15)
+    const fromRes = resourceProduction(res, o.rulesVersion ?? 1);
+    const prodFrom = fromRes.length ? el("div", "cw-row cw-muted") : null;
+    if (prodFrom) prodFrom.append(el("span", "", "varav resurser"), el("span", "", fromRes.map(p => `+${p.production} från ${(resourceInfo(p.resource)?.name ?? p.resource).toLowerCase()}`).join(", ")));
     const buildRow = el("div", "cw-row");
     const buildText = city.build ? (isProject(city.build) ? `${buildInfo(city.build).name} (projekt)`
-      : `${buildInfo(city.build).name}, ${whenText(buildTurnsLeft(map, city, speed, o.blocked))}`) : "Inget – välj under Produktion";
+      : `${buildInfo(city.build).name}, ${whenText(buildTurnsLeft(map, city, speed, o.blocked, res, o.rulesVersion ?? 1))}`) : "Inget – välj under Produktion";
     const link = el("button", "cw-link", buildText);
     link.type = "button";
     link.addEventListener("click", () => o.onTab("production"));
     buildRow.append(el("span", "", "Bygger"), link);
-    facts.append(prodRow, buildRow);
+    facts.append(prodRow, ...(prodFrom ? [prodFrom] : []), buildRow);
     if (city.buildings?.length) {   // byggnader boningen har
       const hasRow = el("div", "cw-row");
       const named = b => { const l = city.buildingLoss?.[b]; return (BUILDINGS[b]?.name ?? b) + (l ? ` (rivs om ${l.lost} ${l.lost === 1 ? "runda" : "rundor"})` : ""); };

@@ -23,6 +23,8 @@
 //   improvement  byggnaden på en förädlad ruta (3D, resources.js i render): "farm", "tent", "lodge",
 //             "quarry", "mine", "pasture" eller "boat" (fiskebåt på vattnet); saknas den ritas ett vanligt staket
 //   cityFood  mat per runda som boningen får för varje sådan resurs den har (Gustafs beslut 2026-12-04)
+//   cityProduction  produktion per runda som boningen får om den har minst en sådan resurs, oavsett hur många och om de är
+//             i anspråk (regelversion 33, Gustafs beslut 2026-12-15)
 //   look      utseende: model (form: "sheaf", "fish", "stones", "shards", "deer", "horse", "cattle") och color (huvudfärg)
 //
 // En ruta har högst en utströdd resurs (plus de som följer terrängen). De utströdda prövas i
@@ -33,6 +35,7 @@ export const RESOURCES = {
     name: "Trä",
     place: { terrains: ["forest"], always: true },
     revealedBy: "woodworking",
+    cityProduction: 1,
     improvement: "lodge",
     look: null,   // skogens träd syns redan
   },
@@ -63,6 +66,7 @@ export const RESOURCES = {
     name: "Flinta",
     place: { terrains: ["hill", "tundra"], chance: 0.16 },   // dubbelt så vanlig (Gustafs beslut 2026-12-05)
     revealedBy: "flintknapping",
+    cityProduction: 1,
     improvement: "mine",
     look: { model: "shards", color: 0xe8e2d0 },
   },

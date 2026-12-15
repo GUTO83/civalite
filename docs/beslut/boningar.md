@@ -168,3 +168,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   även när matförrådet täcker bristen (och när den redan svälter). Verktygstipset: "… har brist på mat".
 - Gustafs önskemål 2026-12-15 (v0.465): "Gör till säte" när det inte är ens tur gick inte att trycka på men såg likadan ut; nu står
   "Kan flyttas hit på din tur" i grått. Länkknappar som inte går att trycka på (`.cw-link:disabled`) är grå.
+- Gustafs beslut 2026-12-15 (v0.472, regelversion 33): en boning med minst ett utvunnet trä får +1 produktion per runda, och med
+  minst en utvunnen flinta +1, oavsett hur många den har och om de är i anspråk (`cityProduction` i resources.js,
+  `resourceProduction`/`cityYields` i game.js; läggs till efter spelets hastighet, som Redskapsboden). Översikten visar raden
+  "varav resurser: +1 från trä, +1 från flinta" under Produktion, och resursens inforuta säger det.

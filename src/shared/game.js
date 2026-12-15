@@ -61,6 +61,8 @@ import { GAME_TEMPOS } from "./players.js";
 //      passage) börjar gälla när
 //      den som valde avslutar sin tur (Gustafs beslut 2026-12-14)
 //  27: den som försvarar en boning på en flod får +25 %; mot distansanfall ger floden ingen försvarsbonus (Gustafs beslut 2026-12-14)
+//  33: en boning med minst ett utvunnet trä får +1 produktion per runda, och med minst en utvunnen flinta +1, oavsett hur
+//      många och om de är i anspråk (cityProduction i resources.js; Gustafs beslut 2026-12-15)
 //  32: ingen slump i striderna: skadan är alltid den väntade (damageSpread i combat.js; Gustafs beslut 2026-12-15;
 //      version 31: ±DAMAGE_SPREAD)
 //  31: en boning på en kulle ger försvararen kullens försvarsbonus (+25 %); förut räknades boningen som ett fält
@@ -71,7 +73,7 @@ import { GAME_TEMPOS } from "./players.js";
 //      första steg med alla poäng kvar (Gustafs önskemål 2026-12-15; version 28: som andra steg)
 //  28: en boning som anläggs av en bosättare med hemboning kostar den hemboningen FOUNDED_FOOD (2) mat per runda så länge båda
 //      har samma ägare (city.founder), och en bosättare kan inte överlåtas till en annan boning (Gustafs beslut 2026-12-15)
-export const RULES_VERSION = 32;
+export const RULES_VERSION = 33;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const PLAYER_COLORS = ["#d8453d", "#3a7bd5", "#e9b824", "#8e5cc9", "#2fa36b", "#e27b2e"];
@@ -298,7 +300,11 @@ export const CITY_CENTER_MIN = { food: 0, production: 1 };
 // resources: boningens resurser { resurs: antal } (cityResources); resurser med cityFood ger mat
 // per styck (vilt och vete +1, Gustafs beslut 2026-12-04)
 // blocked: rutor (Set med index) där en fiendes stridande figur står; de ger varken mat eller produktion (enemyOccupied)
-export function cityYields(map, city, speed = 1, resources = null, blocked = null) {
+// rules: spelets regelversion – från 33 ger trä och flinta +1 produktion var om boningen har minst en (resourceProduction)
+export const PRODUCTION_RESOURCE_RULES = 33;
+export const resourceProduction = (resources, rules = 1) => (rules < PRODUCTION_RESOURCE_RULES ? [] : Object.entries(resources ?? {})
+  .filter(([r, n]) => n > 0 && resourceInfo(r)?.cityProduction).map(([r]) => ({ resource: r, production: resourceInfo(r).cityProduction })));
+export function cityYields(map, city, speed = 1, resources = null, blocked = null, rules = 1) {
   const center = gridOf(map).index(city.q, city.r);
   let food = 0, production = 0;
   for (const [r, n] of Object.entries(resources ?? {})) food += (resourceInfo(r)?.cityFood ?? 0) * n;
@@ -310,7 +316,8 @@ export function cityYields(map, city, speed = 1, resources = null, blocked = nul
     production += i === center ? Math.max(y.production, CITY_CENTER_MIN.production) : y.production;
   }
   // byggnader som ger produktion (Redskapsbod +2), lagt till efter hastigheten
-  const bonus = (city.buildings ?? []).reduce((sum, b) => sum + (BUILDINGS[b]?.production ?? 0), 0);
+  const bonus = (city.buildings ?? []).reduce((sum, b) => sum + (BUILDINGS[b]?.production ?? 0), 0)
+    + resourceProduction(resources, rules).reduce((sum, p) => sum + p.production, 0);   // trä och flinta (v33), efter hastigheten
   return { food, production: round1(production * speed + bonus) };
 }
 
@@ -446,6 +453,8 @@ export function resourceEffects(r, world = null) {
   const out = [];
   const food = resourceInfo(r)?.cityFood;
   if (food) out.push(`+${food} mat per runda`);
+  const prod = resourceInfo(r)?.cityProduction;   // regelversion 33: +1 produktion om boningen har minst en
+  if (prod && (world?.rulesVersion ?? 1) >= PRODUCTION_RESOURCE_RULES) out.push(`+${prod} produktion per runda om boningen har minst en (fler ger inte mer, även i anspråk)`);
   for (const e of Object.values(EQUIPMENT).filter(e => e.resource === r)) {
     const who = e.units.map(t => UNIT_TYPES[t]?.name.toLowerCase()).join(" och ");
     const bonus = [e.strength ? `+${e.strength} styrka` : "", e.moves ? `+${e.moves} förflyttning` : ""].filter(Boolean).join(", ");
@@ -1260,10 +1269,10 @@ export function setCityBuild(state, seat, cityId, build) {
 
 // Hur många gånger ägaren ska avsluta sin tur innan bygget är klart (1 = när turen avslutas
 // nu), eller null om boningen inte bygger något eller aldrig blir klar (ingen produktion).
-export function buildTurnsLeft(map, city, speed = 1, blocked = null) {
+export function buildTurnsLeft(map, city, speed = 1, blocked = null, resources = null, rules = 1) {
   if (!city.build || isProject(city.build)) return null;   // ett projekt blir aldrig klart
   const missing = buildInfo(city.build).cost - (city.production ?? 0);
-  const per = cityYields(map, city, speed, null, blocked).production;
+  const per = cityYields(map, city, speed, resources, blocked, rules).production;
   if (missing <= per) return 1;
   return per > 0 ? Math.ceil(missing / per) : null;
 }
@@ -2142,7 +2151,7 @@ export function endTurn(state, seat) {
     if (c.owner !== p) { next.cities.push(c); continue; }
     const res = cityResources(state, c, playerTechs(state, p));   // vilt och vete ger mat
     const blocked = enemyOccupied(state, p);   // rutor där en fiende i krig står ger inget (Gustafs önskemål 2026-12-06)
-    const y = cityYields(state.map, c, speedFactor(state.settings), res, blocked);
+    const y = cityYields(state.map, c, speedFactor(state.settings), res, blocked, state.rulesVersion ?? 1);
     const { surplus } = cityFood(state.map, c, speedFactor(state.settings), res, blocked, unitUpkeep(next.units, c) + foundedUpkeep(state.cities, c));
     // brist på mat när ägarens tur börjar (Gustafs beslut 2026-12-06): en slumpad enhet med boningen som hemboning
     // försvinner (en per tur, så länge bristen består); finns ingen sådan krymper boningen 1 (aldrig under 1). Claudes val:

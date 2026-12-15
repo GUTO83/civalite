@@ -1,7 +1,7 @@
 // Resurser: hamnar bara på rätt terräng (och vid kusten där det krävs), finns på kartorna,
 // är samma för samma seed och syns bara på rutor spelaren har utforskat.
 import { generateMap } from "../src/shared/mapgen.js";
-import { createGame, playerView, resourceEffects, RULES_VERSION } from "../src/shared/game.js";
+import { createGame, playerView, resourceEffects, RULES_VERSION, cityYields } from "../src/shared/game.js";
 import { RESOURCES, tileResources } from "../src/shared/resources.js";
 import { START_TECHS, startTechs, TECHS } from "../src/shared/techs.js";
 const ALL_TECHS = Object.keys(TECHS);
@@ -75,4 +75,15 @@ delete RESOURCES.testmalm;
 for (const [r, want] of [["wheat", "+1 mat per runda"], ["deer", "+1 mat per runda"], ["cattle", "+1 mat per runda"], ["flint", "Flintyxa"], ["horse", "Häst"], ["wood", "pallisad"]])
   if (!resourceEffects(r).some(t => t.includes(want))) { bad++; console.log("fel förklaring", r, resourceEffects(r)); }
 if (resourceEffects("stone").join() !== "Ger inget än") { bad++; console.log("sten ska inte ge något än"); }
+// regelversion 33 (Gustafs beslut 2026-12-15): trä och flinta ger +1 produktion var om boningen har minst en
+{
+  const g0 = createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 77 });
+  const grid = gridOf(g0.map), at = g0.map.terrain.findIndex(t => t === "field");
+  const city = { id: 1, owner: 0, ...grid.coord(at), size: 1 };
+  const p = (res, rules) => cityYields(g0.map, city, 1, res, null, rules).production;
+  if (p({ wood: 3, flint: 2 }, 33) - p({}, 33) !== 2) { bad++; console.log("v33: trä och flinta ska ge +2"); }
+  if (p({ wood: 1 }, 33) - p({}, 33) !== 1) { bad++; console.log("v33: ett trä ska ge +1"); }
+  if (p({ wood: 3, flint: 2 }, 32) !== p({}, 32)) { bad++; console.log("v32: ingen produktion från resurser"); }
+  if (!resourceEffects("flint", { rulesVersion: 33 }).some(t => t.includes("produktion"))) { bad++; console.log("flinta: förklaringen saknar produktion"); }
+}
 console.log({ maps, ...counts, woods, hidden, bad, leaks });
