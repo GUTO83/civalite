@@ -179,3 +179,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   (`swordsman` i models.js): knälång tunika i spelarfärg, läderbälte, sandaler, kort mörkt hår, kort bronssvärd i höger hand och
   en liten rund sköld (radie 0,08, spelarfärg med bronskant och buckla) på vänster arm, riktad rakt ut åt sidan. Samma leder som
   grottmänniskan, så rörelserna, hästen och kanoten fungerar som förut.
+- Gustafs önskemål 2026-12-15 (v0.490): bågskytten i tidiga antiken och senare (`ancientArcher` i models.js): kortare tunika i
+  spelarfärg, läderbälte, sandaler, pannband i spelarfärg, sammansatt båge i läder med svängda ändar och bronsgrepp vid höger
+  sida (samma led `bow` som förut), koger med bronskant och tre fjädrade pilar på ryggen och en rem över bröstet. Stenålderns
+  bågskytt har fått armar (armL, armR), höger hand vid bågen.
