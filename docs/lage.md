@@ -1,6 +1,6 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-14, main på v0.445.
+Senast: 2026-12-15, main på v0.446.
 
 ## Pågående spel
 - 4 aktiva spel: 7WF6, SKDS, A4AK och 6UPY (kontrollera i databasen). Alla fyra flyttades till regelversion 23 den 2026-12-13
@@ -9,6 +9,20 @@ Senast: 2026-12-14, main på v0.445.
   5: matförråd skilt från tillväxten, v0.298, och byggnaden Större förråd, v0.300; 6: arbetare på sjöar, v0.301; 7: ingen
   överproduktion, v0.328; 8: kontrollzon, v0.329–0.330; 9: gränsen högst 3 rutor från boningen, v0.332; 10: forskning som produktion, v0.333; 11: ny gräns flyttar ut andras enheter, v0.340; 12: kontrollzon redan i draget som gör krig, v0.344; 13: från zonen till zonen går inte, anfall går, och zonen bara vid Fientlig/Krig igen, v0.345; 14: avböjd fri passage vid Vänlig → Neutral, v0.346; 15: byggets resurs i anspråk från start, v0.347; 16: steg in i kontrollzon tar all förflyttning, v0.356; 17: förskansad läker +1 extra överallt, v0.359; 18: kulle beskjuts bara från rutan bredvid, v0.360; 19: bron förbrukar arbetaren, v0.366; 20: inta någons boning är krig, v0.384; 21: raserad boning förlorar sina utvinningar, v0.385; 22: övertagen/raserad bonings anspråk upphör, v0.386; 23: in i kontrollzon utifrån kostar som vanligt, v0.387; 24: Stenhuggning forskningsbar, v0.397; 25: byggnader kräver teknologi, Tidiga redskap från start i stället för Träarbete och som krav för Jakt, Fiske, Jordbruk, Flintarbete, Vägbygge; Brobygge kräver Vägbygge + Träarbete, v0.400–0.403; 26: ensidig diplomati gäller från nästa spelares tur, v0.426; 27: boning vid flod +25 % försvar, ingen flodbonus mot distansanfall, v0.442–0.443). Nästa regeländring
   som skulle störa pågående spel: höj `RULES_VERSION` till 28 (se CLAUDE.md).
+
+## Gjort 2026-12-13–14 (v0.395–0.446; detaljer i docs/beslut/ forskning, spel, strid, grafik, granssnitt)
+- Eror (forskning.md): sju eror (sten → framtid), 80 % av erans teknologier ger nästa era; bara visning i trädet än. Erabytets
+  effekter (boningar, enheter, resurser) är inte bestämda – nästa stora steg.
+- Teknologiträdet för nya spel (regelversion 25): Tidiga redskap från start; Träarbete, Jakt, Fiske, Flintarbete, Vägbygge kräver
+  den; Jordbruk ← Jakt; Brobygge ← Vägbygge + Träarbete; nya: Pilbåge (ger Bågskytt), Boskapsskötsel (resurs Boskap), Kanotbygge
+  (stridande enheter och bosättare på kustvatten/sjöar, −50 % i kanot). Antiken: Stenhuggning 40, Beridet bågskytte 44, Segling 48
+  (Segling har ingen effekt än). Byggnader kräver teknologi.
+- Spel (spel.md): turlogg och snitt per drag, speltempo med varningar, rutan om spelaren, värden kan kicka i lobbyn, en
+  notisprenumeration per enhet, Avbryt vänlighet, ensidig diplomati gäller från nästa spelares tur (v26), deras relationer i
+  diplomatirutan.
+- Strid (strid.md): boning vid flod +25 % (v27), ingen flodbonus mot distansanfall (v27).
+- Grafik/gränssnitt: figurer står på kullen trots flod, flod med strand och bro genom boningar, resurser i avkastningsrutan,
+  forskningsknappen stor uppe till vänster, flaggknapparnas färgring.
 
 ## Gjort 2026-12-12–13 (v0.336–0.394; detaljer i docs/beslut/)
 - Turlogg per spelarkonto (v0.388): snitt per drag på startsidan, tabellen `turn_log`, `games.turn_started_at` (spel.md). Speltempo i Nytt spel med varning när ens snitt inte passar (v0.389). Klickbara spelarnamn i lobbyn med ruta om spelaren (v0.390), även det egna namnet på startsidan (v0.391). Natten 00–06 räknas inte i snittet (v0.392). En notisprenumeration per enhet (v0.393; skickas vid start från v0.394).
@@ -53,6 +67,11 @@ Senast: 2026-12-14, main på v0.445.
   (Skapa konto som eget läge).
 
 ## Öppet
+- Pågår: diskussion om att det är för lätt att bygga nya boningar. Claude föreslog att börja med (1) bosättaren kostar en
+  invånare (boningen minst storlek 2) och (2) bosättaren blir dyrare per boning man har; Gustaf har inte svarat.
+- Obesvarade frågor 2026-12-14: vad Segling ska ge; ska Beridet bågskytte också kräva Pilbåge; bekräftelse innan kick och om en
+  kickad får gå med igen; strid till/från vatten utöver −50 %; texten i lobbyn/varningen om tempot; ska den nya diplomatiregeln
+  (v26) gälla även pågående spel (Claude avrådde utan att Gustaf beslutat).
 - Teknologiträdet: att blanda teknologiernas ordning när ett spel skapas – Gustaf avvaktar (2026-12-13).
 - Tabellen `move_codes` används inte längre; Gustaf vill vänta med att ta bort den.
 - Byta kod i spelet (föreslaget, inte gjort).
