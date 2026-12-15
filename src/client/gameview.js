@@ -15,7 +15,7 @@ import { sleep, glide, stepTo, lunge, shoot, growIn, point, tween } from "./rend
 import { reachableTiles, movesLeft, maxMoves, UNIT_TYPES, tileYields, tileMoveCost, hasRiver, hasFreshWater,
   foundCityProblem, cityYields, cityTerritory, borderOwners, citySize, CITY_NAME_MAX, buildTurnsLeft, speedFactor,
   improveProblem, IMPROVE_ROUNDS, researchPerRound, maxHp, unitHp, isFortified, fortifyProblem, FORTIFY_BONUS, EQUIPMENT, equipTech, equipProblem, transferTargets, unitStrength, unitRangedStrength, unitHomeCity, resourcesOnTile,
-  roadProblem, hasRoad, rulesAtLeast, unitBusy, enemyZocTiles, ROAD_ROUNDS, BUILDABLE, buildRequires, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, buildInfo, fortProblem, FORT_ROUNDS, bridgeProblem, destroyFortProblem, razeRelationRisks, improvementOwner, moveRelationRisks, attackRelationRisks, pillageProblem, pillageRelationRisks, isRanged, RELATION_NAMES, diplomacyChoices, diplomacyChoice, diplomacyDelayed, hasPassage, enemyOccupied, isCapital, foundRelationRisks, expandRelationRisks, improvementCity, cityResources, cityFood, unitUpkeep, foundedUpkeep, CITY_MIN_DIST, UNIT_FOOD } from "../shared/game.js";
+  roadProblem, hasRoad, rulesAtLeast, unitBusy, enemyZocTiles, ROAD_ROUNDS, BUILDABLE, buildRequires, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, buildInfo, fortProblem, FORT_ROUNDS, bridgeProblem, destroyFortProblem, razeRelationRisks, improvementOwner, moveRelationRisks, attackRelationRisks, pillageProblem, pillageRelationRisks, isRanged, RELATION_NAMES, diplomacyChoices, diplomacyChoice, diplomacyDelayed, hasPassage, enemyOccupied, isCapital, foundRelationRisks, expandRelationRisks, improvementCity, cityResources, cityFood, unitUpkeep, foundedUpkeep } from "../shared/game.js";
 import { attackTargets, predictAttack } from "../shared/combat.js";
 import { renderAttackWindow } from "./attackwindow.js";
 import { terrainInfo, FEATURES } from "../shared/terrain.js";
@@ -991,30 +991,9 @@ function drawHud() {
   if (myTurn() && unit.owner === seat && left > 0 && !unitBusy(unit)) kids.push(skipButton(unit));
   if (myTurn() && unit.owner === seat) kids.push(disbandButton(unit));
   details.push(...panelHints.map(t => Object.assign(document.createElement("span"), { className: "hint", textContent: t })));
-  showInfoWindow(title.textContent, details, "unit:" + unit.id, unitAbout(unit, pv));
+  showInfoWindow(title.textContent, details, "unit:" + unit.id);
   panel.replaceChildren(...groupButtons(kids));
   panel.hidden = false;
-}
-// Infosymbolen i den stora rutan om en figur (Gustafs önskemål 2026-12-15): vad enhetstypen gör och vad den kostar
-function unitAbout(unit, pv) {
-  const ut = UNIT_TYPES[unit.type];
-  if (!ut) return null;
-  const v28 = rulesAtLeast(pv, 28);
-  const what = {
-    settler: [`Anlägger en ny boning på sin ruta (minst ${CITY_MIN_DIST - 1} rutor från andra boningar) och försvinner då.`,
-      v28 ? "Den nya boningen kostar bosättarens hemboning 2 mat per runda för alltid." : "",
-      v28 ? "Kan inte överlåtas till en annan boning." : "",
-      "Civil: kan inte strida och kan stå på samma ruta som en egen stridande enhet."],
-    warrior: [`Stridande enhet med styrka ${ut.strength}. Kan anfalla, förskansa sig, utrustas, bränna och inta boningar.`,
-      "Har en kontrollzon som bromsar fiender runt den."],
-    archer: [`Skjuter på fiender upp till ${ut.range} rutor bort med styrka ${ut.rangedStrength} och tar då ingen skada själv.`,
-      `Försvarar sig svagt (styrka ${ut.strength}). Har en kontrollzon som bromsar fiender runt den.`],
-    worker: [`Förädlar rutor så att boningen får resursen (${IMPROVE_ROUNDS} rundor; arbetaren förbrukas) och bygger vägar (${ROAD_ROUNDS} rundor; står kvar).`,
-      "Kan också bygga broar och träfästningar. Civil: kan inte strida."],
-  }[unit.type] ?? [];
-  const lines = [...what.filter(Boolean), `Kostar ${ut.cost} produktion att bygga. Förflyttning ${ut.moves} per runda.`,
-    unit.home != null ? `Äter ${UNIT_FOOD} mat per runda från sin hemboning.` : "Har ingen hemboning och äter ingen mat."];
-  return lines.join("\n");
 }
 // Knappar som kommer efter varandra hamnar på samma rad, så långt det får plats (Gustafs önskemål 2026-12-06)
 function groupButtons(kids) {
@@ -1810,8 +1789,7 @@ function showTileInfo(panel, i) {
 // infoFor: "unit:id" eller "tile:index" som ska visas; showInfoWindow fyller rutan när det som
 // visas i lilla inforutan stämmer med infoFor, annars stängs den.
 let infoFor = null;
-// about: text till en infosymbol bredvid rubriken (t.ex. vad en enhetstyp gör)
-function showInfoWindow(title, lines, key, about = null) {
+function showInfoWindow(title, lines, key) {
   const win = $("infoWindow");
   if (!title || infoFor !== key || replaying) { win.hidden = true; if (title && infoFor !== key) infoFor = null; return; }
   win.replaceChildren();
@@ -1825,7 +1803,6 @@ function showInfoWindow(title, lines, key, about = null) {
   const close = Object.assign(document.createElement("button"), { type: "button", className: "cw-close", textContent: "×" });
   close.setAttribute("aria-label", "Stäng");
   close.addEventListener("click", closeInfoWindow);
-  if (about) h.append(" ", infoDot(about));
   head.append(h, close);
   const body = document.createElement("div");
   body.className = "cw-body";

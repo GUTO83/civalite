@@ -141,7 +141,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-15 (v0.449): infosymbol bredvid Konsumtion i boningens Översikt. Rutan visar vad som äter maten
   (invånare, enheter, boningar som dess bosättare anlagt, med namn) och vad man kan göra: upplösa enheter, överlåta dem (inte
   bosättare), utöka gränsen mot mat, förädla vilt och vete, projektet Samla mat. Inforutan (`.infopop`) radbryter vid \n.
-- Gustafs önskemål 2026-12-15 (v0.450): den stora rutan vid dubbelklick på en figur har en infosymbol bredvid rubriken
-  (`unitAbout` i gameview.js): vad enhetstypen gör, kostnad, förflyttning och maten den äter från hemboningen (bosättare i
-  regelversion 28: den nya boningens 2 mat och att den inte kan överlåtas). Infosymbolens stil gäller nu även i `.cw-box`
-  (boningens fönster och den stora rutan; i v0.449 saknades den där).
+- Infosymbolens stil gäller även i `.cw-box` (boningens fönster; i v0.449 saknades den där). Infosymbolen om enhetstypen i den
+  stora rutan (v0.450) togs bort igen i v0.451 (Gustafs önskemål 2026-12-15).
