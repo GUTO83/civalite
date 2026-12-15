@@ -18,6 +18,7 @@
 // förädlat rutan för resursen: då har boningen 1 av resursen så länge rutan är förädlad (game.js,
 // cityResources). En ruta förädlas för en resurs, även om den har flera (t.ex. trä och vilt).
 //   revealedBy  teknologin som krävs för resursen: när spelaren forskat fram den syns resursen
+//   hiddenBy  teknologin som får resursen att försvinna igen för spelaren (inte syns, inte ger något, ingen utrustning)
 //             på kartan för första gången, och arbetare kan förädla rutan för den. Utan fältet
 //             syns resursen alltid och kan förädlas direkt. Teknologierna står i techs.js.
 //   improvement  byggnaden på en förädlad ruta (3D, resources.js i render): "farm", "tent", "lodge",
@@ -66,6 +67,7 @@ export const RESOURCES = {
     name: "Flinta",
     place: { terrains: ["hill", "tundra"], chance: 0.16 },   // dubbelt så vanlig (Gustafs beslut 2026-12-05)
     revealedBy: "flintknapping",
+    hiddenBy: "bronzeworking",   // försvinner i tidiga antiken, med flintyxan (Gustafs beslut 2026-12-15)
     cityProduction: 1,
     improvement: "mine",
     look: { model: "shards", color: 0xe8e2d0 },
@@ -102,9 +104,10 @@ export const resourceInfo = r => RESOURCES[r] ?? null;
 
 // Om en spelare ser resursen: den kräver ingen teknologi, eller spelaren har den.
 // techs: spelarens teknologier (lista med id), eller inget.
+// hiddenBy: teknologin som får resursen att försvinna för spelaren (flinta med Bronssmide, Gustafs beslut 2026-12-15)
 export const resourceVisible = (r, techs = []) => {
-  const need = RESOURCES[r]?.revealedBy;
-  return !need || techs.includes(need);
+  const need = RESOURCES[r]?.revealedBy, gone = RESOURCES[r]?.hiddenBy;
+  return (!need || techs.includes(need)) && !(gone && techs.includes(gone));
 };
 
 // Resurserna på en ruta som en spelare ser: de som följer terrängen och den utströdda

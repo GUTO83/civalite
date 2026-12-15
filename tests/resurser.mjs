@@ -50,7 +50,7 @@ for (let g = 0; g < 20; g++) {
     if (has !== (map.terrain[i] === "forest")) { bad++; console.log("fel trä", map.terrain[i]); }
     if (has) woods++;
     if (map.resources[i] === "wood") bad++;
-    if (map.resources[i] && !tileResources(map, i, ALL_TECHS).includes(map.resources[i])) bad++;
+    if (map.resources[i] && !tileResources(map, i, ALL_TECHS.filter(t => t !== "bronzeworking")).includes(map.resources[i])) bad++;
   }
 }
 

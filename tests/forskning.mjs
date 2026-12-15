@@ -149,3 +149,22 @@ console.log({ games, learned, bad, leaks });
   console.log(`bronssmide: bad ${bad}`);
   if (bad) process.exit(1);
 }
+// Flinta försvinner med Bronssmide, och flintyxan med den (Gustafs beslut 2026-12-15)
+{
+  let bad = 0;
+  const fail = m => { bad++; console.log("FEL:", m); };
+  const { resourceVisible } = await import("../src/shared/resources.js");
+  if (!resourceVisible("flint", ["flintknapping"])) fail("flinta ska synas med Flintarbete");
+  if (resourceVisible("flint", ["flintknapping", "bronzeworking"])) fail("flinta ska försvinna med Bronssmide");
+  const base = { ...createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 12 }), rulesVersion: 36 };
+  let st = foundCity(base, 0, base.units.find(u => u.owner === 0 && u.type === "settler").id).state;
+  const w = { id: 900, owner: 0, type: "warrior", q: st.cities[0].q, r: st.cities[0].r, mp: 2, hp: 10, gear: { flintaxe: { city: st.cities[0].id, ready: true } } };
+  const known = ["earlytools", "woodworking", "flintknapping"];
+  st = { ...st, units: [...st.units, w], techs: [known, st.techs[1]], research: [{ tech: "bronzeworking", points: 999 }, st.research?.[1] ?? { tech: null, points: 0 }] };
+  const after = endTurn({ ...st, currentSeat: 1 }, 1).state;   // spelare 0:s runda räknas när spelaren före avslutar
+  const u = after.units.find(x => x.id === 900);
+  if (!after.techs[0].includes("bronzeworking")) fail("Bronssmide lärdes inte");
+  if (u?.gear?.flintaxe) fail("flintyxan ska försvinna med Bronssmide");
+  console.log(`flinta i antiken: bad ${bad}`);
+  if (bad) process.exit(1);
+}

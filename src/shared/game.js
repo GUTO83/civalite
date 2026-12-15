@@ -5,7 +5,7 @@ import { generateMap, findStartPositions, MAP_SHAPES, MAP_SIZES, PLAYER_COUNTS }
 import { TERRAIN, FEATURES, isPassable, moveCost, terrainInfo } from "./terrain.js";
 import { gridOf } from "./grid.js";
 import { CIVS } from "./civs.js";
-import { resourceVisible, tileResources, resourceInfo } from "./resources.js";
+import { RESOURCES, resourceVisible, tileResources, resourceInfo } from "./resources.js";
 import { TECHS, START_TECHS, startTechs, playerTechs, availableTechs, techCost, playerEra } from "./techs.js";
 import { makeRng } from "./rng.js";
 import { GAME_TEMPOS } from "./players.js";
@@ -2312,6 +2312,16 @@ export function endTurn(state, seat) {
     && !techs[p].includes(mine.tech)) {
     learned = mine.tech;
     techs[p] = [...techs[p], mine.tech];
+    // en resurs som försvinner med teknologin (flinta med Bronssmide): utrustningen av den försvinner från spelarens
+    // enheter, färdig eller på väg (Gustafs beslut 2026-12-15)
+    const goneRes = Object.keys(RESOURCES).filter(r => RESOURCES[r].hiddenBy === learned);
+    const goneGear = Object.keys(EQUIPMENT).filter(g => goneRes.includes(EQUIPMENT[g].resource));
+    if (goneGear.length) next.units = next.units.map(u => {
+      if (u.owner !== p || !goneGear.some(g => u.gear?.[g])) return u;
+      const gear = Object.fromEntries(Object.entries(u.gear).filter(([g]) => !goneGear.includes(g)));
+      const { gear: _g, ...rest } = u;
+      return Object.keys(gear).length ? { ...rest, gear } : rest;
+    });
     mine = { tech: null, points: rulesAtLeast(state, 10) ? 0 : round1(mine.points - techCost(learned, state.rulesVersion ?? 1)) };   // v10: inget överskott
   }
   research[p] = mine;
