@@ -1724,8 +1724,14 @@ function showTileInfo(panel, i) {
   const borderCity = city ? null : pv.cities.find(c => cityTerritory(pv.map, c).includes(i));
   const borderOwner = city || borderCity ? null : borderOwners(pv).get(i);
   const gen = n => (/[sxz]$/i.test(n) ? n : n + "s");   // svensk genitiv: Paris, Londons
-  const inside = borderCity ? `Inom ${gen(borderCity.name)} gräns${borderCity.owner === shown.data.seat ? "" : ` (${playerLabel(borderCity.owner)})`}`
-    : borderOwner != null ? (borderOwner === shown.data.seat ? "Inom din gräns" : `Inom gränsen för ${playerLabel(borderOwner)}`) : null;
+  // "Inom Londons gräns – Englands (Kromfield) territorium" (Gustafs önskemål 2026-12-15)
+  const territory = owner => {
+    const name = shown.data.game.players.find(p => p.seat === owner)?.name ?? "Spelare " + (owner + 1);
+    const civ = shown.data.view.civs?.[owner] ? civName(shown.data.view.civs[owner]) : "";
+    return civ ? `${gen(civ)} (${name}) territorium` : `${gen(name)} territorium`;
+  };
+  const inside = borderCity ? `Inom ${gen(borderCity.name)} gräns${borderCity.owner === shown.data.seat ? "" : ` – ${territory(borderCity.owner)}`}`
+    : borderOwner != null ? (borderOwner === shown.data.seat ? "Inom din gräns" : `Inom ${territory(borderOwner)}`) : null;
   // resursen syns redan i rubriken, som är det enda som syns när rutan är hopfälld (Gustafs önskemål 2026-12-14)
   const titleRes = resourcesOnTile(pv, i, pv.techs).map(r => resourceInfo(r).name);
   const title = Object.assign(document.createElement(city ? "span" : "b"),

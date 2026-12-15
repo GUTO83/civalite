@@ -155,3 +155,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-15 (v0.475): färgringen runt civilisationernas knappar är bredare (6,5 px i stället för 4,5).
 - Gustafs önskemål 2026-12-15 (v0.477): rutan "Väntar på …" ligger mitt på skärmen i sidled, i samma höjd som förut (76 px
   från toppen, i höjd med forskningsknappen).
+- Gustafs önskemål 2026-12-15 (v0.479): rutans text om gränsen: "Inom Londons gräns – Englands (Kromfield) territorium" (en annan
+  spelares boning; den egna: "Inom Londons gräns"), utan boning: "Inom Englands (Kromfield) territorium".
