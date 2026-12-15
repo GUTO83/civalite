@@ -5,7 +5,7 @@
 //   Produktion: pågående bygge med förlopp, och valen med kostnad och hur lång tid de tar
 //   Resurser:   vad boningen har (senare: föra över till andra boningar)
 // Fönstret ritas om från grunden varje gång (render); gameview.js håller reda på läget.
-import { BUILDABLE, BUILDINGS, BUILDING_LIST, PROJECT_LIST, isProject, buildInfo, cityClaims, EQUIPMENT, UNIT_TYPES, buildProblem, cityYields, cityFood, citySize, buildTurnsLeft, cityTiles, unitUpkeep, foundedUpkeep, isCapital,
+import { BUILDABLE, BUILDINGS, BUILDING_LIST, PROJECT_LIST, isProject, buildInfo, cityClaims, EQUIPMENT, UNIT_TYPES, buildProblem, cityYields, cityFood, citySize, buildTurnsLeft, cityTiles, unitUpkeep, foundedUpkeep, FOUNDED_FOOD, UNIT_FOOD, FOOD_PER_SIZE, isCapital,
   growthNeeded, growthOutlook, storeMax, buildExists, cityResourceBalance, cityResources, buildResourceProblem, resourceEffects, withoutBuildClaim } from "../shared/game.js";
 import { resourceInfo } from "../shared/resources.js";
 import { RESOURCE_ICONS } from "./resourceicons.js";
@@ -265,7 +265,14 @@ export function renderCityWindow(root, o) {
     bar.append(eaten, surplus);
     if (food.surplus < 0) { const lack = el("i", "lack"); lack.style.width = `${(-food.surplus / total) * 100}%`; bar.append(lack); }
     const legend = el("div", "cw-row cw-muted");
-    legend.append(el("span", "cw-eaten", `Konsumtion: ${num(food.eaten)}${upkeep ? ` (varav ${[unitFood ? `enheter ${num(unitFood)}` : "", daughterFood ? `boningar ${num(daughterFood)}` : ""].filter(Boolean).join(", ")})` : ""}`),
+    // infosymbol: vad som äter maten och vad man kan göra åt det (Gustafs önskemål 2026-12-15)
+    const eatenText = el("span", "cw-eaten", `Konsumtion: ${num(food.eaten)}${upkeep ? ` (varav ${[unitFood ? `enheter ${num(unitFood)}` : "", daughterFood ? `boningar ${num(daughterFood)}` : ""].filter(Boolean).join(", ")})` : ""} `);
+    const dot = el("button", "infodot", "i");
+    dot.type = "button";
+    dot.setAttribute("aria-label", "Vad som äter maten");
+    dot.addEventListener("click", e => { e.stopPropagation(); o.onInfo?.(dot, consumptionText(city, o, unitFood, daughterFood)); });
+    eatenText.append(dot);
+    legend.append(eatenText,
       el("span", food.surplus < 0 ? "cw-lack" : "cw-surplus", food.surplus < 0 ? `${num(food.surplus)} underskott` : `+${num(food.surplus)} överskott`));
     // Tillväxt: överskottet samlas tills det når gränsen för nästa storlek (regelversion 5: när förrådet är fullt)
     const size = citySize(city), need = growthNeeded(size), stored = city.food ?? 0;
@@ -344,4 +351,20 @@ export function renderCityWindow(root, o) {
   box.append(head, tabs, body);
   root.replaceChildren(box);
   root.hidden = false;
+}
+
+// Texten i konsumtionens infosymbol: vad som äter boningens mat och vad man kan göra åt det
+function consumptionText(city, o, unitFood, daughterFood) {
+  const size = citySize(city);
+  const lines = ["Det här äter maten varje runda:", `• Invånarna: ${size * FOOD_PER_SIZE} (${FOOD_PER_SIZE} per storlek, storlek ${size})`];
+  if (unitFood) lines.push(`• Enheter med boningen som hemboning: ${unitFood} (${UNIT_FOOD} var)`);
+  const daughters = (o.cities ?? []).filter(c => c.founder === city.id && c.owner === city.owner);
+  if (daughterFood) lines.push(`• Boningar som dess bosättare anlagt: ${daughterFood} (${FOUNDED_FOOD} var: ${daughters.map(c => c.name).join(", ")})`);
+  lines.push("", "Så kan du minska bristen:", "• Upplös enheter du inte behöver.",
+    "• Överlåt en enhet till en annan egen boning (ställ den inom dess gräns; inte bosättare).",
+    "• Utöka gränsen till rutor som ger mycket mat när boningen får utöka den.",
+    "• Förädla vilt och vete inom gränsen (+1 mat var).",
+    "• Välj projektet Samla mat (+2 mat per runda).");
+  if (daughterFood) lines.push("• Kostnaden för anlagda boningar går inte att ta bort.");
+  return lines.join("\n");
 }

@@ -138,3 +138,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-14 (v0.439): rutans rubrik i rutan nere till vänster visar också resursen, t.ex. "Tundra · Flinta",
   så att den syns även när rutan är hopfälld.
 - Gustafs önskemål 2026-12-14 (v0.440): på mobil ligger rutan nere till vänster en bit upp från kanten (24px + hemknappens marginal).
+- Gustafs önskemål 2026-12-15 (v0.449): infosymbol bredvid Konsumtion i boningens Översikt. Rutan visar vad som äter maten
+  (invånare, enheter, boningar som dess bosättare anlagt, med namn) och vad man kan göra: upplösa enheter, överlåta dem (inte
+  bosättare), utöka gränsen mot mat, förädla vilt och vete, projektet Samla mat. Inforutan (`.infopop`) radbryter vid \n.
