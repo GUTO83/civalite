@@ -888,8 +888,17 @@ export const equipTech = (item, type) => { const t = EQUIPMENT[item]?.tech; retu
 export const GEAR_LOSS_ROUNDS = 3;
 // Det figuren får av sin färdiga utrustning (key: "strength" eller "moves")
 export const gearBonus = (u, key) => Object.entries(u.gear ?? {}).reduce((s, [g, v]) => s + (v?.ready ? EQUIPMENT[g]?.[key] ?? 0 : 0), 0);
-export const unitStrength = u => (UNIT_TYPES[u.type]?.strength ?? 0) + gearBonus(u, "strength");
-export const unitRangedStrength = u => (UNIT_TYPES[u.type]?.rangedStrength ?? 0) + gearBonus(u, "strength");
+// world (spelet eller vyn, valfritt): ägarens era kan ge mer styrka (eraStrength)
+export const unitStrength = (u, world = null) => (UNIT_TYPES[u.type]?.strength ?? 0) + gearBonus(u, "strength") + eraStrength(world, u);
+export const unitRangedStrength = (u, world = null) => (UNIT_TYPES[u.type]?.rangedStrength ?? 0) + gearBonus(u, "strength") + eraStrength(world, u);
+// Krigare och bågskyttar får +1 styrka (och distansstyrka) när ägaren är i tidiga antiken eller senare (Gustafs beslut
+// 2026-12-15; Bronssmide, så bara regelversion 36 och senare). Vyn har varje spelares era (eras), spelet räknar den.
+export const ERA_STRONG = ["warrior", "archer"];
+export function eraStrength(world, u) {
+  if (!world || !ERA_STRONG.includes(u.type) || (world.rulesVersion ?? 1) < 36) return 0;
+  const era = world.eras ? world.eras[u.owner] : playerEra(playerTechs(world, u.owner), world.rulesVersion ?? 1);
+  return era && era !== "stone" ? 1 : 0;
+}
 // Figurens hemboning: unit.home, och för en startkrigare utan hemboning spelarens första boning
 // (den får hemboningen när boningen anläggs; det här gäller spel som startade före det)
 export function unitHomeCity(world, unit) {

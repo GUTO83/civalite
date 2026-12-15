@@ -151,3 +151,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs beslut 2026-12-15 (v0.476, regelversion 34, ändrar v0.470): slumpen tillbaka men nedtonad – skadan blir den väntade i
   60 % av fallen och 1 mindre eller 1 mer med 20 % chans vardera (`damageRolls`, `DAMAGE_SWING` i combat.js; samma i
   förhandsbeskedets sannolikheter). Förut ±1 med en tredjedel var. Version 32–33: ingen slump; 1–31: som förut.
+- Gustafs beslut 2026-12-15 (v0.488): krigare och bågskyttar får +1 styrka (bågskyttar även +1 distansstyrka) när ägaren är i
+  tidiga antiken eller senare (`eraStrength` i game.js; Bronssmide, alltså regelversion 36 och senare – ingen ny version, ingen i
+  AA5T/PH2M är där än). Syns i styrkemärket, figurens ruta och anfallsrutans Grundstyrka; vyn har allas era (`eras`).

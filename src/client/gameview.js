@@ -548,7 +548,7 @@ function drawUnits(hidden = null, hiddenCities = null) {
       setLoop(model, u.raze || u.razing ? "raze" : u.work || u.working ? "work" : "idle", u.id);   // arbetare som utvinner svingar hackan
       if (maxHp(u)) addHealthBar(model, unitHp(u), maxHp(u));   // hälsa, egna och andras (inte för civila)
       // styrkan vid foten (med utrustning); distansfigurer visar distansstyrkan (Gustafs önskemål 2026-12-11)
-      if (UNIT_TYPES[u.type]?.strength) addStrengthBadge(model, isRanged(u) ? unitRangedStrength(u) : unitStrength(u));
+      if (UNIT_TYPES[u.type]?.strength) addStrengthBadge(model, isRanged(u) ? unitRangedStrength(u, pv) : unitStrength(u, pv));
       if (isFortified(u)) addFortifyShield(model, colorOf(u.owner));   // förskansad: sköld, syns för alla
       // arbetar eller förskansar sig: dammoln runt foten, syns för alla som ser figuren (Gustafs önskemål 2026-12-06)
       if (u.work || u.working || u.fortify === "pending" || u.fortifying) model.add(makeDust(Number(String(u.id).replace(/\D/g, "")) || 0));
@@ -960,8 +960,8 @@ function drawHud() {
   // (Gustafs beslut 2026-12-03)
   const details = [mp];
   const ut = UNIT_TYPES[unit.type];
-  if (maxHp(unit)) details.push(Object.assign(document.createElement("span"), { textContent: `Hälsa ${unitHp(unit)} av ${maxHp(unit)} · styrka ${unitStrength(unit)}`
-    + (isRanged(unit) ? ` · distans ${unitRangedStrength(unit)} (räckvidd ${ut.range})` : "") }));
+  if (maxHp(unit)) details.push(Object.assign(document.createElement("span"), { textContent: `Hälsa ${unitHp(unit)} av ${maxHp(unit)} · styrka ${unitStrength(unit, shown.data.view)}`
+    + (isRanged(unit) ? ` · distans ${unitRangedStrength(unit, shown.data.view)} (räckvidd ${ut.range})` : "") }));
   if (pendingAttack?.unitId === unit.id && !replaying) showAttackWindow(unit); else if (!$("attackWindow").hidden) $("attackWindow").hidden = true;
   details.push(hint);
   if (myTurn() && shown.attacks?.size) details.push(Object.assign(document.createElement("span"), { className: "hint", textContent: (usingMouse ? "Högerklicka" : "Tryck") + (isRanged(unit) ? " på en röd ruta för att skjuta – bågskytten tar ingen skada." : " på en röd ruta för att anfalla.") }));

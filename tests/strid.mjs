@@ -166,3 +166,16 @@ if (enterChecks < 5) { bad++; console.log("för få fall för närstridsvillkore
   }
 }
 console.log({ fights, avgTaken: n ? [(sumA / n).toFixed(2), (sumD / n).toFixed(2)] : null, bad, leaks });
+// Krigare och bågskyttar +1 styrka i tidiga antiken (Gustafs beslut 2026-12-15)
+{
+  const { unitStrength, unitRangedStrength } = await import("../src/shared/game.js");
+  const w = { owner: 0, type: "warrior", hp: 10 }, a = { owner: 0, type: "archer", hp: 10 }, s = { owner: 0, type: "settler" };
+  const st = (rules, techs) => ({ rulesVersion: rules, techs: [techs, ["earlytools"]] });
+  const stoneAll = ["earlytools", "woodworking", "hunting", "fishing", "agriculture", "flintknapping", "roadbuilding", "archery", "husbandry", "horsetaming", "canoebuilding"];
+  const s36 = st(36, [...stoneAll, "bronzeworking"]);
+  if (unitStrength(w, s36) !== unitStrength(w) + 1) { bad++; console.log("v36 antiken: krigare +1"); }
+  if (unitRangedStrength(a, s36) !== unitRangedStrength(a) + 1 || unitStrength(a, s36) !== unitStrength(a) + 1) { bad++; console.log("v36 antiken: bågskytt +1"); }
+  if (unitStrength(w, st(36, stoneAll)) !== unitStrength(w)) { bad++; console.log("v36 stenåldern: ingen bonus"); }
+  if (unitStrength(w, { rulesVersion: 36, eras: ["ancient", "stone"] }) !== unitStrength(w) + 1) { bad++; console.log("vyn: eras"); }
+  if (unitStrength(s, s36) !== unitStrength(s)) { bad++; console.log("bosättare ska inte få bonus"); }
+}
