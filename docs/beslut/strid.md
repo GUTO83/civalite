@@ -148,3 +148,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   Andra terränger under en boning (t.ex. skog) räknas fortfarande som fält (Claudes tolkning).
 - Gustafs beslut 2026-12-15 (v0.470, regelversion 32): ingen slump i striderna – skadan är alltid den väntade, avrundad
   (`damageSpread` i combat.js; samma i förhandsbeskedet). Version 31 och äldre: ±DAMAGE_SPREAD.
+- Gustafs beslut 2026-12-15 (v0.476, regelversion 34, ändrar v0.470): slumpen tillbaka men nedtonad – skadan blir den väntade i
+  60 % av fallen och 1 mindre eller 1 mer med 20 % chans vardera (`damageRolls`, `DAMAGE_SWING` i combat.js; samma i
+  förhandsbeskedets sannolikheter). Förut ±1 med en tredjedel var. Version 32–33: ingen slump; 1–31: som förut.

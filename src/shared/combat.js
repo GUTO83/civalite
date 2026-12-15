@@ -66,8 +66,14 @@ export function combatStrength(unit, map, defending, cities = null, forts = null
   return base * health * (defending ? 1 + defenseBonus(unit, map, cities, forts, rules, vsRanged) : 1 + (inCanoe(unit, map) ? CANOE_ATTACK : 0));
 }
 
-// Slumpen i skadan: ±DAMAGE_SPREAD, från regelversion 32 ingen (Gustafs beslut 2026-12-15)
-export const damageSpread = rules => (rules >= 32 ? 0 : DAMAGE_SPREAD);
+// Slumpen i skadan: ±DAMAGE_SPREAD lika sannolikt; regelversion 32–33 ingen; från 34 nedtonad: oftast den väntade skadan,
+// ±1 med 20 % chans åt vardera hållet (Gustafs beslut 2026-12-15). Ger [{ d: tillägg, p: sannolikhet }].
+export const DAMAGE_SWING = 0.2;
+export function damageRolls(rules = 1) {
+  if (rules >= 34) return [{ d: -1, p: DAMAGE_SWING }, { d: 0, p: 1 - 2 * DAMAGE_SWING }, { d: 1, p: DAMAGE_SWING }];
+  if (rules >= 32) return [{ d: 0, p: 1 }];
+  return Array.from({ length: 2 * DAMAGE_SPREAD + 1 }, (_, k) => ({ d: k - DAMAGE_SPREAD, p: 1 / (2 * DAMAGE_SPREAD + 1) }));
+}
 // Väntad skada (utan slump): { toDefender, toAttacker }
 export function expectedDamage(attStrength, defStrength) {
   const r = attStrength / Math.max(0.01, defStrength);
@@ -102,15 +108,14 @@ export function predictAttack(world, unit, q, r) {
   const attacker = side(unit, false), defender = side(military, true);
   const expected = expectedDamage(attacker.strength, defender.strength);
   if (ranged) expected.toAttacker = 0;
-  const spread = damageSpread(world.rulesVersion ?? 1);
-  const rolls = Array.from({ length: 2 * spread + 1 }, (_, k) => k - spread);
+  const rolls = damageRolls(world.rulesVersion ?? 1);
   const outcomes = [];
-  for (const a of rolls) for (const b of rolls) {
+  for (const { d: a, p: pa } of rolls) for (const { d: b, p: pb } of rolls) {
     const toDefender = Math.max(0, Math.round(expected.toDefender) + a);
     const toAttacker = ranged ? 0 : Math.max(0, Math.round(expected.toAttacker) + b);
     let defHp = defender.hp - toDefender, attHp = attacker.hp - toAttacker;
     if (defHp <= 0 && attHp <= 0) attHp = 1;   // som i applyAttack: båda kan inte falla
-    outcomes.push({ toDefender, toAttacker, defenderFalls: defHp <= 0, attackerFalls: attHp <= 0, p: 1 / rolls.length ** 2 });
+    outcomes.push({ toDefender, toAttacker, defenderFalls: defHp <= 0, attackerFalls: attHp <= 0, p: pa * pb });
   }
   const range = k => [Math.min(...outcomes.map(o => o[k])), Math.max(...outcomes.map(o => o[k]))];
   const chance = k => outcomes.filter(o => o[k]).reduce((s, o) => s + o.p, 0);
@@ -212,8 +217,16 @@ export function applyAttack(state, seat, unitId, q, r) {
   const { military, civilians } = enemiesAt(state, seat, to);
   const combats = state.combats ?? 0;
   const rng = makeRng(((state.map.seed ?? 1) ^ Math.imul(combats + 1, 0x9e3779b1)) >>> 0);
-  const spread = damageSpread(state.rulesVersion ?? 1);
-  const roll = () => (spread ? Math.floor(rng() * (2 * spread + 1)) - spread : 0);
+  const rolls = damageRolls(state.rulesVersion ?? 1);
+  // regelversion 1–31: samma dragning som förut (lika sannolikt); 34: efter sannolikheterna; 32–33: ingen slump
+  const roll = () => {
+    if (rolls.length === 1) return 0;
+    const x = rng();
+    if ((state.rulesVersion ?? 1) < 32) return Math.floor(x * (2 * DAMAGE_SPREAD + 1)) - DAMAGE_SPREAD;
+    let acc = 0;
+    for (const r of rolls) { acc += r.p; if (x < acc) return r.d; }
+    return rolls[rolls.length - 1].d;
+  };
 
   const ranged = isRanged(unit);
   let attHp = unitHp(unit), defHp = military ? unitHp(military) : 0;

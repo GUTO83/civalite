@@ -146,12 +146,19 @@ if (enterChecks < 5) { bad++; console.log("för få fall för närstridsvillkore
     && g.neighbors(k).some(({ j }) => j !== undefined && base.map.terrain[j] === "field" && !base.map.rivers?.[j]?.length));
   const d = g.neighbors(a).find(({ j }) => j !== undefined && base.map.terrain[j] === "field" && !base.map.rivers?.[j]?.length).j;
   const units = [{ id: 1, owner: 0, type: "warrior", ...g.coord(a), mp: 2, hp: 10 }, { id: 2, owner: 1, type: "warrior", ...g.coord(d), hp: 10 }];
-  for (const rules of [31, 32]) {
-    const seen = new Set();
-    for (let c = 0; c < 12; c++) {
+  for (const rules of [31, 32, 34]) {
+    const seen = new Set(), counts = {};
+    for (let c = 0; c < (rules === 34 ? 400 : 12); c++) {
       const st = { ...base, rulesVersion: rules, units, cities: [], currentSeat: 0, combats: c, relations: { "0-1": "war" } };
       const ev = applyAttack(st, 0, 1, g.coord(d).q, g.coord(d).r).event.payload;
       seen.add(`${ev.toDefender}/${ev.toAttacker}`);
+      counts[ev.toDefender] = (counts[ev.toDefender] ?? 0) + 1;
+    }
+    // v34: nedtonad slump – den väntade skadan i ungefär 60 %, ±1 ungefär 20 % vardera
+    if (rules === 34) {
+      const e = Math.round(expectedDamage(3, 3).toDefender), share = k => (counts[k] ?? 0) / 400;
+      if (Math.abs(share(e) - 0.6) > 0.08 || Math.abs(share(e - 1) - 0.2) > 0.07 || Math.abs(share(e + 1) - 0.2) > 0.07) { bad++; console.log("v34: fel fördelning", counts); }
+      continue;
     }
     const exp = expectedDamage(3, 3);
     if (rules >= 32 && (seen.size !== 1 || ![...seen][0].startsWith(String(Math.round(exp.toDefender))))) { bad++; console.log("v32: slump kvar", [...seen]); }

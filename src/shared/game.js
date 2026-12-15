@@ -61,6 +61,8 @@ import { GAME_TEMPOS } from "./players.js";
 //      passage) börjar gälla när
 //      den som valde avslutar sin tur (Gustafs beslut 2026-12-14)
 //  27: den som försvarar en boning på en flod får +25 %; mot distansanfall ger floden ingen försvarsbonus (Gustafs beslut 2026-12-14)
+//  34: slumpen i striderna tillbaka men nedtonad: oftast den väntade skadan, ±1 med 20 % chans åt vardera hållet
+//      (damageRolls i combat.js; Gustafs beslut 2026-12-15; version 32–33: ingen slump, 1–31: ±1 lika sannolikt)
 //  33: en boning med minst ett utvunnet trä får +1 produktion per runda, och med minst en utvunnen flinta +1, oavsett hur
 //      många och om de är i anspråk (cityProduction i resources.js; Gustafs beslut 2026-12-15)
 //  32: ingen slump i striderna: skadan är alltid den väntade (damageSpread i combat.js; Gustafs beslut 2026-12-15;
@@ -73,7 +75,7 @@ import { GAME_TEMPOS } from "./players.js";
 //      första steg med alla poäng kvar (Gustafs önskemål 2026-12-15; version 28: som andra steg)
 //  28: en boning som anläggs av en bosättare med hemboning kostar den hemboningen FOUNDED_FOOD (2) mat per runda så länge båda
 //      har samma ägare (city.founder), och en bosättare kan inte överlåtas till en annan boning (Gustafs beslut 2026-12-15)
-export const RULES_VERSION = 33;
+export const RULES_VERSION = 34;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const PLAYER_COLORS = ["#d8453d", "#3a7bd5", "#e9b824", "#8e5cc9", "#2fa36b", "#e27b2e"];
