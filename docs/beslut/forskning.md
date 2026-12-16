@@ -104,3 +104,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs beslut 2026-12-16 (v0.505): en boning med minst en utvunnen koppar får +1 produktion per runda, oavsett mängd och om
   den är i anspråk (`cityProduction: 1`, samma regel som trä och flinta från version 33). Claudes val: ingen ny regelversion,
   eftersom ingen i de pågående spelen har Bronssmide än.
+- Gustafs önskemål 2026-12-16 (v0.509): teknologiträdet visar också nästa era (låst), så att stenåldersspelare ser tidiga antiken.
+  Bronssmide står som "Kräver N av stenåldern", de andra som "Kräver tidiga antiken – bronsåldern". Eror längre fram syns inte.

@@ -1,7 +1,7 @@
 // Forskningsfönstret (knappen uppe till vänster): vad spelaren forskar på och hur långt det
 // kommit, och valen (teknologier spelaren kan forska på nu).
 // Ritas om från grunden varje gång; gameview.js håller reda på om det är öppet.
-import { TECHS, ERAS, availableTechs, techName, eraProgress, techRequires, techCost, eraAllowed, ERA_GATE, ERA_GATE_RULES } from "../shared/techs.js";
+import { TECHS, ERAS, availableTechs, techName, eraProgress, techRequires, techCost, eraAllowed, playerEra, ERA_GATE, ERA_GATE_RULES } from "../shared/techs.js";
 import { RESOURCES } from "../shared/resources.js";
 import { researchTurnsLeft, UNIT_TYPES, BUILDABLE, BUILDINGS, BUILDING_LIST, buildRequires } from "../shared/game.js";
 import { watch as watchIcon } from "./watch.js";
@@ -35,10 +35,22 @@ const NODE_W = 150, NODE_H = 56, GAP_X = 42, GAP_Y = 12, ERA_GAP = 70, HEAD_H = 
 function techTree(o) {
   const rules = o.rulesVersion ?? 1;
   const all = Object.keys(TECHS).filter(t => TECHS[t].available !== false && (TECHS[t].fromRules ?? 1) <= rules);
-  // teknologier i en senare era än ens egen syns inte alls (regelversion 30; Gustafs önskemål 2026-12-15)
-  const list = all.filter(t => o.techs.includes(t) || eraAllowed(t, o.techs, rules));
+  // teknologier i en senare era än ens egen syns inte (regelversion 30; Gustafs önskemål 2026-12-15), utom nästa era, som
+  // syns låst så att man ser vad som väntar (Gustafs önskemål 2026-12-16: synliggör antiken)
+  const ix = e => Object.keys(ERAS).indexOf(e);
+  const nextEra = ix(playerEra(o.techs, rules)) + 1;
+  const list = all.filter(t => o.techs.includes(t) || eraAllowed(t, o.techs, rules) || ix(TECHS[t].era) <= nextEra);
   const eras = Object.keys(ERAS).filter(e => list.some(t => TECHS[t].era === e));
   const laterEra = e => all.some(t => Object.keys(ERAS).indexOf(TECHS[t].era) > Object.keys(ERAS).indexOf(e));
+  // låst av eran: inträdesteknologin kräver en andel av eran före (regelversion 36), de andra själva eran
+  const eraLockText = t => {
+    const prev = Object.keys(ERAS)[ix(TECHS[t].era) - 1];
+    if (rules >= ERA_GATE_RULES && ERA_GATE[TECHS[t].era] === t && prev) {
+      const p = eraProgress(o.techs, rules)[prev];
+      return `Kräver ${p.needed} av ${ERAS[prev].name.toLowerCase()}`;
+    }
+    return `Kräver ${ERAS[TECHS[t].era].name.toLowerCase()}`;
+  };
   // djup inom eran: krav från tidigare eror räknas inte
   const depth = {};
   const d = t => depth[t] ?? (depth[t] = Math.max(0, ...techRequires(t, rules).filter(r => list.includes(r) && TECHS[r].era === TECHS[t].era).map(r => d(r) + 1)));
@@ -105,7 +117,7 @@ function techTree(o) {
     ic.setAttribute("viewBox", "0 0 24 24"); ic.setAttribute("class", "tt-icon"); ic.innerHTML = TECHS[t].icon ?? "";
     const txt = el("div", "tt-text");
     txt.append(el("b", "", techName(t)), el("small", "", known ? "Klar" : now ? "Forskar nu"
-      : open && !offered.has(t) ? "Inte bland valen nu" : eraLocked ? `Kräver ${ERAS[TECHS[t].era].name.toLowerCase()}` : `${techCost(t, rules)} forskning`));   // äldre server: 3 slumpade
+      : open && !offered.has(t) ? "Inte bland valen nu" : eraLocked ? eraLockText(t) : `${techCost(t, rules)} forskning`));   // äldre server: 3 slumpade
     node.append(ic, txt);
     node.title = unlocksText(t, rules) || techName(t);
     area.append(node);
