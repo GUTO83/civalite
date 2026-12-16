@@ -1179,6 +1179,11 @@ function equipControls(unit) {
   const techs = pv.techs ?? [];
   const home = unitHomeCity({ cities: pv.cities }, unit);
   const out = [];
+  // enheten håller en resurs (galären: 1 trä); saknas den räknar den ned (Gustafs beslut 2026-12-16)
+  if (unit.uses?.lost != null) {
+    const from = pv.cities.find(c => c.id === unit.uses.city)?.name ?? "hemboningen";
+    panelHints.push(`${from} har ${unit.uses.revoked ? "återkallat anspråket" : `inget ${(RESOURCES[unit.uses.resource]?.name ?? unit.uses.resource).toLowerCase()} till den`} – försvinner om ${unit.uses.lost} ${unit.uses.lost === 1 ? "runda" : "rundor"}.`);
+  }
   for (const [g, e] of Object.entries(EQUIPMENT)) {
     if (!e.units.includes(unit.type)) continue;
     const have = unit.gear?.[g];

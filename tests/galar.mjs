@@ -30,11 +30,19 @@ for (let seed = 1; seed < 120 && cases < 3; seed++) {
   const other = [...mine].find(i => T[i] === "coast" && i !== coast) ?? coast;
   const w2 = { id: 510, owner: 0, type: "worker", ...g.coord(other), mp: 2 };
   ok(/har redan en hamn/.test(harborProblem({ ...st, units: [...st.units, w2] }, w2, techs) ?? ""), `andra hamnen: ${harborProblem({ ...st, units: [...st.units, w2] }, w2, techs)}`);
-  st = setCityBuild(st, 0, city.id, "galley").state ?? setCityBuild(st, 0, city.id, "galley");
+  // 1 trä krävs (Gustafs beslut 2026-12-16)
+  let noWood = null;
+  try { setCityBuild(st, 0, city.id, "galley"); } catch (e) { noWood = e.message; }
+  ok(noWood, "utan trä ska galären inte gå att välja");
+  const forest = [...mine].find(i => T[i] === "forest" && !(st.cities.some(c => g.index(c.q, c.r) === i)));
+  if (forest === undefined) { cases--; continue; }
+  st = { ...st, improvements: { ...(st.improvements ?? {}), [forest]: "wood" }, improvedFor: { ...(st.improvedFor ?? {}), [forest]: city.id } };
+  st = setCityBuild(st, 0, city.id, "galley").state;
   st = { ...st, cities: st.cities.map(c => (c.id === city.id ? { ...c, production: 40 } : c)) };
   st = endTurn(endTurn(st, 0).state, 1).state;   // seat 0:s boningar räknas när dess tur börjar
   const gal = st.units.find(u => u.type === "galley" && u.owner === 0);
   ok(gal && g.index(gal.q, gal.r) === coast, "galären ska dyka upp i hamnen");
+  ok(gal?.uses?.resource === "wood", "galären håller 1 trä");
   if (!gal) continue;
   st = { ...st, currentSeat: 0, units: st.units.map(u => (u.id === gal.id ? { ...u, mp: 3 } : u)) };
   ok(![...reachableTiles(st, gal).keys()].some(i => !isSea(T[i])), "galären ska bara gå på vatten");
@@ -65,6 +73,16 @@ for (let seed = 1; seed < 120 && cases < 3; seed++) {
       ok(!reachableTiles({ ...st, units: st.units.map(u => (u.id === 600 ? { ...u, mp: 1 } : u)) }, { ...c, mp: 1 }).has(shore), "i land kräver alla poäng");
       const land2 = applyMove({ ...st, units: st.units.map(u => (u.id === 600 ? { ...u, mp: 2 } : u)) }, 0, 600, ...Object.values(g.coord(shore))).state;
       ok(land2.units.find(u => u.id === 600)?.aboard == null, "i land: inte ombord längre");
+    }
+    // träet försvinner: galären (med lasten) försvinner efter 3 rundor
+    {
+      let s3 = { ...st, improvements: {}, improvedFor: {} };
+      for (let k = 0; k < 2; k++) s3 = endTurn(endTurn({ ...s3, currentSeat: 0 }, 0).state, 1).state;
+      ok(s3.units.some(u => u.id === gal.id), "galären ska finnas kvar under nedräkningen");
+      // som utrustningen: första turstarten utan trä visar "försvinner om 3 rundor", sedan 3 rundor till
+      ok(s3.units.find(u => u.id === gal.id)?.uses?.lost === 2, "nedräkningen ska stå på 2");
+      for (let k = 0; k < 2; k++) s3 = endTurn(endTurn({ ...s3, currentSeat: 0 }, 0).state, 1).state;
+      ok(!s3.units.some(u => u.id === gal.id) && !s3.units.some(u => u.id === 600), "galären och lasten ska försvinna utan trä");
     }
     // galären sänks: lasten går under
     const foe = g.neighbors(dest).find(({ j }) => j !== undefined && isSea(T[j]) && !st.units.some(u => g.index(u.q, u.r) === j))?.j;

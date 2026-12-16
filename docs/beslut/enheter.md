@@ -151,3 +151,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   tar resten av förflyttningen; lasten följer med galären, i land från den gäller regelversion 29 (alla poäng, utom vid egen hamn).
   Claudes val: lasten kan inte anfalla, går under om galären sänks, och en lastad galär kan inte upplösas.
   En boning har bara en hamn (även en som byggs). Ingen ny regelversion (galären kräver hamn, som är ny).
+- Gustafs beslut 2026-12-16 (v0.499): galären kräver 1 trä (`needs: "wood"`), som tas i anspråk när den är klar (`unit.uses`).
+  Anspråket syns i boningens lista och kan återkallas; saknas träet räknar det ned som utrustningen (`kind: "unit"` i
+  `cityClaims`) och galären försvinner efter 3 rundor, med enheten den bär.

@@ -125,19 +125,20 @@ export function renderCityWindow(root, o) {
       for (const c of claims) {
         const row = el("div", "cw-row");
         const name = c.kind === "gear" ? `${UNIT_TYPES[c.unitType]?.name ?? "Figur"} – ${EQUIPMENT[c.item]?.name.toLowerCase()}`
+          : c.kind === "unit" ? UNIT_TYPES[c.unitType]?.name ?? "Enhet"
           : c.kind === "building" ? BUILDINGS[c.building]?.name ?? c.building : c.kind === "bridge" ? "Bro" : "Träfästning";
         const left = el("span", "cw-claim");
         const icon = el("span", "cw-claim-icon");
         icon.innerHTML = RESOURCE_ICONS[c.resource] ?? "";
         left.append(icon, name);
-        const gone = c.kind === "gear" ? "försvinner" : "rivs";
+        const gone = c.kind === "gear" || c.kind === "unit" ? "försvinner" : "rivs";
         const right = c.revoked ? el("span", "cw-muted", `återkallad – ${gone} om ${c.lost} ${c.lost === 1 ? "runda" : "rundor"}`)
           : c.lost != null ? el("span", "cw-warn", `saknar resurs – ${gone} om ${c.lost} ${c.lost === 1 ? "runda" : "rundor"}`)
           : (() => {
             const b = el("button", "cw-revoke", "Återkalla");
             b.type = "button";
             b.disabled = !myTurn;
-            b.title = `Resursen blir ledig om 3 rundor; då ${gone} ${c.kind === "gear" ? "utrustningen" : c.kind === "bridge" ? "bron" : "byggnaden"}.`;
+            b.title = `Resursen blir ledig om 3 rundor; då ${gone} ${c.kind === "gear" ? "utrustningen" : c.kind === "unit" ? "enheten" : c.kind === "bridge" ? "bron" : "byggnaden"}.`;
             b.addEventListener("click", () => { b.disabled = true; o.onRevoke?.({ kind: c.kind, unitId: c.unitId, item: c.item, building: c.building, tile: c.tile }); });
             return b;
           })();

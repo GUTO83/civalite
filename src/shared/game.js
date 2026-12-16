@@ -128,7 +128,8 @@ export const UNIT_TYPES = {
       <path d="M21.5 2.5l-6.2 2.2 4 4z" fill="currentColor"/>` },   // spjut
   // Galär (Gustafs beslut 2026-12-16): kräver Segling och en hamn i boningen, byggs i hamnen. Går bara på vatten (även
   // hav), strider, och bär en enhet (cargo 1: enheten står på däck, unit.aboard = galärens id).
-  galley: { name: "Galär", moves: 3, civilian: false, cost: 40, maxHp: 10, strength: 4, requires: "sailing", naval: true, cargo: 1,
+  // needs: 1 trä i anspråk (Gustafs beslut 2026-12-16); saknas träet räknar anspråket ned och galären försvinner efter 3 rundor
+  galley: { name: "Galär", moves: 3, civilian: false, cost: 40, maxHp: 10, strength: 4, requires: "sailing", naval: true, cargo: 1, needs: "wood",
     icon: `<path d="M2.5 14.5h19l-2.5 4h-14z" fill="currentColor"/><path d="M12 3v11" stroke="currentColor" stroke-width="1.6"/>
       <path d="M7 5h10l-1.5 7.5h-7z" fill="currentColor" opacity=".8"/>` },   // skepp med segel
   worker: { name: "Arbetare", moves: 2, civilian: true, cost: 30,
@@ -1037,6 +1038,9 @@ export function cityClaims(world, city) {
   const out = [];
   for (const u of world.units ?? []) for (const [g, v] of Object.entries(u.gear ?? {}))
     if (v?.city === city.id && EQUIPMENT[g] && u.owner === city.owner) out.push({ kind: "gear", unitId: u.id, unitType: u.type, item: g, resource: EQUIPMENT[g].resource, lost: v.lost ?? null, revoked: !!v.revoked });
+  // enheter som kräver en resurs (galären: trä) – räknar ned som utrustning och försvinner (Gustafs beslut 2026-12-16)
+  for (const u of world.units ?? []) if (u.uses?.city === city.id && u.owner === city.owner)
+    out.push({ kind: "unit", unitId: u.id, unitType: u.type, resource: u.uses.resource, lost: u.uses.lost ?? null, revoked: !!u.uses.revoked });
   for (const b of city.buildings ?? []) if (BUILDINGS[b]?.needs) {
     const l = city.buildingLoss?.[b];
     out.push({ kind: "building", building: b, resource: BUILDINGS[b].needs, lost: l?.lost ?? null, revoked: !!l?.revoked });
@@ -1052,12 +1056,14 @@ export function revokeClaim(state, seat, cityId, claim) {
   const city = state.cities.find(c => c.id === cityId);
   if (!city || city.owner !== seat) throw new Error("Det är inte din boning");
   const c = cityClaims(state, city).find(x => x.kind === claim?.kind && (x.kind === "gear" ? x.unitId === claim.unitId && x.item === claim.item
+    : x.kind === "unit" ? x.unitId === claim.unitId
     : x.kind === "building" ? x.building === claim.building : x.kind === claim.kind && x.tile === claim.tile));
   if (!c) throw new Error("Det finns inget sådant anspråk");
   if (c.revoked) throw new Error("Det är redan återkallat");
   const mark = { lost: GEAR_LOSS_ROUNDS, revoked: true };
   let next = state;
   if (c.kind === "gear") next = { ...state, units: state.units.map(u => (u.id !== c.unitId ? u : { ...u, gear: { ...u.gear, [c.item]: { ...u.gear[c.item], ...mark } } })) };
+  if (c.kind === "unit") next = { ...state, units: state.units.map(u => (u.id !== c.unitId ? u : { ...u, uses: { ...u.uses, ...mark } })) };
   if (c.kind === "building") next = { ...state, cities: state.cities.map(x => (x.id !== cityId ? x : { ...x, buildingLoss: { ...(x.buildingLoss ?? {}), [c.building]: mark } })) };
   if (c.kind === "fort") next = { ...state, forts: { ...state.forts, [c.tile]: { ...state.forts[c.tile], ...mark } } };
   if (c.kind === "bridge") next = { ...state, bridges: { ...state.bridges, [c.tile]: { ...state.bridges[c.tile], ...mark } } };
@@ -1125,7 +1131,7 @@ function settleClaims(state, seat) {
     let cityNext = { ...city, buildings: [...(city.buildings ?? [])], buildingLoss: { ...(city.buildingLoss ?? {}) } };
     for (const [res, list] of byRes) {
       // anspråk som inte räknar ned: byggda enheter (uses) och fästningar under bygge
-      const fixed = units.filter(u => (u.uses?.city === city.id && u.uses.resource === res) || (u.work?.fort && u.work.city === city.id && res === FORT_RESOURCE)
+      const fixed = units.filter(u => (u.work?.fort && u.work.city === city.id && res === FORT_RESOURCE)
         || (u.work?.bridge && u.work.city === city.id && res === BRIDGE_RESOURCE)).length;
       let room = (total[res] ?? 0) - fixed - list.filter(c => c.revoked).length;
       // de som inte räknar ned behåller först, sedan de som räknat ned minst
@@ -1140,6 +1146,10 @@ function settleClaims(state, seat) {
           if (n) gear[c.item] = { ...base, ...n }; else delete gear[c.item];
           return { ...u, gear };
         });
+        if (c.kind === "unit") {   // enheten försvinner, med det den bär
+          if (!n) units = units.filter(u => u.id !== c.unitId && u.aboard !== c.unitId);
+          else units = units.map(u => (u.id !== c.unitId ? u : { ...u, uses: (({ lost, revoked, ...b }) => ({ ...b, ...n }))(u.uses) }));
+        }
         if (c.kind === "building") {
           if (!n) { cityNext.buildings = cityNext.buildings.filter(b => b !== c.building); delete cityNext.buildingLoss[c.building]; }
           else if (n.lost != null) cityNext.buildingLoss[c.building] = n; else delete cityNext.buildingLoss[c.building];
@@ -1161,6 +1171,9 @@ function settleClaims(state, seat) {
   // andra återkallade och försvinner sedan
   const own = new Set(cities.filter(c => c.owner === seat).map(c => c.id));
   const orphan = v => v?.revoked && !own.has(v.city);
+  const goneUnits = new Set(units.filter(u => u.owner === seat && orphan(u.uses) && !step(u.uses, false)).map(u => u.id));
+  units = units.filter(u => !goneUnits.has(u.id) && !goneUnits.has(u.aboard))
+    .map(u => (u.owner === seat && orphan(u.uses) ? { ...u, uses: (({ lost, revoked, ...b }) => ({ ...b, ...step(u.uses, false) }))(u.uses) } : u));
   units = units.map(u => {
     if (u.owner !== seat || !Object.values(u.gear ?? {}).some(orphan)) return u;
     const gear = { ...u.gear };
