@@ -86,6 +86,23 @@ const ONE = {
     }
     return g;
   },
+  // Koppar: en trave tackor, smalare upptill, i bronsmedaljens färg (Gustafs önskemål 2026-12-16)
+  ingots(color) {
+    const g = new THREE.Group();
+    const bar = geo("ingot", () => {
+      const b = new THREE.CylinderGeometry(0.035, 0.05, 0.035, 4, 1);   // fyrsidig stympad pyramid
+      b.rotateY(Math.PI / 4);
+      b.scale(1, 1, 2.2);
+      return b;
+    });
+    // [x, y, z, vridning, ljushet]: tre i botten, två i mitten (på tvären), en överst
+    for (const [x, y, z, ry, c] of [
+      [-0.075, 0.018, 0, 0, 1], [0, 0.018, 0, 0, 0.9], [0.075, 0.018, 0, 0, 1.05],
+      [0, 0.053, -0.04, Math.PI / 2, 1.1], [0, 0.053, 0.04, Math.PI / 2, 0.95],
+      [0, 0.088, 0, 0, 1.15],
+    ]) g.add(part(bar, darker(color, c), x, y, z, 0, ry, 0));
+    return g;
+  },
   // Häst: en liten häst med man och svans (Gustafs beslut 2026-12-04)
   horse(color) {
     const g = new THREE.Group();
@@ -164,6 +181,7 @@ const MODELS = {
   deer: c => cluster(ONE.deer, c, [[0, 0, 1.6, 0], [0.24, 0.12, 1.35, -0.9], [-0.08, 0.26, 1, 0.8]]),
   stones: c => cluster(ONE.stones, c, [[0, 0, 1.6, 0]]),
   shards: c => cluster(ONE.shards, c, [[0, 0, 1.7, 0]]),
+  ingots: c => cluster(ONE.ingots, c, [[0, 0, 1.6, 0]]),
   horse: c => cluster(ONE.horse, c, [[0, 0, 1.6, 0], [0.24, 0.12, 1.35, 0.9], [-0.08, 0.26, 1.15, -0.7]]),
   fish: c => cluster(ONE.fish, c, [[0, 0, 1.7, 0], [0.22, 0.14, 1.4, 2.2], [-0.14, 0.2, 1.2, 4]]),
   // boskap: en ko och ett får
@@ -177,6 +195,8 @@ const MODELS = {
 const B = COLORS.building;
 const box = (w, h, d) => geo(`b${w},${h},${d}`, () => new THREE.BoxGeometry(w, h, d));
 const cyl = (r1, r2, h, n) => geo(`c${r1},${r2},${h},${n}`, () => new THREE.CylinderGeometry(r1, r2, h, n));
+// halvklot (rundat tak), lågpoly
+const dome = (r, n) => geo(`d${r},${n}`, () => new THREE.SphereGeometry(r, n, Math.max(3, Math.round(n / 2)), 0, Math.PI * 2, 0, Math.PI / 2));
 const cone = (r, h, n) => geo(`k${r},${h},${n}`, () => new THREE.ConeGeometry(r, h, n));
 
 // Hus med sadeltak; bredden längs x
@@ -247,6 +267,15 @@ const BUILDINGS = {
   // Gruva: berg med timrad ingång och en vagn
   mine(g) {
     g.add(part(cone(0.24, 0.26, 6), B.rockHill, -0.02, 0.13, -0.08, 0, 0.3, 0));
+    g.add(part(box(0.13, 0.12, 0.03), B.door, -0.02, 0.06, 0.1));
+    for (const s of [-1, 1]) g.add(part(box(0.022, 0.14, 0.022), B.fence, -0.02 + s * 0.075, 0.07, 0.115));
+    g.add(part(box(0.19, 0.025, 0.03), B.fence, -0.02, 0.145, 0.115));
+    g.add(part(box(0.1, 0.05, 0.07), B.metal, 0.17, 0.065, 0.2, 0, 0.3, 0));
+    for (const x of [0.13, 0.21]) g.add(part(cyl(0.022, 0.022, 0.012, 8), B.door, x, 0.03, 0.2, 0, 0, Math.PI / 2));
+  },
+  // Koppargruva: som flintans gruva men berget har ett rundat tak (Gustafs önskemål 2026-12-16)
+  copperMine(g) {
+    g.add(part(dome(0.25, 7), B.rockHill, -0.02, 0, -0.08, 0, 0.3, 0));
     g.add(part(box(0.13, 0.12, 0.03), B.door, -0.02, 0.06, 0.1));
     for (const s of [-1, 1]) g.add(part(box(0.022, 0.14, 0.022), B.fence, -0.02 + s * 0.075, 0.07, 0.115));
     g.add(part(box(0.19, 0.025, 0.03), B.fence, -0.02, 0.145, 0.115));

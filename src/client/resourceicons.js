@@ -21,5 +21,8 @@ export const RESOURCE_ICONS = {
   // ko- och fårhuvud (boskap)
   cattle: SVG(`<path d="M3 7.5c1.2 0 2.3.6 2.8 1.4h5.4c.5-.8 1.6-1.4 2.8-1.4 0 1.6-.8 2.4-2 2.6v4.4a3.5 3.5 0 0 1-7 0v-4.4c-1.2-.2-2-1-2-2.6z" fill="#8a5a3c"/>
     <ellipse cx="8.5" cy="15.8" rx="2.4" ry="1.7" fill="#e9dfcf"/><circle cx="17" cy="14" r="4.2" fill="#eeeae0"/><path d="M15.4 13.4h3.2l-.4 4.2h-2.4z" fill="#3a3330"/>`),
+  // två staplade tackor i bronsmedaljens färg (koppar)
+  copper: SVG(`<path d="M3.5 20.5l1.6-4.5h7.8l1.6 4.5z" fill="#a8652a"/><path d="M10 20.5l1.6-4.5h7.8l1.6 4.5z" fill="#cd7f32"/>
+    <path d="M6.6 15l1.6-4.5h7.6l1.6 4.5z" fill="#e0a060"/><path d="M8.2 10.5h7.6" stroke="#f3c48a" stroke-width="1"/>`),
   fish: SVG(`<path d="M3 12c3-4.5 8.5-5.5 13-2.5l4.5-3v11l-4.5-3C11.5 17.5 6 16.5 3 12z" fill="#c9d6de"/><circle cx="7.5" cy="11.2" r="1" fill="#2a3640"/>`),
 };

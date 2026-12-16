@@ -8,7 +8,7 @@
 //   name      namnet i spelet
 //   place     var resursen hamnar när kartan skapas:
 //               terrains: terrängtyperna (nycklar i TERRAIN) den kan ligga på
-//               chance:   andel av de rutorna som får resursen (0–1)
+//               chance:   andel av de rutorna som får resursen (0–1), eller { terräng: andel } när den skiljer sig
 //               coast:    true = bara vattenrutor som ligger intill land
 //               always:   true = varje ruta av terrängtyperna har resursen (t.ex. trä i skog).
 //                         Den sparas inte i kartan utan följer terrängen, och kommer utöver en
@@ -22,11 +22,11 @@
 //             på kartan för första gången, och arbetare kan förädla rutan för den. Utan fältet
 //             syns resursen alltid och kan förädlas direkt. Teknologierna står i techs.js.
 //   improvement  byggnaden på en förädlad ruta (3D, resources.js i render): "farm", "tent", "lodge",
-//             "quarry", "mine", "pasture" eller "boat" (fiskebåt på vattnet); saknas den ritas ett vanligt staket
+//             "quarry", "mine", "copperMine" (gruva med rundat tak), "pasture" eller "boat" (fiskebåt på vattnet); saknas den ritas ett vanligt staket
 //   cityFood  mat per runda som boningen får för varje sådan resurs den har (Gustafs beslut 2026-12-04)
 //   cityProduction  produktion per runda som boningen får om den har minst en sådan resurs, oavsett hur många och om de är
 //             i anspråk (regelversion 33, Gustafs beslut 2026-12-15)
-//   look      utseende: model (form: "sheaf", "fish", "stones", "shards", "deer", "horse", "cattle") och color (huvudfärg)
+//   look      utseende: model (form: "sheaf", "fish", "stones", "shards", "deer", "horse", "cattle", "ingots") och color (huvudfärg)
 //
 // En ruta har högst en utströdd resurs (plus de som följer terrängen). De utströdda prövas i
 // den ordning de står här.
@@ -97,6 +97,16 @@ export const RESOURCES = {
     cityFood: 1,
     improvement: "pasture",
     look: { model: "cattle", color: 0x8a5a3c },
+  },
+  // Koppar (Gustafs önskemål 2026-12-16): syns med Bronssmide, där flintan försvinner. Vanligast på kullar, ovanligare på
+  // fält, öken och tundra (andelarna Claudes förslag). Tackor i bronsmedaljens färg; gruva som flintans men med rundat tak.
+  // Sist i listan så att de andra resursernas placering inte ändras. Ger inget mer än resursen än.
+  copper: {
+    name: "Koppar",
+    place: { terrains: ["hill", "field", "desert", "tundra"], chance: { hill: 0.15, field: 0.03, desert: 0.04, tundra: 0.03 } },
+    revealedBy: "bronzeworking",
+    improvement: "copperMine",
+    look: { model: "ingots", color: 0xcd7f32 },
   },
 };
 

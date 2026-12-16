@@ -50,7 +50,10 @@ for (let g = 0; g < 20; g++) {
     if (has !== (map.terrain[i] === "forest")) { bad++; console.log("fel trä", map.terrain[i]); }
     if (has) woods++;
     if (map.resources[i] === "wood") bad++;
-    if (map.resources[i] && !tileResources(map, i, ALL_TECHS.filter(t => t !== "bronzeworking")).includes(map.resources[i])) bad++;
+    // utströdda resurser syns med teknologierna (flinta utan Bronssmide, koppar med den)
+    const techs = map.resources[i] === "copper" ? ALL_TECHS : ALL_TECHS.filter(t => t !== "bronzeworking");
+    if (map.resources[i] && !tileResources(map, i, techs).includes(map.resources[i])) bad++;
+    if (map.resources[i] === "copper" && tileResources(map, i, ALL_TECHS.filter(t => t !== "bronzeworking")).includes("copper")) { bad++; console.log("koppar syns utan Bronssmide"); }
   }
 }
 

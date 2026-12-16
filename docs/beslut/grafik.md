@@ -193,3 +193,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   balustrad, 14 åror per sida, bronsramm, randigt segel i spelarens färg och vimpel; inga ögon, ingen krok i aktern. Delarna slås
   ihop till en mesh per färg (`mergeByMaterial`, ~9 ritanrop i stället för ~170). Ingen sockel; 1,12 av egen storlek. Enheten
   den bär står på däck bakom masten i 0,72 utan sockel (`putAboard`) och går att klicka på.
+- Gustafs önskemål 2026-12-16 (v0.503): koppar ritas som en trave tackor (`ingots`) i bronsmedaljens färg (#cd7f32), ikonen är
+  staplade tackor; den utvunna rutan får flintgruvan med rundat tak (`copperMine`, halvklot i stället för kon).

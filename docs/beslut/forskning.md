@@ -96,3 +96,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   Bronssmide bara finns från version 36 och ingen i de pågående spelen (AA5T, PH2M) har den än. Förädlingen (gruvan) står kvar på kartan.
 - Gustafs önskemål 2026-12-15 (v0.487): när Bronssmide lärs tas också spelarens förädlingar av flinta (gruvorna) bort från kartan
   (endTurn; ägaren enligt improvementOwner). Andras flintgruvor står kvar tills de själva lär sig Bronssmide.
+- Gustafs önskemål 2026-12-16 (v0.503): Bronssmide visar resursen koppar (`copper` i resources.js), som arbetare kan utvinna.
+  Utströdd när kartan skapas, vanligast på kullar och ovanligare på fält, öken och tundra (andelarna Claudes förslag: kulle 15 %,
+  fält 3 %, öken 4 %, tundra 3 % före de andra resurserna; i praktiken ca 9 % av kullarna och 2–4 % av de andra). Ger inget mer
+  än resursen än. Ingen ny regelversion: bara nya kartor får koppar, och pågående spels kartor är redan skapade.
