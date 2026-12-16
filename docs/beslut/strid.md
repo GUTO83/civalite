@@ -154,3 +154,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs beslut 2026-12-15 (v0.488): krigare och bågskyttar får +1 styrka (bågskyttar även +1 distansstyrka) när ägaren är i
   tidiga antiken eller senare (`eraStrength` i game.js; Bronssmide, alltså regelversion 36 och senare – ingen ny version, ingen i
   AA5T/PH2M är där än). Syns i styrkemärket, figurens ruta och anfallsrutans Grundstyrka; vyn har allas era (`eras`).
+- Gustafs beslut 2026-12-16 (v0.493, regelversion 37): en enhet till häst (krigare eller bågskytt) får +25 % när striden står på
+  fält, tundra eller öken, alltså på försvararens ruta – både när ryttaren försvarar sig där och när den anfaller (även skjuter)
+  en enhet där. Floden spelar ingen roll. Raden "Till häst på öppen mark +25 %" i anfallsrutan (`horseOpen` i combat.js).
+  Claudes tolkning: en boning på ett fält räknas också som fält.

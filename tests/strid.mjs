@@ -179,3 +179,21 @@ console.log({ fights, avgTaken: n ? [(sumA / n).toFixed(2), (sumD / n).toFixed(2
   if (unitStrength(w, { rulesVersion: 36, eras: ["ancient", "stone"] }) !== unitStrength(w) + 1) { bad++; console.log("vyn: eras"); }
   if (unitStrength(s, s36) !== unitStrength(s)) { bad++; console.log("bosättare ska inte få bonus"); }
 }
+// Regelversion 37 (Gustafs beslut 2026-12-16): till häst +25 % när striden står på fält, tundra eller öken
+{
+  const { horseOpen, predictAttack } = await import("../src/shared/combat.js");
+  const base = createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 4242 });
+  const g = gridOf(base.map), T = base.map.terrain;
+  const field = T.findIndex(t => t === "field"), forest = T.findIndex(t => t === "forest");
+  const rider = { owner: 0, type: "warrior", hp: 10, gear: { horse: { ready: true } } };
+  if (horseOpen(rider, base.map, field, 37) !== 0.25) { bad++; console.log("v37: fält +25 %"); }
+  if (horseOpen(rider, base.map, forest, 37) !== 0) { bad++; console.log("v37: skog ingen bonus"); }
+  if (horseOpen(rider, base.map, field, 36) !== 0) { bad++; console.log("v36: ingen bonus"); }
+  if (horseOpen({ ...rider, gear: {} }, base.map, field, 37) !== 0) { bad++; console.log("utan häst: ingen bonus"); }
+  // i anfallsrutan: ryttaren anfaller en krigare på ett fält
+  const d = T.findIndex((t, k) => t === "field" && !base.map.rivers?.[k]?.length && g.neighbors(k).some(({ j }) => j !== undefined && T[j] === "field"));
+  const a = g.neighbors(d).find(({ j }) => j !== undefined && T[j] === "field").j;
+  const world = { ...base, rulesVersion: 37, units: [{ ...rider, id: 1, ...g.coord(a), mp: 2 }, { id: 2, owner: 1, type: "warrior", hp: 10, ...g.coord(d) }], cities: [], relations: { "0-1": "war" } };
+  const p = predictAttack(world, world.units[0], g.coord(d).q, g.coord(d).r);
+  if (!p?.attacker?.bonuses?.some(b => b.name === "Till häst på öppen mark")) { bad++; console.log("anfallsrutan saknar raden", p?.attacker?.bonuses); }
+}
