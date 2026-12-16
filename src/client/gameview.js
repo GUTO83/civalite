@@ -7,7 +7,7 @@ import * as THREE from "three";
 import { DIRS as HEX_DIRS } from "../shared/hex.js";
 import { createScene } from "./render/scene.js";
 import { buildTerrain, makeSelectionRing, LAND_TOP, surfaceHeight } from "./render/terrain.js";
-import { makeUnit, setAfloat, makeDust, addTorch, makeCityPiece, makePalisade, makeHarbor, makePillageRuins, makeFlag, makeRuins, makeNamePlate, addHealthBar, addStrengthBadge, addFortifyShield, animateShields, onModelsLoaded, makeArrow, PLAYER_COLORS } from "./render/models.js";
+import { makeUnit, setAfloat, putAboard, makeDust, addTorch, makeCityPiece, makePalisade, makeHarbor, makePillageRuins, makeFlag, makeRuins, makeNamePlate, addHealthBar, addStrengthBadge, addFortifyShield, animateShields, onModelsLoaded, makeArrow, PLAYER_COLORS } from "./render/models.js";
 import { makeTileMark, makeFootRing, pulseFootRing, makeMoveGlow, pulseMoveGlow } from "./render/markers.js";
 import { buildBorders, disposeBorders } from "./render/borders.js";
 import { setLoop, updateMotions } from "./render/motions.js";
@@ -551,6 +551,7 @@ function drawUnits(hidden = null, hiddenCities = null) {
   // på en ruta kan det stå en militär och en civil enhet: ställ dem bredvid varandra
   const byTile = new Map();
   for (const u of pv.units) {
+    if (u.aboard != null && pv.units.some(g => g.id === u.aboard)) continue;   // står på galärens däck (ritas med den)
     if (hidden?.has(u.id)) continue; const k = tileIndex(u.q, u.r); byTile.set(k, [...(byTile.get(k) ?? []), u]); }
   for (const [, list] of byTile) {
     list.forEach((u, n) => {
@@ -575,6 +576,7 @@ function drawUnits(hidden = null, hiddenCities = null) {
       model.userData.groundAt = unitGroundAt(model, tileIndex(u.q, u.r), x, z);   // på en kulle: skenet och guldringen följer marken
       if (u.owner === shown.data.seat && myTurn() && movesLeft(u) > 0) model.add(makeMoveGlow(model.userData.groundAt));   // egna med poäng kvar: grönt sken (andras syns inte)
       model.traverse(o => { o.userData.unitId = u.id; o.userData.tileIndex = tileIndex(u.q, u.r); });
+      addCargo(model, u.id);
       pieces.add(model);
     });
   }
@@ -931,7 +933,7 @@ function drawHud() {
   if (openCity) {
     panel.hidden = true;
     renderCityWindow(win, {
-      city: openCity, map: pv.map, units: pv.units.filter(u => u.owner === seat), blocked: enemyTiles(), cities: pv.cities,
+      city: openCity, map: pv.map, units: pv.units.filter(u => u.owner === seat), blocked: enemyTiles(), cities: pv.cities, harbors: pv.harbors,
       onCapital: id => { if (actions && !replaying && !walking) actions.onSetCapital(id); }, speed: speed(), techs: pv.techs, rulesVersion: pv.rulesVersion, color: colorOf(seat), myTurn: myTurn(), tab: cityTab,
       renameForm: renamingId === openCity.id && myTurn() ? renameForm(openCity) : null,
       onTab: t => { cityTab = t; renamingId = null; drawHud(); },
@@ -2227,6 +2229,17 @@ function nearX(p, x) {
   return p;
 }
 
+// Enheten galären bär, på däck (Gustafs beslut 2026-12-16). Den går att klicka på som vanligt.
+function addCargo(ship, shipId) {
+  for (const c of shown.data.view.units.filter(x => x.aboard === shipId)) {
+    const m = makeUnit(c.type, colorOf(c.owner), readyGear(c), civOf(c.owner), shown.data.view.eras?.[c.owner]);
+    setLoop(m, "idle", c.id);
+    m.traverse(o => { o.userData.unitId = c.id; o.userData.tileIndex = tileIndex(c.q, c.r); });
+    m.userData.cargo = true;
+    if (c.owner === shown.data.seat && myTurn() && movesLeft(c) > 0) m.add(makeMoveGlow(null));
+    putAboard(ship, m);
+  }
+}
 // Står en enhet på vatten där (en arbetare på kustvattnet, i båt)?
 const onWater = ([q, r]) => !!terrainInfo(shown.data.view.map.terrain[tileIndex(q, r)])?.sea;
 // Rutans mitt, i den höjd en enhet står
@@ -2238,7 +2251,11 @@ function standPoint([q, r]) {
 // Egen enhet går vägen den valt, medan servern tar emot draget. Svaret från servern
 // visas när enheten gått klart (eller direkt om något gick fel och den står kvar).
 async function walkOwn(unitId, path) {
-  const model = shown.pieces?.children.find(m => m.userData.unitId === unitId);
+  let model = shown.pieces?.children.find(m => m.userData.unitId === unitId);
+  if (!model && shown.pieces) {   // går i land från en galär: lyft ner den från däcket
+    shown.pieces.traverse(o => { if (!model && o.userData.cargo && o.userData.unitId === unitId) model = o; });
+    if (model) { shown.pieces.attach(model); const foot = model.getObjectByName("base"); if (foot) foot.visible = true; }
+  }
   selectedId = unitId;
   if (shown.marks) view.scene.remove(shown.marks);   // ta bort markeringarna medan den går
   $("unitPanel").hidden = true;
@@ -2326,6 +2343,7 @@ async function playReplay() {
     token.release(ev.unit.id);   // går den igen: den gamla figuren tas bort
     const model = makeUnit(ev.unit.type, colorOf(ev.unit.owner), readyGear(shown.data.view.units.find(u => u.id === ev.unit.id)), civOf(ev.unit.owner), shown.data.view.eras?.[ev.unit.owner]);
     setLoop(model, "idle", ev.unit.id);
+    addCargo(model, ev.unit.id);   // galären: med det den bär nu
     model.visible = false;
     model.rotation.y = 0;   // mot kameran
     view.scene.add(model);

@@ -145,3 +145,9 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   med pollare och en liten sjöbod med sadeltak; bryggan går från kajen ut mot rutans mitt. Hamnar kan förstöras som en
   träfästning: en stridande figur på hamnens ruta väljer "Förstör hamnen"; klar när dess nästa tur börjar, avbryts om den
   anfalls, och någon annans hamn gör relationen fientlig (`destroyHarbor`, servern `destroy_harbor`, ägaren får besked).
+- Gustafs beslut 2026-12-16 (v0.498): **galär** (`galley`, `naval: true`): kräver Segling och en hamn i boningen, byggs i hamnen
+  (väntar om hamnen saknas eller är upptagen), styrka 4, förflyttning 3, kostnad 40. Går bara på vatten, även hav, och kan strida
+  mot det som står på vatten. Bär en enhet (`cargo: 1`): en egen enhet som går ut till galären går ombord (`unit.aboard`), det
+  tar resten av förflyttningen; lasten följer med galären, i land från den gäller regelversion 29 (alla poäng, utom vid egen hamn).
+  Claudes val: lasten kan inte anfalla, går under om galären sänks, och en lastad galär kan inte upplösas.
+  En boning har bara en hamn (även en som byggs). Ingen ny regelversion (galären kräver hamn, som är ny).

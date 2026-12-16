@@ -5,7 +5,7 @@
 //   Produktion: pågående bygge med förlopp, och valen med kostnad och hur lång tid de tar
 //   Resurser:   vad boningen har (senare: föra över till andra boningar)
 // Fönstret ritas om från grunden varje gång (render); gameview.js håller reda på läget.
-import { BUILDABLE, BUILDINGS, BUILDING_LIST, PROJECT_LIST, isProject, buildInfo, cityClaims, EQUIPMENT, UNIT_TYPES, buildProblem, cityYields, cityFood, citySize, buildTurnsLeft, cityTiles, unitUpkeep, foundedUpkeep, FOUNDED_FOOD, UNIT_FOOD, FOOD_PER_SIZE, isCapital,
+import { cityHarbor, BUILDABLE, BUILDINGS, BUILDING_LIST, PROJECT_LIST, isProject, buildInfo, cityClaims, EQUIPMENT, UNIT_TYPES, buildProblem, cityYields, cityFood, citySize, buildTurnsLeft, cityTiles, unitUpkeep, foundedUpkeep, FOUNDED_FOOD, UNIT_FOOD, FOOD_PER_SIZE, isCapital,
   growthNeeded, growthOutlook, storeMax, buildExists, cityResourceBalance, cityResources, buildResourceProblem, resourceEffects, withoutBuildClaim, resourceProduction } from "../shared/game.js";
 import { resourceInfo } from "../shared/resources.js";
 import { RESOURCE_ICONS } from "./resourceicons.js";
@@ -189,7 +189,9 @@ export function renderCityWindow(root, o) {
     const balance = cityResourceBalance({ map, units: o.units ?? [], cities: o.cities }, withoutBuildClaim(city), o.techs ?? []);
     const choices = types => {
       const list = el("div", "cw-choices");
-      for (const type of types.filter(t => !buildProblem(t, o.techs ?? [], o))) {   // o.rulesVersion: spelets regelversion
+      // ett skepp (galären) syns bara i en boning med hamn (Gustafs beslut 2026-12-16)
+      const noHarbor = t => UNIT_TYPES[t]?.naval && cityHarbor({ map, harbors: o.harbors, cities: o.cities }, city.id) == null;
+      for (const type of types.filter(t => !buildProblem(t, o.techs ?? [], o) && !noHarbor(t))) {   // o.rulesVersion: spelets regelversion
         const info = buildInfo(type);
         const lack = city.build === type ? null : buildResourceProblem(type, balance);   // saknar en resurs
         const row = el("button", "cw-choice" + (city.build === type ? " on" : "") + (lack ? " locked" : ""));

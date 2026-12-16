@@ -143,7 +143,8 @@ export function predictAttack(world, unit, q, r) {
 function enemiesAt(world, seat, i) {
   const grid = gridOf(world.map);
   const here = world.units.filter(u => u.owner !== seat && grid.index(u.q, u.r) === i);
-  return { military: here.find(isMilitary) ?? null, civilians: here.filter(u => !isMilitary(u)) };
+  // en galär försvarar enheten den bär (som följer med i döden; se applyAttack)
+  return { military: here.find(u => isMilitary(u) && u.aboard == null) ?? here.find(isMilitary) ?? null, civilians: here.filter(u => !isMilitary(u) && u.aboard == null) };
 }
 
 // Distansanfall (Gustafs beslut): en bågskytt skjuter på en fiende inom sin räckvidd (range) och tar
@@ -168,6 +169,7 @@ export function hasLineOfSight(map, from, to) {
 // Varför figuren inte kan anfalla rutan, eller null om det går
 export function attackProblem(world, unit, q, r) {
   if (!isMilitary(unit)) return "Bara figurer som kan strida kan anfalla";
+  if (unit.aboard != null) return "Figuren är ombord på en galär";
   if (movesLeft(unit) <= 0) return "Figuren har inga förflyttningspoäng kvar";
   const grid = gridOf(world.map);
   const dist = grid.dist(unit, { q, r });
@@ -259,7 +261,8 @@ export function applyAttack(state, seat, unitId, q, r) {
   const defenderDied = !military || defHp <= 0;
   const attackerDied = attHp <= 0;
   // civila på rutan förstörs när anfallaren går in (inte när en bågskytt skjuter)
-  const destroyed = defenderDied ? [...(military ? [military] : []), ...(ranged ? [] : civilians)] : [];
+  const cargo = military ? state.units.filter(u => u.aboard === military.id) : [];   // galärens last går under med den
+  const destroyed = defenderDied ? [...(military ? [military] : []), ...cargo, ...(ranged ? [] : civilians)] : [];
   const gone = new Set(destroyed.map(u => u.id));
   if (attackerDied) gone.add(unit.id);
 
@@ -277,6 +280,7 @@ export function applyAttack(state, seat, unitId, q, r) {
       const { raze, fortify, ...rest } = u;
       return { ...rest, hp: defHp, ...(fortify && fortify !== "pending" ? { fortify } : {}) };
     }
+    if (moved && u.aboard === unit.id) return { ...u, q: target.q, r: target.r };   // galärens last följer med
     return u;
   });
   let next = { ...state, units, combats: combats + 1 };

@@ -2,7 +2,7 @@
 // får bara det playerView() ger. Delas så att webbläsaren kan använda samma regler för visning.
 
 import { generateMap, findStartPositions, MAP_SHAPES, MAP_SIZES, PLAYER_COUNTS } from "./mapgen.js";
-import { TERRAIN, FEATURES, isPassable, moveCost, terrainInfo } from "./terrain.js";
+import { TERRAIN, FEATURES, isPassable, moveCost, terrainInfo, isSea } from "./terrain.js";
 import { gridOf } from "./grid.js";
 import { CIVS } from "./civs.js";
 import { RESOURCES, resourceVisible, tileResources, resourceInfo } from "./resources.js";
@@ -126,12 +126,17 @@ export const UNIT_TYPES = {
   spearman: { name: "Spjutman", moves: 2, civilian: false, cost: 32, maxHp: 10, strength: 4, requires: "bronzeworking",
     icon: `<path d="M4 20L18 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
       <path d="M21.5 2.5l-6.2 2.2 4 4z" fill="currentColor"/>` },   // spjut
+  // Galär (Gustafs beslut 2026-12-16): kräver Segling och en hamn i boningen, byggs i hamnen. Går bara på vatten (även
+  // hav), strider, och bär en enhet (cargo 1: enheten står på däck, unit.aboard = galärens id).
+  galley: { name: "Galär", moves: 3, civilian: false, cost: 40, maxHp: 10, strength: 4, requires: "sailing", naval: true, cargo: 1,
+    icon: `<path d="M2.5 14.5h19l-2.5 4h-14z" fill="currentColor"/><path d="M12 3v11" stroke="currentColor" stroke-width="1.6"/>
+      <path d="M7 5h10l-1.5 7.5h-7z" fill="currentColor" opacity=".8"/>` },   // skepp med segel
   worker: { name: "Arbetare", moves: 2, civilian: true, cost: 30,
     icon: `<path d="M12 9v12.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
       <path d="M3 8.5c3-3.2 6-4.4 9-4.4s6 1.2 9 4.4c-3-1.4-6-2-9-2s-6 .6-9 2z" fill="currentColor"/>` },   // hacka
 };
 // Det boningar kan bygga, i den ordning valen visas
-export const BUILDABLE = ["warrior", "archer", "spearman", "worker", "settler"];
+export const BUILDABLE = ["warrior", "archer", "spearman", "galley", "worker", "settler"];
 // Byggnader (Gustafs beslut 2026-12-05): byggs i boningen som en enhet (city.build) och står sedan i
 // city.buildings (en av varje). needs: resurs som tas i anspråk när byggnaden är klar (som för enheter).
 // Pallisad (trämur): vad den gör bestämmer Gustaf senare; kostnaden är Claudes förslag.
@@ -206,6 +211,8 @@ function ownerTechs(world, owner) {
   return typeof t[0] === "string" ? t : (t[owner] ?? START_TECHS);
 }
 export function unitMoveCost(world, unit, i) {
+  // ett skepp (galären) går bara på vatten, även hav (Gustafs beslut 2026-12-16)
+  if (UNIT_TYPES[unit.type]?.naval) return isSea(world.map.terrain[i]) ? 1 : null;
   const cost = tileMoveCost(world.map, i);
   if (cost != null) return cost;
   const info = terrainInfo(world.map.terrain[i]);
@@ -618,6 +625,7 @@ export function disbandUnit(state, seat, unitId) {
   if (state.currentSeat !== seat) throw new Error("Det är inte din tur");
   const unit = state.units.find(u => u.id === unitId);
   if (!unit || unit.owner !== seat) throw new Error("Det är inte din enhet");
+  if (state.units.some(u => u.aboard === unitId)) throw new Error("Galären bär en enhet: låt den gå i land först");
   return { state: { ...state, units: state.units.filter(u => u.id !== unitId) }, event: { type: "disband", seat, payload: { unitId, type: unit.type, at: [unit.q, unit.r] } } };
 }
 
@@ -706,6 +714,16 @@ export function harborOwner(world, i) {
   if (!h) return null;
   return h.owner ?? (world.cities ?? []).find(c => c.id === h.city)?.owner ?? null;
 }
+// Boningens hamn (rutindex) eller null. I vyn finns city bara för egna hamnar; annars räknas ägaren och gränsen.
+export function cityHarbor(world, cityId) {
+  const h = Object.entries(harborsOf(world)).find(([, v]) => v.city === cityId);
+  if (h) return Number(h[0]);
+  const city = (world.cities ?? []).find(c => c.id === cityId);
+  if (!city) return null;
+  const inside = new Set(cityTerritory(world.map, city));
+  const v = Object.entries(harborsOf(world)).find(([i, x]) => x.city == null && x.owner === city.owner && inside.has(Number(i)));
+  return v ? Number(v[0]) : null;
+}
 export function harborProblem(world, unit, techs = []) {
   if (unit.type !== "worker") return "Bara en arbetare kan bygga en hamn";
   const i = gridOf(world.map).index(unit.q, unit.r);
@@ -715,6 +733,9 @@ export function harborProblem(world, unit, techs = []) {
   if (!techs.includes(HARBOR_TECH)) return "Kräver Segling";
   const cityOf = (world.cities ?? []).find(c => cityTerritory(world.map, c).includes(i));
   if (!cityOf || cityOf.owner !== unit.owner) return "Hamnen måste ligga inom en egen bonings gräns";
+  // en boning har bara en hamn (Gustafs beslut 2026-12-16), även en som byggs
+  if (cityHarbor(world, cityOf.id) != null || (world.units ?? []).some(u => u.id !== unit.id && u.work?.harbor && u.work.city === cityOf.id))
+    return `${cityOf.name} har redan en hamn`;
   if (!canAct(world, unit)) return "Arbetaren har inga förflyttningspoäng kvar";
   return null;
 }
@@ -1339,6 +1360,7 @@ export function setCityBuild(state, seat, cityId, build) {
   if (build != null && (city.buildings ?? []).includes(build)) throw new Error(`Boningen har redan ${BUILDINGS[build].name.toLowerCase()}`);
   if (build != null && !buildExists(build, state)) throw new Error("Finns inte i det här spelet");
   if (build != null && buildProblem(build, playerTechs(state, seat), state)) throw new Error(buildProblem(build, playerTechs(state, seat), state));
+  if (build != null && UNIT_TYPES[build]?.naval && cityHarbor(state, cityId) == null) throw new Error("Boningen har ingen hamn");
   // det egna pågående byggets anspråk släpps när man byter, så det räknas som ledigt här
   const lack = build != null ? buildResourceProblem(build, cityResourceBalance(state, withoutBuildClaim(city), playerTechs(state, seat))) : null;
   if (lack) throw new Error(lack);
@@ -1366,6 +1388,13 @@ export function buildTurnsLeft(map, city, speed = 1, blocked = null, resources =
 // Var en ny enhet ställs: på boningens ruta om det finns plats, annars på en ruta inom
 // boningens område som går att gå på, utan fiender och utan en egen enhet av samma slag.
 // Ger { q, r } eller null om allt är fullt.
+function harborSpot(state, city) {
+  const i = cityHarbor(state, city.id);
+  if (i == null) return null;
+  const grid = gridOf(state.map);
+  if (state.units.some(u => grid.index(u.q, u.r) === i && (u.owner !== city.owner || (!UNIT_TYPES[u.type]?.civilian && !u.aboard)))) return null;
+  return grid.coord(i);
+}
 function placeForNewUnit(state, city, type) {
   const grid = gridOf(state.map);
   const civilian = !!UNIT_TYPES[type].civilian;
@@ -1817,7 +1846,7 @@ export function playerView(state, seat) {
       pillaged: Object.fromEntries(Object.entries(state.pillaged ?? {}).filter(([i]) => explored.has(Number(i)))),
       // hamnar på utforskade rutor, med ägaren (boningens ägare)
       harbors: Object.fromEntries(Object.entries(state.harbors ?? {}).filter(([i]) => explored.has(Number(i)))
-        .map(([i, h]) => [i, { owner: harborOwner(state, Number(i)) }])),
+        .map(([i, h]) => [i, harborOwner(state, Number(i)) === seat ? { owner: seat, city: h.city } : { owner: harborOwner(state, Number(i)) }])),
       // träfästningar på utforskade rutor (hemboningen bara för egna, för resursanspråket)
       forts: Object.fromEntries(Object.entries(state.forts ?? {}).filter(([i]) => explored.has(Number(i)))
         .map(([i, f]) => [i, f.owner === seat ? f : { owner: f.owner }])),
@@ -1858,6 +1887,7 @@ export function playerView(state, seat) {
     // förskansad (fortified), och en som just börjat som fortifying (dammoln)
     units: state.units.filter(seen).map(u => (u.owner === seat ? u
       : { id: u.id, owner: u.owner, type: u.type, q: u.q, r: u.r, ...(u.hp != null ? { hp: u.hp } : {}), ...(u.facing != null ? { facing: u.facing } : {}), ...(u.work ? { working: true } : {}),
+        ...(u.aboard != null ? { aboard: u.aboard } : {}),   // står på en galärs däck (syns för alla)
         ...(u.raze ? { razing: true } : {}),   // bränner med en fackla (syns för alla som ser figuren, Gustafs önskemål 2026-12-07)
         // färdig utrustning syns för alla (yxan, hästen), men inte varifrån resursen kommer
         ...(Object.values(u.gear ?? {}).some(v => v.ready) ? { gear: Object.fromEntries(Object.entries(u.gear).filter(([, v]) => v.ready).map(([g]) => [g, { ready: true }])) } : {}),
@@ -1935,14 +1965,20 @@ export function reachableTiles(world, unit, opts = {}) {
   const embarks = (from, to) => rulesAtLeast(world, 3) && tileMoveCost(world.map, to) == null && tileMoveCost(world.map, from) != null;
   const stepCost = (from, to, d) => (roadLike(from) && roadLike(to) ? ROAD_MOVE
     : alongRiver(world.map, from, d) ? RIVER_MOVE
-    : unitMoveCost(world, unit, to) + (embarks(from, to) ? FEATURES.river.move ?? 0 : 0));
+    : (unitMoveCost(world, unit, to) ?? 1) + (embarks(from, to) ? FEATURES.river.move ?? 0 : 0));   // ombord: som ett fält
   // en stridande figur får gå in på en annan spelares boning där ingen av dennes enheter står, som sista
   // steg (capture: ta över eller rasera, Gustafs beslut 2026-12-04); andra går inte in på andras boningar
   const military = !civilian && !!UNIT_TYPES[unit.type]?.strength;
   const relationTo = other => (world.relationTo ? world.relationTo(other) : relationBetween(world, unit.owner, other));
+  // ombord (Gustafs beslut 2026-12-16): en egen galär med plats tar en enhet som går ut till den; det tar resten av
+  // förflyttningen. Gäller inte andra skepp.
+  const naval = !!UNIT_TYPES[unit.type]?.naval;
+  const carrierAt = i => (naval ? null : (occupants.get(i) ?? []).find(o => o.owner === unit.owner && UNIT_TYPES[o.type]?.naval
+    && (world.units ?? []).filter(x => x.aboard === o.id && x.id !== unit.id).length < (UNIT_TYPES[o.type].cargo ?? 0)) ?? null);
+  const boards = i => tileMoveCost(world.map, i) == null && !!carrierAt(i);   // även med kanot: in på galären = ombord
   const canPass = i => {
     const t = world.map.terrain[i];
-    if (t == null || unitMoveCost(world, unit, i) == null || (foreignCities.has(i) && !military)) return false;
+    if (t == null || (unitMoveCost(world, unit, i) == null && !boards(i)) || (foreignCities.has(i) && !military)) return false;
     return (occupants.get(i) ?? []).every(o => o.owner === unit.owner || PASSABLE_RELATION(relationTo(o.owner)));
   };
   // kontrollzon (regelversion 8, Gustafs önskemål 2026-12-11): rutorna med och intill en stridande figur hos en spelare man
@@ -1975,7 +2011,9 @@ export function reachableTiles(world, unit, opts = {}) {
   const zocStep = (a, b) => [...(zoc.get(b) ?? [])].some(o => zoc.get(a)?.has(o)
     && (zoneNow(o) || owners.get(a) === o || owners.get(b) === o));
   // stanna: ingen annan spelares figur, och ingen egen av samma slag (stridande + civil går bra)
-  const canStop = i => !(occupants.get(i) ?? []).some(o => o.owner !== unit.owner || !!UNIT_TYPES[o.type]?.civilian === civilian);
+  // (ombord på en egen galär går också; och ett skepp krockar inte med enheten det bär)
+  const canStop = i => (!naval && !!carrierAt(i) && (occupants.get(i) ?? []).every(o => o.owner === unit.owner))
+    || !(occupants.get(i) ?? []).some(o => (o.owner !== unit.owner || !!UNIT_TYPES[o.type]?.civilian === civilian) && !(o.aboard != null && naval));
 
   const startIdx = grid.index(unit.q, unit.r);
   const fullMoves = movesLeft(unit) >= maxMoves(unit);
@@ -2011,7 +2049,8 @@ export function reachableTiles(world, unit, opts = {}) {
       // regelversion 13 (Gustafs önskemål 2026-12-12): från zonen till zonen går inte alls; ett anfall på en figur
       // (opts.attackAt) går om förflyttningen räcker, och kostar som vanligt
       if (inZoc && blockZoc && j !== opts.attackAt) continue;
-      const left = afloat || (inZoc && !blockZoc && !(v23 && j === opts.attackAt)) ? 0 : Math.max(0, thirds(cur.left - cost));
+      const aboard = boards(j);   // ombord på en egen galär: resten av förflyttningen går åt
+      const left = afloat || aboard || (inZoc && !blockZoc && !(v23 && j === opts.attackAt)) ? 0 : Math.max(0, thirds(cur.left - cost));
       // spärr för extrasteget bara efter ett steg in på en flodruta utifrån; att gå in på en väg utifrån
       // spärrar inte (Gustafs beslut 2026-12-04)
       // en bro (väg på flodrutan) stoppar aldrig, inte heller upp på den utifrån; bara en flodruta utan bro gör det
@@ -2021,7 +2060,7 @@ export function reachableTiles(world, unit, opts = {}) {
       if (old && (old.left > left || (old.left === left && (!old.bonus || bonus) && (old.viaRiver || !viaRiver)))) continue;
       const { q, r } = grid.coord(j);
       const step = { i: j, q, r, left, bonus, viaRiver, path: [...cur.path, [q, r]], ...(inZoc && !blockZoc ? { zoc: true } : {}),
-        ...(afloat ? { stop: true } : {}) };
+        ...(afloat || aboard ? { stop: true } : {}), ...(aboard ? { board: carrierAt(j).id } : {}) };
       if (foreignCities.has(j)) { best.set(j, { ...step, capture: true }); continue; }   // in i boningen, inte igenom
       best.set(j, step);
       queue.push(step);
@@ -2183,10 +2222,12 @@ export function applyMove(state, seat, unitId, q, r, choice = null) {
       const { work, fortify, viaRiver: _prev, ...rest } = u;
       return { ...rest, q: unit.q, r: unit.r, mp: swap.left, ...(swap.bonus ? { riverStep: true } : {}), ...(swap.viaRiver ? {} : { viaRiver: false }), acted: true, facing: facingAngle(grid, { q: target.q, r: target.r }, unit) };
     }
+    // enheten galären bär följer med (Gustafs beslut 2026-12-16)
+    if (u.aboard === unitId) return { ...u, q: target.q, r: target.r };
     if (u.id !== unitId) return u;
-    const { work, fortify, viaRiver: _prev, ...rest } = u;
+    const { work, fortify, viaRiver: _prev, aboard: _was, ...rest } = u;   // går man från galären är man inte ombord längre
     const [a, b] = target.path.slice(-2).map(([pq, pr]) => ({ q: pq, r: pr }));
-    return { ...rest, q: target.q, r: target.r, mp: target.left, ...(target.bonus || target.zoc || target.stop ? { riverStep: true } : {}),   // kontrollzon: inget extrasteg efteråt
+    return { ...rest, ...(target.board != null ? { aboard: target.board } : {}), q: target.q, r: target.r, mp: target.left, ...(target.bonus || target.zoc || target.stop ? { riverStep: true } : {}),   // kontrollzon: inget extrasteg efteråt
        ...(target.viaRiver ? {} : { viaRiver: false }), acted: true, facing: facingAngle(grid, a, b) };   // acted: läker inte den här rundan
   });
   let next = { ...state, units };
@@ -2284,7 +2325,8 @@ export function endTurn(state, seat) {
       built.push({ cityId: city.id, building: city.build });
       city = { ...withoutBuildClaim(city), buildings: [...(city.buildings ?? []), city.build], production: leftover(), build: null };
     } else if (cost != null && city.production >= cost && !lacks) {
-      const at = placeForNewUnit(next, city, city.build);
+      // ett skepp byggs i boningens hamn (Gustafs beslut 2026-12-16); utan hamn (eller med något i vägen) väntar det
+      const at = UNIT_TYPES[city.build]?.naval ? harborSpot(next, city) : placeForNewUnit(next, city, city.build);
       if (at) {
         const needs = UNIT_TYPES[city.build].needs;
         next.units.push({ ...newUnit(next.nextId, p, city.build, at.q, at.r), home: city.id,   // hemboning

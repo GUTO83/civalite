@@ -1,0 +1,86 @@
+// Galär (Gustafs beslut 2026-12-16): kräver Segling och hamn, byggs i hamnen, går bara på vatten, bär en enhet på däck,
+// lasten följer med och går under med galären; en boning har bara en hamn
+import { createGame, foundCity, setCityBuild, harborProblem, endTurn, reachableTiles, applyMove, cityTerritory, playerView, disbandUnit } from "../src/shared/game.js";
+import { isSea } from "../src/shared/terrain.js";
+import { applyAttack, attackProblem } from "../src/shared/combat.js";
+import { gridOf } from "../src/shared/grid.js";
+let bad = 0, cases = 0;
+const ok = (c, m) => { if (!c) { bad++; console.log("fel:", m); } };
+const sea = t => t === "coast" || t === "ocean" || t === "sea";
+for (let seed = 1; seed < 120 && cases < 3; seed++) {
+  const base = { ...createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed }), rulesVersion: 37 };
+  let st = foundCity(base, 0, base.units.find(u => u.owner === 0 && u.type === "settler").id).state;
+  const g = gridOf(st.map), city = st.cities[0], T = st.map.terrain;
+  const mine = new Set(cityTerritory(st.map, city));
+  const landOk = j => j !== undefined && ["field", "forest"].includes(T[j]) && !st.map.rivers?.[j]?.length;
+  // hamnrutan: kustvatten inom gränsen med land intill och minst två vattenrutor intill
+  const coast = [...mine].find(i => T[i] === "coast" && g.neighbors(i).some(({ j }) => landOk(j))
+    && g.neighbors(i).filter(({ j }) => j !== undefined && isSea(T[j])).length >= 2);
+  if (coast === undefined) continue;
+  cases++;
+  const land = g.neighbors(coast).find(({ j }) => landOk(j)).j;
+  const water = g.neighbors(coast).filter(({ j }) => j !== undefined && isSea(T[j])).map(n => n.j);
+  const techs = ["earlytools", "woodworking", "fishing", "canoebuilding", "archery", "bronzeworking", "sailing"];
+  st = { ...st, techs: [techs, techs], currentSeat: 0, units: st.units.filter(u => u.owner !== 0) };
+  let threw = null;
+  try { setCityBuild(st, 0, city.id, "galley"); } catch (e) { threw = e.message; }
+  ok(threw === "Boningen har ingen hamn", `utan hamn: ${threw}`);
+  st = { ...st, harbors: { [coast]: { city: city.id } } };
+  // en boning har bara en hamn
+  const other = [...mine].find(i => T[i] === "coast" && i !== coast) ?? coast;
+  const w2 = { id: 510, owner: 0, type: "worker", ...g.coord(other), mp: 2 };
+  ok(/har redan en hamn/.test(harborProblem({ ...st, units: [...st.units, w2] }, w2, techs) ?? ""), `andra hamnen: ${harborProblem({ ...st, units: [...st.units, w2] }, w2, techs)}`);
+  st = setCityBuild(st, 0, city.id, "galley").state ?? setCityBuild(st, 0, city.id, "galley");
+  st = { ...st, cities: st.cities.map(c => (c.id === city.id ? { ...c, production: 40 } : c)) };
+  st = endTurn(endTurn(st, 0).state, 1).state;   // seat 0:s boningar räknas när dess tur börjar
+  const gal = st.units.find(u => u.type === "galley" && u.owner === 0);
+  ok(gal && g.index(gal.q, gal.r) === coast, "galären ska dyka upp i hamnen");
+  if (!gal) continue;
+  st = { ...st, currentSeat: 0, units: st.units.map(u => (u.id === gal.id ? { ...u, mp: 3 } : u)) };
+  ok(![...reachableTiles(st, gal).keys()].some(i => !isSea(T[i])), "galären ska bara gå på vatten");
+  // en krigare går ombord: förflyttningen tar slut
+  const w = { id: 600, owner: 0, type: "warrior", ...g.coord(land), mp: 2, hp: 10 };
+  st = { ...st, units: [...st.units, w] };
+  const step = reachableTiles(st, w).get(coast);
+  ok(step?.board === gal.id && step.left === 0, `ombord: ${JSON.stringify(step && { board: step.board, left: step.left })}`);
+  st = applyMove(st, 0, 600, ...Object.values(g.coord(coast))).state;
+  ok(st.units.find(u => u.id === 600)?.aboard === gal.id, "krigaren ska vara ombord");
+  ok(playerView(st, 1).units.find(u => u.id === 600)?.aboard === gal.id || !playerView(st, 1).units.some(u => u.id === 600), "andra ser att den är ombord");
+  // en till får inte plats
+  const w3 = { id: 601, owner: 0, type: "archer", ...g.coord(land), mp: 2, hp: 10 };
+  ok(!reachableTiles({ ...st, units: [...st.units, w3] }, w3).has(coast), "bara en enhet ombord");
+  ok(attackProblem(st, st.units.find(u => u.id === 600), 0, 0) === "Figuren är ombord på en galär", "lasten kan inte anfalla");
+  let threw2 = null;
+  try { disbandUnit(st, 0, gal.id); } catch (e) { threw2 = e.message; }
+  ok(threw2, "en lastad galär ska inte kunna upplösas");
+  // galären går: lasten följer med
+  const dest = [...reachableTiles(st, st.units.find(u => u.id === gal.id)).keys()].find(i => i !== coast && sea(T[i]));
+  if (dest !== undefined) {
+    st = applyMove(st, 0, gal.id, ...Object.values(g.coord(dest))).state;
+    const c = st.units.find(u => u.id === 600);
+    ok(g.index(c.q, c.r) === dest, "lasten ska följa med galären");
+    // i land från galären utanför hamnen: bara med alla poäng (regelversion 29)
+    const shore = g.neighbors(dest).find(({ j }) => landOk(j))?.j;
+    if (shore !== undefined) {
+      ok(!reachableTiles({ ...st, units: st.units.map(u => (u.id === 600 ? { ...u, mp: 1 } : u)) }, { ...c, mp: 1 }).has(shore), "i land kräver alla poäng");
+      const land2 = applyMove({ ...st, units: st.units.map(u => (u.id === 600 ? { ...u, mp: 2 } : u)) }, 0, 600, ...Object.values(g.coord(shore))).state;
+      ok(land2.units.find(u => u.id === 600)?.aboard == null, "i land: inte ombord längre");
+    }
+    // galären sänks: lasten går under
+    const foe = g.neighbors(dest).find(({ j }) => j !== undefined && isSea(T[j]) && !st.units.some(u => g.index(u.q, u.r) === j))?.j;
+    if (foe !== undefined) {
+      const enemy = { id: 700, owner: 1, type: "galley", ...g.coord(foe), mp: 3, hp: 10 };
+      let s2 = { ...st, currentSeat: 1, relations: { ...(st.relations ?? {}), "0-1": "war" }, units: [...st.units.map(u => (u.id === gal.id ? { ...u, hp: 1 } : u)), enemy] };
+      const p = attackProblem(s2, enemy, ...Object.values(g.coord(dest)));
+      ok(p == null, `anfall mot galären: ${p}`);
+      if (p == null) {
+        s2 = applyAttack(s2, 1, 700, ...Object.values(g.coord(dest))).state;
+        ok(!s2.units.some(u => u.id === gal.id) && !s2.units.some(u => u.id === 600), "lasten ska gå under med galären");
+        ok(s2.units.find(u => u.id === 700) && g.index(s2.units.find(u => u.id === 700).q, s2.units.find(u => u.id === 700).r) === dest, "anfallaren går in");
+      }
+    }
+  }
+}
+ok(cases > 0, "ingen karta med kust hittades");
+if (bad) { console.log(`galär: ${bad} fel`); process.exit(1); }
+console.log(`galär: OK (${cases} kartor)`);

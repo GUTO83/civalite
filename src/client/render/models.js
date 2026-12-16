@@ -113,7 +113,19 @@ function seatInCanoe(model, afloat) {
 }
 // Byt sockeln mot en båt (afloat = true) eller tillbaka. ms > 0: båten växer fram (eller krymper bort) under så lång tid.
 // Arbetare får en flotte, stridande enheter en kanot.
+// Ställer en enhet på galärens däck (Gustafs beslut 2026-12-16): bakom masten, 0,72 av sin storlek, utan sockel
+export function putAboard(ship, unit) {
+  const deck = ship.getObjectByName("ship");
+  const foot = unit.getObjectByName("base");
+  if (!deck) return;
+  if (foot) foot.visible = false;
+  unit.scale.setScalar(0.72);
+  unit.position.set(0, 0.13 - 0.07 * 0.72, -0.26);
+  unit.rotation.set(0, 0, 0);
+  deck.add(unit);
+}
 export function setAfloat(model, afloat, ms = 0) {
+  if (model.userData.naval) return;   // ett skepp flyter redan
   let boat = model.getObjectByName("boat");
   const foot = model.getObjectByName("base");
   if (!foot || !!(boat?.visible) === afloat) return;
@@ -222,6 +234,140 @@ function axeWeapon() {
   axe.add(head);
   axe.add(part(cyl(0.025, 0.021, 0.03, 6), WOOD, 0, 0.405, 0));                    // skaftets topp
   return axe;
+}
+
+// Galär (Gustafs önskemål 2026-12-16, förebild en lågpolygon-galär): ett loftat skrov med raka, lite utåtlutande sidor och
+// platt botten (+z = fören), som reser sig i höga uppsvepta ändar (aktern högst); två mörka bordläggningslister, en
+// balustrad längs relingen, en rad årportar med fjorton åror per sida, bronsramm vid vattenlinjen i fören, mast med rå, stag
+// och ett buktande segel med lodräta ränder i ägarens färg och en vimpel i ägarens färg i masttoppen. Origo på vattenytan.
+const GAL = { W: 0.15, L: 0.62 };
+const galW = t => GAL.W * (1 - Math.abs(t) ** 2.6) + 0.005;                              // halva bredden; t = -1 akter … 1 för
+const galTop = t => 0.14 + (t > 0 ? 0.24 * t ** 7 : 0.32 * (-t) ** 6);                   // relingen; höga ändar
+const galBottom = t => -0.04 + (t > 0 ? 0.03 * t ** 4 : 0.12 * (-t) ** 3);               // kölen reser sig i aktern
+const GAL_SECTION = [[-1, 1], [-1, 0.6], [-0.8, 0.18], [-0.4, 0], [0.4, 0], [0.8, 0.18], [1, 0.6], [1, 1]];   // tvärsnitt [x, höjd]
+const galPoint = (t, xf, hf) => new THREE.Vector3(galW(t) * xf, galBottom(t) + (galTop(t) - galBottom(t)) * hf, GAL.L * t);
+function galleyHullGeo() {
+  const NZ = 40, S = GAL_SECTION.length, pos = [], idx = [];
+  for (let i = 0; i <= NZ; i++) {
+    const t = -1 + (2 * i) / NZ;
+    for (const [xf, hf] of GAL_SECTION) pos.push(...galPoint(t, xf, hf).toArray());
+  }
+  for (let i = 0; i < NZ; i++) for (let k = 0; k < S - 1; k++) {
+    const a = i * S + k, b = a + 1, c = a + S, d = c + 1;
+    idx.push(a, c, b, b, c, d);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  geo.setIndex(idx);
+  const flat = geo.toNonIndexed();
+  flat.computeVertexNormals();
+  return flat;
+}
+// En list längs skrovsidan i höjden hf (0 = kölen, 1 = relingen), från t0 till t1
+function galStrake(sx, hf, t0, t1, r, color) {
+  const pts = [];
+  for (let i = 0; i <= 30; i++) { const t = t0 + ((t1 - t0) * i) / 30, p = galPoint(t, sx, hf); p.x += sx * 0.004; pts.push(p); }
+  return new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 60, r, 5), mat(color));
+}
+// Slår ihop en grupps delar till en mesh per färg och sida (färre ritanrop: galären går från ~170 till ~9).
+// Delarnas lägen bakas in i geometrin; bara position och normal behålls.
+function mergeByMaterial(g) {
+  g.updateMatrixWorld(true);
+  const inv = g.matrixWorld.clone().invert(), groups = new Map();
+  g.traverse(o => {
+    if (!o.isMesh) return;
+    const key = `${o.material.color.getHex()}|${o.material.side}`;
+    const geo = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(inv.clone().multiply(o.matrixWorld));
+    if (!geo.attributes.normal) geo.computeVertexNormals();
+    (groups.get(key) ?? groups.set(key, { mat: o.material, geos: [] }).get(key)).geos.push(geo);
+  });
+  const out = new THREE.Group();
+  for (const { mat: m, geos } of groups.values()) {
+    const n = geos.reduce((s, x) => s + x.attributes.position.count, 0), pos = new Float32Array(n * 3), nor = new Float32Array(n * 3);
+    let at = 0;
+    for (const x of geos) { pos.set(x.attributes.position.array, at * 3); nor.set(x.attributes.normal.array, at * 3); at += x.attributes.position.count; x.dispose(); }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute("normal", new THREE.BufferAttribute(nor, 3));
+    geo.computeBoundingSphere();
+    const mesh = new THREE.Mesh(geo, m);
+    mesh.castShadow = true;
+    out.add(mesh);
+  }
+  return out;
+}
+export function makeGalley(color) {
+  return mergeByMaterial(galleyParts(color));
+}
+function galleyParts(color) {
+  const g = new THREE.Group();
+  const HULL = 0x9a6634, STRAKE = 0x6e4422, DECK = 0xb3824e, OAR = 0xa8743f, SAIL = 0xf0e4cc, ROPE = 0x6b5236, PORT = 0x3a2614;
+  const hull = new THREE.Mesh(galleyHullGeo(), mat(HULL));
+  hull.material = hull.material.clone(); hull.material.side = THREE.DoubleSide; hull.castShadow = true;
+  g.add(hull);
+  // däck mellan ändarna, strax under relingen
+  const deck = new THREE.Shape(), D0 = -0.78, D1 = 0.8;
+  for (let i = 0; i <= 24; i++) { const t = D0 + ((D1 - D0) * i) / 24; (i ? deck.lineTo : deck.moveTo).call(deck, galW(t) * 0.98, GAL.L * t); }
+  for (let i = 24; i >= 0; i--) { const t = D0 + ((D1 - D0) * i) / 24; deck.lineTo(-galW(t) * 0.98, GAL.L * t); }
+  const deckMesh = part(new THREE.ShapeGeometry(deck), DECK, 0, 0.13, 0, Math.PI / 2, 0, 0);
+  deckMesh.material = deckMesh.material.clone(); deckMesh.material.side = THREE.DoubleSide;
+  g.add(deckMesh);
+  for (const sx of [-1, 1]) {
+    g.add(galStrake(sx, 0.62, -0.97, 0.98, 0.008, STRAKE));                                     // bordläggningslister
+    g.add(galStrake(sx, 0.9, -0.95, 0.97, 0.007, STRAKE));
+    // balustrad: stolpar och överliggare längs relingen
+    for (let i = 0; i <= 26; i++) {
+      const t = -0.72 + (1.48 * i) / 26, p = galPoint(t, sx, 1);
+      g.add(part(box(0.008, 0.036, 0.008), STRAKE, p.x, p.y + 0.018, p.z));
+    }
+    const rail = [];
+    for (let i = 0; i <= 20; i++) { const t = -0.74 + (1.52 * i) / 20, p = galPoint(t, sx, 1); rail.push(new THREE.Vector3(p.x, p.y + 0.036, p.z)); }
+    g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rail), 40, 0.006, 4), mat(STRAKE)));
+    // årportar och åror (bakåtlutade, bladen i vattnet)
+    for (let k = 0; k < 14; k++) {
+      const t = 0.62 - k * 0.093, p = galPoint(t, sx, 0.5);
+      g.add(part(box(0.006, 0.022, 0.03), PORT, p.x + sx * 0.002, p.y, p.z));
+      const oar = new THREE.Group();
+      oar.add(part(cyl(0.005, 0.005, 0.27, 4), OAR, 0, -0.135, 0));
+      oar.add(part(box(0.007, 0.06, 0.022), OAR, 0, -0.28, 0));
+      oar.position.copy(p);
+      oar.rotation.set(-0.5, 0, sx * 1.2);
+      g.add(oar);
+    }
+  }
+  // rammen i fören vid vattenlinjen, fäst i stäven
+  g.add(part(cone(0.026, 0.13, 6), BRONZE, 0, 0.0, GAL.L + 0.04, Math.PI / 2, 0, 0));
+  // mast, rå, segel med lodräta ränder, vimpel och stag
+  const mz = 0.02, mastTop = 0.86;
+  g.add(part(cyl(0.013, 0.016, mastTop - 0.13, 6), STRAKE, 0, (mastTop + 0.13) / 2, mz));
+  g.add(part(cyl(0.008, 0.008, 0.66, 5), STRAKE, 0, mastTop - 0.08, mz + 0.016, 0, 0, Math.PI / 2));
+  const stripes = 9, sw = 0.62, sh = 0.4, sTop = mastTop - 0.09;
+  for (let k = 0; k < stripes; k++) {
+    const w = sw / stripes, geo = new THREE.PlaneGeometry(w, sh, 1, 6), p = geo.attributes.position;
+    for (let v = 0; v < p.count; v++) {
+      const x = -sw / 2 + w * k + w / 2 + p.getX(v), y = sTop - sh / 2 + p.getY(v);
+      const belly = 0.07 * (1 - (2 * x / sw) ** 2) * Math.sin(Math.PI * (sTop - y) / sh * 0.9 + 0.15);
+      p.setXYZ(v, x, y, mz + 0.026 + belly);
+    }
+    geo.computeVertexNormals();
+    const m = new THREE.Mesh(geo, mat(k % 2 ? color : SAIL));
+    m.material = m.material.clone(); m.material.side = THREE.DoubleSide; m.castShadow = true;
+    g.add(m);
+  }
+  const pennant = new THREE.Shape([new THREE.Vector2(0, 0), new THREE.Vector2(0.16, -0.02), new THREE.Vector2(0.11, -0.035), new THREE.Vector2(0.15, -0.06), new THREE.Vector2(0, -0.055)]);
+  const pen = part(new THREE.ShapeGeometry(pennant), color, 0.01, mastTop + 0.07, mz, 0, Math.PI / 2, 0);
+  pen.material = pen.material.clone(); pen.material.side = THREE.DoubleSide;
+  g.add(pen, part(cyl(0.006, 0.006, 0.08, 4), STRAKE, 0, mastTop + 0.04, mz));
+  const stay = (from, to) => {
+    const len = from.distanceTo(to), m = part(cyl(0.0025, 0.0025, len, 3), ROPE, 0, 0, 0);
+    m.position.copy(from).add(to).multiplyScalar(0.5);
+    m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), to.clone().sub(from).normalize());
+    g.add(m);
+  };
+  const top = new THREE.Vector3(0, mastTop, mz);
+  stay(top, galPoint(0.92, 0, 1)); stay(top, galPoint(-0.9, 0, 1));
+  for (const sx of [-1, 1]) { stay(new THREE.Vector3(sx * 0.3, mastTop - 0.08, mz + 0.016), galPoint(-0.55, sx, 1)); stay(new THREE.Vector3(sx * 0.29, sTop - sh, mz + 0.03), galPoint(0.35, sx, 1)); }
+  return g;
 }
 
 // Hamn (Gustafs beslut 2026-12-16): en kaj av trä längs kanten mot land (+z, mot land; spelvyn vrider den), ett litet
@@ -470,6 +616,17 @@ export function makeUnit(type, color, gear = {}, civ = null, era = null) {
   const foot = base(color);
   foot.name = "base";
   root.add(foot);
+  if (type === "galley") {
+    // galären (Gustafs beslut 2026-12-16): ingen sockel; skeppet i 1,12 av sin egen storlek (root har 1,3)
+    foot.visible = false;
+    const ship = makeGalley(color);
+    ship.name = "ship";
+    ship.scale.setScalar(1.12 / 1.3);
+    root.add(ship);
+    root.scale.setScalar(1.3);
+    Object.assign(root.userData, { type, civ, era, naval: true });
+    return root;
+  }
   const file = look.model ? modelFiles.get(look.model) : null;
   if (file?.status === "ready") {
     const m = file.clone(file.scene);

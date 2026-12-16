@@ -189,3 +189,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-16 (v0.495): stenålderns kanot är en rak urholkad stock – lika bred hela vägen, tvärt avskuren i båda
   ändar (`canoeShape`: bredden delas med klotets rundning, ändarna trycks ihop till plana gavlar vid ±80 %), ingen uppåtböjd
   reling, och 12 % smalare än ekan (`CANOE_NARROW`), så att den skiljer sig tydligt från ekan i tidiga antiken.
+- Gustafs önskemål 2026-12-16 (v0.498): galären (`makeGalley`, efter Gustafs lågpolybild): utformat skrov med böjda ändar, däck,
+  balustrad, 14 åror per sida, bronsramm, randigt segel i spelarens färg och vimpel; inga ögon, ingen krok i aktern. Delarna slås
+  ihop till en mesh per färg (`mergeByMaterial`, ~9 ritanrop i stället för ~170). Ingen sockel; 1,12 av egen storlek. Enheten
+  den bär står på däck bakom masten i 0,72 utan sockel (`putAboard`) och går att klicka på.
