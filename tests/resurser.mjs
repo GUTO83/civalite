@@ -85,6 +85,7 @@ if (resourceEffects("stone").join() !== "Ger inget än") { bad++; console.log("s
   const city = { id: 1, owner: 0, ...grid.coord(at), size: 1 };
   const p = (res, rules) => cityYields(g0.map, city, 1, res, null, rules).production;
   if (p({ wood: 3, flint: 2 }, 33) - p({}, 33) !== 2) { bad++; console.log("v33: trä och flinta ska ge +2"); }
+  if (p({ copper: 2 }, 33) - p({}, 33) !== 1) { bad++; console.log("koppar ska ge +1 oavsett mängd"); }
   if (p({ wood: 1 }, 33) - p({}, 33) !== 1) { bad++; console.log("v33: ett trä ska ge +1"); }
   if (p({ wood: 3, flint: 2 }, 32) !== p({}, 32)) { bad++; console.log("v32: ingen produktion från resurser"); }
   if (!resourceEffects("flint", { rulesVersion: 33 }).some(t => t.includes("produktion"))) { bad++; console.log("flinta: förklaringen saknar produktion"); }

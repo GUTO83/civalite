@@ -101,3 +101,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   fält 3 %, öken 4 %, tundra 3 % före de andra resurserna; i praktiken ca 9 % av kullarna och 2–4 % av de andra). Ger inget mer
   än resursen än. Ingen ny regelversion. AA5T och PH2M fick koppar strödd på sina kartor samma dag (Gustafs beslut; ingen
   hade Bronssmide): samma andelar på rutor utan resurs, slumpat i databasen. AA5T fick 4 (2 kullar, 2 fält), PH2M 1 (tundra).
+- Gustafs beslut 2026-12-16 (v0.505): en boning med minst en utvunnen koppar får +1 produktion per runda, oavsett mängd och om
+  den är i anspråk (`cityProduction: 1`, samma regel som trä och flinta från version 33). Claudes val: ingen ny regelversion,
+  eftersom ingen i de pågående spelen har Bronssmide än.

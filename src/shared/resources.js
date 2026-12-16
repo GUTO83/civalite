@@ -100,11 +100,13 @@ export const RESOURCES = {
   },
   // Koppar (Gustafs önskemål 2026-12-16): syns med Bronssmide, där flintan försvinner. Vanligast på kullar, ovanligare på
   // fält, öken och tundra (andelarna Claudes förslag). Tackor i bronsmedaljens färg; gruva som flintans men med rundat tak.
-  // Sist i listan så att de andra resursernas placering inte ändras. Ger inget mer än resursen än.
+  // Sist i listan så att de andra resursernas placering inte ändras. +1 produktion om boningen har minst en utvunnen koppar,
+  // oavsett mängd (som trä och flinta, regelversion 33; Gustafs beslut 2026-12-16).
   copper: {
     name: "Koppar",
     place: { terrains: ["hill", "field", "desert", "tundra"], chance: { hill: 0.15, field: 0.03, desert: 0.04, tundra: 0.03 } },
     revealedBy: "bronzeworking",
+    cityProduction: 1,
     improvement: "copperMine",
     look: { model: "ingots", color: 0xcd7f32 },
   },
