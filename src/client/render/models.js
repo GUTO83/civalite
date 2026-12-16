@@ -966,31 +966,49 @@ const SETTLEMENT_BUILDERS = {
 };
 // Sexkant (spetsen åt +z som rutorna) delad i små trianglar där varje hörn får markens höjd + lift (som hexSurface i markers.js)
 // skip(x, z): trianglar vars mitt ska utelämnas (där en flod rinner genom byn)
-function conformedHex(r, rings, heightAt, lift, skip = null) {
-  const perEdge = 4, around = 6 * perEdge, pos = [0, heightAt(0, 0) + lift, 0], idx = [];
+// keep(x, z): > 0 där ytan ska finnas (null: överallt). Trianglar som korsar gränsen klipps längs den (punkten letas fram
+// på kanten), så att kanten mot t.ex. floden blir jämn i stället för taggig (Gustafs önskemål 2026-12-16).
+function conformedHex(r, rings, heightAt, lift, keep = null) {
+  const perEdge = 4, around = 6 * perEdge, xz = [[0, 0]];
   const pt = (rad, t) => {
     const k = Math.floor(t) % 6, f = t - Math.floor(t), a0 = Math.PI / 2 + k * Math.PI / 3, a1 = a0 + Math.PI / 3;
     return [(Math.cos(a0) * (1 - f) + Math.cos(a1) * f) * rad, (Math.sin(a0) * (1 - f) + Math.sin(a1) * f) * rad];
   };
   for (let ring = 1; ring <= rings; ring++)
-    for (let n = 0; n < around; n++) { const [x, z] = pt(r * ring / rings, n / perEdge); pos.push(x, heightAt(x, z) + lift, z); }
+    for (let n = 0; n < around; n++) xz.push(pt(r * ring / rings, n / perEdge));
   const v = (ring, n) => (ring === 0 ? 0 : 1 + (ring - 1) * around + (n % around));
+  const val = xz.map(([x, z]) => (keep ? keep(x, z) : 1));
+  const pos = [];
+  const put = ([x, z]) => pos.push(x, heightAt(x, z) + lift, z);
+  // gränspunkten mellan en punkt som finns (a) och en som inte gör det (b)
+  const cut = (a, b) => {
+    let lo = a, hi = b;
+    for (let k = 0; k < 10; k++) {
+      const m = [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2];
+      if (keep(m[0], m[1]) > 0) lo = m; else hi = m;
+    }
+    return lo;
+  };
+  const tri = (p, q, s) => {
+    const ids = [p, q, s], inside = ids.map(i => val[i] > 0), n = inside.filter(Boolean).length;
+    if (n === 3) { ids.forEach(i => put(xz[i])); return; }
+    if (n === 0) return;
+    // vrid så att hörnen behåller sin ordning (samma framsida)
+    const ok = () => (n === 1 ? inside[0] : !inside[2]);   // n 1: A finns; n 2: C finns inte
+    while (!ok()) { ids.push(ids.shift()); inside.push(inside.shift()); }
+    const [A, B, C] = ids.map(i => xz[i]);
+    if (n === 1) { [A, cut(A, B), cut(A, C)].forEach(put); return; }   // bara A finns
+    const ab = cut(A, C), bc = cut(B, C);   // A och B finns, C inte
+    [A, B, bc].forEach(put); [A, bc, ab].forEach(put);
+  };
   for (let ring = 0; ring < rings; ring++)
     for (let n = 0; n < around; n++) {
-      const tri = (p, q2, s) => {
-        if (skip) {
-          const cx = (pos[p * 3] + pos[q2 * 3] + pos[s * 3]) / 3, cz = (pos[p * 3 + 2] + pos[q2 * 3 + 2] + pos[s * 3 + 2]) / 3;
-          if (skip(cx, cz)) return;
-        }
-        idx.push(p, q2, s);
-      };
       if (ring === 0) { tri(0, v(1, n + 1), v(1, n)); continue; }
       const a = v(ring, n), b = v(ring, n + 1), c = v(ring + 1, n), d = v(ring + 1, n + 1);
       tri(a, b, c); tri(b, d, c);
     }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-  geo.setIndex(idx);
   geo.computeVertexNormals();
   return geo;
 }
@@ -1153,7 +1171,7 @@ export function makeSettlement(color, ground = null, size = 1, river = null, sty
   const polar = (a, r) => [Math.cos(a) * r, Math.sin(a) * r];
   const wet = (x, z, rad = 0) => !!river && river(x, z) < RIVER_CLEAR + rad;
   // nertrampad mark som följer marken (inte över floden)
-  const floor = new THREE.Mesh(conformedHex(0.8, 8, at, 0.018, river ? (x, z) => wet(x, z, -0.02) : null), mat(C.trampled));
+  const floor = new THREE.Mesh(conformedHex(0.8, 8, at, 0.018, river ? (x, z) => river(x, z) - (RIVER_CLEAR - 0.02) : null), mat(C.trampled));
   floor.receiveShadow = true;
   g.add(floor);
   // stengrund under en hydda: når ned till den lägsta punkten under den

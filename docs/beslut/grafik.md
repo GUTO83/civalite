@@ -195,3 +195,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   den bär står på däck bakom masten i 0,72 utan sockel (`putAboard`) och går att klicka på.
 - Gustafs önskemål 2026-12-16 (v0.503): koppar ritas som en trave tackor (`ingots`) i bronsmedaljens färg (#cd7f32), ikonen är
   staplade tackor; den utvunna rutan får flintgruvan med rundat tak (`copperMine`, halvklot i stället för kon).
+- Gustafs önskemål 2026-12-16 (v0.510): boningens trampade mark klipps jämnt längs floden (`conformedHex` i models.js letar fram
+  gränspunkten på varje triangelkant) i stället för att hela trianglar togs bort, vilket gav en taggig kant.
