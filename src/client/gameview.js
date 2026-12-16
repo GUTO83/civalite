@@ -14,7 +14,7 @@ import { setLoop, updateMotions } from "./render/motions.js";
 import { sleep, glide, stepTo, lunge, shoot, growIn, point, tween } from "./render/animate.js";
 import { reachableTiles, movesLeft, maxMoves, UNIT_TYPES, tileYields, tileMoveCost, hasRiver, hasFreshWater,
   foundCityProblem, cityYields, cityTerritory, borderOwners, citySize, CITY_NAME_MAX, buildTurnsLeft, speedFactor,
-  improveProblem, IMPROVE_ROUNDS, researchPerRound, maxHp, unitHp, isFortified, fortifyProblem, canAct, FORTIFY_BONUS, EQUIPMENT, equipTech, equipProblem, transferTargets, unitStrength, unitRangedStrength, unitHomeCity, resourcesOnTile,
+  improveProblem, IMPROVE_ROUNDS, researchPerRound, maxHp, unitHp, isFortified, fortifyProblem, fortifiesAtOnce, canAct, FORTIFY_BONUS, EQUIPMENT, equipTech, equipProblem, transferTargets, unitStrength, unitRangedStrength, unitHomeCity, resourcesOnTile,
   roadProblem, hasRoad, rulesAtLeast, unitBusy, enemyZocTiles, ROAD_ROUNDS, BUILDABLE, buildRequires, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, buildInfo, fortProblem, FORT_ROUNDS, bridgeProblem, destroyFortProblem, razeRelationRisks, improvementOwner, moveRelationRisks, attackRelationRisks, pillageProblem, pillageRelationRisks, isRanged, RELATION_NAMES, diplomacyChoices, diplomacyChoice, diplomacyDelayed, hasPassage, enemyOccupied, isCapital, foundRelationRisks, expandRelationRisks, improvementCity, cityResources, cityFood, unitUpkeep, foundedUpkeep, harborProblem, HARBOR_ROUNDS, destroyHarborProblem } from "../shared/game.js";
 import { attackTargets, predictAttack } from "../shared/combat.js";
 import { renderAttackWindow } from "./attackwindow.js";
@@ -1146,7 +1146,9 @@ function fortifyControls(unit) {
     btn.textContent = "Förskansar…";
     actions.onFortify(unit.id);
   });
-  return [withInfo(btn, `+${pct} % i försvar. Tar figurens tur; förskansningen och skölden kommer när din nästa tur börjar. Anfalls figuren innan dess avbryts förskansningen.`)];
+  const now = fortifiesAtOnce(shown.data.view, unit);   // på en egen boning (regelversion 39)
+  return [withInfo(btn, now ? `+${pct} % i försvar. Tar figurens tur; på boningen gäller förskansningen och skölden direkt.`
+    : `+${pct} % i försvar. Tar figurens tur; förskansningen och skölden kommer när din nästa tur börjar. Anfalls figuren innan dess avbryts förskansningen.`)];
 }
 // Förstöra en annan spelares förädling på rutan (Gustafs beslut 2026-12-05); varnar först om relationen blir sämre
 function pillageControls(unit) {

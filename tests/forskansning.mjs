@@ -130,6 +130,21 @@ for (let g = 0; g < 20; g++) {
   ok(river >= 3, `för få flodfall (${river})`);
 }
 function unitOf(state) { return state.units.find(u => u.id === 77); }
+// regelversion 39 (Gustafs beslut 2026-12-16): på en egen boning är förskansningen klar direkt; annars och i version 38 nästa tur
+for (let seed = 40; seed < 50; seed++) {
+  const s = setup(seed);
+  if (!s) continue;
+  const { a } = s;
+  const city = { id: 1, owner: 0, name: "Test", q: a.q, r: a.r, size: 1, food: 0 };
+  const own = { ...s.state, cities: [city] };
+  const now = startFortify({ ...own, rulesVersion: 39 }, 0, 1).state;
+  ok(unit(now, 1).fortify === "done" && isFortified(unit(now, 1)) && unit(now, 1).mp === 0, "v39: förskansad direkt på egen boning");
+  ok(playerView(now, 1).units.find(u => u.id === 1)?.fortified === true || !playerView(now, 1).units.find(u => u.id === 1), "v39: andra ser skölden direkt");
+  ok(unit(startFortify({ ...own, rulesVersion: 38 }, 0, 1).state, 1).fortify === "pending", "v38: nästa tur även på boningen");
+  ok(unit(startFortify({ ...s.state, rulesVersion: 39 }, 0, 1).state, 1).fortify === "pending", "v39: utanför boningen nästa tur");
+  const theirs = { ...s.state, rulesVersion: 39, cities: [{ ...city, owner: 1 }] };
+  ok(unit(startFortify(theirs, 0, 1).state, 1).fortify === "pending", "v39: inte på någon annans boning");
+}
 console.log(`förskansning: ${games} spel, ${checks} kontroller, bad ${bad}, leaks ${leaks}`);
 if (games < 5) { console.log("för få spel"); bad++; }
 process.exitCode = bad || leaks ? 1 : 0;

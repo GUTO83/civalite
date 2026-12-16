@@ -1,6 +1,6 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-16, main på v0.503. Koppar (forskning.md, grafik.md): syns med Bronssmide, utvinns i en gruva med
+Senast: 2026-12-16, main på v0.507. Förskansning på egen boning gäller direkt (strid.md, regelversion 39). Koppar (forskning.md, grafik.md): syns med Bronssmide, utvinns i en gruva med
 rundat tak; +1 produktion om boningen har minst en (v0.505). Tillagd även på AA5T:s (4) och PH2M:s (1) kartor. Resursmängd (boningar.md, regelversion 38): en utvunnen resurs ger 1 eller 2 (fast per
 ruta, mat-resurser alltid 1); bara nya spel. Galären är klar (enheter.md, grafik.md): Segling + hamn + 1 trä, byggs i hamnen,
 bär en enhet på däck. Ej provad i ett riktigt spel än – föreslaget nästa steg: spelprov (bygga, ta ombord, sätta i land).
