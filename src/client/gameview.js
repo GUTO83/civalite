@@ -7,7 +7,7 @@ import * as THREE from "three";
 import { DIRS as HEX_DIRS } from "../shared/hex.js";
 import { createScene } from "./render/scene.js";
 import { buildTerrain, makeSelectionRing, LAND_TOP, surfaceHeight } from "./render/terrain.js";
-import { makeUnit, setAfloat, makeDust, addTorch, makeCityPiece, makePalisade, makePillageRuins, makeFlag, makeRuins, makeNamePlate, addHealthBar, addStrengthBadge, addFortifyShield, animateShields, onModelsLoaded, makeArrow, PLAYER_COLORS } from "./render/models.js";
+import { makeUnit, setAfloat, makeDust, addTorch, makeCityPiece, makePalisade, makeHarbor, makePillageRuins, makeFlag, makeRuins, makeNamePlate, addHealthBar, addStrengthBadge, addFortifyShield, animateShields, onModelsLoaded, makeArrow, PLAYER_COLORS } from "./render/models.js";
 import { makeTileMark, makeFootRing, pulseFootRing, makeMoveGlow, pulseMoveGlow } from "./render/markers.js";
 import { buildBorders, disposeBorders } from "./render/borders.js";
 import { setLoop, updateMotions } from "./render/motions.js";
@@ -15,10 +15,10 @@ import { sleep, glide, stepTo, lunge, shoot, growIn, point, tween } from "./rend
 import { reachableTiles, movesLeft, maxMoves, UNIT_TYPES, tileYields, tileMoveCost, hasRiver, hasFreshWater,
   foundCityProblem, cityYields, cityTerritory, borderOwners, citySize, CITY_NAME_MAX, buildTurnsLeft, speedFactor,
   improveProblem, IMPROVE_ROUNDS, researchPerRound, maxHp, unitHp, isFortified, fortifyProblem, canAct, FORTIFY_BONUS, EQUIPMENT, equipTech, equipProblem, transferTargets, unitStrength, unitRangedStrength, unitHomeCity, resourcesOnTile,
-  roadProblem, hasRoad, rulesAtLeast, unitBusy, enemyZocTiles, ROAD_ROUNDS, BUILDABLE, buildRequires, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, buildInfo, fortProblem, FORT_ROUNDS, bridgeProblem, destroyFortProblem, razeRelationRisks, improvementOwner, moveRelationRisks, attackRelationRisks, pillageProblem, pillageRelationRisks, isRanged, RELATION_NAMES, diplomacyChoices, diplomacyChoice, diplomacyDelayed, hasPassage, enemyOccupied, isCapital, foundRelationRisks, expandRelationRisks, improvementCity, cityResources, cityFood, unitUpkeep, foundedUpkeep } from "../shared/game.js";
+  roadProblem, hasRoad, rulesAtLeast, unitBusy, enemyZocTiles, ROAD_ROUNDS, BUILDABLE, buildRequires, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, buildInfo, fortProblem, FORT_ROUNDS, bridgeProblem, destroyFortProblem, razeRelationRisks, improvementOwner, moveRelationRisks, attackRelationRisks, pillageProblem, pillageRelationRisks, isRanged, RELATION_NAMES, diplomacyChoices, diplomacyChoice, diplomacyDelayed, hasPassage, enemyOccupied, isCapital, foundRelationRisks, expandRelationRisks, improvementCity, cityResources, cityFood, unitUpkeep, foundedUpkeep, harborProblem, HARBOR_ROUNDS } from "../shared/game.js";
 import { attackTargets, predictAttack } from "../shared/combat.js";
 import { renderAttackWindow } from "./attackwindow.js";
-import { terrainInfo, FEATURES } from "../shared/terrain.js";
+import { terrainInfo, FEATURES, isSea } from "../shared/terrain.js";
 import { resourceInfo, tileResources, RESOURCES } from "../shared/resources.js";
 import { TECHS, techName, availableTechs, techCost } from "../shared/techs.js";
 import { renderResearchWindow, unlocksText } from "./researchwindow.js";
@@ -524,6 +524,18 @@ function drawUnits(hidden = null, hiddenCities = null) {
     ruin.position.set(x, base, z);
     ruin.traverse(o => { o.userData.tileIndex = i; });
     pieces.add(ruin);
+  }
+  // hamnar: en träbrygga ut från stranden (Gustafs beslut 2026-12-16)
+  for (const k of Object.keys(pv.map.harbors ?? {})) {
+    const i = Number(k), grid = gridOf(pv.map), { q, r } = grid.coord(i), { x, z } = tilePos(q, r);
+    // bryggan pekar från närmaste landgranne ut mot rutans mitt
+    const land = grid.neighbors(i).find(({ j }) => j !== undefined && !isSea(pv.map.terrain[j]));
+    const lc = land ? grid.coord(land.j) : null, toward = lc ? tilePos(lc.q, lc.r) : { x, z: z - 1 };
+    const pier = makeHarbor(colorOf(pv.map.harbors[k].owner));
+    pier.position.set(x, 0.24, z);   // vattenytan (WATER_TOP i terrain.js)
+    pier.rotation.y = Math.atan2(toward.x - x, toward.z - z);
+    pier.traverse(o => { o.userData.tileIndex = i; });
+    pieces.add(pier);
   }
   // träfästningar: en trämur runt rutan, med portar där vägar går ut (Gustafs beslut 2026-12-05)
   // Muren står på en låg jordvall, på samma ställe som förut (Gustafs önskemål 2026-12-06; muren en bit in ångrades)
@@ -1256,6 +1268,20 @@ function fortControls(unit) {
   });
   return [withInfo(btn, problem ?? `Tar ${FORT_ROUNDS} rundor och 1 trä från arbetarens boning; arbetaren förbrukas. Vägar kan gå igenom fästningen.`)];
 }
+// Bygg hamn (Gustafs beslut 2026-12-16): arbetaren på kustvatten inom en egen gräns, med Segling
+function harborControls(unit) {
+  const { view: pv } = shown.data;
+  const problem = harborProblem({ map: pv.map, cities: pv.cities, units: pv.units }, unit, pv.techs);
+  if (["Bara en arbetare kan bygga en hamn", "En hamn byggs på kustvatten", "Arbetaren bygger redan här", "Rutan har redan en hamn", "Kräver Segling"].includes(problem)) return [];
+  const btn = Object.assign(document.createElement("button"), { type: "button", className: "primary", textContent: "Bygg hamn", disabled: !!problem });
+  btn.addEventListener("click", () => {
+    if (!actions || replaying || walking) return;
+    btn.disabled = true;
+    btn.textContent = "Börjar…";
+    actions.onBuildHarbor(unit.id);
+  });
+  return [withInfo(btn, problem ?? `Tar ${HARBOR_ROUNDS} rundor; arbetaren förbrukas. Dina enheter går ut på vattnet och i land via hamnen utan att förlora förflyttning.`)];
+}
 // Knappar för att överlåta enheten till en annan egen boning (alla enheter)
 function transferControls(unit) {
   const { view: pv } = shown.data;
@@ -1308,6 +1334,7 @@ function workerControls(unit) {
   if (!myTurn() || !canAct(pv, unit)) return out;
   out.push(...roadControls(unit));
   out.push(...fortControls(unit));
+  out.push(...harborControls(unit));
   const i = tileIndex(unit.q, unit.r);
   const res = resourcesOnTile(pv, i, pv.techs);
   if (!res.length) { panelHints.push("Ställ arbetaren på en ruta med en resurs för att utvinna den – även utanför gränserna, men inte inom en annan spelares."); return out; }

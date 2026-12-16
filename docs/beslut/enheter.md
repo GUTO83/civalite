@@ -135,3 +135,9 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   enhet till häst både när han anfaller och försvarar sig (`ANTI_HORSE`/`antiHorse` i combat.js; raden "Mot häst +50 %" i
   anfallsrutan) och kan inte sitta på häst (hästen gäller bara krigare och bågskyttar). Anfallet: spjutet fälls vågrätt, dras
   tillbaka och stöts fram mot fienden med ett kliv (`spearman` i motions.js).
+- Gustafs beslut 2026-12-16 (v0.496): hamn. En arbetare som står på en kustvattenruta inom en egen boningsgräns kan bygga en hamn
+  där när ägaren har Segling ("Bygg hamn"); tar 3 rundor som en förädling och arbetaren förbrukas (`harborProblem`, `startHarbor`,
+  `state.harbors` { rutindex: { city } }, servern `build_harbor`). Ägarens enheter går ut på vattnet och i land via en egen hamn
+  utan regelversion 29:s straff (inte all förflyttning förbrukad, i land utan alla poäng). Hamnen hör till boningen vars gräns
+  den ligger inom (ägaren följer boningen). Ritas som en träbrygga på pålar från stranden med en flagga i ägarens färg.
+  Ingen ny regelversion (nytt, gäller bara där hamnar finns). Hamnar kan inte förstöras än.

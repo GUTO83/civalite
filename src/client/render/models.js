@@ -224,6 +224,20 @@ function axeWeapon() {
   return axe;
 }
 
+// Hamn (Gustafs beslut 2026-12-16): en träbrygga på pålar från stranden (+z, mot land; spelvyn vrider den) ut mot rutans mitt,
+// med en pollare och en liten flagga i ägarens färg. Origo på vattenytan i rutans mitt.
+export function makeHarbor(color) {
+  const g = new THREE.Group();
+  const PLANK = 0x8a6440, POST = 0x5e4128;
+  for (let k = 0; k < 7; k++) g.add(part(box(0.26, 0.018, 0.075), k % 2 ? PLANK : 0x93704a, 0, 0.05, 0.85 - k * 0.085));   // plankor
+  for (const x of [-0.12, 0.12]) for (const z of [0.82, 0.58, 0.36]) g.add(part(cyl(0.018, 0.02, 0.12, 6), POST, x, 0.0, z));   // pålar
+  g.add(part(box(0.3, 0.02, 0.04), POST, 0, 0.068, 0.32));                             // tvärslå längst ut
+  g.add(part(cyl(0.018, 0.022, 0.05, 6), POST, 0.1, 0.085, 0.38));                       // pollare
+  g.add(part(cyl(0.007, 0.007, 0.22, 4), POST, -0.11, 0.16, 0.38));                       // flaggstång
+  g.add(part(box(0.005, 0.05, 0.08), color, -0.11, 0.24, 0.42));                          // flagga i ägarens färg
+  return g;
+}
+
 // Krigare i tidiga antiken (Gustafs önskemål 2026-12-15): tunika i spelarfärg, läderbälte, sandalben, kort hår, kort
 // bronssvärd i höger hand och en rund sköld (spelarfärg med bronsbuckla och kant) på vänster arm. Samma leder som grottmänniskan.
 const BRONZE = 0xb48a4a, LEATHER = 0x6b4a2e, HAIR_DARK = 0x3b2a1e;

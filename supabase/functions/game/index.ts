@@ -39,6 +39,7 @@
 //   revoke      { code, cityId, claim }                  -> samma som get_game   (återkalla ett resursanspråk: { kind: "gear", unitId, item } |
 //                                                                       { kind: "building", building } | { kind: "fort", tile })
 //   build_fort  { code, unitId }                         -> samma som get_game   (arbetaren börjar bygga en träfästning)
+//   build_harbor { code, unitId }                        -> samma som get_game   (arbetaren börjar bygga en hamn)
 //   end_turn    { code }                                 -> samma som get_game
 //   resign      { code }                                 -> samma som get_game   (spelaren ger upp: ute, boningarna blir ruiner; även utanför sin tur)
 //   close_game  { code }                                 -> { closed: true }   (vinnaren stänger ett avslutat spel: det raderas)
@@ -61,7 +62,7 @@
 
 import { createClient } from "npm:@supabase/supabase-js@2.119.1";
 import webpush from "npm:web-push@3.6.7";
-import { createGame, checkSettings, applyMove, foundCity, renameCity, setCityBuild, setCapital, cancelWork, disbandUnit, startImprove, startRoad, startFortify, skipUnit, pillage, startFort, destroyBridge, destroyFort, revokeClaim, equipUnit, transferUnit, applyDiplomacy, respondProposal, answerCall, chooseCapture, resign, expandBorder, setResearch, endTurn, updateContacts, playerView, replayFor, REPLAY_TYPES, PLAYER_COLORS } from "../../../src/shared/game.js";
+import { createGame, checkSettings, applyMove, foundCity, renameCity, setCityBuild, setCapital, cancelWork, disbandUnit, startImprove, startRoad, startFortify, skipUnit, pillage, startFort, startHarbor, destroyBridge, destroyFort, revokeClaim, equipUnit, transferUnit, applyDiplomacy, respondProposal, answerCall, chooseCapture, resign, expandBorder, setResearch, endTurn, updateContacts, playerView, replayFor, REPLAY_TYPES, PLAYER_COLORS } from "../../../src/shared/game.js";
 import { CIVS } from "../../../src/shared/civs.js";
 import { cleanPlayerName, DEFAULT_TEMPO, awakeSeconds } from "../../../src/shared/players.js";
 import { applyAttack } from "../../../src/shared/combat.js";
@@ -615,6 +616,8 @@ const revokeAction = (userId: string, body: any) =>
     building: String(body?.claim?.building ?? ""), tile: Number(body?.claim?.tile) }));
 const buildFortAction = (userId: string, body: any) =>
   playAction(userId, body, (state, seat) => startFort(state, seat, Number(body?.unitId)));
+const buildHarborAction = (userId: string, body: any) =>
+  playAction(userId, body, (state, seat) => startHarbor(state, seat, Number(body?.unitId)));
 const pillageAction = (userId: string, body: any) =>
   playAction(userId, body, (state, seat) => pillage(state, seat, Number(body?.unitId)));
 const fortifyAction = (userId: string, body: any) =>
@@ -723,6 +726,7 @@ Deno.serve(async (req) => {
       case "skip": return json(await skipAction(userId, body));
       case "pillage": return json(await pillageAction(userId, body));
       case "build_fort": return json(await buildFortAction(userId, body));
+      case "build_harbor": return json(await buildHarborAction(userId, body));
       case "revoke": return json(await revokeAction(userId, body));
       case "destroy_bridge": return json(await destroyBridgeAction(userId, body));
       case "destroy_fort": return json(await destroyFortAction(userId, body));

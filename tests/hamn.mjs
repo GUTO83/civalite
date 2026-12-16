@@ -1,0 +1,38 @@
+// Hamn (Gustafs beslut 2026-12-16): arbetaren bygger på kustvatten inom egen gräns med Segling; tar IMPROVE_ROUNDS rundor,
+// arbetaren förbrukas; via egen hamn går stridande enheter ut på vattnet och i land utan regelversion 29:s straff
+import { createGame, foundCity, startHarbor, harborProblem, endTurn, reachableTiles, cityTerritory, HARBOR_ROUNDS, playerView } from "../src/shared/game.js";
+import { gridOf } from "../src/shared/grid.js";
+let bad = 0, cases = 0;
+const ok = (c, m) => { if (!c) { bad++; console.log("fel:", m); } };
+for (let seed = 1; seed < 80 && cases < 4; seed++) {
+  const base = { ...createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed }), rulesVersion: 37 };
+  let st = foundCity(base, 0, base.units.find(u => u.owner === 0 && u.type === "settler").id).state;
+  const g = gridOf(st.map), city = st.cities[0], T = st.map.terrain;
+  const coast = cityTerritory(st.map, city).find(i => T[i] === "coast"
+    && g.neighbors(i).some(({ j }) => j !== undefined && ["field", "forest"].includes(T[j]) && !st.map.rivers?.[j]?.length && cityTerritory(st.map, city).includes(j)));
+  if (coast === undefined) continue;
+  cases++;
+  const land = g.neighbors(coast).find(({ j }) => j !== undefined && ["field", "forest"].includes(T[j]) && !st.map.rivers?.[j]?.length && cityTerritory(st.map, city).includes(j)).j;
+  const techs = ["earlytools", "woodworking", "fishing", "canoebuilding", "archery", "bronzeworking", "sailing"];
+  const worker = { id: 500, owner: 0, type: "worker", ...g.coord(coast), mp: 2, home: city.id };
+  st = { ...st, techs: [techs, st.techs[1]], units: [...st.units, worker], currentSeat: 0 };
+  ok(harborProblem(st, worker, ["earlytools"]) === "Kräver Segling", "utan Segling");
+  ok(harborProblem(st, { ...worker, ...g.coord(land) }, techs) === "En hamn byggs på kustvatten", "på land");
+  ok(harborProblem(st, worker, techs) == null, `med Segling: ${harborProblem(st, worker, techs)}`);
+  st = startHarbor(st, 0, 500).state;
+  for (let k = 0; k < HARBOR_ROUNDS; k++) st = endTurn(endTurn({ ...st, currentSeat: 0 }, 0).state, 1).state;
+  ok(st.harbors?.[coast], "hamnen står inte klar");
+  ok(!st.units.some(u => u.id === 500), "arbetaren ska förbrukas");
+  ok(playerView(st, 0).map.harbors?.[coast]?.owner === 0, "vyn ska visa hamnen med ägaren");
+  // en krigare går ut via hamnen med poäng kvar, och i land från hamnen utan alla poäng
+  const w = { id: 600, owner: 0, type: "warrior", ...g.coord(land), mp: 2, hp: 10 };
+  const out = reachableTiles({ ...st, units: [w] }, w).get(coast);
+  ok(out && !out.stop, "ut via hamnen ska inte förbruka allt");
+  const inBoat = { ...w, ...g.coord(coast), mp: 1 };
+  ok(reachableTiles({ ...st, units: [inBoat] }, inBoat).has(land), "i land från hamnen utan alla poäng");
+  const noHarbor = { ...st, harbors: {} };
+  ok(!reachableTiles({ ...noHarbor, units: [inBoat] }, inBoat).has(land), "utan hamn: i land kräver alla poäng");
+}
+ok(cases >= 2, `för få fall (${cases})`);
+console.log(`hamn: ${cases} fall, bad ${bad}`);
+if (bad) process.exit(1);

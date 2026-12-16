@@ -694,6 +694,42 @@ export function startFort(state, seat, unitId) {
   return { state: { ...state, units }, event: { type: "fort_start", seat, payload: { unitId, tile } } };
 }
 
+// ---- Hamn (Gustafs beslut 2026-12-16) ----
+// En arbetare som står på en kustvattenruta inom en egen boningsgräns kan bygga en hamn där, när ägaren har Segling. Tar
+// HARBOR_ROUNDS rundor (som en förädling) och arbetaren förbrukas. Ägarens enheter går ut på vattnet och i land via hamnen
+// utan regelversion 29:s straff (all förflyttning förbrukad / i land bara med alla poäng). Hamnen hör till boningen vars
+// gräns den ligger inom; ägaren är den boningens ägare. state.harbors: { rutindex: { city } } (map.harbors i vyn, med owner).
+export const HARBOR_ROUNDS = IMPROVE_ROUNDS, HARBOR_TECH = "sailing";
+export const harborsOf = world => world.harbors ?? world.map?.harbors ?? {};
+export function harborOwner(world, i) {
+  const h = harborsOf(world)[i];
+  if (!h) return null;
+  return h.owner ?? (world.cities ?? []).find(c => c.id === h.city)?.owner ?? null;
+}
+export function harborProblem(world, unit, techs = []) {
+  if (unit.type !== "worker") return "Bara en arbetare kan bygga en hamn";
+  const i = gridOf(world.map).index(unit.q, unit.r);
+  if (world.map.terrain[i] !== "coast") return "En hamn byggs på kustvatten";
+  if (unit.work?.harbor && unit.work.tile === i) return "Arbetaren bygger redan här";
+  if (harborsOf(world)[i]) return "Rutan har redan en hamn";
+  if (!techs.includes(HARBOR_TECH)) return "Kräver Segling";
+  const cityOf = (world.cities ?? []).find(c => cityTerritory(world.map, c).includes(i));
+  if (!cityOf || cityOf.owner !== unit.owner) return "Hamnen måste ligga inom en egen bonings gräns";
+  if (!canAct(world, unit)) return "Arbetaren har inga förflyttningspoäng kvar";
+  return null;
+}
+export function startHarbor(state, seat, unitId) {
+  if (state.currentSeat !== seat) throw new Error("Det är inte din tur");
+  const unit = state.units.find(u => u.id === unitId);
+  if (!unit || unit.owner !== seat) throw new Error("Det är inte din enhet");
+  const problem = harborProblem(state, unit, playerTechs(state, seat));
+  if (problem) throw new Error(problem);
+  const tile = gridOf(state.map).index(unit.q, unit.r);
+  const city = state.cities.find(c => cityTerritory(state.map, c).includes(tile)).id;
+  const units = state.units.map(u => (u.id === unitId ? { ...u, mp: 0, riverStep: true, work: { tile, harbor: true, left: HARBOR_ROUNDS, city } } : u));
+  return { state: { ...state, units }, event: { type: "harbor_start", seat, payload: { unitId, tile } } };
+}
+
 // ---- Förskansning (Gustafs beslut) ----
 // En figur som kan strida kan förskansa sig. Det tar figurens tur (förflyttningen går åt) och blir
 // klart när ägaren avslutar turen; då får figuren en sköld som alla ser och +FORTIFY_BONUS (25 %)
@@ -1754,6 +1790,9 @@ export function playerView(state, seat) {
       roads: Object.fromEntries(Object.entries(state.roads ?? {}).filter(([i]) => explored.has(Number(i)))),
       // ruiner efter förstörda förädlingar på utforskade rutor
       pillaged: Object.fromEntries(Object.entries(state.pillaged ?? {}).filter(([i]) => explored.has(Number(i)))),
+      // hamnar på utforskade rutor, med ägaren (boningens ägare)
+      harbors: Object.fromEntries(Object.entries(state.harbors ?? {}).filter(([i]) => explored.has(Number(i)))
+        .map(([i, h]) => [i, { owner: harborOwner(state, Number(i)) }])),
       // träfästningar på utforskade rutor (hemboningen bara för egna, för resursanspråket)
       forts: Object.fromEntries(Object.entries(state.forts ?? {}).filter(([i]) => explored.has(Number(i)))
         .map(([i, f]) => [i, f.owner === seat ? f : { owner: f.owner }])),
@@ -1932,7 +1971,9 @@ export function reachableTiles(world, unit, opts = {}) {
     if (cur.zoc || cur.stop || (cur.left <= 0 && !bonusFree)) continue;   // i en kontrollzon (och ut på vattnet, v29) tar förflyttningen slut
     for (const { j, d } of grid.neighbors(cur.i)) {
       if (j === undefined || !canPass(j)) continue;
-      const ashore = canoeRule && wet(cur.i) && !wet(j), afloat = canoeRule && !wet(cur.i) && wet(j);
+      // via en egen hamn inget straff (Gustafs beslut 2026-12-16)
+      const ownHarbor = k => harborOwner(world, k) === unit.owner;
+      const ashore = canoeRule && wet(cur.i) && !wet(j) && !ownHarbor(cur.i), afloat = canoeRule && !wet(cur.i) && wet(j) && !ownHarbor(j);
       if (ashore && !(cur.i === startIdx && fullMoves)) continue;   // i land: bara först, med alla poäng
       const cost = stepCost(cur.i, j, d);
       let bonus = false;
@@ -2237,6 +2278,7 @@ export function endTurn(state, seat) {
   const roads = { ...(state.roads ?? {}) };
   const forts = { ...(state.forts ?? {}) };
   const bridges = { ...(state.bridges ?? {}) };
+  const harbors = { ...(state.harbors ?? {}) };
   const improved = [], roadsBuilt = [], fortsBuilt = [];
   next.units = next.units.map(u => {
     if (u.owner !== p || !u.work) return u;
@@ -2248,6 +2290,10 @@ export function endTurn(state, seat) {
         bridges[u.work.tile] = { owner: u.owner, city: u.work.city };   // bron håller trät
         if (rulesAtLeast(state, 19)) return null;   // regelversion 19 (Gustafs önskemål 2026-12-13): bron förbrukar arbetaren
       }
+    }
+    else if (u.work.harbor) {   // hamnen står klar; arbetaren förbrukas
+      harbors[u.work.tile] = { city: u.work.city };
+      return null;
     }
     else if (u.work.fort) {   // träfästningen står klar; arbetaren förbrukas
       forts[u.work.tile] = { owner: u.owner, city: u.work.city };
@@ -2267,6 +2313,7 @@ export function endTurn(state, seat) {
   next.improvedFor = improvedFor;
   next.roads = roads;
   if (Object.keys(forts).length) next.forts = forts;
+  if (Object.keys(harbors).length) next.harbors = harbors;
   if (Object.keys(bridges).length) next.bridges = bridges;
   // figurer som bränner (en hel runda, Gustafs önskemål 2026-12-07): det de bränner försvinner nu, om de inte anfallits
   const rz = razeDone(next, p), razed = rz.razed;
