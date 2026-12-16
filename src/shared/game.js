@@ -61,6 +61,9 @@ import { GAME_TEMPOS } from "./players.js";
 //      passage) börjar gälla när
 //      den som valde avslutar sin tur (Gustafs beslut 2026-12-14)
 //  27: den som försvarar en boning på en flod får +25 %; mot distansanfall ger floden ingen försvarsbonus (Gustafs beslut 2026-12-14)
+//  38: en utvunnen resurs ger 1 eller 2 (50 %) till boningen; mängden hör till rutan och resursen och är alltid densamma,
+//      även om utvinningen förstörs och görs om, byter boning eller tas av en annan spelare. Resurser som ger mat ger alltid 1
+//      (och 1 mat). Spelaren ser mängden först när rutan utvinns (resourceAmount; Gustafs beslut 2026-12-16; version 37: alltid 1)
 //  37: en enhet till häst får +25 % när striden står på fält, tundra eller öken (försvararens ruta; floden spelar ingen roll)
 //      (horseOpen i combat.js; Gustafs beslut 2026-12-16)
 //  36: tidiga antiken börjar med Bronssmide: den är erans enda teknologi utan andra krav, och de andra i eran kräver den
@@ -81,7 +84,7 @@ import { GAME_TEMPOS } from "./players.js";
 //      första steg med alla poäng kvar (Gustafs önskemål 2026-12-15; version 28: som andra steg)
 //  28: en boning som anläggs av en bosättare med hemboning kostar den hemboningen FOUNDED_FOOD (2) mat per runda så länge båda
 //      har samma ägare (city.founder), och en bosättare kan inte överlåtas till en annan boning (Gustafs beslut 2026-12-15)
-export const RULES_VERSION = 37;
+export const RULES_VERSION = 38;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const PLAYER_COLORS = ["#d8453d", "#3a7bd5", "#e9b824", "#8e5cc9", "#2fa36b", "#e27b2e"];
@@ -434,9 +437,20 @@ export function cityResources(world, city, techs = []) {
   for (const [k, r] of Object.entries(improvements)) {
     const i = Number(k);
     if (improvementCity({ ...world, cities }, i) !== city.id) continue;
-    if (resourcesOnTile(world, i, techs).includes(r)) out[r] = (out[r] ?? 0) + 1;
+    if (resourcesOnTile(world, i, techs).includes(r)) out[r] = (out[r] ?? 0) + resourceAmount(world, i, r);
   }
   return out;
+}
+// Hur mycket en utvunnen resurs ger (regelversion 38): 1 eller 2, fast för rutan och resursen. Räknas ur tillståndets hemliga
+// amountSalt; i spelarens vy står mängden för de utvunna rutorna i map.amounts. Mat-resurser och äldre spel: alltid 1.
+export function resourceAmount(world, i, r) {
+  if (resourceInfo(r)?.cityFood) return 1;
+  const shown = (world.amounts ?? world.map?.amounts)?.[i];   // vyn (finns bara från version 38)
+  if (shown != null) return shown;
+  if (!rulesAtLeast(world, 38) || world.amountSalt == null) return 1;
+  let h = (world.amountSalt ^ Math.imul(Number(i) + 1, 0x9e3779b1)) >>> 0;
+  for (const ch of r) h = Math.imul(h ^ ch.charCodeAt(0), 0x01000193) >>> 0;
+  return makeRng(h)() < 0.5 ? 2 : 1;
 }
 
 // Resurser som boningens enheter, byggnader och träfästningar har tagit i anspråk: { resurs: antal }
@@ -1496,6 +1510,7 @@ export function createGame({ settings, seed, decoSalt = 1, civs = [] }) {
     map,
     decoSalt: decoSalt >>> 0,
     researchSalt: Math.floor(rng() * 4294967296) >>> 0,   // slumpen för forskningsvalen (hemlig, researchOffer)
+    amountSalt: Math.floor(makeRng((seed ^ 0x51ed27a3) >>> 0)() * 4294967296) >>> 0,   // resursmängderna (hemlig, resourceAmount)
     civs: civs.length ? [...civs] : undefined,
     turn: 1,
     currentSeat: 0,
@@ -1846,6 +1861,10 @@ export function playerView(state, seat) {
       // förädlade rutor (som spelaren har utforskat och vars resurs spelaren ser)
       improvements: Object.fromEntries(Object.entries(state.improvements ?? {})
         .filter(([i, r]) => explored.has(Number(i)) && resourceVisible(r, playerTechs(state, seat)))),
+      // hur mycket varje utvunnen ruta ger (regelversion 38; syns först när rutan utvinns)
+      ...(rulesAtLeast(state, 38) ? { amounts: Object.fromEntries(Object.entries(state.improvements ?? {})
+        .filter(([i, r]) => explored.has(Number(i)) && resourceVisible(r, playerTechs(state, seat)))
+        .map(([i, r]) => [i, resourceAmount(state, Number(i), r)])) } : {}),
       // vilken av spelarens egna boningar en förädlad ruta ger sin resurs till (andras syns inte)
       improvedFor: Object.fromEntries(Object.entries(state.improvedFor ?? {})
         .filter(([, c]) => state.cities.some(x => x.id === c && x.owner === seat))),

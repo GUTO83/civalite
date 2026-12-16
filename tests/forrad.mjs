@@ -21,6 +21,7 @@ const expectError = (fn, why) => { try { fn(); bad++; console.log("borde ha neka
 const rounds = (st, n) => { for (let r = 0; r < n; r++) st = endTurn(endTurn(st, 0).state, 1).state; return st; };
 for (let g = 0; g < 60; g++) {
   let state = createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 4000 + g });
+  delete state.amountSalt;   // en per utvunnen ruta här (mängderna 1–2 provas i resursmangd.mjs)
   games++;
   ok(JSON.stringify(state.improvements) === "{}", "inga förädlade rutor från början");
   state = foundCity(state, 0, state.units.find(u => u.owner === 0 && u.type === "settler").id).state;
@@ -78,6 +79,7 @@ for (let g = 0; g < 60; g++) {
 let homeChecked = 0;
 for (let g = 0; g < 40 && homeChecked < 8; g++) {
   let st = createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 6000 + g });
+  delete st.amountSalt;   // en per utvunnen ruta här (mängderna 1–2 provas i resursmangd.mjs)
   const grid = gridOf(st.map);
   st = foundCity(st, 0, st.units.find(u => u.owner === 0 && u.type === "settler").id).state;
   const A = st.cities[0];
@@ -109,6 +111,7 @@ for (let g = 0; g < 40 && homeChecked < 8; g++) {
 // byggda enheter får sin boning som hemboning
 {
   let st = createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 31 });
+  delete st.amountSalt;   // en per utvunnen ruta här (mängderna 1–2 provas i resursmangd.mjs)
   st = foundCity(st, 0, st.units.find(u => u.owner === 0 && u.type === "settler").id).state;
   const c = st.cities[0];
   st = setCityBuild({ ...st, currentSeat: 0 }, 0, c.id, "worker").state;
@@ -119,6 +122,7 @@ for (let g = 0; g < 40 && homeChecked < 8; g++) {
 // vilt och vete ger +1 mat per resurs boningen har (Gustafs beslut 2026-12-04)
 {
   let st = createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 77 });
+  delete st.amountSalt;   // en per utvunnen ruta här (mängderna 1–2 provas i resursmangd.mjs)
   st = foundCity(st, 0, st.units.find(u => u.owner === 0 && u.type === "settler").id).state;
   const c = st.cities[0], before = cityYields(st.map, c, 1, cityResources(st, c, ["agriculture", "hunting"])).food;
   const tiles = cityTerritory(st.map, c).filter(i => i !== gridOf(st.map).index(c.q, c.r)).slice(0, 2);

@@ -1,6 +1,7 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-16, main på v0.500. Galären är klar (enheter.md, grafik.md): Segling + hamn + 1 trä, byggs i hamnen,
+Senast: 2026-12-16, main på v0.501. Resursmängd (boningar.md, regelversion 38): en utvunnen resurs ger 1 eller 2 (fast per
+ruta, mat-resurser alltid 1); bara nya spel. Galären är klar (enheter.md, grafik.md): Segling + hamn + 1 trä, byggs i hamnen,
 bär en enhet på däck. Ej provad i ett riktigt spel än – föreslaget nästa steg: spelprov (bygga, ta ombord, sätta i land).
 
 ## Pågående spel

@@ -175,3 +175,8 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs beslut 2026-12-15 (v0.478, regelversion 35): kostnaden på 2 mat per runda för boningar som en boningens bosättare anlagt
   tas bort (`foundedUpkeep` ger 0 från version 35, `founder` sätts inte längre). Bosättare kan fortfarande inte överlåtas. De
   pågående spelen AA5T och PH2M lyftes från 34 till 35 (nystartade, Gustafs beslut).
+- Gustafs beslut 2026-12-16 (v0.501, regelversion 38): en utvunnen resurs ger 1 eller 2 (50 %) till boningen. Mängden är fast
+  för rutan och resursen (`resourceAmount` i game.js, räknad ur den hemliga `state.amountSalt`), så den blir densamma om
+  utvinningen förstörs och görs om, byter boning eller tas av en annan spelare. Resurser som ger mat (vete, vilt, fisk, boskap)
+  ger alltid 1 och 1 mat. Spelaren ser mängden först när rutan utvinns (vyns `map.amounts`, bara utvunna rutor; inforutan
+  "Utvinns (trä, ger 2)"). Äldre spel: alltid 1. Produktionsbonusen från trä/flinta (version 33) är oförändrad (+1 om minst en).

@@ -13,6 +13,7 @@ const round = st => endTurn(endTurn(st, 0).state, 1).state;
 const techs = [...START_TECHS, "flintknapping"];
 for (let g = 0; g < 30 && games < 10; g++) {
   let st = createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 8100 + g });
+  delete st.amountSalt;   // en per utvunnen ruta här (mängderna 1–2 provas i resursmangd.mjs)
   const grid = gridOf(st.map);
   st = foundCity(st, 0, st.units.find(u => u.owner === 0 && u.type === "settler").id).state;
   const city = () => st.cities.find(c => c.owner === 0);

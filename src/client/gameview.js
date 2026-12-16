@@ -1371,7 +1371,7 @@ function workerControls(unit) {
       btn.textContent = "Börjar…";
       actions.onImprove(unit.id, r);
     });
-    out.push(withInfo(btn, problem ?? `Tar ${IMPROVE_ROUNDS} rundor; sedan är arbetaren förbrukad och boningen har 1 av resursen så länge resursen utvinns.`));
+    out.push(withInfo(btn, problem ?? `Tar ${IMPROVE_ROUNDS} rundor; sedan är arbetaren förbrukad och boningen har ${amountText(pv, r)} av resursen så länge resursen utvinns.`));
   }
   return out;
 }
@@ -1783,12 +1783,13 @@ function showTileInfo(panel, i) {
   const improved = pv.map.improvements?.[i];
   const forCity = improved ? pv.cities.find(c => c.id === improvementCity(pv, i)) : null;
   const forOwner = improved && !forCity ? improvementOwner(pv, i) : null;
-  const extracted = improved ? `Utvinns (${(resourceInfo(improved)?.name ?? improved).toLowerCase()})`
+  const gives = improved && pv.map.amounts?.[i] != null ? `, ger ${pv.map.amounts[i]}` : "";   // regelversion 38
+  const extracted = improved ? `Utvinns (${(resourceInfo(improved)?.name ?? improved).toLowerCase()}${gives})`
     + (forCity ? ` åt ${forCity.name}` : forOwner != null ? ` åt ${playerLabel(forOwner)}` : "") : null;
   const res = resourcesOnTile(pv, i, pv.techs);
   if (res.length) {
-    kids.push(line(`${res.length > 1 ? "Resurser" : "Resurs"}: ${res.map(r => resourceInfo(r).name + (improved === r ? (forCity ? ` (utvinns åt ${forCity.name})` : " (utvinns)") : "")).join(", ")}`));
-    if (!improved) kids.push(line("En arbetare kan utvinna en resurs på rutan; då har boningen 1 av resursen.", "hint"));
+    kids.push(line(`${res.length > 1 ? "Resurser" : "Resurs"}: ${res.map(r => resourceInfo(r).name + (improved === r ? (forCity ? ` (utvinns åt ${forCity.name}${gives})` : ` (utvinns${gives})`) : "")).join(", ")}`));
+    if (!improved) kids.push(line(`En arbetare kan utvinna en resurs på rutan; då har boningen ${amountText(pv)} av resursen.`, "hint"));
   }
   const cost = tileMoveCost(pv.map, i);
   kids.push(line(cost == null ? "Går inte att gå på" : `Rörelsekostnad ${cost}`));
@@ -1839,6 +1840,9 @@ function showTileInfo(panel, i) {
   if (extracted) panel.append(Object.assign(document.createElement("div"), { textContent: extracted }));
   panel.hidden = false;
 }
+
+// Hur mycket en utvinning ger: från regelversion 38 1 eller 2 (syns först när rutan utvinns; mat-resurser alltid 1)
+function amountText(pv, r = null) { return (pv?.rulesVersion ?? 1) >= 38 && !(r && resourceInfo(r)?.cityFood) ? "1 eller 2" : "1"; }
 
 // Den centrerade inforutan (dubbelklick på en figur eller ruta): allt om det som är markerat.
 // infoFor: "unit:id" eller "tile:index" som ska visas; showInfoWindow fyller rutan när det som

@@ -14,6 +14,7 @@ const expectError = (fn, why) => { checks++; try { fn(); bad++; console.log("bor
 const round = st => endTurn(endTurn(st, 0).state, 1).state;   // spelare 0:s tur börjar igen
 for (let g = 0; g < 20; g++) {
   let state = createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 9100 + g });
+  delete state.amountSalt;   // en per utvunnen ruta här (mängderna 1–2 provas i resursmangd.mjs)
   const grid = gridOf(state.map);
   state = foundCity(state, 0, state.units.find(u => u.owner === 0 && u.type === "settler").id).state;
   const city = () => state.cities.find(c => c.owner === 0);
@@ -68,6 +69,7 @@ for (let g = 0; g < 20; g++) {
 // anspråk följer med resursen till en annan egen boning (Gustafs önskemål 2026-12-12)
 {
   const st0 = createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 1 });
+  delete st0.amountSalt;   // en per utvunnen ruta här (mängderna 1–2 provas i resursmangd.mjs)
   const grid = gridOf(st0.map);
   let checked = false;
   for (let i = 0; i < st0.map.terrain.length && !checked; i++) {
@@ -89,6 +91,7 @@ for (let g = 0; g < 20; g++) {
 // projekt (Gustafs önskemål 2026-12-13): Samla mat +2 mat, Byäldste tänker +2 forskning; blir aldrig klart, ingen produktion sparas
 {
   let st = createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 5 });
+  delete st.amountSalt;   // en per utvunnen ruta här (mängderna 1–2 provas i resursmangd.mjs)
   st = foundCity(st, 0, st.units.find(u => u.owner === 0 && u.type === "settler").id).state;
   const c0 = st.cities.at(-1);
   const base = cityYields(st.map, c0).food;
@@ -106,6 +109,7 @@ for (let g = 0; g < 20; g++) {
 // Redskapsbod (Gustafs önskemål 2026-12-13): +2 produktion, ingen resurs
 {
   let st = createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 6 });
+  delete st.amountSalt;   // en per utvunnen ruta här (mängderna 1–2 provas i resursmangd.mjs)
   st = foundCity(st, 0, st.units.find(u => u.owner === 0 && u.type === "settler").id).state;
   const c0 = st.cities.at(-1);
   const p0 = cityYields(st.map, c0).production;

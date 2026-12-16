@@ -15,6 +15,7 @@ const TECHS = [...START_TECHS, "flintknapping", "hunting", "horsetaming", "horse
 const round = st => endTurn(endTurn(st, 0).state, 1).state;   // spelare 0:s tur börjar igen
 for (let g = 0; g < 30; g++) {
   let state = createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 7000 + g });
+  delete state.amountSalt;   // en per utvunnen ruta här (mängderna 1–2 provas i resursmangd.mjs)
   const grid = gridOf(state.map);
   state = foundCity(state, 0, state.units.find(u => u.owner === 0 && u.type === "settler").id).state;
   const city = state.cities[0];

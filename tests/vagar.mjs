@@ -19,6 +19,7 @@ const worker = (id, i, grid, owner = 0) => ({ id, owner, type: "worker", ...grid
 let games = 0, riverChecked = 0, moveChecked = 0, riverMoves = 0, bridges = 0, separateRivers = 0;
 for (let g = 0; g < 25; g++) {
   let state = createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 500 + g });
+  delete state.amountSalt;   // en per utvunnen ruta här (mängderna 1–2 provas i resursmangd.mjs)
   const grid = gridOf(state.map);
   const T = state.map.terrain;
   const flat = [...Array(grid.count).keys()].filter(i => (T[i] === "field" || T[i] === "forest") && !hasRiver(state.map, i));
@@ -215,6 +216,7 @@ for (let g = 0; g < 25; g++) {
 // regelversion 19 (Gustafs önskemål 2026-12-13): bron förbrukar arbetaren
 {
   const st0 = createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 11 });
+  delete st0.amountSalt;   // en per utvunnen ruta här (mängderna 1–2 provas i resursmangd.mjs)
   const grid = gridOf(st0.map);
   const tile = [...st0.map.terrain.keys()].find(i => hasRiver(st0.map, i) && !st0.units.some(u => grid.index(u.q, u.r) === i));
   if (tile !== undefined) {

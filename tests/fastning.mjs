@@ -13,6 +13,7 @@ const expectError = (fn, why) => { checks++; try { fn(); bad++; console.log("bor
 const round = st => endTurn(endTurn(st, 0).state, 1).state;
 for (let g = 0; g < 30 && games < 12; g++) {
   let state = createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 7300 + g });
+  delete state.amountSalt;   // en per utvunnen ruta här (mängderna 1–2 provas i resursmangd.mjs)
   const grid = gridOf(state.map);
   state = foundCity(state, 0, state.units.find(u => u.owner === 0 && u.type === "settler").id).state;
   const city = state.cities.find(c => c.owner === 0), center = grid.index(city.q, city.r);
@@ -63,6 +64,7 @@ for (let g = 0; g < 30 && games < 12; g++) {
 // förstöra en träfästning (Gustafs önskemål 2026-12-13): stridande figur på rutan, en hel runda, trät blir ledigt
 {
   const st0 = createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 7300 });
+  delete st0.amountSalt;   // en per utvunnen ruta här (mängderna 1–2 provas i resursmangd.mjs)
   const grid = gridOf(st0.map);
   const enemy = st0.units.find(u => u.owner === 1 && u.type === "warrior");
   const i = grid.index(enemy.q, enemy.r);
