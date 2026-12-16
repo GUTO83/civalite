@@ -183,3 +183,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   spelarfärg, läderbälte, sandaler, pannband i spelarfärg, sammansatt båge i läder med svängda ändar och bronsgrepp vid höger
   sida (samma led `bow` som förut), koger med bronskant och tre fjädrade pilar på ryggen och en rem över bröstet. Stenålderns
   bågskytt har fått armar (armL, armR), höger hand vid bågen.
+- Gustafs önskemål 2026-12-16 (v0.494): stridande enheter på vattnet sitter från tidiga antiken (ägarens era, `userData.era`) i
+  en liten brun eka i stället för kanoten: samma bygge (skrov, mörkare insida, rund reling) men kortare (halva längden 0,33 i
+  stället för 0,42), spetsig i fören (smalnar fortare och reser sig) och tvär i aktern (`ekaShape`, `canoeBase(true)`).

@@ -65,28 +65,36 @@ const CANOE_W = 0.16, CANOE_D = 0.11, CANOE_L = 0.42, CANOE_Y = 0.09, CANOE_WALL
 // Kanotens form ur en punkt på enhetsklotet (z = -1..1 längs kanoten): smalnar av mot ändarna till en rundad spets och
 // relingen reser sig lite i för och akter
 const canoeShape = (x, y, z, w, d, l) => new THREE.Vector3(w * x * Math.sqrt(Math.max(0, 1 - z * z)), CANOE_Y + d * y + 0.035 * z ** 4, l * z);
-function canoeHull(w, d, l) {
+// Ekan i tidiga antiken (Gustafs önskemål 2026-12-16): som kanoten men kortare, spetsig i fören (+z, smalnar fortare och
+// reser sig) och tvär i aktern (−z, avskuren vid 70 %)
+const ekaShape = (x, y, z, w, d, l) => {
+  const zz = Math.max(z, -0.7), taper = zz > 0 ? 1 - zz * zz : Math.sqrt(Math.max(0, 1 - zz * zz));
+  return new THREE.Vector3(w * x * taper, CANOE_Y + d * y + (zz > 0 ? 0.045 * zz ** 3 : 0.01 * zz * zz), l * zz);
+};
+function canoeHull(w, d, l, shape = canoeShape) {
   const geo = new THREE.SphereGeometry(1, 18, 6, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2);   // nedre halvklotet
   const pos = geo.attributes.position, v = new THREE.Vector3();
   for (let k = 0; k < pos.count; k++) {
     v.fromBufferAttribute(pos, k);
-    pos.setXYZ(k, ...canoeShape(v.x, v.y, v.z, w, d, l).toArray());
+    pos.setXYZ(k, ...shape(v.x, v.y, v.z, w, d, l).toArray());
   }
   geo.computeVertexNormals();
   return geo;
 }
-function canoeBase() {
+const EKA = { len: 0.33, hull: 0x7a5232, inside: 0x5a3b22, rim: 0x8e6442 };   // ekan: kortare och brun
+function canoeBase(eka = false) {
   const g = new THREE.Group();
-  const outer = part(canoeHull(CANOE_W, CANOE_D, CANOE_L), WOOD);                        // skrovet utanpå
-  const inner = part(canoeHull(CANOE_W - CANOE_WALL, CANOE_D - CANOE_WALL, CANOE_L - CANOE_WALL), F.raft);   // urgröpt insida, mörkare
+  const shape = eka ? ekaShape : canoeShape, L = eka ? EKA.len : CANOE_L;
+  const outer = part(canoeHull(CANOE_W, CANOE_D, L, shape), eka ? EKA.hull : WOOD);       // skrovet utanpå
+  const inner = part(canoeHull(CANOE_W - CANOE_WALL, CANOE_D - CANOE_WALL, L - CANOE_WALL, shape), eka ? EKA.inside : F.raft);   // insidan, mörkare
   inner.material = inner.material.clone(); inner.material.side = THREE.BackSide;
   // relingen: en rund list runt öppningen, så att kanterna blir tjocka
   const pts = [];
   for (let k = 0; k < 40; k++) {
     const a = (k / 40) * Math.PI * 2;
-    pts.push(canoeShape(Math.cos(a), 0, Math.sin(a), CANOE_W - CANOE_WALL / 2, 0, CANOE_L - CANOE_WALL / 2));
+    pts.push(shape(Math.cos(a), 0, Math.sin(a), CANOE_W - CANOE_WALL / 2, 0, L - CANOE_WALL / 2));
   }
-  const rim = part(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 64, CANOE_WALL * 0.62, 6, true), F.raftEnd);
+  const rim = part(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 64, CANOE_WALL * 0.62, 6, true), eka ? EKA.rim : F.raftEnd);
   g.add(outer, inner, rim);
   return g;
 }
@@ -107,7 +115,8 @@ export function setAfloat(model, afloat, ms = 0) {
   if (!foot || !!(boat?.visible) === afloat) return;
   if (!boat) {
     const color = foot.children[1]?.material?.color?.getHex?.() ?? 0xffffff;
-    boat = model.userData.seat ? canoeBase() : boatBase(color);
+    // stridande enheter: kanot i stenåldern, eka från tidiga antiken (Gustafs önskemål 2026-12-16)
+    boat = model.userData.seat ? canoeBase(!!model.userData.era && model.userData.era !== "stone") : boatBase(color);
     boat.name = "boat";
     boat.visible = false;
     model.add(boat);
@@ -485,6 +494,7 @@ export function makeUnit(type, color, gear = {}, civ = null, era = null) {
   root.scale.setScalar(1.3);
   root.userData.type = type;
   root.userData.civ = civ;
+  root.userData.era = era;
   return root;
 }
 
