@@ -817,7 +817,7 @@ export function pillage(state, seat, unitId) {
 // önskemål 2026-12-13). Gäller redan när förstörelsen börjar, som för utvinningar. Broar från före v0.224 har ingen ägare.
 const razeOwner = (world, unit, kind) => {
   const i = gridOf(world.map).index(unit.q, unit.r);
-  const owner = (kind === "fort" ? fortsOf(world) : bridgesOf(world))[i]?.owner;
+  const owner = kind === "harbor" ? harborOwner(world, i) : (kind === "fort" ? fortsOf(world) : bridgesOf(world))[i]?.owner;
   return owner == null || owner === unit.owner ? null : owner;
 };
 export function razeRelationRisks(world, unit, kind, current) {
@@ -844,17 +844,42 @@ export function destroyFort(state, seat, unitId) {
   const next = owner == null ? { ...state, units } : worsenRelation({ ...state, units }, seat, owner, "hostile");
   return { state: next, event: { type: "raze", seat, payload: { unitId, kind: "fort", tile: i, at: [unit.q, unit.r], ...(owner != null ? { owner } : {}) } } };
 }
+// ---- Förstöra hamnar (Gustafs önskemål 2026-12-16) ----
+// Som en träfästning: en stridande figur som står på hamnens ruta (i båten) bränner den; klar när ägarens nästa tur börjar,
+// avbryts om figuren anfalls; någon annans hamn gör relationen fientlig.
+export function destroyHarborProblem(world, unit) {
+  if (!UNIT_TYPES[unit.type]?.strength || UNIT_TYPES[unit.type]?.civilian) return "Bara stridande figurer kan förstöra hamnar";
+  const i = gridOf(world.map).index(unit.q, unit.r);
+  if (harborsOf(world)[i] == null) return "Här finns ingen hamn";
+  if (unit.raze) return "Figuren håller redan på att förstöra något";
+  if (!canAct(world, unit)) return "Figuren har inga förflyttningspoäng kvar";
+  return null;
+}
+export function destroyHarbor(state, seat, unitId) {
+  if (state.currentSeat !== seat) throw new Error("Det är inte din tur");
+  const unit = state.units.find(u => u.id === unitId);
+  if (!unit || unit.owner !== seat) throw new Error("Det är inte din enhet");
+  const problem = destroyHarborProblem(state, unit);
+  if (problem) throw new Error(problem);
+  const i = gridOf(state.map).index(unit.q, unit.r);
+  const units = state.units.map(u => { if (u.id !== unitId) return u; const { fortify, work, ...rest } = u; return { ...rest, mp: 0, riverStep: true, acted: true, raze: { kind: "harbor", tile: i } }; });
+  const owner = razeOwner(state, unit, "harbor");
+  const next = owner == null ? { ...state, units } : worsenRelation({ ...state, units }, seat, owner, "hostile");
+  return { state: next, event: { type: "raze", seat, payload: { unitId, kind: "harbor", tile: i, at: [unit.q, unit.r], ...(owner != null ? { owner } : {}) } } };
+}
 function razeDone(state, p) {
   const grid = gridOf(state.map);
   const improvements = { ...(state.improvements ?? {}) }, improvedFor = { ...(state.improvedFor ?? {}) };
   const roads = { ...(state.roads ?? {}) }, bridges = { ...(state.bridges ?? {}) }, pillaged = { ...(state.pillaged ?? {}) };
-  const forts = { ...(state.forts ?? {}) };
+  const forts = { ...(state.forts ?? {}) }, harbors = { ...(state.harbors ?? {}) };
   const razed = [];
   const units = state.units.map(u => {
     if (u.owner !== p || !u.raze) return u;
     const { raze, ...rest } = u, i = raze.tile;
     if (grid.index(u.q, u.r) !== i) return rest;
-    if (raze.kind === "fort") {
+    if (raze.kind === "harbor") {
+      if (harbors[i] != null) { delete harbors[i]; razed.push({ kind: "harbor", tile: i, at: [u.q, u.r], unitId: u.id }); }
+    } else if (raze.kind === "fort") {
       if (forts[i] != null) { delete forts[i]; razed.push({ kind: "fort", tile: i, at: [u.q, u.r], unitId: u.id }); }
     } else if (raze.kind === "bridge") {
       if (roads[i] != null && hasRiver(state.map, i)) {
@@ -873,7 +898,7 @@ function razeDone(state, p) {
     }
     return rest;
   });
-  return { units, improvements, improvedFor, roads, bridges, forts, pillaged, razed };
+  return { units, improvements, improvedFor, roads, bridges, forts, harbors, pillaged, razed };
 }
 
 // Figuren börjar förskansa sig (och har sedan gått klart den här rundan)
@@ -2322,6 +2347,7 @@ export function endTurn(state, seat) {
     Object.assign(next, { improvements: rz.improvements, improvedFor: rz.improvedFor, roads: rz.roads, pillaged: rz.pillaged });
     if (next.bridges) next.bridges = rz.bridges;
     if (next.forts) next.forts = rz.forts;
+    if (next.harbors) next.harbors = rz.harbors;
   }
 
   // utrustning för spelaren som får turen: blir klar, eller räknar ned när resursen saknas
@@ -2464,7 +2490,7 @@ export function replayFor(events, seat) {
     if (e.type === "raze") {
       const p = e.payload ?? {};
       if (p.kind === "improvement" && p.owner === seat) out.push({ id: e.id, seat: e.seat, type: "razing", resource: p.resource, at: p.at });
-      if ((p.kind === "bridge" || p.kind === "fort") && p.owner === seat) out.push({ id: e.id, seat: e.seat, type: "razing", kind: p.kind, at: p.at });
+      if ((p.kind === "bridge" || p.kind === "fort" || p.kind === "harbor") && p.owner === seat) out.push({ id: e.id, seat: e.seat, type: "razing", kind: p.kind, at: p.at });
       continue;
     }
     // förstörd förädling (spel från före v0.240, då det skedde direkt): ägaren får veta det (en ruta, spelas inte upp)

@@ -15,7 +15,7 @@ import { sleep, glide, stepTo, lunge, shoot, growIn, point, tween } from "./rend
 import { reachableTiles, movesLeft, maxMoves, UNIT_TYPES, tileYields, tileMoveCost, hasRiver, hasFreshWater,
   foundCityProblem, cityYields, cityTerritory, borderOwners, citySize, CITY_NAME_MAX, buildTurnsLeft, speedFactor,
   improveProblem, IMPROVE_ROUNDS, researchPerRound, maxHp, unitHp, isFortified, fortifyProblem, canAct, FORTIFY_BONUS, EQUIPMENT, equipTech, equipProblem, transferTargets, unitStrength, unitRangedStrength, unitHomeCity, resourcesOnTile,
-  roadProblem, hasRoad, rulesAtLeast, unitBusy, enemyZocTiles, ROAD_ROUNDS, BUILDABLE, buildRequires, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, buildInfo, fortProblem, FORT_ROUNDS, bridgeProblem, destroyFortProblem, razeRelationRisks, improvementOwner, moveRelationRisks, attackRelationRisks, pillageProblem, pillageRelationRisks, isRanged, RELATION_NAMES, diplomacyChoices, diplomacyChoice, diplomacyDelayed, hasPassage, enemyOccupied, isCapital, foundRelationRisks, expandRelationRisks, improvementCity, cityResources, cityFood, unitUpkeep, foundedUpkeep, harborProblem, HARBOR_ROUNDS } from "../shared/game.js";
+  roadProblem, hasRoad, rulesAtLeast, unitBusy, enemyZocTiles, ROAD_ROUNDS, BUILDABLE, buildRequires, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, buildInfo, fortProblem, FORT_ROUNDS, bridgeProblem, destroyFortProblem, razeRelationRisks, improvementOwner, moveRelationRisks, attackRelationRisks, pillageProblem, pillageRelationRisks, isRanged, RELATION_NAMES, diplomacyChoices, diplomacyChoice, diplomacyDelayed, hasPassage, enemyOccupied, isCapital, foundRelationRisks, expandRelationRisks, improvementCity, cityResources, cityFood, unitUpkeep, foundedUpkeep, harborProblem, HARBOR_ROUNDS, destroyHarborProblem } from "../shared/game.js";
 import { attackTargets, predictAttack } from "../shared/combat.js";
 import { renderAttackWindow } from "./attackwindow.js";
 import { terrainInfo, FEATURES, isSea } from "../shared/terrain.js";
@@ -261,8 +261,8 @@ function announceDiplomacy() {
       showNotice(e.shrank ? `${e.name} har krympt av brist på mat.` : `Brist på mat i ${e.name}: en ${(UNIT_TYPES[e.unitType]?.name ?? "enhet").toLowerCase()} har försvunnit.`);
       continue;
     }
-    if (e.type === "razing" && (e.kind === "bridge" || e.kind === "fort")) {   // din bro eller träfästning (Gustafs önskemål 2026-12-13)
-      showNotice(`${who} har börjat bränna ${e.kind === "fort" ? "en träfästning" : "en bro"} hos dig!`,
+    if (e.type === "razing" && (e.kind === "bridge" || e.kind === "fort" || e.kind === "harbor")) {   // din bro, träfästning eller hamn
+      showNotice(`${who} har börjat bränna ${e.kind === "fort" ? "en träfästning" : e.kind === "harbor" ? "en hamn" : "en bro"} hos dig!`,
         "Den försvinner när deras nästa tur börjar. Anfall figuren innan dess så avbryts det.");
       continue;
     }
@@ -998,6 +998,7 @@ function drawHud() {
   if (UNIT_TYPES[unit.type]?.strength) kids.push(...pillageControls(unit));
   kids.push(...bridgeControls(unit));
   kids.push(...destroyFortControls(unit));
+  kids.push(...destroyHarborControls(unit));
   kids.push(...transferControls(unit));
   if (myTurn() && unit.owner === seat && acts && !unitBusy(unit)) kids.push(skipButton(unit));
   if (myTurn() && unit.owner === seat) kids.push(disbandButton(unit));
@@ -1150,7 +1151,7 @@ function pillageControls(unit) {
   const { view: pv } = shown.data;
   // bränner: en hel runda (Gustafs önskemål 2026-12-07)
   const span = text => Object.assign(document.createElement("span"), { textContent: text });
-  if (unit.raze) return [span(`${unit.raze.kind === "bridge" ? "Förstör bron" : unit.raze.kind === "fort" ? "Förstör träfästningen" : "Förstör utvinningen"} – klart när din nästa tur börjar. Anfalls figuren innan dess avbryts det.`)];
+  if (unit.raze) return [span(`${unit.raze.kind === "bridge" ? "Förstör bron" : unit.raze.kind === "fort" ? "Förstör träfästningen" : unit.raze.kind === "harbor" ? "Förstör hamnen" : "Förstör utvinningen"} – klart när din nästa tur börjar. Anfalls figuren innan dess avbryts det.`)];
   if (!myTurn() || pillageProblem(pv, unit)) return [];
   const res = pv.map.improvements?.[tileIndex(unit.q, unit.r)];
   const btn = Object.assign(document.createElement("button"), { type: "button", className: "primary", textContent: "Förstör utvinningen" });
@@ -1253,6 +1254,20 @@ function destroyFortControls(unit) {
   return [withInfo(btn, "Träfästningen och dess försvarsbonus försvinner, och trät den höll blir ledigt. "
     + "Tar en hel runda: den försvinner när din nästa tur börjar. Anfalls figuren innan dess avbryts det. "
     + "Är träfästningen någon annans blir relationen fientlig (redan när du börjar).")];
+}
+// Förstör hamnen (Gustafs önskemål 2026-12-16): som träfästningen
+function destroyHarborControls(unit) {
+  const { view: pv } = shown.data;
+  if (!myTurn() || destroyHarborProblem({ map: pv.map, cities: pv.cities }, unit)) return [];
+  const btn = Object.assign(document.createElement("button"), { type: "button", className: "primary", textContent: "Förstör hamnen" });
+  btn.addEventListener("click", () => {
+    if (!actions || replaying || walking) return;
+    const go = () => { btn.disabled = true; btn.textContent = "Tänder facklan…"; actions.onDestroyHarbor(unit.id); };
+    const risks = razeRelationRisks({ ...pv, cities: pv.cities }, unit, "harbor", relationNow);
+    if (risks.length) warnRelation(risks, go); else go();
+  });
+  return [withInfo(btn, "Hamnen försvinner. Tar en hel runda: den försvinner när din nästa tur börjar. Anfalls figuren innan dess "
+    + "avbryts det. Är hamnen någon annans blir relationen fientlig (redan när du börjar).")];
 }
 // Träfästning (Gustafs beslut 2026-12-05): knapp för arbetaren; gråad med förklaring när det inte går
 function fortControls(unit) {

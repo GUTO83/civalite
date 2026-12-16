@@ -224,17 +224,31 @@ function axeWeapon() {
   return axe;
 }
 
-// Hamn (Gustafs beslut 2026-12-16): en träbrygga på pålar från stranden (+z, mot land; spelvyn vrider den) ut mot rutans mitt,
-// med en pollare och en liten flagga i ägarens färg. Origo på vattenytan i rutans mitt.
+// Hamn (Gustafs beslut 2026-12-16): en kaj av trä längs kanten mot land (+z, mot land; spelvyn vrider den), ett litet
+// sjöbod-hus på kajen, och en brygga på pålar från kajen ut mot rutans mitt med en pollare och en flagga i ägarens färg.
+// Origo på vattenytan i rutans mitt; kanten mot land ligger vid z = 0,866 (Gustafs önskemål 2026-12-16: kaj och hus).
 export function makeHarbor(color) {
   const g = new THREE.Group();
-  const PLANK = 0x8a6440, POST = 0x5e4128;
-  for (let k = 0; k < 7; k++) g.add(part(box(0.26, 0.018, 0.075), k % 2 ? PLANK : 0x93704a, 0, 0.05, 0.85 - k * 0.085));   // plankor
-  for (const x of [-0.12, 0.12]) for (const z of [0.82, 0.58, 0.36]) g.add(part(cyl(0.018, 0.02, 0.12, 6), POST, x, 0.0, z));   // pålar
-  g.add(part(box(0.3, 0.02, 0.04), POST, 0, 0.068, 0.32));                             // tvärslå längst ut
-  g.add(part(cyl(0.018, 0.022, 0.05, 6), POST, 0.1, 0.085, 0.38));                       // pollare
-  g.add(part(cyl(0.007, 0.007, 0.22, 4), POST, -0.11, 0.16, 0.38));                       // flaggstång
-  g.add(part(box(0.005, 0.05, 0.08), color, -0.11, 0.24, 0.42));                          // flagga i ägarens färg
+  const PLANK = 0x8a6440, PLANK2 = 0x93704a, POST = 0x5e4128, STONE = 0x8d8a82;
+  // kajen: stenskoning mot vattnet och trädäck i landets höjd, längs hela kanten
+  g.add(part(box(0.98, 0.07, 0.2), STONE, 0, 0.025, 0.77));
+  for (let k = 0; k < 9; k++) g.add(part(box(0.105, 0.016, 0.2), k % 2 ? PLANK : PLANK2, -0.44 + k * 0.11, 0.068, 0.77));
+  for (const x of [-0.45, -0.15, 0.15, 0.45]) g.add(part(cyl(0.016, 0.018, 0.05, 6), POST, x, 0.09, 0.68));   // pollare längs kajkanten
+  // sjöboden på kajen: väggar av plank, sadeltak, dörr mot bryggan
+  const house = new THREE.Group();
+  house.add(part(box(0.2, 0.12, 0.14), 0xa07a52, 0, 0.136, 0));
+  const roof = new THREE.Shape([new THREE.Vector2(-0.12, 0), new THREE.Vector2(0.12, 0), new THREE.Vector2(0, 0.075)]);
+  house.add(part(new THREE.ExtrudeGeometry(roof, { depth: 0.17, bevelEnabled: false }).translate(0, 0, -0.085), 0x6b4a30, 0, 0.196, 0, 0, Math.PI / 2, 0));
+  house.add(part(box(0.045, 0.075, 0.01), DARK, 0, 0.115, -0.071));
+  house.position.set(0.28, 0, 0.79);
+  g.add(house);
+  // bryggan från kajen ut mot mitten
+  for (let k = 0; k < 6; k++) g.add(part(box(0.24, 0.018, 0.075), k % 2 ? PLANK : PLANK2, -0.12, 0.05, 0.63 - k * 0.08));
+  for (const x of [-0.23, -0.01]) for (const z of [0.6, 0.4, 0.24]) g.add(part(cyl(0.017, 0.019, 0.12, 6), POST, x, 0.0, z));
+  g.add(part(box(0.27, 0.02, 0.04), POST, -0.12, 0.068, 0.22));                            // tvärslå längst ut
+  g.add(part(cyl(0.017, 0.021, 0.05, 6), POST, -0.03, 0.085, 0.27));                       // pollare
+  g.add(part(cyl(0.007, 0.007, 0.22, 4), POST, -0.22, 0.16, 0.27));                         // flaggstång
+  g.add(part(box(0.005, 0.05, 0.08), color, -0.22, 0.24, 0.31));                            // flagga i ägarens färg
   return g;
 }
 

@@ -441,6 +441,7 @@ async function loadGameView() {
     onRevoke: (cityId, claim) => play("revoke", { cityId, claim }),
     onDestroyBridge: unitId => play("destroy_bridge", { unitId }),
     onDestroyFort: unitId => play("destroy_fort", { unitId }),
+    onDestroyHarbor: unitId => play("destroy_harbor", { unitId }),
     onExpandBorder: (cityId, q, r) => play("expand_border", { cityId, q, r }),
     // ge upp (Gustafs beslut 2026-12-05): spelaren är ute, sedan startsidan
     // som ett vanligt drag (fel visas); till startsidan först när servern bekräftat att spelaren är ute

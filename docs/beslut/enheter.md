@@ -141,3 +141,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   utan regelversion 29:s straff (inte all förflyttning förbrukad, i land utan alla poäng). Hamnen hör till boningen vars gräns
   den ligger inom (ägaren följer boningen). Ritas som en träbrygga på pålar från stranden med en flagga i ägarens färg.
   Ingen ny regelversion (nytt, gäller bara där hamnar finns). Hamnar kan inte förstöras än.
+- Gustafs önskemål 2026-12-16 (v0.497): hamnen har en kaj (stenskoning och trädäck i landets höjd) längs hela kanten mot land,
+  med pollare och en liten sjöbod med sadeltak; bryggan går från kajen ut mot rutans mitt. Hamnar kan förstöras som en
+  träfästning: en stridande figur på hamnens ruta väljer "Förstör hamnen"; klar när dess nästa tur börjar, avbryts om den
+  anfalls, och någon annans hamn gör relationen fientlig (`destroyHarbor`, servern `destroy_harbor`, ägaren får besked).
