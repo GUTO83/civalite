@@ -1,6 +1,7 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-16, main på v0.499 (galären: hamn och 1 trä krävs, bär en enhet på däck).
+Senast: 2026-12-16, main på v0.500. Galären är klar (enheter.md, grafik.md): Segling + hamn + 1 trä, byggs i hamnen,
+bär en enhet på däck. Ej provad i ett riktigt spel än – föreslaget nästa steg: spelprov (bygga, ta ombord, sätta i land).
 
 ## Pågående spel
 - Aktiva spel (kontrollera i databasen): AA5T och PH2M med regelversion 37 (lyfta från 34 stegvis till 37 2026-12-15–16), lobbyn JP6Y. GPA9, 7WF6, A4AK och 6UPY

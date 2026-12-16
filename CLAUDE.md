@@ -16,6 +16,9 @@ Struktur, terräng, driftsättning i detalj och nästa steg: README.md (läs bar
 - Små steg; fråga när beslutet är hans; föreslå nästa steg i stället för att börja på dem.
 - Spara förbrukning: korta svar, skriv inte ut hela filer, få skärmbilder, inga extra prov i
   Node/jsdom vid små ändringar i utseende och text.
+  Inga skärmbilder (huvudlös Chrome) om Gustaf inte ber om det, eller en enda när ett utseende ska godkännas.
+  Läs smala utdrag (grep/sed -n) i stället för hela filer; vänta in Actions i samma kommando som pushen.
+  En chatt per funktion: lämna över via docs/lage.md när en funktion är klar.
 - Sjösättning (Gustafs beslut 2026-12-02): när testerna går igenom läggs ändringen direkt på main
   utan att fråga. Räkna upp versionen (`id="version"` i index.html, v0.196 → v0.197 …) i varje
   commit, vänta in GitHub Actions (`gh run list`) och säg vilken version som ska synas.
