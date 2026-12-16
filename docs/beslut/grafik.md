@@ -186,3 +186,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-16 (v0.494): stridande enheter på vattnet sitter från tidiga antiken (ägarens era, `userData.era`) i
   en liten brun eka i stället för kanoten: samma bygge (skrov, mörkare insida, rund reling) men kortare (halva längden 0,33 i
   stället för 0,42), spetsig i fören (smalnar fortare och reser sig) och tvär i aktern (`ekaShape`, `canoeBase(true)`).
+- Gustafs önskemål 2026-12-16 (v0.495): stenålderns kanot är en rak urholkad stock – lika bred hela vägen, tvärt avskuren i båda
+  ändar (`canoeShape`: bredden delas med klotets rundning, ändarna trycks ihop till plana gavlar vid ±80 %), ingen uppåtböjd
+  reling, och 12 % smalare än ekan (`CANOE_NARROW`), så att den skiljer sig tydligt från ekan i tidiga antiken.

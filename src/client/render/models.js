@@ -62,9 +62,13 @@ function boatBase(color) {
 // (skrovet är en halv ellipsoid).
 const CANOE_SEAT = -0.01;   // där bålens botten hamnar (under vattenytan, nere i stocken)
 const CANOE_W = 0.16, CANOE_D = 0.11, CANOE_L = 0.42, CANOE_Y = 0.09, CANOE_WALL = 0.022;   // halva bredden, djupet, halva längden
-// Kanotens form ur en punkt på enhetsklotet (z = -1..1 längs kanoten): smalnar av mot ändarna till en rundad spets och
-// relingen reser sig lite i för och akter
-const canoeShape = (x, y, z, w, d, l) => new THREE.Vector3(w * x * Math.sqrt(Math.max(0, 1 - z * z)), CANOE_Y + d * y + 0.035 * z ** 4, l * z);
+// Kanotens form ur en punkt på enhetsklotet (z = -1..1 längs kanoten): en rak urholkad stock (Gustafs önskemål 2026-12-16) –
+// lika bred hela vägen och tvärt avskuren i båda ändar (klotets ändar trycks ihop till plana gavlar vid ±80 %)
+const canoeShape = (x, y, z, w, d, l) => {
+  const zz = Math.max(-0.8, Math.min(0.8, z)), round = Math.sqrt(Math.max(0.09, 1 - z * z));
+  return new THREE.Vector3(w * x / round, CANOE_Y + d * y, l * zz);
+};
+const CANOE_NARROW = 0.88;   // kanoten lite smalare än ekan
 // Ekan i tidiga antiken (Gustafs önskemål 2026-12-16): som kanoten men kortare, spetsig i fören (+z, smalnar fortare och
 // reser sig) och tvär i aktern (−z, avskuren vid 70 %)
 const ekaShape = (x, y, z, w, d, l) => {
@@ -84,15 +88,15 @@ function canoeHull(w, d, l, shape = canoeShape) {
 const EKA = { len: 0.33, hull: 0x7a5232, inside: 0x5a3b22, rim: 0x8e6442 };   // ekan: kortare och brun
 function canoeBase(eka = false) {
   const g = new THREE.Group();
-  const shape = eka ? ekaShape : canoeShape, L = eka ? EKA.len : CANOE_L;
-  const outer = part(canoeHull(CANOE_W, CANOE_D, L, shape), eka ? EKA.hull : WOOD);       // skrovet utanpå
-  const inner = part(canoeHull(CANOE_W - CANOE_WALL, CANOE_D - CANOE_WALL, L - CANOE_WALL, shape), eka ? EKA.inside : F.raft);   // insidan, mörkare
+  const shape = eka ? ekaShape : canoeShape, L = eka ? EKA.len : CANOE_L, W = eka ? CANOE_W : CANOE_W * CANOE_NARROW;
+  const outer = part(canoeHull(W, CANOE_D, L, shape), eka ? EKA.hull : WOOD);       // skrovet utanpå
+  const inner = part(canoeHull(W - CANOE_WALL, CANOE_D - CANOE_WALL, L - CANOE_WALL, shape), eka ? EKA.inside : F.raft);   // insidan, mörkare
   inner.material = inner.material.clone(); inner.material.side = THREE.BackSide;
   // relingen: en rund list runt öppningen, så att kanterna blir tjocka
   const pts = [];
   for (let k = 0; k < 40; k++) {
     const a = (k / 40) * Math.PI * 2;
-    pts.push(shape(Math.cos(a), 0, Math.sin(a), CANOE_W - CANOE_WALL / 2, 0, L - CANOE_WALL / 2));
+    pts.push(shape(Math.cos(a), 0, Math.sin(a), W - CANOE_WALL / 2, 0, L - CANOE_WALL / 2));
   }
   const rim = part(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 64, CANOE_WALL * 0.62, 6, true), eka ? EKA.rim : F.raftEnd);
   g.add(outer, inner, rim);
