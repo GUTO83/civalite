@@ -160,3 +160,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   Claudes tolkning: en boning på ett fält räknas också som fält.
 - Gustafs beslut 2026-12-16 (v0.507, regelversion 39): en figur som förskansar sig på en av ägarens boningar är förskansad direkt
   (sköld och +25 % med en gång, `fortifiesAtOnce` i game.js). Utanför ägarens boningar som förut: klar när ägarens nästa tur börjar.
+  AA5T och PH2M lyftes från 38 till 39 samma dag (Gustafs beslut).
