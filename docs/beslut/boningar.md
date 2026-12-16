@@ -179,4 +179,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   för rutan och resursen (`resourceAmount` i game.js, räknad ur den hemliga `state.amountSalt`), så den blir densamma om
   utvinningen förstörs och görs om, byter boning eller tas av en annan spelare. Resurser som ger mat (vete, vilt, fisk, boskap)
   ger alltid 1 och 1 mat. Spelaren ser mängden först när rutan utvinns (vyns `map.amounts`, bara utvunna rutor; inforutan
-  "Utvinns (trä, ger 2)"). Äldre spel: alltid 1. Produktionsbonusen från trä/flinta (version 33) är oförändrad (+1 om minst en).
+  "Utvinns (trä, ger 2)"). Äldre spel: alltid 1. AA5T och PH2M lyftes från 37 till 38 samma dag (Gustafs beslut). Produktionsbonusen från trä/flinta (version 33) är oförändrad (+1 om minst en).

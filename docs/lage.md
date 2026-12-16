@@ -5,7 +5,7 @@ ruta, mat-resurser alltid 1); bara nya spel. Galären är klar (enheter.md, graf
 bär en enhet på däck. Ej provad i ett riktigt spel än – föreslaget nästa steg: spelprov (bygga, ta ombord, sätta i land).
 
 ## Pågående spel
-- Aktiva spel (kontrollera i databasen): AA5T och PH2M med regelversion 37 (lyfta från 34 stegvis till 37 2026-12-15–16), lobbyn JP6Y. GPA9, 7WF6, A4AK och 6UPY
+- Aktiva spel (kontrollera i databasen): AA5T och PH2M med regelversion 38 (lyfta från 34 stegvis till 38 2026-12-15–16; till 38 med ny slumpad amountSalt), lobbyn JP6Y. GPA9, 7WF6, A4AK och 6UPY
   raderade 2026-12-15 (GPA9 fanns inte kvar vid kontrollen).
 - Eror (forskning.md): sju eror (sten → framtid), 80 % av erans teknologier ger nästa era; bara visning i trädet än. Erabytets
   effekter (boningar, enheter, resurser) är inte bestämda – nästa stora steg.
