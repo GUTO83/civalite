@@ -14,6 +14,8 @@ Struktur, terräng, driftsättning i detalj och nästa steg: README.md (läs bar
 ## Arbetssätt (Gustafs önskemål)
 - Svenska i svar, kod-kommentarer, commits och spelets texter.
 - Små steg; fråga när beslutet är hans; föreslå nästa steg i stället för att börja på dem.
+- Modell och ansträngning (Gustafs önskemål 2026-12-16): passar den inställda modellen och ansträngningen uppgiften, kör direkt.
+  Gör den inte det: rekommendera en annan modell/ansträngningsnivå innan arbetet börjar.
 - Spara förbrukning: korta svar, skriv inte ut hela filer, få skärmbilder, inga extra prov i
   Node/jsdom vid små ändringar i utseende och text.
   Inga skärmbilder (huvudlös Chrome) om Gustaf inte ber om det, eller en enda när ett utseende ska godkännas.
