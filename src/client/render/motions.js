@@ -64,6 +64,27 @@ const PROCEDURAL = {
       turn(model, "legR", "x", -0.25 * phase3(k, 0.4, 0.6));
     },
   },
+  // Spjutmannen (Gustafs önskemål 2026-12-16): går som krigaren; vid anfall fälls spjutet framåt, dras tillbaka och stöts
+  // mot fienden när utfallet är som längst, med ett kliv fram.
+  spearman: {
+    walk(model, k) {
+      const s = stride(model, k, 0.5);
+      turn(model, "armL", "x", -s * 0.6);
+      turn(model, "armR", "x", Math.sin(4 * Math.PI * k) * 0.08);
+    },
+    attack(model, k) {
+      const level = phase3(k, 0.25, 0.7);                                            // spjutet fälls till vågrätt
+      const thrust = k < 0.3 ? -0.06 * smooth(k / 0.3)                                  // drar tillbaka
+        : k < 0.42 ? -0.06 + 0.16 * smooth((k - 0.3) / 0.12)                            // stöter fram
+        : 0.1 * (1 - smooth(Math.max(0, k - 0.6) / 0.4));
+      turn(model, "armR", "x", 1.45 * level);
+      const arm = joint(model, "armR");
+      if (arm) arm.position.z = arm.userData.rest.pos.z + thrust;
+      turn(model, "body", "x", k < 0.3 ? -0.08 * smooth(k / 0.3) : 0.18 * phase3(k, 0.42, 0.6));
+      turn(model, "legL", "x", 0.35 * phase3(k, 0.35, 0.6));
+      turn(model, "legR", "x", -0.25 * phase3(k, 0.35, 0.6));
+    },
+  },
   // Bågskytten: lätta steg med bågen i handen; när den skjuter lyfts bågen och siktar framåt, och
   // efter skottet (k ≈ 0,45, då pilen släpps – se shoot i animate.js) fjädrar den tillbaka.
   archer: {

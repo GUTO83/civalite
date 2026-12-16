@@ -75,6 +75,9 @@ export function damageRolls(rules = 1) {
   if (rules >= 32) return [{ d: 0, p: 1 }];
   return Array.from({ length: 2 * DAMAGE_SPREAD + 1 }, (_, k) => ({ d: k - DAMAGE_SPREAD, p: 1 / (2 * DAMAGE_SPREAD + 1) }));
 }
+// Spjutmannen får +50 % mot en enhet till häst, både när han anfaller och försvarar sig (Gustafs beslut 2026-12-16)
+export const ANTI_HORSE = 0.5;
+export const antiHorse = (u, foe) => (u?.type === "spearman" && foe?.gear?.horse?.ready ? ANTI_HORSE : 0);
 // Väntad skada (utan slump): { toDefender, toAttacker }
 export function expectedDamage(attStrength, defStrength) {
   const r = attStrength / Math.max(0.01, defStrength);
@@ -90,10 +93,11 @@ export function predictAttack(world, unit, q, r) {
   const grid = gridOf(world.map), at = grid.index(q, r);
   const { military, civilians } = enemiesAt(world, unit.owner, at);
   if (!military) return { military: null, civilians };
-  const side = (u, defending) => {
+  const side = (u, defending, foe) => {
     const tile = grid.index(u.q, u.r), t = world.map.terrain[tile];
     const city = onCity(u, world.map, world.cities);   // i en boning: som ett fält
-    const bonuses = !defending ? [{ name: "I kanot", value: inCanoe(u, world.map) ? CANOE_ATTACK : 0 }].filter(b => b.value) : [
+    const bonuses = !defending ? [{ name: "I kanot", value: inCanoe(u, world.map) ? CANOE_ATTACK : 0 }, { name: "Mot häst", value: antiHorse(u, foe) }].filter(b => b.value) : [
+      { name: "Mot häst", value: antiHorse(u, foe) },
       { name: terrainInfo(t)?.name ?? "Terrängen", value: city ? cityHillDefense(world.map, tile, world.rulesVersion ?? 1) : terrainInfo(t)?.defense ?? 0 },
       { name: "Flod", value: !city && riverHelps(world.rulesVersion ?? 1, isRanged(unit)) && world.map.rivers?.[tile]?.length ? FEATURES.river?.defense ?? 0 : 0 },
       { name: "Förskansad", value: isFortified(u) ? FORTIFY_BONUS : 0 },
@@ -103,10 +107,11 @@ export function predictAttack(world, unit, q, r) {
     ].filter(b => b.value);
     const base = !defending && isRanged(u) ? unitRangedStrength(u, world) : unitStrength(u, world);
     return { unit: u, base, hp: unitHp(u), maxHp: maxHp(u),
-      health: 0.5 + 0.5 * (unitHp(u) / maxHp(u)), bonuses, strength: combatStrength(u, world.map, defending, world.cities, world.forts, world.rulesVersion ?? 1, isRanged(unit), world) };
+      health: 0.5 + 0.5 * (unitHp(u) / maxHp(u)), bonuses,
+      strength: combatStrength(u, world.map, defending, world.cities, world.forts, world.rulesVersion ?? 1, isRanged(unit), world) * (1 + antiHorse(u, foe)) };
   };
   const ranged = isRanged(unit);
-  const attacker = side(unit, false), defender = side(military, true);
+  const attacker = side(unit, false, military), defender = side(military, true, unit);
   const expected = expectedDamage(attacker.strength, defender.strength);
   if (ranged) expected.toAttacker = 0;
   const rolls = damageRolls(world.rulesVersion ?? 1);
@@ -233,7 +238,8 @@ export function applyAttack(state, seat, unitId, q, r) {
   let attHp = unitHp(unit), defHp = military ? unitHp(military) : 0;
   let toAttacker = 0, toDefender = 0;
   if (military) {
-    const exp = expectedDamage(combatStrength(unit, state.map, false, null, null, 1, false, state), combatStrength(military, state.map, true, state.cities, state.forts, state.rulesVersion ?? 1, isRanged(unit), state));
+    const exp = expectedDamage(combatStrength(unit, state.map, false, null, null, 1, false, state) * (1 + antiHorse(unit, military)),
+      combatStrength(military, state.map, true, state.cities, state.forts, state.rulesVersion ?? 1, isRanged(unit), state) * (1 + antiHorse(military, unit)));
     toDefender = Math.max(0, Math.round(exp.toDefender) + roll());
     toAttacker = ranged ? 0 : Math.max(0, Math.round(exp.toAttacker) + roll());   // den som skjuter skadas inte
     defHp -= toDefender;

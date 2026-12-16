@@ -131,3 +131,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   Claudes förslag: styrka 5, kostnad 32, 2 i förflyttning, ingen särskild bonus (t.ex. mot hästar) än. Ser ut som krigaren i
   tidiga antiken (tunika, rund sköld) med ett långt brunt spjut med bronsspets i stället för svärdet (`spearman` i models.js).
   Står bland valen mellan Bågskytt och Arbetare; Bronssmide visar "Spjutman" i teknologiträdet.
+- Gustafs beslut 2026-12-16 (v0.492, ändrar v0.491): Spjutmannen har styrka 4 (som krigaren i tidiga antiken), får +50 % mot en
+  enhet till häst både när han anfaller och försvarar sig (`ANTI_HORSE`/`antiHorse` i combat.js; raden "Mot häst +50 %" i
+  anfallsrutan) och kan inte sitta på häst (hästen gäller bara krigare och bågskyttar). Anfallet: spjutet fälls vågrätt, dras
+  tillbaka och stöts fram mot fienden med ett kliv (`spearman` i motions.js).

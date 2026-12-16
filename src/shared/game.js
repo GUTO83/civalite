@@ -118,9 +118,10 @@ export const UNIT_TYPES = {
     icon: `<path d="M7 2.5c7.5 4 7.5 15 0 19" fill="none" stroke="currentColor" stroke-width="2"/>
       <path d="M7 2.5v19" stroke="currentColor" stroke-width="1" opacity=".7"/>
       <path d="M3 12h17.5M20.5 12l-3.2-2.6M20.5 12l-3.2 2.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>` },   // pilbåge
-  // Spjutman (Gustafs beslut 2026-12-16): kräver Bronssmide (finns bara från regelversion 36). Styrka 5 och kostnad 32 är
-  // Claudes förslag (lite starkare än krigaren i tidiga antiken, 3 + 1).
-  spearman: { name: "Spjutman", moves: 2, civilian: false, cost: 32, maxHp: 10, strength: 5, requires: "bronzeworking",
+  // Spjutman (Gustafs beslut 2026-12-16): kräver Bronssmide (finns bara från regelversion 36). Styrka 4 (som krigaren i
+  // tidiga antiken), +50 % mot enheter till häst (ANTI_HORSE i combat.js), kan inte sitta på häst (EQUIPMENT.horse.units).
+  // Kostnad 32: Claudes förslag.
+  spearman: { name: "Spjutman", moves: 2, civilian: false, cost: 32, maxHp: 10, strength: 4, requires: "bronzeworking",
     icon: `<path d="M4 20L18 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
       <path d="M21.5 2.5l-6.2 2.2 4 4z" fill="currentColor"/>` },   // spjut
   worker: { name: "Arbetare", moves: 2, civilian: true, cost: 30,

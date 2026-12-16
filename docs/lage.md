@@ -1,6 +1,6 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-15, main på v0.491.
+Senast: 2026-12-15, main på v0.492.
 
 ## Pågående spel
 - Aktiva spel (kontrollera i databasen): AA5T och PH2M med regelversion 36 (lyfta från 34 till 35 och sedan till 36 2026-12-15), lobbyn JP6Y. GPA9, 7WF6, A4AK och 6UPY
