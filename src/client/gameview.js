@@ -2239,7 +2239,8 @@ function onTile(tile, { orders = true, hitUnitId = null } = {}) {
     if (landingTiles(ship, cargo, world).includes(tile.index)) {
       const name = (UNIT_TYPES[cargo.type]?.name ?? "enheten").toLowerCase();
       // i egen hamn kostar landsättningen bara steget (regelversion 41–42); texten sa förut alltid att allt gick åt
-      const harbor = harborOwner(pv, tileIndex(ship.q, ship.r)) === shown.data.seat;
+      const at = tileIndex(ship.q, ship.r);
+      const harbor = harborOwner(pv, at) === shown.data.seat && ((pv.rulesVersion ?? 1) < 46 || harborShore(pv.map, at) === tile.index);
       showNotice(`Landsätta ${name}?`, harbor ? "Från egen hamn: steget i land kostar som vanligt, och galären behåller sin förflyttning."
         : (pv.rulesVersion ?? 1) >= 42 ? "Det tar både enhetens och galärens förflyttning den här rundan." : "", null, null,
         { yes: () => { selectedId = cargo.id; shown.reach = reach; giveOrder(tile); }, no: () => {}, yesText: "Ja", noText: "Nej" });

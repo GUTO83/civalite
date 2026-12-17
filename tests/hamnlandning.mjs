@@ -1,0 +1,38 @@
+// I land från egen hamn (Gustafs beslut 2026-12-17): regelversion 46 – utan straff bara på rutan hamnens brygga går ut
+// från (harborShore); till en annan landruta intill hamnen som från vattnet. Version 45: alla landrutor intill hamnen.
+import { createGame, foundCity, reachableTiles, applyMove, cityTerritory, harborShore } from "../src/shared/game.js";
+import { isSea } from "../src/shared/terrain.js";
+import { gridOf } from "../src/shared/grid.js";
+let bad = 0, cases = 0;
+const ok = (c, m) => { if (!c) { bad++; console.log("fel:", m); } };
+for (let seed = 1; seed < 200 && cases < 3; seed++) {
+  const base = createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed });
+  let st = foundCity(base, 0, base.units.find(u => u.owner === 0 && u.type === "settler").id).state;
+  const g = gridOf(st.map), city = st.cities[0], T = st.map.terrain;
+  const landOk = j => j !== undefined && T[j] === "field" && !st.map.rivers?.[j]?.length && !st.cities.some(c => g.index(c.q, c.r) === j);
+  // hamn med minst två slätter intill, där bryggans ruta är en av dem
+  const coast = cityTerritory(st.map, city).find(i => T[i] === "coast" && landOk(harborShore(st.map, i))
+    && g.neighbors(i).filter(({ j }) => landOk(j)).length >= 2);
+  if (coast === undefined) continue;
+  cases++;
+  const shore = harborShore(st.map, coast), other = g.neighbors(coast).find(({ j }) => landOk(j) && j !== shore).j;
+  const gal = { id: 700, owner: 0, type: "galley", ...g.coord(coast), mp: 3, hp: 10 };
+  const w = { id: 600, owner: 0, type: "warrior", ...g.coord(coast), mp: 2, hp: 10, aboard: 700 };
+  const st0 = { ...st, harbors: { [coast]: { city: city.id } }, currentSeat: 0, units: [...st.units.filter(u => u.owner !== 0), gal, w] };
+  const land = (rv, to) => {
+    const s = { ...st0, rulesVersion: rv };
+    const after = applyMove(s, 0, 600, ...Object.values(g.coord(to))).state;
+    return { w: after.units.find(u => u.id === 600).mp, gal: after.units.find(u => u.id === 700).mp };
+  };
+  for (const rv of [45, 46]) {
+    const a = land(rv, shore);
+    ok(a.w === 1 && a.gal === 3, `v${rv} bryggans ruta: krigare ${a.w}, galär ${a.gal}`);
+  }
+  const b45 = land(45, other), b46 = land(46, other);
+  ok(b45.w === 1 && b45.gal === 3, `v45 annan ruta: krigare ${b45.w}, galär ${b45.gal}`);
+  ok(b46.w === 0 && b46.gal === 0, `v46 annan ruta: krigare ${b46.w}, galär ${b46.gal}`);
+  ok(reachableTiles({ ...st0, rulesVersion: 46 }, { ...w, mp: 1 }).get(other) == null, "v46 annan ruta: bara med alla poäng");
+}
+ok(cases > 0, "ingen karta med hamn hittades");
+if (bad) { console.log(`hamnlandning: ${bad} fel`); process.exit(1); }
+console.log(`hamnlandning: OK (${cases} kartor)`);
