@@ -1791,12 +1791,21 @@ function showTileInfo(panel, i) {
     : borderOwner != null ? (borderOwner === shown.data.seat ? "Inom din gräns" : `Inom ${territory(borderOwner)}`) : null;
   // resursen syns redan i rubriken, som är det enda som syns när rutan är hopfälld (Gustafs önskemål 2026-12-14)
   const titleRes = resourcesOnTile(pv, i, pv.techs).map(r => resourceInfo(r).name);
+  // hamn på rutan: syns i rubriken och på en egen rad (Gustafs önskemål 2026-12-17)
+  const harbor = pv.map.harbors?.[i];
+  if (harbor) titleRes.unshift("Hamn");
   const title = Object.assign(document.createElement(city ? "span" : "b"),
     { textContent: terrainInfo(t).name + (river ? " med flod" : "") + (titleRes.length ? ` · ${titleRes.join(", ")}` : "") });
   kids.push(title);
   const y = tileYields(pv.map, i);
   kids.push(line(`${y.food} mat · ${y.production} produktion`));
   if (inside) kids.push(line(inside));
+  if (harbor) {
+    const hCity = pv.cities.find(c => c.id === harbor.city);
+    const hOwner = hCity?.owner ?? harbor.owner;
+    kids.push(line(`Hamn${hCity ? ` åt ${hCity.name}` : ""}${hOwner != null && hOwner !== shown.data.seat ? `, ${playerLabel(hOwner)}` : ""}`));
+    if (hOwner === shown.data.seat) kids.push(line("Galärer byggs här; i egen hamn tar det ingen förflyttning för galären att gå ombord eller landsätta.", "hint"));
+  }
   // förädlad ruta: vilken boning den ger sin resurs till (som i reglerna), annars bara ägaren om boningen inte syns
   const improved = pv.map.improvements?.[i];
   const forCity = improved ? pv.cities.find(c => c.id === improvementCity(pv, i)) : null;
