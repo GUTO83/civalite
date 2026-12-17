@@ -261,15 +261,28 @@ const BUILDINGS = {
     g.add(part(box(0.012, 0.07, 0.012), B.fence, -0.22, 0.08, 0.18, 0, 0, 0.5));
     g.add(part(box(0.04, 0.025, 0.008), B.metal, -0.2, 0.105, 0.18, 0, 0, 0.5));
   },
-  // Stenbrott: grop, tillhuggna block och en träkran
+  // Stenbrott: ljus bergvägg i terrasser bakom en grusplan, en stapel tillhuggna block och en träkran
+  // som lyfter ett block – tydligare på håll än den gamla gropen (Gustafs önskemål 2026-12-17)
   quarry(g) {
-    g.add(part(cyl(0.22, 0.24, 0.012, 9), B.pit, 0, 0.014, 0));
-    for (const [x, z, y] of [[-0.12, 0.14, 0.03], [-0.04, 0.17, 0.03], [-0.08, 0.16, 0.085]])
-      g.add(part(box(0.07, 0.055, 0.06), B.cut, x, y + 0.015, z, 0, 0.2, 0));
-    for (const s of [-1, 1]) g.add(part(box(0.016, 0.3, 0.016), B.fence, 0.12 + s * 0.05, 0.15, -0.05, 0, 0, -s * 0.25));
-    g.add(part(box(0.02, 0.02, 0.2), B.fence, 0.12, 0.3, -0.05, 0, 0, 0));
-    g.add(part(box(0.005, 0.1, 0.005), B.metal, 0.12, 0.24, 0.02));
-    g.add(part(box(0.06, 0.05, 0.05), B.cut, 0.12, 0.17, 0.02));
+    g.add(part(cyl(0.25, 0.27, 0.014, 9), B.pit, 0, 0.008, 0.02));                     // grusplan
+    // bergväggen: tre avsatser, ljusa brutna ytor och mörkare berg ovanpå
+    for (const [w, h, d, z, c] of [[0.42, 0.1, 0.16, -0.1, B.cut], [0.34, 0.2, 0.12, -0.15, darker(B.cut, 0.92)],
+                                   [0.26, 0.3, 0.08, -0.19, darker(B.cut, 0.84)]])
+      g.add(part(box(w, h, d), c, -0.04, h / 2, z, 0, 0.12, 0));
+    g.add(part(cone(0.16, 0.12, 5), B.rockHill, -0.06, 0.36, -0.2, 0, 0.4, 0));      // orört berg överst
+    // stapel tillhuggna block framför väggen (3 + 2 + 1)
+    const blk = (x, y, z, ry) => g.add(part(box(0.075, 0.06, 0.065), B.cut, x, y, z, 0, ry, 0));
+    for (let k = 0; k < 3; k++) blk(-0.2 + k * 0.08, 0.044, 0.15, 0.15);
+    for (let k = 0; k < 2; k++) blk(-0.16 + k * 0.08, 0.104, 0.15, 0.1);
+    blk(-0.12, 0.164, 0.15, 0.25);
+    // stenflisor på planen
+    for (const [x, z] of [[0.05, 0.08], [0.0, 0.2], [0.12, 0.14], [-0.02, 0.04]])
+      g.add(part(box(0.025, 0.012, 0.02), darker(B.cut, 0.8), x, 0.02, z, 0, x * 9, 0));
+    // träkran: A-bock, bom och ett block i repet
+    for (const s of [-1, 1]) g.add(part(box(0.02, 0.38, 0.02), B.fence, 0.18 + s * 0.06, 0.19, 0.02, 0, 0, -s * 0.22));
+    g.add(part(box(0.022, 0.022, 0.26), B.fence, 0.18, 0.37, 0.02));
+    g.add(part(box(0.006, 0.13, 0.006), B.metal, 0.18, 0.3, 0.12));
+    g.add(part(box(0.07, 0.055, 0.055), B.cut, 0.18, 0.21, 0.12, 0, 0.3, 0));
   },
   // Gruva: berg med timrad ingång och en vagn
   mine(g) {

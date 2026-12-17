@@ -624,6 +624,9 @@ function highlightPiece(unitId) {
 
 function drawSelection() {
   if (shown.marks) view.scene.remove(shown.marks);
+  // en enhet ombord styrs inte själv: är den vald (t.ex. just gått ombord) väljs galären (Gustafs beslut 2026-12-17)
+  const sel = selectedId != null ? shown.data.view.units.find(u => u.id === selectedId) : null;
+  if (sel?.aboard != null && shown.data.view.units.some(u => u.id === sel.aboard)) selectedId = sel.aboard;
   const marks = new THREE.Group();
   shown.reach = new Map();
   shown.attacks = new Set();
@@ -1657,7 +1660,7 @@ export function endTurnTodo() {
   return true;
 }
 const unitsWithMoves = () => !shown ? [] :
-  shown.data.view.units.filter(u => u.owner === shown.data.seat && movesLeft(u) > 0).sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+  shown.data.view.units.filter(u => u.owner === shown.data.seat && movesLeft(u) > 0 && u.aboard == null).sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 // Trycket på guldknappen: välj nästa figur med rörelsepoäng kvar efter den senast visade och centrera
 // kameran på den; efter den sista börjar det om (Gustafs önskemål 2026-12-06)
 let lastMovesId = null;
@@ -2268,14 +2271,15 @@ function nearX(p, x) {
   return p;
 }
 
-// Enheten galären bär, på däck (Gustafs beslut 2026-12-16). Den går att klicka på som vanligt.
+// Enheten galären bär, på däck (Gustafs beslut 2026-12-16). Den går inte att välja: ett tryck på den väljer galären,
+// som styr allt; enheten följer bara med (Gustafs beslut 2026-12-17).
 function addCargo(ship, shipId) {
   for (const c of shown.data.view.units.filter(x => x.aboard === shipId)) {
     const m = makeUnit(c.type, colorOf(c.owner), readyGear(c), civOf(c.owner), shown.data.view.eras?.[c.owner]);
     setLoop(m, "idle", c.id);
-    m.traverse(o => { o.userData.unitId = c.id; o.userData.tileIndex = tileIndex(c.q, c.r); });
+    m.traverse(o => { o.userData.unitId = shipId; o.userData.tileIndex = tileIndex(c.q, c.r); });
     m.userData.cargo = true;
-    if (c.owner === shown.data.seat && myTurn() && movesLeft(c) > 0) m.add(makeMoveGlow(null));
+    m.userData.cargoId = c.id;   // walkOwn hittar enheten när den landsätts
     putAboard(ship, m);
   }
 }
@@ -2292,7 +2296,7 @@ function standPoint([q, r]) {
 async function walkOwn(unitId, path) {
   let model = shown.pieces?.children.find(m => m.userData.unitId === unitId);
   if (!model && shown.pieces) {   // går i land från en galär: lyft ner den från däcket
-    shown.pieces.traverse(o => { if (!model && o.userData.cargo && o.userData.unitId === unitId) model = o; });
+    shown.pieces.traverse(o => { if (!model && o.userData.cargo && o.userData.cargoId === unitId) model = o; });
     if (model) { shown.pieces.attach(model); const foot = model.getObjectByName("base"); if (foot) foot.visible = true; }
   }
   selectedId = unitId;

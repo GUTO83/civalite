@@ -73,27 +73,43 @@ export async function lunge(model, to, token = {}) {
   }, token);
 }
 
-// Skott (bågskytt): vrid sig mot målet, spänn bågen och skjut en pil i en båge dit. arrow: pilens
-// modell (models.js, makeArrow), läggs i parent (scenen) under flygningen och tas bort efteråt.
+// Skott (bågskytt): vrid sig mot målet, luta sig bakåt och spänn bågen, rekyl framåt vid avfyrningen och en salva
+// om tre större pilar i höga bågar som blir stående i marken vid målet en stund (tydligare än förut, då det
+// mest såg ut som ett ryck; Gustafs önskemål 2026-12-17). arrow: pilens modell (models.js, makeArrow), klonas
+// för salvan; läggs i parent (scenen) under flygningen och tas bort efteråt.
 export async function shoot(model, to, arrow, parent, token = {}) {
   await turnTowards(model, to, token);
   if (token.stopped) return;
-  const DRAW = 620;
+  const DRAW = 700, home = model.position.clone();
+  const dir = to.clone().sub(home).setY(0).normalize();
   playOnce(model, "attack", DRAW);
-  await sleep(DRAW * 0.45, token);
-  const from = model.position.clone().add(new THREE.Vector3(0, 0.55, 0));
-  const end = to.clone().add(new THREE.Vector3(0, 0.35, 0));
-  const dist = from.distanceTo(end), arc = 0.25 + dist * 0.12;
-  parent.add(arrow);
-  const prev = new THREE.Vector3();
-  await tween(180 + dist * 140, k => {
-    prev.copy(arrow.position);
-    arrow.position.lerpVectors(from, end, k);
-    arrow.position.y += Math.sin(Math.PI * k) * arc;
-    if (k > 0) arrow.lookAt(arrow.position.clone().add(arrow.position.clone().sub(prev)));   // pekar dit den flyger
-  }, token);
-  arrow.removeFromParent();
-  await sleep(DRAW * 0.25, token);
+  // spänn bågen: glid lite bakåt och sjunk ihop
+  await tween(DRAW * 0.5, k => model.position.copy(home).addScaledVector(dir, -0.07 * smooth(k)).setY(home.y - 0.02 * smooth(k)), token);
+  if (token.stopped) { model.position.copy(home); return; }
+  // avfyra: rekyl framåt tillbaka till platsen medan pilarna flyger
+  tween(220, k => model.position.copy(home).addScaledVector(dir, -0.07 * (1 - smooth(k))).setY(home.y - 0.02 * (1 - smooth(k))), token);
+  const from = home.clone().add(new THREE.Vector3(0, 0.6, 0)).addScaledVector(dir, 0.1);
+  const side = new THREE.Vector3(-dir.z, 0, dir.x);
+  const dist = from.distanceTo(to), arc = 0.45 + dist * 0.2, ms = 380 + dist * 200;
+  const flights = [-1, 0, 1].map((s, n) => (async () => {
+    await sleep(n * 120, token);
+    if (token.stopped) return;
+    const a = n ? arrow.clone() : arrow;
+    a.scale.setScalar(1.8);
+    const end = to.clone().addScaledVector(side, s * 0.09).addScaledVector(dir, (n - 1) * 0.05).add(new THREE.Vector3(0, 0.06, 0));
+    parent.add(a);
+    const prev = new THREE.Vector3();
+    await tween(ms, k => {
+      prev.copy(a.position);
+      a.position.lerpVectors(from, end, k);
+      a.position.y += Math.sin(Math.PI * k) * arc;
+      if (k > 0) a.lookAt(a.position.clone().add(a.position.clone().sub(prev)));   // pekar dit den flyger
+    }, token);
+    await sleep(450, token);   // står kvar i marken
+    a.removeFromParent();
+  })());
+  await Promise.all(flights);
+  model.position.copy(home);
 }
 
 // Något som växer fram (t.ex. en ny boning i uppspelningen)
