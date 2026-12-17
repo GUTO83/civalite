@@ -64,6 +64,9 @@ import { GAME_TEMPOS } from "./players.js";
 //  38: en utvunnen resurs ger 1 eller 2 (50 %) till boningen; mängden hör till rutan och resursen och är alltid densamma,
 //      även om utvinningen förstörs och görs om, byter boning eller tas av en annan spelare. Resurser som ger mat ger alltid 1
 //      (och 1 mat). Spelaren ser mängden först när rutan utvinns (resourceAmount; Gustafs beslut 2026-12-16; version 37: alltid 1)
+//  47: ut på vattnet via egen hamn utan straff (och ombord på galären i hamnen utan att den förlorar förflyttning) bara från
+//      bryggans ruta (harborShore); från andra landrutor som ut på vattnet annars (Gustafs beslut 2026-12-17; version 46:
+//      från alla landrutor intill hamnen)
 //  46: i land från egen hamn utan straff (för enheten och galären) bara på rutan hamnens brygga går ut från (harborShore);
 //      till andra landrutor som från vattnet annars (Gustafs beslut 2026-12-17; version 45: alla landrutor intill hamnen)
 //  45: hästar ger +1 produktion till boningen om den har minst en, som trä (productionRules i resources.js;
@@ -101,7 +104,7 @@ import { GAME_TEMPOS } from "./players.js";
 //      första steg med alla poäng kvar (Gustafs önskemål 2026-12-15; version 28: som andra steg)
 //  28: en boning som anläggs av en bosättare med hemboning kostar den hemboningen FOUNDED_FOOD (2) mat per runda så länge båda
 //      har samma ägare (city.founder), och en bosättare kan inte överlåtas till en annan boning (Gustafs beslut 2026-12-15)
-export const RULES_VERSION = 46;
+export const RULES_VERSION = 47;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const PLAYER_COLORS = ["#d8453d", "#3a7bd5", "#e9b824", "#8e5cc9", "#2fa36b", "#e27b2e"];
@@ -2108,7 +2111,8 @@ export function reachableTiles(world, unit, opts = {}) {
       const ownHarbor = k => harborOwner(world, k) === unit.owner;
       if (unit.aboard != null && wet(j) && rulesAtLeast(world, 43)) continue;   // ombord: bara i land (regelversion 43)
       const harborLanding = ownHarbor(cur.i) && (!rulesAtLeast(world, 46) || harborShore(world.map, cur.i) === j);   // regelversion 46
-      const ashore = canoeRule && wet(cur.i) && !wet(j) && !harborLanding, afloat = canoeRule && !wet(cur.i) && wet(j) && !ownHarbor(j);
+      const ashore = canoeRule && wet(cur.i) && !wet(j) && !harborLanding, afloat = canoeRule && !wet(cur.i) && wet(j)
+        && !(ownHarbor(j) && (!rulesAtLeast(world, 47) || harborShore(world.map, j) === cur.i));   // regelversion 47
       if (ashore && !(cur.i === startIdx && fullMoves)) continue;   // i land: bara först, med alla poäng
       const cost = stepCost(cur.i, j, d);
       let bonus = false;
@@ -2292,7 +2296,7 @@ export function applyMove(state, seat, unitId, q, r, choice = null) {
   const wetAt = k => tileMoveCost(state.map, k) == null, inHarbor = k => harborOwner(state, k) === seat;
   const fromIdx = grid.index(unit.q, unit.r), toIdx = grid.index(target.q, target.r);
   const shipSpent = !rulesAtLeast(state, 42) ? null
-    : target.board != null && !inHarbor(toIdx) ? target.board
+    : target.board != null && !(inHarbor(toIdx) && (!rulesAtLeast(state, 47) || harborShore(state.map, toIdx) === (target.path?.length > 1 ? grid.index(...target.path[target.path.length - 2]) : fromIdx))) ? target.board
     : unit.aboard != null && !wetAt(toIdx) && !(inHarbor(fromIdx) && (!rulesAtLeast(state, 46) || harborShore(state.map, fromIdx) === toIdx)) ? unit.aboard : null;
   const units = state.units.map(u => {
     if (swap && u.id === swap.id) {

@@ -1,5 +1,6 @@
 // I land från egen hamn (Gustafs beslut 2026-12-17): regelversion 46 – utan straff bara på rutan hamnens brygga går ut
 // från (harborShore); till en annan landruta intill hamnen som från vattnet. Version 45: alla landrutor intill hamnen.
+// Regelversion 47: ut på vattnet via egen hamn (och ombord på galären där) utan straff bara från bryggans ruta.
 import { createGame, foundCity, reachableTiles, applyMove, cityTerritory, harborShore } from "../src/shared/game.js";
 import { isSea } from "../src/shared/terrain.js";
 import { gridOf } from "../src/shared/grid.js";
@@ -32,6 +33,23 @@ for (let seed = 1; seed < 200 && cases < 3; seed++) {
   ok(b45.w === 1 && b45.gal === 3, `v45 annan ruta: krigare ${b45.w}, galär ${b45.gal}`);
   ok(b46.w === 0 && b46.gal === 0, `v46 annan ruta: krigare ${b46.w}, galär ${b46.gal}`);
   ok(reachableTiles({ ...st0, rulesVersion: 46 }, { ...w, mp: 1 }).get(other) == null, "v46 annan ruta: bara med alla poäng");
+  // ut på vattnet: en krigare (kanot) och en som går ombord, från bryggans ruta och från en annan ruta
+  const out = (rv, from, withGalley) => {
+    const k = { id: 601, owner: 0, type: "warrior", ...g.coord(from), mp: 4, hp: 10 };   // gott om poäng: straffet syns som 0
+    const techs = ["earlytools", "woodworking", "fishing", "canoebuilding", "sailing"];
+    const s = { ...st0, techs: [techs, techs], rulesVersion: rv, units: [...st0.units.filter(u => u.id !== 600 && (withGalley || u.id !== 700)), k] };
+    const after = applyMove(s, 0, 601, ...Object.values(g.coord(coast))).state;
+    return { w: after.units.find(u => u.id === 601).mp, gal: after.units.find(u => u.id === 700)?.mp };
+  };
+  for (const rv of [46, 47]) {
+    const a = out(rv, shore, false);
+    ok(a.w > 0, `v${rv} ut från bryggans ruta: krigare ${a.w}`);
+    const b = out(rv, shore, true);
+    ok(b.gal === 3, `v${rv} ombord från bryggans ruta: galär ${b.gal}`);
+  }
+  ok(out(46, other, false).w > 0 && out(46, other, true).gal === 3, "v46 ut från annan ruta: utan straff");
+  ok(out(47, other, false).w === 0, `v47 ut från annan ruta: krigare ${out(47, other, false).w}`);
+  ok(out(47, other, true).gal === 0, `v47 ombord från annan ruta: galär ${out(47, other, true).gal}`);
 }
 ok(cases > 0, "ingen karta med hamn hittades");
 if (bad) { console.log(`hamnlandning: ${bad} fel`); process.exit(1); }
