@@ -1,6 +1,6 @@
 // Galär (Gustafs beslut 2026-12-16): kräver Segling och hamn, byggs i hamnen, går bara på vatten, bär en enhet på däck,
 // lasten följer med och går under med galären; en boning har bara en hamn
-import { createGame, foundCity, setCityBuild, harborProblem, endTurn, reachableTiles, applyMove, cityTerritory, playerView, disbandUnit } from "../src/shared/game.js";
+import { createGame, foundCity, setCityBuild, fortifyProblem, harborProblem, endTurn, reachableTiles, applyMove, cityTerritory, playerView, disbandUnit } from "../src/shared/game.js";
 import { isSea } from "../src/shared/terrain.js";
 import { applyAttack, attackProblem } from "../src/shared/combat.js";
 import { gridOf } from "../src/shared/grid.js";
@@ -46,6 +46,7 @@ for (let seed = 1; seed < 120 && cases < 3; seed++) {
   if (!gal) continue;
   st = { ...st, currentSeat: 0, units: st.units.map(u => (u.id === gal.id ? { ...u, mp: 3 } : u)) };
   ok(![...reachableTiles(st, gal).keys()].some(i => !isSea(T[i])), "galären ska bara gå på vatten");
+  ok(fortifyProblem(st.units.find(u => u.id === gal.id), st) === "Sjöenheter kan inte förskansa sig", "galären kan inte förskansa sig");
   // en krigare går ombord: förflyttningen tar slut
   const w = { id: 600, owner: 0, type: "warrior", ...g.coord(land), mp: 2, hp: 10 };
   st = { ...st, units: [...st.units, w] };

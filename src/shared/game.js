@@ -789,6 +789,8 @@ export const isFortified = u => u.fortify === "done" || u.fortified === true;
 // world (spelet eller vyn): med extrasteget längs flod eller väg kvar går det också att förskansa sig (canAct)
 export function fortifyProblem(unit, world = null) {
   if (!UNIT_TYPES[unit.type]?.strength) return "Bara figurer som kan strida kan förskansa sig";
+  // Gustafs beslut 2026-12-17; ingen ny regelversion (ingen galär var förskansad)
+  if (UNIT_TYPES[unit.type]?.naval) return "Sjöenheter kan inte förskansa sig";
   if (unit.fortify === "done") return "Figuren är redan förskansad";
   if (unit.fortify === "pending") return "Figuren förskansar sig redan";
   if (!canAct(world, unit)) return "Figuren har inga förflyttningspoäng kvar";
