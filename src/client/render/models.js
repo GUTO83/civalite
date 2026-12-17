@@ -402,7 +402,7 @@ export function makeHarbor(color) {
 // bronssvärd i höger hand och en rund brun sköld (bronsbuckla och kant) på vänster arm. Samma leder som grottmänniskan.
 const BRONZE = 0xb48a4a, LEATHER = 0x6b4a2e, HAIR_DARK = 0x3b2a1e, SHIELD_BROWN = 0x7a5232;
 // kopparvapen (Gustafs beslut 2026-12-17): blank koppar på harnesk, hjälm, svärd och spjutspets
-const COPPER = 0xc87533;
+const COPPER = 0xe0935a;   // ljusare (Gustafs önskemål 2026-12-17; förut 0xc87533)
 const copperMat = () => Object.assign(material(COPPER, "metal"), PIECE_STENCIL);
 const cpart = (geo, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { const m = part(geo, COPPER, x, y, z, rx, ry, rz); m.material = copperMat(); return m; };
 function swordWeapon(copper = false) {
@@ -444,7 +444,9 @@ function swordsman(color, weapon = null, copper = false) {
   g.add(hair);
   // sköld på vänster arm, vänd utåt och lite framåt
   const shield = new THREE.Group();
-  shield.add(part(cyl(0.08, 0.08, 0.016, 14), SHIELD_BROWN, 0, 0, 0));   // brun, inte spelarfärg (Gustafs önskemål 2026-12-17)
+  // brun, inte spelarfärg (Gustafs önskemål 2026-12-17); med kopparvapen större och i koppar
+  shield.add(copper ? cpart(cyl(0.08, 0.08, 0.016, 14), 0, 0, 0) : part(cyl(0.08, 0.08, 0.016, 14), SHIELD_BROWN, 0, 0, 0));
+  if (copper) shield.scale.setScalar(1.25);
   shield.add(part(new THREE.TorusGeometry(0.08, 0.009, 4, 16), BRONZE, 0, 0, 0, Math.PI / 2, 0, 0));   // kant
   shield.add(part(ico(0.026), BRONZE, 0, 0.012, 0));                                   // buckla
   shield.rotation.set(0, 0, Math.PI / 2);
