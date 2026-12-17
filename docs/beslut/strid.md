@@ -161,3 +161,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs beslut 2026-12-16 (v0.507, regelversion 39): en figur som förskansar sig på en av ägarens boningar är förskansad direkt
   (sköld och +25 % med en gång, `fortifiesAtOnce` i game.js). Utanför ägarens boningar som förut: klar när ägarens nästa tur börjar.
   AA5T och PH2M lyftes från 38 till 39 samma dag (Gustafs beslut).
+- Fel rättat 2026-12-17 (v0.514, sett i SHBN): anfall ut på vattnet (fiende i kanot) markerades inte i webbläsaren, eftersom anfallsrutorna räknades utan spelarens teknologier (att gå ut på vattnet kräver Kanotbygge). Nu samma värld som för förflyttningen. Servern tillät anfallet hela tiden.

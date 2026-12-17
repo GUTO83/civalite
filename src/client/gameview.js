@@ -645,12 +645,14 @@ function drawSelection() {
   highlightPiece(unit?.id);   // ring runt den markerade pjäsens fot, i stället för att rutan ramas in
   if (unit) {
     if (myTurn()) {
-      shown.reach = reachableTiles({ map: pv.map, units: pv.units, cities: pv.cities, techs: pv.techs, relationTo: relationNow, rulesVersion: pv.rulesVersion,
-        foreignBorders: pv.foreignBorders, passage: pv.passage }, unit);
+      // samma värld för förflyttning och anfall: utan techs kunde närstrid ut på vattnet (kräver Kanotbygge) inte markeras
+      const world = { map: pv.map, units: pv.units, cities: pv.cities, techs: pv.techs, relationTo: relationNow, rulesVersion: pv.rulesVersion,
+        foreignBorders: pv.foreignBorders, passage: pv.passage };
+      shown.reach = reachableTiles(world, unit);
       const zoc = enemyZocTiles({ map: pv.map, units: pv.units, relationTo: relationNow, rulesVersion: pv.rulesVersion }, unit);
       for (const [i, t] of shown.reach) { const p = tilePos(t.q, t.r); marks.add(makeTileMark(zoc.has(i) ? "zoc" : "reach", p.x, p.z, tileGroundAt(i))); }
       // fiender på granne-rutor som figuren kan anfalla: röd ram
-      shown.attacks = attackTargets({ map: pv.map, units: pv.units, cities: pv.cities, rulesVersion: pv.rulesVersion }, unit);
+      shown.attacks = attackTargets(world, unit);
       for (const i of shown.attacks) { const { q, r } = shown.grid.coord(i), p = tilePos(q, r); marks.add(makeTileMark("attack", p.x, p.z, tileGroundAt(i))); }
     }
   }
