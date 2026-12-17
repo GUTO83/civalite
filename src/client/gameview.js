@@ -1335,10 +1335,12 @@ function workerControls(unit) {
     const when = unit.work.left === 1 ? "klar när din nästa tur börjar" : `klar om ${unit.work.left} rundor`;
     const what = unit.work.road ? (hasRiver(pv.map, unit.work.tile) ? "Bygger bro" : "Bygger väg")
       : unit.work.fort ? "Bygger träfästning"
+      : unit.work.harbor ? "Bygger hamn"   // förut kraschade texten (ingen resurs) – rött fel 2026-12-17
       : `Utvinner ${(resourceInfo(unit.work.resource)?.name ?? unit.work.resource).toLowerCase()}`;
     panelHints.push(`${what}: ${when}`);
     panelHints.push(unit.work.road ? "Går arbetaren härifrån avbryts arbetet."
       : unit.work.fort ? "När fästningen är klar är arbetaren förbrukad. Går den härifrån avbryts arbetet och trät blir ledigt igen."
+      : unit.work.harbor ? "När hamnen är klar är arbetaren förbrukad. Går den härifrån avbryts arbetet."
       : "När utvinningen är klar är arbetaren förbrukad. Går den härifrån avbryts arbetet.");
     // medan arbetaren arbetar: inga andra knappar, bara vad den gör och Avbryt arbetet (Gustafs önskemål 2026-12-06)
     out.push(Object.assign(document.createElement("span"), { textContent: `${what} – ${when}.` }));
@@ -2073,7 +2075,7 @@ function giveOrder(tile) {
   const units = shown.data.view.units;
   const busy = [units.find(u => u.id === unitId), target.swap ? units.find(u => u.id === target.swap.id) : null].filter(u => u?.work);
   if (busy.length) {
-    const what = u => u.work.fort ? "bygger en träfästning" : u.work.road ? (hasRiver(shown.data.view.map, u.work.tile) ? "bygger en bro" : "bygger en väg")
+    const what = u => u.work.fort ? "bygger en träfästning" : u.work.harbor ? "bygger en hamn" : u.work.road ? (hasRiver(shown.data.view.map, u.work.tile) ? "bygger en bro" : "bygger en väg")
       : `utvinner ${(resourceInfo(u.work.resource)?.name ?? u.work.resource ?? "").toLowerCase()}`;
     const left = u => u.work.left === 1 ? "1 runda kvar" : `${u.work.left} rundor kvar`;
     const lines = busy.map(u => `${UNIT_TYPES[u.type]?.name ?? "Arbetaren"} ${what(u)} (${left(u)}).`).join(" ");

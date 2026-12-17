@@ -154,3 +154,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs beslut 2026-12-16 (v0.499): galären kräver 1 trä (`needs: "wood"`), som tas i anspråk när den är klar (`unit.uses`).
   Anspråket syns i boningens lista och kan återkallas; saknas träet räknar det ned som utrustningen (`kind: "unit"` i
   `cityClaims`) och galären försvinner efter 3 rundor, med enheten den bär.
+- Fel rättat 2026-12-17 (v0.515, sett i SHBN): en arbetare som bygger hamn gav ett rött fel i webbläsaren (texten om arbetet räknade med en resurs). Nu "Bygger hamn". Servern startade bygget hela tiden.
