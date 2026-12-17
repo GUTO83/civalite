@@ -654,6 +654,14 @@ function drawSelection() {
       shown.reach = reachableTiles(world, unit);
       const zoc = enemyZocTiles({ map: pv.map, units: pv.units, relationTo: relationNow, rulesVersion: pv.rulesVersion }, unit);
       for (const [i, t] of shown.reach) { const p = tilePos(t.q, t.r); marks.add(makeTileMark(zoc.has(i) ? "zoc" : "reach", p.x, p.z, tileGroundAt(i))); }
+      // vald galär med en egen enhet ombord: lys upp landrutorna där enheten kan landsättas, som galärens egna rutor
+      // (Gustafs önskemål 2026-12-17); ett tryck där frågar om landsättning (onTile)
+      const cargo = UNIT_TYPES[unit.type]?.naval ? pv.units.find(u => u.aboard === unit.id && u.owner === shown.data.seat) : null;
+      if (cargo) for (const [i, t] of reachableTiles(world, cargo)) {
+        if (shown.reach.has(i) || onWater([t.q, t.r]) || pv.units.some(u => u.owner === shown.data.seat && u.q === t.q && u.r === t.r)) continue;
+        const p = tilePos(t.q, t.r);
+        marks.add(makeTileMark("reach", p.x, p.z, tileGroundAt(i)));
+      }
       // fiender på granne-rutor som figuren kan anfalla: röd ram
       shown.attacks = attackTargets(world, unit);
       for (const i of shown.attacks) { const { q, r } = shown.grid.coord(i), p = tilePos(q, r); marks.add(makeTileMark("attack", p.x, p.z, tileGroundAt(i))); }

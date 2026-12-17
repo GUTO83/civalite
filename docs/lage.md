@@ -1,6 +1,6 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-17, main på v0.538, regelversion 45 (alla aktiva spel lyfta dit 2026-12-17).
+Senast: 2026-12-17, main på v0.539, regelversion 45 (alla aktiva spel lyfta dit 2026-12-17).
 
 ### Gjort 2026-12-16–17 (v0.501–0.532; detaljer i docs/beslut/)
 - Resurser: utvunnen resurs ger 1–2, fast per ruta (v38, boningar.md); koppar med Bronssmide, +1 produktion, tackor och gruva med
@@ -17,6 +17,7 @@ Senast: 2026-12-17, main på v0.538, regelversion 45 (alla aktiva spel lyfta dit
   sig (även landenheter i kanot/eka/ombord, utan ny regelversion); bågskyttens skott med spänning, rekyl och salva om tre
   pilar som fastnar i marken; en enhet ombord går inte att välja – tryck väljer galären, som styr allt.
 - v0.538 (regelversion 45): hästar ger +1 produktion som trä (boningar.md).
+- v0.539: vald galär med en enhet ombord lyser upp landrutorna där enheten kan landsättas.
 
 ### Öppet / förslag på nästa steg
 - Spelprov av galären med de nya reglerna (bygga, gå ombord, landsätta, strid på vatten).
