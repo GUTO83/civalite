@@ -200,3 +200,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-17 (v0.512): kopparns tackor lite mindre, en ligger snett över en annan, i blank metall (ytan `metal`
   i palette.js) med en ljusare blänk ovanpå. Resurser på kullar (flinta, koppar, sten …) ligger på kullens yta: varje del får
   höjden från `hillSurface` där den står, i stället för kullens fasta höjd (de svävade).
+- Gustafs önskemål 2026-12-17 (v0.513): antika krigarens svärd 30 % större; skölden hos antika krigare och spjutmän brun i stället för spelarfärg.

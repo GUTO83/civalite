@@ -399,10 +399,11 @@ export function makeHarbor(color) {
 }
 
 // Krigare i tidiga antiken (Gustafs önskemål 2026-12-15): tunika i spelarfärg, läderbälte, sandalben, kort hår, kort
-// bronssvärd i höger hand och en rund sköld (spelarfärg med bronsbuckla och kant) på vänster arm. Samma leder som grottmänniskan.
-const BRONZE = 0xb48a4a, LEATHER = 0x6b4a2e, HAIR_DARK = 0x3b2a1e;
+// bronssvärd i höger hand och en rund brun sköld (bronsbuckla och kant) på vänster arm. Samma leder som grottmänniskan.
+const BRONZE = 0xb48a4a, LEATHER = 0x6b4a2e, HAIR_DARK = 0x3b2a1e, SHIELD_BROWN = 0x7a5232;
 function swordWeapon() {
   const sw = new THREE.Group();
+  sw.scale.setScalar(1.3);   // lite större (Gustafs önskemål 2026-12-17)
   sw.add(part(cyl(0.011, 0.011, 0.05, 5), LEATHER, 0, 0.025, 0));                    // fäste
   sw.add(part(ico(0.016), BRONZE, 0, 0.002, 0));                                     // knapp
   sw.add(part(box(0.075, 0.014, 0.02), BRONZE, 0, 0.056, 0));                        // parerstång
@@ -433,7 +434,7 @@ function swordsman(color, weapon = null) {
   g.add(hair);
   // sköld på vänster arm, vänd utåt och lite framåt
   const shield = new THREE.Group();
-  shield.add(part(cyl(0.08, 0.08, 0.016, 14), color, 0, 0, 0));
+  shield.add(part(cyl(0.08, 0.08, 0.016, 14), SHIELD_BROWN, 0, 0, 0));   // brun, inte spelarfärg (Gustafs önskemål 2026-12-17)
   shield.add(part(new THREE.TorusGeometry(0.08, 0.009, 4, 16), BRONZE, 0, 0, 0, Math.PI / 2, 0, 0));   // kant
   shield.add(part(ico(0.026), BRONZE, 0, 0.012, 0));                                   // buckla
   shield.rotation.set(0, 0, Math.PI / 2);
