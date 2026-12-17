@@ -371,7 +371,7 @@ export function showGame(data, { keepCamera = false } = {}) {
   const cityTiles = pv.cities.map(c => gridOf(pv.map).index(c.q, c.r)).sort((a, b) => a - b);
   const exploredKey = pv.map.terrain.map(t => (t == null ? 0 : 1)).join("")
     + JSON.stringify(pv.map.resources ?? {}) + JSON.stringify(pv.map.improvements ?? {})
-    + JSON.stringify(pv.map.roads ?? {}) + cityTiles.join(",");
+    + JSON.stringify(pv.map.roads ?? {}) + Object.keys(pv.map.harbors ?? {}).join(",") + cityTiles.join(",");
   if (!shown || shown.exploredKey !== exploredKey || shown.code !== game.code) {
     if (shown?.terrain) { view.scene.remove(shown.terrain.group); shown.terrain.dispose(); }
     const revealed = new Set(pv.map.terrain.map((t, i) => (t == null ? -1 : i)).filter(i => i >= 0));

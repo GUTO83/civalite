@@ -488,9 +488,12 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
     // Väg: raka grusband från rutans mitt till kanten mot varje granne med väg (eller boning); där
     // bandet korsar floden lyfts det till en träbro. En väg utan grannar blir en kort bit i mitten.
     const roadHere = !!map.roads?.[i];
+    // hamnen j: landrutan bryggan går ut från (som harborShore i reglerna); vägen där går fram till bryggan
+    // (Gustafs önskemål 2026-12-17)
+    const harborFrom = j => (map.harbors?.[j] ? grid.neighbors(j).find(({ j: k }) => k !== undefined && !isSea(map.terrain[k]))?.j : undefined);
     if (roadHere || cityTiles.has(i)) {
       const toward = grid.neighbors(i).filter(({ j }) => j !== undefined && isShown(j)
-        && (roadHere ? map.roads?.[j] || cityTiles.has(j) : map.roads?.[j])).map(({ d }) => d);
+        && (roadHere ? map.roads?.[j] || cityTiles.has(j) || harborFrom(j) === i : map.roads?.[j])).map(({ d }) => d);
       const lines = riverLines.get(i);
       const line = (a, b, n) => Array.from({ length: n + 1 }, (_, s) => [a[0] + (b[0] - a[0]) * s / n, a[1] + (b[1] - a[1]) * s / n]);
       let segs, bridgeSeg = null;
