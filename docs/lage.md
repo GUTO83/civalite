@@ -31,7 +31,7 @@ Senast: 2026-12-17, main på v0.546, regelversion 48 (alla aktiva spel lyfta dit
 - Kopparvapnens utseende och gruvor på kullar är inte sedda i spelet av Claude – fråga Gustaf om de ser bra ut.
 
 ## Pågående spel
-- Aktiva spel (kontrollera i databasen): SHBN, AA5T och PH2M med regelversion 45 (lyfta från 34 stegvis till 47 2026-12-15–17, 48 väntar på Gustafs ja; till 38 med ny slumpad amountSalt), lobbyn JP6Y. GPA9, 7WF6, A4AK och 6UPY
+- Aktiva spel (kontrollera i databasen): SHBN, AA5T och PH2M med regelversion 45 (lyfta från 34 stegvis till 48 2026-12-15–17; till 38 med ny slumpad amountSalt), lobbyn JP6Y. GPA9, 7WF6, A4AK och 6UPY
   raderade 2026-12-15 (GPA9 fanns inte kvar vid kontrollen).
 - Eror (forskning.md): sju eror (sten → framtid), 80 % av erans teknologier ger nästa era; bara visning i trädet än. Erabytets
   effekter (boningar, enheter, resurser) är inte bestämda – nästa stora steg.
