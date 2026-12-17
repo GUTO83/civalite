@@ -107,6 +107,11 @@ for (let g = 0; g < 10; g++) {
   ok(/koppar/.test(equipProblem(state, u(wid), "copper", BT) ?? ""), "kopparn är i anspråk");
   state = round(state);
   ok(u(990).gear?.copper?.ready && unitStrength(u(990)) === before + 1, "spjutmannen +1 styrka med kopparvapen");
+  // en annan spelare utan Bronssmide (och utan Flintarbete) ser utrustningen och styrkan (Gustafs önskemål 2026-12-17)
+  const seen = { ...state, units: [...state.units.map(x => (x.id === 990 ? { ...x, gear: { ...x.gear, flintaxe: { city: city.id, ready: true } } } : x)),
+    { id: 992, owner: 1, type: "warrior", ...grid.coord(inside), mp: 2, hp: 10 }] };   // spelare 1 står bredvid och ser
+  const other = playerView(seen, 1).units.find(x => x.id === 990);
+  ok(!!other && (other.gear?.copper?.ready && other.gear?.flintaxe?.ready && unitStrength(other) === unitStrength(u(990)) + 1), "andra ser kopparvapen och flintyxa utan teknologierna");
   games++;
 }
 console.log(`utrustning: ${games} spel, ${checks} kontroller, bad ${bad}`);
