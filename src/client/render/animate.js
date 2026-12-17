@@ -95,7 +95,7 @@ export async function shoot(model, to, arrow, parent, token = {}) {
     await sleep(n * 120, token);
     if (token.stopped) return;
     const a = n ? arrow.clone() : arrow;
-    a.scale.setScalar(1.8);
+    a.scale.setScalar(1.4);   // 1,8 → 1,4 (Gustafs önskemål 2026-12-17)
     const end = to.clone().addScaledVector(side, s * 0.09).addScaledVector(dir, (n - 1) * 0.05).add(new THREE.Vector3(0, 0.06, 0));
     parent.add(a);
     const prev = new THREE.Vector3();
