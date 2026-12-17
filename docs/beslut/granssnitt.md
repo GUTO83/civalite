@@ -157,3 +157,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   från toppen, i höjd med forskningsknappen).
 - Gustafs önskemål 2026-12-15 (v0.479): rutans text om gränsen: "Inom Londons gräns – Englands (Kromfield) territorium" (en annan
   spelares boning; den egna: "Inom Londons gräns"), utan boning: "Inom Englands (Kromfield) territorium".
+- Gustafs önskemål 2026-12-17 (v0.525): trycker man med en vald enhet på en egen galär som den kan gå ombord på frågar spelet "Gå ombord på galären?" med Gå ombord / Välj den, som vid platsbyte.

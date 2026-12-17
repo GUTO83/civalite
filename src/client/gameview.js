@@ -2205,6 +2205,15 @@ function onTile(tile, { orders = true, hitUnitId = null } = {}) {
       { yes: () => giveOrder(tile), no: choose, yesText: "Byt plats", noText: "Välj den" });
     return;
   }
+  // tryck på en egen galär som den valda kan gå ombord på: fråga om att gå ombord eller välja galären (Gustafs önskemål 2026-12-17)
+  const boardOn = orders && hitMine && selectedId != null && selectedId !== hitUnitId
+    && shown.reach.get(tile.index)?.board === hitUnitId ? pv.units.find(u => u.id === hitUnitId) : null;
+  if (boardOn) {
+    const choose = () => { selectedId = hitUnitId; selectedTile = null; pendingAttack = null; drawSelection(); drawHud(); };
+    showNotice(`Gå ombord på ${(UNIT_TYPES[boardOn.type]?.name ?? "skeppet").toLowerCase()}en?`, "", null, null,
+      { yes: () => giveOrder(tile), no: choose, yesText: "Gå ombord", noText: "Välj den" });
+    return;
+  }
   pendingAttack = null;
 
   // Träffade man en egen figur: välj den. Trycker man på den som redan är vald avmarkeras den
