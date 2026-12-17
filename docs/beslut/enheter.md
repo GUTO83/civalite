@@ -172,6 +172,8 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs beslut 2026-12-17 (v0.544, regelversion 47): ut på vattnet via egen hamn utan straff, och ombord på galären i hamnen
   utan att den förlorar förflyttning, bara från bryggans ruta. Version 46: från alla landrutor intill hamnen. SHBN, AA5T och PH2M
   lyftes från 46 till 47 samma dag.
+- Gustafs beslut 2026-12-17 (v0.546, regelversion 48): i land från egen hamn på bryggans ruta förbrukar enhetens all
+  förflyttning; galären behåller sin och landsättningen går när som helst under turen. Version 47: bara steget kostade.
 - Gustafs beslut 2026-12-17 (v0.531, regelversion 44): sjöenheter (galären) kostar inte sin boning någon mat (`unitUpkeep`).
   Galären håller redan 1 trä i anspråk (v0.499) och lasten går redan under när galären sänks eller försvinner utan trä; rättat
   samtidigt: faller en lastad galär när den själv anfaller går lasten också under (förut blev den kvar).

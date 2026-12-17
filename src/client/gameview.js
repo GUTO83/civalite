@@ -2241,7 +2241,8 @@ function onTile(tile, { orders = true, hitUnitId = null } = {}) {
       // i egen hamn kostar landsättningen bara steget (regelversion 41–42); texten sa förut alltid att allt gick åt
       const at = tileIndex(ship.q, ship.r);
       const harbor = harborOwner(pv, at) === shown.data.seat && ((pv.rulesVersion ?? 1) < 46 || harborShore(pv.map, at) === tile.index);
-      showNotice(`Landsätta ${name}?`, harbor ? "Från egen hamn: steget i land kostar som vanligt, och galären behåller sin förflyttning."
+      showNotice(`Landsätta ${name}?`, harbor ? ((pv.rulesVersion ?? 1) >= 48 ? "Från egen hamn: det tar enhetens förflyttning, men galären behåller sin."
+          : "Från egen hamn: steget i land kostar som vanligt, och galären behåller sin förflyttning.")
         : (pv.rulesVersion ?? 1) >= 42 ? "Det tar både enhetens och galärens förflyttning den här rundan." : "", null, null,
         { yes: () => { selectedId = cargo.id; shown.reach = reach; giveOrder(tile); }, no: () => {}, yesText: "Ja", noText: "Nej" });
       return;

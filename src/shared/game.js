@@ -64,6 +64,8 @@ import { GAME_TEMPOS } from "./players.js";
 //  38: en utvunnen resurs ger 1 eller 2 (50 %) till boningen; mängden hör till rutan och resursen och är alltid densamma,
 //      även om utvinningen förstörs och görs om, byter boning eller tas av en annan spelare. Resurser som ger mat ger alltid 1
 //      (och 1 mat). Spelaren ser mängden först när rutan utvinns (resourceAmount; Gustafs beslut 2026-12-16; version 37: alltid 1)
+//  48: i land från egen hamn till bryggans ruta förbrukar enhetens all förflyttning (galären behåller sin; den får fortfarande
+//      gå i land när som helst under turen). Gustafs beslut 2026-12-17; version 47: bara steget kostade
 //  47: ut på vattnet via egen hamn utan straff (och ombord på galären i hamnen utan att den förlorar förflyttning) bara från
 //      bryggans ruta (harborShore); från andra landrutor som ut på vattnet annars (Gustafs beslut 2026-12-17; version 46:
 //      från alla landrutor intill hamnen)
@@ -104,7 +106,7 @@ import { GAME_TEMPOS } from "./players.js";
 //      första steg med alla poäng kvar (Gustafs önskemål 2026-12-15; version 28: som andra steg)
 //  28: en boning som anläggs av en bosättare med hemboning kostar den hemboningen FOUNDED_FOOD (2) mat per runda så länge båda
 //      har samma ägare (city.founder), och en bosättare kan inte överlåtas till en annan boning (Gustafs beslut 2026-12-15)
-export const RULES_VERSION = 47;
+export const RULES_VERSION = 48;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const PLAYER_COLORS = ["#d8453d", "#3a7bd5", "#e9b824", "#8e5cc9", "#2fa36b", "#e27b2e"];
@@ -2126,7 +2128,8 @@ export function reachableTiles(world, unit, opts = {}) {
       // (opts.attackAt) går om förflyttningen räcker, och kostar som vanligt
       if (inZoc && blockZoc && j !== opts.attackAt) continue;
       const aboard = boards(j);   // ombord på en egen galär: resten av förflyttningen går åt
-      const landed = ashore && rulesAtLeast(world, 40);   // i land: all förflyttning går åt (regelversion 40)
+      const landed = (ashore && rulesAtLeast(world, 40))   // i land: all förflyttning går åt (regelversion 40)
+        || (canoeRule && wet(cur.i) && !wet(j) && harborLanding && rulesAtLeast(world, 48));   // även via egen hamn (v48)
       const left = afloat || aboard || landed || (inZoc && !blockZoc && !(v23 && j === opts.attackAt)) ? 0 : Math.max(0, thirds(cur.left - cost));
       // spärr för extrasteget bara efter ett steg in på en flodruta utifrån; att gå in på en väg utifrån
       // spärrar inte (Gustafs beslut 2026-12-04)

@@ -1,6 +1,6 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-17, main på v0.545, regelversion 47 (alla aktiva spel lyfta dit 2026-12-17).
+Senast: 2026-12-17, main på v0.546, regelversion 48 (alla aktiva spel lyfta dit 2026-12-17).
 
 ### Gjort 2026-12-16–17 (v0.501–0.532; detaljer i docs/beslut/)
 - Resurser: utvunnen resurs ger 1–2, fast per ruta (v38, boningar.md); koppar med Bronssmide, +1 produktion, tackor och gruva med
@@ -22,6 +22,7 @@ Senast: 2026-12-17, main på v0.545, regelversion 47 (alla aktiva spel lyfta dit
   (harborShore); rätt text vid landsättning från egen hamn; galärens ruta visar last (x av 1).
 - v0.543 (regelversion 46): i land från egen hamn utan straff bara på bryggans ruta (tests/hamnlandning.mjs).
 - v0.544 (regelversion 47): ut på vattnet / ombord via egen hamn utan straff bara från bryggans ruta.
+- v0.546 (regelversion 48): i land via egen hamn (bryggans ruta) tar enhetens all förflyttning; galären behåller sin.
 
 ### Öppet / förslag på nästa steg
 - Spelprov av galären med de nya reglerna (bygga, gå ombord, landsätta, strid på vatten).
@@ -30,7 +31,7 @@ Senast: 2026-12-17, main på v0.545, regelversion 47 (alla aktiva spel lyfta dit
 - Kopparvapnens utseende och gruvor på kullar är inte sedda i spelet av Claude – fråga Gustaf om de ser bra ut.
 
 ## Pågående spel
-- Aktiva spel (kontrollera i databasen): SHBN, AA5T och PH2M med regelversion 45 (lyfta från 34 stegvis till 47 2026-12-15–17; till 38 med ny slumpad amountSalt), lobbyn JP6Y. GPA9, 7WF6, A4AK och 6UPY
+- Aktiva spel (kontrollera i databasen): SHBN, AA5T och PH2M med regelversion 45 (lyfta från 34 stegvis till 47 2026-12-15–17, 48 väntar på Gustafs ja; till 38 med ny slumpad amountSalt), lobbyn JP6Y. GPA9, 7WF6, A4AK och 6UPY
   raderade 2026-12-15 (GPA9 fanns inte kvar vid kontrollen).
 - Eror (forskning.md): sju eror (sten → framtid), 80 % av erans teknologier ger nästa era; bara visning i trädet än. Erabytets
   effekter (boningar, enheter, resurser) är inte bestämda – nästa stora steg.

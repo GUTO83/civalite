@@ -25,10 +25,14 @@ for (let seed = 1; seed < 200 && cases < 3; seed++) {
     const after = applyMove(s, 0, 600, ...Object.values(g.coord(to))).state;
     return { w: after.units.find(u => u.id === 600).mp, gal: after.units.find(u => u.id === 700).mp };
   };
-  for (const rv of [45, 46]) {
+  for (const rv of [45, 46, 47]) {
     const a = land(rv, shore);
     ok(a.w === 1 && a.gal === 3, `v${rv} bryggans ruta: krigare ${a.w}, galär ${a.gal}`);
   }
+  // regelversion 48: enheten förbrukar all förflyttning, galären behåller sin, och det går även med poäng förbrukade
+  const a48 = land(48, shore);
+  ok(a48.w === 0 && a48.gal === 3, `v48 bryggans ruta: krigare ${a48.w}, galär ${a48.gal}`);
+  ok(reachableTiles({ ...st0, rulesVersion: 48 }, { ...w, mp: 1 }).get(shore) != null, "v48 bryggans ruta: även utan alla poäng");
   const b45 = land(45, other), b46 = land(46, other);
   ok(b45.w === 1 && b45.gal === 3, `v45 annan ruta: krigare ${b45.w}, galär ${b45.gal}`);
   ok(b46.w === 0 && b46.gal === 0, `v46 annan ruta: krigare ${b46.w}, galär ${b46.gal}`);
