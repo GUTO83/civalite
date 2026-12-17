@@ -165,3 +165,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   galärens förflyttning (Claudes val: i egen hamn inget straff, som för enheten). Version 41: bara enhetens. SHBN, AA5T och PH2M lyftes från 41 till 42 samma dag (Gustafs beslut).
 - Gustafs önskemål 2026-12-17 (v0.527): med en vald galär som bär en enhet ger ett tryck på land utan egen enhet frågan
   "Landsätta …?" (Ja/Nej); Ja går enheten i land (som om den valts och fått ordern). Galären 10 % större igen (GALLEY_SCALE 0,99).
+- Gustafs beslut 2026-12-17 (v0.530, regelversion 43): en enhet ombord på en galär kan bara gå i land, inte vidare ut på vattnet. Version 42: den kunde gå över till en vattenruta i kanot.

@@ -73,6 +73,9 @@ for (let seed = 1; seed < 120 && cases < 3; seed++) {
     st = applyMove(st, 0, gal.id, ...Object.values(g.coord(dest))).state;
     const c = st.units.find(u => u.id === 600);
     ok(g.index(c.q, c.r) === dest, "lasten ska följa med galären");
+    // regelversion 43 (Gustafs beslut 2026-12-17): ombord går den bara i land, inte ut på vattnet
+    const cargoReach = v => [...reachableTiles({ ...st, rulesVersion: v, units: st.units.map(u => (u.id === 600 ? { ...u, mp: 2 } : u)) }, { ...c, mp: 2 }).keys()];
+    ok(!cargoReach(43).some(i => i !== dest && sea(T[i])), "v43: ombord inte vidare på vattnet");
     // i land från galären utanför hamnen: bara med alla poäng (regelversion 29)
     const shore = g.neighbors(dest).find(({ j }) => landOk(j))?.j;
     if (shore !== undefined) {
