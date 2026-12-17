@@ -1,12 +1,27 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-17, main på v0.516. Kopparvapen för krigare och spjutmän (enheter.md). Jämn kant mellan boningens mark och floden (grafik.md). Teknologiträdet visar nästa era låst (forskning.md). Förskansning på egen boning gäller direkt (strid.md, regelversion 39). Koppar (forskning.md, grafik.md): syns med Bronssmide, utvinns i en gruva med
-rundat tak; +1 produktion om boningen har minst en (v0.505). Tillagd även på AA5T:s (4) och PH2M:s (1) kartor. Resursmängd (boningar.md, regelversion 38): en utvunnen resurs ger 1 eller 2 (fast per
-ruta, mat-resurser alltid 1); bara nya spel. Galären är klar (enheter.md, grafik.md): Segling + hamn + 1 trä, byggs i hamnen,
-bär en enhet på däck. Ej provad i ett riktigt spel än – föreslaget nästa steg: spelprov (bygga, ta ombord, sätta i land).
+Senast: 2026-12-17, main på v0.533, regelversion 44 (alla aktiva spel lyfta dit).
+
+### Gjort 2026-12-16–17 (v0.501–0.532; detaljer i docs/beslut/)
+- Resurser: utvunnen resurs ger 1–2, fast per ruta (v38, boningar.md); koppar med Bronssmide, +1 produktion, tackor och gruva med
+  rundat tak och synlig ingång (forskning.md, grafik.md); resurser och gruvor på kullar ligger på kullens yta.
+- Enheter (enheter.md): kopparvapen för krigare och spjutmän (+1 styrka, harnesk/hjälm/kopparsköld); ingen flintyxeknapp när
+  flintan är borta; i land från vattnet tar all förflyttning (v40), samma vattenregler för arbetare/bosättare (v41); ombord och
+  landsättning tar även galärens förflyttning, utom i egen hamn (v42); ombord bara i land (v43); galären kostar ingen mat (v44),
+  kan inte förskansa sig, lasten går under med den; fråga "Gå ombord?"/"Landsätta …?" vid tryck; galären 0,99 i skala.
+- Strid (strid.md): förskansning på egen boning direkt (v39); rättat: anfall ut på vattnet markerades inte i webbläsaren.
+- Grafik/gränssnitt: teknologiträdet visar nästa era låst; jämn kant mellan boning och flod; enheter flyter mellan vattenrutor;
+  antika krigarens större svärd och brun sköld; rättat: rött fel när en arbetare byggde hamn.
+- CLAUDE.md: rekommendera annan modell/ansträngning när den inställda inte passar.
+
+### Öppet / förslag på nästa steg
+- Spelprov av galären med de nya reglerna (bygga, gå ombord, landsätta, strid på vatten).
+- Erabytets effekter (boningar, enheter, resurser) – nästa stora steg, Gustafs beslut.
+- Obesvarat sedan 2026-12-14: ska Beridet bågskytte kräva Pilbåge, vad gäller vid kick, strid till och från vatten.
+- Kopparvapnens utseende och gruvor på kullar är inte sedda i spelet av Claude – fråga Gustaf om de ser bra ut.
 
 ## Pågående spel
-- Aktiva spel (kontrollera i databasen): AA5T och PH2M med regelversion 44 (lyfta från 34 stegvis till 44 2026-12-15–16; till 38 med ny slumpad amountSalt), lobbyn JP6Y. GPA9, 7WF6, A4AK och 6UPY
+- Aktiva spel (kontrollera i databasen): SHBN, AA5T och PH2M med regelversion 44 (lyfta från 34 stegvis till 44 2026-12-15–16; till 38 med ny slumpad amountSalt), lobbyn JP6Y. GPA9, 7WF6, A4AK och 6UPY
   raderade 2026-12-15 (GPA9 fanns inte kvar vid kontrollen).
 - Eror (forskning.md): sju eror (sten → framtid), 80 % av erans teknologier ger nästa era; bara visning i trädet än. Erabytets
   effekter (boningar, enheter, resurser) är inte bestämda – nästa stora steg.
