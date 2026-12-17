@@ -401,25 +401,35 @@ export function makeHarbor(color) {
 // Krigare i tidiga antiken (Gustafs önskemål 2026-12-15): tunika i spelarfärg, läderbälte, sandalben, kort hår, kort
 // bronssvärd i höger hand och en rund brun sköld (bronsbuckla och kant) på vänster arm. Samma leder som grottmänniskan.
 const BRONZE = 0xb48a4a, LEATHER = 0x6b4a2e, HAIR_DARK = 0x3b2a1e, SHIELD_BROWN = 0x7a5232;
-function swordWeapon() {
+// kopparvapen (Gustafs beslut 2026-12-17): blank koppar på harnesk, hjälm, svärd och spjutspets
+const COPPER = 0xc87533;
+const copperMat = () => Object.assign(material(COPPER, "metal"), PIECE_STENCIL);
+const cpart = (geo, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { const m = part(geo, COPPER, x, y, z, rx, ry, rz); m.material = copperMat(); return m; };
+function swordWeapon(copper = false) {
   const sw = new THREE.Group();
   sw.scale.setScalar(1.3);   // lite större (Gustafs önskemål 2026-12-17)
   sw.add(part(cyl(0.011, 0.011, 0.05, 5), LEATHER, 0, 0.025, 0));                    // fäste
   sw.add(part(ico(0.016), BRONZE, 0, 0.002, 0));                                     // knapp
-  sw.add(part(box(0.075, 0.014, 0.02), BRONZE, 0, 0.056, 0));                        // parerstång
-  sw.add(part(box(0.026, 0.19, 0.008), BRONZE, 0, 0.158, 0));                        // klinga
-  sw.add(part(cone(0.013, 0.04, 4), BRONZE, 0, 0.273, 0, 0, Math.PI / 4, 0));         // spets
+  sw.add((copper ? cpart(box(0.075, 0.014, 0.02), 0, 0.056, 0) : part(box(0.075, 0.014, 0.02), BRONZE, 0, 0.056, 0)));                        // parerstång
+  sw.add((copper ? cpart(box(0.026, 0.19, 0.008), 0, 0.158, 0) : part(box(0.026, 0.19, 0.008), BRONZE, 0, 0.158, 0)));                        // klinga
+  sw.add((copper ? cpart(cone(0.013, 0.04, 4), 0, 0.273, 0, 0, Math.PI / 4, 0) : part(cone(0.013, 0.04, 4), BRONZE, 0, 0.273, 0, 0, Math.PI / 4, 0)));         // spets
   return sw;
 }
-function spearWeapon() {
+function spearWeapon(copper = false) {
   const sp = new THREE.Group();
   sp.add(part(cyl(0.011, 0.011, 0.62, 6), WOOD, 0, 0.2, 0));                         // långt brunt skaft (håll nedtill)
-  sp.add(part(cone(0.022, 0.07, 4), BRONZE, 0, 0.545, 0, 0, Math.PI / 4, 0));         // spjutspets
-  sp.add(part(cyl(0.014, 0.014, 0.02, 6), BRONZE, 0, 0.505, 0));                      // hylsa
+  sp.add((copper ? cpart(cone(0.022, 0.07, 4), 0, 0.545, 0, 0, Math.PI / 4, 0) : part(cone(0.022, 0.07, 4), BRONZE, 0, 0.545, 0, 0, Math.PI / 4, 0)));         // spjutspets
+  sp.add((copper ? cpart(cyl(0.014, 0.014, 0.02, 6), 0, 0.505, 0) : part(cyl(0.014, 0.014, 0.02, 6), BRONZE, 0, 0.505, 0)));                      // hylsa
   return sp;
 }
-function swordsman(color, weapon = null) {
+function swordsman(color, weapon = null, copper = false) {
   const g = new THREE.Group();
+  if (copper) {
+    // bröstharnesk över tunikans överdel och en rundad hjälm med kant och nackskydd
+    g.add(cpart(cyl(0.104, 0.09, 0.13, 8), 0, 0.37, 0));
+    const helm = cpart(new THREE.SphereGeometry(0.074, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2), 0, 0.5, -0.004);
+    g.add(helm, cpart(cyl(0.08, 0.08, 0.012, 10), 0, 0.5, -0.004), cpart(box(0.1, 0.05, 0.014), 0, 0.475, -0.07));
+  }
   g.add(joint("legL", -0.036, 0.21, 0, part(cyl(0.036, 0.04, 0.14, 6), SKIN, 0, -0.07, 0),
     part(box(0.05, 0.02, 0.075), LEATHER, 0, -0.135, 0.01)));                         // ben med sandal
   g.add(joint("legR", 0.036, 0.21, 0, part(cyl(0.036, 0.04, 0.14, 6), SKIN, 0, -0.07, 0),
@@ -445,7 +455,7 @@ function swordsman(color, weapon = null) {
     part(cyl(0.025, 0.021, 0.14, 5), SKIN, -0.014, -0.07, 0.01, 0, 0, -0.2),
     part(ico(0.025), SKIN, -0.03, -0.14, 0.02),
     shield));
-  const sword = weapon ?? swordWeapon();
+  const sword = weapon ?? swordWeapon(copper);
   sword.position.set(0.168 - 0.097, 0.252 - 0.402, 0.034 - 0.028);
   sword.rotation.z = weapon ? -0.08 : -0.32;   // spjutet nästan rakt upp
   g.add(joint("armR", 0.097, 0.405, 0.028,
@@ -508,7 +518,7 @@ const BUILDERS = {
   // Krigare med flintyxa (utrustning, Gustafs beslut 2026-12-04): samma grottmänniska, med yxan i stället för klubban
   axeman(color) { return caveman(color, axeWeapon()); },
   // tidiga antiken: tunika, svärd och rund sköld
-  swordsman(color) { return swordsman(color); },
+  swordsman(color, gear = {}) { return swordsman(color, null, !!gear.copper); },
   ancientArcher(color) { return ancientArcher(color); },
   archer(color) {
     const g = figure(color);   // utan mössa (Gustafs beslut 2026-12-04)
@@ -525,7 +535,7 @@ const BUILDERS = {
     return [g];
   },
   // Spjutman (Gustafs önskemål 2026-12-16): som krigaren i tidiga antiken, med ett långt brunt spjut i stället för svärdet
-  spearman(color) { return swordsman(color, spearWeapon()); },
+  spearman(color, gear = {}) { return swordsman(color, spearWeapon(!!gear.copper), !!gear.copper); },
   horseman(color) {
     const g = new THREE.Group();
     const HORSE = F.horse, MANE = F.mane;
@@ -645,7 +655,7 @@ export function makeUnit(type, color, gear = {}, civ = null, era = null) {
     const ancient = era && era !== "stone";   // tidiga antiken och senare (Gustafs önskemål 2026-12-15)
     const build = type === "warrior" && ancient ? "swordsman" : type === "archer" && ancient ? "ancientArcher"
       : type === "warrior" && gear.flintaxe ? "axeman" : look.build ?? type;
-    const parts = (BUILDERS[build] ?? BUILDERS.warrior)(color);
+    const parts = (BUILDERS[build] ?? BUILDERS.warrior)(color, gear);
     for (const p of parts) { p.position.y += 0.07; p.name ||= "body"; }
     if (gear.horse) {
       // till häst: underkroppen (benen) kapas och ryttaren sitter med höften på hästryggen (Gustafs beslut 2026-12-05)

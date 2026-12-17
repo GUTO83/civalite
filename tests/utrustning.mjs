@@ -83,6 +83,32 @@ for (let g = 0; g < 30; g++) {
   state = round(state);
   ok(!warrior().gear?.flintaxe && warrior().gear?.horse && unitStrength(warrior()) === base, "yxan borta efter nedräkningen, hästen kvar");
 }
+// Kopparvapen (Gustafs beslut 2026-12-17): krigare och spjutmän, inte bågskyttar; Bronssmide och en ledig koppar; +1 styrka
+for (let g = 0; g < 10; g++) {
+  let state = createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 7100 + g });
+  delete state.amountSalt;
+  const grid = gridOf(state.map);
+  state = foundCity(state, 0, state.units.find(u => u.owner === 0 && u.type === "settler").id).state;
+  const city = state.cities[0], terr = cityTerritory(state.map, city), center = grid.index(city.q, city.r);
+  const [inside, tc] = terr.filter(i => i !== center && state.map.terrain[i] != null);
+  const BT = [...TECHS, "bronzeworking"];
+  const wid = state.units.find(u => u.owner === 0 && u.type === "warrior").id;
+  state = { ...state, techs: [BT, START_TECHS], units: [...state.units.map(u => (u.id === wid ? { ...u, ...grid.coord(inside), mp: 2 } : u)),
+    { id: 990, owner: 0, type: "spearman", home: city.id, ...grid.coord(inside), mp: 2, hp: 10 },
+    { id: 991, owner: 0, type: "archer", home: city.id, ...grid.coord(inside), mp: 2, hp: 10 }] };
+  const u = id => state.units.find(x => x.id === id);
+  ok(equipProblem(state, u(wid), "copper", TECHS)?.startsWith("Kräver Bronssmide"), "kopparvapen kräver Bronssmide");
+  ok(/koppar/.test(equipProblem(state, u(wid), "copper", BT) ?? ""), "kopparvapen kräver ledig koppar");
+  state = { ...state, map: { ...state.map, resources: { ...state.map.resources, [tc]: "copper" } }, improvements: { [tc]: "copper" }, improvedFor: { [tc]: city.id } };
+  ok(equipProblem(state, u(991), "copper", BT) != null, "bågskytten får inga kopparvapen");
+  ok(equipProblem(state, u(wid), "copper", BT) === null && equipProblem(state, u(990), "copper", BT) === null, "krigare och spjutman kan få kopparvapen");
+  const before = unitStrength(u(990));
+  state = equipUnit(state, 0, 990, "copper").state;
+  ok(/koppar/.test(equipProblem(state, u(wid), "copper", BT) ?? ""), "kopparn är i anspråk");
+  state = round(state);
+  ok(u(990).gear?.copper?.ready && unitStrength(u(990)) === before + 1, "spjutmannen +1 styrka med kopparvapen");
+  games++;
+}
 console.log(`utrustning: ${games} spel, ${checks} kontroller, bad ${bad}`);
 if (games < 10) { console.log("för få fall"); bad++; }
 process.exitCode = bad ? 1 : 0;

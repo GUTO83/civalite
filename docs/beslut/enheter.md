@@ -155,3 +155,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   Anspråket syns i boningens lista och kan återkallas; saknas träet räknar det ned som utrustningen (`kind: "unit"` i
   `cityClaims`) och galären försvinner efter 3 rundor, med enheten den bär.
 - Fel rättat 2026-12-17 (v0.515, sett i SHBN): en arbetare som bygger hamn gav ett rött fel i webbläsaren (texten om arbetet räknade med en resurs). Nu "Bygger hamn". Servern startade bygget hela tiden.
+- Gustafs beslut 2026-12-17 (v0.516): **kopparvapen** (`EQUIPMENT.copper`): krigare och spjutmän (inte bågskyttar) med Bronssmide
+  och en ledig koppar i hemboningen; +1 styrka. Utseende: bröstharnesk och rundad hjälm i blank koppar, krigarens svärd och
+  spjutmannens spjutspets i koppar (`swordsman(color, weapon, copper)` i models.js). Knappen för utrustning vars resurs inte
+  syns (flintyxan efter Bronssmide) visas inte. Claudes val: ingen ny regelversion (ett nytt val, inget ändras för befintliga enheter).

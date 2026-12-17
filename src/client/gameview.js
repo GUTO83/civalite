@@ -19,7 +19,7 @@ import { reachableTiles, movesLeft, maxMoves, UNIT_TYPES, tileYields, tileMoveCo
 import { attackTargets, predictAttack } from "../shared/combat.js";
 import { renderAttackWindow } from "./attackwindow.js";
 import { terrainInfo, FEATURES, isSea } from "../shared/terrain.js";
-import { resourceInfo, tileResources, RESOURCES } from "../shared/resources.js";
+import { resourceInfo, tileResources, RESOURCES, resourceVisible } from "../shared/resources.js";
 import { TECHS, techName, availableTechs, techCost } from "../shared/techs.js";
 import { renderResearchWindow, unlocksText } from "./researchwindow.js";
 import { renderCityWindow } from "./citywindow.js";
@@ -1200,6 +1200,7 @@ function equipControls(unit) {
       continue;
     }
     if (!myTurn() || !techs.includes(equipTech(g, unit.type))) continue;   // knappen syns först med teknologin
+    if (!resourceVisible(e.resource, techs)) continue;   // resursen borta (flinta i tidiga antiken): ingen knapp (2026-12-17)
     const problem = equipProblem({ map: pv.map, units: pv.units, cities: pv.cities }, unit, g, techs);
     const btn = Object.assign(document.createElement("button"), { type: "button", className: "primary",
       textContent: e.name, disabled: !!problem });

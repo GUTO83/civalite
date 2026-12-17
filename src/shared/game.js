@@ -994,6 +994,10 @@ export const EQUIPMENT = {
   flintaxe: { name: "Flintyxa", resource: "flint", tech: "flintknapping", strength: 1, units: ["warrior"] },
   // teknologin per enhetstyp (Gustafs beslut 2026-12-04): krigare med Hästridning, bågskyttar med Beridet bågskytte
   horse: { name: "Häst", resource: "horse", tech: { warrior: "horseriding", archer: "horsearchery" }, moves: 1, units: ["warrior", "archer"] },
+  // Kopparvapen (Gustafs beslut 2026-12-17): krigare och spjutmän (inte bågskyttar) får bröstharnesk, hjälm och vapen i koppar,
+  // +1 styrka. Kräver Bronssmide (där flintan, och flintyxan, försvinner). Claudes val: ingen ny regelversion – det är ett nytt
+  // val, inget som ändras för enheter som redan finns.
+  copper: { name: "Kopparvapen", resource: "copper", tech: "bronzeworking", strength: 1, units: ["warrior", "spearman"] },
 };
 // Teknologin som krävs för att ge typen utrustningen
 export const equipTech = (item, type) => { const t = EQUIPMENT[item]?.tech; return typeof t === "string" ? t : t?.[type] ?? null; };
