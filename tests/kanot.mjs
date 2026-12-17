@@ -68,7 +68,7 @@ ok(unitMoveCost(canoe, { id: 3, owner: 0, type: "warrior", q: 0, r: 0, gear: { h
     if (c2 === undefined) continue;
     cases++;
     const techs = [["earlytools", "woodworking", "fishing", "canoebuilding"], ["earlytools"]];
-    for (const rules of [28, 29, 39, 40]) {
+    for (const rules of [28, 29, 39, 40, 41]) {
       const st = { ...base, rulesVersion: rules, techs, units: [], cities: [], currentSeat: 0 };
       const w = { id: 50, owner: 0, type: "warrior", ...g.coord(l), mp: 2, hp: 10 };
       const out = reachableTiles({ ...st, units: [w] }, w).get(c);
@@ -93,6 +93,17 @@ ok(unitMoveCost(canoe, { id: 3, owner: 0, type: "warrior", q: 0, r: 0, gear: { h
         const ashore = applyMove({ ...st, units: [fromC] }, 0, 50, land.q, land.r).state.units.find(u => u.id === 50);
         ok(ashore.mp === 0 && ashore.riverStep && !canAct({ ...st, units: [ashore] }, ashore), "v40: i land: inga poäng, kan inte göra något");
       } else if (rules === 39) ok(land.left > 0 || !land.stop, "v39: poäng kvar efter steget i land");
+      // regelversion 41 (Gustafs beslut 2026-12-17): samma för arbetare och bosättare; före 41 inget straff för dem
+      for (const type of ["worker", "settler"]) {
+        const civ = { id: 60, owner: 0, type, ...g.coord(l), mp: 2 };
+        const out2 = reachableTiles({ ...st, units: [civ] }, civ).get(c);
+        if (!out2) continue;
+        ok(rules >= 41 ? out2.left === 0 && out2.stop : !out2.stop, `v${rules}: ${type} ut på vattnet`);
+        const fromW = { ...civ, ...g.coord(c), mp: 2 };
+        const land2 = reachableTiles({ ...st, units: [fromW] }, fromW).get(l);
+        ok(rules >= 41 ? land2?.left === 0 && land2?.stop : !!land2 && !land2.stop, `v${rules}: ${type} i land`);
+        if (rules >= 41) ok(!reachableTiles({ ...st, units: [{ ...fromW, mp: 1 }] }, { ...fromW, mp: 1 }).has(l), `v41: ${type} i land utan alla poäng`);
+      }
     }
   }
   ok(cases >= 3, `för få fall (${cases})`);

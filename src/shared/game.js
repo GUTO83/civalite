@@ -64,6 +64,9 @@ import { GAME_TEMPOS } from "./players.js";
 //  38: en utvunnen resurs ger 1 eller 2 (50 %) till boningen; mängden hör till rutan och resursen och är alltid densamma,
 //      även om utvinningen förstörs och görs om, byter boning eller tas av en annan spelare. Resurser som ger mat ger alltid 1
 //      (och 1 mat). Spelaren ser mängden först när rutan utvinns (resourceAmount; Gustafs beslut 2026-12-16; version 37: alltid 1)
+//  41: samma regler för arbetare och bosättare som för stridande enheter när de går ut på vattnet (all förflyttning förbrukad)
+//      och i land (bara som turens första steg med alla poäng, och sedan all förflyttning förbrukad); via egen hamn utan straff
+//      (Gustafs beslut 2026-12-17; version 40: bara stridande enheter)
 //  40: en stridande enhet som går i land från vattnet (kanot, eka eller galär) får all förflyttning förbrukad, även extrasteget,
 //      och kan inte göra något mer den rundan (Gustafs beslut 2026-12-17; via egen hamn som förut utan straff). Den går
 //      fortfarande bara i land som turens första steg med alla poäng. Version 39: poängen som blev kvar fick användas
@@ -89,7 +92,7 @@ import { GAME_TEMPOS } from "./players.js";
 //      första steg med alla poäng kvar (Gustafs önskemål 2026-12-15; version 28: som andra steg)
 //  28: en boning som anläggs av en bosättare med hemboning kostar den hemboningen FOUNDED_FOOD (2) mat per runda så länge båda
 //      har samma ägare (city.founder), och en bosättare kan inte överlåtas till en annan boning (Gustafs beslut 2026-12-15)
-export const RULES_VERSION = 40;
+export const RULES_VERSION = 41;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const PLAYER_COLORS = ["#d8453d", "#3a7bd5", "#e9b824", "#8e5cc9", "#2fa36b", "#e27b2e"];
@@ -2065,7 +2068,8 @@ export function reachableTiles(world, unit, opts = {}) {
   const fullMoves = movesLeft(unit) >= maxMoves(unit);
   // regelversion 29 (Gustafs önskemål 2026-12-15): stridande enheter – ut på vattnet tar all förflyttning, i land bara som
   // turens första steg med alla poäng kvar
-  const canoeRule = rulesAtLeast(world, 29) && !!UNIT_TYPES[unit.type]?.strength && !UNIT_TYPES[unit.type]?.civilian;
+  // regelversion 41: även arbetare och bosättare
+  const canoeRule = rulesAtLeast(world, 29) && (rulesAtLeast(world, 41) || (!!UNIT_TYPES[unit.type]?.strength && !UNIT_TYPES[unit.type]?.civilian));
   const wet = k => tileMoveCost(world.map, k) == null;
   // viaRiver: kom figuren hit längs floden (eller över en bro)? Efter ett steg in på en flodruta utifrån får den
   // inte gå vidare med extrasteget (Gustafs beslut 2026-12-04); unit.viaRiver === false sparas av applyMove.
