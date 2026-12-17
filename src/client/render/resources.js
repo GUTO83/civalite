@@ -86,21 +86,16 @@ const ONE = {
     }
     return g;
   },
-  // Koppar: en trave tackor, smalare upptill, i bronsmedaljens färg (Gustafs önskemål 2026-12-16)
+  // Koppar: en tacka (smalare upptill) i bronsmedaljens färg; flera ligger utspridda på rutan (Gustafs önskemål 2026-12-17)
   ingots(color) {
-    const g = new THREE.Group();
     const bar = geo("ingot", () => {
       const b = new THREE.CylinderGeometry(0.035, 0.05, 0.035, 4, 1);   // fyrsidig stympad pyramid
       b.rotateY(Math.PI / 4);
       b.scale(1, 1, 2.2);
       return b;
     });
-    // [x, y, z, vridning, ljushet]: tre i botten, två i mitten (på tvären), en överst
-    for (const [x, y, z, ry, c] of [
-      [-0.075, 0.018, 0, 0, 1], [0, 0.018, 0, 0, 0.9], [0.075, 0.018, 0, 0, 1.05],
-      [0, 0.053, -0.04, Math.PI / 2, 1.1], [0, 0.053, 0.04, Math.PI / 2, 0.95],
-      [0, 0.088, 0, 0, 1.15],
-    ]) g.add(part(bar, darker(color, c), x, y, z, 0, ry, 0));
+    const g = new THREE.Group();
+    g.add(part(bar, color, 0, 0.018, 0));
     return g;
   },
   // Häst: en liten häst med man och svans (Gustafs beslut 2026-12-04)
@@ -181,7 +176,8 @@ const MODELS = {
   deer: c => cluster(ONE.deer, c, [[0, 0, 1.6, 0], [0.24, 0.12, 1.35, -0.9], [-0.08, 0.26, 1, 0.8]]),
   stones: c => cluster(ONE.stones, c, [[0, 0, 1.6, 0]]),
   shards: c => cluster(ONE.shards, c, [[0, 0, 1.7, 0]]),
-  ingots: c => cluster(ONE.ingots, c, [[0, 0, 1.6, 0]]),
+  // utspridda tackor, större än förut (Gustafs önskemål 2026-12-17)
+  ingots: c => cluster(ONE.ingots, c, [[-0.26, -0.04, 2.2, 0.3], [0.02, 0.2, 2.1, -0.9], [0.26, -0.06, 2.2, 1.2], [-0.02, -0.26, 2, 2.1]]),
   horse: c => cluster(ONE.horse, c, [[0, 0, 1.6, 0], [0.24, 0.12, 1.35, 0.9], [-0.08, 0.26, 1.15, -0.7]]),
   fish: c => cluster(ONE.fish, c, [[0, 0, 1.7, 0], [0.22, 0.14, 1.4, 2.2], [-0.14, 0.2, 1.2, 4]]),
   // boskap: en ko och ett får
