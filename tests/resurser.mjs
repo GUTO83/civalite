@@ -89,5 +89,9 @@ if (resourceEffects("stone").join() !== "Ger inget än") { bad++; console.log("s
   if (p({ wood: 1 }, 33) - p({}, 33) !== 1) { bad++; console.log("v33: ett trä ska ge +1"); }
   if (p({ wood: 3, flint: 2 }, 32) !== p({}, 32)) { bad++; console.log("v32: ingen produktion från resurser"); }
   if (!resourceEffects("flint", { rulesVersion: 33 }).some(t => t.includes("produktion"))) { bad++; console.log("flinta: förklaringen saknar produktion"); }
+  // hästar: +1 produktion som trä från regelversion 45 (Gustafs beslut 2026-12-17)
+  if (p({ horse: 2 }, 45) - p({}, 45) !== 1) { bad++; console.log("v45: hästar ska ge +1 oavsett antal"); }
+  if (p({ horse: 2 }, 44) !== p({}, 44)) { bad++; console.log("v44: hästar ger ingen produktion"); }
+  if (resourceEffects("horse", { rulesVersion: 44 }).some(t => t.includes("produktion"))) { bad++; console.log("v44: hästarnas förklaring nämner produktion"); }
 }
 console.log({ maps, ...counts, woods, hidden, bad, leaks });

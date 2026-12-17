@@ -64,6 +64,8 @@ import { GAME_TEMPOS } from "./players.js";
 //  38: en utvunnen resurs ger 1 eller 2 (50 %) till boningen; mängden hör till rutan och resursen och är alltid densamma,
 //      även om utvinningen förstörs och görs om, byter boning eller tas av en annan spelare. Resurser som ger mat ger alltid 1
 //      (och 1 mat). Spelaren ser mängden först när rutan utvinns (resourceAmount; Gustafs beslut 2026-12-16; version 37: alltid 1)
+//  45: hästar ger +1 produktion till boningen om den har minst en, som trä (productionRules i resources.js;
+//      Gustafs beslut 2026-12-17; version 44: hästar gav ingen produktion)
 //  44: sjöenheter (galären) kostar inte sin boning någon mat (unitUpkeep; Gustafs beslut 2026-12-17; version 43: 1 mat som andra)
 //  43: en enhet ombord på en galär kan bara gå i land, inte vidare ut på vattnet (Gustafs beslut 2026-12-17; version 42:
 //      den kunde gå över till en vattenruta i kanot)
@@ -97,7 +99,7 @@ import { GAME_TEMPOS } from "./players.js";
 //      första steg med alla poäng kvar (Gustafs önskemål 2026-12-15; version 28: som andra steg)
 //  28: en boning som anläggs av en bosättare med hemboning kostar den hemboningen FOUNDED_FOOD (2) mat per runda så länge båda
 //      har samma ägare (city.founder), och en bosättare kan inte överlåtas till en annan boning (Gustafs beslut 2026-12-15)
-export const RULES_VERSION = 44;
+export const RULES_VERSION = 45;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const PLAYER_COLORS = ["#d8453d", "#3a7bd5", "#e9b824", "#8e5cc9", "#2fa36b", "#e27b2e"];
@@ -341,7 +343,7 @@ export const CITY_CENTER_MIN = { food: 0, production: 1 };
 // rules: spelets regelversion – från 33 ger trä och flinta +1 produktion var om boningen har minst en (resourceProduction)
 export const PRODUCTION_RESOURCE_RULES = 33;
 export const resourceProduction = (resources, rules = 1) => (rules < PRODUCTION_RESOURCE_RULES ? [] : Object.entries(resources ?? {})
-  .filter(([r, n]) => n > 0 && resourceInfo(r)?.cityProduction).map(([r]) => ({ resource: r, production: resourceInfo(r).cityProduction })));
+  .filter(([r, n]) => n > 0 && resourceInfo(r)?.cityProduction && rules >= (resourceInfo(r).productionRules ?? 0)).map(([r]) => ({ resource: r, production: resourceInfo(r).cityProduction })));
 export function cityYields(map, city, speed = 1, resources = null, blocked = null, rules = 1) {
   const center = gridOf(map).index(city.q, city.r);
   let food = 0, production = 0;
@@ -507,7 +509,7 @@ export function resourceEffects(r, world = null) {
   const food = resourceInfo(r)?.cityFood;
   if (food) out.push(`+${food} mat per runda`);
   const prod = resourceInfo(r)?.cityProduction;   // regelversion 33: +1 produktion om boningen har minst en
-  if (prod && (world?.rulesVersion ?? 1) >= PRODUCTION_RESOURCE_RULES) out.push(`+${prod} produktion per runda om boningen har minst en (fler ger inte mer, även i anspråk)`);
+  if (prod && (world?.rulesVersion ?? 1) >= Math.max(PRODUCTION_RESOURCE_RULES, resourceInfo(r).productionRules ?? 0)) out.push(`+${prod} produktion per runda om boningen har minst en (fler ger inte mer, även i anspråk)`);
   for (const e of Object.values(EQUIPMENT).filter(e => e.resource === r)) {
     const who = e.units.map(t => UNIT_TYPES[t]?.name.toLowerCase()).join(" och ");
     const bonus = [e.strength ? `+${e.strength} styrka` : "", e.moves ? `+${e.moves} förflyttning` : ""].filter(Boolean).join(", ");

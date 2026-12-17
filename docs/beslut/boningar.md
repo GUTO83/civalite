@@ -172,6 +172,8 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   minst en utvunnen flinta +1, oavsett hur många den har och om de är i anspråk (`cityProduction` i resources.js,
   `resourceProduction`/`cityYields` i game.js; läggs till efter spelets hastighet, som Redskapsboden). Översikten visar raden
   "varav resurser: +1 från trä, +1 från flinta" under Produktion, och resursens inforuta säger det.
+- Gustafs beslut 2026-12-17 (v0.538, regelversion 45): hästar ger också +1 produktion om boningen har minst en, oavsett
+  antal, som trä (`productionRules: 45` i resources.js).
 - Gustafs beslut 2026-12-15 (v0.478, regelversion 35): kostnaden på 2 mat per runda för boningar som en boningens bosättare anlagt
   tas bort (`foundedUpkeep` ger 0 från version 35, `founder` sätts inte längre). Bosättare kan fortfarande inte överlåtas. De
   pågående spelen AA5T och PH2M lyftes från 34 till 35 (nystartade, Gustafs beslut).

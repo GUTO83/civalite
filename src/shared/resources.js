@@ -26,6 +26,7 @@
 //   cityFood  mat per runda som boningen får för varje sådan resurs den har (Gustafs beslut 2026-12-04)
 //   cityProduction  produktion per runda som boningen får om den har minst en sådan resurs, oavsett hur många och om de är
 //             i anspråk (regelversion 33, Gustafs beslut 2026-12-15)
+//   productionRules  regelversionen där cityProduction börjar gälla för resursen, om senare än 33 (hästar: 45)
 //   look      utseende: model (form: "sheaf", "fish", "stones", "shards", "deer", "horse", "cattle", "ingots") och color (huvudfärg)
 //
 // En ruta har högst en utströdd resurs (plus de som följer terrängen). De utströdda prövas i
@@ -77,6 +78,8 @@ export const RESOURCES = {
     name: "Hästar",
     place: { terrains: ["field", "tundra"], chance: 0.06 },
     revealedBy: "horsetaming",
+    cityProduction: 1,          // som trä, från regelversion 45 (Gustafs beslut 2026-12-17)
+    productionRules: 45,
     improvement: "pasture",
     look: { model: "horse", color: 0x7a5236 },
   },
