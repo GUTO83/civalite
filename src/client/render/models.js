@@ -114,13 +114,16 @@ function seatInCanoe(model, afloat) {
 // Byt sockeln mot en båt (afloat = true) eller tillbaka. ms > 0: båten växer fram (eller krymper bort) under så lång tid.
 // Arbetare får en flotte, stridande enheter en kanot.
 // Ställer en enhet på galärens däck (Gustafs beslut 2026-12-16): bakom masten, 0,72 av sin storlek, utan sockel
+// galären 10 % mindre (Gustafs önskemål 2026-12-17); enheten på däck behåller sin storlek
+const GALLEY_SCALE = 0.9;
 export function putAboard(ship, unit) {
   const deck = ship.getObjectByName("ship");
   const foot = unit.getObjectByName("base");
   if (!deck) return;
   if (foot) foot.visible = false;
-  unit.scale.setScalar(0.72);
-  unit.position.set(0, 0.13 - 0.07 * 0.72, -0.26);
+  const k = 0.72 / GALLEY_SCALE;
+  unit.scale.setScalar(k);
+  unit.position.set(0, 0.13 - 0.07 * k, -0.26);
   unit.rotation.set(0, 0, 0);
   deck.add(unit);
 }
@@ -630,11 +633,11 @@ export function makeUnit(type, color, gear = {}, civ = null, era = null) {
   foot.name = "base";
   root.add(foot);
   if (type === "galley") {
-    // galären (Gustafs beslut 2026-12-16): ingen sockel; skeppet i 1,12 av sin egen storlek (root har 1,3)
+    // galären (Gustafs beslut 2026-12-16): ingen sockel; skeppet i 1,12 × GALLEY_SCALE av sin egen storlek (root har 1,3)
     foot.visible = false;
     const ship = makeGalley(color);
     ship.name = "ship";
-    ship.scale.setScalar(1.12 / 1.3);
+    ship.scale.setScalar(1.12 * GALLEY_SCALE / 1.3);
     root.add(ship);
     root.scale.setScalar(1.3);
     Object.assign(root.userData, { type, civ, era, naval: true });
