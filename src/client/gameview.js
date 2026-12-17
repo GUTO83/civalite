@@ -2279,9 +2279,10 @@ async function walkOwn(unitId, path) {
   const token = {};
   walking = { pending: null };
   model.scale.setScalar(1.3);   // full storlek om den delade ruta
-  for (const step of path.slice(1)) {
+  for (let n = 1; n < path.length; n++) {
+    const step = path[n], float = onWater(path[n - 1]) && onWater(step);   // vatten till vatten: flyter
     setAfloat(model, onWater(step), 450);   // ut på vattnet: sockeln blir en båt (och tillbaka i land)
-    await stepTo(model, nearX(standPoint(step), model.position.x), token);
+    await stepTo(model, nearX(standPoint(step), model.position.x), token, null, { float });
   }
   headings.set(headingKey(unitId), model.rotation.y);   // står kvar vänd åt det hållet den gick
   const pending = walking.pending;
@@ -2364,7 +2365,7 @@ async function playReplay() {
     model.rotation.y = 0;   // mot kameran
     view.scene.add(model);
     token.model = model;
-    let prev = null;
+    let prev = null, prevStep = null;
     for (const step of ev.path) {
       if (token.stopped) break;
       if (!step) { model.visible = false; prev = null; await sleep(250, token); continue; }   // utom synhåll
@@ -2378,10 +2379,10 @@ async function playReplay() {
         await sleep(300, token);
       } else {
         setAfloat(model, onWater(step), 450);
-        await stepTo(model, nearX(to.clone(), model.position.x), token, followCam);
+        await stepTo(model, nearX(to.clone(), model.position.x), token, followCam, { float: !!prevStep && onWater(prevStep) && onWater(step) });
         headings.set(headingKey(ev.unit.id), model.rotation.y);
       }
-      prev = to;
+      prev = to; prevStep = step;
     }
     await sleep(450, token);
     // står den kvar inom synhåll där den slutade: låt figuren stå kvar resten av uppspelningen

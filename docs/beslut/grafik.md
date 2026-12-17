@@ -203,3 +203,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-17 (v0.513): antika krigarens svärd 30 % större; skölden hos antika krigare och spjutmän brun i stället för spelarfärg.
 - Gustafs önskemål 2026-12-17 (v0.517): förädlingar på kullar (gruvor m.m.) står på kullens yta (lägsta punkten under jordplattan) i stället för kullens fasta höjd; koppargruvans ingång flyttad fram så att den syns utanför kupolen.
 - Gustafs önskemål 2026-12-17 (v0.518): kopparvapnens koppar ljusare (0xe0935a); med kopparvapen är skölden 25 % större och i koppar (kant och buckla i brons).
+- Gustafs önskemål 2026-12-17 (v0.520): enheter som går från vatten till vatten (kanot, eka, galär) flyter fram utan hopp och lite lugnare (`stepTo(..., { float })` i animate.js, 480 ms i stället för 300); på land och vid i- och urstigning hoppar de som förut.

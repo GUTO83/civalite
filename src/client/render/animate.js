@@ -48,12 +48,14 @@ export function turnTowards(model, to, token = {}) {
   return tween(80 + 170 * Math.abs(diff) / Math.PI, k => { model.rotation.y = from + diff * smooth(k); }, token);
 }
 
-// Ett steg till en grannruta: vrid sig dit och hoppa fram (to är redan rätt sida om kartans kant)
-export const STEP_MS = 300, STEP_HOP = 0.22;
-export async function stepTo(model, to, token, follow = null) {
+// Ett steg till en grannruta: vrid sig dit och hoppa fram (to är redan rätt sida om kartans kant).
+// float: från vatten till vatten (kanot, eka, galär) flyter den i stället, utan hopp och lite lugnare (Gustafs önskemål 2026-12-17)
+export const STEP_MS = 300, STEP_HOP = 0.22, FLOAT_MS = 480;
+export async function stepTo(model, to, token, follow = null, { float = false } = {}) {
   await turnTowards(model, to, token);
   if (token.stopped) return;
   const from = model.position.clone();
+  if (float) return glide(model, from, to, FLOAT_MS, token, { follow });
   playOnce(model, "walk", STEP_MS);   // benen (modellfiler); hoppet fram är detsamma för alla
   return glide(model, from, to, STEP_MS, token, { hop: STEP_HOP, follow });
 }
