@@ -663,6 +663,11 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
     const { q, r: row } = grid.coord(i);
     const { x, z } = grid.pos(q, row);
     model.position.set(x - 0.42, isSea(t) ? WATER_TOP : standHeight(t), z - 0.3);
+    // på en kulle: varje del ligger på kullens yta där den står, i stället för på en fast höjd (Gustafs önskemål 2026-12-17)
+    if (terrainInfo(t).look?.decor === "hills") {
+      model.position.y = LAND_TOP + 0.003;
+      for (const c of model.children) c.position.y += hillSurface(i, x, z, -0.42 + c.position.x, -0.3 + c.position.z) - 0.004;
+    }
     model.userData.fogTile = i;
     group.add(model);
   }

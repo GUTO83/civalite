@@ -86,7 +86,7 @@ const ONE = {
     }
     return g;
   },
-  // Koppar: en tacka (smalare upptill) i bronsmedaljens färg; flera ligger utspridda på rutan (Gustafs önskemål 2026-12-17)
+  // Koppar: en tacka (smalare upptill) i blank metall, med en ljusare blänk på ovansidan (Gustafs önskemål 2026-12-17)
   ingots(color) {
     const bar = geo("ingot", () => {
       const b = new THREE.CylinderGeometry(0.035, 0.05, 0.035, 4, 1);   // fyrsidig stympad pyramid
@@ -94,8 +94,13 @@ const ONE = {
       b.scale(1, 1, 2.2);
       return b;
     });
+    const shine = geo("ingotShine", () => new THREE.BoxGeometry(0.046, 0.003, 0.11));
     const g = new THREE.Group();
-    g.add(part(bar, color, 0, 0.018, 0));
+    const body = new THREE.Mesh(bar, material(color, "metal"));
+    body.position.y = 0.018; body.castShadow = true;
+    const top = new THREE.Mesh(shine, material(0xf0b47a, "metal"));
+    top.position.y = 0.036;
+    g.add(body, top);
     return g;
   },
   // Häst: en liten häst med man och svans (Gustafs beslut 2026-12-04)
@@ -176,8 +181,14 @@ const MODELS = {
   deer: c => cluster(ONE.deer, c, [[0, 0, 1.6, 0], [0.24, 0.12, 1.35, -0.9], [-0.08, 0.26, 1, 0.8]]),
   stones: c => cluster(ONE.stones, c, [[0, 0, 1.6, 0]]),
   shards: c => cluster(ONE.shards, c, [[0, 0, 1.7, 0]]),
-  // utspridda tackor, större än förut (Gustafs önskemål 2026-12-17)
-  ingots: c => cluster(ONE.ingots, c, [[-0.26, -0.04, 2.2, 0.3], [0.02, 0.2, 2.1, -0.9], [0.26, -0.06, 2.2, 1.2], [-0.02, -0.26, 2, 2.1]]),
+  // utspridda tackor; en ligger snett över en annan (Gustafs önskemål 2026-12-17)
+  ingots: c => {
+    const g = cluster(ONE.ingots, c, [[-0.24, -0.02, 1.75, 0.3], [0.02, 0.18, 1.7, -0.9], [0.24, -0.06, 1.75, 1.2], [-0.04, -0.22, 1.6, 2.1]]);
+    const over = cluster(ONE.ingots, c, [[0.17, 0.02, 1.65, 0.4]]).children[0];   // vilar på tackan till höger, lite på sned
+    over.position.y = 0.055; over.rotation.z = 0.22;
+    g.add(over);
+    return g;
+  },
   horse: c => cluster(ONE.horse, c, [[0, 0, 1.6, 0], [0.24, 0.12, 1.35, 0.9], [-0.08, 0.26, 1.15, -0.7]]),
   fish: c => cluster(ONE.fish, c, [[0, 0, 1.7, 0], [0.22, 0.14, 1.4, 2.2], [-0.14, 0.2, 1.2, 4]]),
   // boskap: en ko och ett får

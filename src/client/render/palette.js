@@ -90,6 +90,7 @@ export const SURFACES = {
   figure: { roughness: 0.85, metalness: 0 },      // figurer och boningar
   prop: { roughness: 0.8, metalness: 0 },         // resurser och staket
   water: { roughness: 0.35, metalness: 0.05 },    // floder och hav
+  metal: { roughness: 0.3, metalness: 0.35 },      // blank metall (kopparns tackor); utan miljökarta blir hög metalness mörk
 };
 
 // En färg med spelets färgton (TONE). Ger ett hextal.
