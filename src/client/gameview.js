@@ -2194,6 +2194,20 @@ function onTile(tile, { orders = true, hitUnitId = null } = {}) {
   // Vill man gå till dess ruta trycker man på marken runt figuren.
   const mine = pv.units.filter(u => u.owner === seat && u.q === tile.q && u.r === tile.r);
   const hitMine = hitUnitId != null && mine.some(u => u.id === hitUnitId);
+  // vald galär med en enhet ombord och tryck på land utan egen enhet: fråga om landsättning (Gustafs önskemål 2026-12-17)
+  const ship = orders && myTurn() ? pv.units.find(u => u.id === selectedId && UNIT_TYPES[u.type]?.naval) : null;
+  const cargo = ship ? pv.units.find(u => u.aboard === ship.id && u.owner === seat) : null;
+  if (cargo && !onWater([tile.q, tile.r]) && !mine.length) {
+    const world = { map: pv.map, units: pv.units, cities: pv.cities, techs: pv.techs, relationTo: relationNow, rulesVersion: pv.rulesVersion,
+      foreignBorders: pv.foreignBorders, passage: pv.passage };
+    const reach = reachableTiles(world, cargo);
+    if (reach.get(tile.index)) {
+      const name = (UNIT_TYPES[cargo.type]?.name ?? "enheten").toLowerCase();
+      showNotice(`Landsätta ${name}?`, (pv.rulesVersion ?? 1) >= 42 ? "Det tar både enhetens och galärens förflyttning den här rundan." : "", null, null,
+        { yes: () => { selectedId = cargo.id; shown.reach = reach; giveOrder(tile); }, no: () => {}, yesText: "Ja", noText: "Nej" });
+      return;
+    }
+  }
   if (orders && !hitMine && giveOrder(tile)) return;
   // tryck på en egen figur som den valda kan byta plats med: fråga om byte eller att välja den (Gustafs önskemål
   // 2026-12-10; på mobilen täcker figuren nästan hela rutan, så det var svårt att träffa marken runt den)

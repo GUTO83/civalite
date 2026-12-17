@@ -64,6 +64,8 @@ import { GAME_TEMPOS } from "./players.js";
 //  38: en utvunnen resurs ger 1 eller 2 (50 %) till boningen; mängden hör till rutan och resursen och är alltid densamma,
 //      även om utvinningen förstörs och görs om, byter boning eller tas av en annan spelare. Resurser som ger mat ger alltid 1
 //      (och 1 mat). Spelaren ser mängden först när rutan utvinns (resourceAmount; Gustafs beslut 2026-12-16; version 37: alltid 1)
+//  42: att gå ombord på en galär och att landsättas från den förbrukar också galärens förflyttning (Gustafs beslut 2026-12-17;
+//      Claudes val: i en egen hamn inget straff, som för enheten). Version 41: bara enhetens
 //  41: samma regler för arbetare och bosättare som för stridande enheter när de går ut på vattnet (all förflyttning förbrukad)
 //      och i land (bara som turens första steg med alla poäng, och sedan all förflyttning förbrukad); via egen hamn utan straff
 //      (Gustafs beslut 2026-12-17; version 40: bara stridande enheter)
@@ -92,7 +94,7 @@ import { GAME_TEMPOS } from "./players.js";
 //      första steg med alla poäng kvar (Gustafs önskemål 2026-12-15; version 28: som andra steg)
 //  28: en boning som anläggs av en bosättare med hemboning kostar den hemboningen FOUNDED_FOOD (2) mat per runda så länge båda
 //      har samma ägare (city.founder), och en bosättare kan inte överlåtas till en annan boning (Gustafs beslut 2026-12-15)
-export const RULES_VERSION = 41;
+export const RULES_VERSION = 42;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const PLAYER_COLORS = ["#d8453d", "#3a7bd5", "#e9b824", "#8e5cc9", "#2fa36b", "#e27b2e"];
@@ -2267,6 +2269,11 @@ export function applyMove(state, seat, unitId, q, r, choice = null) {
   // målrutans riktiga koordinater (runt jorden kan samma ruta skrivas på två sätt)
   // en arbetare som går iväg avbryter sitt arbete, och en förskansad figur som går är inte förskansad längre
   const swap = target.swap;
+  const wetAt = k => tileMoveCost(state.map, k) == null, inHarbor = k => harborOwner(state, k) === seat;
+  const fromIdx = grid.index(unit.q, unit.r), toIdx = grid.index(target.q, target.r);
+  const shipSpent = !rulesAtLeast(state, 42) ? null
+    : target.board != null && !inHarbor(toIdx) ? target.board
+    : unit.aboard != null && !wetAt(toIdx) && !inHarbor(fromIdx) ? unit.aboard : null;
   const units = state.units.map(u => {
     if (swap && u.id === swap.id) {
       // platsbyte: den andra figuren går till figurens förra ruta (avbryter arbete och förskansning som ett vanligt steg)
@@ -2275,6 +2282,8 @@ export function applyMove(state, seat, unitId, q, r, choice = null) {
     }
     // enheten galären bär följer med (Gustafs beslut 2026-12-16)
     if (u.aboard === unitId) return { ...u, q: target.q, r: target.r };
+    // regelversion 42: ombordstigning och landsättning tar också galärens förflyttning (inte i egen hamn)
+    if (shipSpent != null && u.id === shipSpent) return { ...u, mp: 0, riverStep: true };
     if (u.id !== unitId) return u;
     const { work, fortify, viaRiver: _prev, aboard: _was, ...rest } = u;   // går man från galären är man inte ombord längre
     const [a, b] = target.path.slice(-2).map(([pq, pr]) => ({ q: pq, r: pr }));

@@ -53,6 +53,11 @@ for (let seed = 1; seed < 120 && cases < 3; seed++) {
   ok(step?.board === gal.id && step.left === 0, `ombord: ${JSON.stringify(step && { board: step.board, left: step.left })}`);
   st = applyMove(st, 0, 600, ...Object.values(g.coord(coast))).state;
   ok(st.units.find(u => u.id === 600)?.aboard === gal.id, "krigaren ska vara ombord");
+  {
+    const pre = { ...st, units: st.units.filter(u => u.id !== 600).concat([w]) };
+    const in42 = applyMove({ ...pre, rulesVersion: 42 }, 0, 600, ...Object.values(g.coord(coast))).state;
+    ok(in42.units.find(u => u.id === gal.id).mp === 3, "v42: ombord i egen hamn tar inte galärens förflyttning");
+  }
   ok(playerView(st, 1).units.find(u => u.id === 600)?.aboard === gal.id || !playerView(st, 1).units.some(u => u.id === 600), "andra ser att den är ombord");
   // en till får inte plats
   const w3 = { id: 601, owner: 0, type: "archer", ...g.coord(land), mp: 2, hp: 10 };
@@ -73,6 +78,15 @@ for (let seed = 1; seed < 120 && cases < 3; seed++) {
       ok(!reachableTiles({ ...st, units: st.units.map(u => (u.id === 600 ? { ...u, mp: 1 } : u)) }, { ...c, mp: 1 }).has(shore), "i land kräver alla poäng");
       const land2 = applyMove({ ...st, units: st.units.map(u => (u.id === 600 ? { ...u, mp: 2 } : u)) }, 0, 600, ...Object.values(g.coord(shore))).state;
       ok(land2.units.find(u => u.id === 600)?.aboard == null, "i land: inte ombord längre");
+      // regelversion 42 (Gustafs beslut 2026-12-17): landsättning och ombordstigning tar också galärens förflyttning
+      const galMp = x => x.units.find(u => u.id === gal.id);
+      const land42 = applyMove({ ...st, rulesVersion: 42, units: st.units.map(u => (u.id === 600 ? { ...u, mp: 2 } : u)) }, 0, 600, ...Object.values(g.coord(shore))).state;
+      ok(galMp(land42).mp === 0 && galMp(land42).riverStep, "v42: landsättning tar galärens förflyttning");
+      const old = applyMove({ ...st, rulesVersion: 41, units: st.units.map(u => (u.id === 600 ? { ...u, mp: 2 } : u)) }, 0, 600, ...Object.values(g.coord(shore))).state;
+      ok(galMp(old).mp === galMp(st).mp, "v41: galären behåller sin förflyttning vid landsättning");
+      const back = { ...land42, units: land42.units.map(u => (u.id === gal.id ? { ...u, mp: 3, riverStep: false } : u.id === 600 ? { ...u, mp: 2, riverStep: false } : u)) };
+      const boarded = applyMove(back, 0, 600, ...Object.values(g.coord(dest))).state;
+      ok(boarded.units.find(u => u.id === 600)?.aboard === gal.id && galMp(boarded).mp === 0, "v42: ombordstigning utanför hamn tar galärens förflyttning");
     }
     // träet försvinner: galären (med lasten) försvinner efter 3 rundor
     {
