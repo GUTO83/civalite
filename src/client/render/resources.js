@@ -283,9 +283,10 @@ const BUILDINGS = {
   // Koppargruva: som flintans gruva men berget har ett rundat tak (Gustafs önskemål 2026-12-16)
   copperMine(g) {
     g.add(part(dome(0.25, 7), B.rockHill, -0.02, 0, -0.08, 0, 0.3, 0));
-    g.add(part(box(0.13, 0.12, 0.03), B.door, -0.02, 0.06, 0.1));
-    for (const s of [-1, 1]) g.add(part(box(0.022, 0.14, 0.022), B.fence, -0.02 + s * 0.075, 0.07, 0.115));
-    g.add(part(box(0.19, 0.025, 0.03), B.fence, -0.02, 0.145, 0.115));
+    // ingången framför kupolen (förut låg den inne i den och syntes inte; Gustafs önskemål 2026-12-17)
+    g.add(part(box(0.13, 0.12, 0.06), B.door, -0.02, 0.06, 0.15));
+    for (const s of [-1, 1]) g.add(part(box(0.022, 0.14, 0.022), B.fence, -0.02 + s * 0.075, 0.07, 0.185));
+    g.add(part(box(0.19, 0.025, 0.03), B.fence, -0.02, 0.145, 0.185));
     g.add(part(box(0.1, 0.05, 0.07), B.metal, 0.17, 0.065, 0.2, 0, 0.3, 0));
     for (const x of [0.13, 0.21]) g.add(part(cyl(0.022, 0.022, 0.012, 8), B.door, x, 0.03, 0.2, 0, 0, Math.PI / 2));
   },

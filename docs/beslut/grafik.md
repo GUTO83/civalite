@@ -201,3 +201,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   i palette.js) med en ljusare blänk ovanpå. Resurser på kullar (flinta, koppar, sten …) ligger på kullens yta: varje del får
   höjden från `hillSurface` där den står, i stället för kullens fasta höjd (de svävade).
 - Gustafs önskemål 2026-12-17 (v0.513): antika krigarens svärd 30 % större; skölden hos antika krigare och spjutmän brun i stället för spelarfärg.
+- Gustafs önskemål 2026-12-17 (v0.517): förädlingar på kullar (gruvor m.m.) står på kullens yta (lägsta punkten under jordplattan) i stället för kullens fasta höjd; koppargruvans ingång flyttad fram så att den syns utanför kupolen.

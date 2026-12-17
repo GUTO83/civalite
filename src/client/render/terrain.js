@@ -681,6 +681,11 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
     const { x, z } = grid.pos(q, row);
     const building = makeImprovementMarker(kind);
     building.position.set(x + 0.22, standHeight(t), z - 0.34);
+    // på en kulle: på kullens yta (den lägsta punkten under jordplattan, så att inget svävar; Gustafs önskemål 2026-12-17)
+    if (terrainInfo(t).look?.decor === "hills") {
+      const pts = [[0, 0], ...[0, 1, 2, 3, 4, 5].map(k => [0.24 * Math.cos(k * Math.PI / 3), 0.24 * Math.sin(k * Math.PI / 3)])];
+      building.position.y = LAND_TOP + 0.003 + Math.min(...pts.map(([dx, dz]) => hillSurface(i, x, z, 0.22 + dx, -0.34 + dz)));
+    }
     building.userData.fogTile = i;
     group.add(building);
   }
