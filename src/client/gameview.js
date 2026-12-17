@@ -8,14 +8,14 @@ import { DIRS as HEX_DIRS } from "../shared/hex.js";
 import { createScene } from "./render/scene.js";
 import { buildTerrain, makeSelectionRing, LAND_TOP, surfaceHeight } from "./render/terrain.js";
 import { makeUnit, setAfloat, putAboard, makeDust, addTorch, makeCityPiece, makePalisade, makeHarbor, makePillageRuins, makeFlag, makeRuins, makeNamePlate, addHealthBar, addStrengthBadge, addFortifyShield, animateShields, onModelsLoaded, makeArrow, PLAYER_COLORS } from "./render/models.js";
-import { makeTileMark, makeFootRing, pulseFootRing, makeMoveGlow, pulseMoveGlow } from "./render/markers.js";
+import { makeTileMark, makeLandingArrow, makeFootRing, pulseFootRing, makeMoveGlow, pulseMoveGlow } from "./render/markers.js";
 import { buildBorders, disposeBorders } from "./render/borders.js";
 import { setLoop, updateMotions } from "./render/motions.js";
 import { sleep, glide, stepTo, lunge, shoot, growIn, point, tween } from "./render/animate.js";
 import { reachableTiles, movesLeft, maxMoves, UNIT_TYPES, tileYields, tileMoveCost, hasRiver, hasFreshWater,
   foundCityProblem, cityYields, cityTerritory, borderOwners, citySize, CITY_NAME_MAX, buildTurnsLeft, speedFactor,
   improveProblem, IMPROVE_ROUNDS, researchPerRound, maxHp, unitHp, isFortified, fortifyProblem, fortifiesAtOnce, canAct, FORTIFY_BONUS, EQUIPMENT, equipTech, equipProblem, transferTargets, unitStrength, unitRangedStrength, unitHomeCity, resourcesOnTile,
-  roadProblem, hasRoad, rulesAtLeast, unitBusy, enemyZocTiles, ROAD_ROUNDS, BUILDABLE, buildRequires, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, buildInfo, fortProblem, FORT_ROUNDS, bridgeProblem, destroyFortProblem, razeRelationRisks, improvementOwner, moveRelationRisks, attackRelationRisks, pillageProblem, pillageRelationRisks, isRanged, RELATION_NAMES, diplomacyChoices, diplomacyChoice, diplomacyDelayed, hasPassage, enemyOccupied, isCapital, foundRelationRisks, expandRelationRisks, improvementCity, cityResources, cityFood, unitUpkeep, foundedUpkeep, harborProblem, HARBOR_ROUNDS, destroyHarborProblem } from "../shared/game.js";
+  roadProblem, hasRoad, rulesAtLeast, unitBusy, enemyZocTiles, ROAD_ROUNDS, BUILDABLE, buildRequires, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, buildInfo, fortProblem, FORT_ROUNDS, bridgeProblem, destroyFortProblem, razeRelationRisks, improvementOwner, moveRelationRisks, attackRelationRisks, pillageProblem, pillageRelationRisks, isRanged, RELATION_NAMES, diplomacyChoices, diplomacyChoice, diplomacyDelayed, hasPassage, enemyOccupied, isCapital, foundRelationRisks, expandRelationRisks, improvementCity, cityResources, cityFood, unitUpkeep, foundedUpkeep, harborProblem, HARBOR_ROUNDS, destroyHarborProblem, harborShore, harborOwner } from "../shared/game.js";
 import { attackTargets, predictAttack } from "../shared/combat.js";
 import { renderAttackWindow } from "./attackwindow.js";
 import { terrainInfo, FEATURES, isSea } from "../shared/terrain.js";
@@ -529,8 +529,8 @@ function drawUnits(hidden = null, hiddenCities = null) {
   for (const k of Object.keys(pv.map.harbors ?? {})) {
     const i = Number(k), grid = gridOf(pv.map), { q, r } = grid.coord(i), { x, z } = tilePos(q, r);
     // bryggan pekar från närmaste landgranne ut mot rutans mitt
-    const land = grid.neighbors(i).find(({ j }) => j !== undefined && !isSea(pv.map.terrain[j]));
-    const lc = land ? grid.coord(land.j) : null, toward = lc ? tilePos(lc.q, lc.r) : { x, z: z - 1 };
+    const shore = harborShore(pv.map, i);
+    const lc = shore != null ? grid.coord(shore) : null, toward = lc ? tilePos(lc.q, lc.r) : { x, z: z - 1 };
     const pier = makeHarbor(colorOf(pv.map.harbors[k].owner));
     pier.position.set(x, 0.24, z);   // vattenytan (WATER_TOP i terrain.js)
     pier.rotation.y = Math.atan2(toward.x - x, toward.z - z);
@@ -587,10 +587,12 @@ function drawUnits(hidden = null, hiddenCities = null) {
 // Sidorna (0–5, som i makePalisade) där en väg går ut ur rutan: mot grannar med väg, och från en vägruta även
 // mot en boning. Sida k ligger i riktningen 120° + 60°·k.
 function roadGates(i) {
-  const pv = shown.data.view, roads = pv.map.roads ?? {};
+  const pv = shown.data.view, roads = pv.map.roads ?? {}, harbors = pv.map.harbors ?? {};
   const cityTiles = new Set(pv.cities.map(c => tileIndex(c.q, c.r))), isCity = cityTiles.has(i);
   if (!roads[i] && !isCity) return [];
-  return shown.grid.neighbors(i).filter(({ j }) => j !== undefined && (roads[j] || (!isCity && cityTiles.has(j)))).map(({ d }) => {
+  // en väg på rutan hamnens brygga går ut från fortsätter fram till bryggan (Gustafs önskemål 2026-12-17)
+  const toHarbor = j => roads[i] && harbors[j] && harborShore(pv.map, j) === i;
+  return shown.grid.neighbors(i).filter(({ j }) => j !== undefined && (roads[j] || (!isCity && cityTiles.has(j)) || toHarbor(j))).map(({ d }) => {
     const [dq, dr] = HEX_DIRS[d], a = Math.atan2(1.5 * dr, Math.sqrt(3) * (dq + dr / 2)) * 180 / Math.PI;
     return ((Math.round((a - 120) / 60) % 6) + 6) % 6;
   });
@@ -607,6 +609,12 @@ function unitGroundAt(model, i, cx, cz) {
     const h = shown.terrain.hillHeight(i, mx - cx + v.x, mz - cz + v.z);
     return h == null ? null : (h - base) / s;
   };
+}
+// Rutorna där enheten ombord kan landsättas: landrutor intill galären som den når (inte längre in i land)
+function landingTiles(ship, cargo, world) {
+  const pv = shown.data.view, reach = reachableTiles(world, cargo), at = tileIndex(ship.q, ship.r);
+  return shown.grid.neighbors(at).map(({ j }) => j).filter(j => j !== undefined && reach.get(j) && !isSea(pv.map.terrain[j])
+    && !pv.units.some(u => u.owner === shown.data.seat && tileIndex(u.q, u.r) === j && !!UNIT_TYPES[u.type]?.civilian === !!UNIT_TYPES[cargo.type]?.civilian));
 }
 // Rutmarkeringar på en kulle följer marken (null på annan terräng)
 const tileGroundAt = i => (shown.terrain.hillHeight(i, 0, 0) == null ? null : (lx, lz) => shown.terrain.hillHeight(i, lx, lz));
@@ -657,10 +665,11 @@ function drawSelection() {
       // vald galär med en egen enhet ombord: lys upp landrutorna där enheten kan landsättas, som galärens egna rutor
       // (Gustafs önskemål 2026-12-17); ett tryck där frågar om landsättning (onTile)
       const cargo = UNIT_TYPES[unit.type]?.naval ? pv.units.find(u => u.aboard === unit.id && u.owner === shown.data.seat) : null;
-      if (cargo) for (const [i, t] of reachableTiles(world, cargo)) {
-        if (shown.reach.has(i) || onWater([t.q, t.r]) || pv.units.some(u => u.owner === shown.data.seat && u.q === t.q && u.r === t.r)) continue;
-        const p = tilePos(t.q, t.r);
+      // bara kustrutorna intill galären, med en böjd pil från galären (Gustafs önskemål 2026-12-17)
+      if (cargo) for (const i of landingTiles(unit, cargo, world)) {
+        const t = shown.grid.coord(i), p = tilePos(t.q, t.r), s = tilePos(unit.q, unit.r);
         marks.add(makeTileMark("reach", p.x, p.z, tileGroundAt(i)));
+        marks.add(makeLandingArrow(p.x, p.z, s.x - p.x, s.z - p.z, tileGroundAt(i)));
       }
       // fiender på granne-rutor som figuren kan anfalla: röd ram
       shown.attacks = attackTargets(world, unit);
@@ -989,6 +998,12 @@ function drawHud() {
   const ut = UNIT_TYPES[unit.type];
   if (maxHp(unit)) details.push(Object.assign(document.createElement("span"), { textContent: `Hälsa ${unitHp(unit)} av ${maxHp(unit)} · styrka ${unitStrength(unit, shown.data.view)}`
     + (isRanged(unit) ? ` · distans ${unitRangedStrength(unit, shown.data.view)} (räckvidd ${ut.range})` : "") }));
+  // sjöenheter: lastkapacitet (Gustafs önskemål 2026-12-17)
+  if (ut?.naval) {
+    const aboard = pv.units.filter(u => u.aboard === unit.id);
+    details.push(Object.assign(document.createElement("span"), { textContent: `Last ${aboard.length} av ${ut.cargo ?? 0} landenhet${(ut.cargo ?? 0) === 1 ? "" : "er"}`
+      + (aboard.length ? ` (${aboard.map(u => (UNIT_TYPES[u.type]?.name ?? "enhet").toLowerCase()).join(", ")})` : "") }));
+  }
   if (pendingAttack?.unitId === unit.id && !replaying) showAttackWindow(unit); else if (!$("attackWindow").hidden) $("attackWindow").hidden = true;
   details.push(hint);
   if (myTurn() && shown.attacks?.size) details.push(Object.assign(document.createElement("span"), { className: "hint", textContent: (usingMouse ? "Högerklicka" : "Tryck") + (isRanged(unit) ? " på en röd ruta för att skjuta – bågskytten tar ingen skada." : " på en röd ruta för att anfalla.") }));
@@ -2221,9 +2236,12 @@ function onTile(tile, { orders = true, hitUnitId = null } = {}) {
     const world = { map: pv.map, units: pv.units, cities: pv.cities, techs: pv.techs, relationTo: relationNow, rulesVersion: pv.rulesVersion,
       foreignBorders: pv.foreignBorders, passage: pv.passage };
     const reach = reachableTiles(world, cargo);
-    if (reach.get(tile.index)) {
+    if (landingTiles(ship, cargo, world).includes(tile.index)) {
       const name = (UNIT_TYPES[cargo.type]?.name ?? "enheten").toLowerCase();
-      showNotice(`Landsätta ${name}?`, (pv.rulesVersion ?? 1) >= 42 ? "Det tar både enhetens och galärens förflyttning den här rundan." : "", null, null,
+      // i egen hamn kostar landsättningen bara steget (regelversion 41–42); texten sa förut alltid att allt gick åt
+      const harbor = harborOwner(pv, tileIndex(ship.q, ship.r)) === shown.data.seat;
+      showNotice(`Landsätta ${name}?`, harbor ? "Från egen hamn: steget i land kostar som vanligt, och galären behåller sin förflyttning."
+        : (pv.rulesVersion ?? 1) >= 42 ? "Det tar både enhetens och galärens förflyttning den här rundan." : "", null, null,
         { yes: () => { selectedId = cargo.id; shown.reach = reach; giveOrder(tile); }, no: () => {}, yesText: "Ja", noText: "Nej" });
       return;
     }

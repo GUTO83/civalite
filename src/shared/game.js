@@ -741,6 +741,10 @@ export function startFort(state, seat, unitId) {
 // gräns den ligger inom; ägaren är den boningens ägare. state.harbors: { rutindex: { city } } (map.harbors i vyn, med owner).
 export const HARBOR_ROUNDS = IMPROVE_ROUNDS, HARBOR_TECH = "sailing";
 export const harborsOf = world => world.harbors ?? world.map?.harbors ?? {};
+// Landrutan som hamnens brygga går ut från (första landgrannen), eller null. Vägen på den rutan går fram till bryggan.
+export function harborShore(map, i) {
+  return gridOf(map).neighbors(i).find(({ j }) => j !== undefined && !isSea(map.terrain[j]))?.j ?? null;
+}
 export function harborOwner(world, i) {
   const h = harborsOf(world)[i];
   if (!h) return null;

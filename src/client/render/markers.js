@@ -88,6 +88,27 @@ export function makeTileMark(kind, x, z, heightAt = null) {
   return g;
 }
 
+// Landsättning (Gustafs önskemål 2026-12-17): en böjd pil som går från galärens sida av rutan upp i en båge och ner
+// mot rutans mitt. (x, z): rutans mitt; (dx, dz): riktningen mot galären; heightAt som för makeTileMark.
+const ARROW_MAT = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.92, depthWrite: false });
+export function makeLandingArrow(x, z, dx, dz, heightAt = null) {
+  const len = Math.hypot(dx, dz) || 1, ux = dx / len, uz = dz / len;
+  const ground = (lx, lz) => (heightAt?.(lx, lz) ?? LAND_TOP) + 0.03;
+  const a = new THREE.Vector3(ux * 0.62, ground(ux * 0.62, uz * 0.62), uz * 0.62);
+  const b = new THREE.Vector3(ux * 0.08, ground(ux * 0.08, uz * 0.08) + 0.06, uz * 0.08);
+  const mid = a.clone().lerp(b, 0.5).add(new THREE.Vector3(0, 0.32, 0));
+  const curve = new THREE.QuadraticBezierCurve3(a, mid, b);
+  const g = new THREE.Group();
+  const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 20, 0.028, 6), ARROW_MAT);
+  const head = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.16, 10), ARROW_MAT);
+  const tip = curve.getPoint(1), dir = curve.getTangent(1).normalize();
+  head.position.copy(tip).addScaledVector(dir, 0.05);
+  head.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+  for (const m of [tube, head]) { m.renderOrder = 5; m.userData.ownGeometry = true; g.add(m); }
+  g.position.set(x, 0, z);
+  return g;
+}
+
 // Guldringen runt den markerade pjäsens fot (sätts på modellen, så den följer med när den går)
 const RING_GEO = new THREE.RingGeometry(0.31, 0.39, 40).rotateX(-Math.PI / 2);
 const RING_MAT = new THREE.MeshBasicMaterial({ color: K.footRing, transparent: true, opacity: 0.85, depthWrite: false,

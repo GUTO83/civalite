@@ -1,6 +1,6 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-17, main på v0.541, regelversion 45 (alla aktiva spel lyfta dit 2026-12-17).
+Senast: 2026-12-17, main på v0.542, regelversion 45 (alla aktiva spel lyfta dit 2026-12-17).
 
 ### Gjort 2026-12-16–17 (v0.501–0.532; detaljer i docs/beslut/)
 - Resurser: utvunnen resurs ger 1–2, fast per ruta (v38, boningar.md); koppar med Bronssmide, +1 produktion, tackor och gruva med
@@ -18,6 +18,9 @@ Senast: 2026-12-17, main på v0.541, regelversion 45 (alla aktiva spel lyfta dit
   pilar som fastnar i marken; en enhet ombord går inte att välja – tryck väljer galären, som styr allt.
 - v0.538 (regelversion 45): hästar ger +1 produktion som trä (boningar.md).
 - v0.539: vald galär med en enhet ombord lyser upp landrutorna där enheten kan landsättas.
+- v0.542: landsättning bara på kustrutorna intill galären, med böjd pil; vägen går fram till hamnens brygga
+  (harborShore); rätt text vid landsättning från egen hamn; galärens ruta visar last (x av 1).
+  Öppet: ska straffritt i land från egen hamn bara gälla rutan bryggan går ut från? (nu: alla landrutor intill hamnen)
 
 ### Öppet / förslag på nästa steg
 - Spelprov av galären med de nya reglerna (bygga, gå ombord, landsätta, strid på vatten).
