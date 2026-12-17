@@ -250,7 +250,7 @@ export function renderCityWindow(root, o) {
     if (city.build) body.append(el("div", "cw-hint", "Byter du bygge går produktionen förlorad och det nya börjar från noll."));
   } else {
     // Mat: hela stapeln är det som produceras, den röda delen det som äts, resten överskottet
-    const unitFood = unitUpkeep(o.units, city);   // enheterna kostar 1 mat var (Gustafs beslut 2026-12-06)
+    const unitFood = unitUpkeep(o.units, city, o.rulesVersion ?? 1);   // enheterna kostar 1 mat var (Gustafs beslut 2026-12-06)
     const daughterFood = foundedUpkeep(o.cities, city, o.rulesVersion ?? 1);   // regelversion 28: 2 mat per boning dess bosättare anlagt
     const upkeep = unitFood + daughterFood;
     const food = cityFood(map, city, speed, res, o.blocked, upkeep);

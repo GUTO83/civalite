@@ -264,7 +264,10 @@ export function applyAttack(state, seat, unitId, q, r) {
   const cargo = military ? state.units.filter(u => u.aboard === military.id) : [];   // galärens last går under med den
   const destroyed = defenderDied ? [...(military ? [military] : []), ...cargo, ...(ranged ? [] : civilians)] : [];
   const gone = new Set(destroyed.map(u => u.id));
-  if (attackerDied) gone.add(unit.id);
+  if (attackerDied) {
+    gone.add(unit.id);
+    for (const u of state.units) if (u.aboard === unit.id) gone.add(u.id);   // en galär som faller när den anfaller: lasten går under (2026-12-17)
+  }
 
   const moved = defenderDied && !attackerDied && !ranged;
   // in i en annan spelares boning: spelaren väljer sedan att ta över eller rasera den

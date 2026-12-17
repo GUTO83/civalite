@@ -1,6 +1,6 @@
 // Galär (Gustafs beslut 2026-12-16): kräver Segling och hamn, byggs i hamnen, går bara på vatten, bär en enhet på däck,
 // lasten följer med och går under med galären; en boning har bara en hamn
-import { createGame, foundCity, setCityBuild, fortifyProblem, harborProblem, endTurn, reachableTiles, applyMove, cityTerritory, playerView, disbandUnit } from "../src/shared/game.js";
+import { createGame, foundCity, setCityBuild, fortifyProblem, unitUpkeep, harborProblem, endTurn, reachableTiles, applyMove, cityTerritory, playerView, disbandUnit } from "../src/shared/game.js";
 import { isSea } from "../src/shared/terrain.js";
 import { applyAttack, attackProblem } from "../src/shared/combat.js";
 import { gridOf } from "../src/shared/grid.js";
@@ -47,6 +47,12 @@ for (let seed = 1; seed < 120 && cases < 3; seed++) {
   st = { ...st, currentSeat: 0, units: st.units.map(u => (u.id === gal.id ? { ...u, mp: 3 } : u)) };
   ok(![...reachableTiles(st, gal).keys()].some(i => !isSea(T[i])), "galären ska bara gå på vatten");
   ok(fortifyProblem(st.units.find(u => u.id === gal.id), st) === "Sjöenheter kan inte förskansa sig", "galären kan inte förskansa sig");
+  // regelversion 44 (Gustafs beslut 2026-12-17): galären kostar ingen mat; före 44 1 mat som andra enheter
+  {
+    const home = st.cities.find(c => c.id === st.units.find(u => u.id === gal.id).home);
+    const others = unitUpkeep(st.units.filter(u => u.id !== gal.id), home, 44);
+    ok(unitUpkeep(st.units, home, 44) === others && unitUpkeep(st.units, home, 43) === others + 1, "v44: galären kostar ingen mat");
+  }
   // en krigare går ombord: förflyttningen tar slut
   const w = { id: 600, owner: 0, type: "warrior", ...g.coord(land), mp: 2, hp: 10 };
   st = { ...st, units: [...st.units, w] };
@@ -113,6 +119,16 @@ for (let seed = 1; seed < 120 && cases < 3; seed++) {
         s2 = applyAttack(s2, 1, 700, ...Object.values(g.coord(dest))).state;
         ok(!s2.units.some(u => u.id === gal.id) && !s2.units.some(u => u.id === 600), "lasten ska gå under med galären");
         ok(s2.units.find(u => u.id === 700) && g.index(s2.units.find(u => u.id === 700).q, s2.units.find(u => u.id === 700).r) === dest, "anfallaren går in");
+      }
+      // den lastade galären anfaller och faller själv: lasten går under med den (2026-12-17)
+      let s4 = { ...st, currentSeat: 0, relations: { ...(st.relations ?? {}), "0-1": "war" },
+        units: [...st.units.map(u => (u.id === gal.id ? { ...u, hp: 1, mp: 3 } : u)), { ...enemy, hp: 10 }] };
+      if (attackProblem(s4, s4.units.find(u => u.id === gal.id), ...Object.values(g.coord(foe))) == null) {
+        let fell = false;
+        for (let t = 0; t < 20 && !fell; t++) {
+          const r = applyAttack({ ...s4, combats: t }, 0, gal.id, ...Object.values(g.coord(foe))).state;
+          if (!r.units.some(u => u.id === gal.id)) { fell = true; ok(!r.units.some(u => u.id === 600), "lasten går under när den anfallande galären faller"); }
+        }
       }
     }
   }

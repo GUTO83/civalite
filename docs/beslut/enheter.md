@@ -166,3 +166,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-17 (v0.527): med en vald galär som bär en enhet ger ett tryck på land utan egen enhet frågan
   "Landsätta …?" (Ja/Nej); Ja går enheten i land (som om den valts och fått ordern). Galären 10 % större igen (GALLEY_SCALE 0,99).
 - Gustafs beslut 2026-12-17 (v0.530, regelversion 43): en enhet ombord på en galär kan bara gå i land, inte vidare ut på vattnet. Version 42: den kunde gå över till en vattenruta i kanot.
+- Gustafs beslut 2026-12-17 (v0.531, regelversion 44): sjöenheter (galären) kostar inte sin boning någon mat (`unitUpkeep`).
+  Galären håller redan 1 trä i anspråk (v0.499) och lasten går redan under när galären sänks eller försvinner utan trä; rättat
+  samtidigt: faller en lastad galär när den själv anfaller går lasten också under (förut blev den kvar).

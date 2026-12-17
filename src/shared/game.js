@@ -64,6 +64,7 @@ import { GAME_TEMPOS } from "./players.js";
 //  38: en utvunnen resurs ger 1 eller 2 (50 %) till boningen; mängden hör till rutan och resursen och är alltid densamma,
 //      även om utvinningen förstörs och görs om, byter boning eller tas av en annan spelare. Resurser som ger mat ger alltid 1
 //      (och 1 mat). Spelaren ser mängden först när rutan utvinns (resourceAmount; Gustafs beslut 2026-12-16; version 37: alltid 1)
+//  44: sjöenheter (galären) kostar inte sin boning någon mat (unitUpkeep; Gustafs beslut 2026-12-17; version 43: 1 mat som andra)
 //  43: en enhet ombord på en galär kan bara gå i land, inte vidare ut på vattnet (Gustafs beslut 2026-12-17; version 42:
 //      den kunde gå över till en vattenruta i kanot)
 //  42: att gå ombord på en galär och att landsättas från den förbrukar också galärens förflyttning (Gustafs beslut 2026-12-17;
@@ -96,7 +97,7 @@ import { GAME_TEMPOS } from "./players.js";
 //      första steg med alla poäng kvar (Gustafs önskemål 2026-12-15; version 28: som andra steg)
 //  28: en boning som anläggs av en bosättare med hemboning kostar den hemboningen FOUNDED_FOOD (2) mat per runda så länge båda
 //      har samma ägare (city.founder), och en bosättare kan inte överlåtas till en annan boning (Gustafs beslut 2026-12-15)
-export const RULES_VERSION = 43;
+export const RULES_VERSION = 44;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const PLAYER_COLORS = ["#d8453d", "#3a7bd5", "#e9b824", "#8e5cc9", "#2fa36b", "#e27b2e"];
@@ -402,7 +403,9 @@ export function feedCity(city, surplus, hasUnits) {
 // Varje enhet kostar sin hemboning (unit.home) UNIT_FOOD mat per runda (Gustafs beslut 2026-12-06). Enheter utan
 // hemboning (startenheterna) kostar inget.
 export const UNIT_FOOD = 1;
-export const unitUpkeep = (units, city) => (units ?? []).filter(u => u.home === city.id && u.owner === city.owner).length * UNIT_FOOD;
+// rules: spelets regelversion; från 44 kostar sjöenheter ingen mat (Gustafs beslut 2026-12-17)
+export const unitUpkeep = (units, city, rules = 1) => (units ?? [])
+  .filter(u => u.home === city.id && u.owner === city.owner && !(rules >= 44 && UNIT_TYPES[u.type]?.naval)).length * UNIT_FOOD;
 // Regelversion 28 (Gustafs beslut 2026-12-15): varje boning som anlagts av en bosättare från boningen (city.founder) kostar
 // den FOUNDED_FOOD mat per runda, för alltid, så länge båda har samma ägare. city.founder sätts bara från version 28.
 export const FOUNDED_FOOD = 2;
@@ -2351,7 +2354,7 @@ export function endTurn(state, seat) {
     const res = cityResources(state, c, playerTechs(state, p));   // vilt och vete ger mat
     const blocked = enemyOccupied(state, p);   // rutor där en fiende i krig står ger inget (Gustafs önskemål 2026-12-06)
     const y = cityYields(state.map, c, speedFactor(state.settings), res, blocked, state.rulesVersion ?? 1);
-    const { surplus } = cityFood(state.map, c, speedFactor(state.settings), res, blocked, unitUpkeep(next.units, c) + foundedUpkeep(state.cities, c, state.rulesVersion ?? 1));
+    const { surplus } = cityFood(state.map, c, speedFactor(state.settings), res, blocked, unitUpkeep(next.units, c, state.rulesVersion ?? 1) + foundedUpkeep(state.cities, c, state.rulesVersion ?? 1));
     // brist på mat när ägarens tur börjar (Gustafs beslut 2026-12-06): en slumpad enhet med boningen som hemboning
     // försvinner (en per tur, så länge bristen består); finns ingen sådan krymper boningen 1 (aldrig under 1). Claudes val:
     // förrådet av mat rörs inte den turen.
