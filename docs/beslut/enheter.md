@@ -159,3 +159,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   och en ledig koppar i hemboningen; +1 styrka. Utseende: bröstharnesk och rundad hjälm i blank koppar, krigarens svärd och
   spjutmannens spjutspets i koppar (`swordsman(color, weapon, copper)` i models.js). Knappen för utrustning vars resurs inte
   syns (flintyxan efter Bronssmide) visas inte. Claudes val: ingen ny regelversion (ett nytt val, inget ändras för befintliga enheter).
+- Gustafs beslut 2026-12-17 (v0.521, regelversion 40): en stridande enhet som går i land från vattnet (kanot, eka, galär) får all förflyttning förbrukad, även extrasteget, och kan inte göra något mer den rundan (`stop` i reachableTiles). Via egen hamn som förut utan straff. Fortfarande bara som turens första steg med alla poäng (v29). Version 39: poäng kunde bli kvar.

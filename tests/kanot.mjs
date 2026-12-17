@@ -1,6 +1,6 @@
 // Kanotbygge (Gustafs beslut 2026-12-14, regelversion 25): stridande enheter går på kustvatten och sjöar (inte hav), med samma
 // regler för förflyttningen som arbetarna. Äldre spel och enheter utan teknologin: inte på vattnet.
-import { createGame, unitMoveCost, foundCityProblem, reachableTiles, applyMove } from "../src/shared/game.js";
+import { createGame, unitMoveCost, foundCityProblem, reachableTiles, applyMove, canAct } from "../src/shared/game.js";
 import { TECHS } from "../src/shared/techs.js";
 import { combatStrength, RIVER_CITY_DEFENSE } from "../src/shared/combat.js";
 import { gridOf } from "../src/shared/grid.js";
@@ -68,7 +68,7 @@ ok(unitMoveCost(canoe, { id: 3, owner: 0, type: "warrior", q: 0, r: 0, gear: { h
     if (c2 === undefined) continue;
     cases++;
     const techs = [["earlytools", "woodworking", "fishing", "canoebuilding"], ["earlytools"]];
-    for (const rules of [28, 29]) {
+    for (const rules of [28, 29, 39, 40]) {
       const st = { ...base, rulesVersion: rules, techs, units: [], cities: [], currentSeat: 0 };
       const w = { id: 50, owner: 0, type: "warrior", ...g.coord(l), mp: 2, hp: 10 };
       const out = reachableTiles({ ...st, units: [w] }, w).get(c);
@@ -86,6 +86,13 @@ ok(unitMoveCost(canoe, { id: 3, owner: 0, type: "warrior", q: 0, r: 0, gear: { h
       const fromC = { ...w, ...g.coord(c), mp: 2 };
       ok(reachableTiles({ ...st, units: [fromC] }, fromC).has(l), `v${rules}: i land med alla poäng`);
       ok(rules < 29 || !reachableTiles({ ...st, units: [{ ...fromC, mp: 1 }] }, { ...fromC, mp: 1 }).has(l), "v29: i land utan alla poäng");
+      // regelversion 40 (Gustafs beslut 2026-12-17): i land tar all förflyttning, och enheten kan inte göra något mer
+      const land = reachableTiles({ ...st, units: [fromC] }, fromC).get(l);
+      if (rules >= 40) {
+        ok(land.left === 0 && land.stop, `v40: kvar efter steget i land ${land.left}`);
+        const ashore = applyMove({ ...st, units: [fromC] }, 0, 50, land.q, land.r).state.units.find(u => u.id === 50);
+        ok(ashore.mp === 0 && ashore.riverStep && !canAct({ ...st, units: [ashore] }, ashore), "v40: i land: inga poäng, kan inte göra något");
+      } else if (rules === 39) ok(land.left > 0 || !land.stop, "v39: poäng kvar efter steget i land");
     }
   }
   ok(cases >= 3, `för få fall (${cases})`);

@@ -64,6 +64,9 @@ import { GAME_TEMPOS } from "./players.js";
 //  38: en utvunnen resurs ger 1 eller 2 (50 %) till boningen; mängden hör till rutan och resursen och är alltid densamma,
 //      även om utvinningen förstörs och görs om, byter boning eller tas av en annan spelare. Resurser som ger mat ger alltid 1
 //      (och 1 mat). Spelaren ser mängden först när rutan utvinns (resourceAmount; Gustafs beslut 2026-12-16; version 37: alltid 1)
+//  40: en stridande enhet som går i land från vattnet (kanot, eka eller galär) får all förflyttning förbrukad, även extrasteget,
+//      och kan inte göra något mer den rundan (Gustafs beslut 2026-12-17; via egen hamn som förut utan straff). Den går
+//      fortfarande bara i land som turens första steg med alla poäng. Version 39: poängen som blev kvar fick användas
 //  39: en figur som förskansar sig på en av ägarens boningar är förskansad direkt (sköld och +25 % med en gång); annars som
 //      förut, klar när ägarens nästa tur börjar (fortifiesAtOnce; Gustafs beslut 2026-12-16; version 38: alltid nästa tur)
 //  37: en enhet till häst får +25 % när striden står på fält, tundra eller öken (försvararens ruta; floden spelar ingen roll)
@@ -86,7 +89,7 @@ import { GAME_TEMPOS } from "./players.js";
 //      första steg med alla poäng kvar (Gustafs önskemål 2026-12-15; version 28: som andra steg)
 //  28: en boning som anläggs av en bosättare med hemboning kostar den hemboningen FOUNDED_FOOD (2) mat per runda så länge båda
 //      har samma ägare (city.founder), och en bosättare kan inte överlåtas till en annan boning (Gustafs beslut 2026-12-15)
-export const RULES_VERSION = 39;
+export const RULES_VERSION = 40;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const PLAYER_COLORS = ["#d8453d", "#3a7bd5", "#e9b824", "#8e5cc9", "#2fa36b", "#e27b2e"];
@@ -2093,7 +2096,8 @@ export function reachableTiles(world, unit, opts = {}) {
       // (opts.attackAt) går om förflyttningen räcker, och kostar som vanligt
       if (inZoc && blockZoc && j !== opts.attackAt) continue;
       const aboard = boards(j);   // ombord på en egen galär: resten av förflyttningen går åt
-      const left = afloat || aboard || (inZoc && !blockZoc && !(v23 && j === opts.attackAt)) ? 0 : Math.max(0, thirds(cur.left - cost));
+      const landed = ashore && rulesAtLeast(world, 40);   // i land: all förflyttning går åt (regelversion 40)
+      const left = afloat || aboard || landed || (inZoc && !blockZoc && !(v23 && j === opts.attackAt)) ? 0 : Math.max(0, thirds(cur.left - cost));
       // spärr för extrasteget bara efter ett steg in på en flodruta utifrån; att gå in på en väg utifrån
       // spärrar inte (Gustafs beslut 2026-12-04)
       // en bro (väg på flodrutan) stoppar aldrig, inte heller upp på den utifrån; bara en flodruta utan bro gör det
@@ -2103,7 +2107,7 @@ export function reachableTiles(world, unit, opts = {}) {
       if (old && (old.left > left || (old.left === left && (!old.bonus || bonus) && (old.viaRiver || !viaRiver)))) continue;
       const { q, r } = grid.coord(j);
       const step = { i: j, q, r, left, bonus, viaRiver, path: [...cur.path, [q, r]], ...(inZoc && !blockZoc ? { zoc: true } : {}),
-        ...(afloat || aboard ? { stop: true } : {}), ...(aboard ? { board: carrierAt(j).id } : {}) };
+        ...(afloat || aboard || landed ? { stop: true } : {}), ...(aboard ? { board: carrierAt(j).id } : {}) };
       if (foreignCities.has(j)) { best.set(j, { ...step, capture: true }); continue; }   // in i boningen, inte igenom
       best.set(j, step);
       queue.push(step);
