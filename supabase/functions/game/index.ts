@@ -374,6 +374,7 @@ async function startGameAction(userId: string, body: any) {
   }
   const { error: uErr } = await db.from("games").update({
     state, settings: state.settings, turn: state.turn, current_seat: state.currentSeat,
+    turn_started_at: new Date().toISOString(),   // klockan för spelets första tur börjar när spelet startar (Gustafs önskemål 2026-12-18)
   }).eq("id", game.id);
   if (uErr) throw uErr;
   await db.from("game_events").insert({ game_id: game.id, turn: state.turn, seat: null, type: "start_game", payload: { players: count } });
@@ -582,7 +583,7 @@ async function playAction(userId: string, body: any, rule: (state: any, seat: nu
 }
 
 // Turloggen (Gustafs önskemål 2026-12-13): tiden från att turen lämnades över till spelaren tills hen avslutar den.
-// Spelets första tur räknas inte (den lämnades inte över från någon). Får aldrig stoppa draget.
+// Spelets första tur räknas från att spelet startade (2026-12-18; förut räknades den inte). Får aldrig stoppa draget.
 async function logTurn(game: any, accountId: string) {
   if (!game.turn_started_at) return;
   const start = Date.parse(game.turn_started_at), end = Date.now();

@@ -247,3 +247,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs beslut 2026-12-18 (v0.562): den vars snitt är snabbare än turtempot får ingen ruta när hen går med (texterna från v0.419
   och v0.420 borttagna). Ruta bara utan snitt i tempot, vid långsammare snitt och alltid för LAN party.
 - Gustafs önskemål 2026-12-18 (v0.565): tiden på civilisationernas knappar kortas till m, h och d utan mellanslag (12m, 3,2h, 1,5d).
+- Gustafs önskemål 2026-12-18 (v0.572): spelets första tur loggas också, från att spelet startar, så att den som börjar ser sin
+  snittid på knappen direkt efter första draget (förut räknades den inte). Gäller spel som startas från och med nu.
