@@ -198,7 +198,7 @@ async function showPlayerInfo(code, seat, name) {
     const row = (tag, ...cells) => { const tr = el("tr"); tr.append(...cells.map(c => el(tag, { textContent: c }))); return tr; };
     const line = (label, x) => row("td", label, String(x.games), x.turnTime ? formatTurnTime(x.turnTime.seconds) : "–");
     $("playerStats").replaceChildren(row("th", "Speltempo", "Spel", "Snitt per drag"), line("Totalt", info),
-      ...(info.tempos ?? []).map(t => line(GAME_TEMPOS[t.tempo]?.name ?? "Äldre spel", t)));
+      ...(info.tempos ?? []).filter(t => t.tempo).map(t => line(GAME_TEMPOS[t.tempo]?.name ?? t.tempo, t)));
     $("playerStats").hidden = false;
   } catch (err) {
     $("playerFacts").textContent = err.message;

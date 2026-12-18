@@ -87,7 +87,7 @@ export const tempoFits = (tempo, turnTime) => !GAME_TEMPOS[tempo] || !turnTime |
 
 // Ett spelarkontos spel och snittid per drag, totalt och per speltempo (Gustafs önskemål 2026-12-18).
 // log = raderna i turloggen { game_code, tempo, started_at, ended_at }; games = startade spel som finns kvar { code, tempo }.
-// Ger { total: { games, turnTime }, tempos: [{ tempo, games, turnTime }] }; tempo null = äldre spel där tempot inte är känt.
+// Ger { total: { games, turnTime }, tempos: [{ tempo, games, turnTime }] }. Äldre spel där tempot inte är känt räknas bara i total.
 /** @param {any[]} log @param {any[]} [games] */
 export function playerStats(log, games = []) {
   const tempoOfGame = new Map();
@@ -100,8 +100,8 @@ export function playerStats(log, games = []) {
   const all = [...tempoOfGame.keys()];
   return {
     total: sum(all, log),
-    tempos: [...Object.keys(GAME_TEMPOS), null].map(tempo => {
-      const codes = all.filter(c => (GAME_TEMPOS[tempoOfGame.get(c)] ? tempoOfGame.get(c) : null) === tempo);
+    tempos: Object.keys(GAME_TEMPOS).map(tempo => {
+      const codes = all.filter(c => tempoOfGame.get(c) === tempo);
       return { tempo, ...sum(codes, log.filter(r => codes.includes(r.game_code))) };
     }).filter(t => t.games),
   };

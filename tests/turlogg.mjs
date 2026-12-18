@@ -47,7 +47,6 @@ assert.deepEqual(playerStats(log, [{ code: "B", tempo: "soon" }, { code: "D", te
   tempos: [
     { tempo: "lan", games: 1, turnTime: { seconds: 120, count: 2 } },
     { tempo: "soon", games: 2, turnTime: { seconds: 7200, count: 1 } },   // D har inga drag än
-    { tempo: null, games: 1, turnTime: { seconds: 3600, count: 1 } },
   ] });
 assert.deepEqual(playerStats([]), { total: { games: 0, turnTime: null }, tempos: [] });
 console.log("statistik: ok");
