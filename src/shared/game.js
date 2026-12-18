@@ -75,6 +75,8 @@ import { GAME_TEMPOS } from "./players.js";
 //      till andra landrutor som från vattnet annars (Gustafs beslut 2026-12-17; version 45: alla landrutor intill hamnen)
 //  45: hästar ger +1 produktion till boningen om den har minst en, som trä (productionRules i resources.js;
 //      Gustafs beslut 2026-12-17; version 44: hästar gav ingen produktion)
+//  53: sjöenheter läker som på en egen boning (+2) i en egen hamn, och alla enheter läker inom en vänligt sinnad eller
+//      allierad spelares gräns som inom den egna (Gustafs beslut 2026-12-18; version 52: hamnen och deras gränser gav inget)
 //  52: anspråk upphör bara när de återkallas: räcker boningens resurser inte längre behålls utrustning, enheter, byggnader,
 //      broar och fästningar (ingen nedräkning), och anspråken kan vara fler än resurserna. Inget nytt som kräver resursen går
 //      att göra förrän tillgången är större än anspråken (settleClaims; Gustafs beslut 2026-12-18; version 51: nedräkning)
@@ -113,7 +115,7 @@ import { GAME_TEMPOS } from "./players.js";
 //      första steg med alla poäng kvar (Gustafs önskemål 2026-12-15; version 28: som andra steg)
 //  28: en boning som anläggs av en bosättare med hemboning kostar den hemboningen FOUNDED_FOOD (2) mat per runda så länge båda
 //      har samma ägare (city.founder), och en bosättare kan inte överlåtas till en annan boning (Gustafs beslut 2026-12-15)
-export const RULES_VERSION = 52;
+export const RULES_VERSION = 53;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const UNIT_SIGHT = 2;   // pjäser från regelversion 49 (Gustafs beslut 2026-12-18); boningar ser fortfarande SIGHT
@@ -2569,7 +2571,9 @@ export function endTurn(state, seat) {
   // läkning: en figur som inte rört sig eller anfallit den här rundan får tillbaka hälsa – HEAL_CITY på en egen
   // boning, HEAL_HOME inom en egen boningsgräns, och utanför bara om den är förskansad (HEAL; Gustafs beslut
   // 2026-12-05); sedan börjar en ny runda för spelarens figurer
-  const home = new Set(state.cities.filter(c => c.owner === seat).flatMap(c => cityTerritory(state.map, c)));
+  // regelversion 53 (Gustafs beslut 2026-12-18): vänligt sinnades och allierades gränser räknas som den egna
+  const healsAt = owner => owner === seat || (rulesAtLeast(state, 53) && ["friendly", "allied"].includes(relationBetween(state, seat, owner)));
+  const home = new Set(state.cities.filter(c => healsAt(c.owner)).flatMap(c => cityTerritory(state.map, c)));
   const grid = gridOf(state.map);
   const cityTiles = new Set(state.cities.filter(c => c.owner === seat).map(c => grid.index(c.q, c.r)));
   const heals = healAmounts(state);
@@ -2581,7 +2585,9 @@ export function endTurn(state, seat) {
     const i = grid.index(u.q, u.r);
     // regelversion 17 (Gustafs önskemål 2026-12-13): förskansning ger +1 utöver platsens läkning även på boningen och inom gränsen
     const extra = rulesAtLeast(state, 17) && u.fortify && (cityTiles.has(i) || home.has(i)) ? HEAL : 0;
-    const heal = (cityTiles.has(i) ? heals.city : home.has(i) ? heals.home : u.fortify ? HEAL : 0) + extra;
+    // regelversion 53: ett skepp i en egen hamn läker som en landenhet på en egen boning
+    const inHarbor = rulesAtLeast(state, 53) && UNIT_TYPES[u.type]?.naval && harborOwner(state, i) === seat;
+    const heal = (cityTiles.has(i) || inHarbor ? heals.city : home.has(i) ? heals.home : u.fortify ? HEAL : 0) + extra;
     return { ...rest, hp: Math.min(max, unitHp(u) + heal) };
   });
 

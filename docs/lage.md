@@ -1,6 +1,6 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-18, main på v0.555, regelversion 52 (alla aktiva spel lyfta dit 2026-12-18).
+Senast: 2026-12-18, main på v0.556, regelversion 53 (aktiva spel ligger på 52).
 
 ### Gjort 2026-12-16–18 (v0.501–0.553; detaljer i docs/beslut/)
 - Resurser: utvunnen resurs ger 1–2, fast per ruta (v38, boningar.md); koppar med Bronssmide, +1 produktion, tackor och gruva med
@@ -36,6 +36,8 @@ Senast: 2026-12-18, main på v0.555, regelversion 52 (alla aktiva spel lyfta dit
 - v0.554 (regelversion 51): galären kostar åter 1 mat per runda, utöver 1 trä (enheter.md).
 - v0.555 (regelversion 52): anspråk upphör bara när de återkallas (kan vara fler än resurserna); märket på resursen visar
   i anspråk/tillgängliga, röd täljare när inget är ledigt (boningar.md).
+- v0.556 (regelversion 53): skepp läker +2 i egen hamn; alla enheter läker inom vänligt sinnades och allierades gränser som
+  inom den egna (strid.md, tests/lakning.mjs).
 - Hamnar kräver ingen resurs (bara Segling) – Gustaf vill inte ändra det (2026-12-18).
 
 ### Öppet / förslag på nästa steg

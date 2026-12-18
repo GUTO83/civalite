@@ -1,0 +1,33 @@
+// Läkning (Gustafs beslut 2026-12-18, regelversion 53): skepp läker +2 i en egen hamn, och alla enheter läker inom vänligt
+// sinnades och allierades gränser som inom den egna. Version 52: inget av det.
+import { createGame, endTurn, unitHp } from "../src/shared/game.js";
+import { gridOf } from "../src/shared/grid.js";
+import { isSea } from "../src/shared/terrain.js";
+let checks = 0, bad = 0;
+const ok = (c, why) => { checks++; if (!c) { bad++; console.log("FEL:", why); } };
+const st0 = createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 5300 });
+const grid = gridOf(st0.map), T = st0.map.terrain;
+const land = T.findIndex(t => t === "field"), center = T.findIndex((t, i) => t === "field" && i !== land);
+const sea = T.findIndex(t => t && isSea(t));
+// en enhet med 4 i hälsa på rutan; boningen (ägaren owner) har rutan inom gränsen
+const healed = ({ v, type, tile, owner, rel = "neutral", harbor = false, fortify = false, acted = false }) => {
+  const st = { ...st0, rulesVersion: v, currentSeat: 0, relations: { "0-1": rel },
+    cities: [{ id: 9, owner, name: "X", ...grid.coord(center), size: 1, territory: [center, tile] }],
+    ...(harbor ? { harbors: { [tile]: { city: 9 } } } : {}),
+    units: [{ id: 1, owner: 0, type, ...grid.coord(tile), mp: 1, hp: 4, ...(fortify ? { fortify: "done" } : {}), ...(acted ? { acted } : {}) }] };
+  return unitHp(endTurn(st, 0).state.units.find(u => u.id === 1)) - 4;
+};
+const galley = { type: "galley", tile: sea }, warrior = { type: "warrior", tile: land };
+ok(healed({ v: 53, ...galley, owner: 0, harbor: true }) === 2, "galär i egen hamn +2");
+ok(healed({ v: 52, ...galley, owner: 0, harbor: true }) === 1, "v52: galär i egen hamn +1");
+ok(healed({ v: 53, ...galley, owner: 0 }) === 1, "galär inom egen gräns +1");
+ok(healed({ v: 53, ...galley, owner: 0, harbor: true, acted: true }) === 0, "galär som agerat läker inte");
+for (const rel of ["war", "hostile", "neutral", "friendly", "allied"]) {
+  const good = rel === "friendly" || rel === "allied" ? 1 : 0;
+  ok(healed({ v: 53, ...warrior, owner: 1, rel }) === good, `krigare inom gränsen, ${rel}`);
+  ok(healed({ v: 53, ...warrior, owner: 1, rel, fortify: true }) === 1 + good, `förskansad krigare, ${rel}`);
+  ok(healed({ v: 53, ...galley, owner: 1, rel, harbor: true }) === good, `galär i den andras hamn, ${rel}`);
+  ok(healed({ v: 52, ...warrior, owner: 1, rel }) === 0, `v52: krigare, ${rel}`);
+}
+console.log(`läkning: ${checks} kontroller, bad ${bad}`);
+process.exitCode = bad ? 1 : 0;

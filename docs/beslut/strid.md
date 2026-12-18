@@ -163,3 +163,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   AA5T och PH2M lyftes från 38 till 39 samma dag (Gustafs beslut).
 - Fel rättat 2026-12-17 (v0.514, sett i SHBN): anfall ut på vattnet (fiende i kanot) markerades inte i webbläsaren, eftersom anfallsrutorna räknades utan spelarens teknologier (att gå ut på vattnet kräver Kanotbygge). Nu samma värld som för förflyttningen. Servern tillät anfallet hela tiden.
 - Gustafs beslut 2026-12-17 (v0.529): sjöenheter (galären) kan inte förskansa sig (`fortifyProblem`); knappen syns inte. Ingen ny regelversion: ingen galär var förskansad.
+- Gustafs beslut 2026-12-18 (v0.556, regelversion 53): en sjöenhet i en egen hamn läker +2 per runda (som en landenhet på en egen
+  boning), och alla enheter läker inom en vänligt sinnad eller allierad spelares gräns som inom den egna (+1, förskansad +2).
+  Lasten ombord i hamnen läker som inom gränsen (+1; Claudes val). Andras hamnar och boningar ger bara gränsens läkning.
