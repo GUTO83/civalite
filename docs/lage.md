@@ -1,6 +1,6 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-18, main på v0.557, regelversion 53 (aktiva spel ligger på 52).
+Senast: 2026-12-18, main på v0.557, regelversion 53 (inga spel finns; alla raderade 2026-12-18).
 
 ### Gjort 2026-12-16–18 (v0.501–0.553; detaljer i docs/beslut/)
 - Resurser: utvunnen resurs ger 1–2, fast per ruta (v38, boningar.md); koppar med Bronssmide, +1 produktion, tackor och gruva med
@@ -53,8 +53,8 @@ Senast: 2026-12-18, main på v0.557, regelversion 53 (aktiva spel ligger på 52)
   ~50 dagliga spelare. Erbjudet: se vad anropen består av och minska dem (obesvarat).
 
 ## Pågående spel
-- Aktiva spel (kontrollera i databasen): SHBN, AA5T och PH2M med regelversion 52 (lyfta från 34 stegvis till 52 2026-12-15–18; till 38 med ny slumpad amountSalt), lobbyn JP6Y. GPA9, 7WF6, A4AK och 6UPY
-  raderade 2026-12-15 (GPA9 fanns inte kvar vid kontrollen).
+- Inga: SHBN, AA5T, PH2M och lobbyn JP6Y raderades 2026-12-18 (Gustafs beslut, börjar om). Konton och turloggen är kvar.
+  Radering via Supabase-kopplingen kräver att Gustaf godkänner en fråga i appen inom två minuter.
 - Eror (forskning.md): sju eror (sten → framtid), 80 % av erans teknologier ger nästa era; erabytet är klart
   (Gustaf 2026-12-18); välkomstrutan (v0.547–0.549) informerar bara spelaren om bytet.
 - Teknologiträdet för nya spel (regelversion 25): Tidiga redskap från start; Träarbete, Jakt, Fiske, Flintarbete, Vägbygge kräver
