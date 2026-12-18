@@ -294,7 +294,7 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
     if ((map.rivers?.[i] ?? []).includes(d)) return { p: [ex + t[0] * 0.22, ez + t[1] * 0.22], out };
     const mirrored = grid.neighbors(j).some(n => n.j === i && DIRS[n.d][0] === -DIRS[d][0] && DIRS[n.d][1] === -DIRS[d][1]);
     if (!mirrored || [i, j].some(k => cityTiles.has(k) || map.forts?.[k] || map.harbors?.[k])) return { p: [ex, ez], out };
-    const rnd = roadRng(Math.min(i, j), Math.max(i, j)), off = (rnd() - 0.5) * 0.3, a = (rnd() - 0.5) * 0.8;
+    const rnd = roadRng(Math.min(i, j), Math.max(i, j)), off = (rnd() - 0.5) * 0.24, a = (rnd() - 0.5) * 0.45;
     const co = Math.cos(a), si = Math.sin(a);
     return { p: [ex + t[0] * off, ez + t[1] * off], out: [out[0] * co - out[1] * si, out[0] * si + out[1] * co] };
   };
@@ -313,7 +313,7 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
         t = [(B[0] - A[0]) * s, (B[1] - A[1]) * s];
       }
       const tl = Math.hypot(...t) || 1, k = 0.26 + rnd() * 0.08;
-      const amp = (0.025 + rnd() * 0.02) * (rnd() < 0.5 ? -1 : 1), turns = 1 + rnd() * 0.6;
+      const amp = (0.006 + rnd() * 0.01) * (rnd() < 0.5 ? -1 : 1), turns = 0.5 + rnd() * 0.3;   // långa, svaga böjar
       const nl = Math.hypot(p[0] - mid[0], p[1] - mid[1]) || 1, side = [-(p[1] - mid[1]) / nl, (p[0] - mid[0]) / nl];
       return Array.from({ length: 19 }, (_, q) => {
         const s = q / 18, c = bezier(mid, [mid[0] + t[0] / tl * k, mid[1] + t[1] / tl * k], [p[0] - out[0] * k, p[1] - out[1] * k], p, s);
@@ -604,7 +604,7 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
         }
         const w1 = rnd() * 6, w2 = rnd() * 6;
         addRoad(x, z, pts, ys, bs, { surf, land: roadLand, deck: stoneBridge(i) ? STONE_BRIDGE_RGB : BRIDGE_RGB,
-          width: s => 1 + Math.sin(Math.PI * s) ** 2 * (0.1 * Math.sin(s * 9 + w1) + 0.07 * Math.sin(s * 17 + w2)) });
+          width: s => 1 + Math.sin(Math.PI * s) ** 2 * (0.06 * Math.sin(s * 5 + w1) + 0.03 * Math.sin(s * 9 + w2)) });
         // i en boning inga räcken: de stack upp genom foten på figurer som står där (Gustafs önskemål 2026-12-15)
         if (pts === bridgeSeg && !cityTiles.has(i)) addRailings(x, z, pts, ys, bs, stoneBridge(i) ? stoneRailMat : railMat);
         riverPts.push(...pts);   // ingen dekor på vägen

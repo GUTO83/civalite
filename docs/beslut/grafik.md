@@ -210,3 +210,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   går i mjuka kurvor med små krökar, varierar lite i bredd och har ljusare upptrampad mitt och kanter som går över i marken. Där tre
   vägar möts eller en väg tar slut ligger en liten rund plan. Mot boningar, fästningar och hamnar går vägen rakt genom kantens mitt
   (där porten eller bryggan är). Broarna som förut. Bara utseende.
+- Gustafs önskemål 2026-12-18 (v0.564): vägarna rakare – de små krökarna nästan borta, kvar är långa svaga böjar; jämnare bredd.
