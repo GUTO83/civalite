@@ -1630,9 +1630,12 @@ const HUNGER_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true"><g color="#f3c2
   <path d="M4 20L20 4" stroke="#d8352b" stroke-width="3" stroke-linecap="round"/></svg>`;
 const HAMMER_ICON = `<path d="M5 20.5l8.5-8.5" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
   <path d="M10.2 6.6l4.6-3.3 6.4 6.4-3.3 4.6-2.2-2.2-1.3 1.3-2.9-2.9 1.3-1.3z" fill="currentColor"/>`;
-const badgeVec = new THREE.Vector3(), badgeEdge = new THREE.Vector3(), camRight = new THREE.Vector3();
+const badgeVec = new THREE.Vector3(), badgeEdge = new THREE.Vector3(), camRight = new THREE.Vector3(), camUp = new THREE.Vector3(), badgeTop = new THREE.Vector3();
 const BADGE_GAP = 6, BADGE_R = 20;   // px mellan skylten och knappen, knappens radie
 const HUNGER_LIFT = 36;   // px som svältmärket ligger ovanför skyltens mitt
+// Knapparna följer namnskyltens storlek när man zoomar (Gustafs önskemål 2026-12-18): knappen är BADGE_PLATE gånger så hög som
+// skylten. Måtten ovan gäller knappen i full storlek (40 px) och skalas likadant.
+const PLATE_H = 0.3, BADGE_PLATE = 1.5;   // skyltens höjd i världen (makeNamePlate)
 function placeCityBadges() {
   if (!shown?.badges) return;
   const hide = !!replaying || $("gameView").hidden;
@@ -1640,18 +1643,22 @@ function placeCityBadges() {
   if (hide) return;
   const canvas = view.renderer.domElement, w = canvas.clientWidth, h = canvas.clientHeight;
   camRight.setFromMatrixColumn(view.camera.matrixWorld, 0);   // skylten är vänd mot kameran: dess bredd ligger längs kamerans högerled
+  camUp.setFromMatrixColumn(view.camera.matrixWorld, 1);
   for (const b of shown.badges) {
     const p = nearX({ x: b.x, z: b.z }, view.controls.target.x);
     badgeVec.set(p.x, b.y, b.z);
     badgeEdge.copy(badgeVec).addScaledVector(camRight, b.half).project(view.camera);
+    badgeTop.copy(badgeVec).addScaledVector(camUp, PLATE_H).project(view.camera);
     badgeVec.project(view.camera);
     const off = badgeVec.z > 1 || Math.abs(badgeVec.x) > 1.2 || Math.abs(badgeVec.y) > 1.2;
     b.el.style.display = off ? "none" : "";
     if (off) continue;
+    const plate = Math.hypot((badgeTop.x - badgeVec.x) * w, (badgeTop.y - badgeVec.y) * h) / 2;   // skyltens höjd i px
+    const k = plate * BADGE_PLATE / (2 * BADGE_R);
     // above: mitt över namnskylten (svältmärket), annars till höger om den
-    const sx = b.above ? ((badgeVec.x + 1) / 2) * w : ((badgeEdge.x + 1) / 2) * w + BADGE_GAP + BADGE_R;
-    const sy = ((1 - badgeEdge.y) / 2) * h - (b.above ? HUNGER_LIFT : 0);
-    b.el.style.transform = `translate(${sx}px, ${sy}px) translate(-50%, -50%)`;
+    const sx = b.above ? ((badgeVec.x + 1) / 2) * w : ((badgeEdge.x + 1) / 2) * w + (BADGE_GAP + BADGE_R) * k;
+    const sy = ((1 - badgeEdge.y) / 2) * h - (b.above ? HUNGER_LIFT * k : 0);
+    b.el.style.transform = `translate(${sx}px, ${sy}px) translate(-50%, -50%) scale(${k.toFixed(3)})`;
   }
 }
 
