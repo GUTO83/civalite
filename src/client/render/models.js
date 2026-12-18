@@ -403,8 +403,9 @@ export function makeHarbor(color) {
   return g;
 }
 
-// Krigare i tidiga antiken (Gustafs önskemål 2026-12-15): tunika i spelarfärg, läderbälte, sandalben, kort hår, kort
+// Krigare i tidiga antiken (Gustafs önskemål 2026-12-15): vit tunika, läderbälte, sandalben, kort hår, kort
 // bronssvärd i höger hand och en rund brun sköld (bronsbuckla och kant) på vänster arm. Samma leder som grottmänniskan.
+const TUNIC = 0xf7f4ec;   // vita tunikor, inte spelarfärg (Gustafs önskemål 2026-12-18); sockeln visar ägaren
 const BRONZE = 0xb48a4a, LEATHER = 0x6b4a2e, HAIR_DARK = 0x3b2a1e, SHIELD_BROWN = 0x7a5232;
 // kopparvapen (Gustafs beslut 2026-12-17): blank koppar på harnesk, hjälm, svärd och spjutspets
 const COPPER = 0xe0935a;   // ljusare (Gustafs önskemål 2026-12-17; förut 0xc87533)
@@ -439,9 +440,9 @@ function swordsman(color, weapon = null, copper = false) {
     part(box(0.05, 0.02, 0.075), LEATHER, 0, -0.135, 0.01)));                         // ben med sandal
   g.add(joint("legR", 0.036, 0.21, 0, part(cyl(0.036, 0.04, 0.14, 6), SKIN, 0, -0.07, 0),
     part(box(0.05, 0.02, 0.075), LEATHER, 0, -0.135, 0.01)));
-  g.add(part(cyl(0.085, 0.115, 0.13, 8), color, 0, 0.215, 0));                       // tunikans kjol
+  g.add(part(cyl(0.085, 0.115, 0.13, 8), TUNIC, 0, 0.215, 0));                       // tunikans kjol
   g.add(part(cyl(0.09, 0.09, 0.024, 8), LEATHER, 0, 0.28, 0));                        // bälte
-  g.add(part(cyl(0.098, 0.084, 0.15, 8), color, 0, 0.36, 0));                         // tunikans överdel
+  g.add(part(cyl(0.098, 0.084, 0.15, 8), TUNIC, 0, 0.36, 0));                         // tunikans överdel
   g.add(part(cyl(0.035, 0.04, 0.03, 6), SKIN, 0, 0.44, 0));                           // hals
   g.add(part(ico(0.066), SKIN, 0, 0.485, 0));                                         // huvud
   const hair = part(ico(0.07), HAIR_DARK, 0, 0.505, -0.012);                          // kort hår
@@ -458,7 +459,7 @@ function swordsman(color, weapon = null, copper = false) {
   shield.rotation.y = 0;   // rakt ut åt sidan (Gustafs önskemål 2026-12-15)
   shield.position.set(-0.052, -0.13, 0.02);
   g.add(joint("armL", -0.092, 0.405, 0,
-    part(ico(0.03), color, 0, 0, 0),                                                    // ärm
+    part(ico(0.03), TUNIC, 0, 0, 0),                                                    // ärm
     part(cyl(0.025, 0.021, 0.14, 5), SKIN, -0.014, -0.07, 0.01, 0, 0, -0.2),
     part(ico(0.025), SKIN, -0.03, -0.14, 0.02),
     shield));
@@ -466,14 +467,14 @@ function swordsman(color, weapon = null, copper = false) {
   sword.position.set(0.168 - 0.097, 0.252 - 0.402, 0.034 - 0.028);
   sword.rotation.z = weapon ? -0.08 : -0.32;   // spjutet nästan rakt upp
   g.add(joint("armR", 0.097, 0.405, 0.028,
-    part(ico(0.03), color, 0, 0, 0),
+    part(ico(0.03), TUNIC, 0, 0, 0),
     part(cyl(0.027, 0.023, 0.14, 5), SKIN, 0.138 - 0.097, 0.345 - 0.402, 0, 0, 0, 0.63),
     part(ico(0.029), SKIN, 0.18 - 0.097, 0.29 - 0.402, 0.034 - 0.028),
     sword));
   return [g];
 }
 
-// Bågskytt i tidiga antiken (Gustafs önskemål 2026-12-15): kortare tunika i spelarfärg, läderbälte, sandaler, pannband, en
+// Bågskytt i tidiga antiken (Gustafs önskemål 2026-12-15): kortare vit tunika, läderbälte, sandaler, pannband, en
 // sammansatt båge med svängda ändar och ett koger med fjädrade pilar på ryggen. Samma led för bågen som förut (bow).
 function ancientArcher(color) {
   const g = new THREE.Group();
@@ -481,9 +482,9 @@ function ancientArcher(color) {
     part(box(0.05, 0.02, 0.075), LEATHER, 0, -0.135, 0.01)));
   g.add(joint("legR", 0.036, 0.21, 0, part(cyl(0.036, 0.04, 0.14, 6), SKIN, 0, -0.07, 0),
     part(box(0.05, 0.02, 0.075), LEATHER, 0, -0.135, 0.01)));
-  g.add(part(cyl(0.082, 0.105, 0.1, 8), color, 0, 0.23, 0));                         // tunikans kjol (kortare)
+  g.add(part(cyl(0.082, 0.105, 0.1, 8), TUNIC, 0, 0.23, 0));                         // tunikans kjol (kortare)
   g.add(part(cyl(0.088, 0.088, 0.022, 8), LEATHER, 0, 0.285, 0));                     // bälte
-  g.add(part(cyl(0.094, 0.08, 0.15, 8), color, 0, 0.36, 0));                          // tunikans överdel
+  g.add(part(cyl(0.094, 0.08, 0.15, 8), TUNIC, 0, 0.36, 0));                          // tunikans överdel
   g.add(part(box(0.022, 0.2, 0.012), LEATHER, 0, 0.36, 0.084, 0, 0, -0.62));           // kogerrem över bröstet
   g.add(part(cyl(0.035, 0.04, 0.03, 6), SKIN, 0, 0.44, 0));                           // hals
   g.add(part(ico(0.066), SKIN, 0, 0.485, 0));                                         // huvud
@@ -492,9 +493,9 @@ function ancientArcher(color) {
   g.add(hair);
   g.add(part(cyl(0.069, 0.069, 0.018, 10), color, 0, 0.51, 0));                       // pannband
   // armarna hänger som krigarens; bågen hålls vid höger sida
-  g.add(joint("armL", -0.092, 0.405, 0, part(ico(0.03), color, 0, 0, 0),
+  g.add(joint("armL", -0.092, 0.405, 0, part(ico(0.03), TUNIC, 0, 0, 0),
     part(cyl(0.025, 0.021, 0.14, 5), SKIN, -0.014, -0.07, 0.01, 0, 0, -0.2), part(ico(0.025), SKIN, -0.03, -0.14, 0.02)));
-  g.add(joint("armR", 0.092, 0.405, 0, part(ico(0.03), color, 0, 0, 0),
+  g.add(joint("armR", 0.092, 0.405, 0, part(ico(0.03), TUNIC, 0, 0, 0),
     part(cyl(0.025, 0.021, 0.12, 5), SKIN, 0.016, -0.06, 0.012, 0, 0, 0.3), part(ico(0.026), SKIN, 0.03, -0.115, 0.03)));
   // sammansatt båge med svängda ändar (bakåt, bort från skytten), strängen rak mellan ändarna
   const pts = [[-0.012, -0.17], [0.022, -0.145], [0.04, -0.08], [0.046, 0], [0.04, 0.08], [0.022, 0.145], [-0.012, 0.17]]
