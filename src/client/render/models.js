@@ -379,9 +379,11 @@ function galleyParts(color) {
 export function makeHarbor(color) {
   const g = new THREE.Group();
   const PLANK = 0x8a6440, PLANK2 = 0x93704a, POST = 0x5e4128, STONE = 0x8d8a82;
-  // kajen: stenskoning mot vattnet och trädäck i landets höjd, längs hela kanten
+  // kajen: stenskoning mot vattnet och ett däck av stenhällar i landets höjd, längs hela kanten (stenfärgad som stenmuren,
+  // Gustafs önskemål 2026-12-18; förut trädäck). Bryggan ut mot mitten är fortfarande av trä.
+  const SLAB = 0xaaa39a, SLAB2 = 0xa0998f;
   g.add(part(box(0.98, 0.07, 0.2), STONE, 0, 0.025, 0.77));
-  for (let k = 0; k < 9; k++) g.add(part(box(0.105, 0.016, 0.2), k % 2 ? PLANK : PLANK2, -0.44 + k * 0.11, 0.068, 0.77));
+  for (let k = 0; k < 9; k++) g.add(part(box(0.105, 0.016, 0.2), k % 2 ? SLAB : SLAB2, -0.44 + k * 0.11, 0.068, 0.77));
   for (const x of [-0.45, -0.15, 0.15, 0.45]) g.add(part(cyl(0.016, 0.018, 0.05, 6), POST, x, 0.09, 0.68));   // pollare längs kajkanten
   // sjöboden på kajen: väggar av plank, sadeltak, dörr mot bryggan
   const house = new THREE.Group();
