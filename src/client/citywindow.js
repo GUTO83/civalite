@@ -106,9 +106,9 @@ export function renderCityWindow(root, o) {
       item.addEventListener("click", e => { e.stopPropagation(); o.onInfo?.(item, `${resourceInfo(r)?.name ?? r}: ${resourceEffects(r, o).join(". ")}.`); });
       const pic = el("span", "cw-res-icon");
       pic.innerHTML = RESOURCE_ICONS[r] ?? "";
-      // i anspråk/tillgängliga, i Resurser och Översikt; röd täljare när inget är ledigt (Gustafs önskemål 2026-12-18)
+      // i anspråk/tillgängliga, i Resurser och Översikt; röd täljare när inget är ledigt, annars grön (Gustafs önskemål 2026-12-18)
       const count = el("b", "cw-res-count");
-      count.append(el("span", b.used >= b.total ? "cw-res-full" : "", String(b.used)), `/${b.total}`);
+      count.append(el("span", b.used >= b.total ? "cw-res-full" : "cw-res-free", String(b.used)), `/${b.total}`);
       count.title = `${b.used} i anspråk av ${b.total}`;
       pic.append(count);
       item.append(pic, el("span", "", resourceInfo(r)?.name ?? r));

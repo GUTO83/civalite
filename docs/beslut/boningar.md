@@ -200,3 +200,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   anspråk) kan bli noll eller negativ när anspråken är fler än resurserna, och är då röd.
 - Gustafs beslut 2026-12-18 (v0.570): ändringen i v0.569 ångrad; märket visar i anspråk/tillgängliga som i v0.555, röd täljare när
   den är lika med eller större än nämnaren.
+- Gustafs önskemål 2026-12-18 (v0.571): täljaren på resursmärket är grön när den inte är röd (`.cw-res-free`).
