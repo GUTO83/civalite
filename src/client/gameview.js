@@ -430,6 +430,7 @@ export function showGame(data, { keepCamera = false } = {}) {
   const exploredKey = pv.map.terrain.map(t => (t == null ? 0 : 1)).join("")
     + JSON.stringify(pv.map.resources ?? {}) + JSON.stringify(pv.map.improvements ?? {})
     + JSON.stringify(pv.map.roads ?? {}) + Object.keys(pv.map.harbors ?? {}).join(",") + cityTiles.join(",")
+    + "f" + Object.keys(pv.map.forts ?? {}).join(",")   // vägen går genom fästningens port
     + Object.entries(pv.map.bridges ?? {}).filter(([, b]) => b?.kind === "stone").map(([k]) => k).join(",");   // stenbroar ritas i stenfärg
   if (!shown || shown.exploredKey !== exploredKey || shown.code !== game.code) {
     if (shown?.terrain) { view.scene.remove(shown.terrain.group); shown.terrain.dispose(); }

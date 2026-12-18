@@ -241,20 +241,89 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
   const ROAD_RGB = new THREE.Color(tone(T.road)).toArray(), BRIDGE_RGB = new THREE.Color(tone(T.bridge)).toArray();
   const STONE_BRIDGE_RGB = new THREE.Color(tone(T.stoneBridge)).toArray();
   const stoneBridge = i => map.bridges?.[i]?.kind === "stone";   // stenbro (Gustafs beslut 2026-12-18): träbrons form i stenfärg
-  const addRoad = (x, z, pts, ys, cs) => {
-    const side = k => {
+  // Slitna grusvägar (Gustafs önskemål 2026-12-18): tvärsnittet har en ljusare, upptrampad mitt, mörkare kanter och ytterst en
+  // smal remsa som går över i markens färg. Bredden varierar lite längs vägen men är alltid ROAD_W i bandets ändar, så att
+  // rutorna möts jämnt. Varje hörn följer markens höjd; på bron (bs = 1) är bandet plant, utan remsa och i brons färg.
+  const ROAD_CROSS = [-1.6, -0.9, -0.3, 0.3, 0.9, 1.6], ROAD_SHADE = [0, 0.9, 1.14, 1.14, 0.9, 0];   // 0 = markens färg
+  const ROAD_Y = 0.008, VERGE_Y = 0.003;   // remsan ligger lägst, så att en annan vägs körbana syns över den i en korsning
+  const vergeRgb = land => land.map((c, k) => c * 0.75 + ROAD_RGB[k] * 0.25);
+  const roadRgb = (shade, land) => (shade ? ROAD_RGB.map(c => Math.min(1, c * shade)) : vergeRgb(land));
+  const addRoad = (x, z, pts, ys, bs, { surf, land, deck, width = () => 1 }) => {
+    const rows = pts.map(([px, pz], k) => {
       const [ax, az] = pts[Math.max(0, k - 1)], [bx, bz] = pts[Math.min(pts.length - 1, k + 1)];
-      const dx = bx - ax, dz = bz - az, len = Math.hypot(dx, dz) || 1;
-      return [-dz / len * ROAD_W / 2, dx / len * ROAD_W / 2];
-    };
-    for (let k = 0; k < pts.length - 1; k++) {
-      const na = side(k), nb = side(k + 1);
-      const A1 = [x + pts[k][0] + na[0], ys[k], z + pts[k][1] + na[1]], A2 = [x + pts[k][0] - na[0], ys[k], z + pts[k][1] - na[1]];
-      const B1 = [x + pts[k + 1][0] + nb[0], ys[k + 1], z + pts[k + 1][1] + nb[1]], B2 = [x + pts[k + 1][0] - nb[0], ys[k + 1], z + pts[k + 1][1] - nb[1]];
-      roadPos.push(...A1, ...B1, ...B2, ...A1, ...B2, ...A2);   // uppåtvända trianglar (som floden)
-      roadCol.push(...cs[k], ...cs[k + 1], ...cs[k + 1], ...cs[k], ...cs[k + 1], ...cs[k]);
-      for (let v = 0; v < 6; v++) roadTiles.push(curTile);
+      const dx = bx - ax, dz = bz - az, len = Math.hypot(dx, dz) || 1, b = bs[k], here = surf(px, pz);
+      const half = ROAD_W / 2 * (1 + (width(k / (pts.length - 1)) - 1) * (1 - b));
+      return ROAD_CROSS.map((c, n) => {
+        const off = half * (c + (Math.sign(c) * Math.min(1, Math.abs(c) / 0.9) - c) * b);
+        const vx = px - dz / len * off, vz = pz + dx / len * off;
+        const verge = ROAD_SHADE[n] ? 0 : (VERGE_Y - ROAD_Y) * (1 - b);
+        return { p: [x + vx, ys[k] + verge + (surf(vx, vz) - here) * (1 - b), z + vz],
+          c: roadRgb(ROAD_SHADE[n], land).map((v, m) => v + (deck[m] - v) * b) };
+      });
+    });
+    for (let k = 0; k < rows.length - 1; k++) for (let n = 0; n < ROAD_CROSS.length - 1; n++) {
+      const quad = [rows[k][n + 1], rows[k + 1][n + 1], rows[k + 1][n], rows[k][n + 1], rows[k + 1][n], rows[k][n]];   // uppåtvänt
+      for (const v of quad) { roadPos.push(...v.p); roadCol.push(...v.c); roadTiles.push(curTile); }
     }
+  };
+  // En rund, lite ojämn plan där vägar möts eller tar slut
+  const addRoadPatch = (x, z, [cx, cz], rnd, { surf, land }) => {
+    const N = 12, phase = rnd() * 6, at = (r, a, shade) => {
+      const vx = cx + Math.cos(a) * r, vz = cz + Math.sin(a) * r;
+      return { p: [x + vx, LAND_TOP + (shade ? ROAD_Y : VERGE_Y) + surf(vx, vz), z + vz], c: roadRgb(shade, land) };
+    };
+    const spokes = Array.from({ length: N }, (_, k) => {
+      const a = -k / N * Math.PI * 2, r = ROAD_W * (0.62 + 0.07 * Math.sin(a * 3 + phase) + 0.04 * Math.sin(a * 2 - phase));
+      return [at(r * 0.45, a, 1.14), at(r, a, 0.9), at(r + ROAD_W * 0.35, a, 0)];
+    });
+    const mid = at(0, 0, 1.14);
+    spokes.forEach((A, k) => {
+      const B = spokes[(k + 1) % N], tris = [mid, A[0], B[0]];
+      for (const n of [0, 1]) tris.push(A[n], A[n + 1], B[n + 1], A[n], B[n + 1], B[n]);
+      for (const v of tris) { roadPos.push(...v.p); roadCol.push(...v.c); roadTiles.push(curTile); }
+    });
+  };
+  // Där vägen går över kanten i riktning d mot granne j: punkten och riktningen ut ur rutan. Båda rutorna räknar fram samma
+  // punkt och riktning, så att vägen fortsätter mjukt. Mot boningar, fästningar och hamnar går den rakt över kantens mitt
+  // (där porten eller bryggan är). Går floden ut genom samma kant flyttas punkten åt sidan (Gustafs önskemål 2026-12-13).
+  const roadRng = (a, b) => makeRng((Math.imul(a + 1, 73856093) ^ Math.imul(b + 1, 83492791) ^ decoSalt) >>> 0);
+  const roadEdge = (i, d, j) => {
+    const [ex, ez] = edgeMid(d), el = Math.hypot(ex, ez) || 1, out = [ex / el, ez / el];
+    let t = [-out[1], out[0]];
+    if (t[0] < -1e-6 || (Math.abs(t[0]) <= 1e-6 && t[1] < 0)) t = [-t[0], -t[1]];   // samma riktning i världen från båda håll
+    if ((map.rivers?.[i] ?? []).includes(d)) return { p: [ex + t[0] * 0.22, ez + t[1] * 0.22], out };
+    const mirrored = grid.neighbors(j).some(n => n.j === i && DIRS[n.d][0] === -DIRS[d][0] && DIRS[n.d][1] === -DIRS[d][1]);
+    if (!mirrored || [i, j].some(k => cityTiles.has(k) || map.forts?.[k] || map.harbors?.[k])) return { p: [ex, ez], out };
+    const rnd = roadRng(Math.min(i, j), Math.max(i, j)), off = (rnd() - 0.5) * 0.3, a = (rnd() - 0.5) * 0.8;
+    const co = Math.cos(a), si = Math.sin(a);
+    return { p: [ex + t[0] * off, ez + t[1] * off], out: [out[0] * co - out[1] * si, out[0] * si + out[1] * co] };
+  };
+  // Vägens mittlinjer på en ruta utan flod: från en punkt nära mitten ut till varje kant. Två vägar blir en sammanhängande kurva,
+  // vid fler går de två som ligger mest mitt emot varandra igenom. Små krökar längs vägen, som dör ut mot ändarna.
+  const roadCurves = (edges, mid, rnd) => {
+    let through = null;
+    for (let a = 0; a < edges.length; a++) for (let b = a + 1; b < edges.length; b++) {
+      const dot = edges[a].out[0] * edges[b].out[0] + edges[a].out[1] * edges[b].out[1];
+      if (!through || dot < through.dot) through = { a, b, dot };
+    }
+    const curves = edges.map(({ p, out }, n) => {
+      let t = [p[0] - mid[0], p[1] - mid[1]];
+      if (through && (n === through.a || n === through.b)) {
+        const A = edges[through.a].p, B = edges[through.b].p, s = n === through.b ? 1 : -1;
+        t = [(B[0] - A[0]) * s, (B[1] - A[1]) * s];
+      }
+      const tl = Math.hypot(...t) || 1, k = 0.26 + rnd() * 0.08;
+      const amp = (0.025 + rnd() * 0.02) * (rnd() < 0.5 ? -1 : 1), turns = 1 + rnd() * 0.6;
+      const nl = Math.hypot(p[0] - mid[0], p[1] - mid[1]) || 1, side = [-(p[1] - mid[1]) / nl, (p[0] - mid[0]) / nl];
+      return Array.from({ length: 19 }, (_, q) => {
+        const s = q / 18, c = bezier(mid, [mid[0] + t[0] / tl * k, mid[1] + t[1] / tl * k], [p[0] - out[0] * k, p[1] - out[1] * k], p, s);
+        const w = amp * Math.sin(Math.PI * s) ** 2 * Math.sin(2 * Math.PI * turns * s);
+        return [c[0] + side[0] * w, c[1] + side[1] * w];
+      });
+    });
+    if (!through) return curves;
+    // den genomgående vägen blir ett enda band, utan skarv i mitten
+    return [[...curves[through.a]].reverse().concat(curves[through.b].slice(1)), ...curves.filter((_, n) => n !== through.a && n !== through.b)];
   };
 
   // Räcken på bron (Gustafs önskemål 2026-12-06): stolpar och en ledstång på båda sidor där bron går över vattnet
@@ -487,18 +556,19 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
       }
     }
 
-    // Väg: raka grusband från rutans mitt till kanten mot varje granne med väg (eller boning); där
-    // bandet korsar floden lyfts det till en träbro. En väg utan grannar blir en kort bit i mitten.
+    // Väg: slingrande grusband från rutans mitt till kanten mot varje granne med väg (eller boning); där
+    // bandet korsar floden lyfts det till en bro. En väg utan grannar blir en kort bit i mitten.
     const roadHere = !!map.roads?.[i];
     // hamnen j: landrutan bryggan går ut från (som harborShore i reglerna); vägen där går fram till bryggan
     // (Gustafs önskemål 2026-12-17)
     const harborFrom = j => (map.harbors?.[j] ? grid.neighbors(j).find(({ j: k }) => k !== undefined && !isSea(map.terrain[k]))?.j : undefined);
     if (roadHere || cityTiles.has(i)) {
       const toward = grid.neighbors(i).filter(({ j }) => j !== undefined && isShown(j)
-        && (roadHere ? map.roads?.[j] || cityTiles.has(j) || harborFrom(j) === i : map.roads?.[j])).map(({ d }) => d);
+        && (roadHere ? map.roads?.[j] || cityTiles.has(j) || harborFrom(j) === i : map.roads?.[j])).map(({ d, j }) => roadEdge(i, d, j));
+      const rnd = roadRng(i, i);   // egen slump, så att träd och stenar står kvar när vägen byggs
       const lines = riverLines.get(i);
       const line = (a, b, n) => Array.from({ length: n + 1 }, (_, s) => [a[0] + (b[0] - a[0]) * s / n, a[1] + (b[1] - a[1]) * s / n]);
-      let segs, bridgeSeg = null;
+      let segs, bridgeSeg = null, roadMid = null;
       // en boning på en flod har också en bro, den fungerar som en (Gustafs önskemål 2026-12-14)
       if ((roadHere || cityTiles.has(i)) && lines?.length && lines[0].length > 1) {
         // bro (Gustafs önskemål 2026-12-06): går alltid tvärs över hela floden vid flodens mitt på rutan, och vägen
@@ -508,52 +578,41 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
         const ends = [[mid[0] - cross[0] * L, mid[1] - cross[1] * L], [mid[0] + cross[0] * L, mid[1] + cross[1] * L]];
         segs = [line(ends[0], ends[1], 12)];
         bridgeSeg = segs[0];
-        for (const d of toward) {
-          // går floden ut genom samma kant (väg mellan två broar) flyttas vägens punkt på kanten åt sidan, så att vägen
-          // inte går över vattnet; båda rutorna väljer samma sida (Gustafs önskemål 2026-12-13)
-          let e = edgeMid(d);
-          if ((map.rivers?.[i] ?? []).includes(d)) {
-            const el = Math.hypot(e[0], e[1]) || 1;
-            let t = [-e[1] / el, e[0] / el];
-            if (t[0] < -1e-6 || (Math.abs(t[0]) <= 1e-6 && t[1] < 0)) t = [-t[0], -t[1]];   // samma riktning i världen från båda håll
-            e = [e[0] + t[0] * 0.22, e[1] + t[1] * 0.22];
-          }
+        for (const { p: e, out } of toward) {
           const sgn = (e[0] - mid[0]) * cross[0] + (e[1] - mid[1]) * cross[1] >= 0 ? 1 : -1;
           const end = ends[sgn > 0 ? 1 : 0];
           // mjuk kurva (Gustafs önskemål 2026-12-13): ut från kanten rakt in i rutan och in på bron längs brons riktning
-          const el = Math.hypot(e[0], e[1]) || 1, inward = [-e[0] / el, -e[1] / el];
           const span = Math.hypot(end[0] - e[0], end[1] - e[1]), k = Math.min(0.2, span * 0.45);
-          segs.push(Array.from({ length: 13 }, (_, s) => bezier(e, [e[0] + inward[0] * k, e[1] + inward[1] * k],
+          segs.push(Array.from({ length: 13 }, (_, s) => bezier(e, [e[0] - out[0] * k, e[1] - out[1] * k],
             [end[0] + cross[0] * sgn * k, end[1] + cross[1] * sgn * k], end, s / 12)));
         }
       } else {
-        segs = toward.map(d => {
-          let [ex, ez] = edgeMid(d);
-          // boning vid en flod: vägen mot en bro längs floden når kanten vid samma flyttade punkt som brons väg
-          if (lines && (map.rivers?.[i] ?? []).includes(d)) {
-            const el = Math.hypot(ex, ez) || 1;
-            let t = [-ez / el, ex / el];
-            if (t[0] < -1e-6 || (Math.abs(t[0]) <= 1e-6 && t[1] < 0)) t = [-t[0], -t[1]];
-            ex += t[0] * 0.22; ez += t[1] * 0.22;
-          }
-          return Array.from({ length: 13 }, (_, s) => [ex * s / 12, ez * s / 12]);
-        });
-        if (!segs.length && roadHere) segs.push(Array.from({ length: 5 }, (_, s) => [-0.16 + 0.08 * s, 0]));
+        // i en boning går vägen in till mitten; annars lite vid sidan om den
+        const r = cityTiles.has(i) ? 0 : 0.03 + rnd() * 0.06, a = rnd() * Math.PI * 2;
+        roadMid = [Math.cos(a) * r, Math.sin(a) * r];
+        segs = roadCurves(toward, roadMid, rnd);
+        if (!segs.length && roadHere) segs.push(Array.from({ length: 9 }, (_, s) => [-0.2 + 0.05 * s, 0.035 * Math.sin(s * 0.9)]));
       }
+      const roadLand = new THREE.Color(tone(cityTiles.has(i) ? COLORS.city.trampled : look.decor === "hills" ? T.hillRock : landColor)).toArray();
       for (const pts of segs) {
-        const ys = [], cs = [];
+        const ys = [], bs = [];
         for (const [px, pz] of pts) {
-          const ground = surf(px, pz);
           const b = lines ? 1 - smooth(ROAD_BRIDGE_IN, ROAD_BRIDGE_OUT, distToLines(lines, px, pz)) : 0;   // 1 = på bron
           // bron välver sig lite över vattnet (Gustafs önskemål 2026-12-06: tydligare bro)
-          ys.push(LAND_TOP + 0.008 + ground + b * 0.042 + (pts === bridgeSeg ? b * 0.035 : 0));
-          const deck = stoneBridge(i) ? STONE_BRIDGE_RGB : BRIDGE_RGB;
-          cs.push(ROAD_RGB.map((c, k) => c + (deck[k] - c) * b));
+          ys.push(LAND_TOP + ROAD_Y + surf(px, pz) + b * 0.042 + (pts === bridgeSeg ? b * 0.035 : 0));
+          bs.push(b);
         }
-        addRoad(x, z, pts, ys, cs);
+        const w1 = rnd() * 6, w2 = rnd() * 6;
+        addRoad(x, z, pts, ys, bs, { surf, land: roadLand, deck: stoneBridge(i) ? STONE_BRIDGE_RGB : BRIDGE_RGB,
+          width: s => 1 + Math.sin(Math.PI * s) ** 2 * (0.1 * Math.sin(s * 9 + w1) + 0.07 * Math.sin(s * 17 + w2)) });
         // i en boning inga räcken: de stack upp genom foten på figurer som står där (Gustafs önskemål 2026-12-15)
-        if (pts === bridgeSeg && !cityTiles.has(i)) addRailings(x, z, pts, ys, pts.map(([px, pz]) => 1 - smooth(ROAD_BRIDGE_IN, ROAD_BRIDGE_OUT, distToLines(lines, px, pz))), stoneBridge(i) ? stoneRailMat : railMat);
+        if (pts === bridgeSeg && !cityTiles.has(i)) addRailings(x, z, pts, ys, bs, stoneBridge(i) ? stoneRailMat : railMat);
         riverPts.push(...pts);   // ingen dekor på vägen
+      }
+      // där tre vägar möts eller vägen tar slut: en liten plan (inte i en boning, där är marken redan trampad)
+      if (roadMid && !cityTiles.has(i) && toward.length !== 2) {
+        if (toward.length) addRoadPatch(x, z, roadMid, rnd, { surf, land: roadLand });
+        else for (const end of [segs[0][0], segs[0].at(-1)]) addRoadPatch(x, z, end, rnd, { surf, land: roadLand });
       }
       // en liten roddbåt på floden bredvid bron (Gustafs beslut 2026-12-05): punkten på floden en bit från vägen,
       // närmast mitten; båten ligger längs floden

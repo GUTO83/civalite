@@ -205,3 +205,8 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-17 (v0.518): kopparvapnens koppar ljusare (0xe0935a); med kopparvapen är skölden 25 % större och i koppar (kant och buckla i brons).
 - Gustafs önskemål 2026-12-17 (v0.520): enheter som går från vatten till vatten (kanot, eka, galär) flyter fram utan hopp och lite lugnare (`stepTo(..., { float })` i animate.js, 480 ms i stället för 300); på land och vid i- och urstigning hoppar de som förut.
 - Gustafs önskemål 2026-12-17 (v0.523): galären 10 % mindre (`GALLEY_SCALE` i models.js); enheten på däck behåller sin storlek. Förslaget med mindre skrov och försegel provades men ångrades.
+- Gustafs önskemål 2026-12-18 (v0.563): vägarna slingrar sig i stället för raka streck (`roadEdge`, `roadCurves`, `addRoad` i terrain.js).
+  Vägen korsar rutans kant lite vid sidan om mitten och snett (samma punkt och riktning räknas fram från båda rutorna, fast per kant),
+  går i mjuka kurvor med små krökar, varierar lite i bredd och har ljusare upptrampad mitt och kanter som går över i marken. Där tre
+  vägar möts eller en väg tar slut ligger en liten rund plan. Mot boningar, fästningar och hamnar går vägen rakt genom kantens mitt
+  (där porten eller bryggan är). Broarna som förut. Bara utseende.
