@@ -249,3 +249,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-18 (v0.565): tiden på civilisationernas knappar kortas till m, h och d utan mellanslag (12m, 3,2h, 1,5d).
 - Gustafs önskemål 2026-12-18 (v0.572): spelets första tur loggas också, från att spelet startar, så att den som börjar ser sin
   snittid på knappen direkt efter första draget (förut räknades den inte). Gäller spel som startas från och med nu.
+- Gustafs beslut 2026-12-18 (v0.575): natten som inte räknas är 22–07 svensk tid (förut 00–06), i snitten, den pågående turen och
+  "Väntat" i rutan "Väntar på" (förut verklig tid). Gäller även redan loggade drag. Drag som görs helt på natten räknas som 0 s och
+  drar ned snittet (som förut); fråga till Gustaf om de i stället ska hoppas över och om LAN party ska räkna all tid.

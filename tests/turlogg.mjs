@@ -22,14 +22,16 @@ checkSettings({ shape: "pangea", size: "medium", players: 3, tempo: "lan" });
 assert.ok(GAME_TEMPOS.lan.always && Object.entries(GAME_TEMPOS).every(([k, t]) => k === "lan" || !t.always));
 console.log("speltempo: ok");
 
-// Natten 00–06 svensk tid räknas inte
+// Natten 22–07 svensk tid räknas inte (Gustafs beslut 2026-12-18)
 import { awakeSeconds } from "../src/shared/players.js";
-const t = s => Date.parse(s);
-assert.equal(awakeSeconds(t("2026-12-13T10:00:00+01:00"), t("2026-12-13T12:00:00+01:00")), 7200);           // dag: hela tiden
-assert.equal(awakeSeconds(t("2026-12-13T23:00:00+01:00"), t("2026-12-14T07:00:00+01:00")), 2 * 3600);       // över natten: 8 h − 6 h
-assert.equal(awakeSeconds(t("2026-12-14T02:00:00+01:00"), t("2026-12-14T05:00:00+01:00")), 0);              // mitt i natten
-assert.equal(awakeSeconds(t("2026-12-13T12:00:00+01:00"), t("2026-12-15T12:00:00+01:00")), 36 * 3600);      // två dygn: 48 − 12
-assert.equal(awakeSeconds(t("2026-07-01T23:30:00+02:00"), t("2026-07-02T06:30:00+02:00")), 3600);           // sommartid
+const t = s => Date.parse(s), awake = (a, b) => awakeSeconds(t(a), t(b)) / 3600;
+assert.equal(awake("2026-12-13T10:00:00+01:00", "2026-12-13T12:00:00+01:00"), 2);    // dag: hela tiden
+assert.equal(awake("2026-12-13T21:00:00+01:00", "2026-12-14T08:00:00+01:00"), 2);    // över natten: 11 h − 9 h
+assert.equal(awake("2026-12-13T22:30:00+01:00", "2026-12-13T23:30:00+01:00"), 0);    // före midnatt
+assert.equal(awake("2026-12-14T02:00:00+01:00", "2026-12-14T07:30:00+01:00"), 0.5);  // börjar efter midnatt
+assert.equal(awake("2026-12-13T12:00:00+01:00", "2026-12-15T12:00:00+01:00"), 30);   // två dygn: 48 − 18
+assert.equal(awake("2026-07-01T21:30:00+02:00", "2026-07-02T07:30:00+02:00"), 1);    // sommartid
+assert.equal(awake("2026-03-28T21:00:00+01:00", "2026-03-29T08:00:00+02:00"), 2);    // natten när sommartiden börjar
 console.log("natten: ok");
 
 // Spel och snitt totalt och per speltempo (Gustafs önskemål 2026-12-18)

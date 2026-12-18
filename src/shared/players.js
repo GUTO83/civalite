@@ -7,8 +7,9 @@ export function cleanPlayerName(name) {
     .slice(0, PLAYER_NAME_MAX).join("").trim();
 }
 
-// Natten räknas inte i tiden för ett drag (Gustafs beslut 2026-12-13): 00–06 svensk tid.
-export const NIGHT_HOURS = [0, 6];
+// Natten räknas inte i tiden för ett drag (Gustafs beslut 2026-12-13): 22–07 svensk tid (2026-12-18; förut 00–06).
+// Börjar natten senare på dygnet än den slutar går den över midnatt.
+export const NIGHT_HOURS = [22, 7];
 const TZ = "Europe/Stockholm";
 const CLOCK = new Intl.DateTimeFormat("en-GB", { timeZone: TZ, hourCycle: "h23",
   year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric" });
@@ -26,9 +27,10 @@ export function awakeSeconds(start, end) {
   const [from, to] = NIGHT_HOURS;
   const local = DAY.format(start).split("-").map(Number);   // ÅÅÅÅ-MM-DD
   let night = 0;
-  for (let day = Date.UTC(local[0], local[1] - 1, local[2]); ; day += 86400000) {
+  // börjar dagen före, vars natt kan sträcka sig in i dagen
+  for (let day = Date.UTC(local[0], local[1] - 1, local[2] - 1); ; day += 86400000) {
     const dt = new Date(day), y = dt.getUTCFullYear(), m = dt.getUTCMonth() + 1, d = dt.getUTCDate();
-    const n0 = stockholmToUtc(y, m, d, from), n1 = stockholmToUtc(y, m, d, to);
+    const n0 = stockholmToUtc(y, m, d, from), n1 = stockholmToUtc(y, m, d + (to <= from ? 1 : 0), to);
     if (n0 >= end) break;
     night += Math.max(0, Math.min(end, n1) - Math.max(start, n0));
   }
