@@ -1,6 +1,6 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-18, main på v0.556, regelversion 53 (aktiva spel ligger på 52).
+Senast: 2026-12-18, main på v0.557, regelversion 53 (aktiva spel ligger på 52).
 
 ### Gjort 2026-12-16–18 (v0.501–0.553; detaljer i docs/beslut/)
 - Resurser: utvunnen resurs ger 1–2, fast per ruta (v38, boningar.md); koppar med Bronssmide, +1 produktion, tackor och gruva med
@@ -38,6 +38,8 @@ Senast: 2026-12-18, main på v0.556, regelversion 53 (aktiva spel ligger på 52)
   i anspråk/tillgängliga, röd täljare när inget är ledigt (boningar.md).
 - v0.556 (regelversion 53): skepp läker +2 i egen hamn; alla enheter läker inom vänligt sinnades och allierades gränser som
   inom den egna (strid.md, tests/lakning.mjs).
+- v0.557: snitt per drag på civilisationernas knappar, omröstning om att kicka en spelare, tempot följer med in i spelet (spel.md,
+  tests/kicka.mjs). Inte provat i ett riktigt spel än.
 - Hamnar kräver ingen resurs (bara Segling) – Gustaf vill inte ändra det (2026-12-18).
 
 ### Öppet / förslag på nästa steg
@@ -129,5 +131,5 @@ Senast: 2026-12-18, main på v0.556, regelversion 53 (aktiva spel ligger på 52)
   teknologi; projekt sparar ingen produktion och ger fast +2; Stå över räknas inte som agerat (läker); "namn på enheten" i
   "Du förstörde …" tolkat som hemboningen; ägaren till en bränd bro/fästning får en ruta.
 - Tips: `sh tests/kor-alla.sh | tail -1` döljer felkoden; kontrollera `$?` innan push. Starta inte `kor-alla.sh` utan timeout
-  (ett test som hänger blockerar i flera minuter). deno finns inte i sessionen; servern typkontrolleras inte här.
+  (ett test som hänger blockerar i flera minuter). deno finns inte i sessionen, men `npm i deno` i en tom mapp utanför repot ger den.
 - Telefonen kan ligga kvar på gammal version tills sidan laddas om; ny server + gammal sida kan ge fel (t.ex. `ev.unit.type`).

@@ -44,6 +44,8 @@
 //   end_turn    { code }                                 -> samma som get_game
 //   resign      { code }                                 -> samma som get_game   (spelaren ger upp: ute, boningarna blir ruiner; även utanför sin tur)
 //   close_game  { code }                                 -> { closed: true }   (vinnaren stänger ett avslutat spel: det raderas)
+//   vote_kick   { code, seat, yes }                      -> samma som get_game   (röstar om att kicka en spelare ur ett pågående spel;
+//                                                                       den första ja-rösten startar omröstningen; även utanför sin tur)
 //   kick_player { code, seat }                           -> { ok }   (värden kickar en spelare ur lobbyn)
 //   player_info { code, seat } eller {}                  -> { name, createdAt, games, turnTime }   (rutan när man trycker på ett namn i lobbyn;
 //                                                                       utan kod: det egna kontot, från startsidan)
@@ -63,9 +65,9 @@
 
 import { createClient } from "npm:@supabase/supabase-js@2.119.1";
 import webpush from "npm:web-push@3.6.7";
-import { createGame, checkSettings, applyMove, foundCity, renameCity, setCityBuild, setCapital, cancelWork, disbandUnit, startImprove, startRoad, startFortify, skipUnit, pillage, startFort, startHarbor, destroyBridge, destroyFort, destroyHarbor, revokeClaim, equipUnit, transferUnit, applyDiplomacy, respondProposal, answerCall, chooseCapture, resign, expandBorder, setResearch, endTurn, updateContacts, playerView, replayFor, REPLAY_TYPES, PLAYER_COLORS } from "../../../src/shared/game.js";
+import { createGame, checkSettings, applyMove, foundCity, renameCity, setCityBuild, setCapital, cancelWork, disbandUnit, startImprove, startRoad, startFortify, skipUnit, pillage, startFort, startHarbor, destroyBridge, destroyFort, destroyHarbor, revokeClaim, equipUnit, transferUnit, applyDiplomacy, respondProposal, answerCall, chooseCapture, resign, voteKick, settleKicks, expandBorder, setResearch, endTurn, updateContacts, playerView, replayFor, REPLAY_TYPES, PLAYER_COLORS } from "../../../src/shared/game.js";
 import { CIVS } from "../../../src/shared/civs.js";
-import { cleanPlayerName, DEFAULT_TEMPO, awakeSeconds } from "../../../src/shared/players.js";
+import { cleanPlayerName, DEFAULT_TEMPO, awakeSeconds, gameTurnTime } from "../../../src/shared/players.js";
 import { applyAttack } from "../../../src/shared/combat.js";
 
 const CORS = {
@@ -140,14 +142,44 @@ async function loadGame(codeInput: unknown) {
   return { game, players };
 }
 
-const publicGame = (game: any, players: any[]) => ({
+// Snittid per drag i spelet för varje spelare (Gustafs önskemål 2026-12-18): { konto: { seconds, count } }. Loggen ändras bara när
+// turen går över, så summorna hålls i minnet en stund (sidan frågar var femte sekund medan man väntar).
+const turnSums = new Map<string, { at: number; sums: Map<string, { total: number; count: number }> }>();
+async function gameTurnTimes(game: any, players: any[]) {
+  if (game.status !== "active") return {};
+  const key = `${game.id}|${game.turn}|${game.current_seat}`;
+  let hit = turnSums.get(key);
+  if (!hit || Date.now() - hit.at > 60000) {
+    const { data, error } = await db.from("turn_log").select("account_id, started_at, ended_at").eq("game_code", game.code);
+    if (error) { console.error("snittid:", error); return {}; }   // får aldrig stoppa spelet
+    const sums = new Map<string, { total: number; count: number }>();
+    for (const r of data ?? []) {
+      const s = sums.get(r.account_id) ?? { total: 0, count: 0 };
+      s.total += awakeSeconds(Date.parse(r.started_at), Date.parse(r.ended_at));
+      s.count++;
+      sums.set(r.account_id, s);
+    }
+    if (turnSums.size > 200) turnSums.clear();
+    turnSums.set(key, hit = { at: Date.now(), sums });
+  }
+  const out: Record<string, any> = {};
+  for (const p of players) {
+    const s = hit.sums.get(p.user_id) ?? { total: 0, count: 0 };
+    const running = p.seat === game.current_seat && game.turn_started_at ? awakeSeconds(Date.parse(game.turn_started_at), Date.now()) : null;
+    const t = gameTurnTime(s.total, s.count, running);
+    if (t) out[p.user_id] = t;
+  }
+  return out;
+}
+
+const publicGame = (game: any, players: any[], times: Record<string, any> = {}) => ({
   code: game.code,
   hostSeat: players.find(p => p.user_id === game.created_by)?.seat ?? 0,
   status: game.status,
   settings: game.settings,
   turn: game.turn,
   currentSeat: game.current_seat,
-  players: players.map(p => ({ seat: p.seat, name: p.name, color: p.color, civ: p.civ })),
+  players: players.map(p => ({ seat: p.seat, name: p.name, color: p.color, civ: p.civ, ...(times[p.user_id] ? { turnTime: times[p.user_id] } : {}) })),
 });
 
 async function getGameAction(userId: string, body: any) {
@@ -158,11 +190,16 @@ async function getGameAction(userId: string, body: any) {
     const { data: kick } = await db.from("game_kicks").delete().eq("game_id", game.id).eq("user_id", userId).select("user_id");
     return { game: publicGame(game, players), notPlayer: true, ...(kick?.length ? { kicked: true } : {}) };
   }
+  // kickad ur ett pågående spel (omröstningen): beskedet en gång, sedan kan hen titta på spelet som den som gett upp
+  if (game.state?.eliminated?.includes(me.seat)) {
+    const { data: kick } = await db.from("game_kicks").delete().eq("game_id", game.id).eq("user_id", userId).select("user_id");
+    if (kick?.length) return { game: publicGame(game, players), notPlayer: true, kicked: true, inactive: true };
+  }
   await db.from("game_players").update({ last_seen_at: new Date().toISOString() }).eq("game_id", game.id).eq("user_id", userId);
 
   const replay = game.status === "active" && game.current_seat === me.seat ? await loadReplay(game.id, me.seat) : undefined;
   const view = game.state ? playerView(game.state, me.seat) : null;   // i lobbyn finns ingen värld än
-  return { game: publicGame(game, players), seat: me.seat, view, replay };
+  return { game: publicGame(game, players, await gameTurnTimes(game, players)), seat: me.seat, view, replay };
 }
 
 // Andras drag sedan spelaren senast avslutade sin tur (eller sedan spelet startade)
@@ -394,13 +431,21 @@ async function pushUnsubscribeAction(userId: string, body: any) {
 
 // Skicka "Din tur" till alla webbläsare där spelaren slagit på notiser. Prenumerationer som inte finns längre tas bort.
 async function notifyTurn(userId: string, code: string, turn: number, reminder = false) {
+  // "Din tur! (KOD)" (Gustafs önskemål 2026-12-08): koden visar vilket spel det gäller; trycket öppnar spelet
+  const title = reminder ? `Påminnelse: din tur! (${code})` : `Din tur! (${code})`;
+  await sendPush(userId, { title, body: "", url: `#spel-${code}`, tag: `civalite-${code}` });
+}
+// Omröstning om att kicka någon (2026-12-18): de som ska rösta får en notis, annars öppnar de inte spelet medan någon dröjer
+async function notifyKickVote(userId: string, code: string, name: string) {
+  await sendPush(userId, { title: `Omröstning (${code})`, body: `Ska ${name} kickas på grund av inaktivitet? Öppna spelet och rösta.`,
+    url: `#spel-${code}`, tag: `civalite-${code}-rost` });
+}
+async function sendPush(userId: string, message: { title: string; body: string; url: string; tag: string }) {
   const { data: subs, error } = await db.from("push_subscriptions").select("endpoint, p256dh, auth").eq("user_id", userId);
   if (error) throw error;
   if (!subs?.length) return;
   const { publicKey, privateKey } = await vapidKeys();
-  // "Din tur! (KOD)" (Gustafs önskemål 2026-12-08): koden visar vilket spel det gäller; trycket öppnar spelet
-  const title = reminder ? `Påminnelse: din tur! (${code})` : `Din tur! (${code})`;
-  const payload = JSON.stringify({ title, body: "", url: `#spel-${code}`, tag: `civalite-${code}` });
+  const payload = JSON.stringify(message);
   await Promise.all(subs.map(async (s: any) => {
     try {
       await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload,
@@ -506,16 +551,33 @@ async function playAction(userId: string, body: any, rule: (state: any, seat: nu
   }
   // civilisationer som har sett varandra har träffats (relationer, Gustafs beslut 2026-12-04)
   result = { ...result, state: updateContacts(result.state) };
-  await saveState(game, result.state, [result.event]);
+  // omröstningar där alla röstat avgörs: en kickad spelare är ute som om hen gett upp (Gustafs önskemål 2026-12-18)
+  const kicks = settleKicks(result.state);
+  if (kicks.kicked.length) kicks.state = updateContacts(kicks.state);
+  result = { ...result, state: kicks.state };
+  await saveState(game, result.state, [result.event, ...kicks.events]);
+  // beskedet till den som kickats, visas nästa gång hen öppnar spelet eller startmenyn (game_kicks)
+  if (kicks.kicked.length) {
+    const { error } = await db.from("game_kicks").upsert(players.filter(p => kicks.kicked.includes(p.seat))
+      .map(p => ({ game_id: game.id, user_id: p.user_id })), { onConflict: "game_id,user_id" });
+    if (error) console.error("kickbesked:", error);
+  }
+  const vote = result.event?.type === "kick_vote" ? result.event.payload : null;
+  if (vote?.started) {
+    const name = players.find(p => p.seat === vote.target)?.name ?? "spelaren";
+    for (const p of players) if (p.seat !== vote.target && p.seat !== me.seat && !result.state.eliminated?.includes(p.seat))
+      inBackground(notifyKickVote(p.user_id, game.code, name));
+  }
   if (result.event?.type === "end_turn") await logTurn(game, me.user_id);
   notifyIfTurnPassed(game.code, players, game.state.currentSeat, result.state, userId);
   const after = { ...game, state: result.state, turn: result.state.turn, current_seat: result.state.currentSeat,
+    ...(result.state.currentSeat !== game.state.currentSeat ? { turn_started_at: new Date().toISOString() } : {}),
     ...(result.state.winner != null ? { status: "finished" } : {}) };
   // efter ett anfall får anfallaren veta hur mycket skada den andras enhet tog (Gustafs önskemål 2026-12-15)
   const p = result.event?.type === "attack" ? result.event.payload : null;
   const attackOutcome = p?.defender ? { attacker: p.attacker.type, defender: p.defender.type, toDefender: p.toDefender,
     toAttacker: p.toAttacker, defenderDied: !!p.defenderDied, attackerDied: !!p.attackerDied, ranged: !!p.ranged } : null;
-  return { game: publicGame(after, players), seat: me.seat, view: playerView(result.state, me.seat), ...(attackOutcome ? { attackOutcome } : {}) };
+  return { game: publicGame(after, players, await gameTurnTimes(after, players)), seat: me.seat, view: playerView(result.state, me.seat), ...(attackOutcome ? { attackOutcome } : {}) };
 }
 
 // Turloggen (Gustafs önskemål 2026-12-13): tiden från att turen lämnades över till spelaren tills hen avslutar den.
@@ -601,6 +663,8 @@ const attackAction = (userId: string, body: any) =>
   playAction(userId, body, (state, seat) => applyAttack(state, seat, Number(body?.unitId), Number(body?.q), Number(body?.r)));
 const resignAction = (userId: string, body: any) =>
   playAction(userId, body, (state, seat) => resign(state, seat), true);
+const voteKickAction = (userId: string, body: any) =>
+  playAction(userId, body, (state, seat) => voteKick(state, seat, Number(body?.seat), body?.yes === true), true);
 const chooseCaptureAction = (userId: string, body: any) =>
   playAction(userId, body, (state, seat) => chooseCapture(state, seat, String(body?.choice ?? "")), true);
 const expandBorderAction = (userId: string, body: any) =>
@@ -679,7 +743,11 @@ async function myGamesAction(userId: string) {
       updatedAt: r.games.updated_at,
     }))
     .sort((a: any, b: any) => b.updatedAt.localeCompare(a.updatedAt));
-  return { games };
+  // kickad ur ett pågående spel sedan sist: beskedet visas i startmenyn, en gång (Gustafs önskemål 2026-12-18)
+  const { data: kicks } = await db.from("game_kicks").select("game_id").eq("user_id", userId);
+  const mine = data.filter((r: any) => r.games.status !== "lobby" && kicks?.some((k: any) => k.game_id === r.games.id));
+  if (mine.length) await db.from("game_kicks").delete().eq("user_id", userId).in("game_id", mine.map((r: any) => r.games.id));
+  return { games, ...(mine.length ? { kickedFrom: mine.map((r: any) => r.games.code) } : {}) };
 }
 
 Deno.serve(async (req) => {
@@ -743,6 +811,7 @@ Deno.serve(async (req) => {
       case "end_turn": return json(await endTurnAction(userId, body));
       case "close_game": return json(await closeGameAction(userId, body));
       case "resign": return json(await resignAction(userId, body));
+      case "vote_kick": return json(await voteKickAction(userId, body));
       case "player_info": return json(await playerInfoAction(userId, body));
       case "kick_player": return json(await kickPlayerAction(userId, body));
       case "my_games": return json(await myGamesAction(userId));

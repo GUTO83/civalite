@@ -10,11 +10,13 @@ export function cleanPlayerName(name) {
 // Natten räknas inte i tiden för ett drag (Gustafs beslut 2026-12-13): 00–06 svensk tid.
 export const NIGHT_HOURS = [0, 6];
 const TZ = "Europe/Stockholm";
+const CLOCK = new Intl.DateTimeFormat("en-GB", { timeZone: TZ, hourCycle: "h23",
+  year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric" });
+const DAY = new Intl.DateTimeFormat("en-CA", { timeZone: TZ });
 // Svensk lokal tid (år, månad 1–12, dag, timme) → tidpunkt i ms; tar hänsyn till sommartid
 function stockholmToUtc(y, m, d, h) {
   const guess = Date.UTC(y, m - 1, d, h);
-  const parts = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { timeZone: TZ, hourCycle: "h23",
-    year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric" }).formatToParts(guess).map(x => [x.type, +x.value]));
+  const parts = Object.fromEntries(CLOCK.formatToParts(guess).map(x => [x.type, +x.value]));
   const offset = Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute) - guess;
   return guess - offset;
 }
@@ -22,7 +24,7 @@ function stockholmToUtc(y, m, d, h) {
 export function awakeSeconds(start, end) {
   if (!(end > start)) return 0;
   const [from, to] = NIGHT_HOURS;
-  const local = new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(start).split("-").map(Number);   // ÅÅÅÅ-MM-DD
+  const local = DAY.format(start).split("-").map(Number);   // ÅÅÅÅ-MM-DD
   let night = 0;
   for (let day = Date.UTC(local[0], local[1] - 1, local[2]); ; day += 86400000) {
     const dt = new Date(day), y = dt.getUTCFullYear(), m = dt.getUTCMonth() + 1, d = dt.getUTCDate();
@@ -38,6 +40,23 @@ export function formatTurnTime(seconds) {
   const hours = seconds / 3600;
   const [value, unit] = hours > 24 ? [hours / 24, "dygn"] : [hours, "timmar"];
   return `${value.toFixed(1).replace(".", ",")} ${unit}`;
+}
+
+// Kort snittid på civilisationens knapp (Gustafs önskemål 2026-12-18): minuter, från en timme timmar, från ett dygn dagar
+export function shortTurnTime(seconds) {
+  const num = x => (x < 10 ? x.toFixed(1).replace(/\.0$/, "").replace(".", ",") : String(Math.round(x)));
+  if (Math.round(seconds / 60) < 60) return `${Math.max(1, Math.round(seconds / 60))} min`;
+  if (Math.round(seconds / 3600) < 24) return `${num(seconds / 3600)} tim`;
+  return `${num(seconds / 86400)} d`;
+}
+// Snittet i ett spel: loggade drag (sekunder utan natten) och den tur som pågår (running, null = ingen). Den pågående räknas
+// bara när den höjer snittet, så att det syns att någon dröjer även innan draget är gjort (Claudes val 2026-12-18).
+/** @param {number} total @param {number} count @param {number|null} [running] */
+export function gameTurnTime(total, count, running = null) {
+  const done = count ? total / count : null;
+  const withRunning = running == null ? null : (total + running) / (count + 1);
+  const avg = done == null ? withRunning : Math.max(done, withRunning ?? 0);
+  return avg == null ? null : { seconds: Math.round(avg), count };
 }
 
 // Speltempo (Gustafs önskemål 2026-12-13): väljs när spelet skapas och visar hur snabbt dragen väntas komma.
@@ -57,6 +76,9 @@ export const DEFAULT_TEMPO = "soon";
 
 // Vilket tempo en snittid hör till
 export const tempoOf = seconds => Object.keys(GAME_TEMPOS).find(t => seconds <= GAME_TEMPOS[t].max);
+
+// Är snittiden längre än spelets tempo väntar sig? Spel utan tempo: aldrig.
+export const tooSlow = (tempo, seconds) => !!GAME_TEMPOS[tempo] && seconds > GAME_TEMPOS[tempo].max;
 
 // Passar kontots snittid ({ seconds } eller null) spelets tempo? Utan snitt, eller spel utan tempo: passar alltid.
 export const tempoFits = (tempo, turnTime) => !GAME_TEMPOS[tempo] || !turnTime || tempoOf(turnTime.seconds) === tempo;

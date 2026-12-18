@@ -83,7 +83,8 @@ async function loadMyGames() {
   if (!account || !(await hasSession())) { box.hidden = true; return; }   // utan spelarkonto: inga spel att visa
   checkAccount().then(showAccountLine);   // snittiden per drag (speltempot) kan ha ändrats sedan sist
   try {
-    const { games } = await call("my_games");
+    const { games, kickedFrom } = await call("my_games");
+    if (kickedFrom?.length) showNotice(kickedText(kickedFrom));
     list.replaceChildren(...games.map(g => {
       const li = document.createElement("li");
       const b = document.createElement("button");
@@ -199,6 +200,8 @@ async function showPlayerInfo(code, seat, name) {
 }
 $("accountShown").addEventListener("click", () => showPlayerInfo(null, null, account));
 // Enkelt besked med en OK-knapp
+// Kickad ur ett pågående spel genom omröstning (Gustafs önskemål 2026-12-18)
+const kickedText = codes => `Du har blivit kickad från spel ${codes.join(" och ")} på grund av inaktivitet`;
 function showNotice(text) {
   $("noticeText").textContent = text;
   $("noticeView").hidden = false;
@@ -224,7 +227,7 @@ function confirmTempo(game) {
     : tempoOf(turnTime.seconds) === "soon" && tempo === "week"
       ? "I det här spelet kan det dröja en dag eller mer innan en spelare gör sitt drag. Du har ett genomsnitt på mellan en timma och en dag. Om detta inte är i linje med dina förväntningar - ta ingen plats i spelarlobbyn"
     // långsammare snitt än spelets tempo (Gustafs önskemål 2026-12-14)
-      : "Din genomsnittstid är långsammare än det speltempo som förväntas. Värden kan kicka dig för detta om du tar en plats i spelarlobbyn.";
+      : "Din genomsnittstid är långsammare än det speltempo som förväntas. Värden kan kicka dig ur spelarlobbyn, och under spelet kan de andra spelarna rösta om att kicka dig om du inte gör dina drag i förväntad hastighet.";
   $("tempoJoin").textContent = turnTime ? "Gå med ändå" : "Gå med";
   $("tempoView").hidden = false;
   return new Promise(resolve => {
@@ -314,6 +317,9 @@ function showLobby(game, seat, { force = false } = {}) {
   showPanel(...kids);
 }
 
+// Det som avgör om kartan ritas om när sidan frågat servern igen (även en omröstning om att kicka någon)
+const stampOf = d => `${d.game.status}|${d.view.turn}|${d.game.currentSeat}|${d.game.players.length}|${JSON.stringify(d.view.kick ?? null)}`;
+
 async function openGame(code, { quiet = false } = {}) {
   clearTimeout(pollTimer);
   if (!quiet) { $("gameLoading").hidden = false; $("gameLoading").textContent = "Hämtar spelet…"; showPanel(); }
@@ -325,7 +331,7 @@ async function openGame(code, { quiet = false } = {}) {
     $("gameView").classList.toggle("lobbymode", lobby);
     $("gameLoading").hidden = true;
     // kickad av värden: tillbaka till startmenyn med beskedet (Gustafs önskemål 2026-12-14)
-    if (data.kicked) { clearTimeout(pollTimer); current = null; location.hash = ""; showNotice("Du har blivit kickad av värden"); return; }
+    if (data.kicked) { clearTimeout(pollTimer); current = null; location.hash = ""; showNotice(data.inactive ? kickedText([code]) : "Du har blivit kickad av värden"); return; }
     if (data.notPlayer) { showJoinOffer(data.game); return; }
     if (lobby) {
       current = data;
@@ -335,7 +341,7 @@ async function openGame(code, { quiet = false } = {}) {
     }
     gameView ??= await loadGameView();
     // Kartan ritas om bara när något har hänt i partiet
-    const stamp = `${data.game.status}|${data.view.turn}|${data.game.currentSeat}|${data.game.players.length}`;
+    const stamp = stampOf(data);
     if (!quiet || stamp !== openGame.stamp) gameView.showGame(data, { keepCamera: quiet });
     openGame.stamp = stamp;
     current = data;
@@ -400,7 +406,7 @@ async function play(action, data) {
     // drag ger ingen ny uppspelning; behåll den från början av turen så att den går att se igen
     if (result.game.currentSeat === current.game.currentSeat && result.view.turn === current.view.turn) result.replay ??= current.replay;
     current = result;
-    openGame.stamp = `${result.game.status}|${result.view.turn}|${result.game.currentSeat}|${result.game.players.length}`;
+    openGame.stamp = stampOf(result);
     gameView.showGame(result, { keepCamera: true });
     schedulePoll(result);
     return true;
@@ -451,6 +457,8 @@ async function loadGameView() {
       await play("resign", {});
       if (current?.view?.eliminated?.includes(current.seat)) location.hash = "";
     },
+    // röst om att kicka en spelare (Gustafs önskemål 2026-12-18)
+    onVoteKick: (seat, yes) => play("vote_kick", { seat, yes }),
     // vinnaren stänger det avslutade spelet: det raderas, sedan startsidan (Gustafs beslut 2026-12-05)
     onCloseGame: async () => {
       const code = current?.game?.code;

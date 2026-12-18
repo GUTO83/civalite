@@ -219,3 +219,15 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   smiley och relationen, och till höger knappen "Se alla relationer". Den öppnar en liten ruta (samma som infosymbolerna) med
   deras relationer: med dig först, sedan med andra du har mött ("har inte mötts" annars; "De har inte mött någon annan
   civilisation." när listan är tom). Förut stod listan direkt i dialogen och bara när de hade mött fler än dig.
+- Gustafs önskemål 2026-12-18 (v0.557): snitt per drag i spelet som ett märke med klocka uppe till höger på varje civilisations knapp
+  (`turnTimeBadge`, `shortTurnTime`): min, tim, d. Röd text när snittet är längre än speltempots max (`tooSlow`), annars svart; spel
+  utan tempo är alltid svarta. Servern räknar ur `turn_log` (`gameTurnTimes`, utan natten) och skickar `players[].turnTime`. Claudes
+  val: den pågående turen räknas när den höjer snittet (`gameTurnTime`), så att det syns när någon slutat spela.
+- Rättat 2026-12-18 (v0.557): `createGame` tog bort `settings.tempo` när spelet startade; startade spel hade inget tempo.
+- Gustafs önskemål 2026-12-18 (v0.557): "Kicka spelare" i inställningarna startar en omröstning (mer än två spelare kvar). Alla kvar
+  utom den det gäller måste rösta; mer än hälften ja = ute som vid Ge upp (`voteKick`, `settleKicks`, serveranrop `vote_kick`,
+  `state.kickVotes`; ingen ny regelversion). Den kickade får beskedet i startmenyn (`game_kicks`). Claudes val: lika antal = kvar; den
+  som startar röstar ja; röster kan inte ändras; den det gäller ser inte omröstningen; andra ser antal röster, inte vem som röstat
+  vad; de som ska rösta får en notis; en ny omröstning kan startas direkt efter ett nej.
+- Gustafs önskemål 2026-12-18 (v0.557): rutan för den med långsammare snitt än tempot säger att de andra spelarna kan rösta om att
+  kicka hen under spelet (och som förut att värden kan kicka ur lobbyn).

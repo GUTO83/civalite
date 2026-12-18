@@ -247,6 +247,12 @@
   .dlg-rel.small .dlg-mood:empty { display: none; }
   .dlg-dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
   .cw-box.dialog .cw-close { margin-left: auto; }
+  /* snittid per drag i spelet, uppe till höger på civilisationens knapp (Gustafs önskemål 2026-12-18) */
+  .turntime { position: absolute; top: -10px; right: -6px; display: flex; align-items: center; gap: 2px; height: 16px; padding: 0 4px;
+    border-radius: 8px; background: #f4efe2; color: #000; font: 700 10px/16px system-ui, sans-serif; white-space: nowrap;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .5); pointer-events: none; }
+  .turntime svg { width: 9px; height: 9px; flex: none; }
+  .turntime.slow { color: #c00d0d; }
   .mood { position: absolute; right: -4px; bottom: -4px; width: 20px; height: 20px; pointer-events: none; }
   .mood svg { width: 100%; height: 100%; display: block; }
   /* kamerareglage (bara på pekskärm): två lodräta reglage på vänster sida, vrida överst och vinkla under */
@@ -584,7 +590,7 @@
 </script>
 </head>
 <body>
-<div class="version" id="version">v0.556</div>
+<div class="version" id="version">v0.557</div>
 <section id="start" class="sea">
   <div class="start-inner">
     <svg id="startArt" class="art" role="img" aria-label="En ö med fält, skogar, kullar och berg"></svg>

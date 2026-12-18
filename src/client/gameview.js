@@ -2,6 +2,7 @@
 // spelaren välja och flytta sina enheter när det är hens tur. Själva draget görs av servern;
 // här visas bara vart enheten kan gå (samma regler som servern använder).
 import { notifyControl } from "./notify.js";
+import { shortTurnTime, formatTurnTime, tooSlow } from "../shared/players.js";
 import { RESOURCE_ICONS } from "./resourceicons.js";
 import * as THREE from "three";
 import { DIRS as HEX_DIRS } from "../shared/hex.js";
@@ -96,8 +97,34 @@ export function openSettings() {
     const endNote = Object.assign(document.createElement("p"), { className: "hint", textContent: "Avsluta runda kan göras när:" });
     endNote.style.margin = "4px 0 0";
     body.replaceChildren(title, menu, notifyControl({ allGames: true }), endNote, endBtn,
-      ...(canResign ? [btn("Ge upp", "danger", confirmResign)] : []), btn("Stäng", "secondary", close));
+      ...(canKick ? [btn("Kicka spelare", "", kickList)] : []), ...(canResign ? [btn("Ge upp", "danger", confirmResign)] : []), btn("Stäng", "secondary", close));
     menu.focus();
+  };
+  // kicka en spelare genom omröstning (Gustafs önskemål 2026-12-18): mer än två spelare kvar
+  const rivals = d.game.players.filter(p => p.seat !== d.seat && !d.view.eliminated?.includes(p.seat));
+  const canKick = canResign && rivals.length >= 2;
+  const para = (text, cls = "") => { const p = Object.assign(document.createElement("p"), { className: cls, textContent: text }); p.style.margin = "0"; return p; };
+  const kickList = () => {
+    const rows = rivals.map(p => {
+      const vote = d.view.kick?.votes?.find(v => v.seat === p.seat), kept = d.view.kick?.kept?.find(k => k.seat === p.seat);
+      const label = `${playerLabel(p.seat)}${p.turnTime ? ` – ${formatTurnTime(p.turnTime.seconds)} per drag` : ""}`;
+      if (vote?.mine == null) {
+        const b = btn(vote ? `${label}. Omröstning pågår: rösta` : label, "", () => { if (vote) { close(); askKickVote(vote); } else confirmKick(p); });
+        return kept && !vote ? [b, para(`Senaste omröstningen: kvar (${kept.yes} ja, ${kept.no} nej).`, "hint")] : [b];
+      }
+      return [para(`${label}. Omröstning pågår: ${vote.voted} av ${vote.voters} har röstat.`, "hint")];
+    }).flat();
+    const back = btn("Tillbaka", "secondary", main);
+    body.replaceChildren(Object.assign(document.createElement("h3"), { textContent: "Kicka spelare" }),
+      para("Alla utom den det gäller måste rösta. Röstar mer än hälften ja är spelaren ute ur spelet.", "hint"), ...rows, back);
+    back.focus();
+  };
+  const confirmKick = p => {
+    const text = para(`Vill du starta en omröstning om att kicka ${playerLabel(p.seat)}?`);
+    text.append(document.createElement("br"), "Din röst blir ja. Kickas spelaren blir hens boningar ruiner, som när någon ger upp.");
+    const no = btn("Avbryt", "secondary", kickList);
+    body.replaceChildren(text, buttonRow(btn("Starta", "danger", () => { close(); castKickVote(p.seat, true); }), no));
+    no.focus();
   };
   const confirmResign = () => {
     const text = Object.assign(document.createElement("p"), { textContent: "Vill du verkligen ge upp?" });
@@ -112,6 +139,33 @@ export function openSettings() {
   win.hidden = false;
   main();
   return true;
+}
+// Omröstning om att kicka en spelare (Gustafs önskemål 2026-12-18): den som inte röstat får frågan, även utanför sin tur
+const askedKicks = new Set();
+function announceKickVotes() {
+  const votes = shown?.data?.view?.kick?.votes ?? [];
+  const key = v => `${shown.code}:${shown.data.seat}:${v.seat}`;
+  const open = new Set(votes.map(key));
+  for (const k of [...askedKicks]) if (!open.has(k)) askedKicks.delete(k);   // en ny omröstning senare frågar igen
+  for (const v of votes) {
+    if (v.mine != null || askedKicks.has(key(v))) continue;
+    askedKicks.add(key(v));
+    askKickVote(v);
+  }
+}
+function askKickVote(v) {
+  const t = shown.data.game.players.find(p => p.seat === v.seat)?.turnTime;
+  showNotice(`${playerLabel(v.by)} vill kicka ${playerLabel(v.seat)} på grund av inaktivitet.`,
+    `${t ? `Snitt per drag i spelet: ${formatTurnTime(t.seconds)}. ` : ""}Ska spelaren kickas?`, null, null,
+    { yesText: "Ja, kicka", noText: "Nej", yes: () => castKickVote(v.seat, true), no: () => castKickVote(v.seat, false) });
+}
+async function castKickVote(seat, yes) {
+  const name = playerLabel(seat);
+  if (!(await actions?.onVoteKick?.(seat, yes))) return;   // felet visas av play
+  const pv = shown.data.view, vote = pv.kick?.votes?.find(v => v.seat === seat);
+  if (pv.eliminated?.includes(seat)) showNotice(`${name} har blivit kickad.`);
+  else if (vote) showNotice("Din röst är registrerad.", `${vote.voted} av ${vote.voters} har röstat om ${name}.`);
+  else showNotice(`${name} är kvar i spelet.`, "Det blev ingen majoritet för att kicka.");
 }
 // Vinst (Gustafs beslut 2026-12-05): bara en spelare kvar. OK avslutar och tar spelaren till startsidan.
 function announceVictory() {
@@ -133,6 +187,7 @@ function promptExpand() {
   if (replaying) return;
   if (announceVictory()) return;
   announceGameOver();
+  announceKickVotes();
   announceDiplomacy();
   announceProposals();
   announceCalls();
@@ -259,7 +314,7 @@ function announceDiplomacy() {
       else showNotice(`Du har blivit anfallen av ${them}.`, "Relationen är nu fientlig.");
       continue;
     }
-    if (e.type === "resigned") { showNotice(`${who} har gett upp.`); continue; }
+    if (e.type === "resigned") { showNotice(e.kicked ? `${who} har blivit kickad på grund av inaktivitet.` : `${who} har gett upp.`); continue; }
     if (e.type === "starved") {   // matbrist (Gustafs beslut 2026-12-06)
       showNotice(e.shrank ? `${e.name} har krympt av brist på mat.` : `Brist på mat i ${e.name}: en ${(UNIT_TYPES[e.unitType]?.name ?? "enhet").toLowerCase()} har försvunnit.`);
       continue;
@@ -704,6 +759,17 @@ function drawSelection() {
   shown.marks = marks;
 }
 
+// Snittid per drag i spelet, ett märke uppe till höger på civilisationens knapp (Gustafs önskemål 2026-12-18): röd text när
+// snittet är längre än speltempot väntar sig, annars svart. Null utan drag.
+function turnTimeBadge(seat) {
+  const { game } = shown.data, t = game.players.find(p => p.seat === seat)?.turnTime;
+  if (!t) return null;
+  const b = Object.assign(document.createElement("span"), { className: "turntime" + (tooSlow(game.settings?.tempo, t.seconds) ? " slow" : "") });
+  b.innerHTML = `<svg viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6 3.2V6l2 1.3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>`;
+  b.append(shortTurnTime(t.seconds));
+  b.setAttribute("aria-label", `Snitt per drag i spelet: ${formatTurnTime(t.seconds)}`);
+  return b;
+}
 // Upptäckta civilisationer: en rund knapp per civilisation i spelarens färg med civilisationens
 // begynnelsebokstav. Knapparna ska på sikt öppna en dialog; tills vidare händer inget (Gustafs beslut 2026-12-04).
 function drawContacts() {
@@ -722,7 +788,7 @@ function drawContacts() {
   own.setAttribute("aria-label", own.title);
   own.style.setProperty("--civ", colorOf(me));
   const ownWrap = Object.assign(document.createElement("span"), { className: "contactwrap self" });
-  ownWrap.append(own);
+  ownWrap.append(own, ...[turnTimeBadge(me)].filter(Boolean));
   box.replaceChildren(ownWrap, ...list.map(({ seat, relation, out }) => {
     const b = Object.assign(document.createElement("button"), { type: "button", className: "contact" });
     const label = `${playerLabel(seat)} – ${RELATION_NAMES[relation] ?? relation}`;
@@ -738,7 +804,7 @@ function drawContacts() {
     const face = Object.assign(document.createElement("span"), { className: "mood" });
     face.innerHTML = moodFace(relation);
     face.setAttribute("aria-hidden", "true");
-    wrap.append(b, face);
+    wrap.append(b, face, ...[out ? null : turnTimeBadge(seat)].filter(Boolean));
     b.addEventListener("click", () => openDialog(seat));   // dialog med ett tryck (Gustafs önskemål 2026-12-07; förut dubbelklick)
     return wrap;
   }));

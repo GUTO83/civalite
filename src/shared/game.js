@@ -1571,7 +1571,7 @@ export const movesLeft = u => (u.mp ?? maxMoves(u));
 /** @param {{ settings: { shape: string, size: string, players: number }, seed: number, decoSalt?: number, civs?: string[] }} opts */
 export function createGame({ settings, seed, decoSalt = 1, civs = [] }) {
   checkSettings(settings);
-  const { shape, size, players, speed = DEFAULT_SPEED } = settings;
+  const { shape, size, players, speed = DEFAULT_SPEED, tempo } = settings;
   if (civs.length && (civs.length !== players || civs.some(c => !CIVS[c]) || new Set(civs).size !== players))
     throw new Error("Alla spelare måste ha var sin civilisation");
 
@@ -1605,7 +1605,8 @@ export function createGame({ settings, seed, decoSalt = 1, civs = [] }) {
 
   const state = {
     rulesVersion: RULES_VERSION,
-    settings: { shape, size, players, speed },
+    // speltempot följer med in i spelet (rättat 2026-12-18: det försvann när spelet startade)
+    settings: { shape, size, players, speed, ...(tempo ? { tempo } : {}) },
     map,
     decoSalt: decoSalt >>> 0,
     researchSalt: Math.floor(rng() * 4294967296) >>> 0,   // slumpen för forskningsvalen (hemlig, researchOffer)
@@ -1998,6 +1999,7 @@ export function playerView(state, seat) {
         .map(t => ({ seat: t, relation: (state.met?.[s] ?? []).includes(t) ? relationBetween(state, s, t) : null })) })),
     eliminated: state.eliminated ?? [],   // spelare som är ute (har förlorat alla boningar)
     resigned: state.resigned ?? [],       // av dem: de som gett upp
+    kick: kickVotesFor(state, seat),      // omröstningar om att kicka en spelare
     ...(state.winner != null ? { winner: state.winner } : {}),   // den som vunnit (bara en spelare kvar)
     // intagen boning där spelaren ska välja att ta över eller rasera (efter en vunnen närstrid)
     ...(state.pendingCapture?.seat === seat ? { pendingCapture: (({ q, r }) => ({ q, r }))(gridOf(state.map).coord(state.pendingCapture.tile)) } : {}),
@@ -2326,6 +2328,61 @@ export function resign(state, seat) {
   if (next.winner == null && state.currentSeat === seat) next = endTurn(next, seat).state;   // turen går vidare
   return { state: next, event: { type: "resign", seat, payload: { cities: mine.map(c => c.name), ...(next.winner != null ? { winner: next.winner } : {}) } } };
 }
+// ---- Omröstning om att kicka en spelare (Gustafs önskemål 2026-12-18) ----
+// Kräver mer än två spelare kvar. Alla kvarvarande utom den det gäller röstar; först när alla röstat avgörs det. Röstar mer än
+// hälften ja är spelaren ute, som om hen gett upp; annars är hen kvar (lika antal räcker inte). Den som startar röstar ja.
+// state.kickVotes = { plats: { by, votes: { röstande: true|false } } }; kickKept = { plats: { yes, no } } från senaste nejet.
+export const activeSeats = state => [...Array(state.settings.players).keys()].filter(s => !state.eliminated?.includes(s));
+export function voteKick(state, seat, target, yes) {
+  if (state.winner != null) throw new Error("Spelet är slut");
+  const active = activeSeats(state);
+  if (!active.includes(seat)) throw new Error("Du är ute ur spelet och kan inte rösta");
+  if (active.length < 3) throw new Error("Det krävs mer än två spelare för att kicka någon");
+  if (target === seat) throw new Error("Du kan inte kicka dig själv");
+  if (!active.includes(target)) throw new Error("Spelaren är inte kvar i spelet");
+  const vote = state.kickVotes?.[target];
+  if (!vote && !yes) throw new Error("Det finns ingen sådan omröstning");
+  if (vote && vote.votes[seat] != null) throw new Error("Du har redan röstat");
+  const { [target]: _old, ...kept } = state.kickKept ?? {};
+  return {
+    state: { ...state, kickKept: kept, kickVotes: { ...(state.kickVotes ?? {}),
+      [target]: { by: vote?.by ?? seat, votes: { ...(vote?.votes ?? {}), [seat]: !!yes } } } },
+    event: { type: "kick_vote", seat, payload: { target, yes: !!yes, started: !vote } },
+  };
+}
+// Avgör omröstningar där alla röstat. Körs efter varje drag: antalet röstande ändras också när någon åker ut.
+// Ger { state, events, kicked: [platser] }
+export function settleKicks(state) {
+  let next = state;
+  const events = [], kicked = [];
+  for (const t of Object.keys(state.kickVotes ?? {}).map(Number)) {
+    const active = activeSeats(next), vote = next.kickVotes[t];
+    const voters = active.filter(s => s !== t), dropped = next.winner != null || !active.includes(t) || active.length < 3;
+    if (!dropped && voters.some(s => vote.votes[s] == null)) continue;   // någon har inte röstat än
+    const { [t]: _done, ...rest } = next.kickVotes;
+    next = { ...next, kickVotes: rest };
+    if (dropped) continue;
+    const yes = voters.filter(s => vote.votes[s]).length;
+    if (yes * 2 <= voters.length) { next = { ...next, kickKept: { ...(next.kickKept ?? {}), [t]: { yes, no: voters.length - yes } } }; continue; }
+    const out = resign(next, t);
+    next = out.state;
+    events.push({ ...out.event, payload: { ...out.event.payload, kicked: true } });
+    kicked.push(t);
+  }
+  return { state: next, events, kicked };
+}
+// Omröstningarna i spelarens vy: bara antalet röster och den egna rösten. Den det gäller ser inget, inte heller den som är ute.
+function kickVotesFor(state, seat) {
+  const active = activeSeats(state);
+  if (!active.includes(seat)) return { votes: [], kept: [] };
+  return {
+    votes: Object.entries(state.kickVotes ?? {}).filter(([t]) => Number(t) !== seat).map(([t, v]) => {
+      const voters = active.filter(s => s !== Number(t));
+      return { seat: Number(t), by: v.by, voted: voters.filter(s => v.votes[s] != null).length, voters: voters.length, mine: v.votes[seat] ?? null };
+    }),
+    kept: Object.entries(state.kickKept ?? {}).filter(([t]) => Number(t) !== seat).map(([t, k]) => ({ seat: Number(t), ...k })),
+  };
+}
 // Vunnen närstrid mot en boning (Gustafs beslut 2026-12-04): figuren går in och först då väljer spelaren
 // att ta över eller rasera. Tills dess står valet i state.pendingCapture { seat, tile } och spelaren kan
 // inte göra något annat (servern nekar andra drag, turen kan inte avslutas).
@@ -2643,7 +2700,7 @@ export function endTurn(state, seat) {
 //    | { id, seat, type: "found_city", unitId, city: { id, owner, name, q, r } }
 //    | { id, seat, type: "diplomacy", choice, relation }   (bara till den valet gällde)
 //    | { id, seat, type: "captured", name, choice }   (bara till den som förlorade boningen)
-//    | { id, seat, type: "resigned" }   (en spelare har gett upp)
+//    | { id, seat, type: "resigned", kicked? }   (en spelare har gett upp eller kickats)
 //    | { id, seat, type: "improved", resource, city, tile }   (egen arbetare har förädlat klart en ruta)
 //    | { id, seat, type: "pillaged", resource, at }   (bara till ägaren av den förstörda utvinningen; seat = den som förstörde)
 //    | { id, seat, type: "razing", resource, at }     (bara till ägaren: en figur har börjat bränna utvinningen)
@@ -2683,7 +2740,7 @@ export function replayFor(events, seat) {
       continue;
     }
     // en spelare har gett upp: alla andra får veta det (en ruta)
-    if (e.type === "resign") { out.push({ id: e.id, seat: e.seat, type: "resigned" }); continue; }
+    if (e.type === "resign") { out.push({ id: e.id, seat: e.seat, type: "resigned", ...(e.payload?.kicked ? { kicked: true } : {}) }); continue; }
     // en figur har börjat bränna spelarens utvinning (klart när den förstörandes nästa tur börjar): ägaren får veta det
     if (e.type === "raze") {
       const p = e.payload ?? {};
