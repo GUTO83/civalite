@@ -8,7 +8,7 @@ import { notifyControl, refreshSubscription } from "./notify.js";
 import { CIVS, civName } from "../shared/civs.js";
 import { terrainInfo, isSea } from "../shared/terrain.js";
 import { PLAYER_COLORS } from "../shared/game.js";
-import { formatTurnTime, GAME_TEMPOS, tempoFits, tempoOf } from "../shared/players.js";
+import { formatTurnTime, GAME_TEMPOS, tempoFits } from "../shared/players.js";
 
 const $ = id => document.getElementById(id);
 const SIZE_TEXT = { small: "Liten", medium: "Mellan", large: "Stor" };
@@ -220,21 +220,15 @@ function tempoLine(game) {
   const t = GAME_TEMPOS[game.settings?.tempo];
   return t ? el("p", { className: "tempo", textContent: `Förväntat turtempo: ${t.name} (${t.text})` }) : null;
 }
-// Varningsruta när ens snitt per drag inte passar spelets tempo; true = gå med
+// Varningsruta när ens snitt per drag är långsammare än spelets tempo; true = gå med
 // Utan snitt per drag (Gustafs önskemål 2026-12-14): en ruta om vad tempot innebär (tempots newcomer-text).
 function confirmTempo(game) {
   const tempo = game.settings?.tempo, t = GAME_TEMPOS[tempo];
   const turnTime = turnTimes[tempo] ?? null;   // snittet i spel med samma turtempo (Gustafs önskemål 2026-12-18)
   if (!t || (!t.always && turnTime && tempoFits(tempo, turnTime))) return Promise.resolve(true);
-  // snitt högst en timme i ett långsammare spel: egen text (Gustafs önskemål 2026-12-14)
+  // långsammare snitt än spelets tempo (Gustafs önskemål 2026-12-14); den som är snabbare får ingen ruta (2026-12-18)
   $("tempoWarning").textContent = t.always ? t.always : !turnTime ? t.newcomer
-    : tempoOf(turnTime.seconds) === "alert"
-      ? "Detta spel matchar inte ditt snabba turtempo, om det inte är i linje med dina förväntningar på spel - ta ingen plats i spelarlobbyn"
-    // snitt mellan en timme och ett dygn i ett "Om en dag eller två"-spel (Gustafs önskemål 2026-12-14)
-    : tempoOf(turnTime.seconds) === "soon" && tempo === "week"
-      ? "I det här spelet kan det dröja en dag eller mer innan en spelare gör sitt drag. Du har ett genomsnitt på mellan en timma och en dag i spel med det här turtempot. Om detta inte är i linje med dina förväntningar - ta ingen plats i spelarlobbyn"
-    // långsammare snitt än spelets tempo (Gustafs önskemål 2026-12-14)
-      : "Din genomsnittstid i spel med det här turtempot är långsammare än vad som förväntas. Värden kan kicka dig ur spelarlobbyn, och under spelet kan de andra spelarna rösta om att kicka dig om du inte gör dina drag i förväntad hastighet.";
+    : "Din genomsnittstid i spel med det här turtempot är långsammare än vad som förväntas. Värden kan kicka dig ur spelarlobbyn, och under spelet kan de andra spelarna rösta om att kicka dig om du inte gör dina drag i förväntad hastighet.";
   $("tempoTitle").textContent = t.always ? t.name : "Passar turtempot dig?";
   $("tempoJoin").textContent = turnTime && !t.always ? "Gå med ändå" : "Gå med";
   $("tempoView").hidden = false;

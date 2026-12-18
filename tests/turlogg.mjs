@@ -9,23 +9,17 @@ assert.equal(formatTurnTime(24 * 3600), "24,0 timmar");
 assert.equal(formatTurnTime(36 * 3600), "1,5 dygn");
 console.log("turlogg: ok");
 
-// Speltempo: högst 1 timme → Var på tå, upp till 1 dygn → Så snart du kan, därefter Ses nästa vecka
-import { tempoOf, tempoFits } from "../src/shared/players.js";
-assert.equal(tempoOf(0), "alert");
-assert.equal(tempoOf(3600), "alert");
-assert.equal(tempoOf(3601), "soon");
-assert.equal(tempoOf(86400), "soon");
-assert.equal(tempoOf(86401), "week");
-assert.ok(tempoFits("alert", null));                 // inget snitt än: passar alla
-assert.ok(tempoFits(undefined, { seconds: 1e6 }));   // äldre spel utan tempo
-assert.ok(!tempoFits("alert", { seconds: 7200 }));
-assert.ok(tempoFits("week", { seconds: 2e5 }));
-// LAN party (Gustafs önskemål 2026-12-18): går att välja, har en ruta för alla och inget snitt hör till det
+// Speltempo: bara ett snitt över tempots max passar inte; snabbare passar alltid
+import { tempoFits } from "../src/shared/players.js";
+const fits = (tempo, seconds) => tempoFits(tempo, seconds == null ? null : { seconds });
+assert.ok(fits("alert", null) && fits(undefined, 1e6) && fits("week", 1e9));
+assert.ok(fits("alert", 3600) && !fits("alert", 3601));
+assert.ok(fits("soon", 60) && fits("soon", 86400) && !fits("soon", 86401) && fits("week", 60));
+// LAN party (Gustafs önskemål 2026-12-18): går att välja och har en ruta för alla
 import { GAME_TEMPOS } from "../src/shared/players.js";
 import { checkSettings } from "../src/shared/game.js";
 checkSettings({ shape: "pangea", size: "medium", players: 3, tempo: "lan" });
 assert.ok(GAME_TEMPOS.lan.always && Object.entries(GAME_TEMPOS).every(([k, t]) => k === "lan" || !t.always));
-assert.ok(![0, 10, 1e4, 1e6].map(tempoOf).includes("lan"));
 console.log("speltempo: ok");
 
 // Natten 00–06 svensk tid räknas inte

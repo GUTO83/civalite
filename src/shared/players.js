@@ -60,9 +60,8 @@ export function gameTurnTime(total, count, running = null) {
 }
 
 // Speltempo, i texterna "förväntat turtempo" så att det inte blandas ihop med spelets hastighet (Gustafs önskemål 2026-12-18): väljs när spelet skapas och visar hur snabbt dragen väntas komma.
-// desc = texten under valet i Nytt spel; newcomer = rutan för den som går med utan snitt per drag (Gustafs önskemål 2026-12-14); max = högsta snittid per drag (sekunder) som passar; den som går med i ett spel där ens snitt inte passar får en varning.
-// always = rutan som visas för alla som går med, oavsett snitt (LAN party, Gustafs önskemål 2026-12-18); utan max, så inget snitt
-// hör till det tempot (tempoOf)
+// desc = texten under valet i Nytt spel; newcomer = rutan för den som går med utan snitt per drag (Gustafs önskemål 2026-12-14); max = högsta snittid per drag (sekunder) som passar; den som går med i ett spel och har längre snitt än så får en varning.
+// always = rutan som visas för alla som går med, oavsett snitt (LAN party, Gustafs önskemål 2026-12-18; utan max)
 export const GAME_TEMPOS = {
   lan: { name: "LAN party", text: "alla sitter vid sina skärmar",
     desc: "Alla förväntas sitta vid sina skärmar och göra sina drag direkt",
@@ -79,11 +78,9 @@ export const GAME_TEMPOS = {
 };
 export const DEFAULT_TEMPO = "soon";
 
-// Vilket tempo en snittid hör till
-export const tempoOf = seconds => Object.keys(GAME_TEMPOS).find(t => seconds <= GAME_TEMPOS[t].max);
-
-// Passar kontots snittid i spel med samma tempo ({ seconds } eller null) spelets tempo? Utan snitt, eller spel utan tempo: passar alltid.
-export const tempoFits = (tempo, turnTime) => !GAME_TEMPOS[tempo] || !turnTime || tempoOf(turnTime.seconds) === tempo;
+// Håller kontots snittid i spel med samma tempo ({ seconds } eller null) det tempot väntar sig? Utan snitt, eller spel utan
+// tempo: ja. Snabbare än tempot räknas som att det passar (Gustafs beslut 2026-12-18).
+export const tempoFits = (tempo, turnTime) => !turnTime || !(turnTime.seconds > GAME_TEMPOS[tempo]?.max);
 
 // Ett spelarkontos spel och snittid per drag, totalt och per speltempo (Gustafs önskemål 2026-12-18).
 // log = raderna i turloggen { game_code, tempo, started_at, ended_at }; games = startade spel som finns kvar { code, tempo }.

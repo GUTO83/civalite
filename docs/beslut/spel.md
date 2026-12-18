@@ -244,3 +244,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   snittet i spel med samma speltempo (`turnTimes` från `account_status`; förut hela kontots snitt); utan snitt i det tempot visas
   tempots `newcomer`-text ("Du har ingen genomsnittstid för det här turtempot än"). I alla texter till spelarna heter speltempot
   "förväntat turtempo", så att det inte blandas ihop med Hastighet. I koden heter det fortfarande `tempo`.
+- Gustafs beslut 2026-12-18 (v0.562): den vars snitt är snabbare än turtempot får ingen ruta när hen går med (texterna från v0.419
+  och v0.420 borttagna). Ruta bara utan snitt i tempot, vid långsammare snitt och alltid för LAN party.

@@ -1,6 +1,6 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-18, main på v0.561, regelversion 53 (inga spel finns; alla raderade 2026-12-18).
+Senast: 2026-12-18, main på v0.562, regelversion 53 (inga spel finns; alla raderade 2026-12-18).
 
 ### Gjort 2026-12-16–18 (v0.501–0.553; detaljer i docs/beslut/)
 - Resurser: utvunnen resurs ger 1–2, fast per ruta (v38, boningar.md); koppar med Bronssmide, +1 produktion, tackor och gruva med
