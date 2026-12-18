@@ -20,7 +20,7 @@ import { attackTargets, predictAttack } from "../shared/combat.js";
 import { renderAttackWindow } from "./attackwindow.js";
 import { terrainInfo, FEATURES, isSea } from "../shared/terrain.js";
 import { resourceInfo, tileResources, RESOURCES, resourceVisible } from "../shared/resources.js";
-import { TECHS, techName, availableTechs, techCost } from "../shared/techs.js";
+import { TECHS, techName, availableTechs, techCost, ERA_GATE } from "../shared/techs.js";
 import { renderResearchWindow, unlocksText } from "./researchwindow.js";
 import { renderCityWindow } from "./citywindow.js";
 import { gridOf } from "../shared/grid.js";
@@ -158,6 +158,9 @@ function announceTechs() {
   for (const t of now.filter(t => !seen.includes(t))) {
     const what = unlocksText(t, shown.data?.view?.rulesVersion ?? 1);
     showNotice(`${TECHS[t]?.name ?? t} är färdigforskad!`, what ? `Den låser upp: ${what}.` : "");
+    // inträdet i en ny era (Bronssmide; Gustafs önskemål 2026-12-18)
+    if (t === ERA_GATE.ancient) showNotice("Välkommen till bronsåldern – den tidiga antiken!",
+      "Din civilisation har förändrats med nya byggnader, enheter och resurser.");
   }
 }
 // Diplomati som andra riktat mot spelaren sedan förra turen (Gustafs beslut 2026-12-04): en ruta per val,
