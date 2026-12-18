@@ -574,6 +574,7 @@ function drawUnits(hidden = null, hiddenCities = null) {
       model.position.set(x + dx, unitY(u.q, u.r, dx, shared ? 0.1 : 0), z + (shared ? 0.1 : 0));
       if (onWater([u.q, u.r])) setAfloat(model, true);   // arbetare på kustvattnet står i en liten båt
       if (shared) model.scale.multiplyScalar(0.8);
+      else afloatSize(model, onWater([u.q, u.r]));
       // dit den senast gick eller anföll (unit.facing från servern), annars framsidan (+z) mot kameran
       model.rotation.y = u.facing ?? headings.get(headingKey(u.id)) ?? (u.id % 5 - 2) * 0.15;
       model.userData.groundAt = unitGroundAt(model, tileIndex(u.q, u.r), x, z);   // på en kulle: skenet och guldringen följer marken
@@ -612,6 +613,13 @@ function unitGroundAt(model, i, cx, cz) {
     const h = shown.terrain.hillHeight(i, mx - cx + v.x, mz - cz + v.z);
     return h == null ? null : (h - base) / s;
   };
+}
+// En landenhet ensam på en vattenruta sitter i båten och ser därför mindre ut: den görs 20 % större där
+// (Gustafs önskemål 2026-12-18). Skepp och enheter som delar ruta påverkas inte.
+const AFLOAT_SCALE = 1.2;
+function afloatSize(model, water) {
+  if (model.userData.naval) return;
+  model.scale.setScalar(1.3 * (water ? AFLOAT_SCALE : 1));
 }
 // Rutorna där enheten ombord kan landsättas: landrutor intill galären som den når (inte längre in i land)
 function landingTiles(ship, cargo, world) {
@@ -2349,6 +2357,7 @@ async function walkOwn(unitId, path) {
   for (let n = 1; n < path.length; n++) {
     const step = path[n], float = onWater(path[n - 1]) && onWater(step);   // vatten till vatten: flyter
     setAfloat(model, onWater(step), 450);   // ut på vattnet: sockeln blir en båt (och tillbaka i land)
+    afloatSize(model, onWater(step));
     await stepTo(model, nearX(standPoint(step), model.position.x), token, null, { float });
   }
   headings.set(headingKey(unitId), model.rotation.y);   // står kvar vänd åt det hållet den gick
@@ -2441,11 +2450,13 @@ async function playReplay() {
         nearX(to, view.controls.target.x);   // den kopia av rutan som ligger närmast kameran
         model.position.copy(to);
         setAfloat(model, onWater(step));
+        afloatSize(model, onWater(step));
         model.visible = true;
         await glide(point(), view.controls.target.clone(), to, 500, token, { follow: followCam });   // kameran dit
         await sleep(300, token);
       } else {
         setAfloat(model, onWater(step), 450);
+        afloatSize(model, onWater(step));
         await stepTo(model, nearX(to.clone(), model.position.x), token, followCam, { float: !!prevStep && onWater(prevStep) && onWater(step) });
         headings.set(headingKey(ev.unit.id), model.rotation.y);
       }
@@ -2470,6 +2481,7 @@ async function showAttack(ev, token) {
     const p = standPoint([q, r]);
     model.position.set(p.x + dx, p.y, p.z + (dx ? 0.1 : 0));
     if (dx) model.scale.multiplyScalar(0.8);
+    else afloatSize(model, onWater([q, r]));
     model.rotation.y = units.find(x => x.id === u.id)?.facing ?? 0;   // som den står nu, annars mot kameran
     model.userData.unit = u;
     view.scene.add(model);
