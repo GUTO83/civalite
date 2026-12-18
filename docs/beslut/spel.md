@@ -235,3 +235,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-18 (v0.558): speltempot "LAN party" (`lan`): spelarna förväntas sitta vid sina skärmar. Alla som går med
   får en ruta om det, oavsett snitt (`always` i `GAME_TEMPOS`; knappen heter "Gå med"). Inget snitt hör till tempot, så varningarna
   för de andra tempona är oförändrade. Tempona visas två och två i Nytt spel.
+- Gustafs önskemål 2026-12-18 (v0.559): antal spel och snitt per drag loggas totalt och per speltempo och visas som en tabell i rutan
+  om spelaren (`playerStats`, kolumnen `turn_log.tempo`). SHBN, AA5T och PH2M fylldes i som "Var på tå" (så skapades de); äldre
+  raderade spel har okänt tempo och visas som "Äldre spel". Claudes val: bara tempon man spelat visas; varningen om speltempot när
+  man går med bygger på totalsnittet utan LAN party. Turloggen läses i sidor om 1000 rader (databasens gräns).

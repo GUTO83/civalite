@@ -188,12 +188,18 @@ function showPanel(...kids) {
 async function showPlayerInfo(code, seat, name) {
   $("playerName").textContent = name;
   $("playerFacts").textContent = "Hämtar…";
+  $("playerStats").hidden = true;
   $("playerView").hidden = false;
   try {
     const info = await call("player_info", code == null ? {} : { code, seat });
     const created = new Date(info.createdAt).toLocaleDateString("sv-SE", { day: "numeric", month: "long", year: "numeric" });
-    $("playerFacts").textContent = `Konto skapat ${created}\nSpel: ${info.games}\nSnitt per drag: `
-      + (info.turnTime ? formatTurnTime(info.turnTime.seconds) : "inga drag än");
+    $("playerFacts").textContent = `Konto skapat ${created}`;
+    // antal spel och snitt per drag, totalt och per speltempo (Gustafs önskemål 2026-12-18)
+    const row = (tag, ...cells) => { const tr = el("tr"); tr.append(...cells.map(c => el(tag, { textContent: c }))); return tr; };
+    const line = (label, x) => row("td", label, String(x.games), x.turnTime ? formatTurnTime(x.turnTime.seconds) : "–");
+    $("playerStats").replaceChildren(row("th", "Speltempo", "Spel", "Snitt per drag"), line("Totalt", info),
+      ...(info.tempos ?? []).map(t => line(GAME_TEMPOS[t.tempo]?.name ?? "Äldre spel", t)));
+    $("playerStats").hidden = false;
   } catch (err) {
     $("playerFacts").textContent = err.message;
   }

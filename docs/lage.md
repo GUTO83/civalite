@@ -1,6 +1,6 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-18, main på v0.558, regelversion 53 (inga spel finns; alla raderade 2026-12-18).
+Senast: 2026-12-18, main på v0.559, regelversion 53 (inga spel finns; alla raderade 2026-12-18).
 
 ### Gjort 2026-12-16–18 (v0.501–0.553; detaljer i docs/beslut/)
 - Resurser: utvunnen resurs ger 1–2, fast per ruta (v38, boningar.md); koppar med Bronssmide, +1 produktion, tackor och gruva med
@@ -41,6 +41,7 @@ Senast: 2026-12-18, main på v0.558, regelversion 53 (inga spel finns; alla rade
 - v0.557: snitt per drag på civilisationernas knappar, omröstning om att kicka en spelare, tempot följer med in i spelet (spel.md,
   tests/kicka.mjs). Inte provat i ett riktigt spel än.
 - v0.558: ingen rödfärgning av snittiden; speltempot LAN party (spel.md).
+- v0.559: spel och snitt per drag totalt och per speltempo i rutan om spelaren (`turn_log.tempo`, spel.md).
 - Hamnar kräver ingen resurs (bara Segling) – Gustaf vill inte ändra det (2026-12-18).
 
 ### Öppet / förslag på nästa steg

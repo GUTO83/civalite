@@ -84,3 +84,25 @@ export const tempoOf = seconds => Object.keys(GAME_TEMPOS).find(t => seconds <= 
 
 // Passar kontots snittid ({ seconds } eller null) spelets tempo? Utan snitt, eller spel utan tempo: passar alltid.
 export const tempoFits = (tempo, turnTime) => !GAME_TEMPOS[tempo] || !turnTime || tempoOf(turnTime.seconds) === tempo;
+
+// Ett spelarkontos spel och snittid per drag, totalt och per speltempo (Gustafs önskemål 2026-12-18).
+// log = raderna i turloggen { game_code, tempo, started_at, ended_at }; games = startade spel som finns kvar { code, tempo }.
+// Ger { total: { games, turnTime }, tempos: [{ tempo, games, turnTime }] }; tempo null = äldre spel där tempot inte är känt.
+/** @param {any[]} log @param {any[]} [games] */
+export function playerStats(log, games = []) {
+  const tempoOfGame = new Map();
+  for (const r of log) if (tempoOfGame.get(r.game_code) == null) tempoOfGame.set(r.game_code, r.tempo ?? null);
+  for (const g of games) tempoOfGame.set(g.code, g.tempo ?? tempoOfGame.get(g.code) ?? null);
+  const sum = (codes, rows) => {
+    const seconds = rows.reduce((a, r) => a + awakeSeconds(Date.parse(r.started_at), Date.parse(r.ended_at)), 0);
+    return { games: codes.length, turnTime: rows.length ? { seconds: Math.round(seconds / rows.length), count: rows.length } : null };
+  };
+  const all = [...tempoOfGame.keys()];
+  return {
+    total: sum(all, log),
+    tempos: [...Object.keys(GAME_TEMPOS), null].map(tempo => {
+      const codes = all.filter(c => (GAME_TEMPOS[tempoOfGame.get(c)] ? tempoOfGame.get(c) : null) === tempo);
+      return { tempo, ...sum(codes, log.filter(r => codes.includes(r.game_code))) };
+    }).filter(t => t.games),
+  };
+}

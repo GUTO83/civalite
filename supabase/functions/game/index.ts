@@ -54,7 +54,7 @@
 //   push_subscribe { subscription, device? }                      -> { ok: true }    (webbläsarens prenumeration: { endpoint, keys: { p256dh, auth } })
 //   push_unsubscribe { endpoint }                        -> { ok: true }
 //   account_status {}                                    -> { name, turnTime }   (spelarkontot den här enheten är inloggad på, eller null;
-//                                                                       turnTime { seconds, count }: snittid per drag, eller null)
+//                                                                       turnTime { seconds, count }: snittid per drag utan LAN party, eller null)
 //   account_create { name, pin }                         -> { name }   (nytt spelarkonto; enheten loggas in på det)
 //   account_login  { name, pin }                         -> { name }
 //   account_logout {}                                    -> { name: null }
@@ -67,7 +67,7 @@ import { createClient } from "npm:@supabase/supabase-js@2.119.1";
 import webpush from "npm:web-push@3.6.7";
 import { createGame, checkSettings, applyMove, foundCity, renameCity, setCityBuild, setCapital, cancelWork, disbandUnit, startImprove, startRoad, startFortify, skipUnit, pillage, startFort, startHarbor, destroyBridge, destroyFort, destroyHarbor, revokeClaim, equipUnit, transferUnit, applyDiplomacy, respondProposal, answerCall, chooseCapture, resign, voteKick, settleKicks, expandBorder, setResearch, endTurn, updateContacts, playerView, replayFor, REPLAY_TYPES, PLAYER_COLORS } from "../../../src/shared/game.js";
 import { CIVS } from "../../../src/shared/civs.js";
-import { cleanPlayerName, DEFAULT_TEMPO, awakeSeconds, gameTurnTime } from "../../../src/shared/players.js";
+import { cleanPlayerName, DEFAULT_TEMPO, awakeSeconds, gameTurnTime, playerStats } from "../../../src/shared/players.js";
 import { applyAttack } from "../../../src/shared/combat.js";
 
 const CORS = {
@@ -150,10 +150,11 @@ async function gameTurnTimes(game: any, players: any[]) {
   const key = `${game.id}|${game.turn}|${game.current_seat}`;
   let hit = turnSums.get(key);
   if (!hit || Date.now() - hit.at > 60000) {
-    const { data, error } = await db.from("turn_log").select("account_id, started_at, ended_at").eq("game_code", game.code);
-    if (error) { console.error("snittid:", error); return {}; }   // får aldrig stoppa spelet
+    let data: any[];
+    try { data = await turnLogRows("game_code", game.code); }
+    catch (e) { console.error("snittid:", e); return {}; }   // får aldrig stoppa spelet
     const sums = new Map<string, { total: number; count: number }>();
-    for (const r of data ?? []) {
+    for (const r of data) {
       const s = sums.get(r.account_id) ?? { total: 0, count: 0 };
       s.total += awakeSeconds(Date.parse(r.started_at), Date.parse(r.ended_at));
       s.count++;
@@ -586,18 +587,26 @@ async function logTurn(game: any, accountId: string) {
   if (!game.turn_started_at) return;
   const start = Date.parse(game.turn_started_at), end = Date.now();
   const { error } = await db.from("turn_log").insert({ account_id: accountId, game_code: game.code, turn: game.state.turn,
+    tempo: game.settings?.tempo ?? null,   // för statistiken per speltempo
     started_at: new Date(start).toISOString(), ended_at: new Date(end).toISOString(), seconds: Math.max(0, Math.round((end - start) / 1000)) });
   if (error) console.error("turlogg:", error);
 }
 
-// Snittiden per drag för ett spelarkonto (utan natten): { seconds, count }, eller null utan loggade drag
+// Rader ur turloggen, alla sidor (databasen ger högst 1000 rader åt gången)
+async function turnLogRows(column: "account_id" | "game_code", value: string) {
+  const rows: any[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await db.from("turn_log").select("account_id, game_code, tempo, started_at, ended_at")
+      .eq(column, value).order("id").range(from, from + 999);
+    if (error) throw error;
+    rows.push(...data);
+    if (data.length < 1000) return rows;
+  }
+}
+// Snittiden per drag som avgör varningen om speltempot när man går med (utan natten): { seconds, count }, eller null utan
+// loggade drag. Drag i LAN party räknas inte, annars ser en långsam spelare snabb ut (Gustafs önskemål 2026-12-18).
 async function turnTimeFor(accountId: string) {
-  // natten (00–06 svensk tid) räknas inte (Gustafs beslut 2026-12-13); seconds i loggen är hela tiden
-  const { data, error } = await db.from("turn_log").select("started_at, ended_at").eq("account_id", accountId);
-  if (error) throw error;
-  if (!data?.length) return null;
-  const total = data.reduce((a: number, r: any) => a + awakeSeconds(Date.parse(r.started_at), Date.parse(r.ended_at)), 0);
-  return { seconds: Math.round(total / data.length), count: data.length };
+  return playerStats((await turnLogRows("account_id", accountId)).filter(r => r.tempo !== "lan")).total.turnTime;
 }
 
 // Värden kickar en spelare ur lobbyn (Gustafs önskemål 2026-12-14): platsen blir ledig och den kickade får beskedet
@@ -617,8 +626,8 @@ async function kickPlayerAction(userId: string, body: any) {
   return { ok: true };
 }
 
-// Om en spelare (Gustafs önskemål 2026-12-13): när kontot skapades, antal spel och snittid per drag.
-// Antal spel: startade spel som finns kvar plus raderade spel i turloggen (lobbyer räknas inte; Claudes val).
+// Om en spelare (Gustafs önskemål 2026-12-13): när kontot skapades, antal spel och snittid per drag, totalt och per speltempo
+// (2026-12-18). Antal spel: startade spel som finns kvar plus raderade spel i turloggen (lobbyer räknas inte; Claudes val).
 async function playerInfoAction(userId: string, body: any) {
   let p = { user_id: userId };
   if (body?.code != null) {
@@ -627,18 +636,17 @@ async function playerInfoAction(userId: string, body: any) {
     if (!found) throw new UserError("Ingen spelare på den platsen", 404);
     p = found;
   }
-  const [{ data: acc, error }, { data: rows, error: gErr }, { data: logged, error: lErr }] = await Promise.all([
+  const [{ data: acc, error }, { data: rows, error: gErr }, log] = await Promise.all([
     db.from("accounts").select("name, created_at").eq("id", p.user_id).single(),
-    db.from("game_players").select("games(code, status)").eq("user_id", p.user_id),
-    db.from("turn_log").select("game_code").eq("account_id", p.user_id),
+    db.from("game_players").select("games(code, status, settings)").eq("user_id", p.user_id),
+    turnLogRows("account_id", p.user_id),
   ]);
   if (error) throw error;
   if (gErr) throw gErr;
-  if (lErr) throw lErr;
-  const codes = new Set<string>();
-  for (const r of rows ?? []) if ((r as any).games && (r as any).games.status !== "lobby") codes.add((r as any).games.code);
-  for (const r of logged ?? []) codes.add((r as any).game_code);
-  return { name: acc.name, createdAt: acc.created_at, games: codes.size, turnTime: await turnTimeFor(p.user_id) };
+  const games = (rows ?? []).map((r: any) => r.games).filter((g: any) => g && g.status !== "lobby")
+    .map((g: any) => ({ code: g.code, tempo: g.settings?.tempo ?? null }));
+  const stats = playerStats(log, games);
+  return { name: acc.name, createdAt: acc.created_at, games: stats.total.games, turnTime: stats.total.turnTime, tempos: stats.tempos };
 }
 
 const moveAction = (userId: string, body: any) =>
