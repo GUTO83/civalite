@@ -218,9 +218,9 @@ function tempoLine(game) {
 // Utan snitt per drag (Gustafs önskemål 2026-12-14): en ruta om vad tempot innebär (tempots newcomer-text).
 function confirmTempo(game) {
   const tempo = game.settings?.tempo, t = GAME_TEMPOS[tempo];
-  if (!t || (turnTime && tempoFits(tempo, turnTime))) return Promise.resolve(true);
+  if (!t || (!t.always && turnTime && tempoFits(tempo, turnTime))) return Promise.resolve(true);
   // snitt högst en timme i ett långsammare spel: egen text (Gustafs önskemål 2026-12-14)
-  $("tempoWarning").textContent = !turnTime ? t.newcomer
+  $("tempoWarning").textContent = t.always ? t.always : !turnTime ? t.newcomer
     : tempoOf(turnTime.seconds) === "alert"
       ? "Detta spel matchar inte ditt snabba spelartempo, om det inte är i linje med dina förväntningar på spel - ta ingen plats i spelarlobbyn"
     // snitt mellan en timme och ett dygn i ett "Om en dag eller två"-spel (Gustafs önskemål 2026-12-14)
@@ -228,7 +228,8 @@ function confirmTempo(game) {
       ? "I det här spelet kan det dröja en dag eller mer innan en spelare gör sitt drag. Du har ett genomsnitt på mellan en timma och en dag. Om detta inte är i linje med dina förväntningar - ta ingen plats i spelarlobbyn"
     // långsammare snitt än spelets tempo (Gustafs önskemål 2026-12-14)
       : "Din genomsnittstid är långsammare än det speltempo som förväntas. Värden kan kicka dig ur spelarlobbyn, och under spelet kan de andra spelarna rösta om att kicka dig om du inte gör dina drag i förväntad hastighet.";
-  $("tempoJoin").textContent = turnTime ? "Gå med ändå" : "Gå med";
+  $("tempoTitle").textContent = t.always ? t.name : "Passar tempot dig?";
+  $("tempoJoin").textContent = turnTime && !t.always ? "Gå med ändå" : "Gå med";
   $("tempoView").hidden = false;
   return new Promise(resolve => {
     const done = ok => () => { $("tempoView").hidden = true; resolve(ok); };

@@ -59,6 +59,7 @@
   .field .label { font-size: 14px; color: var(--ink); font-weight: 600; margin-bottom: 8px; }
   .field .seg { width: 100%; }
   .field .seg button { flex: 1; min-height: 46px; font-size: 16px; }
+  #tempos { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; }   /* fyra tempon: två och två, så att namnen får plats på mobilen */
   .field .seg button:disabled { opacity: .4; cursor: not-allowed; }
   .field .note { font-size: 13px; color: var(--muted); margin-top: 6px; }
   .card .primary { width: 100%; margin-top: 4px; }
@@ -252,7 +253,6 @@
     border-radius: 8px; background: #f4efe2; color: #000; font: 700 10px/16px system-ui, sans-serif; white-space: nowrap;
     box-shadow: 0 1px 3px rgba(0, 0, 0, .5); pointer-events: none; }
   .turntime svg { width: 9px; height: 9px; flex: none; }
-  .turntime.slow { color: #c00d0d; }
   .mood { position: absolute; right: -4px; bottom: -4px; width: 20px; height: 20px; pointer-events: none; }
   .mood svg { width: 100%; height: 100%; display: block; }
   /* kamerareglage (bara på pekskärm): två lodräta reglage på vänster sida, vrida överst och vinkla under */
@@ -590,7 +590,7 @@
 </script>
 </head>
 <body>
-<div class="version" id="version">v0.557</div>
+<div class="version" id="version">v0.558</div>
 <section id="start" class="sea">
   <div class="start-inner">
     <svg id="startArt" class="art" role="img" aria-label="En ö med fält, skogar, kullar och berg"></svg>
@@ -630,7 +630,7 @@
 </section>
 <section id="tempoView" hidden>
   <div class="card account">
-    <h2>Passar tempot dig?</h2>
+    <h2 id="tempoTitle">Passar tempot dig?</h2>
     <p id="tempoWarning" class="lead"></p>
     <button id="tempoJoin" class="primary" type="button">Gå med ändå</button>
     <button id="tempoCancel" class="secondary" type="button">Avbryt</button>

@@ -2,7 +2,7 @@
 // spelaren välja och flytta sina enheter när det är hens tur. Själva draget görs av servern;
 // här visas bara vart enheten kan gå (samma regler som servern använder).
 import { notifyControl } from "./notify.js";
-import { shortTurnTime, formatTurnTime, tooSlow } from "../shared/players.js";
+import { shortTurnTime, formatTurnTime } from "../shared/players.js";
 import { RESOURCE_ICONS } from "./resourceicons.js";
 import * as THREE from "three";
 import { DIRS as HEX_DIRS } from "../shared/hex.js";
@@ -759,12 +759,12 @@ function drawSelection() {
   shown.marks = marks;
 }
 
-// Snittid per drag i spelet, ett märke uppe till höger på civilisationens knapp (Gustafs önskemål 2026-12-18): röd text när
-// snittet är längre än speltempot väntar sig, annars svart. Null utan drag.
+// Snittid per drag i spelet, ett märke uppe till höger på civilisationens knapp (Gustafs önskemål 2026-12-18).
+// Null utan drag.
 function turnTimeBadge(seat) {
-  const { game } = shown.data, t = game.players.find(p => p.seat === seat)?.turnTime;
+  const t = shown.data.game.players.find(p => p.seat === seat)?.turnTime;
   if (!t) return null;
-  const b = Object.assign(document.createElement("span"), { className: "turntime" + (tooSlow(game.settings?.tempo, t.seconds) ? " slow" : "") });
+  const b = Object.assign(document.createElement("span"), { className: "turntime" });
   b.innerHTML = `<svg viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6 3.2V6l2 1.3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>`;
   b.append(shortTurnTime(t.seconds));
   b.setAttribute("aria-label", `Snitt per drag i spelet: ${formatTurnTime(t.seconds)}`);

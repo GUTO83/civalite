@@ -61,7 +61,12 @@ export function gameTurnTime(total, count, running = null) {
 
 // Speltempo (Gustafs önskemål 2026-12-13): väljs när spelet skapas och visar hur snabbt dragen väntas komma.
 // desc = texten under valet i Nytt spel; newcomer = rutan för den som går med utan snitt per drag (Gustafs önskemål 2026-12-14); max = högsta snittid per drag (sekunder) som passar; den som går med i ett spel där ens snitt inte passar får en varning.
+// always = rutan som visas för alla som går med, oavsett snitt (LAN party, Gustafs önskemål 2026-12-18); utan max, så inget snitt
+// hör till det tempot (tempoOf)
 export const GAME_TEMPOS = {
+  lan: { name: "LAN party", text: "alla sitter vid sina skärmar",
+    desc: "Alla förväntas sitta vid sina skärmar och göra sina drag direkt",
+    always: "Det här spelet är ett LAN party. Alla spelare förväntas sitta vid sina skärmar under hela spelet och göra sina drag direkt. Om det inte är i linje med dina förväntningar – ta ingen plats i spelarlobbyn." },
   alert: { name: "Var på tå", text: "snitt per drag högst 1 timme", max: 3600,
     desc: "Du väntas göra ditt drag snabbt så andra inte behöver vänta länge",
     newcomer: "Det här spelet har speltempo ”Var på tå”. Du förväntas göra ditt drag snabbt, på upp till en timma. Du har ingen genomsnittstid än. Notera att du kan bli kickad av värden i spelarlobbyn för detta." },
@@ -76,9 +81,6 @@ export const DEFAULT_TEMPO = "soon";
 
 // Vilket tempo en snittid hör till
 export const tempoOf = seconds => Object.keys(GAME_TEMPOS).find(t => seconds <= GAME_TEMPOS[t].max);
-
-// Är snittiden längre än spelets tempo väntar sig? Spel utan tempo: aldrig.
-export const tooSlow = (tempo, seconds) => !!GAME_TEMPOS[tempo] && seconds > GAME_TEMPOS[tempo].max;
 
 // Passar kontots snittid ({ seconds } eller null) spelets tempo? Utan snitt, eller spel utan tempo: passar alltid.
 export const tempoFits = (tempo, turnTime) => !GAME_TEMPOS[tempo] || !turnTime || tempoOf(turnTime.seconds) === tempo;

@@ -1,7 +1,7 @@
 // Omröstning om att kicka en spelare, och snittid per drag i spelet (Gustafs önskemål 2026-12-18)
 import assert from "node:assert/strict";
 import { createGame, foundCity, voteKick, settleKicks, resign, playerView, activeSeats, replayFor } from "../src/shared/game.js";
-import { shortTurnTime, gameTurnTime, tooSlow } from "../src/shared/players.js";
+import { shortTurnTime, gameTurnTime } from "../src/shared/players.js";
 
 const game = players => {
   let st = createGame({ settings: { shape: "pangea", size: players > 4 ? "large" : "medium", players, tempo: "alert" }, seed: 9100 + players });
@@ -70,7 +70,6 @@ assert.throws(() => voteKick(game(2), 1, 0, true), /mer än två/);
 // tiderna på knappen: minuter, timmar, dagar
 assert.deepEqual([0, 40, 720, 3569, 3590, 3600, 11520, 43200, 86399, 86400, 130000, 1e6].map(shortTurnTime),
   ["1 min", "1 min", "12 min", "59 min", "1 tim", "1 tim", "3,2 tim", "12 tim", "1 d", "1 d", "1,5 d", "12 d"]);
-assert.ok(tooSlow("alert", 3601) && !tooSlow("alert", 3600) && tooSlow("soon", 86401) && !tooSlow("week", 1e9) && !tooSlow(undefined, 1e9));
 // den pågående turen räknas bara när den höjer snittet
 assert.equal(gameTurnTime(0, 0), null);
 assert.deepEqual(gameTurnTime(600, 2), { seconds: 300, count: 2 });

@@ -231,3 +231,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   vad; de som ska rösta får en notis; en ny omröstning kan startas direkt efter ett nej.
 - Gustafs önskemål 2026-12-18 (v0.557): rutan för den med långsammare snitt än tempot säger att de andra spelarna kan rösta om att
   kicka hen under spelet (och som förut att värden kan kicka ur lobbyn).
+- Gustafs önskemål 2026-12-18 (v0.558): snittiden på civilisationernas knappar är alltid svart (rödfärgningen från v0.557 borttagen).
+- Gustafs önskemål 2026-12-18 (v0.558): speltempot "LAN party" (`lan`): spelarna förväntas sitta vid sina skärmar. Alla som går med
+  får en ruta om det, oavsett snitt (`always` i `GAME_TEMPOS`; knappen heter "Gå med"). Inget snitt hör till tempot, så varningarna
+  för de andra tempona är oförändrade. Tempona visas två och två i Nytt spel.

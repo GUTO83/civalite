@@ -20,6 +20,12 @@ assert.ok(tempoFits("alert", null));                 // inget snitt än: passar 
 assert.ok(tempoFits(undefined, { seconds: 1e6 }));   // äldre spel utan tempo
 assert.ok(!tempoFits("alert", { seconds: 7200 }));
 assert.ok(tempoFits("week", { seconds: 2e5 }));
+// LAN party (Gustafs önskemål 2026-12-18): går att välja, har en ruta för alla och inget snitt hör till det
+import { GAME_TEMPOS } from "../src/shared/players.js";
+import { checkSettings } from "../src/shared/game.js";
+checkSettings({ shape: "pangea", size: "medium", players: 3, tempo: "lan" });
+assert.ok(GAME_TEMPOS.lan.always && Object.entries(GAME_TEMPOS).every(([k, t]) => k === "lan" || !t.always));
+assert.ok(![0, 10, 1e4, 1e6].map(tempoOf).includes("lan"));
 console.log("speltempo: ok");
 
 // Natten 00–06 svensk tid räknas inte
