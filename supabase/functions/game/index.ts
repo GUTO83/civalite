@@ -67,7 +67,7 @@ import { createClient } from "npm:@supabase/supabase-js@2.119.1";
 import webpush from "npm:web-push@3.6.7";
 import { createGame, checkSettings, applyMove, foundCity, renameCity, setCityBuild, setCapital, cancelWork, disbandUnit, startImprove, startRoad, startFortify, skipUnit, pillage, startFort, startHarbor, destroyBridge, destroyFort, destroyHarbor, revokeClaim, equipUnit, transferUnit, applyDiplomacy, respondProposal, answerCall, chooseCapture, resign, voteKick, settleKicks, expandBorder, setResearch, endTurn, updateContacts, playerView, replayFor, REPLAY_TYPES, PLAYER_COLORS } from "../../../src/shared/game.js";
 import { CIVS } from "../../../src/shared/civs.js";
-import { cleanPlayerName, DEFAULT_TEMPO, awakeSeconds, gameTurnTime, playerStats } from "../../../src/shared/players.js";
+import { cleanPlayerName, DEFAULT_TEMPO, turnSeconds, gameTurnTime, playerStats } from "../../../src/shared/players.js";
 import { applyAttack } from "../../../src/shared/combat.js";
 
 const CORS = {
@@ -155,8 +155,10 @@ async function gameTurnTimes(game: any, players: any[]) {
     catch (e) { console.error("snittid:", e); return {}; }   // får aldrig stoppa spelet
     const sums = new Map<string, { total: number; count: number }>();
     for (const r of data) {
+      const seconds = turnSeconds(game.settings?.tempo, Date.parse(r.started_at), Date.parse(r.ended_at));
+      if (seconds == null) continue;   // gjort helt på natten
       const s = sums.get(r.account_id) ?? { total: 0, count: 0 };
-      s.total += awakeSeconds(Date.parse(r.started_at), Date.parse(r.ended_at));
+      s.total += seconds;
       s.count++;
       sums.set(r.account_id, s);
     }
@@ -166,7 +168,7 @@ async function gameTurnTimes(game: any, players: any[]) {
   const out: Record<string, any> = {};
   for (const p of players) {
     const s = hit.sums.get(p.user_id) ?? { total: 0, count: 0 };
-    const running = p.seat === game.current_seat && game.turn_started_at ? awakeSeconds(Date.parse(game.turn_started_at), Date.now()) : null;
+    const running = p.seat === game.current_seat && game.turn_started_at ? turnSeconds(game.settings?.tempo, Date.parse(game.turn_started_at), Date.now()) : null;
     const t = gameTurnTime(s.total, s.count, running);
     if (t) out[p.user_id] = t;
   }

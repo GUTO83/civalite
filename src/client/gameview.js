@@ -2,7 +2,7 @@
 // spelaren välja och flytta sina enheter när det är hens tur. Själva draget görs av servern;
 // här visas bara vart enheten kan gå (samma regler som servern använder).
 import { notifyControl } from "./notify.js";
-import { shortTurnTime, formatTurnTime, awakeSeconds } from "../shared/players.js";
+import { shortTurnTime, formatTurnTime, turnSeconds } from "../shared/players.js";
 import { RESOURCE_ICONS } from "./resourceicons.js";
 import * as THREE from "three";
 import { DIRS as HEX_DIRS } from "../shared/hex.js";
@@ -946,12 +946,12 @@ function moodFace(relation) {
 }
 
 // Rutan "Väntar på": hur länge man väntat sedan det blev spelarens tur, och spelarens snitt per drag i spelet (Gustafs önskemål
-// 2026-12-18). Snittet är samma som på civilisationens knapp; utan avslutade drag finns inget snitt än. Natten räknas inte i någon av dem. Räknas om var 20:e sekund.
+// 2026-12-18). Snittet är samma som på civilisationens knapp; utan avslutade drag finns inget snitt än. Natten räknas inte i någon av dem, utom i LAN party. Räknas om var 20:e sekund.
 function drawWaitTimes() {
   if (!shown || $("waiting").hidden) return;
   const { game } = shown.data, start = Date.parse(game.turnStartedAt ?? "");
   const t = game.players.find(p => p.seat === game.currentSeat)?.turnTime;
-  const parts = [Number.isFinite(start) ? `Väntat ${shortTurnTime(awakeSeconds(start, Date.now()))}` : null,
+  const parts = [Number.isFinite(start) ? `Väntat ${shortTurnTime(turnSeconds(game.settings?.tempo, start, Date.now()) ?? 0)}` : null,
     t?.count ? `Snitt ${shortTurnTime(t.seconds)}` : "Inget snitt än"];
   $("waitTimes").textContent = parts.filter(Boolean).join(" · ");
 }

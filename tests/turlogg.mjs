@@ -32,6 +32,13 @@ assert.equal(awake("2026-12-14T02:00:00+01:00", "2026-12-14T07:30:00+01:00"), 0.
 assert.equal(awake("2026-12-13T12:00:00+01:00", "2026-12-15T12:00:00+01:00"), 30);   // två dygn: 48 − 18
 assert.equal(awake("2026-07-01T21:30:00+02:00", "2026-07-02T07:30:00+02:00"), 1);    // sommartid
 assert.equal(awake("2026-03-28T21:00:00+01:00", "2026-03-29T08:00:00+02:00"), 2);    // natten när sommartiden börjar
+// Drag helt på natten hoppas över (null), utom i LAN party där all tid räknas
+import { turnSeconds } from "../src/shared/players.js";
+const night = [t("2026-12-13T23:00:00+01:00"), t("2026-12-13T23:10:00+01:00")], over = [t("2026-12-13T21:58:00+01:00"), t("2026-12-14T07:03:00+01:00")];
+assert.equal(turnSeconds("alert", ...night), null);
+assert.equal(turnSeconds("lan", ...night), 600);
+assert.equal(turnSeconds("alert", ...over), 300);
+assert.equal(turnSeconds("alert", night[0], night[0]), 0);
 console.log("natten: ok");
 
 // Spel och snitt totalt och per speltempo (Gustafs önskemål 2026-12-18)
@@ -44,5 +51,15 @@ assert.deepEqual(playerStats(log, [{ code: "B", tempo: "soon" }, { code: "D", te
     { tempo: "lan", games: 1, turnTime: { seconds: 120, count: 2 } },
     { tempo: "soon", games: 2, turnTime: { seconds: 7200, count: 1 } },   // D har inga drag än
   ] });
+{
+  const n = (game_code, tempo) => ({ game_code, tempo, started_at: "2026-12-14T23:00:00+01:00", ended_at: "2026-12-14T23:10:00+01:00" });
+  assert.deepEqual(playerStats([n("A", "lan"), n("B", "soon"), drag("B", "soon", 120), n("C", "alert")]), {
+    total: { games: 3, turnTime: { seconds: 3900, count: 2 } },
+    tempos: [
+      { tempo: "lan", games: 1, turnTime: { seconds: 600, count: 1 } },
+      { tempo: "alert", games: 1, turnTime: null },   // bara ett drag på natten: spelet räknas, men inget snitt
+      { tempo: "soon", games: 1, turnTime: { seconds: 7200, count: 1 } },
+    ] });
+}
 assert.deepEqual(playerStats([]), { total: { games: 0, turnTime: null }, tempos: [] });
 console.log("statistik: ok");

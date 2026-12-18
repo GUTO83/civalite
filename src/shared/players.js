@@ -37,6 +37,16 @@ export function awakeSeconds(start, end) {
   return Math.round((end - start - night) / 1000);
 }
 
+// Tiden för ett drag i snitten (Gustafs beslut 2026-12-18): utan natten, men i LAN party räknas all tid. Null = draget gjordes
+// helt på natten och hoppas över, så att det inte drar ned snittet.
+/** @param {string|null|undefined} tempo @param {number} start @param {number} end @returns {number|null} */
+export function turnSeconds(tempo, start, end) {
+  const all = Math.max(0, Math.round((end - start) / 1000));
+  if (tempo === "lan") return all;
+  const awake = awakeSeconds(start, end);
+  return awake === 0 && all > 0 ? null : awake;
+}
+
 // Snittid per drag som text (Gustafs önskemål 2026-12-13): i timmar, men i dygn när den är över ett dygn
 export function formatTurnTime(seconds) {
   const hours = seconds / 3600;
@@ -94,8 +104,9 @@ export function playerStats(log, games = []) {
   for (const r of log) if (tempoOfGame.get(r.game_code) == null) tempoOfGame.set(r.game_code, r.tempo ?? null);
   for (const g of games) tempoOfGame.set(g.code, g.tempo ?? tempoOfGame.get(g.code) ?? null);
   const sum = (codes, rows) => {
-    const seconds = rows.reduce((a, r) => a + awakeSeconds(Date.parse(r.started_at), Date.parse(r.ended_at)), 0);
-    return { games: codes.length, turnTime: rows.length ? { seconds: Math.round(seconds / rows.length), count: rows.length } : null };
+    const times = rows.map(r => turnSeconds(tempoOfGame.get(r.game_code), Date.parse(r.started_at), Date.parse(r.ended_at))).filter(s => s != null);
+    const seconds = times.reduce((a, s) => a + s, 0);
+    return { games: codes.length, turnTime: times.length ? { seconds: Math.round(seconds / times.length), count: times.length } : null };
   };
   const all = [...tempoOfGame.keys()].filter(c => GAME_TEMPOS[tempoOfGame.get(c)]);
   return {
