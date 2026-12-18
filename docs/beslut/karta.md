@@ -24,7 +24,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   dem (`map.resources`, egen slump från kartans seed). `tileResources(map, i, techs)` ger alla resurser på en ruta. Syns på utforskade rutor, i rutinfon och som
   en liten modell uppe till vänster på rutan (former i render/resources.js).
 - Sikt (Gustafs beslut 2026-12-18, regelversion 49): pjäser ser `UNIT_SIGHT` = 2 rutor, boningar `SIGHT` = 3. Tidigare
-  (version 48 och äldre) såg pjäser och boningar `SIGHT` = 3 rutor åt alla håll. Utforskat men inte
+  (version 48 och äldre) såg pjäser och boningar `SIGHT` = 3 rutor åt alla håll. SHBN, AA5T och PH2M lyftes till 49 samma natt. Utforskat men inte
   synligt just nu ligger i dunkel (`setFog` i render/terrain.js, mörkare och blåare ton; över havet
   ett mörkt lager). Andras pjäser och boningar syns bara inom sikt (playerView).
 - Vatten (Gustafs beslut 2026-12-03): vattenrutor är vanliga, täta terrängrutor (inget genomskinligt
