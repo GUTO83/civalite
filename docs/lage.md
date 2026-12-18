@@ -1,6 +1,6 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-18, main på v0.569, regelversion 53 (inga spel finns; alla raderade 2026-12-18).
+Senast: 2026-12-18, main på v0.570, regelversion 53 (inga spel finns; alla raderade 2026-12-18).
 
 ### Gjort 2026-12-16–18 (v0.501–0.553; detaljer i docs/beslut/)
 - Resurser: utvunnen resurs ger 1–2, fast per ruta (v38, boningar.md); koppar med Bronssmide, +1 produktion, tackor och gruva med
@@ -35,7 +35,7 @@ Senast: 2026-12-18, main på v0.569, regelversion 53 (inga spel finns; alla rade
 - v0.545: vägen på bryggans landruta går fram till hamnen (terrain.js). v0.553: hamnkajen stenfärgad, bryggan av trä.
 - v0.554 (regelversion 51): galären kostar åter 1 mat per runda, utöver 1 trä (enheter.md).
 - v0.555 (regelversion 52): anspråk upphör bara när de återkallas (kan vara fler än resurserna); märket på resursen visar
-  lediga/alla (v0.569), röd täljare vid noll eller minus (boningar.md).
+  i anspråk/tillgängliga, röd täljare när inget är ledigt (boningar.md).
 - v0.556 (regelversion 53): skepp läker +2 i egen hamn; alla enheter läker inom vänligt sinnades och allierades gränser som
   inom den egna (strid.md, tests/lakning.mjs).
 - v0.557: snitt per drag på civilisationernas knappar, omröstning om att kicka en spelare, tempot följer med in i spelet (spel.md,

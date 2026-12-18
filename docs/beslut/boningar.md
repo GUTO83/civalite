@@ -198,3 +198,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   upphör anspråket direkt. Det gällde redan, eftersom anspråken räknas ur det som finns; nu provat i tests/ansprakslut.mjs.
 - Gustafs beslut 2026-12-18 (v0.569, ändrar märket från v0.555): märket på resursikonen visar åter lediga/alla. Täljaren (alla minus i
   anspråk) kan bli noll eller negativ när anspråken är fler än resurserna, och är då röd.
+- Gustafs beslut 2026-12-18 (v0.570): ändringen i v0.569 ångrad; märket visar i anspråk/tillgängliga som i v0.555, röd täljare när
+  den är lika med eller större än nämnaren.
