@@ -75,6 +75,8 @@ import { GAME_TEMPOS } from "./players.js";
 //      till andra landrutor som från vattnet annars (Gustafs beslut 2026-12-17; version 45: alla landrutor intill hamnen)
 //  45: hästar ger +1 produktion till boningen om den har minst en, som trä (productionRules i resources.js;
 //      Gustafs beslut 2026-12-17; version 44: hästar gav ingen produktion)
+//  51: sjöenheter (galären) kostar åter 1 mat per runda som andra enheter (unitUpkeep; Gustafs beslut 2026-12-18;
+//      version 44–50: ingen mat)
 //  44: sjöenheter (galären) kostar inte sin boning någon mat (unitUpkeep; Gustafs beslut 2026-12-17; version 43: 1 mat som andra)
 //  43: en enhet ombord på en galär kan bara gå i land, inte vidare ut på vattnet (Gustafs beslut 2026-12-17; version 42:
 //      den kunde gå över till en vattenruta i kanot)
@@ -108,7 +110,7 @@ import { GAME_TEMPOS } from "./players.js";
 //      första steg med alla poäng kvar (Gustafs önskemål 2026-12-15; version 28: som andra steg)
 //  28: en boning som anläggs av en bosättare med hemboning kostar den hemboningen FOUNDED_FOOD (2) mat per runda så länge båda
 //      har samma ägare (city.founder), och en bosättare kan inte överlåtas till en annan boning (Gustafs beslut 2026-12-15)
-export const RULES_VERSION = 50;
+export const RULES_VERSION = 51;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const UNIT_SIGHT = 2;   // pjäser från regelversion 49 (Gustafs beslut 2026-12-18); boningar ser fortfarande SIGHT
@@ -425,9 +427,9 @@ export function feedCity(city, surplus, hasUnits) {
 // Varje enhet kostar sin hemboning (unit.home) UNIT_FOOD mat per runda (Gustafs beslut 2026-12-06). Enheter utan
 // hemboning (startenheterna) kostar inget.
 export const UNIT_FOOD = 1;
-// rules: spelets regelversion; från 44 kostar sjöenheter ingen mat (Gustafs beslut 2026-12-17)
+// rules: spelets regelversion; i 44–50 kostar sjöenheter ingen mat, annars 1 som andra (Gustafs beslut 2026-12-18)
 export const unitUpkeep = (units, city, rules = 1) => (units ?? [])
-  .filter(u => u.home === city.id && u.owner === city.owner && !(rules >= 44 && UNIT_TYPES[u.type]?.naval)).length * UNIT_FOOD;
+  .filter(u => u.home === city.id && u.owner === city.owner && !(rules >= 44 && rules < 51 && UNIT_TYPES[u.type]?.naval)).length * UNIT_FOOD;
 // Regelversion 28 (Gustafs beslut 2026-12-15): varje boning som anlagts av en bosättare från boningen (city.founder) kostar
 // den FOUNDED_FOOD mat per runda, för alltid, så länge båda har samma ägare. city.founder sätts bara från version 28.
 export const FOUNDED_FOOD = 2;

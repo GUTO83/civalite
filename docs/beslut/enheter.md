@@ -186,3 +186,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs beslut 2026-12-18 (v0.552, regelversion 50): stenbro – en arbetare bygger den som träbron, men den kräver Stenhuggning
   och tar 1 sten i anspråk. Byggs den där en träbro står ersätts träbron när bygget är klart (och tvärtom); en varningsruta
   frågar först. Ritas exakt som träbron, med båten, men i stenfärg. `BRIDGE_KINDS`, `bridges[ruta].kind = "stone"`.
+- Gustafs beslut 2026-12-18 (v0.554, regelversion 51): galären kostar åter sin boning 1 mat per runda som andra enheter, utöver
+  det trä den håller i anspråk (ändrar beslutet i v0.531; version 44–50: ingen mat).

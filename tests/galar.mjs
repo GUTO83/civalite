@@ -50,11 +50,12 @@ for (let seed = 1; seed < 120 && cases < 3; seed++) {
   // inte heller en landenhet på vattnet (Gustafs beslut 2026-12-17); på land går det
   ok(fortifyProblem({ id: 601, owner: 0, type: "warrior", ...g.coord(coast), mp: 2, hp: 10 }, st) === "Enheter till havs kan inte förskansa sig", "krigare på vattnet kan inte förskansa sig");
   ok(fortifyProblem({ id: 602, owner: 0, type: "warrior", ...g.coord(land), mp: 2, hp: 10 }, st) === null, "krigare på land kan förskansa sig");
-  // regelversion 44 (Gustafs beslut 2026-12-17): galären kostar ingen mat; före 44 1 mat som andra enheter
+  // regelversion 44 (Gustafs beslut 2026-12-17): galären kostar ingen mat; före 44 och från 51 (2026-12-18) 1 mat som andra enheter
   {
     const home = st.cities.find(c => c.id === st.units.find(u => u.id === gal.id).home);
     const others = unitUpkeep(st.units.filter(u => u.id !== gal.id), home, 44);
     ok(unitUpkeep(st.units, home, 44) === others && unitUpkeep(st.units, home, 43) === others + 1, "v44: galären kostar ingen mat");
+    ok(unitUpkeep(st.units, home, 50) === others && unitUpkeep(st.units, home, 51) === others + 1, "v51: galären kostar 1 mat");
   }
   // en krigare går ombord: förflyttningen tar slut
   const w = { id: 600, owner: 0, type: "warrior", ...g.coord(land), mp: 2, hp: 10 };
