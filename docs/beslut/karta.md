@@ -55,3 +55,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-10 (v0.302): något färre berg och mindre öken. Berg från höjd 0,945 (förut 0,93), öken vid fukt under
   0,115 (förut 0,14). Andel av landet på 36 provkartor: öken 5,7 → 4,7 %, berg 5,2 → 4,0 %. Gäller bara nya kartor (kartan sparas i
   spelet), så ingen ny regelversion.
+- Gustafs önskemål 2026-12-18 (v0.568): alla utströdda resurser ovanligare, andelarna i resources.js sänkta med en tredjedel (Claudes val
+  av mängd); trä följer skogen som förut. Mellanstor Pangea: i snitt 38 i stället för 56 per karta. Gäller bara nya spel, kartan
+  skapas när spelet startar.

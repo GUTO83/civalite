@@ -32,6 +32,8 @@
 // En ruta har högst en utströdd resurs (plus de som följer terrängen). De utströdda prövas i
 // den ordning de står här.
 
+// Andelarna sänktes med en tredjedel för alla utströdda resurser (Gustafs önskemål 2026-12-18); trä följer skogen som förut.
+
 export const RESOURCES = {
   wood: {
     name: "Trä",
@@ -43,7 +45,7 @@ export const RESOURCES = {
   },
   wheat: {
     name: "Vete",
-    place: { terrains: ["field"], chance: 0.1 },
+    place: { terrains: ["field"], chance: 0.067 },
     revealedBy: "agriculture",
     cityFood: 1,
     improvement: "farm",
@@ -51,7 +53,7 @@ export const RESOURCES = {
   },
   deer: {
     name: "Vilt",
-    place: { terrains: ["forest", "tundra"], chance: 0.123 },   // 0,1 → 0,123: lika vanligt som vete (Gustafs önskemål 2026-12-14)
+    place: { terrains: ["forest", "tundra"], chance: 0.082 },   // lika vanligt som vete (Gustafs önskemål 2026-12-14)
     revealedBy: "hunting",
     cityFood: 1,
     improvement: "tent",
@@ -59,14 +61,14 @@ export const RESOURCES = {
   },
   stone: {
     name: "Sten",
-    place: { terrains: ["hill"], chance: 0.25 },
+    place: { terrains: ["hill"], chance: 0.167 },
     revealedBy: "masonry",
     improvement: "quarry",
     look: { model: "stones", color: 0xd9d3c3 },
   },
   flint: {
     name: "Flinta",
-    place: { terrains: ["hill", "tundra"], chance: 0.16 },   // dubbelt så vanlig (Gustafs beslut 2026-12-05)
+    place: { terrains: ["hill", "tundra"], chance: 0.107 },
     revealedBy: "flintknapping",
     hiddenBy: "bronzeworking",   // försvinner i tidiga antiken, med flintyxan (Gustafs beslut 2026-12-15)
     cityProduction: 1,
@@ -76,7 +78,7 @@ export const RESOURCES = {
   // Hästar (Gustafs beslut 2026-12-04): ger stridande figurer en häst (+1 förflyttning, game.js EQUIPMENT)
   horse: {
     name: "Hästar",
-    place: { terrains: ["field", "tundra"], chance: 0.06 },
+    place: { terrains: ["field", "tundra"], chance: 0.04 },
     revealedBy: "horsetaming",
     cityProduction: 1,          // som trä, från regelversion 45 (Gustafs beslut 2026-12-17)
     productionRules: 45,
@@ -85,7 +87,7 @@ export const RESOURCES = {
   },
   fish: {
     name: "Fisk",
-    place: { terrains: ["water", "coast", "lake"], chance: 0.08, coast: true },
+    place: { terrains: ["water", "coast", "lake"], chance: 0.053, coast: true },
     revealedBy: "fishing",
     cityFood: 1,          // som vilt (Gustafs önskemål 2026-12-09)
     improvement: "boat",  // en fiskebåt
@@ -95,7 +97,7 @@ export const RESOURCES = {
   // Sist i listan så att de andra resursernas placering inte ändras; lite ovanligare än vete och vilt.
   cattle: {
     name: "Boskap",
-    place: { terrains: ["field", "tundra"], chance: 0.082 },
+    place: { terrains: ["field", "tundra"], chance: 0.055 },
     revealedBy: "husbandry",
     cityFood: 1,
     improvement: "pasture",
@@ -107,7 +109,7 @@ export const RESOURCES = {
   // oavsett mängd (som trä och flinta, regelversion 33; Gustafs beslut 2026-12-16).
   copper: {
     name: "Koppar",
-    place: { terrains: ["hill", "field", "desert", "tundra"], chance: { hill: 0.15, field: 0.03, desert: 0.04, tundra: 0.03 } },
+    place: { terrains: ["hill", "field", "desert", "tundra"], chance: { hill: 0.1, field: 0.02, desert: 0.027, tundra: 0.02 } },
     revealedBy: "bronzeworking",
     cityProduction: 1,
     improvement: "copperMine",
