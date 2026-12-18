@@ -43,7 +43,7 @@ import { playerStats } from "../src/shared/players.js";
 const drag = (game_code, tempo, min) => ({ game_code, tempo, started_at: "2026-12-14T10:00:00+01:00", ended_at: new Date(t("2026-12-14T10:00:00+01:00") + min * 60000).toISOString() });
 const log = [drag("A", "lan", 1), drag("A", "lan", 3), drag("B", "soon", 120), drag("C", null, 60)];
 assert.deepEqual(playerStats(log, [{ code: "B", tempo: "soon" }, { code: "D", tempo: "soon" }]), {
-  total: { games: 4, turnTime: { seconds: 46 * 60, count: 4 } },
+  total: { games: 3, turnTime: { seconds: 2480, count: 3 } },   // C har okänt tempo och räknas inte
   tempos: [
     { tempo: "lan", games: 1, turnTime: { seconds: 120, count: 2 } },
     { tempo: "soon", games: 2, turnTime: { seconds: 7200, count: 1 } },   // D har inga drag än

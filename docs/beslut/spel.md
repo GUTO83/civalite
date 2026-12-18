@@ -240,3 +240,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   raderade spel har okänt tempo och visas som "Äldre spel". Claudes val: bara tempon man spelat visas; varningen om speltempot när
   man går med bygger på totalsnittet utan LAN party. Turloggen läses i sidor om 1000 rader (databasens gräns).
 - Gustafs önskemål 2026-12-18 (v0.560): raden "Äldre spel" borttagen ur tabellen; spel med okänt tempo räknas bara i totalen.
+- Gustafs önskemål 2026-12-18 (v0.561): spel med okänt tempo räknas inte heller i totalen. Rutan när man går med i en lobby bygger på
+  snittet i spel med samma speltempo (`turnTimes` från `account_status`; förut hela kontots snitt); utan snitt i det tempot visas
+  tempots `newcomer`-text ("Du har ingen genomsnittstid för det här turtempot än"). I alla texter till spelarna heter speltempot
+  "förväntat turtempo", så att det inte blandas ihop med Hastighet. I koden heter det fortfarande `tempo`.

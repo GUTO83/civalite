@@ -1630,7 +1630,7 @@ export function createGame({ settings, seed, decoSalt = 1, civs = [] }) {
 
 // Inställningar från "Nytt spel": form, storlek, antal platser i lobbyn och hastighet
 export function checkSettings({ shape, size, players, speed = DEFAULT_SPEED, tempo }) {
-  if (tempo !== undefined && !GAME_TEMPOS[tempo]) throw new Error("Ogiltigt speltempo");
+  if (tempo !== undefined && !GAME_TEMPOS[tempo]) throw new Error("Ogiltigt turtempo");
   if (!MAP_SHAPES[shape] || !MAP_SIZES[size] || !PLAYER_COUNTS.includes(players) || !GAME_SPEEDS[speed]) throw new Error("Ogiltiga inställningar");
   if (players > MAP_SIZES[size].maxPlayers) throw new Error(`Kartan rymmer högst ${MAP_SIZES[size].maxPlayers} spelare`);
   if (!GAME_SPEEDS[speed].available) throw new Error(`Hastigheten ${GAME_SPEEDS[speed].name} går inte att välja än`);

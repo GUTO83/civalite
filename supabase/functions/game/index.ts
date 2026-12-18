@@ -53,8 +53,8 @@
 //   push_key    {}                                       -> { publicKey }   (serverns publika nyckel för webbnotiser)
 //   push_subscribe { subscription, device? }                      -> { ok: true }    (webbläsarens prenumeration: { endpoint, keys: { p256dh, auth } })
 //   push_unsubscribe { endpoint }                        -> { ok: true }
-//   account_status {}                                    -> { name, turnTime }   (spelarkontot den här enheten är inloggad på, eller null;
-//                                                                       turnTime { seconds, count }: snittid per drag utan LAN party, eller null)
+//   account_status {}                                    -> { name, turnTimes }   (spelarkontot den här enheten är inloggad på, eller null;
+//                                                                       turnTimes { tempo: { seconds, count } }: snittid per drag för varje speltempo)
 //   account_create { name, pin }                         -> { name }   (nytt spelarkonto; enheten loggas in på det)
 //   account_login  { name, pin }                         -> { name }
 //   account_logout {}                                    -> { name: null }
@@ -603,10 +603,11 @@ async function turnLogRows(column: "account_id" | "game_code", value: string) {
     if (data.length < 1000) return rows;
   }
 }
-// Snittiden per drag som avgör varningen om speltempot när man går med (utan natten): { seconds, count }, eller null utan
-// loggade drag. Drag i LAN party räknas inte, annars ser en långsam spelare snabb ut (Gustafs önskemål 2026-12-18).
-async function turnTimeFor(accountId: string) {
-  return playerStats((await turnLogRows("account_id", accountId)).filter(r => r.tempo !== "lan")).total.turnTime;
+// Snittiden per drag för varje speltempo: { tempo: { seconds, count } }, bara tempon med loggade drag. Avgör rutan när man går
+// med i ett spel med samma tempo (Gustafs önskemål 2026-12-18)
+async function turnTimesFor(accountId: string) {
+  return Object.fromEntries(playerStats(await turnLogRows("account_id", accountId)).tempos
+    .filter((t: any) => t.turnTime).map((t: any) => [t.tempo, t.turnTime]));
 }
 
 // Värden kickar en spelare ur lobbyn (Gustafs önskemål 2026-12-14): platsen blir ledig och den kickade får beskedet
@@ -773,7 +774,7 @@ Deno.serve(async (req) => {
     switch (body?.action) {
       case "account_status": {
         const acc = await accountFor(authId);
-        return json({ name: acc?.name ?? null, turnTime: acc ? await turnTimeFor(acc.id) : null });
+        return json({ name: acc?.name ?? null, turnTimes: acc ? await turnTimesFor(acc.id) : {} });
       }
       case "account_create": return json(await accountCreateAction(authId, body));
       case "account_login": return json(await accountLoginAction(authId, body));

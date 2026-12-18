@@ -59,7 +59,7 @@ export function gameTurnTime(total, count, running = null) {
   return avg == null ? null : { seconds: Math.round(avg), count };
 }
 
-// Speltempo (Gustafs önskemål 2026-12-13): väljs när spelet skapas och visar hur snabbt dragen väntas komma.
+// Speltempo, i texterna "förväntat turtempo" så att det inte blandas ihop med spelets hastighet (Gustafs önskemål 2026-12-18): väljs när spelet skapas och visar hur snabbt dragen väntas komma.
 // desc = texten under valet i Nytt spel; newcomer = rutan för den som går med utan snitt per drag (Gustafs önskemål 2026-12-14); max = högsta snittid per drag (sekunder) som passar; den som går med i ett spel där ens snitt inte passar får en varning.
 // always = rutan som visas för alla som går med, oavsett snitt (LAN party, Gustafs önskemål 2026-12-18); utan max, så inget snitt
 // hör till det tempot (tempoOf)
@@ -69,25 +69,26 @@ export const GAME_TEMPOS = {
     always: "Det här spelet är ett LAN party. Alla spelare förväntas sitta vid sina skärmar under hela spelet och göra sina drag direkt. Om det inte är i linje med dina förväntningar – ta ingen plats i spelarlobbyn." },
   alert: { name: "Var på tå", text: "snitt per drag högst 1 timme", max: 3600,
     desc: "Du väntas göra ditt drag snabbt så andra inte behöver vänta länge",
-    newcomer: "Det här spelet har speltempo ”Var på tå”. Du förväntas göra ditt drag snabbt, på upp till en timma. Du har ingen genomsnittstid än. Notera att du kan bli kickad av värden i spelarlobbyn för detta." },
+    newcomer: "Det här spelet har förväntat turtempo ”Var på tå”. Du förväntas göra ditt drag snabbt, på upp till en timma. Du har ingen genomsnittstid för det här turtempot än. Notera att du kan bli kickad av värden i spelarlobbyn för detta." },
   soon: { name: "Så snart du kan", text: "snitt per drag 1 timme till 1 dygn", max: 86400,
     desc: "Du väntas göra ditt drag så snart du har möjlighet men max ett dygn",
-    newcomer: "Det här spelet har speltempo ”Så snart du kan”. Du förväntas göra ditt drag så snart du har möjlighet, men inom högst ett dygn. Du har ingen genomsnittstid än. Notera att du kan bli kickad av värden i spelarlobbyn för detta. Om speltempot inte är i linje med dina förväntningar så ta ingen plats i spelarlobbyn." },
+    newcomer: "Det här spelet har förväntat turtempo ”Så snart du kan”. Du förväntas göra ditt drag så snart du har möjlighet, men inom högst ett dygn. Du har ingen genomsnittstid för det här turtempot än. Notera att du kan bli kickad av värden i spelarlobbyn för detta. Om turtempot inte är i linje med dina förväntningar så ta ingen plats i spelarlobbyn." },
   week: { name: "Om en dag eller två", text: "snitt per drag över 1 dygn", max: Infinity,
     desc: "Lugnaste tempot, ingen särskild förväntan",
-    newcomer: "För kännedom så är detta ett långsamt spel. Du har ingen genomsnittstid än. Om detta inte är i linje med dina förväntningar så ta ingen plats i spelarlobbyn." },
+    newcomer: "För kännedom så är detta ett långsamt spel. Du har ingen genomsnittstid för det här turtempot än. Om detta inte är i linje med dina förväntningar så ta ingen plats i spelarlobbyn." },
 };
 export const DEFAULT_TEMPO = "soon";
 
 // Vilket tempo en snittid hör till
 export const tempoOf = seconds => Object.keys(GAME_TEMPOS).find(t => seconds <= GAME_TEMPOS[t].max);
 
-// Passar kontots snittid ({ seconds } eller null) spelets tempo? Utan snitt, eller spel utan tempo: passar alltid.
+// Passar kontots snittid i spel med samma tempo ({ seconds } eller null) spelets tempo? Utan snitt, eller spel utan tempo: passar alltid.
 export const tempoFits = (tempo, turnTime) => !GAME_TEMPOS[tempo] || !turnTime || tempoOf(turnTime.seconds) === tempo;
 
 // Ett spelarkontos spel och snittid per drag, totalt och per speltempo (Gustafs önskemål 2026-12-18).
 // log = raderna i turloggen { game_code, tempo, started_at, ended_at }; games = startade spel som finns kvar { code, tempo }.
-// Ger { total: { games, turnTime }, tempos: [{ tempo, games, turnTime }] }. Äldre spel där tempot inte är känt räknas bara i total.
+// Ger { total: { games, turnTime }, tempos: [{ tempo, games, turnTime }] }. Äldre spel där tempot inte är känt räknas inte alls
+// (Gustafs önskemål 2026-12-18).
 /** @param {any[]} log @param {any[]} [games] */
 export function playerStats(log, games = []) {
   const tempoOfGame = new Map();
@@ -97,9 +98,9 @@ export function playerStats(log, games = []) {
     const seconds = rows.reduce((a, r) => a + awakeSeconds(Date.parse(r.started_at), Date.parse(r.ended_at)), 0);
     return { games: codes.length, turnTime: rows.length ? { seconds: Math.round(seconds / rows.length), count: rows.length } : null };
   };
-  const all = [...tempoOfGame.keys()];
+  const all = [...tempoOfGame.keys()].filter(c => GAME_TEMPOS[tempoOfGame.get(c)]);
   return {
-    total: sum(all, log),
+    total: sum(all, log.filter(r => all.includes(r.game_code))),
     tempos: Object.keys(GAME_TEMPOS).map(tempo => {
       const codes = all.filter(c => tempoOfGame.get(c) === tempo);
       return { tempo, ...sum(codes, log.filter(r => codes.includes(r.game_code))) };

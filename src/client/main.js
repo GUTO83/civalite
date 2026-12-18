@@ -197,7 +197,7 @@ async function showPlayerInfo(code, seat, name) {
     // antal spel och snitt per drag, totalt och per speltempo (Gustafs önskemål 2026-12-18)
     const row = (tag, ...cells) => { const tr = el("tr"); tr.append(...cells.map(c => el(tag, { textContent: c }))); return tr; };
     const line = (label, x) => row("td", label, String(x.games), x.turnTime ? formatTurnTime(x.turnTime.seconds) : "–");
-    $("playerStats").replaceChildren(row("th", "Speltempo", "Spel", "Snitt per drag"), line("Totalt", info),
+    $("playerStats").replaceChildren(row("th", "Förväntat turtempo", "Spel", "Snitt per drag"), line("Totalt", info),
       ...(info.tempos ?? []).filter(t => t.tempo).map(t => line(GAME_TEMPOS[t.tempo]?.name ?? t.tempo, t)));
     $("playerStats").hidden = false;
   } catch (err) {
@@ -218,23 +218,24 @@ $("playerClose").addEventListener("click", () => { $("playerView").hidden = true
 // Speltempo (Gustafs önskemål 2026-12-13): raden som visas när man går med och i lobbyn (äldre spel har inget tempo)
 function tempoLine(game) {
   const t = GAME_TEMPOS[game.settings?.tempo];
-  return t ? el("p", { className: "tempo", textContent: `Speltempo: ${t.name} (${t.text})` }) : null;
+  return t ? el("p", { className: "tempo", textContent: `Förväntat turtempo: ${t.name} (${t.text})` }) : null;
 }
 // Varningsruta när ens snitt per drag inte passar spelets tempo; true = gå med
 // Utan snitt per drag (Gustafs önskemål 2026-12-14): en ruta om vad tempot innebär (tempots newcomer-text).
 function confirmTempo(game) {
   const tempo = game.settings?.tempo, t = GAME_TEMPOS[tempo];
+  const turnTime = turnTimes[tempo] ?? null;   // snittet i spel med samma turtempo (Gustafs önskemål 2026-12-18)
   if (!t || (!t.always && turnTime && tempoFits(tempo, turnTime))) return Promise.resolve(true);
   // snitt högst en timme i ett långsammare spel: egen text (Gustafs önskemål 2026-12-14)
   $("tempoWarning").textContent = t.always ? t.always : !turnTime ? t.newcomer
     : tempoOf(turnTime.seconds) === "alert"
-      ? "Detta spel matchar inte ditt snabba spelartempo, om det inte är i linje med dina förväntningar på spel - ta ingen plats i spelarlobbyn"
+      ? "Detta spel matchar inte ditt snabba turtempo, om det inte är i linje med dina förväntningar på spel - ta ingen plats i spelarlobbyn"
     // snitt mellan en timme och ett dygn i ett "Om en dag eller två"-spel (Gustafs önskemål 2026-12-14)
     : tempoOf(turnTime.seconds) === "soon" && tempo === "week"
-      ? "I det här spelet kan det dröja en dag eller mer innan en spelare gör sitt drag. Du har ett genomsnitt på mellan en timma och en dag. Om detta inte är i linje med dina förväntningar - ta ingen plats i spelarlobbyn"
+      ? "I det här spelet kan det dröja en dag eller mer innan en spelare gör sitt drag. Du har ett genomsnitt på mellan en timma och en dag i spel med det här turtempot. Om detta inte är i linje med dina förväntningar - ta ingen plats i spelarlobbyn"
     // långsammare snitt än spelets tempo (Gustafs önskemål 2026-12-14)
-      : "Din genomsnittstid är långsammare än det speltempo som förväntas. Värden kan kicka dig ur spelarlobbyn, och under spelet kan de andra spelarna rösta om att kicka dig om du inte gör dina drag i förväntad hastighet.";
-  $("tempoTitle").textContent = t.always ? t.name : "Passar tempot dig?";
+      : "Din genomsnittstid i spel med det här turtempot är långsammare än vad som förväntas. Värden kan kicka dig ur spelarlobbyn, och under spelet kan de andra spelarna rösta om att kicka dig om du inte gör dina drag i förväntad hastighet.";
+  $("tempoTitle").textContent = t.always ? t.name : "Passar turtempot dig?";
   $("tempoJoin").textContent = turnTime && !t.always ? "Gå med ändå" : "Gå med";
   $("tempoView").hidden = false;
   return new Promise(resolve => {
@@ -480,10 +481,10 @@ async function loadGameView() {
 // Startsidan visas alltid; inloggningen dyker upp som en ruta först när man skapar eller går med i ett spel, öppnar
 // ett spel eller servern säger att ett konto behövs (Gustafs önskemål 2026-12-09). Efter inloggningen görs det man ville.
 let account;   // spelarnamnet; null = inte inloggad
-let turnTime = null;   // snittid per drag { seconds, count } (turloggen, Gustafs önskemål 2026-12-13)
+let turnTimes = {};   // snittid per drag för varje turtempo: { tempo: { seconds, count } } (turloggen)
 let afterLogin = null;
 async function checkAccount() {
-  try { ({ name: account = null, turnTime = null } = await call("account_status")); } catch { account = null; turnTime = null; }
+  try { ({ name: account = null, turnTimes = {} } = await call("account_status")); } catch { account = null; turnTimes = {}; }
 }
 // Kontorutans läge: "login" (Logga in + Skapa nytt konto) eller "create" (bara Skapa konto; man blir inloggad direkt)
 let accountMode = "login";
@@ -535,7 +536,7 @@ async function accountSubmit(action) {
     account = (await call(action, { name, pin })).name;
     $("accountPin").value = "";
     $("accountView").hidden = true;
-    turnTime = null;
+    turnTimes = {};
     showAccountLine();
     checkAccount().then(showAccountLine);   // hämtar kontots snittid per drag (för varningen om speltempo)
     const then = afterLogin ?? (() => route());
