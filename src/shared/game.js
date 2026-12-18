@@ -64,6 +64,7 @@ import { GAME_TEMPOS } from "./players.js";
 //  38: en utvunnen resurs ger 1 eller 2 (50 %) till boningen; mängden hör till rutan och resursen och är alltid densamma,
 //      även om utvinningen förstörs och görs om, byter boning eller tas av en annan spelare. Resurser som ger mat ger alltid 1
 //      (och 1 mat). Spelaren ser mängden först när rutan utvinns (resourceAmount; Gustafs beslut 2026-12-16; version 37: alltid 1)
+//  49: pjäser ser 2 rutor i stället för 3 (UNIT_SIGHT); boningar ser fortfarande 3 (Gustafs beslut 2026-12-18)
 //  48: i land från egen hamn till bryggans ruta förbrukar enhetens all förflyttning (galären behåller sin; den får fortfarande
 //      gå i land när som helst under turen). Gustafs beslut 2026-12-17; version 47: bara steget kostade
 //  47: ut på vattnet via egen hamn utan straff (och ombord på galären i hamnen utan att den förlorar förflyttning) bara från
@@ -106,9 +107,10 @@ import { GAME_TEMPOS } from "./players.js";
 //      första steg med alla poäng kvar (Gustafs önskemål 2026-12-15; version 28: som andra steg)
 //  28: en boning som anläggs av en bosättare med hemboning kostar den hemboningen FOUNDED_FOOD (2) mat per runda så länge båda
 //      har samma ägare (city.founder), och en bosättare kan inte överlåtas till en annan boning (Gustafs beslut 2026-12-15)
-export const RULES_VERSION = 48;
+export const RULES_VERSION = 49;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
+export const UNIT_SIGHT = 2;   // pjäser från regelversion 49 (Gustafs beslut 2026-12-18); boningar ser fortfarande SIGHT
 export const PLAYER_COLORS = ["#d8453d", "#3a7bd5", "#e9b824", "#8e5cc9", "#2fa36b", "#e27b2e"];
 
 // Spelets hastighet, vald när spelet skapas. factor multipliceras med det som driver spelet
@@ -1868,10 +1870,12 @@ export function updateContacts(state) {
 export function visibleTiles(state, seat) {
   const grid = gridOf(state.map);
   const seen = new Set();
-  const eyes = [...state.units, ...state.cities].filter(o => o.owner === seat);
+  const unitRange = rulesAtLeast(state, 49) ? UNIT_SIGHT : SIGHT;   // pjäser ser 2 rutor från regelversion 49
+  const eyes = [...state.units.filter(o => o.owner === seat).map(o => [o, unitRange]),
+                ...state.cities.filter(o => o.owner === seat).map(o => [o, SIGHT])];
   for (let i = 0; i < grid.count; i++) {
     const h = grid.coord(i);
-    if (eyes.some(e => grid.dist(e, h) <= SIGHT)) seen.add(i);
+    if (eyes.some(([e, r]) => grid.dist(e, h) <= r)) seen.add(i);
   }
   return seen;
 }
