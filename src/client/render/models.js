@@ -1124,7 +1124,8 @@ export function makePalisade(groundAt = null, seed = 0, gates = null, { radius =
 }
 
 // Stenmur (Gustafs beslut 2026-12-18): en grå mur av huggna block längs rutans sexkant, samma linje som pallisaden, med
-// murkrön (tänder) överst och ett torn på var sida om varje port. Blocken är instanser (få ritanrop).
+// murkrön (tänder) överst och öppningar vid portarna (tornen tas bort tills vidare, Gustafs önskemål 2026-12-18). Blocken är
+// instanser (få ritanrop). Används också för stenfästningen.
 let stoneGeo = null;
 export function makeStoneWall(groundAt = null, gates = null, river = null) {
   const gate = new Set(gates?.length ? gates : [GATE_EDGE]);
@@ -1132,7 +1133,7 @@ export function makeStoneWall(groundAt = null, gates = null, river = null) {
   const ground = (x, z) => (groundAt ? groundAt(x, z) ?? 0 : 0);
   const corner = k => { const a = Math.PI / 2 + k * Math.PI / 3; return [Math.cos(a) * PALISADE_R, Math.sin(a) * PALISADE_R]; };
   const H = 0.15, T = 0.055, SEG = 0.07;   // murens höjd, tjocklek och blockens längd
-  const wall = [], crown = [], towers = [];   // [x, z, vinkel, längd]
+  const wall = [], crown = [];   // [x, z, vinkel, längd]
   for (let k = 0; k < 6; k++) {
     const [ax, az] = corner(k), [bx, bz] = corner(k + 1);
     const len = Math.hypot(bx - ax, bz - az), count = Math.round(len / SEG), ang = -Math.atan2(bz - az, bx - ax);
@@ -1143,7 +1144,6 @@ export function makeStoneWall(groundAt = null, gates = null, river = null) {
       wall.push([x, z, ang, len / count + 0.004]);
       if (s % 2 === 0) crown.push([x, z, ang, len / count * 0.7]);
     }
-    if (gate.has(k)) for (const t of [0.34, 0.66]) towers.push([ax + (bx - ax) * t, az + (bz - az) * t, ang]);
   }
   const g = new THREE.Group();
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3();
@@ -1156,7 +1156,6 @@ export function makeStoneWall(groundAt = null, gates = null, river = null) {
   };
   g.add(inst(wall, C.stoneWall, ([, , , l]) => [l, H, T, -0.03]));
   g.add(inst(crown, C.stoneWallTop, ([, , , l]) => [l, 0.035, T * 1.1, H - 0.03]));
-  g.add(inst(towers, C.stoneWallTop, () => [0.085, H + 0.09, 0.085, -0.03]));
   return g;
 }
 

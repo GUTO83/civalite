@@ -60,7 +60,7 @@ for (let g = 0; g < 20; g++) {
   ok(Math.abs(ratio - (1 + WALL_DEFENSE)) < 1e-9 && WALL_DEFENSE === 0.5, "pallisaden ger +50 % (" + ratio + ")");
   ok(Math.abs(combatStrength(def, state.map, false, state.cities) - combatStrength(def, state.map, false, without)) < 1e-9, "inte när den själv anfaller");
   const att = { id: 601, owner: 1, type: "warrior", ...gridOf(state.map).coord(gridOf(state.map).neighbors(gridOf(state.map).index(def.q, def.r))[0].j), mp: 2, hp: 10 };
-  ok(predictAttack({ ...state, units: [att, def] }, att, def.q, def.r).defender.bonuses.some(b => b.name === "Pallisad" && b.value === 0.5), "anfallsrutan visar pallisaden");
+  ok(predictAttack({ ...state, units: [att, def] }, att, def.q, def.r).defender.bonuses.some(b => b.name === "Träpallisad" && b.value === 0.5), "anfallsrutan visar pallisaden");
   const seen = playerView(state, 1).cities.find(c => c.id === id);   // syns på kartan för den som ser boningen
   ok(!seen || seen.buildings?.includes("palisade"), "andra som ser boningen ser pallisaden");
   // en av varje

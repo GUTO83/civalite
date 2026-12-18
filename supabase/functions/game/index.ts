@@ -39,7 +39,7 @@
 //   destroy_bridge { code, unitId }                      -> samma som get_game   (figuren börjar bränna bron den står på; klart om en runda)
 //   revoke      { code, cityId, claim }                  -> samma som get_game   (återkalla ett resursanspråk: { kind: "gear", unitId, item } |
 //                                                                       { kind: "building", building } | { kind: "fort", tile })
-//   build_fort  { code, unitId }                         -> samma som get_game   (arbetaren börjar bygga en träfästning)
+//   build_fort  { code, unitId, kind? }                  -> samma som get_game   (arbetaren börjar bygga en träfästning, kind "stone": stenfästning)
 //   build_harbor { code, unitId }                        -> samma som get_game   (arbetaren börjar bygga en hamn)
 //   end_turn    { code }                                 -> samma som get_game
 //   resign      { code }                                 -> samma som get_game   (spelaren ger upp: ute, boningarna blir ruiner; även utanför sin tur)
@@ -618,7 +618,7 @@ const revokeAction = (userId: string, body: any) =>
     kind: String(body?.claim?.kind ?? ""), unitId: Number(body?.claim?.unitId), item: String(body?.claim?.item ?? ""),
     building: String(body?.claim?.building ?? ""), tile: Number(body?.claim?.tile) }));
 const buildFortAction = (userId: string, body: any) =>
-  playAction(userId, body, (state, seat) => startFort(state, seat, Number(body?.unitId)));
+  playAction(userId, body, (state, seat) => startFort(state, seat, Number(body?.unitId), body?.kind === "stone" ? "stone" : "wood"));
 const buildHarborAction = (userId: string, body: any) =>
   playAction(userId, body, (state, seat) => startHarbor(state, seat, Number(body?.unitId)));
 const pillageAction = (userId: string, body: any) =>

@@ -1,6 +1,6 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-18, main på v0.550, regelversion 50 (aktiva spel på 49).
+Senast: 2026-12-18, main på v0.551, regelversion 50 (aktiva spel på 49).
 
 ### Gjort 2026-12-16–17 (v0.501–0.532; detaljer i docs/beslut/)
 - Resurser: utvunnen resurs ger 1–2, fast per ruta (v38, boningar.md); koppar med Bronssmide, +1 produktion, tackor och gruva med
@@ -26,7 +26,10 @@ Senast: 2026-12-18, main på v0.550, regelversion 50 (aktiva spel på 49).
 - v0.547–0.549: välkomstruta till bronsåldern; ensam landenhet på vattnet 20 % större; pjäser ser 2 rutor (regelversion 49,
   boningar 3; tests/sikt.mjs).
 - v0.550 (regelversion 50): stenmur (Stenhuggning, 1 sten, +50 % försvar); ersätter pallisaden och tvärtom, med
-  varningsruta (tests/stenmur.mjs). Utseendet (grå mur med krön och porttorn) inte sett i spelet än.
+  varningsruta (tests/stenmur.mjs).
+- v0.551 (fortfarande regelversion 50): stenfästning (arbetare, Stenhuggning, 1 sten, +50 %, ser ut som stenmuren; ersätter
+  träfästningen och tvärtom, med varningsruta; forts[ruta].kind = "stone"); pallisaden heter Träpallisad; stenmurens torn borttagna
+  (Gustaf lägger till torn senare).
 
 ### Öppet / förslag på nästa steg
 - Spelprov av galären med de nya reglerna (bygga, gå ombord, landsätta, strid på vatten).

@@ -171,7 +171,7 @@ export const BUILDABLE = ["warrior", "archer", "spearman", "galley", "worker", "
 // Pallisad (trämur): vad den gör bestämmer Gustaf senare; kostnaden är Claudes förslag.
 // requires: teknologin som krävs, från regelversion requiresRules (Gustafs beslut 2026-12-14, regelversion 25).
 export const BUILDINGS = {
-  palisade: { name: "Pallisad", cost: 30, needs: "wood", requires: "woodworking", requiresRules: 25,
+  palisade: { name: "Träpallisad", cost: 30, needs: "wood", requires: "woodworking", requiresRules: 25,
     icon: `<path d="M4 21V8l2-3 2 3v13zM10 21V7l2-3 2 3v14zM16 21V8l2-3 2 3v13z" fill="currentColor"/>
       <path d="M2.5 11.5h19M2.5 17h19" stroke="currentColor" stroke-width="1.6" opacity=".55"/>` },   // spetsade stockar
   // Större förråd (Gustafs önskemål 2026-12-10): matförrådet rymmer STORE_BIG i stället för STORE_MAX. Finns från start
@@ -499,8 +499,8 @@ export function resourcesInUse(units, city, forts = {}, bridges = {}) {
   // träfästningar: klara och under bygge tar 1 trä i arbetarens hemboning (Gustafs beslut 2026-12-05)
   // bara ägarens egna anspråk (en övertagen boning ärver inte den förra ägarens, regelversion 22)
   const mine = x => x?.owner == null || x.owner === city.owner;
-  for (const f of Object.values(forts ?? {})) if (f?.city === city.id && mine(f)) out[FORT_RESOURCE] = (out[FORT_RESOURCE] ?? 0) + 1;
-  for (const u of units) if (u.work?.fort && u.work.city === city.id && mine(u)) out[FORT_RESOURCE] = (out[FORT_RESOURCE] ?? 0) + 1;
+  for (const f of Object.values(forts ?? {})) if (f?.city === city.id && mine(f)) out[fortResource(f)] = (out[fortResource(f)] ?? 0) + 1;
+  for (const u of units) if (u.work?.fort && u.work.city === city.id && mine(u)) out[fortResource(u.work)] = (out[fortResource(u.work)] ?? 0) + 1;
   // broar: samma sak, 1 trä (Gustafs beslut 2026-12-06)
   for (const b of Object.values(bridges ?? {})) if (b?.city === city.id && mine(b)) out[BRIDGE_RESOURCE] = (out[BRIDGE_RESOURCE] ?? 0) + 1;
   for (const u of units) if (u.work?.bridge && u.work.city === city.id && mine(u)) out[BRIDGE_RESOURCE] = (out[BRIDGE_RESOURCE] ?? 0) + 1;
@@ -726,31 +726,44 @@ export function destroyBridge(state, seat, unitId) {
 // som pallisaden (gör inget än) och ritas som en trämur runt rutan; vägar går igenom den.
 // state.forts: { rutindex: { owner, city } } (map.forts i spelarens vy, city bara för egna).
 export const FORT_ROUNDS = 3, FORT_RESOURCE = "wood";
+// Stenfästning (Gustafs beslut 2026-12-18, regelversion 50): som träfästningen men av sten – kräver Stenhuggning och tar 1 sten
+// i anspråk, ser ut som stenmuren och ger samma +50 %. forts[ruta].kind = "stone" (utan kind: trä). Bygger en arbetare den ena
+// där den andra står ersätts den gamla när bygget är klart. work.kind på arbetaren under bygget.
+export const FORT_KINDS = {
+  wood: { name: "Träfästning", resource: "wood" },
+  stone: { name: "Stenfästning", resource: "stone", requires: "masonry", rules: 50 },
+};
+export const fortKind = f => (f?.kind === "stone" ? "stone" : "wood");
+export const fortResource = f => FORT_KINDS[fortKind(f)].resource;   // f: en fästning eller ett arbete (work)
 export const fortsOf = world => world.forts ?? world.map.forts ?? {};
-export function fortProblem(world, unit, techs = []) {
-  if (unit.type !== "worker") return "Bara en arbetare kan bygga en träfästning";
+export function fortProblem(world, unit, techs = [], kind = "wood") {
+  const info = FORT_KINDS[kind], name = info.name.toLowerCase();
+  if (info.rules && !rulesAtLeast(world, info.rules)) return `${info.name} finns inte i det här spelet`;
+  if (unit.type !== "worker") return `Bara en arbetare kan bygga en ${name}`;
+  if (info.requires && !techs.includes(info.requires)) return `Kräver ${TECHS[info.requires]?.name ?? info.requires}`;
   const grid = gridOf(world.map), i = grid.index(unit.q, unit.r);
   if (unit.work?.fort && unit.work.tile === i) return "Arbetaren bygger redan här";
-  if (fortsOf(world)[i]) return "Rutan har redan en träfästning";
-  if (tileMoveCost(world.map, i) == null) return "Det går inte att bygga en träfästning här";
+  if (fortsOf(world)[i] && fortKind(fortsOf(world)[i]) === kind) return `Rutan har redan en ${name}`;
+  if (tileMoveCost(world.map, i) == null) return `Det går inte att bygga en ${name} här`;
   if ((world.cities ?? []).some(c => grid.index(c.q, c.r) === i)) return "Inte på en boning";
   const cityOf = (world.cities ?? []).find(c => cityTerritory(world.map, c).includes(i));
   if (cityOf && cityOf.owner !== unit.owner) return "Rutan ligger inom en annan spelares gräns";
   const home = unitHomeCity(world, unit);
   if (!home || home.owner !== unit.owner) return "Arbetaren hör inte till någon boning";
-  const free = cityResourceBalance(world, home, techs)[FORT_RESOURCE]?.free ?? 0;
-  if (free < 1) return `Kräver 1 ${(resourceInfo(FORT_RESOURCE)?.name ?? FORT_RESOURCE).toLowerCase()} i ${home.name}`;
+  const free = cityResourceBalance(world, home, techs)[info.resource]?.free ?? 0;
+  if (free < 1) return `Kräver 1 ${(resourceInfo(info.resource)?.name ?? info.resource).toLowerCase()} i ${home.name}`;
   if (!canAct(world, unit)) return "Arbetaren har inga förflyttningspoäng kvar";
   return null;
 }
-export function startFort(state, seat, unitId) {
+export function startFort(state, seat, unitId, kind = "wood") {
   if (state.currentSeat !== seat) throw new Error("Det är inte din tur");
   const unit = state.units.find(u => u.id === unitId);
   if (!unit || unit.owner !== seat) throw new Error("Det är inte din enhet");
-  const problem = fortProblem(state, unit, playerTechs(state, seat));
+  if (!FORT_KINDS[kind]) throw new Error("Okänd fästning");
+  const problem = fortProblem(state, unit, playerTechs(state, seat), kind);
   if (problem) throw new Error(problem);
   const tile = gridOf(state.map).index(unit.q, unit.r), city = unitHomeCity(state, unit).id;
-  const units = state.units.map(u => (u.id === unitId ? { ...u, mp: 0, riverStep: true, work: { tile, fort: true, left: FORT_ROUNDS, city } } : u));
+  const units = state.units.map(u => (u.id === unitId ? { ...u, mp: 0, riverStep: true, work: { tile, fort: true, left: FORT_ROUNDS, city, ...(kind === "stone" ? { kind } : {}) } } : u));
   return { state: { ...state, units }, event: { type: "fort_start", seat, payload: { unitId, tile } } };
 }
 
@@ -1115,7 +1128,7 @@ export function cityClaims(world, city) {
     out.push({ kind: "building", building: b, resource: BUILDINGS[b].needs, lost: l?.lost ?? null, revoked: !!l?.revoked });
   }
   for (const [k, f] of Object.entries(fortsOf(world))) if (f?.city === city.id && (f.owner == null || f.owner === city.owner))
-    out.push({ kind: "fort", tile: Number(k), resource: FORT_RESOURCE, lost: f.lost ?? null, revoked: !!f.revoked });
+    out.push({ kind: "fort", tile: Number(k), resource: fortResource(f), lost: f.lost ?? null, revoked: !!f.revoked });
   for (const [k, b] of Object.entries(bridgesOf(world))) if (b?.city === city.id && (b.owner == null || b.owner === city.owner))
     out.push({ kind: "bridge", tile: Number(k), resource: BRIDGE_RESOURCE, lost: b.lost ?? null, revoked: !!b.revoked });
   return out;
@@ -1154,17 +1167,17 @@ export function moveClaims(state, seat, prefer = null) {
           .sort((a, b2) => (b2.id === prefer) - (a.id === prefer))[0];
         if (!target) break;
         // ett flyttbart anspråk i city på res
-        const fortKey = res === FORT_RESOURCE ? Object.keys(next.forts ?? {}).find(k => next.forts[k]?.city === city.id && !next.forts[k].revoked) : null;
+        const fortKey = Object.keys(next.forts ?? {}).find(k => next.forts[k]?.city === city.id && !next.forts[k].revoked && fortResource(next.forts[k]) === res) ?? null;
         const bridgeKey = !fortKey && res === BRIDGE_RESOURCE ? Object.keys(next.bridges ?? {}).find(k => next.bridges[k]?.city === city.id && !next.bridges[k].revoked) : null;
         const clear = v => { const { lost: _l, ...rest } = v; return { ...rest, city: target.id }; };
         if (fortKey) { next = { ...next, forts: { ...next.forts, [fortKey]: clear(next.forts[fortKey]) } }; over--; continue; }
         if (bridgeKey) { next = { ...next, bridges: { ...next.bridges, [bridgeKey]: clear(next.bridges[bridgeKey]) } }; over--; continue; }
-        const u = next.units.find(u => u.owner === seat && ((u.work?.city === city.id && ((u.work.fort && res === FORT_RESOURCE) || (u.work.bridge && res === BRIDGE_RESOURCE)))
+        const u = next.units.find(u => u.owner === seat && ((u.work?.city === city.id && ((u.work.fort && res === fortResource(u.work)) || (u.work.bridge && res === BRIDGE_RESOURCE)))
           || (u.uses?.city === city.id && u.uses.resource === res)
           || Object.entries(u.gear ?? {}).some(([g, v]) => v?.city === city.id && !v.revoked && EQUIPMENT[g]?.resource === res)));
         if (!u) break;
         let moved;
-        if (u.work?.city === city.id && ((u.work.fort && res === FORT_RESOURCE) || (u.work.bridge && res === BRIDGE_RESOURCE))) moved = { ...u, work: { ...u.work, city: target.id } };
+        if (u.work?.city === city.id && ((u.work.fort && res === fortResource(u.work)) || (u.work.bridge && res === BRIDGE_RESOURCE))) moved = { ...u, work: { ...u.work, city: target.id } };
         else if (u.uses?.city === city.id && u.uses.resource === res) moved = { ...u, uses: { ...u.uses, city: target.id } };
         else {
           const [g] = Object.entries(u.gear).find(([g, v]) => v?.city === city.id && !v.revoked && EQUIPMENT[g]?.resource === res);
@@ -1200,7 +1213,7 @@ function settleClaims(state, seat) {
     let cityNext = { ...city, buildings: [...(city.buildings ?? [])], buildingLoss: { ...(city.buildingLoss ?? {}) } };
     for (const [res, list] of byRes) {
       // anspråk som inte räknar ned: byggda enheter (uses) och fästningar under bygge
-      const fixed = units.filter(u => (u.work?.fort && u.work.city === city.id && res === FORT_RESOURCE)
+      const fixed = units.filter(u => (u.work?.fort && u.work.city === city.id && res === fortResource(u.work))
         || (u.work?.bridge && u.work.city === city.id && res === BRIDGE_RESOURCE)).length;
       let room = (total[res] ?? 0) - fixed - list.filter(c => c.revoked).length;
       // de som inte räknar ned behåller först, sedan de som räknat ned minst
@@ -1938,7 +1951,7 @@ export function playerView(state, seat) {
         .map(([i, h]) => [i, harborOwner(state, Number(i)) === seat ? { owner: seat, city: h.city } : { owner: harborOwner(state, Number(i)) }])),
       // träfästningar på utforskade rutor (hemboningen bara för egna, för resursanspråket)
       forts: Object.fromEntries(Object.entries(state.forts ?? {}).filter(([i]) => explored.has(Number(i)))
-        .map(([i, f]) => [i, f.owner === seat ? f : { owner: f.owner }])),
+        .map(([i, f]) => [i, f.owner === seat ? f : { owner: f.owner, ...(f.kind ? { kind: f.kind } : {}) }])),   // slaget syns för alla
       // broar: egna med anspråket (för resursen), andras på utforskade rutor bara med ägaren (för varningen om relationen)
       bridges: Object.fromEntries(Object.entries(state.bridges ?? {}).filter(([i, b]) => b.owner === seat || explored.has(Number(i)))
         .map(([i, b]) => [i, b.owner === seat ? b : { owner: b.owner }])),
@@ -2469,7 +2482,8 @@ export function endTurn(state, seat) {
       return null;
     }
     else if (u.work.fort) {   // träfästningen står klar; arbetaren förbrukas
-      forts[u.work.tile] = { owner: u.owner, city: u.work.city };
+      // stenfästning (work.kind); en fästning av det andra slaget där ersätts (Gustafs beslut 2026-12-18)
+      forts[u.work.tile] = { owner: u.owner, city: u.work.city, ...(u.work.kind === "stone" ? { kind: "stone" } : {}) };
       fortsBuilt.push(u.work.tile);
       return null;
     } else {

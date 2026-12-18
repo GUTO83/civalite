@@ -126,7 +126,7 @@ export function renderCityWindow(root, o) {
         const row = el("div", "cw-row");
         const name = c.kind === "gear" ? `${UNIT_TYPES[c.unitType]?.name ?? "Figur"} – ${EQUIPMENT[c.item]?.name.toLowerCase()}`
           : c.kind === "unit" ? UNIT_TYPES[c.unitType]?.name ?? "Enhet"
-          : c.kind === "building" ? BUILDINGS[c.building]?.name ?? c.building : c.kind === "bridge" ? "Bro" : "Träfästning";
+          : c.kind === "building" ? BUILDINGS[c.building]?.name ?? c.building : c.kind === "bridge" ? "Bro" : c.resource === "stone" ? "Stenfästning" : "Träfästning";
         const left = el("span", "cw-claim");
         const icon = el("span", "cw-claim-icon");
         icon.innerHTML = RESOURCE_ICONS[c.resource] ?? "";

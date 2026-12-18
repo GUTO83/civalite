@@ -1,7 +1,7 @@
 // Stenmur (Gustafs beslut 2026-12-18, regelversion 50): Stenhuggning, 1 sten i anspråk, +50 % försvar; ersätter pallisaden
 // och tvärtom när den är klar. Finns inte i äldre spel.
 import { createGame } from "./hjalp-tra.mjs";
-import { foundCity, setCityBuild, endTurn, cityResourceBalance, cityTerritory, replacedWall } from "../src/shared/game.js";
+import { foundCity, setCityBuild, endTurn, cityResourceBalance, cityTerritory, replacedWall, fortProblem, startFort, FORT_ROUNDS, playerView } from "../src/shared/game.js";
 import { START_TECHS } from "../src/shared/techs.js";
 import { wallAt } from "../src/shared/combat.js";
 import { gridOf } from "../src/shared/grid.js";
@@ -37,5 +37,24 @@ state = setCityBuild(state, 0, id, "palisade").state;
 state = { ...state, cities: state.cities.map(c => (c.id === id ? { ...c, production: 999 } : c)) };
 state = round(state);
 ok(city().buildings.includes("palisade") && !city().buildings.includes("stonewall"), `pallisad ersatte stenmur: ${city().buildings}`);
+// Stenfästning (Gustafs beslut 2026-12-18): arbetare, Stenhuggning, 1 sten, +50 %; ersätter träfästningen och tvärtom
+{
+  const [ft] = cityTerritory(state.map, city()).filter(i => i !== center && i !== t1 && i !== t2 && state.map.terrain[i] === "field");
+  const w = { id: 900, owner: 0, type: "worker", ...grid.coord(ft), mp: 2, home: id };
+  // stenen används av inget annat nu (pallisaden står); en träfästning står redan på rutan
+  let st = { ...state, units: [...state.units, w], forts: { [ft]: { owner: 0, city: id } } };
+  ok(fortProblem({ ...st, rulesVersion: 49 }, w, techs, "stone") === "Stenfästning finns inte i det här spelet", "v49: ingen stenfästning");
+  ok(/Stenhuggning/.test(fortProblem(st, w, START_TECHS, "stone") ?? ""), "stenfästning kräver Stenhuggning");
+  ok(fortProblem(st, w, techs, "wood") === "Rutan har redan en träfästning", "samma slag går inte");
+  ok(fortProblem(st, w, techs, "stone") == null, `stenfästning där träfästningen står: ${fortProblem(st, w, techs, "stone")}`);
+  st = startFort(st, 0, 900, "stone").state;
+  ok(cityResourceBalance(st, city(), techs).stone?.free === 0, "stenen i anspråk direkt");
+  for (let k = 0; k < FORT_ROUNDS; k++) st = round(st);
+  ok(st.forts[ft]?.kind === "stone" && st.forts[ft].city === id, `stenfästningen ersatte träfästningen: ${JSON.stringify(st.forts[ft])}`);
+  const b = cityResourceBalance(st, st.cities.find(c => c.id === id), techs);
+  ok(b.stone?.used === 1 && b.wood?.used === 1, `sten i anspråk (fästningen), trä bara för pallisaden: ${JSON.stringify(b)}`);
+  ok(wallAt({ ...grid.coord(ft) }, st.map, st.cities, st.forts) === "Stenfästning", "försvar: stenfästning");
+  ok(playerView(st, 1).map.forts?.[ft]?.kind === "stone" || !playerView(st, 1).map.forts?.[ft], "andra ser slaget (om de ser rutan)");
+}
 if (bad) { console.log(`stenmur: ${bad} fel`); process.exit(1); }
 console.log("stenmur: OK");

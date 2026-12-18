@@ -178,3 +178,8 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   Galären håller redan 1 trä i anspråk (v0.499) och lasten går redan under när galären sänks eller försvinner utan trä; rättat
   samtidigt: faller en lastad galär när den själv anfaller går lasten också under (förut blev den kvar).
 - SHBN, AA5T och PH2M lyftes från 42 till 44 (regelversion 43 och 44) 2026-12-17 (Gustafs beslut).
+
+- Gustafs beslut 2026-12-18 (v0.551, regelversion 50): stenfästning – en arbetare bygger den som träfästningen, men den kräver
+  Stenhuggning och tar 1 sten i anspråk. Ser exakt ut som stenmuren i en boning och ger samma +50 %. Byggs den där en
+  träfästning står ersätts träfästningen när bygget är klart (och tvärtom); en varningsruta frågar först. `FORT_KINDS`,
+  `forts[ruta].kind = "stone"`, `work.kind` under bygget.

@@ -7,7 +7,7 @@ import * as THREE from "three";
 import { DIRS as HEX_DIRS } from "../shared/hex.js";
 import { createScene } from "./render/scene.js";
 import { buildTerrain, makeSelectionRing, LAND_TOP, surfaceHeight } from "./render/terrain.js";
-import { makeUnit, setAfloat, putAboard, makeDust, addTorch, makeCityPiece, makePalisade, makeHarbor, makePillageRuins, makeFlag, makeRuins, makeNamePlate, addHealthBar, addStrengthBadge, addFortifyShield, animateShields, onModelsLoaded, makeArrow, PLAYER_COLORS } from "./render/models.js";
+import { makeUnit, setAfloat, putAboard, makeDust, addTorch, makeCityPiece, makePalisade, makeStoneWall, makeHarbor, makePillageRuins, makeFlag, makeRuins, makeNamePlate, addHealthBar, addStrengthBadge, addFortifyShield, animateShields, onModelsLoaded, makeArrow, PLAYER_COLORS } from "./render/models.js";
 import { makeTileMark, makeLandingArrow, makeFootRing, pulseFootRing, makeMoveGlow, pulseMoveGlow } from "./render/markers.js";
 import { buildBorders, disposeBorders } from "./render/borders.js";
 import { setLoop, updateMotions } from "./render/motions.js";
@@ -15,7 +15,7 @@ import { sleep, glide, stepTo, lunge, shoot, growIn, point, tween } from "./rend
 import { reachableTiles, movesLeft, maxMoves, UNIT_TYPES, tileYields, tileMoveCost, hasRiver, hasFreshWater,
   foundCityProblem, cityYields, cityTerritory, borderOwners, citySize, CITY_NAME_MAX, buildTurnsLeft, speedFactor,
   improveProblem, IMPROVE_ROUNDS, researchPerRound, maxHp, unitHp, isFortified, fortifyProblem, fortifiesAtOnce, canAct, FORTIFY_BONUS, EQUIPMENT, equipTech, equipProblem, transferTargets, unitStrength, unitRangedStrength, unitHomeCity, resourcesOnTile,
-  roadProblem, hasRoad, rulesAtLeast, unitBusy, enemyZocTiles, ROAD_ROUNDS, BUILDABLE, buildRequires, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, buildInfo, fortProblem, FORT_ROUNDS, bridgeProblem, destroyFortProblem, razeRelationRisks, improvementOwner, moveRelationRisks, attackRelationRisks, pillageProblem, pillageRelationRisks, isRanged, RELATION_NAMES, diplomacyChoices, diplomacyChoice, diplomacyDelayed, hasPassage, enemyOccupied, isCapital, foundRelationRisks, expandRelationRisks, improvementCity, cityResources, cityFood, unitUpkeep, foundedUpkeep, harborProblem, HARBOR_ROUNDS, destroyHarborProblem, harborShore, harborOwner, replacedWall, BUILDINGS } from "../shared/game.js";
+  roadProblem, hasRoad, rulesAtLeast, unitBusy, enemyZocTiles, ROAD_ROUNDS, BUILDABLE, buildRequires, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, buildInfo, fortProblem, FORT_ROUNDS, bridgeProblem, destroyFortProblem, razeRelationRisks, improvementOwner, moveRelationRisks, attackRelationRisks, pillageProblem, pillageRelationRisks, isRanged, RELATION_NAMES, diplomacyChoices, diplomacyChoice, diplomacyDelayed, hasPassage, enemyOccupied, isCapital, foundRelationRisks, expandRelationRisks, improvementCity, cityResources, cityFood, unitUpkeep, foundedUpkeep, harborProblem, HARBOR_ROUNDS, destroyHarborProblem, harborShore, harborOwner, replacedWall, BUILDINGS, FORT_KINDS, fortKind } from "../shared/game.js";
 import { attackTargets, predictAttack } from "../shared/combat.js";
 import { renderAttackWindow } from "./attackwindow.js";
 import { terrainInfo, FEATURES, isSea } from "../shared/terrain.js";
@@ -265,7 +265,7 @@ function announceDiplomacy() {
       continue;
     }
     if (e.type === "razing" && (e.kind === "bridge" || e.kind === "fort" || e.kind === "harbor")) {   // din bro, träfästning eller hamn
-      showNotice(`${who} har börjat bränna ${e.kind === "fort" ? "en träfästning" : e.kind === "harbor" ? "en hamn" : "en bro"} hos dig!`,
+      showNotice(`${who} har börjat bränna ${e.kind === "fort" ? "en fästning" : e.kind === "harbor" ? "en hamn" : "en bro"} hos dig!`,
         "Den försvinner när deras nästa tur börjar. Anfall figuren innan dess så avbryts det.");
       continue;
     }
@@ -544,7 +544,9 @@ function drawUnits(hidden = null, hiddenCities = null) {
   // Muren står på en låg jordvall, på samma ställe som förut (Gustafs önskemål 2026-12-06; muren en bit in ångrades)
   for (const k of Object.keys(pv.map.forts ?? {})) {
     const i = Number(k), { q, r } = gridOf(pv.map).coord(i), { x, z } = tilePos(q, r), base = standY(q, r);
-    const fort = makePalisade((lx, lz) => { const h = shown.terrain.hillHeight(i, lx, lz); return h == null ? 0 : h - base; }, i, roadGates(i), { rampart: true });
+    const ground = (lx, lz) => { const h = shown.terrain.hillHeight(i, lx, lz); return h == null ? 0 : h - base; };
+    // stenfästning: exakt som stenmuren i en boning (Gustafs beslut 2026-12-18)
+    const fort = fortKind(pv.map.forts[k]) === "stone" ? makeStoneWall(ground, roadGates(i)) : makePalisade(ground, i, roadGates(i), { rampart: true });
     fort.position.set(x, base, z);
     fort.traverse(o => { o.userData.tileIndex = i; });
     pieces.add(fort);
@@ -1304,16 +1306,17 @@ function bridgeControls(unit) {
 function destroyFortControls(unit) {
   const { view: pv } = shown.data;
   if (!myTurn() || destroyFortProblem({ map: pv.map, forts: pv.forts }, unit)) return [];
-  const btn = Object.assign(document.createElement("button"), { type: "button", className: "primary", textContent: "Förstör träfästningen" });
+  const fname = FORT_KINDS[fortKind((pv.map.forts ?? {})[tileIndex(unit.q, unit.r)])].name, fres = fname === "Stenfästning" ? "stenen" : "trät";
+  const btn = Object.assign(document.createElement("button"), { type: "button", className: "primary", textContent: `Förstör ${fname.toLowerCase()}en` });
   btn.addEventListener("click", () => {
     if (!actions || replaying || walking) return;
     const go = () => { btn.disabled = true; btn.textContent = "Tänder facklan…"; actions.onDestroyFort(unit.id); };
     const risks = razeRelationRisks(pv, unit, "fort", relationNow);
     if (risks.length) warnRelation(risks, go); else go();
   });
-  return [withInfo(btn, "Träfästningen och dess försvarsbonus försvinner, och trät den höll blir ledigt. "
+  return [withInfo(btn, `${fname}en och dess försvarsbonus försvinner, och ${fres} den höll blir ledig${fres === "trät" ? "t" : ""}. `
     + "Tar en hel runda: den försvinner när din nästa tur börjar. Anfalls figuren innan dess avbryts det. "
-    + "Är träfästningen någon annans blir relationen fientlig (redan när du börjar).")];
+    + `Är ${fname.toLowerCase()}en någon annans blir relationen fientlig (redan när du börjar).`)];
 }
 // Förstör hamnen (Gustafs önskemål 2026-12-16): som träfästningen
 function destroyHarborControls(unit) {
@@ -1329,19 +1332,31 @@ function destroyHarborControls(unit) {
   return [withInfo(btn, "Hamnen försvinner. Tar en hel runda: den försvinner när din nästa tur börjar. Anfalls figuren innan dess "
     + "avbryts det. Är hamnen någon annans blir relationen fientlig (redan när du börjar).")];
 }
-// Träfästning (Gustafs beslut 2026-12-05): knapp för arbetaren; gråad med förklaring när det inte går
+// Träfästning (Gustafs beslut 2026-12-05) och stenfästning (2026-12-18, regelversion 50): en knapp per slag för arbetaren,
+// gråad med förklaring när det inte går. Står det en fästning av det andra slaget på rutan frågar en ruta först (den ersätts).
 function fortControls(unit) {
   const { view: pv } = shown.data;
-  const problem = fortProblem({ map: pv.map, cities: pv.cities, units: pv.units }, unit, pv.techs);
-  if (["Arbetaren bygger redan här", "Rutan har redan en träfästning", "Inte på en boning", "Det går inte att bygga en träfästning här"].includes(problem)) return [];
-  const btn = Object.assign(document.createElement("button"), { type: "button", className: "primary", textContent: "Bygg träfästning", disabled: !!problem });
-  btn.addEventListener("click", () => {
-    if (!actions || replaying || walking) return;
-    btn.disabled = true;
-    btn.textContent = "Börjar…";
-    actions.onBuildFort(unit.id);
+  const world = { map: pv.map, cities: pv.cities, units: pv.units, rulesVersion: pv.rulesVersion };
+  const here = (pv.map.forts ?? {})[tileIndex(unit.q, unit.r)];
+  return ["wood", "stone"].flatMap(kind => {
+    const info = FORT_KINDS[kind], name = info.name.toLowerCase();
+    const problem = fortProblem(world, unit, pv.techs, kind);
+    if (["Arbetaren bygger redan här", `Rutan har redan en ${name}`, "Inte på en boning", `Det går inte att bygga en ${name} här`,
+      `${info.name} finns inte i det här spelet`, `Bara en arbetare kan bygga en ${name}`].includes(problem)
+      || (info.requires && problem === `Kräver ${TECHS[info.requires]?.name ?? info.requires}`)) return [];
+    const btn = Object.assign(document.createElement("button"), { type: "button", className: "primary", textContent: `Bygg ${name}`, disabled: !!problem });
+    const go = () => { btn.disabled = true; btn.textContent = "Börjar…"; actions.onBuildFort(unit.id, kind); };
+    btn.addEventListener("click", () => {
+      if (!actions || replaying || walking) return;
+      if (here) {   // ersätter fästningen som står (Gustafs beslut 2026-12-18)
+        const old = FORT_KINDS[fortKind(here)].name.toLowerCase();
+        showNotice(`Ersätta ${old}en?`, `När ${name}en är klar rivs ${old}en. Vill du fortsätta?`, null, null, go);
+      } else go();
+    });
+    const res = (resourceInfo(info.resource)?.name ?? info.resource).toLowerCase();
+    return [withInfo(btn, problem ?? `Tar ${FORT_ROUNDS} rundor och 1 ${res} från arbetarens boning; arbetaren förbrukas. Ger +50 % i försvar. `
+      + `Vägar kan gå igenom fästningen.${here ? " Fästningen som står här rivs när den nya är klar." : ""}`)];
   });
-  return [withInfo(btn, problem ?? `Tar ${FORT_ROUNDS} rundor och 1 trä från arbetarens boning; arbetaren förbrukas. Vägar kan gå igenom fästningen.`)];
 }
 // Bygg hamn (Gustafs beslut 2026-12-16): arbetaren på kustvatten inom en egen gräns, med Segling
 function harborControls(unit) {
@@ -1383,7 +1398,7 @@ function workerControls(unit) {
   if (unit.work) {
     const when = unit.work.left === 1 ? "klar när din nästa tur börjar" : `klar om ${unit.work.left} rundor`;
     const what = unit.work.road ? (hasRiver(pv.map, unit.work.tile) ? "Bygger bro" : "Bygger väg")
-      : unit.work.fort ? "Bygger träfästning"
+      : unit.work.fort ? (unit.work.kind === "stone" ? "Bygger stenfästning" : "Bygger träfästning")
       : unit.work.harbor ? "Bygger hamn"   // förut kraschade texten (ingen resurs) – rött fel 2026-12-17
       : `Utvinner ${(resourceInfo(unit.work.resource)?.name ?? unit.work.resource).toLowerCase()}`;
     panelHints.push(`${what}: ${when}`);
@@ -1734,7 +1749,7 @@ function razedToast(prev, pv, seat) {
   const out = [];
   for (const u of prev.units.filter(u => u.owner === seat && u.raze)) {
     const i = u.raze.tile;
-    if (u.raze.kind === "fort" && prev.map.forts?.[i] && !pv.map.forts?.[i] && prev.map.forts[i].owner !== seat) out.push(destroyedText("träfästningen", prev.map.forts[i].owner));
+    if (u.raze.kind === "fort" && prev.map.forts?.[i] && !pv.map.forts?.[i] && prev.map.forts[i].owner !== seat) out.push(destroyedText(fortKind(prev.map.forts[i]) === "stone" ? "stenfästningen" : "träfästningen", prev.map.forts[i].owner));
     if (u.raze.kind === "bridge" && prev.map.roads?.[i] && !pv.map.roads?.[i] && prev.map.bridges?.[i]?.owner != null && prev.map.bridges[i].owner !== seat) out.push(destroyedText("bron", prev.map.bridges[i].owner));
     if (u.raze.kind === "improvement" && prev.map.improvements?.[i] && !pv.map.improvements?.[i]) {
       const owner = improvementOwner(prev, i);
@@ -1877,7 +1892,8 @@ function showTileInfo(panel, i) {
   panel.replaceChildren(Object.assign(document.createElement("b"), { textContent: city ? name : title.textContent }));
   if (inside) panel.append(Object.assign(document.createElement("div"), { textContent: inside }));
   // egen bro eller träfästning som håller en resurs: återkalla den här (Gustafs önskemål 2026-12-13), som under Resurser
-  for (const [kind, label, gone] of [["fort", "Träfästningen", "rivs"], ["bridge", "Bron", "rivs"]]) {
+  for (const [kind, label0, gone] of [["fort", "Träfästningen", "rivs"], ["bridge", "Bron", "rivs"]]) {
+    const label = kind === "fort" && fortKind(pv.map.forts?.[i]) === "stone" ? "Stenfästningen" : label0;
     const held = (kind === "fort" ? pv.map.forts : pv.map.bridges)?.[i];
     const home = held?.city != null && held.owner === shown.data.seat ? pv.cities.find(c => c.id === held.city) : null;
     if (!home) continue;
@@ -2133,7 +2149,7 @@ function giveOrder(tile) {
   const units = shown.data.view.units;
   const busy = [units.find(u => u.id === unitId), target.swap ? units.find(u => u.id === target.swap.id) : null].filter(u => u?.work);
   if (busy.length) {
-    const what = u => u.work.fort ? "bygger en träfästning" : u.work.harbor ? "bygger en hamn" : u.work.road ? (hasRiver(shown.data.view.map, u.work.tile) ? "bygger en bro" : "bygger en väg")
+    const what = u => u.work.fort ? (u.work.kind === "stone" ? "bygger en stenfästning" : "bygger en träfästning") : u.work.harbor ? "bygger en hamn" : u.work.road ? (hasRiver(shown.data.view.map, u.work.tile) ? "bygger en bro" : "bygger en väg")
       : `utvinner ${(resourceInfo(u.work.resource)?.name ?? u.work.resource ?? "").toLowerCase()}`;
     const left = u => u.work.left === 1 ? "1 runda kvar" : `${u.work.left} rundor kvar`;
     const lines = busy.map(u => `${UNIT_TYPES[u.type]?.name ?? "Arbetaren"} ${what(u)} (${left(u)}).`).join(" ");

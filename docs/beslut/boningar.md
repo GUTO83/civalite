@@ -186,3 +186,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs beslut 2026-12-18 (v0.550, regelversion 50): stenmur (`BUILDINGS.stonewall`) som pallisaden: +50 % försvar, kräver
   Stenhuggning och tar 1 sten i anspråk. En boning har bara en mur (`WALLS`): stenmuren ersätter pallisaden när den är klar,
   och en pallisad ersätter stenmuren; en varningsruta frågar först. Kostnad 40 (Claudes förslag).
+- Gustafs önskemål 2026-12-18 (v0.551): pallisaden heter Träpallisad; stenmuren ritas utan torn (Gustaf lägger till dem senare).
