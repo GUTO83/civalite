@@ -180,6 +180,7 @@ const publicGame = (game: any, players: any[], times: Record<string, any> = {}) 
   settings: game.settings,
   turn: game.turn,
   currentSeat: game.current_seat,
+  turnStartedAt: game.turn_started_at ?? null,   // när turen gick över till den som har den nu (rutan "Väntar på")
   players: players.map(p => ({ seat: p.seat, name: p.name, color: p.color, civ: p.civ, ...(times[p.user_id] ? { turnTime: times[p.user_id] } : {}) })),
 });
 

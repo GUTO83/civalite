@@ -290,7 +290,7 @@
   /* mitt på skärmen, i höjd med forskningsknappen under klockan (top 10 + 58 + 8; Gustafs önskemål 2026-12-15) */
   .waiting .waittext { position: fixed; top: 76px; left: 50%; transform: translateX(-50%); width: max-content; }
   .waiting[hidden] { display: none; }
-  .waittext { display: grid; justify-items: center; max-width: 150px; padding: 4px 10px; border-radius: 8px; background: var(--panel);
+  .waittext { display: grid; justify-items: center; max-width: 200px; padding: 4px 10px; border-radius: 8px; background: var(--panel);
     font-size: 12px; line-height: 1.25; color: var(--muted); text-align: center; }
   .waittext b { font-size: 14px; color: #fff; font-weight: 600; overflow-wrap: anywhere; }
 
@@ -596,7 +596,7 @@
 </script>
 </head>
 <body>
-<div class="version" id="version">v0.572</div>
+<div class="version" id="version">v0.573</div>
 <section id="start" class="sea">
   <div class="start-inner">
     <svg id="startArt" class="art" role="img" aria-label="En ö med fält, skogar, kullar och berg"></svg>
@@ -736,7 +736,7 @@
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/>
           <path d="M12 6.8V12l3.6 2.2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </span>
-      <span class="waittext">Väntar på<b id="waitName"></b></span>
+      <span class="waittext">Väntar på<b id="waitName"></b><span id="waitTimes"></span></span>
     </div>
     <!-- forskningen under timglaset, över utropstecknet och frågetecknet (Gustafs önskemål 2026-12-15; förut uppe till vänster) -->
     <button id="researchBtn" class="researchbtn" type="button" aria-label="Forskning" title="Forskning" hidden>

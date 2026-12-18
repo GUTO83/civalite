@@ -945,6 +945,18 @@ function moodFace(relation) {
     <path d="${mouth}" fill="none" stroke="#1d1a12" stroke-width="1.8" stroke-linecap="round"/></svg>`;
 }
 
+// Rutan "Väntar på": hur länge man väntat sedan det blev spelarens tur, och spelarens snitt per drag i spelet (Gustafs önskemål
+// 2026-12-18). Snittet är samma som på civilisationens knapp; utan avslutade drag finns inget snitt än. Räknas om var 20:e sekund.
+function drawWaitTimes() {
+  if (!shown || $("waiting").hidden) return;
+  const { game } = shown.data, start = Date.parse(game.turnStartedAt ?? "");
+  const t = game.players.find(p => p.seat === game.currentSeat)?.turnTime;
+  const parts = [Number.isFinite(start) ? `Väntat ${shortTurnTime(Math.max(0, (Date.now() - start) / 1000))}` : null,
+    t?.count ? `Snitt ${shortTurnTime(t.seconds)}` : "Inget snitt än"];
+  $("waitTimes").textContent = parts.filter(Boolean).join(" · ");
+}
+setInterval(drawWaitTimes, 20000);
+
 function drawHud() {
   const { game, seat, view: pv } = shown.data;
 
@@ -956,6 +968,7 @@ function drawHud() {
   if (!myTurn()) {
     $("waitName").textContent = playerLabel(game.currentSeat);
     $("waiting").style.setProperty("--who", colorOf(game.currentSeat));
+    drawWaitTimes();
   }
   $("replayBar").hidden = !replaying;
   drawContacts();

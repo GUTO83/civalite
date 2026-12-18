@@ -160,3 +160,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-17 (v0.525): trycker man med en vald enhet på en egen galär som den kan gå ombord på frågar spelet "Gå ombord på galären?" med Gå ombord / Välj den, som vid platsbyte.
 - Gustafs önskemål 2026-12-18 (v0.566): produktionsknappen vid boningens namnskylt (och svältmärket ovanför) följer skylten: de ligger under
   alla rutor och knappar och växer och krymper lika mycket som skylten när man zoomar (`placeCityBadges`, 1,5 gånger skyltens höjd).
+- Gustafs önskemål 2026-12-18 (v0.573): rutan "Väntar på" visar också hur länge man väntat sedan det blev spelarens tur
+  (`turnStartedAt`, verklig tid, även natten) och spelarens snitt per drag i spelet: "Väntat 3,1h · Snitt 12m" (`drawWaitTimes`).
