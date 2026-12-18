@@ -183,3 +183,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   Stenhuggning och tar 1 sten i anspråk. Ser exakt ut som stenmuren i en boning och ger samma +50 %. Byggs den där en
   träfästning står ersätts träfästningen när bygget är klart (och tvärtom); en varningsruta frågar först. `FORT_KINDS`,
   `forts[ruta].kind = "stone"`, `work.kind` under bygget.
+- Gustafs beslut 2026-12-18 (v0.552, regelversion 50): stenbro – en arbetare bygger den som träbron, men den kräver Stenhuggning
+  och tar 1 sten i anspråk. Byggs den där en träbro står ersätts träbron när bygget är klart (och tvärtom); en varningsruta
+  frågar först. Ritas exakt som träbron, med båten, men i stenfärg. `BRIDGE_KINDS`, `bridges[ruta].kind = "stone"`.

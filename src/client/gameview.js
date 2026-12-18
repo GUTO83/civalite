@@ -15,7 +15,7 @@ import { sleep, glide, stepTo, lunge, shoot, growIn, point, tween } from "./rend
 import { reachableTiles, movesLeft, maxMoves, UNIT_TYPES, tileYields, tileMoveCost, hasRiver, hasFreshWater,
   foundCityProblem, cityYields, cityTerritory, borderOwners, citySize, CITY_NAME_MAX, buildTurnsLeft, speedFactor,
   improveProblem, IMPROVE_ROUNDS, researchPerRound, maxHp, unitHp, isFortified, fortifyProblem, fortifiesAtOnce, canAct, FORTIFY_BONUS, EQUIPMENT, equipTech, equipProblem, transferTargets, unitStrength, unitRangedStrength, unitHomeCity, resourcesOnTile,
-  roadProblem, hasRoad, rulesAtLeast, unitBusy, enemyZocTiles, ROAD_ROUNDS, BUILDABLE, buildRequires, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, buildInfo, fortProblem, FORT_ROUNDS, bridgeProblem, destroyFortProblem, razeRelationRisks, improvementOwner, moveRelationRisks, attackRelationRisks, pillageProblem, pillageRelationRisks, isRanged, RELATION_NAMES, diplomacyChoices, diplomacyChoice, diplomacyDelayed, hasPassage, enemyOccupied, isCapital, foundRelationRisks, expandRelationRisks, improvementCity, cityResources, cityFood, unitUpkeep, foundedUpkeep, harborProblem, HARBOR_ROUNDS, destroyHarborProblem, harborShore, harborOwner, replacedWall, BUILDINGS, FORT_KINDS, fortKind } from "../shared/game.js";
+  roadProblem, hasRoad, rulesAtLeast, unitBusy, enemyZocTiles, ROAD_ROUNDS, BUILDABLE, buildRequires, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, buildInfo, fortProblem, FORT_ROUNDS, bridgeProblem, destroyFortProblem, razeRelationRisks, improvementOwner, moveRelationRisks, attackRelationRisks, pillageProblem, pillageRelationRisks, isRanged, RELATION_NAMES, diplomacyChoices, diplomacyChoice, diplomacyDelayed, hasPassage, enemyOccupied, isCapital, foundRelationRisks, expandRelationRisks, improvementCity, cityResources, cityFood, unitUpkeep, foundedUpkeep, harborProblem, HARBOR_ROUNDS, destroyHarborProblem, harborShore, harborOwner, replacedWall, BUILDINGS, FORT_KINDS, fortKind, BRIDGE_KINDS, bridgeKind } from "../shared/game.js";
 import { attackTargets, predictAttack } from "../shared/combat.js";
 import { renderAttackWindow } from "./attackwindow.js";
 import { terrainInfo, FEATURES, isSea } from "../shared/terrain.js";
@@ -374,7 +374,8 @@ export function showGame(data, { keepCamera = false } = {}) {
   const cityTiles = pv.cities.map(c => gridOf(pv.map).index(c.q, c.r)).sort((a, b) => a - b);
   const exploredKey = pv.map.terrain.map(t => (t == null ? 0 : 1)).join("")
     + JSON.stringify(pv.map.resources ?? {}) + JSON.stringify(pv.map.improvements ?? {})
-    + JSON.stringify(pv.map.roads ?? {}) + Object.keys(pv.map.harbors ?? {}).join(",") + cityTiles.join(",");
+    + JSON.stringify(pv.map.roads ?? {}) + Object.keys(pv.map.harbors ?? {}).join(",") + cityTiles.join(",")
+    + Object.entries(pv.map.bridges ?? {}).filter(([, b]) => b?.kind === "stone").map(([k]) => k).join(",");   // stenbroar ritas i stenfärg
   if (!shown || shown.exploredKey !== exploredKey || shown.code !== game.code) {
     if (shown?.terrain) { view.scene.remove(shown.terrain.group); shown.terrain.dispose(); }
     const revealed = new Set(pv.map.terrain.map((t, i) => (t == null ? -1 : i)).filter(i => i >= 0));
@@ -1271,21 +1272,31 @@ const moves = n => { const w = Math.floor(n + 1e-9), t = Math.round((n - w) * 3)
 function roadControls(unit) {
   const { view: pv } = shown.data;
   if (!(pv.techs ?? []).includes(ROAD_TECH)) return [];
-  const span = (text, cls = "") => Object.assign(document.createElement("span"), { textContent: text, className: cls });
-  const problem = roadProblem({ map: pv.map, cities: pv.cities, units: pv.units.filter(u => u.owner === unit.owner) }, unit, pv.techs);   // enheterna: bron kräver ledigt trä
-  if (["Rutan har redan en väg", "Rutan har redan en bro", "Boningen räknas redan som väg", "Arbetaren bygger redan här"].includes(problem)) return [];
-  if (problem === BRIDGE_NEEDED) { panelHints.push(`Vägen tar stopp vid floden. ${BRIDGE_NEEDED}.`); return []; }
-  const bridge = hasRiver(pv.map, tileIndex(unit.q, unit.r));
-  const btn = Object.assign(document.createElement("button"), { type: "button", className: "primary",
-    textContent: bridge ? "Bygg bro" : "Bygg väg", disabled: !!problem });
-  btn.addEventListener("click", () => {
-    if (!actions || replaying || walking) return;
-    btn.disabled = true;
-    btn.textContent = "Börjar…";
-    actions.onBuildRoad(unit.id);
+  const world = { map: pv.map, cities: pv.cities, units: pv.units.filter(u => u.owner === unit.owner), rulesVersion: pv.rulesVersion };   // enheterna: bron kräver ledig resurs
+  const i = tileIndex(unit.q, unit.r), river = hasRiver(pv.map, i);
+  const hidden = ["Rutan har redan en väg", "Rutan har redan en bro", "Rutan har redan en träbro", "Rutan har redan en stenbro", "Boningen räknas redan som väg",
+    "Arbetaren bygger redan här", "Stenbro finns inte i det här spelet", "En stenbro byggs över en flod", "Kräver Stenhuggning", "Bron är någon annans"];
+  // på en flodruta: träbro och (regelversion 50) stenbro; annars väg. En bro av det andra slaget ersätts, med en fråga först
+  // (Gustafs beslut 2026-12-18)
+  const here = hasRoad(pv, i) && river ? BRIDGE_KINDS[bridgeKind((pv.map.bridges ?? {})[i])] : null;
+  return (river ? ["wood", "stone"] : ["wood"]).flatMap(kind => {
+    const problem = roadProblem(world, unit, pv.techs, kind);
+    if (hidden.includes(problem)) return [];
+    if (problem === BRIDGE_NEEDED) { if (kind === "wood") panelHints.push(`Vägen tar stopp vid floden. ${BRIDGE_NEEDED}.`); return []; }
+    const info = BRIDGE_KINDS[kind], res = (resourceInfo(info.resource)?.name ?? info.resource).toLowerCase();
+    const label = river ? (rulesAtLeast(pv, 50) ? `Bygg ${info.name.toLowerCase()}` : "Bygg bro") : "Bygg väg";
+    const btn = Object.assign(document.createElement("button"), { type: "button", className: "primary", textContent: label, disabled: !!problem });
+    const go = () => { btn.disabled = true; btn.textContent = "Börjar…"; actions.onBuildRoad(unit.id, kind); };
+    btn.addEventListener("click", () => {
+      if (!actions || replaying || walking) return;
+      if (here) {
+        const old = here.name.toLowerCase(), now = info.name.toLowerCase();
+        showNotice(`Ersätta ${old}n?`, `När ${now}n är klar rivs ${old}n. Vill du fortsätta?`, null, null, go);
+      } else go();
+    });
+    return [withInfo(btn, problem ?? (river ? `Tar ${ROAD_ROUNDS} rundor och 1 ${res} från arbetarens boning (hålls av bron)${rulesAtLeast(pv, 19) ? "; arbetaren förbrukas" : ""}. Bron räknas som väg, så vägen kan fortsätta på andra sidan.${here ? ` ${here.name}n som står här rivs när den nya är klar.` : ""}`
+      : `Tar ${ROAD_ROUNDS} rundor; längs vägen kostar ett steg som ett fält oavsett terräng, och figuren får ett steg till (som längs floden).`))];
   });
-  return [withInfo(btn, problem ?? (bridge ? `Tar ${ROAD_ROUNDS} rundor och 1 trä från arbetarens boning (hålls av bron)${rulesAtLeast(pv, 19) ? "; arbetaren förbrukas" : ""}. Bron räknas som väg, så vägen kan fortsätta på andra sidan.`
-    : `Tar ${ROAD_ROUNDS} rundor; längs vägen kostar ett steg som ett fält oavsett terräng, och figuren får ett steg till (som längs floden).`))];
 }
 // Förstöra bron figuren står på (bara stridande figurer, allas broar; Gustafs beslut 2026-12-05)
 function bridgeControls(unit) {
@@ -1397,7 +1408,7 @@ function workerControls(unit) {
   // vad arbetaren gör och övriga förklaringar hamnar i den stora rutan (dubbelklick)
   if (unit.work) {
     const when = unit.work.left === 1 ? "klar när din nästa tur börjar" : `klar om ${unit.work.left} rundor`;
-    const what = unit.work.road ? (hasRiver(pv.map, unit.work.tile) ? "Bygger bro" : "Bygger väg")
+    const what = unit.work.road ? (hasRiver(pv.map, unit.work.tile) ? (unit.work.kind === "stone" ? "Bygger stenbro" : "Bygger bro") : "Bygger väg")
       : unit.work.fort ? (unit.work.kind === "stone" ? "Bygger stenfästning" : "Bygger träfästning")
       : unit.work.harbor ? "Bygger hamn"   // förut kraschade texten (ingen resurs) – rött fel 2026-12-17
       : `Utvinner ${(resourceInfo(unit.work.resource)?.name ?? unit.work.resource).toLowerCase()}`;
@@ -2149,7 +2160,7 @@ function giveOrder(tile) {
   const units = shown.data.view.units;
   const busy = [units.find(u => u.id === unitId), target.swap ? units.find(u => u.id === target.swap.id) : null].filter(u => u?.work);
   if (busy.length) {
-    const what = u => u.work.fort ? (u.work.kind === "stone" ? "bygger en stenfästning" : "bygger en träfästning") : u.work.harbor ? "bygger en hamn" : u.work.road ? (hasRiver(shown.data.view.map, u.work.tile) ? "bygger en bro" : "bygger en väg")
+    const what = u => u.work.fort ? (u.work.kind === "stone" ? "bygger en stenfästning" : "bygger en träfästning") : u.work.harbor ? "bygger en hamn" : u.work.road ? (hasRiver(shown.data.view.map, u.work.tile) ? (u.work.kind === "stone" ? "bygger en stenbro" : "bygger en bro") : "bygger en väg")
       : `utvinner ${(resourceInfo(u.work.resource)?.name ?? u.work.resource ?? "").toLowerCase()}`;
     const left = u => u.work.left === 1 ? "1 runda kvar" : `${u.work.left} rundor kvar`;
     const lines = busy.map(u => `${UNIT_TYPES[u.type]?.name ?? "Arbetaren"} ${what(u)} (${left(u)}).`).join(" ");

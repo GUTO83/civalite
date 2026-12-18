@@ -239,6 +239,8 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
   // Vägarnas band: punkter (lokala), höjd och färg per punkt
   const ROAD_W = 0.12, ROAD_BRIDGE_IN = 0.13, ROAD_BRIDGE_OUT = 0.21;
   const ROAD_RGB = new THREE.Color(tone(T.road)).toArray(), BRIDGE_RGB = new THREE.Color(tone(T.bridge)).toArray();
+  const STONE_BRIDGE_RGB = new THREE.Color(tone(T.stoneBridge)).toArray();
+  const stoneBridge = i => map.bridges?.[i]?.kind === "stone";   // stenbro (Gustafs beslut 2026-12-18): träbrons form i stenfärg
   const addRoad = (x, z, pts, ys, cs) => {
     const side = k => {
       const [ax, az] = pts[Math.max(0, k - 1)], [bx, bz] = pts[Math.min(pts.length - 1, k + 1)];
@@ -256,8 +258,8 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
   };
 
   // Räcken på bron (Gustafs önskemål 2026-12-06): stolpar och en ledstång på båda sidor där bron går över vattnet
-  const railMat = material(T.bridgeRail, "figure");
-  const addRailings = (x, z, pts, ys, bs) => {
+  const railMat = material(T.bridgeRail, "figure"), stoneRailMat = material(T.stoneBridgeRail, "figure");
+  const addRailings = (x, z, pts, ys, bs, mat = mat) => {
     const [ax, az] = pts[0], [bx, bz] = pts[pts.length - 1], len = Math.hypot(bx - ax, bz - az) || 1;
     const nx = -(bz - az) / len, nz = (bx - ax) / len, off = ROAD_W / 2 + 0.006, H = 0.05;
     const on = pts.map((_, k) => bs[k] > 0.3);
@@ -266,13 +268,13 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
       pts.forEach(([px, pz], k) => {
         if (!on[k]) { prev = null; return; }
         const wx = x + px + nx * off * sgn, wz = z + pz + nz * off * sgn, top = ys[k] + H;
-        const post = new THREE.Mesh(new THREE.BoxGeometry(0.014, H, 0.014), railMat);
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.014, H, 0.014), mat);
         post.position.set(wx, ys[k] + H / 2, wz);
         post.castShadow = true; post.userData.ownGeometry = true; post.userData.fogTile = curTile;
         group.add(post);
         if (prev) {
           const dx = wx - prev[0], dy = top - prev[1], dz = wz - prev[2], l = Math.hypot(dx, dy, dz);
-          const rail = new THREE.Mesh(new THREE.BoxGeometry(l, 0.01, 0.012), railMat);
+          const rail = new THREE.Mesh(new THREE.BoxGeometry(l, 0.01, 0.012), mat);
           rail.position.set((wx + prev[0]) / 2, (top + prev[1]) / 2, (wz + prev[2]) / 2);
           rail.rotation.set(0, -Math.atan2(dz, dx), Math.atan2(dy, Math.hypot(dx, dz)));
           rail.castShadow = true; rail.userData.ownGeometry = true; rail.userData.fogTile = curTile;
@@ -545,11 +547,12 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
           const b = lines ? 1 - smooth(ROAD_BRIDGE_IN, ROAD_BRIDGE_OUT, distToLines(lines, px, pz)) : 0;   // 1 = på bron
           // bron välver sig lite över vattnet (Gustafs önskemål 2026-12-06: tydligare bro)
           ys.push(LAND_TOP + 0.008 + ground + b * 0.042 + (pts === bridgeSeg ? b * 0.035 : 0));
-          cs.push(ROAD_RGB.map((c, k) => c + (BRIDGE_RGB[k] - c) * b));
+          const deck = stoneBridge(i) ? STONE_BRIDGE_RGB : BRIDGE_RGB;
+          cs.push(ROAD_RGB.map((c, k) => c + (deck[k] - c) * b));
         }
         addRoad(x, z, pts, ys, cs);
         // i en boning inga räcken: de stack upp genom foten på figurer som står där (Gustafs önskemål 2026-12-15)
-        if (pts === bridgeSeg && !cityTiles.has(i)) addRailings(x, z, pts, ys, pts.map(([px, pz]) => 1 - smooth(ROAD_BRIDGE_IN, ROAD_BRIDGE_OUT, distToLines(lines, px, pz))));
+        if (pts === bridgeSeg && !cityTiles.has(i)) addRailings(x, z, pts, ys, pts.map(([px, pz]) => 1 - smooth(ROAD_BRIDGE_IN, ROAD_BRIDGE_OUT, distToLines(lines, px, pz))), stoneBridge(i) ? stoneRailMat : railMat);
         riverPts.push(...pts);   // ingen dekor på vägen
       }
       // en liten roddbåt på floden bredvid bron (Gustafs beslut 2026-12-05): punkten på floden en bit från vägen,

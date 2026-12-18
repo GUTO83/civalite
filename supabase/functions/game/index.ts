@@ -21,7 +21,7 @@
 //   improve     { code, unitId, resource }               -> samma som get_game   (arbetaren börjar förädla sin ruta)
 //   attack      { code, unitId, q, r }                   -> samma som get_game   (anfall en fiende på en granne-ruta)
 //   expand_border { code, cityId, q, r }                 -> samma som get_game   (boningen utökar sin gräns med rutan)
-//   build_road  { code, unitId }                         -> samma som get_game   (arbetaren börjar bygga väg på sin ruta)
+//   build_road  { code, unitId, kind? }                  -> samma som get_game   (arbetaren börjar bygga väg på sin ruta; kind "stone": stenbro)
 //   fortify     { code, unitId }                         -> samma som get_game   (figuren förskansar sig; klar vid turslut)
 //   skip        { code, unitId }                         -> samma som get_game   (stå över: alla förflyttningspoäng går åt)
 //   diplomacy   { code, other, choice }                  -> samma som get_game   (val i dialogrutan; ändrar relationen)
@@ -606,7 +606,7 @@ const chooseCaptureAction = (userId: string, body: any) =>
 const expandBorderAction = (userId: string, body: any) =>
   playAction(userId, body, (state, seat) => expandBorder(state, seat, Number(body?.cityId), Number(body?.q), Number(body?.r)));
 const buildRoadAction = (userId: string, body: any) =>
-  playAction(userId, body, (state, seat) => startRoad(state, seat, Number(body?.unitId)));
+  playAction(userId, body, (state, seat) => startRoad(state, seat, Number(body?.unitId), body?.kind === "stone" ? "stone" : "wood"));
 const destroyBridgeAction = (userId: string, body: any) =>
   playAction(userId, body, (state, seat) => destroyBridge(state, seat, Number(body?.unitId)));
 const destroyHarborAction = (userId: string, body: any) =>

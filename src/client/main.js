@@ -435,7 +435,7 @@ async function loadGameView() {
     onDiplomacy: (other, choice) => play("diplomacy", { other, choice }),
     onRespond: (proposalId, accept) => play("respond", { proposalId, accept }),
     onAnswerCall: (callId, accept) => play("answer_call", { callId, accept }),
-    onBuildRoad: unitId => play("build_road", { unitId }),
+    onBuildRoad: (unitId, kind = "wood") => play("build_road", { unitId, ...(kind === "stone" ? { kind } : {}) }),
     onBuildFort: (unitId, kind = "wood") => play("build_fort", { unitId, ...(kind === "stone" ? { kind } : {}) }),
     onBuildHarbor: unitId => play("build_harbor", { unitId }),
     onRevoke: (cityId, claim) => play("revoke", { cityId, claim }),

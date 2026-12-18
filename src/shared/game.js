@@ -502,8 +502,8 @@ export function resourcesInUse(units, city, forts = {}, bridges = {}) {
   for (const f of Object.values(forts ?? {})) if (f?.city === city.id && mine(f)) out[fortResource(f)] = (out[fortResource(f)] ?? 0) + 1;
   for (const u of units) if (u.work?.fort && u.work.city === city.id && mine(u)) out[fortResource(u.work)] = (out[fortResource(u.work)] ?? 0) + 1;
   // broar: samma sak, 1 trä (Gustafs beslut 2026-12-06)
-  for (const b of Object.values(bridges ?? {})) if (b?.city === city.id && mine(b)) out[BRIDGE_RESOURCE] = (out[BRIDGE_RESOURCE] ?? 0) + 1;
-  for (const u of units) if (u.work?.bridge && u.work.city === city.id && mine(u)) out[BRIDGE_RESOURCE] = (out[BRIDGE_RESOURCE] ?? 0) + 1;
+  for (const b of Object.values(bridges ?? {})) if (b?.city === city.id && mine(b)) out[bridgeResource(b)] = (out[bridgeResource(b)] ?? 0) + 1;
+  for (const u of units) if (u.work?.bridge && u.work.city === city.id && mine(u)) out[bridgeResource(u.work)] = (out[bridgeResource(u.work)] ?? 0) + 1;
   for (const u of units) {
     if (!mine(u)) continue;
     if (u.uses?.city === city.id) out[u.uses.resource] = (out[u.uses.resource] ?? 0) + 1;
@@ -633,40 +633,63 @@ export const roadsOf = world => world.roads ?? world.map.roads ?? {};
 // anspråk när bygget börjar och hålls sedan av bron (state.bridges { rutindex: { owner, city } }, map.bridges i vyn,
 // city bara för egna). Återkallas anspråket försvinner bron efter nedräkningen. Broar byggda före detta håller inget.
 export const BRIDGE_RESOURCE = "wood";
+// Stenbro (Gustafs beslut 2026-12-18, regelversion 50): som träbron men kräver Stenhuggning och tar 1 sten. bridges[ruta].kind =
+// "stone" (utan kind: trä); work.kind under bygget. Byggs den ena där den andra står ersätts den gamla när bygget är klart.
+export const BRIDGE_KINDS = {
+  wood: { name: "Träbro", resource: "wood" },
+  stone: { name: "Stenbro", resource: "stone", requires: "masonry", rules: 50 },
+};
+export const bridgeKind = b => (b?.kind === "stone" ? "stone" : "wood");
+export const bridgeResource = b => BRIDGE_KINDS[bridgeKind(b)].resource;   // b: en bro eller ett arbete (work)
 export const bridgesOf = world => world.bridges ?? world.map?.bridges ?? {};
 export const hasRoad = (world, i) => !!roadsOf(world)[i];
 
 // Varför arbetaren inte kan bygga väg på sin ruta, eller null om det går.
 // world = tillståndet eller spelarens vy; techs = ägarens teknologier.
-export function roadProblem(world, unit, techs = []) {
+// kind: "wood" (väg, eller träbro på en flodruta) eller "stone" (stenbro, bara på en flodruta)
+export function roadProblem(world, unit, techs = [], kind = "wood") {
   if (unit.type !== "worker") return "Bara en arbetare kan bygga vägar";
   if (!techs.includes(ROAD_TECH)) return `Kräver ${TECHS[ROAD_TECH].name}`;
   const i = gridOf(world.map).index(unit.q, unit.r);
+  const info = BRIDGE_KINDS[kind];
+  if (kind === "stone") {
+    if (!rulesAtLeast(world, info.rules)) return "Stenbro finns inte i det här spelet";
+    if (!hasRiver(world.map, i)) return "En stenbro byggs över en flod";
+    if (!techs.includes(info.requires)) return `Kräver ${TECHS[info.requires]?.name ?? info.requires}`;
+  }
   if (tileMoveCost(world.map, i) == null) return "Det går inte att bygga väg här";
-  if (hasRoad(world, i)) return hasRiver(world.map, i) ? "Rutan har redan en bro" : "Rutan har redan en väg";
+  // en bro av det andra slaget ersätts (Gustafs beslut 2026-12-18); en väg utan bro på flodrutan (från före resurserna) räknas som trä
+  const here = bridgesOf(world)[i];
+  if (hasRoad(world, i)) {
+    if (!hasRiver(world.map, i)) return "Rutan har redan en väg";
+    if (!rulesAtLeast(world, 50)) return "Rutan har redan en bro";
+    if (bridgeKind(here) === kind) return `Rutan har redan en ${info.name.toLowerCase()}`;
+    if (here?.owner != null && here.owner !== unit.owner) return "Bron är någon annans";
+  }
   if ((world.cities ?? []).some(c => gridOf(world.map).index(c.q, c.r) === i)) return "Boningen räknas redan som väg";
   if (hasRiver(world.map, i) && !techs.includes(BRIDGE_TECH)) return BRIDGE_NEEDED;
   if (unit.work?.road && unit.work.tile === i) return "Arbetaren bygger redan här";
   if (hasRiver(world.map, i)) {
     const home = unitHomeCity(world, unit);
     if (!home || home.owner !== unit.owner) return "Arbetaren hör inte till någon boning";
-    if ((cityResourceBalance(world, home, techs)[BRIDGE_RESOURCE]?.free ?? 0) < 1)
-      return `Kräver 1 ${(resourceInfo(BRIDGE_RESOURCE)?.name ?? BRIDGE_RESOURCE).toLowerCase()} i ${home.name}`;
+    if ((cityResourceBalance(world, home, techs)[info.resource]?.free ?? 0) < 1)
+      return `Kräver 1 ${(resourceInfo(info.resource)?.name ?? info.resource).toLowerCase()} i ${home.name}`;
   }
   if (!canAct(world, unit)) return "Arbetaren har inga förflyttningspoäng kvar";
   return null;
 }
 
 // Arbetaren börjar bygga väg på sin ruta (och har sedan gått klart den här rundan)
-export function startRoad(state, seat, unitId) {
+export function startRoad(state, seat, unitId, kind = "wood") {
   if (state.currentSeat !== seat) throw new Error("Det är inte din tur");
   const unit = state.units.find(u => u.id === unitId);
   if (!unit || unit.owner !== seat) throw new Error("Det är inte din enhet");
-  const problem = roadProblem(state, unit, playerTechs(state, seat));
+  if (!BRIDGE_KINDS[kind]) throw new Error("Okänd bro");
+  const problem = roadProblem(state, unit, playerTechs(state, seat), kind);
   if (problem) throw new Error(problem);
   const tile = gridOf(state.map).index(unit.q, unit.r);
-  // bro: trät tas i anspråk i hemboningen redan nu
-  const bridge = hasRiver(state.map, tile) ? { bridge: true, city: unitHomeCity(state, unit).id } : {};
+  // bro: trät (stenen) tas i anspråk i hemboningen redan nu
+  const bridge = hasRiver(state.map, tile) ? { bridge: true, city: unitHomeCity(state, unit).id, ...(kind === "stone" ? { kind } : {}) } : {};
   const units = state.units.map(u => (u.id === unitId ? { ...u, mp: 0, riverStep: true, work: { tile, road: true, left: ROAD_ROUNDS, ...bridge } } : u));
   return { state: { ...state, units }, event: { type: "road_start", seat, payload: { unitId, tile } } };
 }
@@ -1130,7 +1153,7 @@ export function cityClaims(world, city) {
   for (const [k, f] of Object.entries(fortsOf(world))) if (f?.city === city.id && (f.owner == null || f.owner === city.owner))
     out.push({ kind: "fort", tile: Number(k), resource: fortResource(f), lost: f.lost ?? null, revoked: !!f.revoked });
   for (const [k, b] of Object.entries(bridgesOf(world))) if (b?.city === city.id && (b.owner == null || b.owner === city.owner))
-    out.push({ kind: "bridge", tile: Number(k), resource: BRIDGE_RESOURCE, lost: b.lost ?? null, revoked: !!b.revoked });
+    out.push({ kind: "bridge", tile: Number(k), resource: bridgeResource(b), lost: b.lost ?? null, revoked: !!b.revoked });
   return out;
 }
 export function revokeClaim(state, seat, cityId, claim) {
@@ -1168,16 +1191,16 @@ export function moveClaims(state, seat, prefer = null) {
         if (!target) break;
         // ett flyttbart anspråk i city på res
         const fortKey = Object.keys(next.forts ?? {}).find(k => next.forts[k]?.city === city.id && !next.forts[k].revoked && fortResource(next.forts[k]) === res) ?? null;
-        const bridgeKey = !fortKey && res === BRIDGE_RESOURCE ? Object.keys(next.bridges ?? {}).find(k => next.bridges[k]?.city === city.id && !next.bridges[k].revoked) : null;
+        const bridgeKey = !fortKey ? Object.keys(next.bridges ?? {}).find(k => next.bridges[k]?.city === city.id && !next.bridges[k].revoked && bridgeResource(next.bridges[k]) === res) ?? null : null;
         const clear = v => { const { lost: _l, ...rest } = v; return { ...rest, city: target.id }; };
         if (fortKey) { next = { ...next, forts: { ...next.forts, [fortKey]: clear(next.forts[fortKey]) } }; over--; continue; }
         if (bridgeKey) { next = { ...next, bridges: { ...next.bridges, [bridgeKey]: clear(next.bridges[bridgeKey]) } }; over--; continue; }
-        const u = next.units.find(u => u.owner === seat && ((u.work?.city === city.id && ((u.work.fort && res === fortResource(u.work)) || (u.work.bridge && res === BRIDGE_RESOURCE)))
+        const u = next.units.find(u => u.owner === seat && ((u.work?.city === city.id && ((u.work.fort && res === fortResource(u.work)) || (u.work.bridge && res === bridgeResource(u.work))))
           || (u.uses?.city === city.id && u.uses.resource === res)
           || Object.entries(u.gear ?? {}).some(([g, v]) => v?.city === city.id && !v.revoked && EQUIPMENT[g]?.resource === res)));
         if (!u) break;
         let moved;
-        if (u.work?.city === city.id && ((u.work.fort && res === fortResource(u.work)) || (u.work.bridge && res === BRIDGE_RESOURCE))) moved = { ...u, work: { ...u.work, city: target.id } };
+        if (u.work?.city === city.id && ((u.work.fort && res === fortResource(u.work)) || (u.work.bridge && res === bridgeResource(u.work)))) moved = { ...u, work: { ...u.work, city: target.id } };
         else if (u.uses?.city === city.id && u.uses.resource === res) moved = { ...u, uses: { ...u.uses, city: target.id } };
         else {
           const [g] = Object.entries(u.gear).find(([g, v]) => v?.city === city.id && !v.revoked && EQUIPMENT[g]?.resource === res);
@@ -1214,7 +1237,7 @@ function settleClaims(state, seat) {
     for (const [res, list] of byRes) {
       // anspråk som inte räknar ned: byggda enheter (uses) och fästningar under bygge
       const fixed = units.filter(u => (u.work?.fort && u.work.city === city.id && res === fortResource(u.work))
-        || (u.work?.bridge && u.work.city === city.id && res === BRIDGE_RESOURCE)).length;
+        || (u.work?.bridge && u.work.city === city.id && res === bridgeResource(u.work))).length;
       let room = (total[res] ?? 0) - fixed - list.filter(c => c.revoked).length;
       // de som inte räknar ned behåller först, sedan de som räknat ned minst
       const order = list.filter(c => !c.revoked).sort((a, b) => (b.lost ?? 99) - (a.lost ?? 99));
@@ -1954,7 +1977,7 @@ export function playerView(state, seat) {
         .map(([i, f]) => [i, f.owner === seat ? f : { owner: f.owner, ...(f.kind ? { kind: f.kind } : {}) }])),   // slaget syns för alla
       // broar: egna med anspråket (för resursen), andras på utforskade rutor bara med ägaren (för varningen om relationen)
       bridges: Object.fromEntries(Object.entries(state.bridges ?? {}).filter(([i, b]) => b.owner === seat || explored.has(Number(i)))
-        .map(([i, b]) => [i, b.owner === seat ? b : { owner: b.owner }])),
+        .map(([i, b]) => [i, b.owner === seat ? b : { owner: b.owner, ...(b.kind ? { kind: b.kind } : {}) }])),   // slaget syns för alla
     },
     decoSalt: state.decoSalt,
     civs: state.civs,
@@ -2473,7 +2496,8 @@ export function endTurn(state, seat) {
     if (u.work.road) {
       roads[u.work.tile] = 1; roadsBuilt.push(u.work.tile);
       if (u.work.bridge) {
-        bridges[u.work.tile] = { owner: u.owner, city: u.work.city };   // bron håller trät
+        // bron håller trät (stenbron stenen); en bro av det andra slaget ersätts (Gustafs beslut 2026-12-18)
+        bridges[u.work.tile] = { owner: u.owner, city: u.work.city, ...(u.work.kind === "stone" ? { kind: "stone" } : {}) };
         if (rulesAtLeast(state, 19)) return null;   // regelversion 19 (Gustafs önskemål 2026-12-13): bron förbrukar arbetaren
       }
     }
