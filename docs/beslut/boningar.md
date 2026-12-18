@@ -194,3 +194,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   förlorats väntar tills en är ledig.
 - Gustafs önskemål 2026-12-18 (v0.555): märket på resursikonen visar i anspråk/tillgängliga (förut lediga/alla), i alla spel;
   täljaren är röd när den är lika med eller större än nämnaren (`.cw-res-full`).
+- Gustafs önskemål 2026-12-18: försvinner det som håller en resurs (enhet, utrustad figur, byggnad, fästning, bro, bygge eller arbete)
+  upphör anspråket direkt. Det gällde redan, eftersom anspråken räknas ur det som finns; nu provat i tests/ansprakslut.mjs.
