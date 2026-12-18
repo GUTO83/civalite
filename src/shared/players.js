@@ -45,9 +45,9 @@ export function formatTurnTime(seconds) {
 // Kort snittid på civilisationens knapp (Gustafs önskemål 2026-12-18): minuter, från en timme timmar, från ett dygn dagar
 export function shortTurnTime(seconds) {
   const num = x => (x < 10 ? x.toFixed(1).replace(/\.0$/, "").replace(".", ",") : String(Math.round(x)));
-  if (Math.round(seconds / 60) < 60) return `${Math.max(1, Math.round(seconds / 60))} min`;
-  if (Math.round(seconds / 3600) < 24) return `${num(seconds / 3600)} tim`;
-  return `${num(seconds / 86400)} d`;
+  if (Math.round(seconds / 60) < 60) return `${Math.max(1, Math.round(seconds / 60))}m`;
+  if (Math.round(seconds / 3600) < 24) return `${num(seconds / 3600)}h`;
+  return `${num(seconds / 86400)}d`;
 }
 // Snittet i ett spel: loggade drag (sekunder utan natten) och den tur som pågår (running, null = ingen). Den pågående räknas
 // bara när den höjer snittet, så att det syns att någon dröjer även innan draget är gjort (Claudes val 2026-12-18).
