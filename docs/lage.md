@@ -2,7 +2,7 @@
 
 Senast: 2026-12-18, main på v0.553, regelversion 50 (alla aktiva spel lyfta dit 2026-12-18).
 
-### Gjort 2026-12-16–17 (v0.501–0.532; detaljer i docs/beslut/)
+### Gjort 2026-12-16–18 (v0.501–0.553; detaljer i docs/beslut/)
 - Resurser: utvunnen resurs ger 1–2, fast per ruta (v38, boningar.md); koppar med Bronssmide, +1 produktion, tackor och gruva med
   rundat tak och synlig ingång (forskning.md, grafik.md); resurser och gruvor på kullar ligger på kullens yta.
 - Enheter (enheter.md): kopparvapen för krigare och spjutmän (+1 styrka, harnesk/hjälm/kopparsköld); ingen flintyxeknapp när
@@ -32,15 +32,22 @@ Senast: 2026-12-18, main på v0.553, regelversion 50 (alla aktiva spel lyfta dit
   (Gustaf lägger till torn senare).
 - v0.552 (fortfarande regelversion 50): stenbro (som träbron men 1 sten och Stenhuggning; ersätter träbron och tvärtom, med
   varningsruta; bridges[ruta].kind = "stone"; ritas som träbron, båten med, men i stenfärg).
+- v0.545: vägen på bryggans landruta går fram till hamnen (terrain.js). v0.553: hamnkajen stenfärgad, bryggan av trä.
+- Hamnar kräver ingen resurs (bara Segling) – Gustaf vill inte ändra det (2026-12-18).
 
 ### Öppet / förslag på nästa steg
 - Spelprov av galären med de nya reglerna (bygga, gå ombord, landsätta, strid på vatten).
 - Erabytets effekter (boningar, enheter, resurser) – nästa stora steg, Gustafs beslut.
 - Obesvarat sedan 2026-12-14: ska Beridet bågskytte kräva Pilbåge, vad gäller vid kick, strid till och från vatten.
 - Kopparvapnens utseende och gruvor på kullar är inte sedda i spelet av Claude – fråga Gustaf om de ser bra ut.
+- Inte sett i spelet av Claude: stenmur/stenfästning (utan torn – Gustaf lägger till torn senare), stenbro, landsättningspilen,
+  bågskyttens salva, det större stenbrottet, 20 % större landenhet på vattnet. Fråga Gustaf hur de ser ut.
+- Arbetare/bosättare som går till en egen galär med plats går ombord; frågat Gustaf om de ska kunna stå bredvid i stället (obesvarat).
+- Supabase gratisplan (2026-12-17): ~1 900 anrop/dygn med 6 spelare (~300 per spelare) → taket 500 000/månad räcker till
+  ~50 dagliga spelare. Erbjudet: se vad anropen består av och minska dem (obesvarat).
 
 ## Pågående spel
-- Aktiva spel (kontrollera i databasen): SHBN, AA5T och PH2M med regelversion 45 (lyfta från 34 stegvis till 50 2026-12-15–18; till 38 med ny slumpad amountSalt), lobbyn JP6Y. GPA9, 7WF6, A4AK och 6UPY
+- Aktiva spel (kontrollera i databasen): SHBN, AA5T och PH2M med regelversion 50 (lyfta från 34 stegvis till 50 2026-12-15–18; till 38 med ny slumpad amountSalt), lobbyn JP6Y. GPA9, 7WF6, A4AK och 6UPY
   raderade 2026-12-15 (GPA9 fanns inte kvar vid kontrollen).
 - Eror (forskning.md): sju eror (sten → framtid), 80 % av erans teknologier ger nästa era; bara visning i trädet än. Erabytets
   effekter (boningar, enheter, resurser) är inte bestämda – nästa stora steg.
