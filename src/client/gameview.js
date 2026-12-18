@@ -15,7 +15,7 @@ import { sleep, glide, stepTo, lunge, shoot, growIn, point, tween } from "./rend
 import { reachableTiles, movesLeft, maxMoves, UNIT_TYPES, tileYields, tileMoveCost, hasRiver, hasFreshWater,
   foundCityProblem, cityYields, cityTerritory, borderOwners, citySize, CITY_NAME_MAX, buildTurnsLeft, speedFactor,
   improveProblem, IMPROVE_ROUNDS, researchPerRound, maxHp, unitHp, isFortified, fortifyProblem, fortifiesAtOnce, canAct, FORTIFY_BONUS, EQUIPMENT, equipTech, equipProblem, transferTargets, unitStrength, unitRangedStrength, unitHomeCity, resourcesOnTile,
-  roadProblem, hasRoad, rulesAtLeast, unitBusy, enemyZocTiles, ROAD_ROUNDS, BUILDABLE, buildRequires, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, buildInfo, fortProblem, FORT_ROUNDS, bridgeProblem, destroyFortProblem, razeRelationRisks, improvementOwner, moveRelationRisks, attackRelationRisks, pillageProblem, pillageRelationRisks, isRanged, RELATION_NAMES, diplomacyChoices, diplomacyChoice, diplomacyDelayed, hasPassage, enemyOccupied, isCapital, foundRelationRisks, expandRelationRisks, improvementCity, cityResources, cityFood, unitUpkeep, foundedUpkeep, harborProblem, HARBOR_ROUNDS, destroyHarborProblem, harborShore, harborOwner } from "../shared/game.js";
+  roadProblem, hasRoad, rulesAtLeast, unitBusy, enemyZocTiles, ROAD_ROUNDS, BUILDABLE, buildRequires, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, buildInfo, fortProblem, FORT_ROUNDS, bridgeProblem, destroyFortProblem, razeRelationRisks, improvementOwner, moveRelationRisks, attackRelationRisks, pillageProblem, pillageRelationRisks, isRanged, RELATION_NAMES, diplomacyChoices, diplomacyChoice, diplomacyDelayed, hasPassage, enemyOccupied, isCapital, foundRelationRisks, expandRelationRisks, improvementCity, cityResources, cityFood, unitUpkeep, foundedUpkeep, harborProblem, HARBOR_ROUNDS, destroyHarborProblem, harborShore, harborOwner, replacedWall, BUILDINGS } from "../shared/game.js";
 import { attackTargets, predictAttack } from "../shared/combat.js";
 import { renderAttackWindow } from "./attackwindow.js";
 import { terrainInfo, FEATURES, isSea } from "../shared/terrain.js";
@@ -469,7 +469,7 @@ function placeSettlement(c) {
   const groundAt = (lx, lz) => { const h = shown.terrain.hillHeight(i, lx, lz); return h == null ? 0 : h - base; };
   // flod genom boningsrutan: byn håller sig borta från floden så att den syns rinna igenom (Gustafs önskemål 2026-12-14)
   const river = shown.data.view.map.rivers?.[i]?.length ? (lx, lz) => shown.terrain.riverDistance(i, lx, lz) : null;
-  const root = makeCityPiece({ id: c.id, name: c.name, size: citySize(c), capital: isCapital(shown.data.view.cities, c), palisade: !!c.buildings?.includes("palisade"), gates: roadGates(i),
+  const root = makeCityPiece({ id: c.id, name: c.name, size: citySize(c), capital: isCapital(shown.data.view.cities, c), palisade: !!c.buildings?.includes("palisade"), stonewall: !!c.buildings?.includes("stonewall"), gates: roadGates(i),
     era: shown.data.view.eras?.[c.owner] },
     colorOf(c.owner), civOf(c.owner), groundAt, river);
   const { x, z } = tilePos(c.q, c.r);
@@ -613,6 +613,16 @@ function unitGroundAt(model, i, cx, cz) {
     const h = shown.terrain.hillHeight(i, mx - cx + v.x, mz - cz + v.z);
     return h == null ? null : (h - base) / s;
   };
+}
+// Valt bygge i boningsfönstret: byter man ett pågående bygge går produktionen förlorad, så fråga först (Gustafs önskemål
+// 2026-12-06); go: välj bygget
+function buildChosen(c, type, go) {
+  if (c.build != null && c.build !== (type ?? null) && (c.production ?? 0) > 0) {
+    const now = (buildInfo(c.build)?.name ?? c.build).toLowerCase();
+    const amountText = `${c.name} har ${String(c.production).replace(".", ",")} produktion på ${now}.`;
+    if (type == null) showNotice(`Avbryta bygget i ${c.name}?`, `${amountText} Avbryter du går den förlorad och boningen bygger inget.`, null, null, go);
+    else showNotice(`Byta produktion i ${c.name}?`, `${amountText} Byter du går den förlorad och det nya bygget börjar från början.`, null, null, go);
+  } else go();
 }
 // En landenhet ensam på en vattenruta sitter i båten och ser därför mindre ut: den görs 20 % större där
 // (Gustafs önskemål 2026-12-18). Skepp och enheter som delar ruta påverkas inte.
@@ -974,13 +984,14 @@ function drawHud() {
       onBuild: type => {   // stängs direkt när man valt
         if (!actions) return;
         const c = openCity, go = () => { closeCityWindow(); actions.onSetBuild(c.id, type); };
-        // byter man ett pågående bygge går produktionen förlorad: fråga först (Gustafs önskemål 2026-12-06)
-        if (c.build != null && c.build !== (type ?? null) && (c.production ?? 0) > 0) {
-          const now = (buildInfo(c.build)?.name ?? c.build).toLowerCase();
-          const amountText = `${c.name} har ${String(c.production).replace(".", ",")} produktion på ${now}.`;
-          if (type == null) showNotice(`Avbryta bygget i ${c.name}?`, `${amountText} Avbryter du går den förlorad och boningen bygger inget.`, null, null, go);
-          else showNotice(`Byta produktion i ${c.name}?`, `${amountText} Byter du går den förlorad och det nya bygget börjar från början.`, null, null, go);
-        } else go();
+        // en mur som ersätter en annan: fråga först (Gustafs beslut 2026-12-18); sedan som vanligt
+        const old = replacedWall(c, type);
+        if (old && c.build !== type) {
+          const oldName = BUILDINGS[old].name.toLowerCase(), newName = BUILDINGS[type].name.toLowerCase();
+          showNotice(`Ersätta ${oldName}en i ${c.name}?`, `När ${newName}en är klar rivs ${oldName}en. Vill du fortsätta?`, null, null, () => buildChosen(c, type, go));
+          return;
+        }
+        buildChosen(c, type, go);
       },
       onRename: () => { renamingId = openCity.id; drawHud(); },
       onInfo: toggleInfoPop,

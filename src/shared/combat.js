@@ -29,9 +29,11 @@ export function tileDefense(map, i) {
 export const WALL_DEFENSE = 0.5;
 const cityAt = (unit, map, cities) => { const g = gridOf(map), i = g.index(unit.q, unit.r); return (cities ?? []).find(c => g.index(c.q, c.r) === i) ?? null; };
 const onCity = (unit, map, cities) => !!cityAt(unit, map, cities);
-// "Pallisad", "Träfästning" eller null
+// "Stenmur", "Pallisad", "Träfästning" eller null
 export function wallAt(unit, map, cities = null, forts = null) {
-  if (cityAt(unit, map, cities)?.buildings?.includes("palisade")) return "Pallisad";
+  const b = cityAt(unit, map, cities)?.buildings;
+  if (b?.includes("stonewall")) return "Stenmur";   // stenmur: samma +50 % (Gustafs beslut 2026-12-18)
+  if (b?.includes("palisade")) return "Pallisad";
   if ((forts ?? map.forts ?? {})[gridOf(map).index(unit.q, unit.r)]) return "Träfästning";
   return null;
 }

@@ -64,6 +64,7 @@ import { GAME_TEMPOS } from "./players.js";
 //  38: en utvunnen resurs ger 1 eller 2 (50 %) till boningen; mängden hör till rutan och resursen och är alltid densamma,
 //      även om utvinningen förstörs och görs om, byter boning eller tas av en annan spelare. Resurser som ger mat ger alltid 1
 //      (och 1 mat). Spelaren ser mängden först när rutan utvinns (resourceAmount; Gustafs beslut 2026-12-16; version 37: alltid 1)
+//  50: stenmur (BUILDINGS.stonewall): +50 % försvar, Stenhuggning, 1 sten; ersätter pallisaden och tvärtom (Gustafs beslut 2026-12-18)
 //  49: pjäser ser 2 rutor i stället för 3 (UNIT_SIGHT); boningar ser fortfarande 3 (Gustafs beslut 2026-12-18)
 //  48: i land från egen hamn till bryggans ruta förbrukar enhetens all förflyttning (galären behåller sin; den får fortfarande
 //      gå i land när som helst under turen). Gustafs beslut 2026-12-17; version 47: bara steget kostade
@@ -107,7 +108,7 @@ import { GAME_TEMPOS } from "./players.js";
 //      första steg med alla poäng kvar (Gustafs önskemål 2026-12-15; version 28: som andra steg)
 //  28: en boning som anläggs av en bosättare med hemboning kostar den hemboningen FOUNDED_FOOD (2) mat per runda så länge båda
 //      har samma ägare (city.founder), och en bosättare kan inte överlåtas till en annan boning (Gustafs beslut 2026-12-15)
-export const RULES_VERSION = 49;
+export const RULES_VERSION = 50;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const UNIT_SIGHT = 2;   // pjäser från regelversion 49 (Gustafs beslut 2026-12-18); boningar ser fortfarande SIGHT
@@ -183,8 +184,18 @@ export const BUILDINGS = {
   toolshed: { name: "Redskapsbod", cost: 30, production: 2, requires: "earlytools", requiresRules: 25,
     icon: `<path d="M3 11l9-7 9 7v10H3z" fill="currentColor"/>
       <path d="M8 19l6-6M13 12.5l2.5-2.5 1.5 1.5-2.5 2.5zM9 13l6 6" stroke="rgba(17,27,38,.8)" stroke-width="1.6" stroke-linecap="round"/>` },   // bod med verktyg
+  // Stenmur (Gustafs beslut 2026-12-18, regelversion 50): +50 % i försvar som pallisaden, kräver Stenhuggning och tar 1 sten
+  // i anspråk. Murarna ersätter varandra (WALLS): byggs stenmuren där det står en pallisad rivs pallisaden när stenmuren
+  // är klar, och tvärtom. Kostnaden är Claudes förslag.
+  stonewall: { name: "Stenmur", cost: 40, needs: "stone", rules: 50, requires: "masonry", requiresRules: 25,
+    icon: `<path d="M3 21V9h3V6h3v3h2V6h2v3h2V6h3v3h3v12z" fill="currentColor"/>
+      <path d="M3 13.5h18M3 17.5h18M8 13.5v4M16 13.5v4M12 17.5v3.5M12 9.5v4" stroke="rgba(17,27,38,.7)" stroke-width="1.2"/>` },   // murkrön
 };
-export const BUILDING_LIST = ["palisade", "granary", "toolshed"];
+export const BUILDING_LIST = ["palisade", "stonewall", "granary", "toolshed"];
+// Murar runt en boning: bara en åt gången; en ny ersätter den som står (Gustafs beslut 2026-12-18)
+export const WALLS = ["palisade", "stonewall"];
+// Muren som byggnaden `build` skulle ersätta i boningen, eller null
+export const replacedWall = (city, build) => (WALLS.includes(build) ? (city.buildings ?? []).find(b => WALLS.includes(b) && b !== build) ?? null : null);
 // Enhetstypen eller byggnaden som ett bygge gäller
 // Projekt (Gustafs önskemål 2026-12-13): väljs som ett bygge men blir aldrig klart – pågår tills spelaren byter. Under tiden
 // sparas ingen produktion (Claudes val). food: mat per runda till boningen; research: forskning per runda (inte gånger
@@ -2414,7 +2425,11 @@ export function endTurn(state, seat) {
     const lacks = city.build ? buildResourceProblem(city.build, cityResourceBalance({ ...next, cities: state.cities }, withoutBuildClaim(city), playerTechs(state, p))) : null;
     if (cost != null && city.production >= cost && !lacks && BUILDINGS[city.build]) {   // byggnaden står i boningen
       built.push({ cityId: city.id, building: city.build });
-      city = { ...withoutBuildClaim(city), buildings: [...(city.buildings ?? []), city.build], production: leftover(), build: null };
+      // en mur ersätter den som står (stenmur ↔ pallisad); en nedräkning för den rivna muren försvinner med den
+      const old = replacedWall(city, city.build);
+      const loss = { ...(city.buildingLoss ?? {}) }; if (old) delete loss[old];
+      city = { ...withoutBuildClaim(city), buildings: [...(city.buildings ?? []).filter(b => b !== old), city.build], production: leftover(), build: null,
+        ...(old && city.buildingLoss ? { buildingLoss: loss } : {}) };
     } else if (cost != null && city.production >= cost && !lacks) {
       // ett skepp byggs i boningens hamn (Gustafs beslut 2026-12-16); utan hamn (eller med något i vägen) väntar det
       const at = UNIT_TYPES[city.build]?.naval ? harborSpot(next, city) : placeForNewUnit(next, city, city.build);

@@ -182,3 +182,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   utvinningen förstörs och görs om, byter boning eller tas av en annan spelare. Resurser som ger mat (vete, vilt, fisk, boskap)
   ger alltid 1 och 1 mat. Spelaren ser mängden först när rutan utvinns (vyns `map.amounts`, bara utvunna rutor; inforutan
   "Utvinns (trä, ger 2)"). Äldre spel: alltid 1. AA5T och PH2M lyftes från 37 till 38 samma dag (Gustafs beslut). Produktionsbonusen från trä/flinta (version 33) är oförändrad (+1 om minst en).
+
+- Gustafs beslut 2026-12-18 (v0.550, regelversion 50): stenmur (`BUILDINGS.stonewall`) som pallisaden: +50 % försvar, kräver
+  Stenhuggning och tar 1 sten i anspråk. En boning har bara en mur (`WALLS`): stenmuren ersätter pallisaden när den är klar,
+  och en pallisad ersätter stenmuren; en varningsruta frågar först. Kostnad 40 (Claudes förslag).

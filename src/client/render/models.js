@@ -1036,7 +1036,8 @@ function conformedHex(r, rings, heightAt, lift, keep = null) {
 export function makeCityPiece(city, color, civ = null, groundAt = null, river = null) {
   const root = new THREE.Group();
   // markens höjd i hyddornas egna koordinater (de är vridna och, med pallisad, lite mindre)
-  const rot = (city.id % 6) * Math.PI / 3, sc = city.palisade ? 0.85 : 1, cr = Math.cos(rot), sr = Math.sin(rot);
+  const walled = city.palisade || city.stonewall;
+  const rot = (city.id % 6) * Math.PI / 3, sc = walled ? 0.85 : 1, cr = Math.cos(rot), sr = Math.sin(rot);
   const hutGround = groundAt ? (x, z) => (groundAt(sc * (x * cr + z * sr), sc * (-x * sr + z * cr)) ?? 0) / sc : null;
   const hutRiver = river ? (x, z) => river(sc * (x * cr + z * sr), sc * (-x * sr + z * cr)) / sc : null;
   // city.era: ägarens era (vyns eras); från tidiga antiken antika byggnader i stället för hyddor
@@ -1046,9 +1047,9 @@ export function makeCityPiece(city, color, civ = null, groundAt = null, river = 
   const plate = makeNamePlate(city.name, city.size, color, false, !!city.capital);
   plate.position.set(0, 0.1, 0.86);
   root.add(huts, plate);
-  if (city.palisade) {   // hyddorna lite mindre så att taken inte går igenom muren
+  if (walled) {   // hyddorna lite mindre så att taken inte går igenom muren
     huts.scale.setScalar(0.85);
-    root.add(makePalisade(groundAt, city.id, city.gates, { river }));
+    root.add(city.stonewall ? makeStoneWall(groundAt, city.gates, river) : makePalisade(groundAt, city.id, city.gates, { river }));
   }
   return root;
 }
@@ -1119,6 +1120,43 @@ export function makePalisade(groundAt = null, seed = 0, gates = null, { radius =
     }
   }
   if (rampart) g.add(makeRampart(corner, gate, ground));
+  return g;
+}
+
+// Stenmur (Gustafs beslut 2026-12-18): en grå mur av huggna block längs rutans sexkant, samma linje som pallisaden, med
+// murkrön (tänder) överst och ett torn på var sida om varje port. Blocken är instanser (få ritanrop).
+let stoneGeo = null;
+export function makeStoneWall(groundAt = null, gates = null, river = null) {
+  const gate = new Set(gates?.length ? gates : [GATE_EDGE]);
+  stoneGeo ??= { block: new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0) };
+  const ground = (x, z) => (groundAt ? groundAt(x, z) ?? 0 : 0);
+  const corner = k => { const a = Math.PI / 2 + k * Math.PI / 3; return [Math.cos(a) * PALISADE_R, Math.sin(a) * PALISADE_R]; };
+  const H = 0.15, T = 0.055, SEG = 0.07;   // murens höjd, tjocklek och blockens längd
+  const wall = [], crown = [], towers = [];   // [x, z, vinkel, längd]
+  for (let k = 0; k < 6; k++) {
+    const [ax, az] = corner(k), [bx, bz] = corner(k + 1);
+    const len = Math.hypot(bx - ax, bz - az), count = Math.round(len / SEG), ang = -Math.atan2(bz - az, bx - ax);
+    for (let s = 0; s < count; s++) {
+      const t = (s + 0.5) / count, x = ax + (bx - ax) * t, z = az + (bz - az) * t;
+      if (gate.has(k) && t > 0.38 && t < 0.62) continue;   // porten
+      if (river && river(x, z) < RIVER_CLEAR) continue;   // floden rinner igenom
+      wall.push([x, z, ang, len / count + 0.004]);
+      if (s % 2 === 0) crown.push([x, z, ang, len / count * 0.7]);
+    }
+    if (gate.has(k)) for (const t of [0.34, 0.66]) towers.push([ax + (bx - ax) * t, az + (bz - az) * t, ang]);
+  }
+  const g = new THREE.Group();
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3();
+  const inst = (list, color, size) => {
+    const im = new THREE.InstancedMesh(stoneGeo.block, mat(color), list.length);
+    list.forEach((it, i) => { const [x, z, a, , ] = it; const [w, h, d, y0] = size(it);
+      im.setMatrixAt(i, m.compose(v.set(x, ground(x, z) + y0, z), q.setFromEuler(e.set(0, a, 0)), sc.set(w, h, d))); });
+    im.castShadow = true; im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere();
+    return im;
+  };
+  g.add(inst(wall, C.stoneWall, ([, , , l]) => [l, H, T, -0.03]));
+  g.add(inst(crown, C.stoneWallTop, ([, , , l]) => [l, 0.035, T * 1.1, H - 0.03]));
+  g.add(inst(towers, C.stoneWallTop, () => [0.085, H + 0.09, 0.085, -0.03]));
   return g;
 }
 

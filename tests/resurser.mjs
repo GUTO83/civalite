@@ -77,7 +77,9 @@ delete RESOURCES.testmalm;
 // vad en resurs ger (klick i boningsfönstret, Gustafs beslut 2026-12-05)
 for (const [r, want] of [["wheat", "+1 mat per runda"], ["deer", "+1 mat per runda"], ["cattle", "+1 mat per runda"], ["flint", "Flintyxa"], ["horse", "Häst"], ["wood", "pallisad"]])
   if (!resourceEffects(r).some(t => t.includes(want))) { bad++; console.log("fel förklaring", r, resourceEffects(r)); }
-if (resourceEffects("stone").join() !== "Ger inget än") { bad++; console.log("sten ska inte ge något än"); }
+// sten: stenmur från regelversion 50 (Gustafs beslut 2026-12-18), innan ingenting
+if (resourceEffects("stone", { rulesVersion: 49 }).join() !== "Ger inget än") { bad++; console.log("v49: sten ska inte ge något", resourceEffects("stone", { rulesVersion: 49 })); }
+if (!resourceEffects("stone", { rulesVersion: 50 }).some(t => t.toLowerCase().includes("stenmur"))) { bad++; console.log("v50: sten ska ge stenmur", resourceEffects("stone", { rulesVersion: 50 })); }
 // regelversion 33 (Gustafs beslut 2026-12-15): trä och flinta ger +1 produktion var om boningen har minst en
 {
   const g0 = createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 77 });
