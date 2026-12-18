@@ -162,3 +162,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   alla rutor och knappar och växer och krymper lika mycket som skylten när man zoomar (`placeCityBadges`, 1,5 gånger skyltens höjd).
 - Gustafs önskemål 2026-12-18 (v0.573): rutan "Väntar på" visar också hur länge man väntat sedan det blev spelarens tur
   (`turnStartedAt`, verklig tid, även natten) och spelarens snitt per drag i spelet: "Väntat 3,1h · Snitt 12m" (`drawWaitTimes`).
+- Gustafs önskemål 2026-12-18 (v0.574): versionsnumret syns bara i startmenyn, inte i spelet eller lobbyn.

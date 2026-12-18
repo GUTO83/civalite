@@ -58,3 +58,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-18 (v0.568): alla utströdda resurser ovanligare, andelarna i resources.js sänkta med en tredjedel (Claudes val
   av mängd); trä följer skogen som förut. Mellanstor Pangea: i snitt 38 i stället för 56 per karta. Gäller bara nya spel, kartan
   skapas när spelet startar.
+- Gustaf 2026-12-18: avvakta med ett minimikrav på startplatserna (Claudes förslag: inom två rutor minst en skog, en kulle eller en
+  skog till, och tre fält). Mätt på 300 kartor med tre spelare: 17 % av starterna saknar skog, 7 % både skog och kulle.

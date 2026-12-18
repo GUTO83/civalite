@@ -466,7 +466,7 @@
   .loading { position: fixed; inset: 0; display: grid; place-items: center; font: 22px Marcellus, Georgia, serif; color: #1f3a4e; background: #e6ecf0; }
   /* Versionsnumret uppe till höger: räkna upp VERSION vid varje push till main */
   /* i spelvyn står turknappen uppe till höger, så där står versionen i mitten */
-  body:has(#gameView:not([hidden])) .version { right: auto; left: 50%; translate: -50% 0; color: #4d6070; text-shadow: none; }
+  body:has(#gameView:not([hidden])) .version { display: none; }   /* versionen syns bara i startmenyn (Gustafs önskemål 2026-12-18) */
   .version { position: fixed; top: 6px; right: 10px; z-index: 3; font-size: 11px; color: var(--muted); opacity: .8; pointer-events: none;
     text-shadow: 0 1px 2px rgba(0, 0, 0, .5); }
   .back { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 10px; background: var(--panel); border: 1px solid var(--line);
@@ -596,7 +596,7 @@
 </script>
 </head>
 <body>
-<div class="version" id="version">v0.573</div>
+<div class="version" id="version">v0.574</div>
 <section id="start" class="sea">
   <div class="start-inner">
     <svg id="startArt" class="art" role="img" aria-label="En ö med fält, skogar, kullar och berg"></svg>
