@@ -1,6 +1,6 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-18, main på v0.554, regelversion 51 (aktiva spel ligger på 50).
+Senast: 2026-12-18, main på v0.555, regelversion 52 (aktiva spel ligger på 50).
 
 ### Gjort 2026-12-16–18 (v0.501–0.553; detaljer i docs/beslut/)
 - Resurser: utvunnen resurs ger 1–2, fast per ruta (v38, boningar.md); koppar med Bronssmide, +1 produktion, tackor och gruva med
@@ -34,6 +34,8 @@ Senast: 2026-12-18, main på v0.554, regelversion 51 (aktiva spel ligger på 50)
   varningsruta; bridges[ruta].kind = "stone"; ritas som träbron, båten med, men i stenfärg).
 - v0.545: vägen på bryggans landruta går fram till hamnen (terrain.js). v0.553: hamnkajen stenfärgad, bryggan av trä.
 - v0.554 (regelversion 51): galären kostar åter 1 mat per runda, utöver 1 trä (enheter.md).
+- v0.555 (regelversion 52): anspråk upphör bara när de återkallas (kan vara fler än resurserna); märket på resursen visar
+  i anspråk/tillgängliga, röd täljare när inget är ledigt (boningar.md).
 - Hamnar kräver ingen resurs (bara Segling) – Gustaf vill inte ändra det (2026-12-18).
 
 ### Öppet / förslag på nästa steg

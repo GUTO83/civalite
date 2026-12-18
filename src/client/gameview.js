@@ -1246,7 +1246,7 @@ function equipControls(unit) {
     const resName = (RESOURCES[e.resource]?.name ?? e.resource).toLowerCase();
     if (have) {
       panelHints.push(have.lost != null
-        ? `${e.name}: ${home?.name ?? "hemboningen"} har ingen ${resName} till den – försvinner om ${have.lost} ${have.lost === 1 ? "runda" : "rundor"}.`
+        ? `${e.name}: ${home?.name ?? "hemboningen"} har ${have.revoked ? "återkallat anspråket" : `ingen ${resName} till den`} – försvinner om ${have.lost} ${have.lost === 1 ? "runda" : "rundor"}.`
         : have.ready ? `${e.name}: ${what}.` : `${e.name}: klar när din nästa tur börjar.`);
       continue;
     }

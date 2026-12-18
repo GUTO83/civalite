@@ -102,9 +102,15 @@ for (let seed = 1; seed < 120 && cases < 3; seed++) {
       const boarded = applyMove(back, 0, 600, ...Object.values(g.coord(dest))).state;
       ok(boarded.units.find(u => u.id === 600)?.aboard === gal.id && galMp(boarded).mp === 0, "v42: ombordstigning utanför hamn tar galärens förflyttning");
     }
-    // träet försvinner: galären (med lasten) försvinner efter 3 rundor
+    // regelversion 52 (Gustafs beslut 2026-12-18): utan trä finns galären och lasten kvar
     {
-      let s3 = { ...st, improvements: {}, improvedFor: {} };
+      let s5 = { ...st, rulesVersion: 52, improvements: {}, improvedFor: {} };
+      for (let k = 0; k < 5; k++) s5 = endTurn(endTurn({ ...s5, currentSeat: 0 }, 0).state, 1).state;
+      ok(s5.units.find(u => u.id === gal.id)?.uses?.resource === "wood" && s5.units.some(u => u.id === 600), "v52: galären och lasten finns kvar utan trä");
+    }
+    // före version 52: träet försvinner: galären (med lasten) försvinner efter 3 rundor
+    {
+      let s3 = { ...st, rulesVersion: 51, improvements: {}, improvedFor: {} };
       for (let k = 0; k < 2; k++) s3 = endTurn(endTurn({ ...s3, currentSeat: 0 }, 0).state, 1).state;
       ok(s3.units.some(u => u.id === gal.id), "galären ska finnas kvar under nedräkningen");
       // som utrustningen: första turstarten utan trä visar "försvinner om 3 rundor", sedan 3 rundor till

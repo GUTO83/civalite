@@ -187,3 +187,10 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   Stenhuggning och tar 1 sten i anspråk. En boning har bara en mur (`WALLS`): stenmuren ersätter pallisaden när den är klar,
   och en pallisad ersätter stenmuren; en varningsruta frågar först. Kostnad 40 (Claudes förslag).
 - Gustafs önskemål 2026-12-18 (v0.551): pallisaden heter Träpallisad; stenmuren ritas utan torn (Gustaf lägger till dem senare).
+- Gustafs beslut 2026-12-18 (v0.555, regelversion 52): utrustning, enheter, byggnader, broar och fästningar som håller en resurs
+  försvinner bara när anspråket återkallas, inte när boningen förlorar resursen. Anspråken kan därför vara fler än resurserna, och
+  inget nytt som kräver resursen går att göra förrän tillgången är större än anspråken. Före version 52: nedräkning på 3 rundor.
+  Oförändrat: erövras eller raseras boningen räknas dess anspråk som återkallade (version 22), och ett pågående bygge vars resurs
+  förlorats väntar tills en är ledig.
+- Gustafs önskemål 2026-12-18 (v0.555): märket på resursikonen visar i anspråk/tillgängliga (förut lediga/alla), i alla spel;
+  täljaren är röd när den är lika med eller större än nämnaren (`.cw-res-full`).

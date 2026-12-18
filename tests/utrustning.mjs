@@ -69,7 +69,16 @@ for (let g = 0; g < 30; g++) {
   // en annan krigare kan inte få flinta: den är slut
   const other = { id: 999, owner: 0, type: "warrior", ...grid.coord(inside), mp: 2, home: city.id };
   ok(/flinta/.test(equipProblem({ ...state, units: [...state.units, other] }, other, "flintaxe", TECHS) ?? ""), "bara en per flinta");
-  // flintan försvinner: nedräkning GEAR_LOSS_ROUNDS turer, sedan borta; hästen kvar
+  // regelversion 52 (Gustafs beslut 2026-12-18): utan flinta behålls yxan, och ingen ny kan göras
+  {
+    const { [tf]: _b, ...left } = state.improvements;
+    let s = { ...state, rulesVersion: 52, improvements: left };
+    for (let k = 0; k < GEAR_LOSS_ROUNDS + 2; k++) s = round(s);
+    const w = s.units.find(u => u.id === wid);
+    ok(w.gear?.flintaxe && w.gear.flintaxe.lost == null && unitStrength(w) === base + 1, "v52: yxan behålls utan flinta");
+  }
+  state = { ...state, rulesVersion: 51 };
+  // före version 52: flintan försvinner: nedräkning GEAR_LOSS_ROUNDS turer, sedan borta; hästen kvar
   const { [tf]: _a, ...imp } = state.improvements;
   state = { ...state, improvements: imp };
   state = round(state);

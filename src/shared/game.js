@@ -75,6 +75,9 @@ import { GAME_TEMPOS } from "./players.js";
 //      till andra landrutor som från vattnet annars (Gustafs beslut 2026-12-17; version 45: alla landrutor intill hamnen)
 //  45: hästar ger +1 produktion till boningen om den har minst en, som trä (productionRules i resources.js;
 //      Gustafs beslut 2026-12-17; version 44: hästar gav ingen produktion)
+//  52: anspråk upphör bara när de återkallas: räcker boningens resurser inte längre behålls utrustning, enheter, byggnader,
+//      broar och fästningar (ingen nedräkning), och anspråken kan vara fler än resurserna. Inget nytt som kräver resursen går
+//      att göra förrän tillgången är större än anspråken (settleClaims; Gustafs beslut 2026-12-18; version 51: nedräkning)
 //  51: sjöenheter (galären) kostar åter 1 mat per runda som andra enheter (unitUpkeep; Gustafs beslut 2026-12-18;
 //      version 44–50: ingen mat)
 //  44: sjöenheter (galären) kostar inte sin boning någon mat (unitUpkeep; Gustafs beslut 2026-12-17; version 43: 1 mat som andra)
@@ -110,7 +113,7 @@ import { GAME_TEMPOS } from "./players.js";
 //      första steg med alla poäng kvar (Gustafs önskemål 2026-12-15; version 28: som andra steg)
 //  28: en boning som anläggs av en bosättare med hemboning kostar den hemboningen FOUNDED_FOOD (2) mat per runda så länge båda
 //      har samma ägare (city.founder), och en bosättare kan inte överlåtas till en annan boning (Gustafs beslut 2026-12-15)
-export const RULES_VERSION = 51;
+export const RULES_VERSION = 52;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const UNIT_SIGHT = 2;   // pjäser från regelversion 49 (Gustafs beslut 2026-12-18); boningar ser fortfarande SIGHT
@@ -1071,7 +1074,7 @@ export function skipUnit(state, seat, unitId) {
 // ledig av resursen, som sedan är i anspråk så länge figuren har utrustningen (dör figuren blir den
 // ledig). Räcker hemboningens resurser inte längre (rutan förlorad m.m.) börjar en nedräkning på
 // GEAR_LOSS_ROUNDS av ägarens turer; sedan försvinner utrustningen (kommer resursen tillbaka innan
-// dess avbryts nedräkningen). unit.gear = { flintaxe: { city, ready, lost? } }.
+// dess avbryts nedräkningen); från regelversion 52 behålls den tills anspråket återkallas. unit.gear = { flintaxe: { city, ready, lost? } }.
 export const EQUIPMENT = {
   flintaxe: { name: "Flintyxa", resource: "flint", tech: "flintknapping", strength: 1, units: ["warrior"] },
   // teknologin per enhetstyp (Gustafs beslut 2026-12-04): krigare med Hästridning, bågskyttar med Beridet bågskytte
@@ -1137,6 +1140,7 @@ export function equipUnit(state, seat, unitId, item) {
 // resursen så länge; sedan försvinner utrustningen (figuren blir som förut), byggnaden rivs eller fästningen
 // försvinner, och resursen är ledig. Räcker boningens resurser inte (rutan förlorad m.m.) räknar det som inte får
 // plats ned på samma sätt (kommer resursen tillbaka innan dess avbryts nedräkningen; ett återkallande avbryts inte).
+// Från regelversion 52 räknar bara återkallade anspråk ned; de andra behålls även när resursen saknas.
 // Nedräkningen: lost (rundor kvar) och revoked på utrustningen, city.buildingLoss { byggnad: { lost, revoked } }
 // och forts[ruta].lost/revoked.
 // Anspråken i en boning: [{ kind: "gear", unitId, item, resource, lost, revoked } | { kind: "building", building, … }
@@ -1216,8 +1220,8 @@ export function moveClaims(state, seat, prefer = null) {
   return next;
 }
 
-// När spelarens tur börjar (endTurn): påbörjad utrustning blir klar; återkallade anspråk och de som boningen inte
-// längre har resurser till räknar ned och försvinner. Ger { units, cities, forts, bridges, roads }.
+// När spelarens tur börjar (endTurn): påbörjad utrustning blir klar; återkallade anspråk (före regelversion 52 även de som
+// boningen inte längre har resurser till) räknar ned och försvinner. Ger { units, cities, forts, bridges, roads }.
 function settleClaims(state, seat) {
   const techs = playerTechs(state, seat);
   let units = state.units.map(u => (u.owner === seat && u.gear
@@ -1244,7 +1248,7 @@ function settleClaims(state, seat) {
       // de som inte räknar ned behåller först, sedan de som räknat ned minst
       const order = list.filter(c => !c.revoked).sort((a, b) => (b.lost ?? 99) - (a.lost ?? 99));
       const keepSet = new Set();
-      for (const c of order) if (room > 0) { room--; keepSet.add(c); }
+      for (const c of order) if (room > 0 || rulesAtLeast(state, 52)) { room--; keepSet.add(c); }
       for (const c of list) {
         const n = step({ lost: c.lost, revoked: c.revoked }, keepSet.has(c));
         if (c.kind === "gear") units = units.map(u => {

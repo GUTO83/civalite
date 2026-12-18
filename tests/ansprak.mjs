@@ -2,7 +2,7 @@
 // ägarens turer och håller resursen så länge; sedan försvinner det och resursen är ledig. Saknas resursen räknar
 // byggnader och fästningar ned som utrustning gör och rivs.
 import { createGame, foundCity, endTurn, cityTerritory, cityClaims, revokeClaim, cityResourceBalance, GEAR_LOSS_ROUNDS,
-  unitStrength, UNIT_TYPES } from "../src/shared/game.js";
+  unitStrength, UNIT_TYPES, buildResourceProblem } from "../src/shared/game.js";
 import { START_TECHS } from "../src/shared/techs.js";
 import { gridOf } from "../src/shared/grid.js";
 
@@ -49,7 +49,23 @@ for (let g = 0; g < 30 && games < 10; g++) {
   for (let k = 0; k < GEAR_LOSS_ROUNDS; k++) st = round(st);
   ok(!city().buildings?.includes("palisade") && !city().buildingLoss, "pallisaden rivs");
   ok(cityResourceBalance(st, city(), techs).wood?.free === 1, "ett trä ledigt");
-  // fästningen saknar resurs när en trärute går förlorad: räknar ned och försvinner
+  // regelversion 52 (Gustafs beslut 2026-12-18): fler anspråk än resurser – inget försvinner, men inget nytt går att göra
+  // förrän tillgången är större än anspråken; en påbörjad nedräkning upphör, och ett återkallat anspråk försvinner som förut
+  {
+    let s = { ...st, rulesVersion: 52, improvements: { [flintT]: "flint" }, forts: { [fortT]: { owner: 0, city: id, lost: 1 } },
+      cities: st.cities.map(c => (c.id === id ? { ...c, buildings: ["palisade"] } : c)) };
+    const c52 = () => s.cities.find(c => c.id === id), bal = () => cityResourceBalance(s, c52(), techs).wood;
+    for (let k = 0; k < GEAR_LOSS_ROUNDS + 2; k++) s = round(s);
+    ok(s.forts[fortT] && s.forts[fortT].lost == null && c52().buildings.includes("palisade") && !c52().buildingLoss, "v52: allt behålls utan trä");
+    ok(bal().used === 2 && bal().total === 0 && bal().free === 0, "v52: två anspråk på noll trä");
+    s = { ...s, improvements: { [flintT]: "flint", [woodT]: "wood", [fortT]: "wood" } };
+    ok(bal().free === 0 && buildResourceProblem("galley", cityResourceBalance(s, c52(), techs)), "v52: lika många anspråk som trä spärrar");
+    s = revokeClaim({ ...s, improvements: { [flintT]: "flint", [woodT]: "wood" } }, 0, id, { kind: "fort", tile: fortT }).state;
+    for (let k = 0; k < GEAR_LOSS_ROUNDS; k++) s = round(s);
+    ok(!s.forts?.[fortT] && c52().buildings.includes("palisade") && bal().used === 1, "v52: bara det återkallade försvinner");
+  }
+  st = { ...st, rulesVersion: 51 };
+  // före version 52: fästningen saknar resurs när en trärute går förlorad: räknar ned och försvinner
   st = { ...st, improvements: { [flintT]: "flint", [fortT]: "wood" } };   // woodT förlorad: 1 trä kvar, fästningen behåller
   st = round(st);
   ok(st.forts[fortT] && st.forts[fortT].lost == null, "fästningen behåller ett trä");
