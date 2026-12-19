@@ -223,3 +223,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-19 (v0.587): stenålderns bågskytt: brun dräkt som krigarens skinn (`F.fur`) i stället för spelarfärg (sockeln visar
   ägaren), axlar i hudfärg, armarna rakt ut från axeln (`limb`) och höger hand om bågens grepp. Bågen (leden "bow") sitter i höger arm,
   så att den följer armen när han går och skjuter. Samma grepp på tidiga antikens bågskytt (Claudes val; den hade samma glapp).
+- Gustafs önskemål 2026-12-19 (v0.593): båda bågskyttarnas bågarm är mer sträckt framåt, så att bågen hålls framför kroppen.

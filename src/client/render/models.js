@@ -513,7 +513,7 @@ function ancientArcher(color) {
   const bow = new THREE.Group();
   bow.add(bowMesh, part(cyl(0.013, 0.013, 0.045, 6), BRONZE, 0, 0, 0.046));             // grepp
   // handen håller om greppet, och bågen följer armen (Gustafs önskemål 2026-12-19)
-  const hand = [0.04, -0.105, 0.075];
+  const hand = [0.03, -0.062, 0.145];   // armen sträckt framåt, bågen framför kroppen (2026-12-19)
   bow.position.z = -0.046;
   g.add(joint("armR", 0.092, 0.405, 0, ...limb(hand, 0.03, TUNIC),
     joint("bow", ...hand, bow, part(cyl(0.003, 0.003, 0.34, 3), CLOTH, 0, 0, -0.058))));
@@ -548,7 +548,7 @@ const BUILDERS = {
     const bow = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.012, 4, 10, Math.PI), mat(WOOD)), R = 0.16;
     bow.rotation.set(0, Math.PI / 2, Math.PI / 2); bow.castShadow = true;   // lodrät, bågen buktar framåt (+z), strängen bakom
     bow.position.z = -R;
-    const hand = [0.044, -0.096, 0.082];
+    const hand = [0.034, -0.058, 0.138];   // armen sträckt framåt, bågen framför kroppen (2026-12-19)
     g.add(joint("armR", 0.084, 0.352, 0, ...limb(hand, 0.028, SKIN),
       joint("bow", ...hand, bow, part(cyl(0.004, 0.004, 0.32, 3), CLOTH, 0, 0, -R))));   // båge och sträng
     g.add(part(cyl(0.035, 0.03, 0.18, 6), F.quiver, -0.06, 0.34, -0.08, 0.3, 0, 0.2));  // koger
