@@ -484,6 +484,7 @@ export function showGame(data, { keepCamera = false } = {}) {
     + JSON.stringify(pv.map.resources ?? {}) + JSON.stringify(pv.map.improvements ?? {})
     + JSON.stringify(pv.map.roads ?? {}) + Object.entries(pv.map.harbors ?? {}).map(([k, h]) => `${k}:${h.shore ?? ""}`).join(",") + cityTiles.join(",")
     + "f" + Object.keys(pv.map.forts ?? {}).join(",")   // vägen går genom fästningens port
+    + "w" + Object.entries(pv.map.wrecks ?? {}).filter(([, w]) => w.bridge).map(([k, w]) => k + w.bridge).join(",")   // förstörda broar
     + Object.entries(pv.map.bridges ?? {}).filter(([, b]) => b?.kind === "stone").map(([k]) => k).join(",");   // stenbroar ritas i stenfärg
   if (!shown || shown.exploredKey !== exploredKey || shown.code !== game.code) {
     if (shown?.terrain) { view.scene.remove(shown.terrain.group); shown.terrain.dispose(); }
@@ -665,6 +666,17 @@ function drawUnits(hidden = null, hiddenCities = null) {
     fort.traverse(o => { o.userData.tileIndex = i; });
     pieces.add(fort);
   }
+  // lämningar efter förstörda fästningar (Gustafs önskemål 2026-12-19); förstörda broar ritas i terrain.js
+  for (const [k, w] of Object.entries(pv.map.wrecks ?? {})) {
+    const i = Number(k);
+    if (!w.fort || pv.map.forts?.[i]) continue;
+    const { q, r } = gridOf(pv.map).coord(i), { x, z } = tilePos(q, r), base = standY(q, r);
+    const ground = (lx, lz) => { const h = shown.terrain.hillHeight(i, lx, lz); return h == null ? 0 : h - base; };
+    const ruin = w.fort === "stone" ? makeStoneWall(ground, roadGates(i), null, { ruined: true, seed: i }) : makePalisade(ground, i, roadGates(i), { rampart: true, ruined: true });
+    ruin.position.set(x, base, z);
+    ruin.traverse(o => { o.userData.tileIndex = i; });
+    pieces.add(ruin);
+  }
   drawBorders(hiddenCities);
   drawCityBadges();
   // på en ruta kan det stå en militär och en civil enhet: ställ dem bredvid varandra
@@ -707,7 +719,8 @@ function drawUnits(hidden = null, hiddenCities = null) {
 // Sidorna (0–5, som i makePalisade) där en väg går ut ur rutan: mot grannar med väg, och från en vägruta även
 // mot en boning. Sida k ligger i riktningen 120° + 60°·k.
 function roadGates(i) {
-  const pv = shown.data.view, roads = pv.map.roads ?? {}, harbors = pv.map.harbors ?? {};
+  const pv = shown.data.view, harbors = pv.map.harbors ?? {};
+  const roads = { ...Object.fromEntries(Object.entries(pv.map.wrecks ?? {}).filter(([, w]) => w.bridge).map(([k]) => [k, 1])), ...(pv.map.roads ?? {}) };   // även vägen till en förstörd bro
   const cityTiles = new Set(pv.cities.map(c => tileIndex(c.q, c.r))), isCity = cityTiles.has(i);
   if (!roads[i] && !isCity) return [];
   // en väg på rutan hamnens brygga går ut från fortsätter fram till bryggan (Gustafs önskemål 2026-12-17)
@@ -2019,8 +2032,11 @@ function showTileInfo(panel, i) {
   // hamn på rutan: syns i rubriken och på en egen rad (Gustafs önskemål 2026-12-17)
   const harbor = pv.map.harbors?.[i];
   if (harbor) titleRes.unshift("Hamn");
+  // lämningar: bara en upplysning, de har inga egenskaper (Gustafs önskemål 2026-12-19)
+  const wreck = pv.map.wrecks?.[i];
+  if (wreck?.fort && !pv.map.forts?.[i]) titleRes.push(wreck.fort === "stone" ? "Förstörd stenfästning" : "Nedbränd träfästning");
   // anlagd väg i rubriken: "Skog med väg · Vilt", över en flod "Fält med flod och bro" (Gustafs önskemål 2026-12-19)
-  const features = [river ? "flod" : null, !city && hasRoad(pv, i) ? (river ? "bro" : "väg") : null].filter(Boolean);
+  const features = [river ? "flod" : null, !city && hasRoad(pv, i) ? (river ? "bro" : "väg") : wreck?.bridge ? "förstörd bro" : null].filter(Boolean);
   const title = Object.assign(document.createElement(city ? "span" : "b"),
     { textContent: terrainInfo(t).name + (features.length ? ` med ${features.join(" och ")}` : "") + (titleRes.length ? ` · ${titleRes.join(", ")}` : "") });
   kids.push(title);

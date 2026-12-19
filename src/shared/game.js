@@ -1028,8 +1028,17 @@ export function destroyHarbor(state, seat, unitId) {
   const next = owner == null ? { ...state, units } : worsenRelation({ ...state, units }, seat, owner, "hostile");
   return { state: next, event: { type: "raze", seat, payload: { unitId, kind: "harbor", tile: i, at: [unit.q, unit.r], ...(owner != null ? { owner } : {}) } } };
 }
+// Lämningar (Gustafs önskemål 2026-12-19): en förstörd fästning eller bro syns kvar som ruin men har inga egenskaper och håller
+// ingen resurs. state.wrecks: { rutindex: { fort?: "wood" | "stone", bridge?: "wood" | "stone" } } (map.wrecks i vyn). De försvinner när
+// en ny fästning respektive bro står klar på rutan eller en boning anläggs där. Återkallade försvinner helt (materialet tas hem).
+const addWreck = (wrecks, i, what, kind) => { wrecks[i] = { ...(wrecks[i] ?? {}), [what]: kind === "stone" ? "stone" : "wood" }; };
+const clearWreck = (wrecks, i, what) => {
+  if (!wrecks[i]) return;
+  const { [what]: _w, ...rest } = wrecks[i];
+  if (Object.keys(rest).length) wrecks[i] = rest; else delete wrecks[i];
+};
 function razeDone(state, p) {
-  const grid = gridOf(state.map);
+  const grid = gridOf(state.map), wrecks = { ...(state.wrecks ?? {}) };
   const improvements = { ...(state.improvements ?? {}) }, improvedFor = { ...(state.improvedFor ?? {}) };
   const roads = { ...(state.roads ?? {}) }, bridges = { ...(state.bridges ?? {}) }, pillaged = { ...(state.pillaged ?? {}) };
   const forts = { ...(state.forts ?? {}) }, harbors = { ...(state.harbors ?? {}) };
@@ -1041,9 +1050,10 @@ function razeDone(state, p) {
     if (raze.kind === "harbor") {
       if (harbors[i] != null) { delete harbors[i]; razed.push({ kind: "harbor", tile: i, at: [u.q, u.r], unitId: u.id }); }
     } else if (raze.kind === "fort") {
-      if (forts[i] != null) { delete forts[i]; razed.push({ kind: "fort", tile: i, at: [u.q, u.r], unitId: u.id }); }
+      if (forts[i] != null) { addWreck(wrecks, i, "fort", forts[i].kind); delete forts[i]; razed.push({ kind: "fort", tile: i, at: [u.q, u.r], unitId: u.id }); }
     } else if (raze.kind === "bridge") {
       if (roads[i] != null && hasRiver(state.map, i)) {
+        addWreck(wrecks, i, "bridge", bridges[i]?.kind);
         delete roads[i]; delete bridges[i];
         razed.push({ kind: "bridge", tile: i, at: [u.q, u.r], unitId: u.id });
       }
@@ -1059,7 +1069,7 @@ function razeDone(state, p) {
     }
     return rest;
   });
-  return { units, improvements, improvedFor, roads, bridges, forts, harbors, pillaged, razed };
+  return { units, improvements, improvedFor, roads, bridges, forts, harbors, pillaged, wrecks, razed };
 }
 
 // Om förskansningen blir klar direkt: figuren står på en av ägarens boningar (regelversion 39). world: spelet eller vyn.
@@ -1495,6 +1505,7 @@ export function foundCity(state, seat, unitId) {
     ...(state.improvedFor ? { improvedFor: without(state.improvedFor) } : {}),
     ...(state.forts ? { forts: without(state.forts) } : {}),   // en träfästning där försvinner
     ...(state.bridges ? { bridges: without(state.bridges) } : {}),
+    ...(state.wrecks ? { wrecks: without(state.wrecks) } : {}),
     ...(state.pillaged ? { pillaged: without(state.pillaged) } : {}) };
   const explored = new Set(state.explored[seat]);
   for (const i of visibleTiles(next, seat)) explored.add(i);
@@ -2014,6 +2025,8 @@ export function playerView(state, seat) {
       roads: Object.fromEntries(Object.entries(state.roads ?? {}).filter(([i]) => explored.has(Number(i)))),
       // ruiner efter förstörda förädlingar på utforskade rutor
       pillaged: Object.fromEntries(Object.entries(state.pillaged ?? {}).filter(([i]) => explored.has(Number(i)))),
+      // lämningar efter förstörda fästningar och broar på utforskade rutor
+      wrecks: Object.fromEntries(Object.entries(state.wrecks ?? {}).filter(([i]) => explored.has(Number(i)))),
       // hamnar på utforskade rutor, med ägaren (boningens ägare)
       harbors: Object.fromEntries(Object.entries(state.harbors ?? {}).filter(([i]) => explored.has(Number(i)))
         .map(([i, h]) => [i, { ...(harborOwner(state, Number(i)) === seat ? { owner: seat, city: h.city, ...(h.pick ? { pick: true } : {}) } : { owner: harborOwner(state, Number(i)) }),
@@ -2594,7 +2607,7 @@ export function endTurn(state, seat) {
   const roads = { ...(state.roads ?? {}) };
   const forts = { ...(state.forts ?? {}) };
   const bridges = { ...(state.bridges ?? {}) };
-  const harbors = { ...(state.harbors ?? {}) };
+  const harbors = { ...(state.harbors ?? {}) }, wrecks = { ...(state.wrecks ?? {}) };
   const improved = [], roadsBuilt = [], fortsBuilt = [];
   next.units = next.units.map(u => {
     if (u.owner !== p || !u.work) return u;
@@ -2604,6 +2617,7 @@ export function endTurn(state, seat) {
       roads[u.work.tile] = 1; roadsBuilt.push(u.work.tile);
       if (u.work.bridge) {
         // bron håller trät (stenbron stenen); en bro av det andra slaget ersätts (Gustafs beslut 2026-12-18)
+        clearWreck(wrecks, u.work.tile, "bridge");
         bridges[u.work.tile] = { owner: u.owner, city: u.work.city, ...(u.work.kind === "stone" ? { kind: "stone" } : {}) };
         if (rulesAtLeast(state, 19)) return null;   // regelversion 19 (Gustafs önskemål 2026-12-13): bron förbrukar arbetaren
       }
@@ -2616,6 +2630,7 @@ export function endTurn(state, seat) {
     }
     else if (u.work.fort) {   // träfästningen står klar; arbetaren förbrukas
       // stenfästning (work.kind); en fästning av det andra slaget där ersätts (Gustafs beslut 2026-12-18)
+      clearWreck(wrecks, u.work.tile, "fort");
       forts[u.work.tile] = { owner: u.owner, city: u.work.city, ...(u.work.kind === "stone" ? { kind: "stone" } : {}) };
       fortsBuilt.push(u.work.tile);
       return null;
@@ -2633,13 +2648,14 @@ export function endTurn(state, seat) {
   next.improvedFor = improvedFor;
   next.roads = roads;
   if (Object.keys(forts).length) next.forts = forts;
+  if (state.wrecks) next.wrecks = wrecks;
   if (Object.keys(harbors).length) next.harbors = harbors;
   if (Object.keys(bridges).length) next.bridges = bridges;
   // figurer som bränner (en hel runda, Gustafs önskemål 2026-12-07): det de bränner försvinner nu, om de inte anfallits
   const rz = razeDone(next, p), razed = rz.razed;
   next.units = rz.units;   // unit.raze tas bort även när det inte fanns något kvar att förstöra
   if (razed.length) {
-    Object.assign(next, { improvements: rz.improvements, improvedFor: rz.improvedFor, roads: rz.roads, pillaged: rz.pillaged });
+    Object.assign(next, { improvements: rz.improvements, improvedFor: rz.improvedFor, roads: rz.roads, pillaged: rz.pillaged, wrecks: rz.wrecks });
     if (next.bridges) next.bridges = rz.bridges;
     if (next.forts) next.forts = rz.forts;
     if (next.harbors) next.harbors = rz.harbors;

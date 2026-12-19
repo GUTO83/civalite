@@ -90,6 +90,8 @@ for (let g = 0; g < 25; g++) {
       expectError(() => destroyBridge({ ...started, units: [{ ...started.units[0], mp: 2 }] }, 0, 8), "bränner redan");
       const gone = round(started);
       ok(!gone.roads[river] && gone.roads[a] && !gone.units[0].raze, "bron borta efter en runda, vägarna kvar");
+      ok(gone.wrecks?.[river]?.bridge === "wood", "ingen lämning efter bron");
+      ok(reachableTiles({ ...gone, currentSeat: 0 }, w).get(river)?.viaRiver === false, "en förstörd bro räknas som bro");
       ok(JSON.stringify(gone.relations ?? {}) === JSON.stringify(bw.relations ?? {}), "egen bro (eller utan ägare): relationen påverkas inte");
       // någon annans bro (Gustafs önskemål 2026-12-13): fientlig redan när det börjar; krig förblir krig
       const theirs = { ...bw, bridges: { [river]: { owner: 1, city: 99 } }, met: [[1], [0]] };

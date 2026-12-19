@@ -170,3 +170,8 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   avdrag (t.ex. i kanot) och "Skjuter – tar ingen skada" visas som förut.
 - Gustafs önskemål 2026-12-19 (v0.586): beskedet efter ett eget anfall nämner enhetens sort ("Din krigare tog 3 i skada …", "Din krigare
   föll i striden") i stället för "Din figur".
+- Gustafs önskemål 2026-12-19 (v0.610): förstörda fästningar och broar syns kvar som lämningar utan egenskaper och resursåtgång
+  (`state.wrecks`, i vyn `map.wrecks` på utforskade rutor). Träfästning: samma modell svartbränd, med luckor och nedfallna stockar; stenfästning: raserade
+  murar och nedfallna block; bro (trä och sten): vägen och brofästena kvar, resten löper ned i vattnet, ingen båt. Claudes val: lämningen försvinner när en ny
+  fästning eller bro står klar där eller en boning anläggs, den står i rutans rubrik, och en återkallad fästning eller bro försvinner helt som förut
+  (materialet tas hem). Ingen ny regelversion; sådant som förstörts före v0.610 har ingen lämning.

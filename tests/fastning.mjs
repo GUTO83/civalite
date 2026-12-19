@@ -82,6 +82,13 @@ for (let g = 0; g < 30 && games < 12; g++) {
   expectError(() => destroyFort({ ...started, units: started.units.map(u => (u.id === enemy.id ? { ...u, mp: 2 } : u)) }, 1, enemy.id), "förstör redan");
   const done = endTurn(endTurn(started, 1).state, 0).state;
   ok(done.forts[i] == null && !done.units.find(u => u.id === enemy.id).raze, "träfästningen försvann inte när turen började");
+  // lämningen syns kvar utan egenskaper, och försvinner när en ny fästning står klar (Gustafs önskemål 2026-12-19)
+  ok(done.wrecks?.[i]?.fort === "wood" && playerView(done, 1).map.wrecks[i]?.fort === "wood" && playerView(done, 1).map.forts[i] == null, "ingen lämning");
+  const doneStone = endTurn(endTurn(destroyFort({ ...st, forts: { [i]: { owner: 0, city: 99, kind: "stone" } } }, 1, enemy.id).state, 1).state, 0).state;
+  ok(doneStone.wrecks?.[i]?.fort === "stone", "lämningen är inte av sten");
+  const worker = { id: 901, owner: 1, type: "worker", q: enemy.q, r: enemy.r, mp: 0, work: { tile: i, fort: true, left: 1, city: 99 } };
+  const rebuilt = endTurn(endTurn({ ...done, units: [...done.units, worker] }, 1).state, 0).state;
+  ok(rebuilt.forts[i] && !rebuilt.wrecks?.[i], "lämningen finns kvar efter ny fästning");
   // flyttade figuren därifrån: inget händer
   const moved = { ...started, units: started.units.map(u => (u.id === enemy.id ? { ...u, ...grid.coord(grid.neighbors(i).find(n => n.j !== undefined).j) } : u)) };
   ok(endTurn(endTurn(moved, 1).state, 0).state.forts[i] != null, "försvann fast figuren gått");

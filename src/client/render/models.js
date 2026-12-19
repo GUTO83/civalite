@@ -1082,7 +1082,8 @@ let palisadeGeo = null;
 // radius: hörnens avstånd från mitten (standard PALISADE_R). rampart: en låg jordvall under muren (träfästningen).
 const RAMPART_H = 0.05, RAMPART_W = 0.065;   // vallens höjd och halva bredd vid foten
 // river(x, z): avståndet till en flods mitt; där floden går ut och in genom muren står inga stockar
-export function makePalisade(groundAt = null, seed = 0, gates = null, { radius = PALISADE_R, rampart = false, river = null } = {}) {
+export function makePalisade(groundAt = null, seed = 0, gates = null, { radius = PALISADE_R, rampart = false, river = null, ruined = false } = {}) {
+  // ruined: nedbränd (Gustafs önskemål 2026-12-19): svarta, avbrända och lutande stockar, luckor, nedfallna stockar och sotig vall
   const lift = rampart ? RAMPART_H : 0;   // stockarna och slån står uppe på vallen
   const gate = new Set(gates?.length ? gates : [GATE_EDGE]);
   palisadeGeo ??= {
@@ -1108,20 +1109,39 @@ export function makePalisade(groundAt = null, seed = 0, gates = null, { radius =
     }
   }
   const g = new THREE.Group();
-  const shafts = new THREE.InstancedMesh(palisadeGeo.stake, mat(C.palisade), stakes.length);
-  const tips = new THREE.InstancedMesh(palisadeGeo.tip, mat(C.palisadeTip), stakes.length);
+  if (ruined) {
+    const left = stakes.filter(() => rnd() > 0.3);
+    stakes.length = 0;
+    for (const [x, z, h, , , w] of left) {
+      const lean = rnd() < 0.2 ? 0.9 : 0.25;
+      stakes.push([x, z, h * (0.3 + rnd() * 0.6), (rnd() - 0.5) * lean, (rnd() - 0.5) * lean, w]);
+    }
+    // nedfallna stockar innanför och utanför muren
+    for (let k = 0; k < 9; k++) {
+      const a = (k + rnd() * 0.7) / 9 * Math.PI * 2, r = radius * (rnd() < 0.5 ? 0.76 : 0.97), x = Math.cos(a) * r, z = Math.sin(a) * r;
+      if (river && river(x, z) < RIVER_CLEAR) continue;
+      const len = 0.14 + rnd() * 0.1, log = new THREE.Mesh(palisadeGeo.stake, mat(k % 3 ? C.charred : C.ember));
+      log.scale.set(1, len, 1);
+      log.position.set(x, ground(x, z) + 0.026, z);
+      log.rotation.set(Math.PI / 2, 0, rnd() * 6.28);
+      log.castShadow = true;
+      g.add(log);
+    }
+  }
+  const shafts = new THREE.InstancedMesh(palisadeGeo.stake, mat(ruined ? C.charred : C.palisade), stakes.length);
+  const tips = new THREE.InstancedMesh(palisadeGeo.tip, mat(ruined ? C.ember : C.palisadeTip), stakes.length);
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3();
   stakes.forEach(([x, z, h, tx, tz, w], i) => {
     const y = ground(x, z) + lift - 0.04;   // en bit ned i marken (eller vallen)
     q.setFromEuler(e.set(tx, 0, tz));
     shafts.setMatrixAt(i, m.compose(v.set(x, y, z), q, sc.set(w, h, w)));
     const top = new THREE.Vector3(0, h, 0).applyQuaternion(q);
-    tips.setMatrixAt(i, m.compose(v.set(x + top.x, y + top.y, z + top.z), q, sc.set(w, 1, w)));
+    tips.setMatrixAt(i, m.compose(v.set(x + top.x, y + top.y, z + top.z), q, sc.set(w, ruined ? 0.35 : 1, w)));
   });
   for (const im of [shafts, tips]) { im.castShadow = true; im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); }
   g.add(shafts, tips);
   // tvärslå på insidan av varje sida (två bitar på sidan med porten)
-  for (let k = 0; k < 6; k++) {
+  for (let k = 0; k < (ruined ? 0 : 6); k++) {
     const [ax, az] = corner(k), [bx, bz] = corner(k + 1);
     const pieces = gate.has(k) ? [[0.02, 0.36], [0.64, 0.98]] : [[0.02, 0.98]];
     for (const [t0, t1] of pieces) {
@@ -1135,7 +1155,7 @@ export function makePalisade(groundAt = null, seed = 0, gates = null, { radius =
       g.add(rail);
     }
   }
-  if (rampart) g.add(makeRampart(corner, gate, ground));
+  if (rampart) g.add(makeRampart(corner, gate, ground, ruined));
   return g;
 }
 
@@ -1143,7 +1163,8 @@ export function makePalisade(groundAt = null, seed = 0, gates = null, { radius =
 // murkrön (tänder) överst och öppningar vid portarna (tornen tas bort tills vidare, Gustafs önskemål 2026-12-18). Blocken är
 // instanser (få ritanrop). Används också för stenfästningen.
 let stoneGeo = null;
-export function makeStoneWall(groundAt = null, gates = null, river = null) {
+// ruined: förstörd (Gustafs önskemål 2026-12-19): murarna är raserade till olika höjd, med luckor och nedfallna block
+export function makeStoneWall(groundAt = null, gates = null, river = null, { ruined = false, seed = 0 } = {}) {
   const gate = new Set(gates?.length ? gates : [GATE_EDGE]);
   stoneGeo ??= { block: new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0) };
   const ground = (x, z) => (groundAt ? groundAt(x, z) ?? 0 : 0);
@@ -1170,6 +1191,20 @@ export function makeStoneWall(groundAt = null, gates = null, river = null) {
     im.castShadow = true; im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere();
     return im;
   };
+  if (ruined) {
+    let n = seed * 9301 + 49297;
+    const rnd = () => { n = (n * 9301 + 49297) % 233280; return n / 233280; };
+    const p1 = rnd() * 6, p2 = rnd() * 6, rubble = [], loose = [];
+    const left = wall.map(([x, z, a, l], k) => [x, z, a, l, 0.1 + 0.09 * Math.sin(k * 0.42 + p1) + 0.05 * Math.sin(k * 1.1 + p2) + (rnd() - 0.5) * 0.05]).filter(w => w[4] > 0.045);
+    for (let k = 0; k < 34; k++) {
+      const w = wall[Math.floor(rnd() * wall.length)], f = 1 + (rnd() - 0.5) * 0.34, x = w[0] * f, z = w[1] * f;
+      if (river && river(x, z) < RIVER_CLEAR) continue;
+      (k % 3 ? rubble : loose).push([x, z, rnd() * 3, 0.035 + rnd() * 0.035]);
+    }
+    g.add(inst(left, C.stoneWall, ([, , , l, h]) => [l, Math.min(H, h + 0.03), T, -0.03]));
+    g.add(inst(rubble, C.stoneWall, ([, , , l]) => [l, 0.04, 0.04, -0.008]), inst(loose, C.stoneWallTop, ([, , , l]) => [l * 1.2, 0.05, 0.045, -0.008]));
+    return g;
+  }
   g.add(inst(wall, C.stoneWall, ([, , , l]) => [l, H, T, -0.03]));
   g.add(inst(crown, C.stoneWallTop, ([, , , l]) => [l, 0.035, T * 1.1, H - 0.03]));
   return g;
@@ -1177,8 +1212,8 @@ export function makeStoneWall(groundAt = null, gates = null, river = null) {
 
 // Jordvallen under muren: en låg vall längs sexkanten (genomskärning: fot inne, krön, fot ute), som följer
 // marken och har öppningar vid portarna. Punkterna skalas radiellt, så att hörnen möts utan glipor.
-let rampartMat = null;
-function makeRampart(corner, gate, ground) {
+let rampartMat = null, burntRampartMat = null;
+function makeRampart(corner, gate, ground, burnt = false) {
   const pos = [], STEPS = 10;
   const r0 = Math.hypot(...corner(0));
   const prof = [[-RAMPART_W, -0.01], [-RAMPART_W * 0.35, RAMPART_H], [RAMPART_W * 0.35, RAMPART_H], [RAMPART_W, -0.01]];
@@ -1205,7 +1240,8 @@ function makeRampart(corner, gate, ground) {
   geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
   geo.computeVertexNormals();
   rampartMat ??= Object.assign(material(C.rampart, "figure", { side: THREE.DoubleSide }), PIECE_STENCIL);
-  const m = new THREE.Mesh(geo, rampartMat);
+  burntRampartMat ??= Object.assign(material(C.rampartBurnt, "figure", { side: THREE.DoubleSide }), PIECE_STENCIL);
+  const m = new THREE.Mesh(geo, burnt ? burntRampartMat : rampartMat);
   m.castShadow = true; m.receiveShadow = true;
   return m;
 }

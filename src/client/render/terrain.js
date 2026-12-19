@@ -244,7 +244,10 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
   const ROAD_W = 0.12, ROAD_BRIDGE_IN = 0.13, ROAD_BRIDGE_OUT = 0.21;
   const ROAD_RGB = new THREE.Color(tone(T.road)).toArray(), BRIDGE_RGB = new THREE.Color(tone(T.bridge)).toArray();
   const STONE_BRIDGE_RGB = new THREE.Color(tone(T.stoneBridge)).toArray();
-  const stoneBridge = i => map.bridges?.[i]?.kind === "stone";   // stenbro (Gustafs beslut 2026-12-18): träbrons form i stenfärg
+  // förstörd bro (map.wrecks, Gustafs önskemål 2026-12-19): vägen och brofästena ritas kvar, men bron är av
+  const brokenBridge = i => (map.roads?.[i] ? null : map.wrecks?.[i]?.bridge ?? null);
+  const roadAt = j => !!map.roads?.[j] || !!brokenBridge(j);   // väg att rita
+  const stoneBridge = i => map.bridges?.[i]?.kind === "stone" || brokenBridge(i) === "stone";   // stenbro (Gustafs beslut 2026-12-18): träbrons form i stenfärg
   // Slitna grusvägar (Gustafs önskemål 2026-12-18): tvärsnittet har en ljusare, upptrampad mitt och mörkare kanter, i skarpa
   // ytor utan toning (Gustafs önskemål 2026-12-19: den tonade vägen såg suddig ut). Bredden varierar lite längs vägen men är alltid ROAD_W i bandets ändar, så att
   // rutorna möts jämnt. Varje hörn följer markens höjd; på bron (bs = 1) är bandet plant och i brons färg.
@@ -381,6 +384,18 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
         }
         prev = [wx, top, wz];
       });
+    }
+  };
+
+  // Rester av en förstörd bro i vattnet: några sneda plankor eller stenblock som sticker upp ur ytan
+  const addBridgeDebris = (x, z, mid, cross, y, stone) => {
+    const along = [-cross[1], cross[0]], m = material(stone ? T.stoneBridge : T.bridge, "figure");
+    for (const [a, c, ry, tilt, l] of [[0.1, 0.02, 0.5, 0.35, 0.11], [0.17, -0.05, 2.1, -0.3, 0.08], [-0.02, 0.01, 1.2, 0.45, 0.09], [0.26, 0.03, 0.1, 0.2, 0.07]]) {
+      const b = new THREE.Mesh(stone ? new THREE.BoxGeometry(l * 0.6, 0.045, 0.045) : new THREE.BoxGeometry(l, 0.012, 0.03), m);
+      b.position.set(x + mid[0] + along[0] * a + cross[0] * c, y + 0.004, z + mid[1] + along[1] * a + cross[1] * c);
+      b.rotation.set(0, ry, tilt);
+      b.castShadow = true; b.userData.ownGeometry = true; b.userData.fogTile = curTile;
+      group.add(b);
     }
   };
 
@@ -646,13 +661,13 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
 
     // Väg: slingrande grusband från rutans mitt till kanten mot varje granne med väg (eller boning); där
     // bandet korsar floden lyfts det till en bro. En väg utan grannar blir en kort bit i mitten.
-    const roadHere = !!map.roads?.[i];
+    const roadHere = roadAt(i);
     // hamnen j: landrutan bryggan går ut från (som harborShore i reglerna); vägen där går fram till bryggan
     // (Gustafs önskemål 2026-12-17)
     const harborFrom = j => (map.harbors?.[j] ? map.harbors[j].shore ?? grid.neighbors(j).find(({ j: k }) => k !== undefined && !isSea(map.terrain[k]))?.j : undefined);
     if (roadHere || cityTiles.has(i)) {
       const toward = grid.neighbors(i).filter(({ j }) => j !== undefined && isShown(j)
-        && (roadHere ? map.roads?.[j] || cityTiles.has(j) || harborFrom(j) === i : map.roads?.[j])).map(({ d, j }) => roadEdge(i, d, j));
+        && (roadHere ? roadAt(j) || cityTiles.has(j) || harborFrom(j) === i : roadAt(j))).map(({ d, j }) => roadEdge(i, d, j));
       const rnd = roadRng(i, i);   // egen slump, så att träd och stenar står kvar när vägen byggs
       const lines = riverLines.get(i);
       const line = (a, b, n) => Array.from({ length: n + 1 }, (_, s) => [a[0] + (b[0] - a[0]) * s / n, a[1] + (b[1] - a[1]) * s / n]);
@@ -661,6 +676,8 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
       const camp = kind != null ? campAt(i, x, z) : null;
       const spots = cityTiles.has(i) ? [] : [...(map.resources?.[i] ? [{ x: -0.42, z: -0.3, r: 0.34 }] : []),
         ...(kind != null ? [{ x: camp?.x ?? 0.22, z: camp?.z ?? -0.34, r: 0.33 + 0.08 }] : [])];   // sist: byggnaden går före resursen
+      const broken = brokenBridge(i);
+      let stubs = [];
       let segs, bridgeSeg = null, roadMid = null, joints = toward;
       // en boning på en flod har också en bro, den fungerar som en (Gustafs önskemål 2026-12-14)
       if ((roadHere || cityTiles.has(i)) && lines?.length && lines[0].length > 1) {
@@ -671,6 +688,12 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
         const ends = [[mid[0] - cross[0] * L, mid[1] - cross[1] * L], [mid[0] + cross[0] * L, mid[1] + cross[1] * L]];
         segs = [line(ends[0], ends[1], 12)];
         bridgeSeg = segs[0];
+        if (broken) {   // två brofästen som löper ned i vattnet
+          stubs = ends.map((e, n) => line(e, [mid[0] + cross[0] * (n ? 0.04 : -0.04), mid[1] + cross[1] * (n ? 0.04 : -0.04)], 10));
+          segs = [...stubs];
+          bridgeSeg = null;
+          addBridgeDebris(x, z, mid, cross, WATER_LEVEL + surf(mid[0], mid[1]), stoneBridge(i));
+        }
         joints = [...toward, ...ends.map(p => ({ p, out: cross }))];
         for (const { p: e, out } of toward) {
           const sgn = (e[0] - mid[0]) * cross[0] + (e[1] - mid[1]) * cross[1] >= 0 ? 1 : -1;
@@ -688,13 +711,16 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
         segs = roadCurves(toward, roadMid, rnd);
         if (!segs.length && roadHere) segs.push(Array.from({ length: 9 }, (_, s) => [-0.2 + 0.05 * s, 0.035 * Math.sin(s * 0.9)]));
       }
-      if (spots.length) segs = segs.map(pts => (pts === bridgeSeg ? pts : roundSpots(pts, spots, roadMid && toward.length > 2 && pts.length > 19 ? [18] : [])));
+      if (spots.length) segs = segs.map(pts => (pts === bridgeSeg || stubs.includes(pts) ? pts : roundSpots(pts, spots, roadMid && toward.length > 2 && pts.length > 19 ? [18] : [])));
       for (const pts of segs) {
         const ys = [], bs = [];
         for (const [px, pz] of pts) {
           const b = lines ? 1 - smooth(ROAD_BRIDGE_IN, ROAD_BRIDGE_OUT, distToLines(lines, px, pz)) : 0;   // 1 = på bron
           // bron välver sig lite över vattnet (Gustafs önskemål 2026-12-06: tydligare bro)
-          ys.push(LAND_TOP + ROAD_Y + surf(px, pz) + b * 0.042 + (pts === bridgeSeg ? b * 0.035 : 0));
+          const y = LAND_TOP + ROAD_Y + surf(px, pz) + b * 0.042 + (pts === bridgeSeg ? b * 0.035 : 0);
+          // avbruten bro: från fästet ned under vattenytan mot mitten
+          const sunk = stubs.includes(pts) ? 1 - smooth(0.04, 0.17, distToLines(lines, px, pz)) : 0;
+          ys.push(y + (WATER_LEVEL + surf(px, pz) - 0.03 - y) * sunk);
           bs.push(b);
         }
         const w1 = rnd() * 6, w2 = rnd() * 6;
@@ -702,6 +728,7 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
           width: s => 1 + Math.sin(Math.PI * s) ** 2 * (0.06 * Math.sin(s * 5 + w1) + 0.03 * Math.sin(s * 9 + w2)) });
         // i en boning inga räcken: de stack upp genom foten på figurer som står där (Gustafs önskemål 2026-12-15)
         if (pts === bridgeSeg && !cityTiles.has(i)) addRailings(x, z, pts, ys, bs, stoneBridge(i) ? stoneRailMat : railMat);
+        if (stubs.includes(pts)) addRailings(x, z, pts, ys, pts.map((p, k) => (distToLines(lines, ...p) > 0.09 ? bs[k] : 0)), stoneBridge(i) ? stoneRailMat : railMat);
         riverPts.push(...pts);   // ingen dekor på vägen
       }
       // där tre vägar möts eller vägen tar slut: en liten plan (inte i en boning, där är marken redan trampad)
@@ -711,7 +738,7 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
       }
       // en liten roddbåt på floden bredvid bron (Gustafs beslut 2026-12-05): punkten på floden en bit från vägen,
       // närmast mitten; båten ligger längs floden
-      if (roadHere && lines) {
+      if (roadHere && lines && !broken) {   // ingen båt vid en förstörd bro
         let best = null;
         for (const pts of lines) for (let k = 0; k < pts.length - 1; k++) {
           const [px, pz] = pts[k], gap = distToLines(segs, px, pz), r = Math.hypot(px, pz);
