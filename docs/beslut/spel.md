@@ -254,3 +254,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   drar ned snittet (som förut); fråga till Gustaf om de i stället ska hoppas över och om LAN party ska räkna all tid.
 - Gustafs beslut 2026-12-18 (v0.576): drag som görs helt på natten (22–07) hoppas över i snitten, och i LAN party räknas all tid, även
   natten, också i rutan "Väntar på" (`turnSeconds`). Gäller även redan loggade drag.
+- Gustafs önskemål 2026-12-19 (v0.583): när värden startar spelet från lobbyn får alla andra spelare notisen "Spelet har startat! (KOD)"
+  (`notifyStart`). Den som börjar får samma notis med "Du börjar – det är din tur." i stället för en separat "Din tur!".

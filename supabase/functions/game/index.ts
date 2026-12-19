@@ -392,7 +392,8 @@ async function startGameAction(userId: string, body: any) {
   }).eq("id", game.id);
   if (uErr) throw uErr;
   await db.from("game_events").insert({ game_id: game.id, turn: state.turn, seat: null, type: "start_game", payload: { players: count } });
-  notifyIfTurnPassed(game.code, players, null, state, userId);   // den som börjar får en notis (om det inte är värden)
+  // alla utom värden får en notis om att spelet har startat; den som börjar får veta det i samma notis (Gustafs önskemål 2026-12-19)
+  for (const p of players) if (p.user_id !== userId) inBackground(notifyStart(p.user_id, game.code, p.seat === state.currentSeat));
   return { code: game.code };
 }
 
@@ -450,6 +451,10 @@ async function notifyTurn(userId: string, code: string, turn: number, reminder =
   // "Din tur! (KOD)" (Gustafs önskemål 2026-12-08): koden visar vilket spel det gäller; trycket öppnar spelet
   const title = reminder ? `Påminnelse: din tur! (${code})` : `Din tur! (${code})`;
   await sendPush(userId, { title, body: "", url: `#spel-${code}`, tag: `civalite-${code}` });
+}
+// Värden har startat spelet från lobbyn (2026-12-19). Samma tag som "Din tur!", som ersätter den när turen kommer
+async function notifyStart(userId: string, code: string, first: boolean) {
+  await sendPush(userId, { title: `Spelet har startat! (${code})`, body: first ? "Du börjar – det är din tur." : "", url: `#spel-${code}`, tag: `civalite-${code}` });
 }
 // Omröstning om att kicka någon (2026-12-18): de som ska rösta får en notis, annars öppnar de inte spelet medan någon dröjer
 async function notifyKickVote(userId: string, code: string, name: string) {
