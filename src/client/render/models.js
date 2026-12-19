@@ -120,6 +120,8 @@ function seatInCanoe(model, afloat) {
   const dy = afloat ? CANOE_SEAT - seat.low : seat.low - CANOE_SEAT;
   for (const p of seat.parts) p.position.y += dy;
   model.traverse(o => { if (o.name === "legL" || o.name === "legR" || o.name === "horse") o.visible = !afloat; });
+  const lap = model.getObjectByName("lap");
+  if (lap) lap.visible = afloat || !!model.getObjectByName("horse");
 }
 // Byt sockeln mot en båt (afloat = true) eller tillbaka. ms > 0: båten växer fram (eller krymper bort) under så lång tid.
 // Arbetare får en flotte, stridande enheter en kanot.
@@ -544,6 +546,11 @@ const BUILDERS = {
   ancientArcher(color) { return ancientArcher(color); },
   archer(color) {
     const g = figure(F.fur);   // utan mössa (Gustafs beslut 2026-12-04); brun som krigarens skinn, sockeln visar ägaren (2026-12-19)
+    // dräkten över låren, bara när benen är kapade (till häst och i kanot): annars satt han mycket lägre än de andra figurerna,
+    // vars höftskynke och tunika går längre ned (Gustafs önskemål 2026-12-19)
+    const lap = part(cyl(0.1, 0.112, 0.08, 6), F.fur, 0, 0.165, 0);
+    lap.name = "lap"; lap.visible = false;
+    g.add(lap);
     // armar (Gustafs önskemål 2026-12-19): axlar i hudfärg, armen rakt ut från axeln, och höger hand håller om bågens grepp
     g.add(joint("armL", -0.084, 0.352, 0, ...limb([-0.03, -0.132, 0.012], 0.028, SKIN)));
     // bågen med strängen i en led i greppet, så att den följer handen och kan siktas (motions.js)
@@ -680,6 +687,7 @@ export function makeUnit(type, color, gear = {}, civ = null, era = null) {
         const legs = [];
         p.traverse(o => { if (o.name === "legL" || o.name === "legR") legs.push(o); });
         for (const o of legs) o.parent.remove(o);
+        p.traverse(o => { if (o.name === "lap") o.visible = true; });
       }
       // bålens botten: lägsta punkten på delarna nära figurens mitt (inte en båge eller ett vapen som hänger ned)
       let low = Infinity;

@@ -234,3 +234,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - **Vägar rundar byggnader** (Gustafs önskemål 2026-12-19, v0.609): vägen på en förädlad ruta böjer av runt byggnaden, och runt resursen (Claudes val: alla slags byggnader och all mark, inte bara koppargruvor; `roundSpots` i terrain.js). Är det trångt emellan går byggnaden före.
 - **Hästar (enheter)** (Gustafs önskemål 2026-12-19, v0.622): enheternas hästar är samma modell som resursen på kartan (`horseModel` i
   resources.js), uppförstorad; den bakåtlutade halsen är borta. Samma bruna färg som resursen.
+- Gustafs önskemål 2026-12-19 (v0.623): stenålderns bågskytt blev mycket kortare än de andra när benen kapas (till häst, i kanot). Dräkten går nu
+  ned över låren då (`lap` i models.js), så att han sitter lika högt som de andra; stående ser han ut som förut.
