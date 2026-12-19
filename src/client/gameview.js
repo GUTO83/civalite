@@ -502,10 +502,12 @@ export function showGame(data, { keepCamera = false } = {}) {
     const a = shown.attackFrom;
     shown.attackFrom = null;
     const me = pv.units.find(u => u.id === a.unitId);
-    const parts = [];
-    if (!me) parts.push("Din figur föll i striden");
-    else if (isRanged(me)) parts.push("Din bågskytt sköt utan att skadas");
-    else if (a.enemy != null) parts.push(`Din figur tog ${a.hp - unitHp(me)} i skada`);
+    // enhetens sort, även när den fallit: då finns den bara i den förra vyn (Gustafs önskemål 2026-12-19)
+    const myType = (me ?? shown.data?.view?.units?.find(u => u.id === a.unitId))?.type;
+    const mine = `Din ${(UNIT_TYPES[myType]?.name ?? "figur").toLowerCase()}`, parts = [];
+    if (!me) parts.push(`${mine} föll i striden`);
+    else if (isRanged(me)) parts.push(`${mine} sköt utan att skadas`);
+    else if (a.enemy != null) parts.push(`${mine} tog ${a.hp - unitHp(me)} i skada`);
     // skadan fienden tog (Gustafs önskemål 2026-12-15; servern skickar attackOutcome med svaret), i samma besked
     const out = data.attackOutcome;
     if (out) parts.push(`fiendens ${(UNIT_TYPES[out.defender]?.name ?? "figur").toLowerCase()} tog ${out.toDefender} i skada${out.defenderDied ? " och föll" : " och står kvar"}`);

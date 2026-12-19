@@ -168,3 +168,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   Lasten ombord i hamnen läker som inom gränsen (+1; Claudes val). Andras hamnar och boningar ger bara gränsens läkning.
 - Gustafs önskemål 2026-12-19 (v0.585): raden "Anfaller – ingen försvarsbonus" borttagen ur anfallsrutan (svårtolkad). Anfallarens egna
   avdrag (t.ex. i kanot) och "Skjuter – tar ingen skada" visas som förut.
+- Gustafs önskemål 2026-12-19 (v0.586): beskedet efter ett eget anfall nämner enhetens sort ("Din krigare tog 3 i skada …", "Din krigare
+  föll i striden") i stället för "Din figur".

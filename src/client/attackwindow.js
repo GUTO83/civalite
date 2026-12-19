@@ -69,7 +69,7 @@ export function renderAttackWindow(root, o) {
 
   if (!p.military) {
     body.append(el("p", "", `${o.defenderName}, ${o.defenderOwner}.`));
-    body.append(el("p", "cw-hint", "Civila figurer kan inte försvara sig: de förstörs och din figur går in på rutan."));
+    body.append(el("p", "cw-hint", `Civila figurer kan inte försvara sig: de förstörs och din ${o.attackerName.toLowerCase()} går in på rutan.`));
   } else {
     const ratio = p.attacker.strength / p.defender.strength, v = verdict(ratio, p.ranged);
     // sidorna bredvid varandra
