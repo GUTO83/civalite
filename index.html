@@ -236,7 +236,8 @@
     background: var(--civ); color: #fff; border: 6.5px solid var(--civ);   /* kant i civilisationens färg (Gustafs önskemål 2026-12-14; bredare 2026-12-15) */
     box-shadow: 0 3px 10px rgba(0, 0, 0, .35); overflow: hidden;
     font: 400 19px/1 Marcellus, Georgia, serif; text-shadow: 0 1px 2px rgba(0, 0, 0, .6); }
-  .contact svg { width: 100%; height: 100%; display: block; border-radius: 50%; }
+  /* tunn vit linje mellan flaggan och ringen i gränsfärgen (Gustafs önskemål 2026-12-19) */
+  .contact svg { width: 100%; height: 100%; display: block; border-radius: 50%; box-sizing: border-box; border: 1.5px solid #fff; background: #fff; }
   .contactwrap { position: relative; display: block; }
   .contactwrap.out { opacity: .35; }   /* civilisationen är ute (Gustafs beslut 2026-12-04) */
   .contactwrap.self { margin-left: 6px; }   /* den egna civilisationen, lite avskild från de andra */
@@ -596,7 +597,7 @@
 </script>
 </head>
 <body>
-<div class="version" id="version">v0.581</div>
+<div class="version" id="version">v0.582</div>
 <section id="start" class="sea">
   <div class="start-inner">
     <svg id="startArt" class="art" role="img" aria-label="En ö med fält, skogar, kullar och berg"></svg>

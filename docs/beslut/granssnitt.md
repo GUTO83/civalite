@@ -171,3 +171,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-19 (v0.581): när man växlar tillbaka till spelet efter minst 20 s kollar sidan om en ny version finns och laddar
   då om sig själv (update.js). Aldrig mitt i något: inte om man hunnit trycka, skriver, har en ruta öppen, ett drag sparas eller en
   uppspelning pågår. Högst en gång per version. Pågående spel påverkas inte.
+- Gustafs önskemål 2026-12-19 (v0.582): tunn vit linje (1,5 px) mellan flaggan och ringen i gränsfärgen på civilisationernas knappar.
