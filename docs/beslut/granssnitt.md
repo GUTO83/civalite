@@ -182,3 +182,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   och svärdet från tidiga antiken (`iconAncient`, `buildIcon` i game.js; boningens ägares era avgör).
 - Gustafs önskemål 2026-12-19 (v0.597): rutinfons rubrik säger om det finns en väg: "Skog med väg · Trä, Vilt"; där vägen korsar en flod
   "Fält med flod och bro".
+- Gustafs beslut 2026-12-19 (v0.616): från och med tidiga antiken heter boningar städer i allt spelaren läser (hemboning → hemstad);
+  i stenåldern heter de boning. Ordet byts när texten hamnar på sidan (`src/client/words.js`), så koden och texterna skriver boning.
+  Claudes val: läsarens egen era avgör, även för andras boningar; namn som spelare valt ändras inte; en ny stad utan namn kvar i listan
+  heter "Stad N". Gäller även pågående spel (bara text).

@@ -1508,12 +1508,12 @@ export function foundCityProblem(world, unit) {
   return null;
 }
 
-// Namnet på spelarens nästa boning: från civilisationens lista, annars "Boning N"
+// Namnet på spelarens nästa boning: från civilisationens lista, annars "Boning N" ("Stad N" från tidiga antiken)
 function nextCityName(state, seat) {
   const count = state.cities.filter(c => c.owner === seat).length;
   const used = new Set(state.cities.map(c => c.name));
   const name = (CIVS[state.civs?.[seat]]?.cityNames ?? []).find(n => !used.has(n));
-  return name ?? `Boning ${count + 1}`;
+  return name ?? `${playerEra(playerTechs(state, seat), state.rulesVersion ?? 1) === "stone" ? "Boning" : "Stad"} ${count + 1}`;
 }
 
 // Bosättaren anlägger en boning på sin ruta och försvinner. Ger nytt tillstånd och en

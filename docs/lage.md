@@ -1,8 +1,8 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-19, main på v0.615, regelversion 56 (pågående testspel som inte får störas, alla på 54: XRGT, 2FPR, FFAP).
+Senast: 2026-12-19, main på v0.616, regelversion 56 (pågående testspel som inte får störas, alla på 54: XRGT, 2FPR, FFAP).
 
-### Gjort 2026-12-19 (v0.565–0.615; detaljer i docs/beslut/)
+### Gjort 2026-12-19 (v0.565–0.616; detaljer i docs/beslut/)
 - Gränssnitt och spel: tider som 5m/2h/1d, väntetid och snitt i "Väntar på", natten 22–07 räknas inte i snittet (LAN party räknar allt), rutor
   man sett delas mellan enheter (`game_players.seen`), sidan laddas om av sig själv vid ny version (update.js), versionsnumret bara i
   startmenyn, notis till alla utom värden när spelet startar, väg och bro i rutans rubrik, samma hästhuvud för de tre hästteknologierna.
@@ -18,6 +18,7 @@ Senast: 2026-12-19, main på v0.615, regelversion 56 (pågående testspel som in
   inte gå med igen (`isBanned`). Inte provat i en riktig lobby än.
 - v0.615 (regelversion 56): byråkrati och sammanknutna boningar (boningar.md, tests/byrakrati.mjs). Inte provat i ett riktigt spel än; bara
   nya spel. Fråga Gustaf om balansen och om blockad med enheter på vägen (han svarade inte; nu bryter de inget).
+- v0.616: "boning" visas som "stad" för spelare från tidiga antiken (words.js byter ordet på sidan; skriv texter med "boning" som vanligt).
 - Claudes tidigare förslag (markeringens fläckar, ryttarnas hästar, "figuren" → "enheten", smalare ring, stänga Issues) är borttagna som
   utdaterade (Gustaf 2026-12-19); ta inte upp dem igen. Minimikrav på startplatser: Gustaf vill avvakta.
 

@@ -21,7 +21,8 @@ import { attackTargets, predictAttack } from "../shared/combat.js";
 import { renderAttackWindow } from "./attackwindow.js";
 import { terrainInfo, FEATURES, isSea } from "../shared/terrain.js";
 import { resourceInfo, tileResources, RESOURCES, resourceVisible } from "../shared/resources.js";
-import { TECHS, techName, availableTechs, techCost, ERA_GATE } from "../shared/techs.js";
+import { playerEra, TECHS, techName, availableTechs, techCost, ERA_GATE } from "../shared/techs.js";
+import { useCityWords } from "./words.js";
 import { renderResearchWindow, unlocksText } from "./researchwindow.js";
 import { renderCityWindow } from "./citywindow.js";
 import { gridOf } from "../shared/grid.js";
@@ -456,6 +457,8 @@ export function showGame(data, { keepCamera = false } = {}) {
   const note = e => ["diplomacy", "captured", "pillaged", "razing", "resigned", "improved", "starved", "attacked", "intruded"].includes(e.type);   // förlorad boning och förstörd förädling visas också som ruta
   if (data.replay?.some(note)) data = { ...data, diplomacy: data.replay.filter(note), replay: data.replay.filter(e => !note(e)) };
   const { game, seat, view: pv } = data;
+  // från tidiga antiken heter boningarna städer för spelaren (words.js)
+  useCityWords(playerEra(pv.techs ?? [], pv.rulesVersion ?? 1) !== "stone", [...pv.cities.map(c => c.name), ...game.players.map(p => p.name)]);
   takeSeen(data);   // före allt som visar rutor eller spelar upp drag
   if (!view) {
     view = createScene($("gameCanvas"));
