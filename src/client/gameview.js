@@ -506,6 +506,7 @@ export function showGame(data, { keepCamera = false } = {}) {
   // ny teknologi sedan förra gången spelet visades: säg till
   if (shown.code === game.code && shown.techs) {
     const learned = (pv.techs ?? []).filter(t => !shown.techs.includes(t));
+    if (learned.length) drawYields(pv);   // t.ex. trä syns först nu (kartan själv ändras inte)
     if (learned.length) showToast(learned.map(t => {
       const unlocks = Object.keys(RESOURCES).filter(r => RESOURCES[r].revealedBy === t).map(r => RESOURCES[r].name.toLowerCase());
       return `Ny teknologi: ${techName(t)}` + (unlocks.length ? ` – nu syns ${unlocks.join(" och ")} på kartan` : "")
@@ -1790,12 +1791,13 @@ function drawProdIcon(ctx, x, y, s) {
 }
 // Mat, produktion och resursen på rutan i samma mörka ruta (Gustafs önskemål 2026-12-14): resursen överst som en rund
 // vit bricka med samma bild som i boningens fönster. Bilden (SVG) laddas en gång; texturen ritas om när den har laddats.
-function yieldMaterial(food, prod, res = null) {
-  const key = food + "-" + prod + "-" + (res ?? "");
+// Finns två resurser (t.ex. trä och vilt i en skog) står brickorna bredvid varandra (2026-12-19).
+function yieldMaterial(food, prod, res = []) {
+  const key = food + "-" + prod + "-" + res.join("+");
   if (yieldMats.has(key)) return yieldMats.get(key);
   const rows = [[drawFoodIcon, food], [drawProdIcon, prod]].filter(([, n]) => n > 0);
-  const S = 30, pad = 6, resRow = res && RESOURCE_ICONS[res] ? S + 4 : 0;
-  const cols = Math.max(1, ...rows.map(([, n]) => n));
+  const S = 30, pad = 6, resRow = res.length ? S + 4 : 0;
+  const cols = Math.max(1, res.length, ...rows.map(([, n]) => n));
   const canvas = document.createElement("canvas");
   canvas.width = pad * 2 + cols * S;
   canvas.height = pad * 2 + rows.length * S + resRow;
@@ -1810,13 +1812,13 @@ function yieldMaterial(food, prod, res = null) {
   });
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
-  if (resRow) {
-    const cx = canvas.width / 2, cy = pad + S / 2, rad = S / 2;
+  for (const [k, name] of res.entries()) {
+    const cx = canvas.width / 2 + (k - (res.length - 1) / 2) * S, cy = pad + S / 2, rad = S / 2 - (res.length > 1 ? 1 : 0);
     ctx.fillStyle = "#fff";
     ctx.beginPath(); ctx.arc(cx, cy, rad, 0, Math.PI * 2); ctx.fill();
     const img = new Image();
     img.onload = () => { ctx.drawImage(img, cx - rad * 0.72, cy - rad * 0.72, rad * 1.44, rad * 1.44); tex.needsUpdate = true; };
-    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(RESOURCE_ICONS[res].replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" '));
+    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(RESOURCE_ICONS[name].replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" '));
   }
   const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false });
   mat.userData.aspect = canvas.width / canvas.height;
@@ -1831,8 +1833,9 @@ function drawYields(pv) {
   pv.map.terrain.forEach((t, i) => {
     if (t == null) return;
     const { food, production } = tileYields(pv.map, i);
-    const res = pv.map.resources?.[i];   // bara resurser spelaren känner till finns i vyn
-    if (!food && !production && !(res && RESOURCE_ICONS[res])) return;
+    // alla resurser spelaren känner till, även trä som följer av terrängen (Gustafs önskemål 2026-12-19)
+    const res = resourcesOnTile(pv, i, pv.techs).filter(r => RESOURCE_ICONS[r]);
+    if (!food && !production && !res.length) return;
     const mat = yieldMaterial(food, production, res), h = 0.3 * mat.userData.rows + 0.08;
     const { q, r } = grid.coord(i), { x, z } = grid.pos(q, r);
     const s = new THREE.Sprite(mat);
