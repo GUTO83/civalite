@@ -176,3 +176,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-19 (v0.590): redskapsbodens symbol är ett hus med en tydlig hammare.
 - Gustafs rättelse 2026-12-19 (v0.591): hammaren i redskapsbodens symbol är samma som produktionens (form och orange ton).
 - Gustafs rättelse 2026-12-19 (v0.592): hammaren i redskapsbodens symbol är svart, inte orange.
+- Gustafs önskemål 2026-12-19 (v0.595): Samla mat har samma symbol som mat i boningens fönster (gult ax), förut en droppe.

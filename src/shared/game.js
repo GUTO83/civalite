@@ -211,7 +211,11 @@ export const replacedWall = (city, build) => (WALLS.includes(build) ? (city.buil
 // hastigheten, Claudes val). icon: symbolen i boningens knapp.
 export const PROJECTS = {
   gatherFood: { name: "Samla mat", project: true, food: 2, about: "+2 mat per runda",
-    icon: '<path d="M12 3c-2 3-6 5-6 10a6 6 0 0 0 12 0c0-5-4-7-6-10z" fill="currentColor"/>' },
+    // samma ax, i samma gula färg, som symbolen för mat i boningens fönster (ICONS.food i citywindow.js; Gustafs önskemål 2026-12-19)
+    icon: `<g color="#f3c24f"><path d="M12 22V8" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <g fill="currentColor"><ellipse cx="12" cy="4.6" rx="2.1" ry="3.1"/>
+      <ellipse cx="8.7" cy="9.4" rx="1.9" ry="3" transform="rotate(-38 8.7 9.4)"/><ellipse cx="15.3" cy="9.4" rx="1.9" ry="3" transform="rotate(38 15.3 9.4)"/>
+      <ellipse cx="8.7" cy="14.6" rx="1.9" ry="3" transform="rotate(-38 8.7 14.6)"/><ellipse cx="15.3" cy="14.6" rx="1.9" ry="3" transform="rotate(38 15.3 14.6)"/></g></g>` },
   elderThinks: { name: "Byäldste tänker", project: true, research: 2, about: "+2 forskning per runda",
     icon: '<path d="M9 3h6v2l-1 1v4l5 8a2 2 0 0 1-2 3H7a2 2 0 0 1-2-3l5-8V6L9 5z" fill="currentColor"/>' },
 };
