@@ -1,8 +1,8 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-19, main på v0.638, regelversion 62 (pågående testspel som inte får störas, på 54: 2FPR).
+Senast: 2026-12-19, main på v0.639, regelversion 62 (pågående testspel som inte får störas, på 54: 2FPR).
 
-### Gjort 2026-12-19 (v0.565–0.638; detaljer i docs/beslut/)
+### Gjort 2026-12-19 (v0.565–0.639; detaljer i docs/beslut/)
 - Gränssnitt och spel: tider som 5m/2h/1d, väntetid och snitt i "Väntar på", natten 22–07 räknas inte i snittet (LAN party räknar allt), rutor
   man sett delas mellan enheter (`game_players.seen`), sidan laddas om av sig själv vid ny version (update.js), versionsnumret bara i
   startmenyn, notis till alla utom värden när spelet startar, väg och bro i rutans rubrik, samma hästhuvud för de tre hästteknologierna.
@@ -90,10 +90,9 @@ Senast: 2026-12-19, main på v0.638, regelversion 62 (pågående testspel som in
   ~50 dagliga spelare. Erbjudet: se vad anropen består av och minska dem (obesvarat).
 
 ## Pågående spel
-- C5TQ (Gustafs testspel, Toll83 och Test1) lyft till regelversion 62 2026-12-19.
 - 2FPR (3 spelare) på regelversion 54 (lyfts inte, Gustaf 2026-12-19). FFAP spelades klart och stängdes av vinnaren 2026-12-19. Gustaf har lovat testarna att inte störa dem:
   regeländringar gäller bara nya spel om han inte ber om att lyfta. Lyft: ändra `rulesVersion` i state och räkna upp `games.version` i samma fråga.
-- SHBN, AA5T, PH2M och lobbyn JP6Y raderades 2026-12-18 och XRGT 2026-12-19 (Gustafs beslut). Konton och turloggen är kvar.
+- SHBN, AA5T, PH2M och lobbyn JP6Y raderades 2026-12-18 samt XRGT och C5TQ 2026-12-19 (Gustafs beslut). Konton och turloggen är kvar.
   Radering via Supabase-kopplingen kräver att Gustaf godkänner en fråga i appen inom två minuter.
 - Eror (forskning.md): sju eror (sten → framtid), 80 % av erans teknologier ger nästa era; erabytet är klart
   (Gustaf 2026-12-18); välkomstrutan (v0.547–0.549) informerar bara spelaren om bytet.
