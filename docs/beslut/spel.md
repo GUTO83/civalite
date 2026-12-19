@@ -263,3 +263,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-19 (v0.627): ny civilisation Vikingarna (`vikings`), flagga: vit torshammare på svart, egen ritning (hans förlaga var
   en vattenstämplad arkivbild). 20 boningsnamn, inget gemensamt med Sveriges lista (tests/civs.mjs). Claudes val: "Vikingarna" i bestämd form
   som Ottomanerna och Aztekerna.
+- Gustafs önskemål 2026-12-19 (v0.628): vikingarnas torshammare mindre och tydligare: ögla, flätat skaft, utsvängt huvud med spets nedåt.
