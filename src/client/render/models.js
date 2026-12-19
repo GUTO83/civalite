@@ -999,8 +999,8 @@ const SETTLEMENT_BUILDERS = {
 // skip(x, z): trianglar vars mitt ska utelämnas (där en flod rinner genom byn)
 // keep(x, z): > 0 där ytan ska finnas (null: överallt). Trianglar som korsar gränsen klipps längs den (punkten letas fram
 // på kanten), så att kanten mot t.ex. floden blir jämn i stället för taggig (Gustafs önskemål 2026-12-16).
-function conformedHex(r, rings, heightAt, lift, keep = null) {
-  const perEdge = 4, around = 6 * perEdge, xz = [[0, 0]];
+function conformedHex(r, rings, heightAt, lift, keep = null, perEdge = 4) {
+  const around = 6 * perEdge, xz = [[0, 0]];
   const pt = (rad, t) => {
     const k = Math.floor(t) % 6, f = t - Math.floor(t), a0 = Math.PI / 2 + k * Math.PI / 3, a1 = a0 + Math.PI / 3;
     return [(Math.cos(a0) * (1 - f) + Math.cos(a1) * f) * rad, (Math.sin(a0) * (1 - f) + Math.sin(a1) * f) * rad];
@@ -1240,7 +1240,9 @@ export function makeSettlement(color, ground = null, size = 1, river = null, sty
   const polar = (a, r) => [Math.cos(a) * r, Math.sin(a) * r];
   const wet = (x, z, rad = 0) => !!river && river(x, z) < RIVER_CLEAR + rad;
   // nertrampad mark som följer marken (inte över floden)
-  const floor = new THREE.Mesh(conformedHex(0.8, 8, at, 0.018, river ? (x, z) => river(x, z) - (RIVER_CLEAR - 0.02) : null), mat(C.trampled));
+  // på en kulle (ojämn mark) finare, annars sticker kullens yta upp genom den (2026-12-19)
+  const fine = !!river || [0, 1, 2, 3, 4, 5].some(k => Math.abs(at(...polar(k * Math.PI / 3, 0.75)) - at(0, 0)) > 0.02);
+  const floor = new THREE.Mesh(conformedHex(0.8, fine ? 16 : 8, at, 0.018, river ? (x, z) => river(x, z) - (RIVER_CLEAR - 0.02) : null, fine ? 12 : 4), mat(C.trampled));
   floor.receiveShadow = true;
   g.add(floor);
   // stengrund under en hydda: når ned till den lägsta punkten under den
