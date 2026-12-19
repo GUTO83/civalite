@@ -459,6 +459,8 @@ async function loadGameView() {
       await play("resign", {});
       if (current?.view?.eliminated?.includes(current.seat)) location.hash = "";
     },
+    // vad spelaren fått visat, till servern (Gustafs önskemål 2026-12-19); misslyckas det visas rutan bara igen på nästa enhet
+    onSeen: (code, seen) => call("mark_seen", { code, seen }).catch(err => console.error("mark_seen:", err)),
     // röst om att kicka en spelare (Gustafs önskemål 2026-12-18)
     onVoteKick: (seat, yes) => play("vote_kick", { seat, yes }),
     // vinnaren stänger det avslutade spelet: det raderas, sedan startsidan (Gustafs beslut 2026-12-05)

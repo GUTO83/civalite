@@ -2,7 +2,7 @@
 // spelaren välja och flytta sina enheter när det är hens tur. Själva draget görs av servern;
 // här visas bara vart enheten kan gå (samma regler som servern använder).
 import { notifyControl } from "./notify.js";
-import { shortTurnTime, formatTurnTime, turnSeconds } from "../shared/players.js";
+import { shortTurnTime, formatTurnTime, turnSeconds, mergeSeen } from "../shared/players.js";
 import { RESOURCE_ICONS } from "./resourceicons.js";
 import * as THREE from "three";
 import { DIRS as HEX_DIRS } from "../shared/hex.js";
@@ -199,16 +199,48 @@ function promptExpand() {
   startExpand(c);
   showNotice(`${c.name} växer! Klicka på en ruta för att expandera gränsen.`);
 }
+// Vad spelaren redan fått visat delas mellan enheterna (Gustafs önskemål 2026-12-19): servern minns det per spelare. Webbläsarens
+// eget minne fylls på från servern när spelet hämtas, och det som visas här skickas dit (samlat, en gång per nyhet).
+const techsKey = (code, seat) => `civalite:techs:${code}:${seat}`, diplomacyKey = (code, seat) => `civalite:diplomacy:${code}:${seat}`;
+const onServer = new Map();   // spel och plats → det servern känner till
+let unsent = null;
+function takeSeen({ game, seat, seen }) {
+  if (seen === undefined) return;   // svar på ett drag: inget nytt från servern
+  const id = `${game.code}:${seat}`, known = mergeSeen(onServer.get(id), seen);
+  onServer.set(id, known);
+  try {
+    const read = key => JSON.parse(localStorage.getItem(key));
+    if (known.techs) localStorage.setItem(techsKey(game.code, seat), JSON.stringify([...new Set([...(read(techsKey(game.code, seat)) ?? []), ...known.techs])]));
+    if (known.diplomacy > (read(diplomacyKey(game.code, seat)) ?? 0)) localStorage.setItem(diplomacyKey(game.code, seat), String(known.diplomacy));
+    if (known.replay > seenReplay(game.code)) markReplaySeen(game.code, known.replay);
+  } catch { /* inget minne i webbläsaren */ }
+}
+function reportSeen(part) {
+  if (!shown) return;
+  const code = shown.code, id = `${code}:${shown.data.seat}`, before = onServer.get(id) ?? {}, after = mergeSeen(before, part);
+  if (JSON.stringify(mergeSeen(before, null)) === JSON.stringify(after)) return;
+  onServer.set(id, after);
+  if (unsent && unsent.id !== id) sendSeen();
+  unsent ??= { id, code, timer: setTimeout(sendSeen, 400) };
+}
+function sendSeen() {
+  if (!unsent) return;
+  const { id, code, timer } = unsent;
+  clearTimeout(timer);
+  unsent = null;
+  actions?.onSeen?.(code, onServer.get(id));
+}
 // Färdigforskad teknologi (Gustafs beslut 2026-12-04): en ruta som förklarar vad den innebär, stängs med OK.
 // Vilka teknologier spelaren redan sett sparas i webbläsaren per spel; första gången ett spel öppnas
 // visas inget för det som redan fanns.
 function announceTechs() {
   if (!shown || shown.data.game.status !== "active") return;
-  const key = `civalite:techs:${shown.code}:${shown.data.seat}`;
+  const key = techsKey(shown.code, shown.data.seat);
   const now = shown.data.view.techs ?? [];
   let seen = null;
   try { seen = JSON.parse(localStorage.getItem(key)); } catch { /* inget sparat */ }
   try { localStorage.setItem(key, JSON.stringify(now)); } catch { /* går inte att spara */ }
+  reportSeen({ techs: now });
   if (!Array.isArray(seen)) return;
   for (const t of now.filter(t => !seen.includes(t))) {
     const what = unlocksText(t, shown.data?.view?.rulesVersion ?? 1);
@@ -287,12 +319,13 @@ function announceCalls() {
 }
 function announceDiplomacy() {
   if (!shown?.data?.diplomacy?.length) return;
-  const key = `civalite:diplomacy:${shown.code}:${shown.data.seat}`;
+  const key = diplomacyKey(shown.code, shown.data.seat);
   let seen = 0;
   try { seen = Number(localStorage.getItem(key)) || 0; } catch { /* inget sparat */ }
   const list = shown.data.diplomacy.filter(e => e.id > seen);
   if (!list.length) return;
   try { localStorage.setItem(key, String(list.at(-1).id)); } catch { /* går inte att spara */ }
+  reportSeen({ diplomacy: list.at(-1).id });
   for (const e of list) {
     const who = playerLabel(e.seat);   // civilisationen (spelaren)
     if (e.type === "improved") {   // egen arbetare har förädlat klart en ruta
@@ -405,6 +438,7 @@ export function showGame(data, { keepCamera = false } = {}) {
   const note = e => ["diplomacy", "captured", "pillaged", "razing", "resigned", "improved", "starved", "attacked", "intruded"].includes(e.type);   // förlorad boning och förstörd förädling visas också som ruta
   if (data.replay?.some(note)) data = { ...data, diplomacy: data.replay.filter(note), replay: data.replay.filter(e => !note(e)) };
   const { game, seat, view: pv } = data;
+  takeSeen(data);   // före allt som visar rutor eller spelar upp drag
   if (!view) {
     view = createScene($("gameCanvas"));
     setupPicking();
@@ -2517,6 +2551,7 @@ async function playReplay() {
   replaying = token;
   const { game } = shown.data;
   markReplaySeen(game.code, list.at(-1).id);
+  reportSeen({ replay: list.at(-1).id });
   selectedId = null;
   drawSelection();
   token.hiddenCities = new Set(list.filter(e => e.type === "found_city").map(e => e.city.id));

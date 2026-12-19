@@ -76,3 +76,10 @@ assert.deepEqual(gameTurnTime(600, 2), { seconds: 300, count: 2 });
 assert.deepEqual(gameTurnTime(600, 2, 60), { seconds: 300, count: 2 });
 assert.deepEqual(gameTurnTime(600, 2, 3000), { seconds: 1200, count: 2 });
 console.log("kicka: ok");
+
+// Vad spelaren fått visat, delat mellan enheterna (Gustafs önskemål 2026-12-19)
+import { mergeSeen } from "../src/shared/players.js";
+assert.deepEqual(mergeSeen(null, null), {});
+assert.deepEqual(mergeSeen({ techs: ["fire"], diplomacy: 9 }, { techs: ["fire", "archery"], diplomacy: 4, replay: 12 }), { techs: ["fire", "archery"], diplomacy: 9, replay: 12 });
+assert.deepEqual(mergeSeen({ techs: ["fire"] }, { techs: [1, null, "x".repeat(99)], replay: "nej", annat: 1 }), { techs: ["fire"] });
+console.log("sett: ok");

@@ -117,3 +117,15 @@ export function playerStats(log, games = []) {
     }).filter(t => t.games),
   };
 }
+
+// Vad en spelare redan fått visat i ett spel (Gustafs önskemål 2026-12-19): { techs: [...], diplomacy: id, replay: id }. Sparas på
+// servern (game_players.seen), så att samma rutor inte visas igen på en annan enhet. Slår ihop två sådana; okänt innehåll tas bort.
+/** @param {any} a @param {any} b @returns {any} */
+export function mergeSeen(a, b) {
+  const ids = key => Math.max(0, ...[a?.[key], b?.[key]].map(Number).filter(Number.isSafeInteger));
+  const techs = [a?.techs, b?.techs].filter(Array.isArray).flat().filter(t => typeof t === "string" && t.length <= 40);
+  const out = {};
+  if (Array.isArray(a?.techs) || Array.isArray(b?.techs)) out.techs = [...new Set(techs)].slice(0, 300);
+  for (const key of ["diplomacy", "replay"]) if (ids(key)) out[key] = ids(key);
+  return out;
+}

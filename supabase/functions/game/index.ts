@@ -44,6 +44,7 @@
 //   end_turn    { code }                                 -> samma som get_game
 //   resign      { code }                                 -> samma som get_game   (spelaren ger upp: ute, boningarna blir ruiner; även utanför sin tur)
 //   close_game  { code }                                 -> { closed: true }   (vinnaren stänger ett avslutat spel: det raderas)
+//   mark_seen   { code, seen: { techs, diplomacy, replay } } -> { ok }   (vad spelaren fått visat, delas mellan enheterna)
 //   vote_kick   { code, seat, yes }                      -> samma som get_game   (röstar om att kicka en spelare ur ett pågående spel;
 //                                                                       den första ja-rösten startar omröstningen; även utanför sin tur)
 //   kick_player { code, seat }                           -> { ok }   (värden kickar en spelare ur lobbyn)
@@ -67,7 +68,7 @@ import { createClient } from "npm:@supabase/supabase-js@2.119.1";
 import webpush from "npm:web-push@3.6.7";
 import { createGame, checkSettings, applyMove, foundCity, renameCity, setCityBuild, setCapital, cancelWork, disbandUnit, startImprove, startRoad, startFortify, skipUnit, pillage, startFort, startHarbor, destroyBridge, destroyFort, destroyHarbor, revokeClaim, equipUnit, transferUnit, applyDiplomacy, respondProposal, answerCall, chooseCapture, resign, voteKick, settleKicks, expandBorder, setResearch, endTurn, updateContacts, playerView, replayFor, REPLAY_TYPES, PLAYER_COLORS } from "../../../src/shared/game.js";
 import { CIVS } from "../../../src/shared/civs.js";
-import { cleanPlayerName, DEFAULT_TEMPO, turnSeconds, gameTurnTime, playerStats } from "../../../src/shared/players.js";
+import { cleanPlayerName, DEFAULT_TEMPO, turnSeconds, gameTurnTime, playerStats, mergeSeen } from "../../../src/shared/players.js";
 import { applyAttack } from "../../../src/shared/combat.js";
 
 const CORS = {
@@ -137,7 +138,7 @@ async function loadGame(codeInput: unknown) {
   if (error) throw error;
   if (!game) throw new UserError("Det finns inget spel med koden " + code, 404);
   const { data: players, error: pErr } = await db.from("game_players")
-    .select("seat, name, color, civ, user_id").eq("game_id", game.id).order("seat");
+    .select("seat, name, color, civ, user_id, seen").eq("game_id", game.id).order("seat");
   if (pErr) throw pErr;
   return { game, players };
 }
@@ -203,7 +204,17 @@ async function getGameAction(userId: string, body: any) {
 
   const replay = game.status === "active" && game.current_seat === me.seat ? await loadReplay(game.id, me.seat) : undefined;
   const view = game.state ? playerView(game.state, me.seat) : null;   // i lobbyn finns ingen värld än
-  return { game: publicGame(game, players, await gameTurnTimes(game, players)), seat: me.seat, view, replay };
+  return { game: publicGame(game, players, await gameTurnTimes(game, players)), seat: me.seat, view, replay, seen: me.seen ?? null };
+}
+
+// Rutor och uppspelningar som spelaren fått visade, så att de inte kommer igen på en annan enhet (Gustafs önskemål 2026-12-19)
+async function markSeenAction(userId: string, body: any) {
+  const { game, players } = await loadGame(body?.code);
+  const me = players.find(p => p.user_id === userId);
+  if (!me) throw new UserError("Du är inte med i det här spelet", 403);
+  const { error } = await db.from("game_players").update({ seen: mergeSeen(me.seen, body?.seen) }).eq("game_id", game.id).eq("user_id", userId);
+  if (error) throw error;
+  return { ok: true };
 }
 
 // Andras drag sedan spelaren senast avslutade sin tur (eller sedan spelet startade)
@@ -824,6 +835,7 @@ Deno.serve(async (req) => {
       case "end_turn": return json(await endTurnAction(userId, body));
       case "close_game": return json(await closeGameAction(userId, body));
       case "resign": return json(await resignAction(userId, body));
+      case "mark_seen": return json(await markSeenAction(userId, body));
       case "vote_kick": return json(await voteKickAction(userId, body));
       case "player_info": return json(await playerInfoAction(userId, body));
       case "kick_player": return json(await kickPlayerAction(userId, body));

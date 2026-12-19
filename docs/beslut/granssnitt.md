@@ -163,3 +163,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-18 (v0.573): rutan "Väntar på" visar också hur länge man väntat sedan det blev spelarens tur
   (`turnStartedAt`, verklig tid, även natten) och spelarens snitt per drag i spelet: "Väntat 3,1h · Snitt 12m" (`drawWaitTimes`).
 - Gustafs önskemål 2026-12-18 (v0.574): versionsnumret syns bara i startmenyn, inte i spelet eller lobbyn.
+- Gustafs önskemål 2026-12-19 (v0.577): vad spelaren redan fått visat (färdigforskade teknologier, diplomatirutor, uppspelningen av
+  andras drag) sparas per spelare på servern (`game_players.seen`, `mark_seen`, `mergeSeen`), så att det inte kommer igen på en annan
+  enhet. Webbläsarens minne finns kvar och fylls på från servern (`takeSeen`, `reportSeen`).
