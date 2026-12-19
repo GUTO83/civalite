@@ -59,7 +59,7 @@ export const COLORS = {
     trampled: 0x9d8f68, fireStones: 0x8a8680, fire: 0xe8833a,
     path: 0xb3a47c, hearthSmoke: 0xdcd6cc, well: 0x7d7a74, wellWater: 0x3f6f8f, hide: 0xc9a77a,   // boningens detaljer (2026-12-11)
     palisade: 0x8b6a44, palisadeTip: 0x6a4b2c, palisadeRail: 0x5e4329,   // pallisaden (trämur) runt boningen
-    stoneWall: 0xaaa39a, stoneWallTop: 0x8e877e, stoneWallGate: 0x5e4329,   // stenmuren runt boningen (2026-12-18)
+    stoneWall: 0xd9d3c3, stoneWallTop: 0xc4beb0, stoneWallGate: 0x5e4329,   // stenmuren och stenfästningen: samma färg som resursen sten (2026-12-19)
     rampart: 0x7f6f4c,   // jordvallen under träfästningens mur
     dust: 0xb8a684,   // dammolnet runt en figur som arbetar eller förskansar sig
     charred: 0x1f1b18, ember: 0x4a2a1c, smoke: 0x8c8c8c,   // ruiner efter en förstörd förädling

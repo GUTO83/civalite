@@ -229,3 +229,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - **Vägarna** (Gustafs önskemål 2026-12-19, v0.599): skarpa ytor, ljus mitt och mörka kanter, ingen toning ut i marken (den tonade vägen från 2026-12-18 såg suddig ut).
 - **Hästar (resurs)** (Gustafs önskemål 2026-12-19, v0.600): halsen nästan lodrät (kortare från v0.605, också hans önskemål), huvudet lite nedåt, man längs halsen och öron, så att de syns vara hästar på håll.
 - **Hus på kullar** (Gustafs önskemål 2026-12-19, v0.602): husen i en boning står på den högsta punkten under sig och stengrunden fyller ut nedåt, så att de inte sjunker in i sluttningen.
+- **Stenfästningen** (Gustafs önskemål 2026-12-19, v0.607): en tredjedel högre och i samma färg som resursen sten. Stenmuren runt en boning är samma modell och ändrades likadant (Claudes val, enligt beslutet 2026-12-18 att de ser lika ut).

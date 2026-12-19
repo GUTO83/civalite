@@ -1148,7 +1148,7 @@ export function makeStoneWall(groundAt = null, gates = null, river = null) {
   stoneGeo ??= { block: new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0) };
   const ground = (x, z) => (groundAt ? groundAt(x, z) ?? 0 : 0);
   const corner = k => { const a = Math.PI / 2 + k * Math.PI / 3; return [Math.cos(a) * PALISADE_R, Math.sin(a) * PALISADE_R]; };
-  const H = 0.15, T = 0.055, SEG = 0.07;   // murens höjd, tjocklek och blockens längd
+  const H = 0.2, T = 0.055, SEG = 0.07;   // murens höjd (0,15 till 2026-12-19, Gustafs önskemål: högre), tjocklek och blockens längd
   const wall = [], crown = [];   // [x, z, vinkel, längd]
   for (let k = 0; k < 6; k++) {
     const [ax, az] = corner(k), [bx, bz] = corner(k + 1);
