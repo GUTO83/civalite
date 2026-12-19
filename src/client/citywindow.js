@@ -6,7 +6,7 @@
 //   Resurser:   vad boningen har (senare: föra över till andra boningar)
 // Fönstret ritas om från grunden varje gång (render); gameview.js håller reda på läget.
 import { cityHarbor, BUILDABLE, BUILDINGS, BUILDING_LIST, PROJECT_LIST, isProject, buildInfo, cityClaims, EQUIPMENT, UNIT_TYPES, buildProblem, cityYields, cityFood, citySize, buildTurnsLeft, cityTiles, unitUpkeep, foundedUpkeep, FOUNDED_FOOD, UNIT_FOOD, FOOD_PER_SIZE, isCapital,
-  growthNeeded, growthOutlook, storeMax, buildExists, cityResourceBalance, cityResources, buildResourceProblem, resourceEffects, withoutBuildClaim, resourceProduction, BUREAUCRACY, BUREAUCRACY_FLOOR } from "../shared/game.js";
+  growthNeeded, growthOutlook, storeMax, buildExists, cityResourceBalance, cityResources, buildResourceProblem, resourceEffects, withoutBuildClaim, resourceProduction, sizeProduction, BUREAUCRACY, BUREAUCRACY_FLOOR } from "../shared/game.js";
 import { resourceInfo } from "../shared/resources.js";
 import { RESOURCE_ICONS } from "./resourceicons.js";
 import { watch as watchIcon } from "./watch.js";
@@ -319,6 +319,9 @@ export function renderCityWindow(root, o) {
     const fromRes = resourceProduction(res, o.rulesVersion ?? 1);
     const prodFrom = fromRes.length ? el("div", "cw-row cw-muted") : null;
     if (prodFrom) prodFrom.append(el("span", "", "varav resurser"), el("span", "", fromRes.map(p => `+${p.production} från ${(resourceInfo(p.resource)?.name ?? p.resource).toLowerCase()}`).join(", ")));
+    const bySize = sizeProduction(city, o.rulesVersion ?? 1);   // regelversion 58
+    const prodSize = bySize ? el("div", "cw-row cw-muted") : null;
+    if (prodSize) prodSize.append(el("span", "", "varav storlek"), el("span", "", `+${bySize}`));
     const prodLoss = y.bureaucracy ? el("div", "cw-row cw-muted") : null;
     if (prodLoss) prodLoss.append(el("span", "", "byråkrati"), el("span", "cw-lack", `−${num(y.bureaucracy)}`));
     const buildRow = el("div", "cw-row");
@@ -328,7 +331,7 @@ export function renderCityWindow(root, o) {
     link.type = "button";
     link.addEventListener("click", () => o.onTab("production"));
     buildRow.append(el("span", "", "Bygger"), link);
-    facts.append(prodRow, ...(prodFrom ? [prodFrom] : []), ...(prodLoss ? [prodLoss] : []), buildRow);
+    facts.append(prodRow, ...(prodSize ? [prodSize] : []), ...(prodFrom ? [prodFrom] : []), ...(prodLoss ? [prodLoss] : []), buildRow);
     if (city.buildings?.length) {   // byggnader boningen har
       const hasRow = el("div", "cw-row");
       const named = b => { const l = city.buildingLoss?.[b]; return (BUILDINGS[b]?.name ?? b) + (l ? ` (rivs om ${l.lost} ${l.lost === 1 ? "runda" : "rundor"})` : ""); };

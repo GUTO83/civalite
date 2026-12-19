@@ -40,4 +40,22 @@ for (let g = 0; g < 40; g++) {
   assert.equal(on("hill", { [at]: [0] }), 0.5);
 }
 assert.ok(floor > 0, "golvet provades aldrig");
+
+// regelversion 58: storleken ger 1, 1, 2, 2, 3, 3 … produktion utöver rutorna; version 57 inget
+{
+  let st = createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 7100 });
+  st = foundCity(st, 0, st.units.find(u => u.owner === 0 && u.type === "settler").id).state;
+  const grid = gridOf(st.map), base = st.cities[0], at = grid.index(base.q, base.r);
+  const prod = (c, rules, loose = 0) => cityYields(st.map, c, 1, null, null, rules, loose).production;
+  const tiles = base.territory.filter(i => i !== at).reduce((s, i) => s + tileYields(st.map, i).production, 0);
+  [1, 1, 2, 2, 3, 3, 4].forEach((want, k) => {
+    const c = { ...base, size: k + 1 };
+    assert.equal(prod(c, 58), tiles + want);
+    assert.equal(prod(c, 57), Math.max(1, tiles));
+    assert.equal(prod({ ...c, territory: [at] }, 58), want);
+    assert.equal(prod({ ...c, territory: [at] }, 58, 50), 1);   // byråkratins golv
+    const s = { ...st, rulesVersion: 58, cities: [{ ...c, food: 0, store: 0 }] };
+    assert.equal(endTurn(endTurn(s, 0).state, 1).state.cities[0].production, tiles + want);
+  });
+}
 console.log("boningsruta: OK");

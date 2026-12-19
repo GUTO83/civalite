@@ -75,6 +75,7 @@ import { GAME_TEMPOS } from "./players.js";
 //      till andra landrutor som från vattnet annars (Gustafs beslut 2026-12-17; version 45: alla landrutor intill hamnen)
 //  45: hästar ger +1 produktion till boningen om den har minst en, som trä (productionRules i resources.js;
 //      Gustafs beslut 2026-12-17; version 44: hästar gav ingen produktion)
+//  58: boningens storlek ger produktion: +1 för storlek 1–2, +2 för 3–4, +3 för 5–6 … (sizeProduction; Gustafs beslut 2026-12-19)
 //  57: boningens egen ruta ger varken mat eller produktion; boningen har ändå minst 1 produktion (BARE_CENTER_RULES; Gustafs
 //      beslut 2026-12-19; version 56: rutans mat och produktion, minst 1 produktion på rutan)
 //  56: byråkrati: varje boning som inte är sammanknuten med ägarens säte (väg eller flod) ger −1 mat, −1 produktion och
@@ -122,7 +123,7 @@ import { GAME_TEMPOS } from "./players.js";
 //      första steg med alla poäng kvar (Gustafs önskemål 2026-12-15; version 28: som andra steg)
 //  28: en boning som anläggs av en bosättare med hemboning kostar den hemboningen FOUNDED_FOOD (2) mat per runda så länge båda
 //      har samma ägare (city.founder), och en bosättare kan inte överlåtas till en annan boning (Gustafs beslut 2026-12-15)
-export const RULES_VERSION = 57;
+export const RULES_VERSION = 58;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const UNIT_SIGHT = 2;   // pjäser från regelversion 49 (Gustafs beslut 2026-12-18); boningar ser fortfarande SIGHT
@@ -386,6 +387,9 @@ export const CITY_CENTER_MIN = { food: 0, production: 1 };
 // Regelversion 57 (Gustafs beslut 2026-12-19): rutans mat och produktion försvinner när boningen anläggs (resursen försvann redan
 // förut); kulle och flod ger bara försvar och utseende. Boningen har alltid minst CITY_MIN_PRODUCTION, annars kunde den aldrig bygga.
 export const BARE_CENTER_RULES = 57, CITY_MIN_PRODUCTION = 1;
+// Regelversion 58 (Gustafs beslut 2026-12-19): storleken ger produktion utöver rutorna: 1, 1, 2, 2, 3, 3 …
+export const SIZE_PRODUCTION_RULES = 58;
+export const sizeProduction = (city, rules = 1) => (rules >= SIZE_PRODUCTION_RULES ? Math.ceil(citySize(city) / 2) : 0);
 
 // Vad boningen samlar per runda. speed: spelets hastighetsfaktor (speedFactor), som
 // produktionen multipliceras med.
@@ -411,6 +415,7 @@ export function cityYields(map, city, speed = 1, resources = null, blocked = nul
   }
   // byggnader som ger produktion (Redskapsbod +2), lagt till efter hastigheten
   const bonus = (city.buildings ?? []).reduce((sum, b) => sum + (BUILDINGS[b]?.production ?? 0), 0)
+    + sizeProduction(city, rules)
     + resourceProduction(resources, rules).reduce((sum, p) => sum + p.production, 0);   // trä och flinta (v33), efter hastigheten
   const made = Math.max(bare ? CITY_MIN_PRODUCTION : 0, round1(production * speed + bonus)), bureaucracy = bureaucracyCost(made, loose);
   return { food, production: round1(made - bureaucracy), ...(bureaucracy ? { bureaucracy } : {}) };

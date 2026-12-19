@@ -1,8 +1,8 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-19, main på v0.618, regelversion 57 (pågående testspel som inte får störas, alla på 54: XRGT, 2FPR, FFAP).
+Senast: 2026-12-19, main på v0.619, regelversion 58 (pågående testspel som inte får störas, alla på 54: XRGT, 2FPR, FFAP).
 
-### Gjort 2026-12-19 (v0.565–0.618; detaljer i docs/beslut/)
+### Gjort 2026-12-19 (v0.565–0.619; detaljer i docs/beslut/)
 - Gränssnitt och spel: tider som 5m/2h/1d, väntetid och snitt i "Väntar på", natten 22–07 räknas inte i snittet (LAN party räknar allt), rutor
   man sett delas mellan enheter (`game_players.seen`), sidan laddas om av sig själv vid ny version (update.js), versionsnumret bara i
   startmenyn, notis till alla utom värden när spelet startar, väg och bro i rutans rubrik, samma hästhuvud för de tre hästteknologierna.
@@ -21,6 +21,7 @@ Senast: 2026-12-19, main på v0.618, regelversion 57 (pågående testspel som in
 - v0.616–0.617: "boning" visas som "stad" när ägaren är i tidiga antiken eller senare (words.js; skriv texter med "boning" som vanligt, och
   texter om andras boningar genom `placeText(text, ägare)`).
 - v0.618 (regelversion 57): boningens egen ruta ger varken mat eller produktion (boningar.md, tests/boningsruta.mjs). Bara nya spel.
+- v0.619 (regelversion 58): storleken ger produktion, 1, 1, 2, 2, 3, 3 … (`sizeProduction`). Bara nya spel.
 - Känt fel, inte rättat: anfallsrutan (`predictAttack` i gameview.js) får inte `eras` och missar +1 styrka från tidiga antiken.
 - Claudes tidigare förslag (markeringens fläckar, ryttarnas hästar, "figuren" → "enheten", smalare ring, stänga Issues) är borttagna som
   utdaterade (Gustaf 2026-12-19); ta inte upp dem igen. Minimikrav på startplatser: Gustaf vill avvakta.
