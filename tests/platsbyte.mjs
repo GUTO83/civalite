@@ -56,6 +56,17 @@ for (let g = 0; g < 40 && games < 15; g++) {
   // vyn: relationTo ersätter state.relations
   s = { ...world([unit(1, 0, "warrior", a), unit(2, 1, "warrior", b)]), relationTo: () => "war" };
   ok(!reachableTiles(s, s.units[0]).has(line[2]), "relationTo används inte");
+  // en lika bra omväg (väg till en bro och sedan längs floden) får inte hindra bytet (fel rättat 2026-12-19, spelet XRGT)
+  const x = grid.neighbors(line[0]).map(n => n.j).find(j => j !== undefined && j !== line[1] && grid.neighbors(line[1]).some(n => n.j === j));
+  const dir = (from, to) => grid.neighbors(from).find(n => n.j === to).d;
+  const terrain = [...base.map.terrain];
+  terrain[line[0]] = terrain[line[1]] = "forest"; terrain[x] = "field";
+  const rivers = { [line[1]]: [dir(line[1], x)], [x]: [dir(x, line[1])] };
+  s = { ...world([unit(1, 0, "archer", a), unit(2, 0, "warrior", b)]), map: { ...base.map, terrain, rivers }, roads: { [line[0]]: 1, [x]: 1 } };
+  const alone = reachableTiles({ ...s, units: [s.units[0]] }, s.units[0]).get(line[1]);
+  ok(alone?.path.length === 3, "provet har ingen omväg");
+  ok(reachableTiles(s, s.units[0]).get(line[1])?.swap?.id === 2, "omvägen hindrar platsbytet");
+  ok(reachableTiles(s, s.units[1]).get(line[0])?.swap?.id === 1, "omvägen hindrar platsbytet åt andra hållet");
   // uppspelning: båda figurerna (spelare 1 ser allt i det här provet: seenBy från applyMove)
   const rep = replayFor([{ id: 1, seat: 0, type: "move", payload: { ...moved.event.payload, seenBy: [[1], [1]], swap: { ...moved.event.payload.swap, seenBy: [[1], [1]] } } }], 1);
   ok(rep.length === 2 && rep[1].unit.id === 2, "platsbytet spelas inte upp");

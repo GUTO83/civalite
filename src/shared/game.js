@@ -2074,7 +2074,7 @@ export function playerView(state, seat) {
 // Andra spelares figurer går att gå igenom om relationen inte är fientlig eller krig, men man får inte stanna på
 // deras ruta (Gustafs önskemål 2026-12-06). world.relationTo(seat) ger relationen i spelarens vy; annars state.relations.
 const PASSABLE_RELATION = rel => rel !== "war" && rel !== "hostile";
-// opts.noSwap: räkna inte platsbyten (används när platsbytet själv prövas)
+// opts.direct: ge bara det raka steget till varje granne, utan platsbyten (används när platsbytet själv prövas)
 // Rutor i kontrollzonen hos spelare som unit:s ägare är fientlig eller i krig med (stridande figurers ruta och grannar;
 // regelversion 8 och senare). För markeringen av förflyttningen (Gustafs önskemål 2026-12-13).
 export function enemyZocTiles(world, unit) {
@@ -2175,6 +2175,7 @@ export function reachableTiles(world, unit, opts = {}) {
   // viaRiver: kom figuren hit längs floden (eller över en bro)? Efter ett steg in på en flodruta utifrån får den
   // inte gå vidare med extrasteget (Gustafs beslut 2026-12-04); unit.viaRiver === false sparas av applyMove.
   const best = new Map([[startIdx, { i: startIdx, q: unit.q, r: unit.r, left: movesLeft(unit), viaRiver: unit.viaRiver !== false, path: [[unit.q, unit.r]] }]]);
+  const direct = new Map();   // det raka steget till varje granne, även när en omväg är lika bra eller bättre (platsbyte)
   const queue = [...best.values()];
   while (queue.length) {
     queue.sort((a, b) => b.left - a.left);
@@ -2212,26 +2213,30 @@ export function reachableTiles(world, unit, opts = {}) {
       // en bro (väg på flodrutan) stoppar aldrig, inte heller upp på den utifrån; bara en flodruta utan bro gör det
       // (Gustafs beslut 2026-12-05)
       const viaRiver = (!hasRiver(world.map, j) || alongRiver(world.map, cur.i, d) || roadLike(j)) && !embarks(cur.i, j);
-      const old = best.get(j);
-      if (old && (old.left > left || (old.left === left && (!old.bonus || bonus) && (old.viaRiver || !viaRiver)))) continue;
       const { q, r } = grid.coord(j);
       const step = { i: j, q, r, left, bonus, viaRiver, path: [...cur.path, [q, r]], ...(inZoc && !blockZoc ? { zoc: true } : {}),
-        ...(afloat || aboard || landed ? { stop: true } : {}), ...(aboard ? { board: carrierAt(j).id } : {}) };
-      if (foreignCities.has(j)) { best.set(j, { ...step, capture: true }); continue; }   // in i boningen, inte igenom
+        ...(afloat || aboard || landed ? { stop: true } : {}), ...(aboard ? { board: carrierAt(j).id } : {}), ...(foreignCities.has(j) ? { capture: true } : {}) };
+      if (cur.i === startIdx) direct.set(j, step);
+      const old = best.get(j);
+      if (old && (old.left > left || (old.left === left && (!old.bonus || bonus) && (old.viaRiver || !viaRiver)))) continue;
+      if (foreignCities.has(j)) { best.set(j, step); continue; }   // in i boningen, inte igenom
       best.set(j, step);
       queue.push(step);
     }
   }
   best.delete(startIdx);
-  for (const [i, step] of best) {
+  if (opts.direct) return new Map([...direct].filter(([i]) => canStop(i)));
+  for (const i of [...best.keys()]) {
     if (canStop(i)) continue;
     // platsbyte (Gustafs önskemål 2026-12-06; Claudes val: bara med en egen figur av samma slag på en granne, och den
-    // andra måste själv kunna gå hit med sin egen förflyttning – det kostar den som ett vanligt steg)
+    // andra måste själv kunna gå hit med sin egen förflyttning – det kostar den som ett vanligt steg). Båda tar det raka steget: fanns en lika bra omväg (t.ex. längs floden) gick bytet
+    // förut inte (fel rättat 2026-12-19)
+    const step = direct.get(i);
     const mates = occupants.get(i) ?? [];
     const mate = mates.find(o => o.owner === unit.owner && !!UNIT_TYPES[o.type]?.civilian === civilian);
-    const swap = !opts.noSwap && mate && step.path.length === 2 && mates.every(o => o.owner === unit.owner) && !step.capture
-      ? reachableTiles({ ...world, units: world.units.filter(u => u.id !== unit.id) }, mate, { noSwap: true }).get(startIdx) : null;
-    if (swap && swap.path.length === 2) best.set(i, { ...step, swap: { id: mate.id, left: swap.left, bonus: swap.bonus, viaRiver: swap.viaRiver } });
+    const swap = mate && step && mates.every(o => o.owner === unit.owner) && !step.capture
+      ? reachableTiles({ ...world, units: world.units.filter(u => u.id !== unit.id) }, mate, { direct: true }).get(startIdx) : null;
+    if (swap) best.set(i, { ...step, swap: { id: mate.id, left: swap.left, bonus: swap.bonus, viaRiver: swap.viaRiver } });
     else best.delete(i);
   }
   return best;
