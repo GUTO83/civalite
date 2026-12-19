@@ -36,7 +36,8 @@ function sideCard(s, { title, color, defending, ranged }) {
     if (s.bonuses.length) for (const b of s.bonuses) facts.append(row(b.name, b.value < 0 ? `−${pct(-b.value)}` : `+${pct(b.value)}`));
     else facts.append(row("Försvar", "ingen bonus"));
   } else {
-    facts.append(row(ranged ? "Skjuter" : "Anfaller", ranged ? "tar ingen skada" : "ingen försvarsbonus", "cw-muted"));
+    // närstrid: ingen rad om att försvarsbonus saknas, den var svårtolkad (Gustafs önskemål 2026-12-19)
+    if (ranged) facts.append(row("Skjuter", "tar ingen skada", "cw-muted"));
     // anfallarens avdrag, t.ex. i kanot −50 % (Gustafs önskemål 2026-12-15: syntes inte)
     for (const b of s.bonuses ?? []) facts.append(row(b.name, b.value < 0 ? `−${pct(-b.value)}` : `+${pct(b.value)}`));
   }
