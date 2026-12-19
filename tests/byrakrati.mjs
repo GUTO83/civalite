@@ -70,6 +70,21 @@ assert.deepEqual(loose([seat0, far], { river: path.slice(0, 7), roads: [path[6],
   assert.equal(cityFood(st.map, big, 1, null, null, 20, 50).surplus, cityFood(st.map, big, 1, null, null, 20).surplus);
 }
 
+// regelversion 61 (Gustafs beslut 2026-12-19): matöverskottet får gå ned till 0, aldrig under; produktion och forskning som förut
+{
+  const st = game([seat0, mid, far]), c = { ...far, size: 1, territory: path.slice(5, 9) };
+  const full = cityFood(st.map, c).surplus, food = (upkeep, rules, n = 2) => cityFood(st.map, c, 1, null, null, upkeep, n, rules);
+  assert.equal(cityFood(st.map, c, 1, null, null, 0, 0, 61).surplus, cityFood(st.map, c, 1, null, null, 0, 0, 60).surplus);
+  const free = cityFood(st.map, c, 1, null, null, 0, 0, 60).surplus;
+  assert.ok(full > 0 && free > 0);
+  for (const [left, v60, v61] of [[4, 2, 2], [2, 1, 0], [1, 1, 0], [0, 0, 0], [-2, -2, -2]]) {
+    assert.deepEqual([food(free - left, 60).surplus, food(free - left, 61).surplus], [v60, v61], `överskott ${left}`);
+  }
+  assert.equal(food(free - 1, 61, 50).surplus, 0);
+  assert.equal(growthOutlook(st.map, c, 1, null, null, free - 1, 2, 61).kind, "still");
+  assert.deepEqual([60, 61].map(r => cityYields(st.map, c, 1, null, null, r, 50).production), [1, 1]);
+}
+
 // hela rundan räknar likadant som vyn, och version 55 är som om boningarna vore sammanknutna
 {
   const cities = [seat0, mid, far].map((c, k) => ({ ...c, size: 2, territory: [path[k * 4], ...grid.neighbors(path[k * 4]).map(x => x.j)] }));

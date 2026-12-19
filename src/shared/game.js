@@ -75,6 +75,8 @@ import { GAME_TEMPOS } from "./players.js";
 //      till andra landrutor som från vattnet annars (Gustafs beslut 2026-12-17; version 45: alla landrutor intill hamnen)
 //  45: hästar ger +1 produktion till boningen om den har minst en, som trä (productionRules i resources.js;
 //      Gustafs beslut 2026-12-17; version 44: hästar gav ingen produktion)
+//  61: byråkratin får ta matöverskottet ned till 0 (förut 1); produktion och forskning som förut aldrig under 1
+//      (BUREAUCRACY_FOOD_FLOOR; Gustafs beslut 2026-12-19)
 //  60: pallisad och ringmur har hälsa (10 och 20) och hindrar andra från att gå in i boningen så länge de står; ett anfall mot
 //      boningen träffar då både muren och försvararen, var för sig, och muren skadar inte anfallaren. Muren repareras i boningens produktion, inte turen efter ett
 //      anfall (wallStands, REPAIRS, city.wallHp, city.wallHit; Gustafs beslut 2026-12-19; version 59: bara +50 % försvar)
@@ -128,7 +130,7 @@ import { GAME_TEMPOS } from "./players.js";
 //      första steg med alla poäng kvar (Gustafs önskemål 2026-12-15; version 28: som andra steg)
 //  28: en boning som anläggs av en bosättare med hemboning kostar den hemboningen FOUNDED_FOOD (2) mat per runda så länge båda
 //      har samma ägare (city.founder), och en bosättare kan inte överlåtas till en annan boning (Gustafs beslut 2026-12-15)
-export const RULES_VERSION = 60;
+export const RULES_VERSION = 61;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const UNIT_SIGHT = 2;   // pjäser från regelversion 49 (Gustafs beslut 2026-12-18); boningar ser fortfarande SIGHT
@@ -507,7 +509,7 @@ export const foundedUpkeep = (cities, city, rules = 1) => (rules >= 35 ? 0
 // upkeep: maten enheterna kostar (unitUpkeep); loose: byråkratin (looseCities), som räknas in i det som äts
 export function cityFood(map, city, speed = 1, resources = null, blocked = null, upkeep = 0, loose = 0, rules = 1) {
   const produced = cityYields(map, city, speed, resources, blocked, rules).food;
-  const base = citySize(city) * FOOD_PER_SIZE + upkeep, bureaucracy = bureaucracyCost(produced - base, loose);
+  const base = citySize(city) * FOOD_PER_SIZE + upkeep, bureaucracy = bureaucracyCost(produced - base, loose, bureaucracyFoodFloor(rules));
   const eaten = base + bureaucracy;
   return { produced, eaten, upkeep, surplus: produced - eaten, ...(bureaucracy ? { bureaucracy } : {}) };
 }
@@ -517,7 +519,10 @@ export function cityFood(map, city, speed = 1, resources = null, blocked = null,
 // forskning i var och en av ägarens boningar (även sätet). Golv: avdraget tar aldrig en boning under BUREAUCRACY_FLOOR; en
 // boning som redan ligger där eller lägre (t.ex. matbrist av många enheter) får inget avdrag, så byråkratin ger aldrig svält.
 export const BUREAUCRACY_RULES = 56, BUREAUCRACY = 1, BUREAUCRACY_FLOOR = 1;
-export const bureaucracyCost = (amount, loose = 0) => (loose > 0 ? round1(Math.min(loose * BUREAUCRACY, Math.max(0, amount - BUREAUCRACY_FLOOR))) : 0);
+// Regelversion 61 (Gustafs beslut 2026-12-19): matöverskottet får gå ned till 0, men inte under
+export const BUREAUCRACY_FOOD_FLOOR = 0;
+export const bureaucracyFoodFloor = (rules = 1) => (rules >= 61 ? BUREAUCRACY_FOOD_FLOOR : BUREAUCRACY_FLOOR);
+export const bureaucracyCost = (amount, loose = 0, floor = BUREAUCRACY_FLOOR) => (loose > 0 ? round1(Math.min(loose * BUREAUCRACY, Math.max(0, amount - floor))) : 0);
 // Rutorna som hänger ihop med spelarens säte: från väg till väg (egna boningar räknas som väg, andras inte) och längs
 // flodens sträckning. Mellan väg och flod byter man på en bro (en väg på en flodruta) eller i en egen boning vid floden.
 // Förbindelsen kan gå via andra boningar. Claudes val: allas vägar och broar räknas, och enheter på vägen bryter den inte.

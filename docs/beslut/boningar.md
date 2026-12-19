@@ -216,3 +216,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   bygga. Två startkrigare ger matbrist på ca 1 % av startplatserna (19 av 1800 i prov). Version 56 och äldre: som förut.
 - Gustafs beslut 2026-12-19 (v0.619, regelversion 58): storleken ger produktion utöver rutorna: +1 för storlek 1 och 2, +2 för 3 och 4, +3 för
   5 och 6 … (`sizeProduction`). Byråkratin dras av efteråt, golvet 1 gäller fortfarande. Version 57 och äldre: inget.
+- Gustafs beslut 2026-12-19 (v0.636, regelversion 61): byråkratin får ta matöverskottet ned till 0 (förut 1), men aldrig under, så den ger fortfarande
+  aldrig svält. Produktion och forskning: golvet 1 som förut. Testspelet C5TQ lyftes från 60 till 61 samma dag.
