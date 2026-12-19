@@ -258,3 +258,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   (`notifyStart`). Den som börjar får samma notis med "Du börjar – det är din tur." i stället för en separat "Din tur!".
 - Gustafs beslut 2026-12-19 (v0.614): värden får frågan "Kicka …?" innan kicken ur lobbyn, och den kickade kan inte gå med i spelet
   igen (ändrar Claudes val i v0.418). Kontot sparas i händelsen `kick_player` (`payload.user`, `isBanned`); kickade före v0.614 spärras inte.
+- Gustafs beslut 2026-12-19 (v0.624): Sveriges boningsnamn är hans egen lista (Stockholm först, 19 namn; Sundsvall stod två gånger och är
+  med en gång). Zulu: Ondini (samma plats som Ulundi) utbytt mot Nodwengu (Claudes val). Gäller boningar som anläggs efteråt, i alla spel.

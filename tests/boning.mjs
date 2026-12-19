@@ -1,5 +1,6 @@
 // Boning: bosättaren anlägger en boning, avståndsregeln, insamling vid turslut,
 // vad andra får se och att uppspelningen inte avslöjar något utanför synhåll.
+import { CIVS } from "../src/shared/civs.js";
 import { createGame, foundCity, foundCityProblem, endTurn, applyMove, reachableTiles, playerView, replayFor,
   visibleTiles, cityYields, renameCity, CITY_MIN_DIST, unitUpkeep , STORE_MAX } from "../src/shared/game.js";
 import { gridOf } from "../src/shared/grid.js";
@@ -25,7 +26,7 @@ for (let g = 0; g < 40; g++) {
   events.push({ id: id++, ...res.event });
   state = res.state;
   const city = state.cities[0];
-  if (!city || city.name !== "Uppsala" || city.q !== s0.q || city.r !== s0.r) { bad++; console.log("fel boning", city); }
+  if (!city || city.name !== CIVS.sweden.cityNames[0] || city.q !== s0.q || city.r !== s0.r) { bad++; console.log("fel boning", city); }
   if (state.units.some(u => u.id === s0.id)) { bad++; console.log("bosättaren finns kvar"); }
   if (!visibleTiles(state, 0).has(grid.index(city.q, city.r))) bad++;
   if (city.size !== 1 || city.territory[0] !== grid.index(city.q, city.r) || city.territory.length < 3 || city.territory.length > 7

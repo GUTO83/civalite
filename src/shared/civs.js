@@ -3,12 +3,13 @@
 // (bonusar, egna enheter) läggs till här senare. Eget utseende på enheter och boningar per
 // civilisation: CIV_LOOKS i src/client/render/looks.js.
 
-// cityNames: namn på boningarna, i den ordning de anläggs.
+// cityNames: namn på boningarna, i den ordning de anläggs. Sveriges lista är Gustafs (2026-12-19).
 // flag: flaggan (SVG-innehåll i en ruta 24×24) som fyller civilisationens runda knapp uppe till höger
 // (Gustafs beslut 2026-12-04; Rom har purpur).
 export const CIVS = {
   sweden: { flag: `<rect width="24" height="24" fill="#006aa7"/><path d="M0 10h24v4H0zM7 0h4v24H7z" fill="#fecc00"/>`,
-    name: "Sverige", cityNames: ["Uppsala", "Birka", "Sigtuna", "Skara", "Lund", "Visby", "Kalmar", "Stockholm", "Linköping", "Västerås"] },
+    name: "Sverige", cityNames: ["Stockholm", "Göteborg", "Malmö", "Linköping", "Sundsvall", "Jönköping", "Lund", "Visby", "Kalmar", "Luleå",
+      "Örebro", "Kiruna", "Nyköping", "Södertälje", "Nynäshamn", "Östersund", "Västerås", "Helsingborg", "Växsjö"] },
   england: { flag: `<rect width="24" height="24" fill="#ffffff"/><path d="M0 10h24v4H0zM10 0h4v24h-4z" fill="#ce1124"/>`,
     name: "England", cityNames: ["London", "York", "Winchester", "Canterbury", "Bristol", "Norwich", "Oxford", "Exeter", "Lincoln", "Chester"] },
   france: { flag: `<rect width="8" height="24" fill="#002654"/><rect x="8" width="8" height="24" fill="#ffffff"/><rect x="16" width="8" height="24" fill="#ce1126"/>`,
@@ -24,7 +25,7 @@ export const CIVS = {
   zulu: { flag: `<rect width="24" height="24" fill="#2f6b3a"/><path d="M4 21L20 3M4 3l16 18" stroke="#d9c7a1" stroke-width="1.4"/>`
       + `<ellipse cx="12" cy="12" rx="5" ry="8.5" fill="#f4efe4" stroke="#3a2a1c" stroke-width="1"/><path d="M12 3.5v17" stroke="#3a2a1c" stroke-width="1.2"/>`
       + `<g fill="#3a2a1c"><ellipse cx="9.6" cy="8" rx="1.3" ry="1.8"/><ellipse cx="14.3" cy="15" rx="1.4" ry="2"/></g>`,
-    name: "Zulu", cityNames: ["Ulundi", "uMgungundlovu", "kwaBulawayo", "Dukuza", "Nobamba", "eShowe", "Nongoma", "Babanango", "Mahlabathini", "Ondini"] },
+    name: "Zulu", cityNames: ["Ulundi", "uMgungundlovu", "kwaBulawayo", "Dukuza", "Nobamba", "eShowe", "Nongoma", "Babanango", "Mahlabathini", "Nodwengu"] },
   ottoman: { flag: `<rect width="24" height="24" fill="#c8102e"/><circle cx="10" cy="12" r="6" fill="#ffffff"/><circle cx="11.6" cy="12" r="4.8" fill="#c8102e"/>`
       + `<path d="M16.2 12l3.4-1.1-2.1 2.9v-3.6l2.1 2.9z" fill="#ffffff"/>`,
     name: "Ottomanerna", cityNames: ["Istanbul", "Bursa", "Edirne", "Konya", "Ankara", "Izmir", "Trabzon", "Sivas", "Kayseri", "Bagdad"] },
