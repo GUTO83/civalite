@@ -35,8 +35,7 @@ export const CIVS = {
     name: "Aztekerna", cityNames: ["Tenochtitlan", "Texcoco", "Tlacopan", "Tlatelolco", "Xochimilco", "Coyoacan", "Chapultepec", "Iztapalapa", "Tula", "Teotihuacan"] },
   // Vikingarna (Gustafs önskemål 2026-12-19): torshammare i vitt på svart, med huvudet nedåt som på hängena. Namnen är Claudes val
   // och får inte finnas i Sveriges lista.
-  vikings: { flag: `<rect width="24" height="24" fill="#0b0b0d"/><circle cx="12" cy="5.4" r="1.3" fill="none" stroke="#fff" stroke-width=".95"/><path d="M10.7 6.8h2.6l.4 5q2.2.1 4.9-.7l.9 2.4-.9 2.3q-3.3 0-4.8.9L12 18.8l-1.8-2.1q-1.5-.9-4.8-.9l-.9-2.3.9-2.4q2.7.8 4.9.7z" fill="#fff"/>`
-      + `<g fill="none" stroke="#0b0b0d" stroke-width=".6" stroke-linecap="round"><path d="M11.4 7.8q1.6 1 .6 2t-.6 2M12.6 7.8q-1.6 1-.6 2t.6 2M6.3 13.5h2.6M15.1 13.5h2.6"/><path d="M12 12.6l1.3 1.6-1.3 1.6-1.3-1.6z"/></g>`,
+  vikings: { flag: `<rect width="24" height="24" fill="#0b0b0d"/><path d="M9.3 4.6h5.4q.6 0 .6.6v1.2q0 .6-.6.6h-.9q.1 3.6 1.5 5.9h3.4q.5 0 .6.5l.5 2.9q.1.6-.5.6-3.9 0-7.3 2.3-3.4-2.3-7.3-2.3-.6 0-.5-.6l.5-2.9q.1-.5.6-.5h3.4q1.4-2.3 1.5-5.9h-.9q-.6 0-.6-.6V5.2q0-.6.6-.6z" fill="#fff"/>`,
     name: "Vikingarna", cityNames: ["Hedeby", "Birka", "Ribe", "Kaupang", "Jelling", "Roskilde", "Nidaros", "Lejre", "Jomsborg", "Aros",
       "Dyflin", "Holmgård", "Könugård", "Aldeigjuborg", "Brattahlid", "Björgvin", "Tunsberg", "Viborg", "Uppåkra", "Fyrkat"] },
 };
