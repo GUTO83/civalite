@@ -618,7 +618,7 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
     const roadHere = !!map.roads?.[i];
     // hamnen j: landrutan bryggan går ut från (som harborShore i reglerna); vägen där går fram till bryggan
     // (Gustafs önskemål 2026-12-17)
-    const harborFrom = j => (map.harbors?.[j] ? grid.neighbors(j).find(({ j: k }) => k !== undefined && !isSea(map.terrain[k]))?.j : undefined);
+    const harborFrom = j => (map.harbors?.[j] ? map.harbors[j].shore ?? grid.neighbors(j).find(({ j: k }) => k !== undefined && !isSea(map.terrain[k]))?.j : undefined);
     if (roadHere || cityTiles.has(i)) {
       const toward = grid.neighbors(i).filter(({ j }) => j !== undefined && isShown(j)
         && (roadHere ? map.roads?.[j] || cityTiles.has(j) || harborFrom(j) === i : map.roads?.[j])).map(({ d, j }) => roadEdge(i, d, j));

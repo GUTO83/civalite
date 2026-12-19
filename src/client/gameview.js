@@ -16,7 +16,7 @@ import { sleep, glide, stepTo, lunge, shoot, growIn, point, tween } from "./rend
 import { reachableTiles, movesLeft, maxMoves, UNIT_TYPES, tileYields, tileMoveCost, hasRiver, hasFreshWater,
   foundCityProblem, cityYields, cityTerritory, borderOwners, citySize, CITY_NAME_MAX, buildTurnsLeft, speedFactor,
   improveProblem, IMPROVE_ROUNDS, researchPerRound, maxHp, unitHp, isFortified, fortifyProblem, fortifiesAtOnce, canAct, FORTIFY_BONUS, EQUIPMENT, equipTech, equipProblem, transferTargets, unitStrength, unitRangedStrength, unitHomeCity, resourcesOnTile,
-  roadProblem, hasRoad, rulesAtLeast, unitBusy, enemyZocTiles, ROAD_ROUNDS, BUILDABLE, buildIcon, buildRequires, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, buildInfo, fortProblem, FORT_ROUNDS, bridgeProblem, destroyFortProblem, razeRelationRisks, improvementOwner, moveRelationRisks, attackRelationRisks, pillageProblem, pillageRelationRisks, isRanged, RELATION_NAMES, diplomacyChoices, diplomacyChoice, diplomacyDelayed, hasPassage, enemyOccupied, isCapital, foundRelationRisks, expandRelationRisks, improvementCity, cityResources, cityFood, unitUpkeep, foundedUpkeep, harborProblem, HARBOR_ROUNDS, destroyHarborProblem, harborShore, harborOwner, replacedWall, BUILDINGS, FORT_KINDS, fortKind, BRIDGE_KINDS, bridgeKind } from "../shared/game.js";
+  roadProblem, hasRoad, rulesAtLeast, unitBusy, enemyZocTiles, ROAD_ROUNDS, BUILDABLE, buildIcon, buildRequires, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, buildInfo, fortProblem, FORT_ROUNDS, bridgeProblem, destroyFortProblem, razeRelationRisks, improvementOwner, moveRelationRisks, attackRelationRisks, pillageProblem, pillageRelationRisks, isRanged, RELATION_NAMES, diplomacyChoices, diplomacyChoice, diplomacyDelayed, hasPassage, enemyOccupied, isCapital, foundRelationRisks, expandRelationRisks, improvementCity, cityResources, cityFood, unitUpkeep, foundedUpkeep, harborProblem, HARBOR_ROUNDS, destroyHarborProblem, harborShore, harborShores, harborOwner, replacedWall, BUILDINGS, FORT_KINDS, fortKind, BRIDGE_KINDS, bridgeKind } from "../shared/game.js";
 import { attackTargets, predictAttack } from "../shared/combat.js";
 import { renderAttackWindow } from "./attackwindow.js";
 import { terrainInfo, FEATURES, isSea } from "../shared/terrain.js";
@@ -61,6 +61,14 @@ function pendingExpand() {
   const pv = shown.data.view;
   return pv.cities.find(c => c.owner === shown.data.seat && c.expand > 0
     && borderCandidates({ map: pv.map, cities: pv.cities, rulesVersion: pv.rulesVersion }, c).size > 0);
+}
+// Hamn som just blivit klar: spelaren väljer vilken landruta bryggan ska gå ut från (gula rutor, som gränsrutan ovan;
+// Gustafs önskemål 2026-12-19). Hamnens rutindex, eller null.
+let shoringHarbor = null;
+const shoresOf = i => harborShores(shown.data.view, i, shown.data.seat);
+function pendingHarbor() {
+  if (!shown || !myTurn()) return undefined;
+  return Object.entries(shown.data.view.map.harbors ?? {}).filter(([i, h]) => h.pick && h.owner === shown.data.seat && shoresOf(Number(i)).size > 1).map(([i]) => Number(i))[0];
 }
 // Game over (Gustafs beslut 2026-12-04): spelaren har förlorat alla sina boningar. Visas en gång per spel och fönster.
 const gameOverShown = new Set();
@@ -193,9 +201,15 @@ function promptExpand() {
   announceCalls();
   announceTechs();
   if (pendingCaptureChoice()) { askCaptureChoice(); return; }
-  if (expandingCity != null) return;
+  if (expandingCity != null || shoringHarbor != null) return;
   const c = pendingExpand();
-  if (!c) return;
+  if (!c) {
+    const i = pendingHarbor();
+    if (i == null) return;
+    startShore(i);
+    showNotice("Hamnen är klar! Klicka på en ruta för att välja var den ska ligga.");
+    return;
+  }
   startExpand(c);
   showNotice(`${c.name} växer! Klicka på en ruta för att expandera gränsen.`);
 }
@@ -419,8 +433,10 @@ export function mustExpand() {
   // obesvarad allianskallelse: visa frågan igen (måste besvaras under turen)
   if ((shown?.data?.view?.calls ?? []).length) { askedCalls.clear(); announceCalls(); return true; }
   const c = pendingExpand();
-  if (!c) return false;
-  if (expandingCity == null) startExpand(c);
+  if (c) { if (expandingCity == null) startExpand(c); return true; }
+  const i = pendingHarbor();
+  if (i == null) return false;
+  if (shoringHarbor == null) startShore(i);
   return true;
 }
 let replaying = null;   // pågående uppspelning: { stopped }
@@ -431,7 +447,7 @@ let walking = null;     // egen enhet som går: { pending } – ny vy från serv
 // – anropas när spelaren gör något
 export function setActions(a) { actions = a; }
 // Får sidan laddas om (update.js)? Inte under en uppspelning, en gående enhet, ett val av gränsruta eller med en ruta öppen
-export const canReload = () => !replaying && !walking && expandingCity == null && !notices.length && $("expandNotice").hidden;
+export const canReload = () => !replaying && !walking && expandingCity == null && shoringHarbor == null && !notices.length && $("expandNotice").hidden;
 
 // data: { game, seat, view }. keepCamera: uppdatering efter ett drag (kameran står kvar).
 export function showGame(data, { keepCamera = false } = {}) {
@@ -466,7 +482,7 @@ export function showGame(data, { keepCamera = false } = {}) {
   const cityTiles = pv.cities.map(c => gridOf(pv.map).index(c.q, c.r)).sort((a, b) => a - b);
   const exploredKey = pv.map.terrain.map(t => (t == null ? 0 : 1)).join("")
     + JSON.stringify(pv.map.resources ?? {}) + JSON.stringify(pv.map.improvements ?? {})
-    + JSON.stringify(pv.map.roads ?? {}) + Object.keys(pv.map.harbors ?? {}).join(",") + cityTiles.join(",")
+    + JSON.stringify(pv.map.roads ?? {}) + Object.entries(pv.map.harbors ?? {}).map(([k, h]) => `${k}:${h.shore ?? ""}`).join(",") + cityTiles.join(",")
     + "f" + Object.keys(pv.map.forts ?? {}).join(",")   // vägen går genom fästningens port
     + Object.entries(pv.map.bridges ?? {}).filter(([, b]) => b?.kind === "stone").map(([k]) => k).join(",");   // stenbroar ritas i stenfärg
   if (!shown || shown.exploredKey !== exploredKey || shown.code !== game.code) {
@@ -764,6 +780,7 @@ function drawSelection() {
   // rutor boningen kan utöka gränsen med: gula ramar
   const expCity = expandingCity != null && myTurn() ? pv.cities.find(c => c.id === expandingCity && c.expand > 0) : null;
   shown.expandTiles = expCity ? borderCandidates({ map: pv.map, cities: pv.cities, rulesVersion: pv.rulesVersion }, expCity) : new Set();
+  if (expandingCity == null && shoringHarbor != null && myTurn()) shown.expandTiles = shoresOf(shoringHarbor);   // hamnens sida: samma gula rutor
   for (const i of shown.expandTiles) { const { q, r } = shown.grid.coord(i), p = tilePos(q, r); marks.add(makeTileMark("expand", p.x, p.z, tileGroundAt(i))); }
   if (!unit && selectedTile != null) {
     const ring = makeSelectionRing();
@@ -1126,6 +1143,7 @@ function drawHud() {
   win.hidden = true;
   $("infoWindow").hidden = true;   // visas igen nedan om den hör till det som är markerat
   if (expandingCity != null && !replaying) { expandPanel(panel); return; }
+  if (shoringHarbor != null && !replaying && shorePanel(panel)) return;
   if (!unit && !replaying && selectedTile != null) { showTileInfo(panel, selectedTile); return; }
   if (!unit) { panel.hidden = true; return; }
   const left = movesLeft(unit), max = maxMoves(unit);
@@ -2242,6 +2260,7 @@ function stopExpand() {
 // Ett klick i valläget: en gul ruta väljs; andra klick gör ingenting (man måste välja). Ger true
 // om valläget är igång (klicket används då inte till annat).
 function pickExpand(tile) {
+  if (expandingCity == null && shoringHarbor != null) return pickShore(tile);
   if (expandingCity == null) return false;
   if (tile && shown.expandTiles?.has(tile.index) && actions) {
     const cityId = expandingCity;
@@ -2257,6 +2276,33 @@ function pickExpand(tile) {
     return true;
   }
   if (!shown.expandTiles?.size) { stopExpand(); return false; }   // ingen ruta att välja: valläget släpper
+  return true;
+}
+// Hamnens sida: samma valläge, men rutorna är landrutorna intill hamnen inom den egna gränsen
+function startShore(i) {
+  shoringHarbor = i;
+  selectedId = null; selectedTile = null; pendingAttack = null; cityPanelId = null; alertOpen = false; researchOpen = false;
+  drawSelection();
+  drawHud();
+  const { q, r } = shown.grid.coord(i), p = tilePos(q, r);
+  view.lookAt(p.x, p.z, 9);
+}
+function pickShore(tile) {
+  if (shoringHarbor !== pendingHarbor()) { shoringHarbor = null; drawSelection(); drawHud(); return false; }   // inget att välja längre
+  if (tile && shown.expandTiles?.has(tile.index) && actions) {
+    const i = shoringHarbor;
+    shoringHarbor = null;
+    actions.onHarborShore(i, tile.q, tile.r);
+    drawSelection();
+    drawHud();
+  }
+  return true;
+}
+function shorePanel(panel) {
+  if (shoringHarbor !== pendingHarbor()) { shoringHarbor = null; return false; }
+  panel.replaceChildren(Object.assign(document.createElement("b"), { textContent: "Hamnen är klar" }),
+    Object.assign(document.createElement("span"), { textContent: "Välj en av de gula rutorna. Bryggan går ut därifrån, och det är där enheter går i land och ombord." }));
+  panel.hidden = false;
   return true;
 }
 // Panelen i valläget: vad spelaren ska göra

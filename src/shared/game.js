@@ -75,6 +75,8 @@ import { GAME_TEMPOS } from "./players.js";
 //      till andra landrutor som från vattnet annars (Gustafs beslut 2026-12-17; version 45: alla landrutor intill hamnen)
 //  45: hästar ger +1 produktion till boningen om den har minst en, som trä (productionRules i resources.js;
 //      Gustafs beslut 2026-12-17; version 44: hästar gav ingen produktion)
+//  54: när en hamn står klar väljer ägaren vilken landruta intill den, inom den egna gränsen, som bryggan går ut från
+//      (chooseHarborShore; Gustafs önskemål 2026-12-19; version 53: första landgrannen, även utanför gränsen)
 //  53: sjöenheter läker som på en egen boning (+2) i en egen hamn, och alla enheter läker inom en vänligt sinnad eller
 //      allierad spelares gräns som inom den egna (Gustafs beslut 2026-12-18; version 52: hamnen och deras gränser gav inget)
 //  52: anspråk upphör bara när de återkallas: räcker boningens resurser inte längre behålls utrustning, enheter, byggnader,
@@ -115,7 +117,7 @@ import { GAME_TEMPOS } from "./players.js";
 //      första steg med alla poäng kvar (Gustafs önskemål 2026-12-15; version 28: som andra steg)
 //  28: en boning som anläggs av en bosättare med hemboning kostar den hemboningen FOUNDED_FOOD (2) mat per runda så länge båda
 //      har samma ägare (city.founder), och en bosättare kan inte överlåtas till en annan boning (Gustafs beslut 2026-12-15)
-export const RULES_VERSION = 53;
+export const RULES_VERSION = 54;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const UNIT_SIGHT = 2;   // pjäser från regelversion 49 (Gustafs beslut 2026-12-18); boningar ser fortfarande SIGHT
@@ -819,9 +821,28 @@ export function startFort(state, seat, unitId, kind = "wood") {
 // gräns den ligger inom; ägaren är den boningens ägare. state.harbors: { rutindex: { city } } (map.harbors i vyn, med owner).
 export const HARBOR_ROUNDS = IMPROVE_ROUNDS, HARBOR_TECH = "sailing";
 export const harborsOf = world => world.harbors ?? world.map?.harbors ?? {};
-// Landrutan som hamnens brygga går ut från (första landgrannen), eller null. Vägen på den rutan går fram till bryggan.
-export function harborShore(map, i) {
-  return gridOf(map).neighbors(i).find(({ j }) => j !== undefined && !isSea(map.terrain[j]))?.j ?? null;
+// Landrutan som hamnens brygga går ut från: den valda (harbors[i].shore, regelversion 54), annars den första landgrannen, eller
+// null. Vägen på den rutan går fram till bryggan. world: hela tillståndet eller vyns karta (som har harbors).
+export function harborShore(world, i) {
+  const chosen = harborsOf(world)[i]?.shore, map = world.map ?? world;
+  return chosen ?? gridOf(map).neighbors(i).find(({ j }) => j !== undefined && !isSea(map.terrain[j]))?.j ?? null;
+}
+// Landrutorna bryggan kan gå ut från: intill hamnen, inom ägarens gränser och möjliga att gå på (inte berg, Claudes val)
+export function harborShores(world, i, owner = harborOwner(world, i)) {
+  const own = new Set((world.cities ?? []).filter(c => c.owner === owner).flatMap(c => [...cityTerritory(world.map, c)]));
+  return new Set(gridOf(world.map).neighbors(i).map(({ j }) => j)
+    .filter(j => j !== undefined && own.has(j) && !isSea(world.map.terrain[j]) && isPassable(world.map.terrain[j])));
+}
+// Spelaren väljer bryggans sida när hamnen står klar (harbors[i].pick); valet görs en gång
+export function chooseHarborShore(state, seat, tile, q, r) {
+  if (state.currentSeat !== seat) throw new Error("Det är inte din tur");
+  const h = harborsOf(state)[tile];
+  if (!h || harborOwner(state, tile) !== seat) throw new Error("Det är inte din hamn");
+  if (!h.pick) throw new Error("Hamnens sida är redan vald");
+  const shore = gridOf(state.map).index(q, r);
+  if (!harborShores(state, tile).has(shore)) throw new Error("Välj en landruta intill hamnen inom din egen gräns");
+  const { pick: _p, ...rest } = h;
+  return { state: { ...state, harbors: { ...state.harbors, [tile]: { ...rest, shore } } }, event: { type: "harbor_shore", seat, payload: { tile, shore } } };
 }
 export function harborOwner(world, i) {
   const h = harborsOf(world)[i];
@@ -1995,7 +2016,8 @@ export function playerView(state, seat) {
       pillaged: Object.fromEntries(Object.entries(state.pillaged ?? {}).filter(([i]) => explored.has(Number(i)))),
       // hamnar på utforskade rutor, med ägaren (boningens ägare)
       harbors: Object.fromEntries(Object.entries(state.harbors ?? {}).filter(([i]) => explored.has(Number(i)))
-        .map(([i, h]) => [i, harborOwner(state, Number(i)) === seat ? { owner: seat, city: h.city } : { owner: harborOwner(state, Number(i)) }])),
+        .map(([i, h]) => [i, { ...(harborOwner(state, Number(i)) === seat ? { owner: seat, city: h.city, ...(h.pick ? { pick: true } : {}) } : { owner: harborOwner(state, Number(i)) }),
+          ...(h.shore != null ? { shore: h.shore } : {}) }])),
       // träfästningar på utforskade rutor (hemboningen bara för egna, för resursanspråket)
       forts: Object.fromEntries(Object.entries(state.forts ?? {}).filter(([i]) => explored.has(Number(i)))
         .map(([i, f]) => [i, f.owner === seat ? f : { owner: f.owner, ...(f.kind ? { kind: f.kind } : {}) }])),   // slaget syns för alla
@@ -2189,9 +2211,9 @@ export function reachableTiles(world, unit, opts = {}) {
       // via en egen hamn inget straff (Gustafs beslut 2026-12-16)
       const ownHarbor = k => harborOwner(world, k) === unit.owner;
       if (unit.aboard != null && wet(j) && rulesAtLeast(world, 43)) continue;   // ombord: bara i land (regelversion 43)
-      const harborLanding = ownHarbor(cur.i) && (!rulesAtLeast(world, 46) || harborShore(world.map, cur.i) === j);   // regelversion 46
+      const harborLanding = ownHarbor(cur.i) && (!rulesAtLeast(world, 46) || harborShore(world, cur.i) === j);   // regelversion 46
       const ashore = canoeRule && wet(cur.i) && !wet(j) && !harborLanding, afloat = canoeRule && !wet(cur.i) && wet(j)
-        && !(ownHarbor(j) && (!rulesAtLeast(world, 47) || harborShore(world.map, j) === cur.i));   // regelversion 47
+        && !(ownHarbor(j) && (!rulesAtLeast(world, 47) || harborShore(world, j) === cur.i));   // regelversion 47
       if (ashore && !(cur.i === startIdx && fullMoves)) continue;   // i land: bara först, med alla poäng
       const cost = stepCost(cur.i, j, d);
       let bonus = false;
@@ -2435,8 +2457,8 @@ export function applyMove(state, seat, unitId, q, r, choice = null) {
   const wetAt = k => tileMoveCost(state.map, k) == null, inHarbor = k => harborOwner(state, k) === seat;
   const fromIdx = grid.index(unit.q, unit.r), toIdx = grid.index(target.q, target.r);
   const shipSpent = !rulesAtLeast(state, 42) ? null
-    : target.board != null && !(inHarbor(toIdx) && (!rulesAtLeast(state, 47) || harborShore(state.map, toIdx) === (target.path?.length > 1 ? grid.index(...target.path[target.path.length - 2]) : fromIdx))) ? target.board
-    : unit.aboard != null && !wetAt(toIdx) && !(inHarbor(fromIdx) && (!rulesAtLeast(state, 46) || harborShore(state.map, fromIdx) === toIdx)) ? unit.aboard : null;
+    : target.board != null && !(inHarbor(toIdx) && (!rulesAtLeast(state, 47) || harborShore(state, toIdx) === (target.path?.length > 1 ? grid.index(...target.path[target.path.length - 2]) : fromIdx))) ? target.board
+    : unit.aboard != null && !wetAt(toIdx) && !(inHarbor(fromIdx) && (!rulesAtLeast(state, 46) || harborShore(state, fromIdx) === toIdx)) ? unit.aboard : null;
   const units = state.units.map(u => {
     if (swap && u.id === swap.id) {
       // platsbyte: den andra figuren går till figurens förra ruta (avbryter arbete och förskansning som ett vanligt steg)
@@ -2587,7 +2609,9 @@ export function endTurn(state, seat) {
       }
     }
     else if (u.work.harbor) {   // hamnen står klar; arbetaren förbrukas
-      harbors[u.work.tile] = { city: u.work.city };
+      // regelversion 54: bryggan läggs mot egen mark; finns flera rutor väljer spelaren (pick)
+      const shores = rulesAtLeast(state, 54) ? [...harborShores(next, u.work.tile, u.owner)] : [];
+      harbors[u.work.tile] = { city: u.work.city, ...(shores.length ? { shore: shores[0] } : {}), ...(shores.length > 1 ? { pick: true } : {}) };
       return null;
     }
     else if (u.work.fort) {   // träfästningen står klar; arbetaren förbrukas

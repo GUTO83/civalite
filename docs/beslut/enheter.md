@@ -189,3 +189,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   frågar först. Ritas exakt som träbron, med båten, men i stenfärg. `BRIDGE_KINDS`, `bridges[ruta].kind = "stone"`.
 - Gustafs beslut 2026-12-18 (v0.554, regelversion 51): galären kostar åter sin boning 1 mat per runda som andra enheter, utöver
   det trä den håller i anspråk (ändrar beslutet i v0.531; version 44–50: ingen mat).
+- Gustafs önskemål 2026-12-19 (v0.608, regelversion 54): när en hamn står klar väljer ägaren vilken landruta intill den, inom den egna gränsen, som bryggan går ut från – gula rutor som när en boning växer, och valet måste göras innan turen avslutas (`harborShores`, `chooseHarborShore`, `harbors[i].shore`/`pick`, servern `harbor_shore`). Claudes val: berg räknas inte, finns bara en möjlig ruta väljs den direkt. Version 53: den första landgrannen i fast ordning, även utanför gränsen.

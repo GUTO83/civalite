@@ -41,6 +41,7 @@
 //                                                                       { kind: "building", building } | { kind: "fort", tile })
 //   build_fort  { code, unitId, kind? }                  -> samma som get_game   (arbetaren börjar bygga en träfästning, kind "stone": stenfästning)
 //   build_harbor { code, unitId }                        -> samma som get_game   (arbetaren börjar bygga en hamn)
+//   harbor_shore { code, tile, q, r }                    -> samma som get_game   (landrutan den färdiga hamnens brygga går ut från)
 //   end_turn    { code }                                 -> samma som get_game
 //   resign      { code }                                 -> samma som get_game   (spelaren ger upp: ute, boningarna blir ruiner; även utanför sin tur)
 //   close_game  { code }                                 -> { closed: true }   (vinnaren stänger ett avslutat spel: det raderas)
@@ -66,7 +67,7 @@
 
 import { createClient } from "npm:@supabase/supabase-js@2.119.1";
 import webpush from "npm:web-push@3.6.7";
-import { createGame, checkSettings, applyMove, foundCity, renameCity, setCityBuild, setCapital, cancelWork, disbandUnit, startImprove, startRoad, startFortify, skipUnit, pillage, startFort, startHarbor, destroyBridge, destroyFort, destroyHarbor, revokeClaim, equipUnit, transferUnit, applyDiplomacy, respondProposal, answerCall, chooseCapture, resign, voteKick, settleKicks, expandBorder, setResearch, endTurn, updateContacts, playerView, replayFor, REPLAY_TYPES, PLAYER_COLORS } from "../../../src/shared/game.js";
+import { createGame, checkSettings, applyMove, foundCity, renameCity, setCityBuild, setCapital, cancelWork, disbandUnit, startImprove, startRoad, startFortify, skipUnit, pillage, startFort, startHarbor, chooseHarborShore, destroyBridge, destroyFort, destroyHarbor, revokeClaim, equipUnit, transferUnit, applyDiplomacy, respondProposal, answerCall, chooseCapture, resign, voteKick, settleKicks, expandBorder, setResearch, endTurn, updateContacts, playerView, replayFor, REPLAY_TYPES, PLAYER_COLORS } from "../../../src/shared/game.js";
 import { CIVS } from "../../../src/shared/civs.js";
 import { cleanPlayerName, DEFAULT_TEMPO, turnSeconds, gameTurnTime, playerStats, mergeSeen } from "../../../src/shared/players.js";
 import { applyAttack } from "../../../src/shared/combat.js";
@@ -698,6 +699,8 @@ const chooseCaptureAction = (userId: string, body: any) =>
   playAction(userId, body, (state, seat) => chooseCapture(state, seat, String(body?.choice ?? "")), true);
 const expandBorderAction = (userId: string, body: any) =>
   playAction(userId, body, (state, seat) => expandBorder(state, seat, Number(body?.cityId), Number(body?.q), Number(body?.r)));
+const harborShoreAction = (userId: string, body: any) =>
+  playAction(userId, body, (state, seat) => chooseHarborShore(state, seat, Number(body?.tile), Number(body?.q), Number(body?.r)));
 const buildRoadAction = (userId: string, body: any) =>
   playAction(userId, body, (state, seat) => startRoad(state, seat, Number(body?.unitId), body?.kind === "stone" ? "stone" : "wood"));
 const destroyBridgeAction = (userId: string, body: any) =>
@@ -827,6 +830,7 @@ Deno.serve(async (req) => {
       case "pillage": return json(await pillageAction(userId, body));
       case "build_fort": return json(await buildFortAction(userId, body));
       case "build_harbor": return json(await buildHarborAction(userId, body));
+      case "harbor_shore": return json(await harborShoreAction(userId, body));
       case "revoke": return json(await revokeAction(userId, body));
       case "destroy_bridge": return json(await destroyBridgeAction(userId, body));
       case "destroy_fort": return json(await destroyFortAction(userId, body));
