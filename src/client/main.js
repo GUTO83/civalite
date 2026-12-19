@@ -12,7 +12,7 @@ import { PLAYER_COLORS } from "../shared/game.js";
 import { formatTurnTime, GAME_TEMPOS, tempoFits } from "../shared/players.js";
 
 const $ = id => document.getElementById(id);
-const SIZE_TEXT = { small: "Liten", medium: "Mellan", mediumlarge: "Mellanstor", large: "Stor" };
+const SIZE_TEXT = { small: "Liten", medium: "Mellan", large: "Stor" };
 
 // Startsidans bild: en ö ritad från samma kartgenerator som spelet använder
 function drawStartArt(svg) {

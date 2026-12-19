@@ -24,7 +24,7 @@ for (const g of [gridOf({ width: 24, height: 15, wrapX: true }), gridOf({ radius
 }
 
 // 2. Kartor: deterministiska, ett sammanhängande land, gångbar mark hänger ihop, hav vid sömmen och polerna
-for (const size of ["small", "medium", "mediumlarge", "large"]) {
+for (const size of ["small", "medium", "large"]) {
   let fails = 0, land = 0, n = 0, seamLand = 0, starts = { 2: 0, 3: 0, 4: 0 }, mix = {};
   for (let s = 1; s <= 200; s++) {
     const m = generateMap({ seed: s * 1000003, shape: "pangea", size });
