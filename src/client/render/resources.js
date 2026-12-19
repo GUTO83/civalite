@@ -103,16 +103,18 @@ const ONE = {
     g.add(body, top);
     return g;
   },
-  // Häst: en liten häst med man och svans (Gustafs beslut 2026-12-04)
+  // Häst: en liten häst med man och svans (Gustafs beslut 2026-12-04). Halsen är lång och nästan lodrät och huvudet pekar lite
+  // nedåt, så att den syns vara en häst på håll (Gustafs önskemål 2026-12-19)
   horse(color) {
     const g = new THREE.Group();
     const bx = (w, h, d) => geo(`hb${w},${h},${d}`, () => new THREE.BoxGeometry(w, h, d));
     const dark = darker(color, 0.5);
     g.add(part(bx(0.06, 0.06, 0.15), color, 0, 0.11, 0));
     for (const [x, z] of [[-0.02, 0.055], [0.02, 0.055], [-0.02, -0.055], [0.02, -0.055]]) g.add(part(bx(0.016, 0.09, 0.016), color, x, 0.045, z));
-    g.add(part(bx(0.035, 0.08, 0.035), color, 0, 0.16, 0.08, -0.5, 0, 0));
-    g.add(part(bx(0.032, 0.032, 0.07), color, 0, 0.2, 0.115));
-    g.add(part(bx(0.01, 0.06, 0.04), dark, 0, 0.18, 0.07, -0.5, 0, 0));
+    g.add(part(bx(0.034, 0.13, 0.042), color, 0, 0.175, 0.068, 0.12, 0, 0));      // hals
+    g.add(part(bx(0.032, 0.036, 0.085), color, 0, 0.226, 0.105, 0.4, 0, 0));       // huvud
+    g.add(part(bx(0.012, 0.12, 0.02), dark, 0, 0.195, 0.044, 0.12, 0, 0));         // man
+    for (const x of [-0.01, 0.01]) g.add(part(bx(0.008, 0.024, 0.01), dark, x, 0.256, 0.078));   // öron
     g.add(part(bx(0.012, 0.07, 0.012), dark, 0, 0.1, -0.08, 0.35, 0, 0));
     g.rotation.y = -0.5;
     return g;
