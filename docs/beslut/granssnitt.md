@@ -195,3 +195,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   `theUnitCap` i game.js); flera sorter: "stridande enheter", "civila enheter". Vakt: tests/enhetsnamn.mjs.
 - Fel rättat 2026-12-19 (v0.643): spelet kunde inte laddas ("shown.grid.index") när mat och produktion visades på rutorna och ett spel med
   regelversion 57+ var det första som öppnades. `showGame` sätter nu `shown.grid` samtidigt som kartan, före `drawYields`.
+- Gustafs beslut 2026-12-19 (v0.644): `tests/oppna-spel.mjs` (i kor-alla.sh) öppnar spel i huvudlös Chrome före varje sjösättning, utan
+  skärmbilder. Saknas Chrome, playwright eller three skriver testet "HOPPAR ÖVER" i stället för att ge fel; då är spelvyn inte provad.

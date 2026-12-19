@@ -1,0 +1,91 @@
+// Öppnar spel i en riktig webbläsare (huvudlös Chrome), som efter en omladdning: spelvyn ska gå att visa (Gustafs beslut 2026-12-19,
+// efter felet i v0.618–0.642 som regeltesterna inte såg). Nya och äldre regler, med och utan mat och produktion på rutorna.
+// Servern och Supabase ersätts av en attrapp. Behöver Chrome och playwright; three hämtas en gång med npm, i den version som index.html
+// använder. Saknas något skrivs "HOPPAR ÖVER", och kor-alla.sh säger till. SPELROT=/sökväg provar en annan kopia av spelet.
+import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import { createRequire } from "node:module";
+import { execFileSync } from "node:child_process";
+import { readFileSync, existsSync, mkdirSync } from "node:fs";
+import { extname, join, normalize } from "node:path";
+import { tmpdir } from "node:os";
+import { fileURLToPath } from "node:url";
+
+const skip = why => { console.log(`HOPPAR ÖVER oppna-spel: ${why}`); process.exit(0); };
+const ROOT = process.env.SPELROT ?? fileURLToPath(new URL("..", import.meta.url));
+const page0 = readFileSync(join(ROOT, "index.html"), "utf8");
+
+const chrome = [process.env.CHROME, "/usr/bin/google-chrome", "/usr/bin/chromium"].find(p => p && existsSync(p));
+if (!chrome) skip("Chrome saknas");
+let chromium;
+for (const dir of ["/opt/npm-tools/", ROOT]) try { ({ chromium } = createRequire(join(dir, "x.js"))("playwright")); break; } catch { /* nästa */ }
+if (!chromium) skip("playwright saknas");
+
+const version = /npm\/three@([\d.]+)\//.exec(page0)?.[1];
+assert.ok(version, "three saknas i index.html");
+const cache = join(tmpdir(), `civalite-three-${version}`), three = join(cache, "node_modules/three");
+if (!existsSync(join(three, "build/three.module.js"))) try {
+  mkdirSync(cache, { recursive: true });
+  execFileSync("npm", ["install", "--prefix", cache, "--no-save", "--silent", `three@${version}`], { stdio: "ignore", timeout: 120000 });
+} catch { skip("three gick inte att hämta"); }
+
+const TYPES = { ".js": "text/javascript", ".html": "text/html", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png" };
+const server = createServer((req, res) => {
+  const path = normalize(decodeURIComponent(req.url.split("?")[0]));
+  try {
+    let body = path.startsWith("/three/") ? readFileSync(join(three, path.slice(7))) : readFileSync(join(ROOT, path));
+    if (path === "/index.html") body = String(body).replace(/https:\/\/cdn\.jsdelivr\.net\/npm\/three@[\d.]+/g, "/three").replace(/<script type="module" src="[^"]*main\.js"><\/script>/, "");
+    if (path.endsWith("client/api.js")) body = String(body).replace(/import \{ createClient \} from "[^"]+";/,
+      'const createClient = () => new Proxy(function () {}, { get: (t, k) => (k === "then" ? undefined : createClient()), apply: () => createClient() });');
+    res.setHeader("content-type", TYPES[extname(path)] ?? "application/octet-stream");
+    res.end(body);
+  } catch { res.statusCode = 404; res.end(); }
+});
+await new Promise(r => server.listen(0, "127.0.0.1", r));
+const url = `http://127.0.0.1:${server.address().port}/index.html`;
+
+const browser = await chromium.launch({ executablePath: chrome, args: ["--no-sandbox", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
+const problems = [];
+let opened = 0;
+try {
+  for (const yields of ["1", "0"]) for (const first of ["ny", "gammal"]) {   // en ny sida per fall: det första spelet efter laddningen är det känsliga
+    const name = `mat/produktion ${yields === "1" ? "på" : "av"}, ${first} regelversion först`;
+    const context = await browser.newContext({ viewport: { width: 390, height: 700 } });
+    await context.route(u => u.hostname !== "127.0.0.1", r => r.abort());   // inget nät
+    await context.addInitScript(v => localStorage.setItem("civalite-yields", v), yields);
+    const page = await context.newPage();
+    page.setDefaultTimeout(60000);
+    page.on("pageerror", e => problems.push(`${name}: ${e.message}`));
+    await page.goto(url);
+    const result = await page.evaluate(async first => {
+      const G = await import("/src/shared/game.js"), V = await import("/src/client/gameview.js");
+      await V.prepareView();
+      const make = (code, rules, size) => {
+        const settings = { shape: "pangea", size, players: 2 };
+        let st = G.createGame({ settings, seed: 7101 });
+        st = { ...st, rulesVersion: rules };
+        st = G.foundCity(st, 0, st.units.find(u => u.owner === 0 && u.type === "settler").id).state;
+        const players = [0, 1].map(seat => ({ seat, name: `P${seat}`, color: seat }));
+        return { game: { code, status: "active", currentSeat: 0, players, settings }, seat: 0, view: G.playerView(st, 0), seen: null };
+      };
+      const games = [make("AAAA", G.RULES_VERSION, "small"), make("BBBB", 54, "large")];
+      if (first === "gammal") games.reverse();
+      const errors = [];
+      let opened = 0;
+      const attempt = (what, run) => { try { run(); opened++; } catch (e) { errors.push(`${what}: ${e.message}`); } };
+      attempt("första spelet", () => V.showGame(games[0]));
+      attempt("samma spel igen", () => V.showGame(games[0], { keepCamera: true }));
+      attempt("byte till annat spel", () => V.showGame(games[1]));
+      attempt("tillbaka", () => V.showGame(games[0]));
+      document.getElementById("yieldSwitch").click();
+      await new Promise(r => setTimeout(r, 300));   // några bildrutor: fel i ritningen kommer som sidfel
+      return { errors, opened };
+    }, first);
+    opened += result.opened;
+    problems.push(...result.errors.map(e => `${name}, ${e}`));
+    await context.close();
+  }
+} finally { await browser.close(); server.close(); }
+assert.deepEqual(problems, []);
+assert.equal(opened, 16);
+console.log("spel öppnade i webbläsaren:", opened);
