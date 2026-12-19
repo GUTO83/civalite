@@ -5,7 +5,7 @@ import { gridOf } from "../shared/grid.js";
 import { settings } from "./newgame.js";
 import { call, hasSession, setNeedLogin } from "./api.js";
 import { notifyControl, refreshSubscription } from "./notify.js";
-import { startUpdateCheck, isReloading } from "./update.js";
+import { startUpdateCheck, isReloading, loadMatching } from "./update.js";
 import { CIVS, civName } from "../shared/civs.js";
 import { terrainInfo, isSea } from "../shared/terrain.js";
 import { PLAYER_COLORS } from "../shared/game.js";
@@ -431,7 +431,7 @@ async function play(action, data) {
 }
 
 async function loadGameView() {
-  const m = await import("./gameview.js");
+  const m = await loadMatching(() => import("./gameview.js"));   // laddar om sidan om en ny version just lagts upp
   m.setActions({
     onMove: (unitId, q, r, choice = null) => play("move", { unitId, q, r, ...(choice ? { choice } : {}) }),
     onFoundCity: unitId => play("found_city", { unitId }),

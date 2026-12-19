@@ -35,12 +35,44 @@ export function makeUpdateCheck(env) {
 
 let leaving = false;   // sidan håller på att laddas om: inga nya rutor ska hinna visas och räknas som sedda
 export const isReloading = () => leaving;
+const pageVersion = () => versionIn(document.getElementById("version")?.outerHTML ?? "");
+const fetchPage = async () => { const r = await fetch("./index.html", { cache: "no-store" }); if (!r.ok) throw new Error(r.status); return r.text(); };
+const reloadPage = () => { leaving = true; location.reload(); setTimeout(() => { leaving = false; }, 8000); };
+
+// Spelvyn hämtas först när ett spel öppnas. Har en ny version lagts upp sedan sidan laddades blandas gamla och nya filer, och
+// spelet går inte att ladda (fel rättat 2026-12-19). Då laddas sidan om, högst en gång i minuten så att det aldrig blir en slinga.
+// load: hämtar spelvyn. env är utbytbart i testet.
+const MIXED = "civalite-mixed", MIXED_WAIT = 60000, PAGE_WAIT = 4000;
+export async function loadMatching(load, env = {
+  version: pageVersion, fetchPage, reload: reloadPage, now: () => Date.now(), wait: PAGE_WAIT,
+  last: {
+    get: () => { try { return Number(sessionStorage.getItem(MIXED)) || 0; } catch { return 0; } },
+    set: v => { try { sessionStorage.setItem(MIXED, String(v)); return true; } catch { return false; } },
+  },
+}) {
+  let timer;
+  const late = new Promise(resolve => { timer = setTimeout(resolve, env.wait, null); });
+  const [got, latest] = await Promise.all([
+    load().then(module => ({ module }), error => ({ error })),
+    Promise.race([env.fetchPage().then(versionIn).catch(() => null), late]),   // null: inget nät eller för långsamt, ladda inte om
+  ]);
+  clearTimeout(timer);
+  if (latest && (got.error || latest !== env.version())) {
+    if (env.now() - env.last.get() > MIXED_WAIT && env.last.set(env.now())) {
+      env.reload();
+      return new Promise(() => {});   // sidan är på väg bort: visa varken spel eller fel
+    }
+    if (got.error) { console.error(got.error); throw new Error("en ny version har just lagts upp. Ladda om sidan om en liten stund."); }
+  }
+  if (got.error) throw got.error;
+  return got.module;
+}
 export function startUpdateCheck(canReload) {
   const check = makeUpdateCheck({
-    version: () => versionIn(document.getElementById("version")?.outerHTML ?? ""),
-    fetchPage: async () => { const r = await fetch("./index.html", { cache: "no-store" }); if (!r.ok) throw new Error(r.status); return r.text(); },
+    version: pageVersion,
+    fetchPage,
     canReload,
-    reload: () => { leaving = true; location.reload(); setTimeout(() => { leaving = false; }, 8000); },
+    reload: reloadPage,
     now: () => Date.now(),
     tried: {
       get: () => { try { return sessionStorage.getItem(TRIED); } catch { return null; } },

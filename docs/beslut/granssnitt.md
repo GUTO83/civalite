@@ -189,3 +189,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs beslut 2026-12-19 (v0.617, ändrar Claudes val i v0.616): det är ägarens era som avgör om en boplats heter boning eller stad, och alla
   ser samma ord oavsett egen era (`placeText`, vyns `eras`). Texter om boningar i allmänhet följer läsarens era. Automatiska namn
   ("Boning 11") visas som "Stad 11" när ägaren är i tidiga antiken (`cityLabel`).
+- Fel rättat 2026-12-19 (v0.620): öppnades ett spel precis när en ny version lagts upp blandades gamla och nya filer ("Importing binding
+  name … is not found"). Nu jämförs versionen när spelvyn hämtas, och sidan laddas om av sig själv (`loadMatching` i update.js, högst en gång per minut).
