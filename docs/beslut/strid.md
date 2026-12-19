@@ -191,3 +191,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   både muren och försvararen i samma anfall, var för sig. Muren ger försvararen +50 % så länge den har hälsa, och skadar aldrig anfallaren;
   försvararen slår tillbaka som vanligt. Utan försvarare tar anfallaren ingen skada. Claudes val: skyddet räknas efter hur muren stod när anfallet
   började; faller försvararen men inte muren går ingen in och civila klarar sig; faller båda i samma närstridsanfall går anfallaren in som förut.
+- Gustafs beslut 2026-12-19 (v0.638, regelversion 62): en mur som repareras får hälsa drag för drag: dragets produktion som andel av hela
+  byggkostnaden, gånger full hälsa (`repairWall`). Claudes tolkning: klar när muren är hel, så kostnaden följer skadan (ändrar "full kostnad oavsett
+  skada"); hela hälsopoäng, resten sparas till nästa drag; det som lagats finns kvar om man byter bygge. C5TQ lyft från 61 till 62 samma dag.

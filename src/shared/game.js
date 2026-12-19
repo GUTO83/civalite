@@ -75,6 +75,8 @@ import { GAME_TEMPOS } from "./players.js";
 //      till andra landrutor som från vattnet annars (Gustafs beslut 2026-12-17; version 45: alla landrutor intill hamnen)
 //  45: hästar ger +1 produktion till boningen om den har minst en, som trä (productionRules i resources.js;
 //      Gustafs beslut 2026-12-17; version 44: hästar gav ingen produktion)
+//  62: reparationen av en mur ger hälsa drag för drag: dragets produktion som andel av hela byggkostnaden, gånger murens fulla hälsa; klar
+//      när muren är hel (repairWall; Gustafs beslut 2026-12-19; version 60–61: hela hälsan först när hela kostnaden var betald)
 //  61: byråkratin får ta matöverskottet ned till 0 (förut 1); produktion och forskning som förut aldrig under 1
 //      (BUREAUCRACY_FOOD_FLOOR; Gustafs beslut 2026-12-19)
 //  60: pallisad och ringmur har hälsa (10 och 20) och hindrar andra från att gå in i boningen så länge de står; ett anfall mot
@@ -130,7 +132,7 @@ import { GAME_TEMPOS } from "./players.js";
 //      första steg med alla poäng kvar (Gustafs önskemål 2026-12-15; version 28: som andra steg)
 //  28: en boning som anläggs av en bosättare med hemboning kostar den hemboningen FOUNDED_FOOD (2) mat per runda så länge båda
 //      har samma ägare (city.founder), och en bosättare kan inte överlåtas till en annan boning (Gustafs beslut 2026-12-15)
-export const RULES_VERSION = 61;
+export const RULES_VERSION = 62;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const UNIT_SIGHT = 2;   // pjäser från regelversion 49 (Gustafs beslut 2026-12-18); boningar ser fortfarande SIGHT
@@ -253,6 +255,18 @@ export const REPAIRS = Object.fromEntries(WALLS.map(b => [`repair_${b}`, { name:
   doing: `Reparerar ${BUILDINGS[b].name.toLowerCase()}`, cost: BUILDINGS[b].cost, repairs: b, rules: WALL_RULES, icon: BUILDINGS[b].icon }]));
 // Reparationen som boningens mur behöver, eller null
 export const repairOf = city => (wallOf(city) && wallHp(city) < wallMax(city) ? `repair_${wallOf(city)}` : null);
+// Regelversion 62 (Gustafs beslut 2026-12-19): muren lagas drag för drag. Produktionen blir hel hälsa, och det som inte räcker till en
+// hälsa till ligger kvar i city.production. repairLeft: produktionen som återstår tills muren är hel.
+export const REPAIR_STEP_RULES = 62;
+const wallPointCost = city => BUILDINGS[wallOf(city)].cost / wallMax(city);   // produktion per hälsa
+export const repairLeft = city => (wallOf(city) ? Math.max(0, round1((wallMax(city) - wallHp(city)) * wallPointCost(city) - (city.production ?? 0))) : 0);
+function repairWall(city) {
+  const each = wallPointCost(city), stock = city.production ?? 0;
+  const gain = Math.min(wallMax(city) - wallHp(city), Math.floor(stock / each + 1e-9)), hp = wallHp(city) + gain;
+  if (hp < wallMax(city)) return { ...city, wallHp: hp, production: round1(stock - gain * each) };
+  const { wallHp: _hp, ...whole } = city;
+  return { ...whole, production: 0, build: null };
+}
 export const REPAIR_WAIT = "Muren har nyss anfallits: den kan repareras tidigast nästa tur, om den inte anfalls igen";
 // Enhetstypen eller byggnaden som ett bygge gäller
 // Projekt (Gustafs önskemål 2026-12-13): väljs som ett bygge men blir aldrig klart – pågår tills spelaren byter. Under tiden
@@ -1657,7 +1671,7 @@ export function setCityBuild(state, seat, cityId, build) {
 // nu), eller null om boningen inte bygger något eller aldrig blir klar (ingen produktion).
 export function buildTurnsLeft(map, city, speed = 1, blocked = null, resources = null, rules = 1, loose = 0) {
   if (!city.build || isProject(city.build)) return null;   // ett projekt blir aldrig klart
-  const missing = buildInfo(city.build).cost - (city.production ?? 0);
+  const missing = REPAIRS[city.build] && rules >= REPAIR_STEP_RULES ? repairLeft(city) : buildInfo(city.build).cost - (city.production ?? 0);
   const per = cityYields(map, city, speed, resources, blocked, rules, loose).production;
   const wait = REPAIRS[city.build] && city.wallHit ? 1 : 0;   // reparationen står still en runda efter ett anfall
   if (missing <= per) return 1 + wait;
@@ -2699,7 +2713,10 @@ export function endTurn(state, seat) {
     // kräver bygget en resurs som inte längre är ledig väntar det (produktionen sparas)
     const lacks = city.build ? buildResourceProblem(city.build, cityResourceBalance({ ...next, cities: state.cities }, withoutBuildClaim(city), playerTechs(state, p))) : null;
     if (REPAIRS[city.build]) {   // muren lagad: full hälsa igen
-      if (!paused && city.production >= cost) {
+      if (rulesAtLeast(state, REPAIR_STEP_RULES)) {
+        if (!paused) city = repairWall(city);
+        if (!city.build) built.push({ cityId: city.id, building: repair.repairs, repaired: true });
+      } else if (!paused && city.production >= cost) {
         built.push({ cityId: city.id, building: REPAIRS[city.build].repairs, repaired: true });
         const { wallHp: _hp, ...whole } = city;
         city = { ...whole, production: leftover(), build: null };

@@ -1,7 +1,7 @@
 // Pallisad och ringmur med hälsa (Gustafs beslut 2026-12-19, regelversion 60): 10 och 20 i hälsa, styrka 3/4 och 4; de stänger ute
 // andra, anfalls samtidigt som försvararen utan att skada anfallaren, och repareras i boningens produktion men inte turen efter ett anfall.
 import assert from "node:assert/strict";
-import { createGame, foundCity, endTurn, setCityBuild, applyMove, reachableTiles, playerView, replayFor, relationBetween, attackRelationRisks, buildTurnsLeft,
+import { cityYields, createGame, foundCity, endTurn, setCityBuild, applyMove, reachableTiles, playerView, replayFor, relationBetween, attackRelationRisks, buildTurnsLeft,
   wallHp, wallMax, wallStands, wallStrength, repairOf, cityResourceBalance, buildExists, unitHp, BUILDINGS, REPAIRS } from "../src/shared/game.js";
 import { applyAttack, attackProblem, attackTargets, predictWall, predictAttack, defenseBonus } from "../src/shared/combat.js";
 import { TECHS } from "../src/shared/techs.js";
@@ -151,6 +151,33 @@ for (const type of ["warrior", "archer"]) {
   const done = c(next(swap));
   assert.deepEqual([done.buildings, wallHp(done), done.wallHp], [["stonewall"], 20, undefined]);
 }
+// regelversion 62 (Gustafs beslut 2026-12-19): muren lagas drag för drag, dragets andel av hela byggkostnaden gånger full hälsa
+for (const [wall, start] of [["palisade", 0], ["palisade", 4], ["stonewall", 3]]) {
+  const build = `repair_${wall}`, { cost, hp: max } = BUILDINGS[wall], next = st => endTurn(st, st.currentSeat).state;
+  let st = { ...game({ wall, rules: 62, city: { wallHp: start, production: 0, size: 1, territory: [center, ...around] } }), currentSeat: 1 };
+  st.map = { ...st.map, terrain: st.map.terrain.map((t, i) => (i === around[2] ? "hill" : t)) };
+  st = setCityBuild(st, 1, town.id, build).state;
+  const rounds = buildTurnsLeft(st.map, c(st), 1, null, {}, 62);
+  let spent = 0, k = 0;
+  while (c(st).build === build) {
+    const before = wallHp(c(st)), per = cityYields(st.map, c(st), 1, {}, null, 62).production;   // boningen kan växa under tiden
+    st = next(next(st)); k++; spent += per;
+    assert.ok(k < 80);
+    const want = Math.min(max, start + Math.floor(spent / cost * max + 1e-9));
+    assert.equal(wallHp(c(st)), want, `${wall}: drag ${k}`);
+    if (per >= cost / max) assert.ok(wallHp(c(st)) > before);
+    if (wallHp(c(st)) > 0) assert.ok(wallStands(st, c(st)));   // skyddar igen så fort den har hälsa
+  }
+  assert.ok(k <= rounds && k >= rounds - 4, `${k} drag, ${rounds} väntade`);
+  assert.deepEqual([wallHp(c(st)), c(st).wallHp, c(st).production, c(st).build], [max, undefined, 0, null]);
+}
+// byter man bygge mitt i är den lagade hälsan kvar, och efter ett anfall står reparationen still
+{ const at = more => ({ ...game({ rules: 62, techs: base.techs.map(t => [...t, "earlytools"]), city: { wallHp: 5, build: "repair_palisade", production: 2, ...more } }) });
+  const hurt = c(endTurn(at({ wallHit: true }), 0).state);
+  assert.deepEqual([hurt.wallHp, hurt.production, hurt.build], [5, 2, "repair_palisade"]);
+  assert.equal(c(setCityBuild({ ...at({}), currentSeat: 1 }, 1, town.id, "toolshed").state).wallHp, 5);
+  // version 61: hälsan först när allt är betalt
+  assert.equal(c(endTurn({ ...at({}), rulesVersion: 61 }, 0).state).wallHp, 5); }
 assert.ok(!buildExists("repair_palisade", { rulesVersion: 59 }));
 assert.throws(() => setCityBuild({ ...game({ rules: 59, city: { wallHp: 3 } }), currentSeat: 1 }, 1, town.id, "repair_palisade"));
 console.log("murar: OK");
