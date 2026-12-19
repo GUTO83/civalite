@@ -108,3 +108,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   Bronssmide står som "Kräver N av stenåldern", de andra som "Kräver tidiga antiken – bronsåldern". Eror längre fram syns inte.
 - Gustafs önskemål 2026-12-19 (v0.594): välkomstrutan till bronsåldern säger också att flinta inte längre är en resurs men att koppar nu är det.
 - Gustafs önskemål 2026-12-19 (v0.604): Hästtämjning, Hästridning och Beridet bågskytte har samma symbol, bara ett hästhuvud.
+- Gustafs beslut 2026-12-19 (v0.614, regelversion 55): Beridet bågskytte kräver Pilbåge utöver Hästridning (`requires55`). Pågående
+  spel (version 54 och äldre) behåller bara Hästridning.

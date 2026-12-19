@@ -1,8 +1,8 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-19, main på v0.613, regelversion 54 (pågående testspel som inte får störas, alla lyfta till 54 den 19 december: XRGT, 2FPR, FFAP).
+Senast: 2026-12-19, main på v0.614, regelversion 55 (pågående testspel som inte får störas, alla på 54: XRGT, 2FPR, FFAP).
 
-### Gjort 2026-12-19 (v0.565–0.613; detaljer i docs/beslut/)
+### Gjort 2026-12-19 (v0.565–0.614; detaljer i docs/beslut/)
 - Gränssnitt och spel: tider som 5m/2h/1d, väntetid och snitt i "Väntar på", natten 22–07 räknas inte i snittet (LAN party räknar allt), rutor
   man sett delas mellan enheter (`game_players.seen`), sidan laddas om av sig själv vid ny version (update.js), versionsnumret bara i
   startmenyn, notis till alla utom värden när spelet startar, väg och bro i rutans rubrik, samma hästhuvud för de tre hästteknologierna.
@@ -14,6 +14,8 @@ Senast: 2026-12-19, main på v0.613, regelversion 54 (pågående testspel som in
 - v0.609: gruvor på kullar är en knöl i själva kullen med öppning; vägar rundar byggnader och resurser (`roundSpots`).
 - v0.610: lämningar efter förstörda fästningar och broar (`state.wrecks`), utan egenskaper. Inte sett i ett riktigt spel än.
 - v0.611: trä syns i visningen av resurser, mat och produktion; två resurser bredvid varandra.
+- v0.614 (regelversion 55): Beridet bågskytte kräver också Pilbåge. Värden får en fråga innan kick ur lobbyn, och den kickade kan
+  inte gå med igen (`isBanned`). Inte provat i en riktig lobby än.
 - Claudes tidigare förslag (markeringens fläckar, ryttarnas hästar, "figuren" → "enheten", smalare ring, stänga Issues) är borttagna som
   utdaterade (Gustaf 2026-12-19); ta inte upp dem igen. Minimikrav på startplatser: Gustaf vill avvakta.
 
@@ -69,11 +71,10 @@ Senast: 2026-12-19, main på v0.613, regelversion 54 (pågående testspel som in
 
 ### Öppet / förslag på nästa steg
 - Spelprov av galären med de nya reglerna (bygga, gå ombord, landsätta, strid på vatten).
-- Obesvarat sedan 2026-12-14: ska Beridet bågskytte kräva Pilbåge, vad gäller vid kick, strid till och från vatten.
+- Obesvarat sedan 2026-12-14: strid till och från vatten.
 - Kopparvapnens utseende och gruvor på kullar är inte sedda i spelet av Claude – fråga Gustaf om de ser bra ut.
 - Inte sett i spelet av Claude: stenmur/stenfästning (utan torn – Gustaf lägger till torn senare), stenbro, landsättningspilen,
   bågskyttens salva, det större stenbrottet, 20 % större landenhet på vattnet. Fråga Gustaf hur de ser ut.
-- Arbetare/bosättare som går till en egen galär med plats går ombord; frågat Gustaf om de ska kunna stå bredvid i stället (obesvarat).
 - Supabase gratisplan (2026-12-17): ~1 900 anrop/dygn med 6 spelare (~300 per spelare) → taket 500 000/månad räcker till
   ~50 dagliga spelare. Erbjudet: se vad anropen består av och minska dem (obesvarat).
 
@@ -140,8 +141,7 @@ Senast: 2026-12-19, main på v0.613, regelversion 54 (pågående testspel som in
 ## Öppet
 - För lätt att bygga nya boningar: Gustaf valde 2 mat per runda till moderboningen (v0.448, regelversion 28). Claudes förslag
   (bosättaren kostar en invånare, dyrare per boning) ska inte göras (Gustaf 2026-12-15).
-- Obesvarade frågor 2026-12-14: vad Segling ska ge; ska Beridet bågskytte också kräva Pilbåge; bekräftelse innan kick och om en
-  kickad får gå med igen; strid till/från vatten utöver −50 %; texten i lobbyn/varningen om tempot; ska den nya diplomatiregeln
+- Obesvarade frågor 2026-12-14: vad Segling ska ge; strid till/från vatten utöver −50 %; texten i lobbyn/varningen om tempot; ska den nya diplomatiregeln
   (v26) gälla även pågående spel (Claude avrådde utan att Gustaf beslutat).
 - Teknologiträdet: att blanda teknologiernas ordning när ett spel skapas – Gustaf avvaktar (2026-12-13).
 - Tabellen `move_codes` används inte längre; Gustaf vill vänta med att ta bort den.

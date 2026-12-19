@@ -100,6 +100,14 @@ console.log({ games, learned, bad, leaks });
   if (bad) process.exit(1);
 }
 
+// Beridet bågskytte kräver också Pilbåge från regelversion 55 (Gustafs beslut 2026-12-19); äldre spel som förut
+{
+  const all = Object.keys(TECHS).filter(t => t !== "horsearchery"), without = all.filter(t => t !== "archery");
+  const can = (known, rules) => availableTechs(known, rules).includes("horsearchery");
+  if (!can(without, 54) || can(without, 55) || !can(all, 55) || can(all.filter(t => t !== "horseriding"), 55)) { bad++; console.log("fel krav för Beridet bågskytte"); }
+  if (bad) process.exit(1);
+}
+
 // Jordbruk kräver Jakt (regelversion 25)
 {
   const st = createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 7500 });

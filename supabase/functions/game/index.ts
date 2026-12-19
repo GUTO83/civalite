@@ -48,7 +48,7 @@
 //   mark_seen   { code, seen: { techs, diplomacy, replay } } -> { ok }   (vad spelaren fått visat, delas mellan enheterna)
 //   vote_kick   { code, seat, yes }                      -> samma som get_game   (röstar om att kicka en spelare ur ett pågående spel;
 //                                                                       den första ja-rösten startar omröstningen; även utanför sin tur)
-//   kick_player { code, seat }                           -> { ok }   (värden kickar en spelare ur lobbyn)
+//   kick_player { code, seat, name }                     -> { ok }   (värden kickar en spelare ur lobbyn; hen kan inte gå med igen)
 //   player_info { code, seat } eller {}                  -> { name, createdAt, games, turnTime }   (rutan när man trycker på ett namn i lobbyn;
 //                                                                       utan kod: det egna kontot, från startsidan)
 //   my_games    {}                                       -> { games: [...] }
@@ -194,7 +194,8 @@ async function getGameAction(userId: string, body: any) {
   // Den som inte är med får bara veta om det går att gå med; den som värden just kickat får veta det en gång
   if (!me) {
     const { data: kick } = await db.from("game_kicks").delete().eq("game_id", game.id).eq("user_id", userId).select("user_id");
-    return { game: publicGame(game, players), notPlayer: true, ...(kick?.length ? { kicked: true } : {}) };
+    return { game: publicGame(game, players), notPlayer: true, ...(kick?.length ? { kicked: true } : {}),
+      ...(game.status === "lobby" && await isBanned(game.id, userId) ? { banned: true } : {}) };
   }
   // kickad ur ett pågående spel (omröstningen): beskedet en gång, sedan kan hen titta på spelet som den som gett upp
   if (game.state?.eliminated?.includes(me.seat)) {
@@ -231,13 +232,22 @@ async function loadReplay(gameId: string, seat: number) {
   return replayFor(events, seat);
 }
 
+// Kickad ur lobbyn av värden: kan inte gå med i spelet igen (Gustafs beslut 2026-12-19). Händelsen kick_player minns kontot;
+// game_kicks håller bara beskedet och töms när det har visats.
+async function isBanned(gameId: string, userId: string) {
+  const { data, error } = await db.from("game_events").select("id")
+    .eq("game_id", gameId).eq("type", "kick_player").eq("payload->>user", userId).limit(1);
+  if (error) throw error;
+  return data.length > 0;
+}
+
 // Gå med i ett spel som väntar på spelare (lobbyn). Får den första lediga platsen.
 async function joinGameAction(userId: string, body: any, playerName: string) {
   for (let attempt = 0; attempt < 3; attempt++) {
     const { game, players } = await loadGame(body?.code);
     if (players.some(p => p.user_id === userId)) return { code: game.code };
     if (game.status !== "lobby") throw new UserError("Spelet har redan börjat");
-    await db.from("game_kicks").delete().eq("game_id", game.id).eq("user_id", userId);   // en kickad som går med igen
+    if (await isBanned(game.id, userId)) throw new UserError("Värden har kickat dig, så du kan inte gå med i det här spelet igen", 403);
     const total = game.settings.players;
     const taken = new Set(players.map(p => p.seat));
     const seat = [...Array(total).keys()].find(s => !taken.has(s));
@@ -640,11 +650,15 @@ async function kickPlayerAction(userId: string, body: any) {
   const p = players.find(x => x.seat === Number(body?.seat));
   if (!p) throw new UserError("Ingen spelare på den platsen", 404);
   if (p.user_id === userId) throw new UserError("Värden kan inte kicka sig själv");
+  // platsen kan ha bytt spelare medan värden hade frågan uppe
+  if (body?.name != null && body.name !== p.name) throw new UserError("Platsen har bytt spelare, försök igen");
+  // spärren först, så att den kickade aldrig hinner gå med igen (isBanned)
+  const { error: eErr } = await db.from("game_events").insert({ game_id: game.id, turn: game.turn, seat: p.seat, type: "kick_player", payload: { user: p.user_id } });
+  if (eErr) throw eErr;
   const { error } = await db.from("game_players").delete().eq("game_id", game.id).eq("user_id", p.user_id);
   if (error) throw error;
   const { error: kErr } = await db.from("game_kicks").upsert({ game_id: game.id, user_id: p.user_id }, { onConflict: "game_id,user_id" });
   if (kErr) throw kErr;
-  await db.from("game_events").insert({ game_id: game.id, turn: game.turn, seat: p.seat, type: "kick_player", payload: {} });
   return { ok: true };
 }
 

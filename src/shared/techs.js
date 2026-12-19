@@ -11,6 +11,7 @@
 //   requires  teknologier spelaren måste ha innan den kan forska på den här
 //   cost25    kostnaden i spel med regelversion 25 eller senare, om den skiljer sig (techCost)
 //   requires25  kraven i spel med regelversion 25 eller senare, om de skiljer sig (techRequires)
+//   requires55  samma för regelversion 55 eller senare
 //   available false = finns men går inte att forska på än (kommer senare)
 //   fromRules   går bara att forska på i spel med minst den regelversionen (RULES_VERSION i game.js)
 //   effect    vad teknologin låter spelaren göra, utöver resurser (visas i forskningsfönstret)
@@ -52,7 +53,7 @@ export const TECHS = {
     icon: HORSE_ICON },   // hästhuvud
   horseriding: { era: "stone", name: "Hästridning", cost: 28, requires: ["horsetaming"], effect: "häst till krigare (+1 förflyttning)",
     icon: HORSE_ICON },
-  horsearchery: { era: "ancient", name: "Beridet bågskytte", cost: 36, cost25: 44, requires: ["horseriding"], effect: "häst till bågskyttar (+1 förflyttning)",
+  horsearchery: { era: "ancient", name: "Beridet bågskytte", cost: 36, cost25: 44, requires: ["horseriding"], requires55: ["horseriding", "archery"], effect: "häst till bågskyttar (+1 förflyttning)",
     icon: HORSE_ICON },
   // gömd 2026-12-04 tills fisk kunde utvinnas; tillbaka 2026-12-09 (Gustafs önskemål)
   // Tidiga redskap (Gustafs beslut 2026-12-14, regelversion 25): teknologin man har från start; ger Redskapsbod.
@@ -132,7 +133,8 @@ export const techCost = (t, rules = 1) => (rules >= 25 && TECHS[t]?.cost25) || T
 export const ERA_GATE = { ancient: "bronzeworking" };
 export const ERA_GATE_RULES = 36;
 export const techRequires = (t, rules = 1) => {
-  const own = (rules >= 25 && TECHS[t]?.requires25) || TECHS[t]?.requires || [];
+  // Beridet bågskytte kräver också Pilbåge från version 55 (Gustafs beslut 2026-12-19)
+  const own = (rules >= 55 && TECHS[t]?.requires55) || (rules >= 25 && TECHS[t]?.requires25) || TECHS[t]?.requires || [];
   const gate = rules >= ERA_GATE_RULES ? ERA_GATE[TECHS[t]?.era] : null;
   return gate && gate !== t && !own.includes(gate) ? [...own, gate] : own;
 };

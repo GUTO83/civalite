@@ -153,7 +153,7 @@ function seatList(game, { mySeat = null, onCiv = null, onJoin = null, onColor = 
     const row = el("li", { className: p ? "" : "open" }, who, civ);
     if (p && onKick && seat !== mySeat) {
       const kick = el("button", { type: "button", className: "kick", textContent: "✕", ariaLabel: `Kicka ${p.name}`, title: `Kicka ${p.name}` });
-      kick.addEventListener("click", () => { kick.disabled = true; onKick(seat); });
+      kick.addEventListener("click", async () => { kick.disabled = true; await onKick(seat, p.name); kick.disabled = false; });
       row.classList.add("kickable");
       row.append(kick);
     }
@@ -228,10 +228,15 @@ function confirmTempo(game) {
   const turnTime = turnTimes[tempo] ?? null;   // snittet i spel med samma turtempo (Gustafs önskemål 2026-12-18)
   if (!t || (!t.always && turnTime && tempoFits(tempo, turnTime))) return Promise.resolve(true);
   // långsammare snitt än spelets tempo (Gustafs önskemål 2026-12-14); den som är snabbare får ingen ruta (2026-12-18)
-  $("tempoWarning").textContent = t.always ? t.always : !turnTime ? t.newcomer
+  const text = t.always ? t.always : !turnTime ? t.newcomer
     : "Din genomsnittstid i spel med det här turtempot är långsammare än vad som förväntas. Värden kan kicka dig ur spelarlobbyn, och under spelet kan de andra spelarna rösta om att kicka dig om du inte gör dina drag i förväntad hastighet.";
-  $("tempoTitle").textContent = t.always ? t.name : "Passar turtempot dig?";
-  $("tempoJoin").textContent = turnTime && !t.always ? "Gå med ändå" : "Gå med";
+  return ask(t.always ? t.name : "Passar turtempot dig?", text, turnTime && !t.always ? "Gå med ändå" : "Gå med");
+}
+// Fråga med en ja-knapp och Avbryt; true = ja
+function ask(title, text, yes) {
+  $("tempoTitle").textContent = title;
+  $("tempoWarning").textContent = text;
+  $("tempoJoin").textContent = yes;
   $("tempoView").hidden = false;
   return new Promise(resolve => {
     const done = ok => () => { $("tempoView").hidden = true; resolve(ok); };
@@ -241,8 +246,8 @@ function confirmTempo(game) {
 }
 
 // Den som öppnar en länk till ett spel hen inte är med i
-function showJoinOffer(game) {
-  const open = game.status === "lobby" && game.players.length < game.settings.players;
+function showJoinOffer(game, banned = false) {
+  const open = !banned && game.status === "lobby" && game.players.length < game.settings.players;
   const kids = [el("h3", { textContent: `Spel ${game.code}` })];
   const join = async () => {
     if (!(await confirmTempo(game))) return;
@@ -252,7 +257,7 @@ function showJoinOffer(game) {
   kids.push(seatList(game, { onJoin: open ? join : null }));
   const tl = tempoLine(game);
   if (tl) kids.push(tl);
-  kids.push(el("p", { textContent: open ? "Ta en ledig plats för att gå med. Sedan väljer du civilisation."
+  kids.push(el("p", { textContent: banned ? "Värden har kickat dig, så du kan inte gå med i det här spelet igen." : open ? "Ta en ledig plats för att gå med. Sedan väljer du civilisation."
     : game.status === "lobby" ? "Spelet är fullt." : "Spelet har redan börjat, så det går inte att gå med." }));
   showPanel(...kids);
 }
@@ -289,8 +294,10 @@ function showLobby(game, seat, { force = false } = {}) {
     openGame(game.code, { quiet: true });
   };
 
-  const kickPlayer = async kickSeat => {
-    try { await call("kick_player", { code: game.code, seat: kickSeat }); }
+  // frågan först (Gustafs beslut 2026-12-19): den kickade kan inte gå med igen
+  const kickPlayer = async (kickSeat, name) => {
+    if (!(await ask(`Kicka ${name}?`, `${name} förlorar sin plats och kan inte gå med i det här spelet igen.`, "Kicka"))) return;
+    try { await call("kick_player", { code: game.code, seat: kickSeat, name }); }
     catch (err) { flash(err.message); }
     showLobby.last = null;
     openGame(game.code, { quiet: true });
@@ -334,8 +341,8 @@ async function openGame(code, { quiet = false } = {}) {
     $("gameView").classList.toggle("lobbymode", lobby);
     $("gameLoading").hidden = true;
     // kickad av värden: tillbaka till startmenyn med beskedet (Gustafs önskemål 2026-12-14)
-    if (data.kicked) { clearTimeout(pollTimer); current = null; location.hash = ""; showNotice(data.inactive ? kickedText([code]) : "Du har blivit kickad av värden"); return; }
-    if (data.notPlayer) { showJoinOffer(data.game); return; }
+    if (data.kicked) { clearTimeout(pollTimer); current = null; location.hash = ""; showNotice(data.inactive ? kickedText([code]) : "Du har blivit kickad av värden och kan inte gå med i spelet igen"); return; }
+    if (data.notPlayer) { showJoinOffer(data.game, data.banned); return; }
     if (lobby) {
       current = data;
       showLobby(data.game, data.seat);

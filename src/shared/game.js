@@ -75,6 +75,7 @@ import { GAME_TEMPOS } from "./players.js";
 //      till andra landrutor som från vattnet annars (Gustafs beslut 2026-12-17; version 45: alla landrutor intill hamnen)
 //  45: hästar ger +1 produktion till boningen om den har minst en, som trä (productionRules i resources.js;
 //      Gustafs beslut 2026-12-17; version 44: hästar gav ingen produktion)
+//  55: Beridet bågskytte kräver också Pilbåge (requires55 i techs.js; Gustafs beslut 2026-12-19; version 54: bara Hästridning)
 //  54: när en hamn står klar väljer ägaren vilken landruta intill den, inom den egna gränsen, som bryggan går ut från
 //      (chooseHarborShore; Gustafs önskemål 2026-12-19; version 53: första landgrannen, även utanför gränsen)
 //  53: sjöenheter läker som på en egen boning (+2) i en egen hamn, och alla enheter läker inom en vänligt sinnad eller
@@ -117,7 +118,7 @@ import { GAME_TEMPOS } from "./players.js";
 //      första steg med alla poäng kvar (Gustafs önskemål 2026-12-15; version 28: som andra steg)
 //  28: en boning som anläggs av en bosättare med hemboning kostar den hemboningen FOUNDED_FOOD (2) mat per runda så länge båda
 //      har samma ägare (city.founder), och en bosättare kan inte överlåtas till en annan boning (Gustafs beslut 2026-12-15)
-export const RULES_VERSION = 54;
+export const RULES_VERSION = 55;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const UNIT_SIGHT = 2;   // pjäser från regelversion 49 (Gustafs beslut 2026-12-18); boningar ser fortfarande SIGHT
