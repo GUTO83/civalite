@@ -228,3 +228,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - **Boning på en kulle** (fel rättat 2026-12-19, v0.598): kullens yta ritas även på boningens ruta, så att den hänger ihop med kullarna bredvid. Byns mark och flodens band är finare indelade där, annars sticker marken upp genom dem.
 - **Vägarna** (Gustafs önskemål 2026-12-19, v0.599): skarpa ytor, ljus mitt och mörka kanter, ingen toning ut i marken (den tonade vägen från 2026-12-18 såg suddig ut).
 - **Hästar (resurs)** (Gustafs önskemål 2026-12-19, v0.600): halsen lång och nästan lodrät, huvudet lite nedåt, man längs halsen och öron, så att de syns vara hästar på håll.
+- **Hus på kullar** (Gustafs önskemål 2026-12-19, v0.602): husen i en boning står på den högsta punkten under sig och stengrunden fyller ut nedåt, så att de inte sjunker in i sluttningen.

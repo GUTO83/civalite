@@ -1245,11 +1245,12 @@ export function makeSettlement(color, ground = null, size = 1, river = null, sty
   const floor = new THREE.Mesh(conformedHex(0.8, fine ? 16 : 8, at, 0.018, river ? (x, z) => river(x, z) - (RIVER_CLEAR - 0.02) : null, fine ? 12 : 4), mat(C.trampled));
   floor.receiveShadow = true;
   g.add(floor);
-  // stengrund under en hydda: når ned till den lägsta punkten under den
+  // Huset står på den högsta punkten under sig, så att det inte sjunker in i en sluttning (Gustafs önskemål 2026-12-19), och
+  // stengrunden når ned till den lägsta. På plan mark blir det som förut.
   const footing = (hx, hz, rad) => {
-    const base = at(hx, hz);
-    const low = Math.min(...[0, 1, 2, 3, 4, 5, 6, 7].map(j => at(hx + Math.cos(j * 0.785) * rad, hz + Math.sin(j * 0.785) * rad)));
-    return { base, drop: Math.max(0, base - low) };
+    const under = [at(hx, hz), ...[0.6, 1].flatMap(f => [0, 1, 2, 3, 4, 5, 6, 7].map(j => at(hx + Math.cos(j * 0.785) * rad * f, hz + Math.sin(j * 0.785) * rad * f)))];
+    const base = Math.max(...under);
+    return { base, drop: base - Math.min(...under) };
   };
   // stig från eldstaden till dörren: korta platta bitar som följer marken
   const path = (x1, z1, x2, z2) => {
@@ -1272,8 +1273,8 @@ export function makeSettlement(color, ground = null, size = 1, river = null, sty
   slots.forEach(([a, r, s, kind], k) => {
     const hut = new THREE.Group();
     const [hx, hz] = polar(a, r);
-    const { base, drop } = footing(hx, hz, (kind === "long" ? 0.24 : 0.17) * s);
-    const d = drop / s;
+    const { base, drop } = footing(hx, hz, (kind === "long" ? 0.26 : 0.18) * s * HUT_SCALE);
+    const d = drop / (s * HUT_SCALE);
     if (style === "classical" && kind === "round") {
       hut.add(part(box(0.3, 0.05 + d, 0.26), C.fireStones, 0, 0.04 - (0.05 + d) / 2, 0));       // stengrund
       hut.add(part(box(0.26, 0.15, 0.22), LIME[k % 3], 0, 0.115, 0));                         // kalkade väggar
