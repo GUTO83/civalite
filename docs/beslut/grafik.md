@@ -213,3 +213,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-18 (v0.564): vägarna rakare – de små krökarna nästan borta, kvar är långa svaga böjar; jämnare bredd.
 - Gustafs önskemål 2026-12-18 (v0.567): tunikorna (med ärmar) på krigare, spjutmän och bågskyttar i tidiga antiken och senare är vita
   (`TUNIC` i models.js) i stället för spelarfärg. Sockeln och bågskyttens pannband är kvar i spelarfärg.
+- Gustafs önskemål 2026-12-19 (v0.578): havet ljusare djupblått (0x266da6/0x2973ae, förut 0x1b4f80/0x1d5486), fortfarande tydligt mörkare
+  än kustvattnet. Havsytan utanför kartan har samma färg.

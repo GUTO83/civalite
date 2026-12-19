@@ -17,7 +17,7 @@ export const COLORS = {
     sky: 0xa9cde3,
     skyLight: 0xeaf4ff, groundLight: 0x5b4a36,   // ljuset ovanifrån och det som studsar från marken
     sun: 0xfff0d6,
-    sea: 0x1b4f80, seaFloor: 0x24557a,   // havet utanför kartan, samma mörkblå som djupt hav
+    sea: 0x266da6, seaFloor: 0x2f729c,   // havet utanför kartan, samma blå som djupt hav
   },
   // terrängens detaljer (terrain.js)
   terrain: {

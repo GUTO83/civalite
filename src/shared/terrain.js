@@ -42,7 +42,7 @@ export const TERRAIN = {
   water: {
     name: "Hav", sea: true, passable: false,
     food: 1, production: 0, startValue: 0.5,
-    look: { shallow: [0x2f9fd6, 0x34a5db], deep: [0x1b4f80, 0x1d5486] },   // kartor före kustvattnet: klarblått intill land, annars mörkblått
+    look: { shallow: [0x2f9fd6, 0x34a5db], deep: [0x266da6, 0x2973ae] },   // ljusare djupblått (Gustafs önskemål 2026-12-19); kartor före kustvattnet: klarblått intill land
   },
   coast: {
     name: "Kustvatten", sea: true, passable: false,
