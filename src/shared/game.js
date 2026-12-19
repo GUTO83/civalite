@@ -76,7 +76,7 @@ import { GAME_TEMPOS } from "./players.js";
 //  45: hästar ger +1 produktion till boningen om den har minst en, som trä (productionRules i resources.js;
 //      Gustafs beslut 2026-12-17; version 44: hästar gav ingen produktion)
 //  60: pallisad och ringmur har hälsa (10 och 20) och hindrar andra från att gå in i boningen så länge de står; ett anfall mot
-//      boningen träffar då muren, och anfallaren tar ingen skada. Muren repareras i boningens produktion, inte turen efter ett
+//      boningen träffar då både muren och försvararen, var för sig, och muren skadar inte anfallaren. Muren repareras i boningens produktion, inte turen efter ett
 //      anfall (wallStands, REPAIRS, city.wallHp, city.wallHit; Gustafs beslut 2026-12-19; version 59: bara +50 % försvar)
 //  59: ingen läkning inom gränsen till en spelare man är fientlig eller i krig med, inte heller förskansad (Gustafs beslut
 //      2026-12-19; version 58: förskansad +1)

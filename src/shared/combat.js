@@ -151,7 +151,7 @@ function enemiesAt(world, seat, i) {
 }
 
 // Murar (regelversion 60, Gustafs beslut 2026-12-19): så länge en annan spelares pallisad eller ringmur står träffar varje anfall mot
-// boningen muren i stället för den som står innanför, och anfallaren tar ingen skada. Muren försvarar sig med sin
+// boningen både muren och den som försvarar den, var för sig. Muren skadar inte anfallaren. Muren försvarar sig med sin
 // styrka (wallStrength) plus boningens bonus för kulle och flod (floden inte mot skott; Claudes val).
 export function wallTarget(world, seat, i) {
   const grid = gridOf(world.map);
@@ -282,21 +282,9 @@ export function applyAttack(state, seat, unitId, q, r) {
   };
 
   const ranged = isRanged(unit);
-  if (walled) {   // muren tar anfallet; ingen innanför skadas och ingen går in
-    const before = wallHp(walled), damage = Math.min(before, Math.max(1, Math.round(wallFight(state, unit, walled).expected) + roll()));
-    const hurt = { ...state, combats: combats + 1,
-      cities: state.cities.map(c => (c.id === walled.id ? { ...c, wallHp: before - damage, wallHit: true } : c)),
-      units: state.units.map(u => {
-        if (u.id !== unit.id) return u;
-        const { fortify, ...rest } = u;
-        return { ...rest, mp: 0, riverStep: true, acted: true, facing: facingAngle(grid, unit, target) };
-      }) };
-    return { state: worsenRelation(hurt, seat, walled.owner, "war"), event: { type: "attack", seat, payload: {
-      attacker: { id: unit.id, type: unit.type, owner: unit.owner, from: [unit.q, unit.r] }, at: [target.q, target.r], defender: null, civilians: [],
-      toAttacker: 0, toDefender: 0, attackerDied: false, defenderDied: false, moved: false, ranged, seenBy,
-      wall: { cityId: walled.id, city: walled.name, owner: walled.owner, building: wallOf(walled), damage, hp: before - damage, max: wallMax(walled) },
-      ...(relationBetween(state, seat, walled.owner) !== "war" ? { warTo: walled.owner } : {}) } } };
-  }
+  // muren och försvararen anfalls var för sig i samma anfall (Gustafs beslut 2026-12-19): muren ger försvararen skydd om den stod när
+  // anfallet började, och anfallaren skadas bara av försvararen
+  let wall = null;
   let attHp = unitHp(unit), defHp = military ? unitHp(military) : 0;
   let toAttacker = 0, toDefender = 0;
   if (military) {
@@ -309,18 +297,24 @@ export function applyAttack(state, seat, unitId, q, r) {
     attHp -= toAttacker;
     if (defHp <= 0 && attHp <= 0) attHp = 1;   // båda kan inte falla: anfallaren klarar sig knappt
   }
+  if (walled) {
+    const before = wallHp(walled), damage = Math.min(before, Math.max(1, Math.round(wallFight(state, unit, walled).expected) + roll()));
+    wall = { cityId: walled.id, city: walled.name, owner: walled.owner, building: wallOf(walled), damage, hp: before - damage, max: wallMax(walled) };
+  }
+  const shut = !!wall && wall.hp > 0;   // muren står kvar: ingen går in, och civila innanför klarar sig
   const defenderDied = !military || defHp <= 0;
   const attackerDied = attHp <= 0;
   // civila på rutan förstörs när anfallaren går in (inte när en bågskytt skjuter)
   const cargo = military ? state.units.filter(u => u.aboard === military.id) : [];   // galärens last går under med den
-  const destroyed = defenderDied ? [...(military ? [military] : []), ...cargo, ...(ranged ? [] : civilians)] : [];
+  const destroyed = defenderDied && (military || !wall) ? [...(military ? [military] : []), ...cargo, ...(ranged || shut ? [] : civilians)] : [];
   const gone = new Set(destroyed.map(u => u.id));
   if (attackerDied) {
     gone.add(unit.id);
     for (const u of state.units) if (u.aboard === unit.id) gone.add(u.id);   // en galär som faller när den anfaller: lasten går under (2026-12-17)
   }
 
-  const moved = defenderDied && !attackerDied && !ranged;
+  // en mur utan försvarare: figuren står kvar även när muren faller, och går in med ett eget drag
+  const moved = !!(defenderDied && !attackerDied && !ranged && !shut && (military || !wall));
   // in i en annan spelares boning: spelaren väljer sedan att ta över eller rasera den
   const capturing = moved && cityHere && !state.units.some(u => u.owner !== seat && !gone.has(u.id) && grid.index(u.q, u.r) === to);
   const units = state.units.filter(u => !gone.has(u.id)).map(u => {
@@ -337,7 +331,8 @@ export function applyAttack(state, seat, unitId, q, r) {
     if (moved && u.aboard === unit.id) return { ...u, q: target.q, r: target.r };   // galärens last följer med
     return u;
   });
-  let next = { ...state, units, combats: combats + 1 };
+  let next = { ...state, units, combats: combats + 1,
+    ...(wall ? { cities: state.cities.map(c => (c.id === wall.cityId ? { ...c, wallHp: wall.hp, wallHit: true } : c)) } : {}) };
   if (capturing) next.pendingCapture = { seat, tile: to };
   const explored = new Set(state.explored[seat]);
   for (const i of visibleTiles(next, seat)) explored.add(i);
@@ -345,15 +340,15 @@ export function applyAttack(state, seat, unitId, q, r) {
 
   const info = u => ({ id: u.id, type: u.type, owner: u.owner });
   // relationen (Gustafs beslut 2026-12-04): anfall inom den anfallnas gränser → krig, annars fientlig
-  const victim = state.units.find(u => u.owner !== seat && grid.index(u.q, u.r) === to)?.owner;
+  const victim = state.units.find(u => u.owner !== seat && grid.index(u.q, u.r) === to)?.owner ?? wall?.owner;
   const inside = borderOwners(state).get(to) === victim;
   const after = victim == null ? next : worsenRelation(next, seat, victim, inside ? "war" : "hostile");
   return {
     state: after,
     event: { type: "attack", seat, payload: {
       attacker: { ...info(unit), from: [unit.q, unit.r] }, at: [target.q, target.r],
-      defender: military ? info(military) : null, civilians: civilians.map(info),
-      toAttacker, toDefender, attackerDied, defenderDied: !!military && defenderDied, moved, ranged, seenBy,
+      defender: military ? info(military) : null, civilians: shut || (wall && !military) ? [] : civilians.map(info),
+      toAttacker, toDefender, attackerDied, defenderDied: !!military && defenderDied, moved, ranged, seenBy, ...(wall ? { wall } : {}),
       ...(military?.raze && !defenderDied ? { razeStopped: true } : {}),
       ...(military?.fortify === "pending" && !defenderDied ? { fortifyStopped: true } : {}),
       // anfall utanför den anfallnas gräns som gör relationen fientlig: den anfallna får en notis (Gustafs önskemål 2026-12-12);

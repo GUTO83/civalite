@@ -535,17 +535,15 @@ export function showGame(data, { keepCamera = false } = {}) {
     const myType = (me ?? shown.data?.view?.units?.find(u => u.id === a.unitId))?.type;
     const mine = `Din ${(UNIT_TYPES[myType]?.name ?? "figur").toLowerCase()}`, parts = [];
     const out = data.attackOutcome;
-    if (out?.wall) {   // en mur tog anfallet (regelversion 60)
-      const w = out.wall;
-      parts.push(`${mine} ${out.ranged ? "sköt på" : "anföll"} ${WALL_INFO[w.building].name.toLowerCase()}en i ${w.city}: den tog ${w.damage} i skada`
-        + (w.hp ? ` och har ${w.hp} av ${w.max} kvar` : " och är nedslagen, så nu är vägen in öppen"));
-    } else if (!me) parts.push(`${mine} föll i striden`);
+    const w = out?.wall;   // muren anfölls också (regelversion 60)
+    if (!me) parts.push(`${mine} föll i striden`);
     else if (isRanged(me)) parts.push(`${mine} sköt utan att skadas`);
     else if (a.enemy != null) parts.push(`${mine} tog ${a.hp - unitHp(me)} i skada`);
+    else if (w) parts.push(`${mine} anföll utan att skadas`);
     // skadan fienden tog (Gustafs önskemål 2026-12-15; servern skickar attackOutcome med svaret), i samma besked
-    if (out?.wall) { /* redan sagt */ }
-    else if (out) parts.push(`fiendens ${(UNIT_TYPES[out.defender]?.name ?? "figur").toLowerCase()} tog ${out.toDefender} i skada${out.defenderDied ? " och föll" : " och står kvar"}`);
+    if (out?.defender) parts.push(`fiendens ${(UNIT_TYPES[out.defender]?.name ?? "figur").toLowerCase()} tog ${out.toDefender} i skada${out.defenderDied ? " och föll" : " och står kvar"}`);
     else if (a.enemy != null && pv.units.some(u => u.id === a.enemy)) parts.push("fienden står kvar");
+    if (w) parts.push(`${WALL_INFO[w.building].name.toLowerCase()}en i ${w.city} tog ${w.damage} i skada${w.hp ? ` och har ${w.hp} av ${w.max} kvar` : " och är nedslagen"}`);
     const killed = (a.targets ?? []).filter(t => !pv.units.some(u => u.id === t.id));
     showToast([...(parts.length ? [parts.join(", ") + "."] : []), ...killed.map(t => destroyedText(UNIT_TYPES[t.type]?.name ?? "en figur", t.owner,
       shown.data.view.cities.find(c => c.id === t.home)?.name))].join(" "));
@@ -1317,7 +1315,7 @@ function showAttackWindow(unit) {
   const prediction = predictAttack(world, unit, q, r);   // eras: +1 styrka från tidiga antiken
   for (const side of [prediction.attacker, prediction.defender, wall?.defender])   // "Boning vid flod" med ordet för ägarens era
     for (const b of side?.bonuses ?? []) b.name = placeText(b.name, side.unit?.owner ?? wall?.city.owner);
-  const enemy = wall ? { owner: wall.city.owner } : prediction.military ?? prediction.civilians[0];
+  const enemy = prediction.military ?? (wall ? { owner: wall.city.owner } : prediction.civilians[0]);
   if (!enemy) { pendingAttack = null; $("attackWindow").hidden = true; return; }
   const onAttack = () => {
     const a = pendingAttack;
@@ -1328,8 +1326,8 @@ function showAttackWindow(unit) {
       if (!actions || replaying || walking) return;
       const military = prediction.military;
       // vilka som står på rutan, för "Du förstörde …" efteråt (Gustafs önskemål 2026-12-13)
-      const targets = wall ? [] : [military, ...(prediction.civilians ?? [])].filter(Boolean).map(u => ({ id: u.id, type: u.type, owner: u.owner, home: u.home }));
-      shown.attackFrom = { unitId: a.unitId, hp: unitHp(unit), enemy: wall ? null : military?.id ?? null, enemyType: military?.type, targets };
+      const targets = wall && !military ? [] : [military, ...(prediction.civilians ?? [])].filter(Boolean).map(u => ({ id: u.id, type: u.type, owner: u.owner, home: u.home }));
+      shown.attackFrom = { unitId: a.unitId, hp: unitHp(unit), enemy: military?.id ?? null, enemyType: military?.type, targets };
       lungeOwn(a.unitId, a.q, a.r);
       actions.onAttack(a.unitId, a.q, a.r);
     };
@@ -1339,7 +1337,7 @@ function showAttackWindow(unit) {
   };
   // bara civila figurer på rutan (arbetare, bosättare): ingen anfallsruta, anfallet sker direkt
   // (varningen om relationen visas fortfarande; Gustafs beslut 2026-12-05)
-  if (wall) {
+  if (wall && !prediction.military) {   // bara muren: ingen försvarar den
     renderWallAttack($("attackWindow"), { wall, attackerName: UNIT_TYPES[unit.type]?.name ?? "Figur", wallName: WALL_INFO[wall.building].name,
       cityName: wall.city.name, owner: playerLabel(wall.city.owner), myColor: colorOf(unit.owner), theirColor: colorOf(wall.city.owner), onAttack, onCancel: cancelAttack });
     return;
@@ -1354,6 +1352,7 @@ function showAttackWindow(unit) {
     defenderOwner: playerLabel(enemy.owner),
     myColor: colorOf(unit.owner), theirColor: colorOf(enemy.owner),
     cityName: (c => (c && c.owner !== unit.owner ? c.name : null))(cityAt(q, r)),
+    wall, wallName: wall ? WALL_INFO[wall.building].name : null,
     onAttack,
     onCancel: cancelAttack,
   });
@@ -2699,11 +2698,12 @@ async function playReplay() {
       // anfall: kameran till rutan och vad som hände (skadan bara på egna figurer)
       const mine = (ev.defender?.owner ?? ev.civilians?.[0]?.owner ?? ev.wall?.owner) === shown.data.seat;
       const name = t => UNIT_TYPES[t]?.name.toLowerCase() ?? "figur";
-      const target = ev.wall ? `${WALL_INFO[ev.wall.building].name.toLowerCase()} i ${ev.wall.city}` : ev.defender ? name(ev.defender.type) : (ev.civilians ?? []).map(u => name(u.type)).join(" och ");
+      const target = ev.wall && !ev.defender ? `${WALL_INFO[ev.wall.building].name.toLowerCase()} i ${ev.wall.city}` : ev.defender ? name(ev.defender.type) : (ev.civilians ?? []).map(u => name(u.type)).join(" och ");
       let text = `${playerLabel(ev.seat)} anföll ${mine ? "din" : "en"} ${target}`;
       // egen figur: skadan den tog och skadan den gav tillbaka (Gustafs önskemål 2026-12-06)
       const hurt = ev.yourDamage != null ? ` ${ev.yourDamage} i skada` : "";
-      if (ev.wall) text += ` – den tog ${ev.wall.damage} i skada${ev.wall.hp ? ` och har ${ev.wall.hp} av ${ev.wall.max} kvar` : " och är nedslagen"}`;
+      const wallHurt = ev.wall ? `tog ${ev.wall.damage} i skada${ev.wall.hp ? ` och har ${ev.wall.hp} av ${ev.wall.max} kvar` : " och är nedslagen"}` : "";
+      if (ev.wall && !ev.defender) text += ` – den ${wallHurt}`;
       else if (!ev.defender) text += " – den förstördes";
       else if (ev.defenderDied) text += hurt ? ` – den tog${hurt} och föll` : " – den föll";
       else if (hurt) text += ` – den tog${hurt}`;
@@ -2711,6 +2711,7 @@ async function playReplay() {
       else if (ev.dealtDamage > 0) text += `, anfallaren tog ${ev.dealtDamage}`;
       if (ev.razeStopped) text += " – förstörelsen avbröts";
       if (ev.fortifyStopped) text += " – förskansningen avbröts";
+      if (ev.wall && ev.defender) text += `. ${WALL_INFO[ev.wall.building].name}en i ${ev.wall.city} ${wallHurt}`;
       $("replayText").textContent = text + count;
       await showAttack(ev, token);
       continue;

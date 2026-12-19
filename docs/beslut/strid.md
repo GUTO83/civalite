@@ -181,9 +181,13 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   `predictAttack`). Bara visningen var fel, striden räknades rätt.
 - Gustafs beslut 2026-12-19 (v0.634, regelversion 60): pallisad och ringmur (hette stenmur, namnet bytt i alla spel) har hälsa, 10 och 20
   (`city.wallHp`), som en blå stapel till vänster om boningen. Så länge muren står kan ingen annan gå in i boningen, och varje anfall mot den
-  (närstrid, skott, även tom boning) träffar muren: anfallaren tar ingen skada (`wallTarget`, `predictWall`). Styrka (`wallStrength`): pallisad 3 i
+  (närstrid, skott, även tom boning) träffar muren (`wallTarget`, `predictWall`), se v0.635 nedan. Styrka (`wallStrength`): pallisad 3 i
   stenåldern och 4 när ägaren är i tidiga antiken, ringmur 4. Reparation i boningens produktion (`REPAIRS`, `repair_palisade`,
   `repair_stonewall`): samma kostnad som att bygga, ingen ny resurs. Går inte turen efter ett anfall (`city.wallHit`, släpps när ägaren avslutar sin
-  tur); en pågående reparation står still den rundan. Claudes val: full kostnad oavsett skada; skott träffar också muren; kulle och flod ger muren
+  tur); en pågående reparation står still den rundan. Claudes val: full kostnad oavsett skada; kulle och flod ger muren
   bonus; en nedslagen mur (0) står kvar som ruin utan skydd och kan repareras, även av den som intar boningen; hälsan syns för alla.
   Version 59 och äldre: muren ger +50 % som förut. Fästningar (på rutor utan boning) är oförändrade.
+- Gustafs beslut 2026-12-19 (v0.635, ändrar v0.634; fortfarande regelversion 60, inget spel hann skapas): ett anfall (närstrid eller skott) träffar
+  både muren och försvararen i samma anfall, var för sig. Muren ger försvararen +50 % så länge den har hälsa, och skadar aldrig anfallaren;
+  försvararen slår tillbaka som vanligt. Utan försvarare tar anfallaren ingen skada. Claudes val: skyddet räknas efter hur muren stod när anfallet
+  började; faller försvararen men inte muren går ingen in och civila klarar sig; faller båda i samma närstridsanfall går anfallaren in som förut.

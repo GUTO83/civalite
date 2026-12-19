@@ -1,5 +1,5 @@
 // Pallisad och ringmur med hälsa (Gustafs beslut 2026-12-19, regelversion 60): 10 och 20 i hälsa, styrka 3/4 och 4; de stänger ute
-// andra, tar anfallet utan att anfallaren skadas, och repareras i boningens produktion men inte turen efter ett anfall.
+// andra, anfalls samtidigt som försvararen utan att skada anfallaren, och repareras i boningens produktion men inte turen efter ett anfall.
 import assert from "node:assert/strict";
 import { createGame, foundCity, endTurn, setCityBuild, applyMove, reachableTiles, playerView, replayFor, relationBetween, attackRelationRisks, buildTurnsLeft,
   wallHp, wallMax, wallStands, wallStrength, repairOf, cityResourceBalance, buildExists, unitHp, BUILDINGS, REPAIRS } from "../src/shared/game.js";
@@ -39,33 +39,62 @@ const ancient = [base.techs[0], Object.keys(TECHS)];
 assert.deepEqual([["palisade", base.techs], ["palisade", ancient], ["stonewall", base.techs], ["stonewall", ancient]]
   .map(([wall, techs]) => { const st = game({ wall, techs }), v = playerView(st, 0); assert.equal(wallStrength(v, v.cities.find(x => x.id === town.id)), wallStrength(st, c(st))); return wallStrength(st, c(st)); }), [3, 4, 4, 4]);
 
-// anfallet: bara muren tar skada, försvararen innanför inte, och ingen går in förrän den är nedslagen
+// ingen försvarare: bara muren tar skada, anfallaren inte, civila klarar sig, och ingen går in förrän den är nedslagen
 for (const [wall, max] of [["palisade", 10], ["stonewall", 20]]) for (const type of ["warrior", "archer"]) {
-  const guard = unit(902, 1, "warrior", center), worker = unit(903, 1, "worker", center);
-  let st = game({ wall, units: [unit(900, 0, type, around[0], { hp: 7 }), guard, worker] }), blows = 0;
+  const worker = unit(903, 1, "worker", center);
+  let st = game({ wall, units: [unit(900, 0, type, around[0], { hp: 7 }), worker] }), blows = 0;
   assert.deepEqual([wallHp(c(st)), wallMax(c(st))], [max, max]);
   while (wallStands(st, c(st))) {
     const before = wallHp(c(st)), p = predictWall(st, st.units[0], town.q, town.r), out = hit(st), w = out.event.payload.wall;
     assert.equal(w.damage, before - wallHp(c(out.state)));
-    assert.ok(w.damage >= 1 && (w.damage <= p.damage[1]) && (w.damage >= p.damage[0] || w.hp === 0));
-    assert.deepEqual(out.state.units.map(unitHp), [7, 10, unitHp(worker)]);
+    assert.ok(w.damage >= 1 && w.damage <= p.damage[1] && (w.damage >= p.damage[0] || w.hp === 0));
+    assert.equal(unitHp(out.state.units[0]), 7);
+    assert.equal(out.state.units.length, 2);
     assert.deepEqual([out.state.units[0].q, out.state.units[0].r, out.state.units[0].mp], [me.q, me.r, 0]);
     assert.equal(out.state.pendingCapture, undefined);
     st = fresh(out.state); blows++;
     assert.ok(blows < 40);
   }
   assert.ok(blows >= max / 5, `${wall} föll på ${blows}`);
-  // nedslagen: försvararen går att anfalla och får inget skydd av muren
   assert.equal(predictWall(st, st.units[0], town.q, town.r), null);
-  assert.ok(predictAttack(st, st.units[0], town.q, town.r).military);
-  assert.ok(hit(st).event.payload.defender);
-  assert.equal(defenseBonus(guard, st.map, st.cities, null, 60), 0);
-  // och en tom boning går att gå in i
-  const empty = { ...st, units: [me] };
-  const taken = applyMove(empty, 0, 900, town.q, town.r, "take").state;
+  // en tom boning med nedslagen mur går att gå in i
+  const taken = applyMove({ ...st, units: [me] }, 0, 900, town.q, town.r, "take").state;
   assert.equal(c(taken).owner, 0);
   assert.ok(!c(taken).wallHit && wallHp(c(taken)) === 0);
 }
+// med försvarare: muren och försvararen anfalls var för sig i samma anfall (Gustafs beslut 2026-12-19)
+for (const type of ["warrior", "archer"]) {
+  const guard = unit(902, 1, "warrior", center), worker = unit(903, 1, "worker", center), mine = unit(900, 0, type, around[0]);
+  const st = game({ units: [mine, guard, worker] }), out = hit(st), p = out.event.payload, foe = out.state.units.find(u => u.id === 902);
+  assert.ok(p.wall.damage >= 1 && p.toDefender >= 1);
+  assert.deepEqual([wallHp(c(out.state)), unitHp(foe)], [10 - p.wall.damage, 10 - p.toDefender]);
+  // anfallaren skadas av försvararen i närstrid, aldrig av muren
+  assert.equal(unitHp(out.state.units[0]), 10 - p.toAttacker);
+  assert.equal(p.toAttacker > 0, type === "warrior");
+  // muren skyddar (+50 %) så länge den har hälsa, sedan inte; striden mot försvararen räknas som i version 59
+  assert.equal(defenseBonus(guard, st.map, st.cities, null, 60), 0.5);
+  assert.deepEqual([p.toDefender, p.toAttacker], (x => [x.toDefender, x.toAttacker])(hit({ ...st, rulesVersion: 59 }).event.payload));
+  const down = game({ units: [mine, guard, worker], city: { wallHp: 0 } });
+  assert.equal(defenseBonus(guard, down.map, down.cities, null, 60), 0);
+  assert.equal(hit(down).event.payload.wall, undefined);
+  assert.ok(predictAttack(down, mine, town.q, town.r).expected.toDefender > predictAttack(st, mine, town.q, town.r).expected.toDefender);
+  // försvararen faller men muren står: ingen går in och den civila klarar sig
+  const weak = hit(game({ units: [mine, { ...guard, hp: 1 }, worker] }));
+  assert.deepEqual([weak.event.payload.defenderDied, weak.event.payload.moved, weak.state.pendingCapture], [true, false, undefined]);
+  assert.deepEqual(weak.state.units.map(u => u.id), [900, 903]);
+  // båda faller i samma anfall: i närstrid går figuren in och väljer, som förut
+  const both = hit(game({ units: [mine, { ...guard, hp: 1 }], city: { wallHp: 1 } }));
+  assert.deepEqual([both.event.payload.wall.hp, both.event.payload.moved, !!both.state.pendingCapture], [0, type === "warrior", type === "warrior"]);
+  // muren faller men inte försvararen
+  const open = hit(game({ units: [mine, guard], city: { wallHp: 1 } }));
+  assert.deepEqual([open.event.payload.wall.hp, open.event.payload.moved, open.event.payload.defenderDied], [0, false, false]);
+  // den anfallna får veta båda skadorna
+  const seen = replayFor([{ ...out.event, id: 1 }], 1).find(e => e.type === "attack");
+  assert.deepEqual([seen.yourDamage, seen.wall.damage], [p.toDefender, p.wall.damage]);
+}
+// en anfallare som faller har ändå skadat muren
+{ const out = hit(game({ units: [unit(900, 0, "warrior", around[0], { hp: 1 }), unit(902, 1, "warrior", center)] }));
+  assert.ok(out.event.payload.attackerDied && wallHp(c(out.state)) < 10 && !out.state.units.some(u => u.id === 900)); }
 // version 59: muren ger +50 % och försvararen slåss som förut
 { const st = game({ rules: 59, units: [me, unit(902, 1, "warrior", center)] }), out = hit(st);
   assert.ok(out.event.payload.defender && !out.event.payload.wall && c(out.state).wallHp === undefined);
