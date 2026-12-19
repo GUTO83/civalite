@@ -44,9 +44,7 @@ Senast: 2026-12-18, main på v0.581, regelversion 53 (inga spel finns; alla rade
 - v0.559: spel och snitt per drag totalt och per speltempo i rutan om spelaren (`turn_log.tempo`, spel.md).
 - v0.563–0.564: svagt slingrande, slitna grusvägar (terrain.js, grafik.md).
 - v0.568: alla resurser utom trä en tredjedel ovanligare på nya kartor (karta.md).
-- Gustafs anteckningar (idéer, observationer, buggar) ligger som issues i GitHub (2026-12-19), med etiketterna "diskussion / observation",
-  "utveckling: fixa nu" och "utveckling: lång sikt". Läs med `gh api 'repos/GUTO83/civalite/issues?state=open&per_page=100'`; när något är
-  klart: kommentera med versionen och stäng.
+- Gustafs anteckningar ligger utanför GitHub (hans beslut 2026-12-19); han klistrar in dem i chatten. Lägg inte upp issues.
 - Hamnar kräver ingen resurs (bara Segling) – Gustaf vill inte ändra det (2026-12-18).
 
 ### Öppet / förslag på nästa steg
