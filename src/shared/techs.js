@@ -32,6 +32,9 @@ export const ERAS = {
 };
 export const ERA_SHARE = 0.8;
 
+// Hästhuvudet: samma symbol för alla tre hästteknologierna (Gustafs önskemål 2026-12-19)
+const HORSE_ICON = `<path d="M5 21.5l2.5-8c-1-3 .5-7 4-9l1.5-2 1 2.5c2.5.5 5 2.5 6 5.5l-2 1.5-2.5-1-1.5 2 1.5 8.5z" fill="currentColor"/>`;
+
 export const TECHS = {
   // Träarbete: från regelversion 25 kräver den Tidiga redskap och forskas fram (kostnad 12, Claudes förslag); i äldre spel
   // har man den från start (Gustafs beslut 2026-12-14)
@@ -46,13 +49,11 @@ export const TECHS = {
   // Hästar (Gustafs beslut 2026-12-04): Hästtämjning visar hästarna och låter arbetare förädla dem;
   // Hästridning ger krigare häst, Beridet bågskytte ger bågskyttar häst (game.js, EQUIPMENT)
   horsetaming: { era: "stone", name: "Hästtämjning", cost: 20, requires: ["hunting"],
-    icon: `<path d="M5 21.5l2.5-8c-1-3 .5-7 4-9l1.5-2 1 2.5c2.5.5 5 2.5 6 5.5l-2 1.5-2.5-1-1.5 2 1.5 8.5z" fill="currentColor"/>` },   // hästhuvud
+    icon: HORSE_ICON },   // hästhuvud
   horseriding: { era: "stone", name: "Hästridning", cost: 28, requires: ["horsetaming"], effect: "häst till krigare (+1 förflyttning)",
-    icon: `<path d="M3 21.5l2-6.5c-.8-2.6.4-6 3.4-7.7l1.3-1.8.9 2.2c2.2.5 4.3 2.2 5.2 4.8l-1.7 1.3-2.2-.9-1.3 1.7 1.3 7z" fill="currentColor"/>
-      <circle cx="16.5" cy="4.5" r="2" fill="currentColor"/><path d="M16.5 6.5l-1 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>` },   // ryttare
+    icon: HORSE_ICON },
   horsearchery: { era: "ancient", name: "Beridet bågskytte", cost: 36, cost25: 44, requires: ["horseriding"], effect: "häst till bågskyttar (+1 förflyttning)",
-    icon: `<path d="M3 21.5l2-6.5c-.8-2.6.4-6 3.4-7.7l1.3-1.8.9 2.2c2.2.5 4.3 2.2 5.2 4.8l-1.7 1.3-2.2-.9-1.3 1.7 1.3 7z" fill="currentColor"/>
-      <path d="M17 2.5c4 2.5 4 8.5 0 11" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M13 8h8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>` },   // båge över hästen
+    icon: HORSE_ICON },
   // gömd 2026-12-04 tills fisk kunde utvinnas; tillbaka 2026-12-09 (Gustafs önskemål)
   // Tidiga redskap (Gustafs beslut 2026-12-14, regelversion 25): teknologin man har från start; ger Redskapsbod.
   earlytools: { era: "stone", name: "Tidiga redskap", cost: 0, requires: [], fromRules: 25,
