@@ -5,6 +5,7 @@ import { TECHS, ERAS, availableTechs, techName, eraProgress, techRequires, techC
 import { RESOURCES } from "../shared/resources.js";
 import { researchTurnsLeft, UNIT_TYPES, BUILDABLE, BUILDINGS, BUILDING_LIST, buildRequires } from "../shared/game.js";
 import { watch as watchIcon } from "./watch.js";
+import { placeRows } from "./techlayout.js";
 
 const num = n => String(n).replace(".", ",");
 function el(tag, cls = "", text = "") {
@@ -30,7 +31,11 @@ const watch = n => watchIcon(n, "ingen forskning");
 // från varje krav. Klar (grön), forskar (guld), går att välja nu (ljus) eller låst (dov). Bara teknologier som finns i spelet.
 // Erorna (Gustafs plan 2026-12-14) står bredvid varandra, var och en med namn och hur många av dess teknologier man har
 // (och hur många som krävs för nästa era, 80 %); kolumnerna räknas inom eran.
-let treeOpen = false;
+// Tryck på en teknologi markerar den, kraven ett led bak, det den leder till ett led fram och linjerna emellan (Gustafs önskemål
+// 2026-12-19); under trädet står vad den ger, med knappen för att forska på den. Placeringen: techlayout.js.
+let treeOpen = false, treeSel = null;
+const treeScroll = { x: 0, y: 0 };   // fönstret ritas om från grunden: behåll var man var i trädet
+const placed = new Map();            // uträknade placeringar
 const NODE_W = 150, NODE_H = 56, GAP_X = 42, GAP_Y = 12, ERA_GAP = 70, HEAD_H = 46;
 function techTree(o) {
   const rules = o.rulesVersion ?? 1;
@@ -64,17 +69,15 @@ function techTree(o) {
     for (let c = 0; c < n; c++) cols.push(own.filter(t => depth[t] === c));
   }
   const colOf = t => eraStart[TECHS[t].era] + depth[t];
-  // i varje kolumn i samma ordning som kraven, så att linjerna korsar varandra så lite som möjligt
-  const row = {};
-  cols.forEach(col => {
-    col.sort((a, b) => Math.min(...techRequires(a, rules).map(r => row[r] ?? 0)) - Math.min(...techRequires(b, rules).map(r => row[r] ?? 0)));
-    col.forEach((t, k) => { row[t] = k; });
-  });
-  const rowsMax = Math.max(...cols.map(c => c.length));
+  // krav från en tidigare era har en linje bara när teknologin är markerad, och väger lätt i placeringen
+  const links = list.flatMap(t => techRequires(t, rules).filter(r => list.includes(r)).map(r => ({ a: r, b: t, w: TECHS[r].era === TECHS[t].era ? 1 : 0.15 })));
+  const key = JSON.stringify([cols, links]);
+  if (!placed.has(key)) placed.set(key, placeRows(cols, links));
+  const { y: row, rows: rowsMax } = placed.get(key);
   const eraIndex = c => eras.filter(e => eraStart[e] <= c).length - 1;   // hur många eragränser före kolumnen
   const colX = c => c * (NODE_W + GAP_X) + eraIndex(c) * ERA_GAP;
   const W = colX(cols.length - 1) + NODE_W, H = HEAD_H + rowsMax * NODE_H + (rowsMax - 1) * GAP_Y;
-  const pos = t => ({ x: colX(colOf(t)), y: HEAD_H + row[t] * (NODE_H + GAP_Y) + (rowsMax - cols[colOf(t)].length) * (NODE_H + GAP_Y) / 2 });
+  const pos = t => ({ x: colX(colOf(t)), y: HEAD_H + row[t] * (NODE_H + GAP_Y) });
   const wrap = el("div", "tt-wrap");
   const area = el("div", "tt-area");
   area.style.width = `${W}px`; area.style.height = `${H}px`;
@@ -94,23 +97,25 @@ function techTree(o) {
   svg.setAttribute("class", "tt-lines"); svg.setAttribute("width", W); svg.setAttribute("height", H);
   const options = new Set(availableTechs(o.techs, o.rulesVersion ?? 1));   // kraven uppfyllda
   const offered = new Set(o.options ?? availableTechs(o.techs, o.rulesVersion ?? 1));   // de som går att välja just nu
-  for (const t of list) for (const r of techRequires(t, rules)) {
-    if (!list.includes(r) || TECHS[r].era !== TECHS[t].era) continue;   // krav från en tidigare era: ingen linje genom trädet
+  for (const { a: r, b: t, w } of links) {
     const a = pos(r), b = pos(t), x1 = a.x + NODE_W, y1 = a.y + NODE_H / 2, x2 = b.x, y2 = b.y + NODE_H / 2, mx = (x1 + x2) / 2;
     const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
     path.setAttribute("d", `M${x1} ${y1}C${mx} ${y1} ${mx} ${y2} ${x2} ${y2}`);
-    path.setAttribute("class", o.techs.includes(r) ? "done" : "");
+    path.setAttribute("class", (o.techs.includes(r) ? "done" : "") + (w < 1 ? " far" : ""));
+    path.dataset.from = r; path.dataset.to = t;
     svg.append(path);
   }
   area.append(svg);
+  const info = {}, detail = el("div", "tt-detail");
   for (const t of list) {
     const known = o.techs.includes(t), now = o.research.tech === t, open = !known && options.has(t);
     // regelversion 30: i en senare era än ens egen (kraven kan vara uppfyllda) – säg vilken era som krävs
     const eraLocked = !known && !now && !eraAllowed(t, o.techs, rules);
-    // klick = börja forska på den (Gustafs önskemål 2026-12-13), bara bland valen just nu och på ens tur
     const pick = open && !now && offered.has(t) && o.myTurn;
-    const node = el(pick ? "button" : "div", "tt-node" + (known ? " known" : now ? " now" : open ? " open" : " locked") + (pick ? " pick" : "") + (open && !now && !offered.has(t) ? " later" : ""));
-    if (pick) { node.type = "button"; node.addEventListener("click", () => { treeOpen = false; o.onChoose(t); }); }
+    const node = el("button", "tt-node" + (known ? " known" : now ? " now" : open ? " open" : " locked") + (pick ? " pick" : "") + (open && !now && !offered.has(t) ? " later" : ""));
+    node.type = "button";
+    node.dataset.tech = t;
+    node.addEventListener("click", e => { e.stopPropagation(); select(treeSel === t ? null : t); });
     const p = pos(t);
     node.style.left = `${p.x}px`; node.style.top = `${p.y}px`; node.style.width = `${NODE_W}px`; node.style.height = `${NODE_H}px`;
     const ic = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -119,11 +124,48 @@ function techTree(o) {
     txt.append(el("b", "", techName(t)), el("small", "", known ? "Klar" : now ? "Forskar nu"
       : open && !offered.has(t) ? "Inte bland valen nu" : eraLocked ? eraLockText(t) : `${techCost(t, rules)} forskning`));   // äldre server: 3 slumpade
     node.append(ic, txt);
+    const status = txt.lastChild.textContent;
     node.title = unlocksText(t, rules) || techName(t);
+    info[t] = { pick, status, why: eraLocked && ERA_GATE[TECHS[t].era] === t ? eraLockText(t) : "" };
     area.append(node);
   }
   wrap.append(area);
-  return wrap;
+  // markeringen ändrar bara klasser, så att trädet inte hoppar
+  function select(t) {
+    treeSel = list.includes(t) ? t : null;
+    const back = treeSel ? techRequires(treeSel, rules).filter(r => list.includes(r)) : [], forward = links.filter(l => l.a === treeSel).map(l => l.b);
+    area.classList.toggle("marked", !!treeSel);
+    for (const n of area.querySelectorAll(".tt-node")) {
+      n.classList.toggle("sel", n.dataset.tech === treeSel);
+      n.classList.toggle("rel", back.includes(n.dataset.tech) || forward.includes(n.dataset.tech));
+      n.setAttribute("aria-pressed", String(n.dataset.tech === treeSel));
+    }
+    for (const l of svg.children) l.classList.toggle("on", !!treeSel && (l.dataset.from === treeSel || l.dataset.to === treeSel));
+    detail.replaceChildren();
+    if (!treeSel) {
+      detail.append(el("div", "cw-hint", "Tryck på en teknologi för att se vad den kräver och leder till. Grön: klar. Guld: forskar nu. Ljus: kan väljas. Dov: kräver något först."));
+      return;
+    }
+    const { pick, status, why } = info[treeSel], gives = unlocksText(treeSel, rules), names = ts => ts.map(techName).join(", ");
+    const top = el("div", "cw-row");
+    const name = el("span");
+    name.append(el("b", "", techName(treeSel)), el("span", "cw-muted", ` · ${status}`));
+    top.append(name);
+    detail.append(top);
+    if (gives) detail.append(el("div", "", `Ger: ${gives}`));
+    if (why || back.length) detail.append(el("div", "cw-muted", why || `Kräver: ${names(back)}`));
+    if (forward.length) detail.append(el("div", "cw-muted", `Leder till: ${names(forward)}`));
+    if (pick) {
+      const go = el("button", "primary", "Forska");
+      go.type = "button";
+      go.addEventListener("click", () => { const choice = treeSel; treeOpen = false; treeSel = null; o.onChoose(choice); });
+      top.append(go);
+    } else if (options.has(treeSel) && !o.myTurn && o.research.tech !== treeSel) detail.append(el("div", "cw-hint", "Du väljer när det är din tur."));
+  }
+  area.addEventListener("click", () => select(null));   // tryck bredvid: avmarkera
+  select(treeSel);
+  wrap.addEventListener("scroll", () => { treeScroll.x = wrap.scrollLeft; treeScroll.y = wrap.scrollTop; }, { passive: true });
+  return [wrap, detail];
 }
 
 /**
@@ -142,21 +184,22 @@ export function renderResearchWindow(root, o) {
   const close = el("button", "cw-close", "×");
   close.type = "button";
   close.setAttribute("aria-label", "Stäng");
-  close.addEventListener("click", () => { treeOpen = false; o.onClose(); });
+  close.addEventListener("click", () => { treeOpen = false; treeSel = null; o.onClose(); });
   head.append(title, close);
 
   const body = el("div", "cw-body");
   // knapp mellan valen och trädet
   const toggle = el("button", treeOpen ? "cw-link tt-toggle" : "tt-open", treeOpen ? "← Tillbaka till valen" : "Visa teknologiträdet");
   toggle.type = "button";
-  toggle.addEventListener("click", () => { treeOpen = !treeOpen; renderResearchWindow(root, o); });
+  toggle.addEventListener("click", () => { treeOpen = !treeOpen; treeSel = null; renderResearchWindow(root, o); });
   if (treeOpen) {
     box.classList.add("tt-box");
-    body.append(toggle, techTree(o), el("div", "cw-hint", o.myTurn ? "Tryck på en ljus teknologi för att forska på den. Grön: klar. Guld: forskar nu. Dov: kräver något först."
-      : "Grön: klar. Guld: forskar nu. Ljus: kan väljas. Dov: kräver något först. Du väljer när det är din tur."));
+    const { x, y } = treeScroll, [tree, detail] = techTree(o);
+    body.append(toggle, tree, detail);
     box.append(head, body);
     root.replaceChildren(box);
     root.hidden = false;
+    tree.scrollLeft = x; tree.scrollTop = y;
     return;
   }
   const rate = el("div", "cw-row");

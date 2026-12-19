@@ -110,3 +110,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-19 (v0.604): Hästtämjning, Hästridning och Beridet bågskytte har samma symbol, bara ett hästhuvud.
 - Gustafs beslut 2026-12-19 (v0.614, regelversion 55): Beridet bågskytte kräver Pilbåge utöver Hästridning (`requires55`). Pågående
   spel (version 54 och äldre) behåller bara Hästridning.
+- Gustafs önskemål 2026-12-19 (v0.621): teknologiträdet sorterat i höjdled så att inga linjer korsar varandra (`placeRows` i techlayout.js, förut
+  9 korsningar) och teknologier som hör ihop ligger i höjd med varandra. Ett tryck markerar en teknologi, kraven ett led bak, det den
+  leder till ett led fram och linjerna emellan; krav från en tidigare era får då en streckad linje. Claudes val: forskningen startas med
+  knappen Forska under trädet (ändrar v0.382, där ett tryck i trädet startade den direkt); där står också vad teknologin ger.
