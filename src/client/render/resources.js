@@ -124,7 +124,8 @@ const ONE = {
     const g = new THREE.Group();
     const bx = (w, h, d) => geo(`cb${w},${h},${d}`, () => new THREE.BoxGeometry(w, h, d));
     g.add(part(bx(0.075, 0.07, 0.16), color, 0, 0.11, 0));                                  // kropp
-    g.add(part(bx(0.077, 0.05, 0.06), R.tail, 0, 0.12, -0.02));                              // vit fläck
+    // vit fläck: lite utanför kroppen på alla sidor, även ryggen, annars flimrar ytorna mot varandra (fel rättat 2026-12-19)
+    g.add(part(bx(0.079, 0.052, 0.06), R.tail, 0, 0.121, -0.02));
     for (const [x, z] of [[-0.025, 0.055], [0.025, 0.055], [-0.025, -0.055], [0.025, -0.055]])
       g.add(part(bx(0.02, 0.08, 0.02), darker(color, 0.6), x, 0.04, z));                     // ben
     g.add(part(bx(0.045, 0.045, 0.055), color, 0, 0.15, 0.1));                                // huvud
