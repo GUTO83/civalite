@@ -1,8 +1,8 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-19, main på v0.612, regelversion 54 (pågående testspel som inte får störas, alla lyfta till 54 den 19 december: XRGT, 2FPR, FFAP).
+Senast: 2026-12-19, main på v0.613, regelversion 54 (pågående testspel som inte får störas, alla lyfta till 54 den 19 december: XRGT, 2FPR, FFAP).
 
-### Gjort 2026-12-19 (v0.565–0.612; detaljer i docs/beslut/)
+### Gjort 2026-12-19 (v0.565–0.613; detaljer i docs/beslut/)
 - Gränssnitt och spel: tider som 5m/2h/1d, väntetid och snitt i "Väntar på", natten 22–07 räknas inte i snittet (LAN party räknar allt), rutor
   man sett delas mellan enheter (`game_players.seen`), sidan laddas om av sig själv vid ny version (update.js), versionsnumret bara i
   startmenyn, notis till alla utom värden när spelet startar, väg och bro i rutans rubrik, samma hästhuvud för de tre hästteknologierna.
@@ -14,12 +14,8 @@ Senast: 2026-12-19, main på v0.612, regelversion 54 (pågående testspel som in
 - v0.609: gruvor på kullar är en knöl i själva kullen med öppning; vägar rundar byggnader och resurser (`roundSpots`).
 - v0.610: lämningar efter förstörda fästningar och broar (`state.wrecks`), utan egenskaper. Inte sett i ett riktigt spel än.
 - v0.611: trä syns i visningen av resurser, mat och produktion; två resurser bredvid varandra.
-
-### Erbjudet, obesvarat (börja inte utan Gustafs ja)
-- Mörka fläckar i den vita markeringen på kullrutor (markeringens yta är troligen grövre än kullens; gameview.js).
-- Ryttarnas hästar har kvar den bakåtlutade halsen; leta igenom alla modeller efter ytor på samma höjd som flimrar.
-- "Figuren" → "enheten" i övriga texter, smalare civilisationsring, stänga av Issues på GitHub.
-- Minimikrav på startplatser: Gustaf vill avvakta.
+- Claudes tidigare förslag (markeringens fläckar, ryttarnas hästar, "figuren" → "enheten", smalare ring, stänga Issues) är borttagna som
+  utdaterade (Gustaf 2026-12-19); ta inte upp dem igen. Minimikrav på startplatser: Gustaf vill avvakta.
 
 ### Provbilder
 - Spelet nås inte från sandlådan. Egen provsida utanför repot: three@0.160 via npm, playwright med chromium (`--use-angle=swiftshader`) och en
