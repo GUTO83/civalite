@@ -93,7 +93,7 @@ export const TERRAIN = {
     name: "Öken", passable: true, move: 1,
     food: 0, production: 0, startValue: 0.3,
     place: { moisture: [0, 0.115], temperature: [0.55, 1] },   // fukt 0,14 → 0,115: mindre öken (2026-12-10)
-    look: { colors: [0xe2cc8a, 0xdcc480, 0xe8d495], side: 0xb0955a },
+    look: { colors: [0xe2cc8a, 0xdcc480, 0xe8d495], side: 0xb0955a, decor: "dunes" },
   },
   field: {
     name: "Fält", passable: true, move: 1,

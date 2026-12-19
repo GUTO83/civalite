@@ -242,3 +242,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-19 (v0.640): stenarna på kullarna ljusare (`hillStones`), lite ljusare än kullen. De var nästan svarta för att färgen
   multiplicerades med stenmaterialets grå; materialet är nu vitt och varje sten har sin egen färg. Övriga stenar ser ut som förut.
 - Gustafs önskemål 2026-12-19 (v0.641): stenarna på kullarna har samma färg som kullen (`hillStones` = `hillRock`).
+- Gustafs önskemål 2026-12-19 (v0.642): grästuvorna på fälten ljusare (`grass` i palette.js), och öknen har låga sanddyner (`addDunes`,
+  `duneGeometry` i terrain.js, dekor "dunes"): upp till fyra per ruta åt ungefär samma håll, i rutans färg, runt mitten och inte på flod, väg,
+  resurs eller byggnad. Ruta med boning har inga. Bara utseende.

@@ -48,7 +48,31 @@ const smooth = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a
 const EDGE_N = DIRS.map(([dq, dr]) => { const w = toWorld(dq, dr), l = Math.hypot(w.x, w.z); return [w.x / l, w.z / l]; });
 const EDGE_R = Math.hypot(toWorld(1, 0).x, toWorld(1, 0).z) / 2;
 
+// En sanddyn (Gustafs önskemål 2026-12-19): en låg, böjd rygg längs x, flack mot vinden (−z) och brant i lä (+z), med hornen i lä.
+// Höjden är 1 på krönet och 0 i kanten; längden 2 och bredden ungefär 1 före skalningen
+const DUNE_WIND = 0.5;   // hur dynerna ligger, samma på hela kartan (med lite slump)
+const duneBend = u => 0.3 * u * u;
+function duneGeometry() {
+  const U = 6, across = [[-0.75, 0], [-0.32, 0.6], [0, 1], [0.3, 0]], pos = [], idx = [];
+  for (let a = 0; a <= U; a++) {
+    const u = a / U * 2 - 1, k = 1 - u * u;   // smalnar av och blir lägre mot ändarna
+    for (const [v, h] of across) pos.push(u, h * k, v * Math.sqrt(k) + duneBend(u));
+  }
+  const n = across.length;
+  for (let a = 0; a < U; a++) for (let b = 0; b < n - 1; b++) {
+    const p = a * n + b, q = p + n;
+    idx.push(p, p + 1, q, p + 1, q + 1, q);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  const flat = g.toNonIndexed();
+  flat.computeVertexNormals();
+  return flat;
+}
+
 const GEO = {
+  dune: duneGeometry(),
   prism: (() => { const g = new THREE.CylinderGeometry(1, 1, 1, 6, 1); g.translate(0, 0.5, 0); return g; })(),
   tuft: (() => { const g = new THREE.ConeGeometry(0.035, 0.12, 4); g.translate(0, 0.06, 0); return g; })(),
   flower: new THREE.IcosahedronGeometry(0.022, 0),
@@ -71,6 +95,7 @@ const MAT = {
   needles: mat(0xffffff),
   leaves: mat(0xffffff),
   mound: mat(0xffffff),
+  dune: mat(0xffffff),
   rock: mat(0xffffff),   // färgen kommer från varje sten (multipliceras, så en grå här gjorde kullarnas stenar nästan svarta)
   river: mat(FEATURES.river?.look?.color ?? T.river, { water: true }),
   hillByVertex: mat(0xffffff, { vertexColors: true }),
@@ -188,7 +213,7 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
   const isLand = i => map.terrain[i] != null && !isSea(map.terrain[i]);
   const touchesLand = i => grid.neighbors(i).some(({ j }) => j !== undefined && isLand(j));
 
-  const tiles = [], waterTiles = [], tufts = [], flowers = [], trunks = [], pinesLow = [], pinesHigh = [], crowns = [], mounds = [], rocks = [], peaks = [];
+  const tiles = [], waterTiles = [], tufts = [], flowers = [], trunks = [], pinesLow = [], pinesHigh = [], crowns = [], mounds = [], dunes = [], rocks = [], peaks = [];
   const hillPos = [], hillCol = [], hillTiles = [];   // kullarnas yta: trianglar, färg per hörn, ruta per hörn
   const roadPos = [], roadCol = [], roadTiles = [];   // vägarna, likadant
   const clouds = [], riverPools = [];
@@ -596,6 +621,25 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
     return out;
   };
 
+  // Sanddyner på en ökenruta: upp till fyra, runt mitten så att pjäser syns, och inte på floden, vägen, resursen eller byggnaden
+  const addDunes = (i, x, z, y, color) => {
+    const avoid = [{ x: 0, z: 0, r: 0.28 }, ...(map.resources?.[i] ? [{ x: -0.42, z: -0.3, r: 0.26 }] : []),
+      ...(map.improvements?.[i] ? [{ x: 0.22, z: -0.34, r: 0.34 }] : [])];
+    const placed = [];
+    for (let k = 0; k < 240 && placed.length < 4; k++) {
+      const s = 1 - placed.length * 0.12, len = (0.34 + rng() * 0.14) * s, wide = (0.27 + rng() * 0.07) * s, high = (0.08 + rng() * 0.03) * s;
+      const ang = DUNE_WIND + (rng() - 0.5) * 0.5, cx = (rng() * 2 - 1) * 0.72, cz = (rng() * 2 - 1) * 0.72, ca = Math.cos(ang), sa = Math.sin(ang);
+      const pts = [-1, -0.6, -0.2, 0.2, 0.6, 1].flatMap(u => (Math.abs(u) === 1 ? [0] : [-0.75, -0.3, 0.3]).map(v => {
+        const a = u * len, b = (v * Math.sqrt(1 - u * u) + duneBend(u)) * wide;
+        return [cx + a * ca + b * sa, cz - a * sa + b * ca];   // samma vridning som matrix() gör runt y
+      }));
+      if (pts.some(([a, b]) => !inHex(a, b, 0.93) || nearRiver(a, b) || avoid.some(o => Math.hypot(a - o.x, b - o.z) < o.r))) continue;
+      if (placed.some(o => o.some(([a, b]) => pts.some(([c, d]) => Math.hypot(a - c, b - d) < 0.09)))) continue;
+      placed.push(pts);
+      dunes.push({ m: matrix(x + cx, y - 0.002, z + cz, len, high, wide, ang), c: color });
+    }
+  };
+
   for (let i = 0; i < grid.count; i++) {
     const h = grid.coord(i);
     const t = map.terrain[i];
@@ -767,6 +811,8 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
         tufts.push({ m: matrix(x + dx, y, z + dz, 0.8 + rng() * 0.6, 0.7 + rng() * 0.8, 0.8 + rng() * 0.6, rng() * 6), c: pick(T.grass) });
       for (const [dx, dz] of spots(rng() < 0.5 ? 2 : 0, 0.35, 0.85))
         flowers.push({ m: matrix(x + dx, y + 0.03, z + dz), c: pick(T.flowers) });
+    } else if (look.decor === "dunes") {
+      addDunes(i, x, z, y, landColor);
     } else if (look.decor === "trees") {
       for (const [dx, dz] of spots(6, 0.32, 0.86)) {
         const s = 0.85 + rng() * 0.45, px = x + dx, pz = z + dz, ry = rng() * 6;
@@ -838,6 +884,7 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
     instanced(GEO.pineHigh, MAT.needles, pinesHigh, { receive: true }),
     instanced(GEO.crown, MAT.leaves, crowns, { receive: true }),
     instanced(GEO.mound, MAT.mound, mounds, { receive: true }),
+    instanced(GEO.dune, MAT.dune, dunes, { cast: false, receive: true }),
     hillMesh(hillPos, hillCol, hillTiles),
     instanced(GEO.rock, MAT.rock, rocks),
     instanced(GEO.peak, MAT.peak, peaks, { receive: true }),
