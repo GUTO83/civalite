@@ -232,3 +232,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - **Stenfästningen** (Gustafs önskemål 2026-12-19, v0.607): en tredjedel högre och i samma färg som resursen sten. Stenmuren runt en boning är samma modell och ändrades likadant (Claudes val, enligt beslutet 2026-12-18 att de ser lika ut).
 - **Gruvor på kullar** (Gustafs önskemål 2026-12-19, v0.609): kullen höjer sig själv till en knöl med en inskuren, timrad öppning, räls och vagn (`mineBump` i terrain.js, `makeMineOpening` i resources.js), i stället för en rund kupol ovanpå. Gäller koppar och flinta (Claudes val). På annan mark som förut.
 - **Vägar rundar byggnader** (Gustafs önskemål 2026-12-19, v0.609): vägen på en förädlad ruta böjer av runt byggnaden, och runt resursen (Claudes val: alla slags byggnader och all mark, inte bara koppargruvor; `roundSpots` i terrain.js). Är det trångt emellan går byggnaden före.
+- **Hästar (enheter)** (Gustafs önskemål 2026-12-19, v0.622): enheternas hästar är samma modell som resursen på kartan (`horseModel` i
+  resources.js), uppförstorad; den bakåtlutade halsen är borta. Samma bruna färg som resursen.

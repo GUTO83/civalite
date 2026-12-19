@@ -21,6 +21,24 @@ function part(g, color, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) {
 }
 const darker = (c, k = 0.7) => new THREE.Color(c).multiplyScalar(k).getHex();
 
+// Hästen: samma modell för resursen på kartan och för enheternas hästar (models.js; Gustafs önskemål 2026-12-19). Står på y = 0
+// med huvudet framåt (+z); ryggen ligger på HORSE_TOP. Halsen är nästan lodrät och huvudet pekar lite nedåt, så att den syns
+// vara en häst på håll (Gustafs önskemål 2026-12-19)
+export const HORSE_TOP = 0.14;
+export function horseModel(color) {
+  const g = new THREE.Group();
+  const bx = (w, h, d) => geo(`hb${w},${h},${d}`, () => new THREE.BoxGeometry(w, h, d));
+  const dark = darker(color, 0.5);
+  g.add(part(bx(0.06, 0.06, 0.15), color, 0, 0.11, 0));
+  for (const [x, z] of [[-0.02, 0.055], [0.02, 0.055], [-0.02, -0.055], [0.02, -0.055]]) g.add(part(bx(0.016, 0.09, 0.016), color, x, 0.045, z));
+  g.add(part(bx(0.034, 0.1, 0.042), color, 0, 0.16, 0.068, 0.12, 0, 0));      // hals
+  g.add(part(bx(0.032, 0.036, 0.085), color, 0, 0.197, 0.103, 0.4, 0, 0));       // huvud
+  g.add(part(bx(0.012, 0.09, 0.02), dark, 0, 0.18, 0.044, 0.12, 0, 0));         // man
+  for (const x of [-0.01, 0.01]) g.add(part(bx(0.008, 0.024, 0.01), dark, x, 0.227, 0.076));   // öron
+  g.add(part(bx(0.012, 0.07, 0.012), dark, 0, 0.1, -0.08, 0.35, 0, 0));
+  return g;
+}
+
 // Enstaka figurer; MODELS längre ned ställer flera av dem i en klunga så att resursen syns
 const ONE = {
   // Kärve: strån bundna på mitten, med ett band
@@ -103,19 +121,9 @@ const ONE = {
     g.add(body, top);
     return g;
   },
-  // Häst: en liten häst med man och svans (Gustafs beslut 2026-12-04). Halsen är nästan lodrät och huvudet pekar lite
-  // nedåt, så att den syns vara en häst på håll (Gustafs önskemål 2026-12-19)
+  // Häst: en liten häst med man och svans (Gustafs beslut 2026-12-04)
   horse(color) {
-    const g = new THREE.Group();
-    const bx = (w, h, d) => geo(`hb${w},${h},${d}`, () => new THREE.BoxGeometry(w, h, d));
-    const dark = darker(color, 0.5);
-    g.add(part(bx(0.06, 0.06, 0.15), color, 0, 0.11, 0));
-    for (const [x, z] of [[-0.02, 0.055], [0.02, 0.055], [-0.02, -0.055], [0.02, -0.055]]) g.add(part(bx(0.016, 0.09, 0.016), color, x, 0.045, z));
-    g.add(part(bx(0.034, 0.1, 0.042), color, 0, 0.16, 0.068, 0.12, 0, 0));      // hals
-    g.add(part(bx(0.032, 0.036, 0.085), color, 0, 0.197, 0.103, 0.4, 0, 0));       // huvud
-    g.add(part(bx(0.012, 0.09, 0.02), dark, 0, 0.18, 0.044, 0.12, 0, 0));         // man
-    for (const x of [-0.01, 0.01]) g.add(part(bx(0.008, 0.024, 0.01), dark, x, 0.227, 0.076));   // öron
-    g.add(part(bx(0.012, 0.07, 0.012), dark, 0, 0.1, -0.08, 0.35, 0, 0));
+    const g = horseModel(color);
     g.rotation.y = -0.5;
     return g;
   },

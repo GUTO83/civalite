@@ -4,6 +4,8 @@
 import * as THREE from "three";
 import { unitLook, settlementLook } from "./looks.js";
 import { COLORS, material, PIECE_STENCIL } from "./palette.js";
+import { horseModel, HORSE_TOP } from "./resources.js";
+import { RESOURCES } from "../../shared/resources.js";
 
 export { PLAYER_COLORS } from "../../shared/game.js";
 export const UNIT_TYPES = ["settler", "warrior", "archer", "horseman", "spearman"];
@@ -623,18 +625,13 @@ const BUILDERS = {
 
 // En figur: sockel i spelarens färg och figuren ovanpå. Vilken figur står i utseendetabellen
 // (looks.js): en modellfil om en sådan har laddats, annars procedurmodellen nedan.
-// Häst (utrustning, Gustafs beslut 2026-12-04): låg brun häst med huvudet framåt (+z); ryttaren sitter ovanpå
-const HORSE_BACK = 0.29;   // hästryggens höjd (hästen står 0,05 upp, kroppen 0,2 ± 0,055) – ryttaren sitter här
+// Häst (utrustning, Gustafs beslut 2026-12-04): samma modell som resursen på kartan (resources.js), uppförstorad så att ryggen
+// hamnar i rätt höjd; ryttaren sitter ovanpå
+const HORSE_BACK = 0.29;   // där ryttaren sitter: strax under hästryggens ovansida (HORSE_LIFT + HORSE_HEIGHT)
+const HORSE_LIFT = 0.05, HORSE_HEIGHT = 0.255;
 function horse() {
-  const h = new THREE.Group();
-  const C = F.horse, D = F.mane;
-  h.add(part(box(0.13, 0.11, 0.3), C, 0, 0.2, 0));                                     // kropp
-  for (const [x, z] of [[-0.045, 0.11], [0.045, 0.11], [-0.045, -0.11], [0.045, -0.11]])
-    h.add(part(box(0.035, 0.16, 0.035), C, x, 0.08, z));                               // ben
-  h.add(part(box(0.07, 0.15, 0.07), C, 0, 0.3, 0.16, -0.5, 0, 0));                     // hals
-  h.add(part(box(0.065, 0.065, 0.14), C, 0, 0.36, 0.23));                              // huvud
-  h.add(part(box(0.02, 0.12, 0.08), D, 0, 0.33, 0.14, -0.5, 0, 0));                    // man
-  h.add(part(box(0.025, 0.13, 0.025), D, 0, 0.17, -0.16, 0.35, 0, 0));                 // svans
+  const h = horseModel(RESOURCES.horse.look.color);
+  h.scale.setScalar(HORSE_HEIGHT / HORSE_TOP);
   h.name = "horse";
   return h;
 }
@@ -710,7 +707,7 @@ export function makeUnit(type, color, gear = {}, civ = null, era = null) {
       if (low < Infinity) root.userData.seat = { low, parts, afloat: false };
     }
   }
-  if (gear.horse) { const h = horse(); h.position.y = 0.05; root.add(h); }
+  if (gear.horse) { const h = horse(); h.position.y = HORSE_LIFT; root.add(h); }
   root.scale.setScalar(1.3);
   root.userData.type = type;
   root.userData.civ = civ;
