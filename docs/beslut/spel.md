@@ -260,3 +260,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   igen (ändrar Claudes val i v0.418). Kontot sparas i händelsen `kick_player` (`payload.user`, `isBanned`); kickade före v0.614 spärras inte.
 - Gustafs beslut 2026-12-19 (v0.624): Sveriges boningsnamn är hans egen lista (Stockholm först, 19 namn; Sundsvall stod två gånger och är
   med en gång). Zulu: Ondini (samma plats som Ulundi) utbytt mot Nodwengu (Claudes val). Gäller boningar som anläggs efteråt, i alla spel.
+- Gustafs önskemål 2026-12-19 (v0.627): ny civilisation Vikingarna (`vikings`), flagga: vit torshammare på svart, egen ritning (hans förlaga var
+  en vattenstämplad arkivbild). 20 boningsnamn, inget gemensamt med Sveriges lista (tests/civs.mjs). Claudes val: "Vikingarna" i bestämd form
+  som Ottomanerna och Aztekerna.

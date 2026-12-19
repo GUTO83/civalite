@@ -33,6 +33,12 @@ export const CIVS = {
       + `<g stroke="#e8b23a" stroke-width="1.6" stroke-linecap="round"><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/></g>`
       + `<circle cx="12" cy="12" r="2.2" fill="#b3261e"/>`,
     name: "Aztekerna", cityNames: ["Tenochtitlan", "Texcoco", "Tlacopan", "Tlatelolco", "Xochimilco", "Coyoacan", "Chapultepec", "Iztapalapa", "Tula", "Teotihuacan"] },
+  // Vikingarna (Gustafs önskemål 2026-12-19): torshammare i vitt på svart, med huvudet nedåt som på hängena. Namnen är Claudes val
+  // och får inte finnas i Sveriges lista.
+  vikings: { flag: `<rect width="24" height="24" fill="#0b0b0d"/><path d="M9.4 3.2h5.2l.9 1.5-.9 1.5h-.8l.8 7.3 5 .9.6 1.2-.6 3.4-4.3.3-3.3 2-3.3-2-4.3-.3-.6-3.4.6-1.2 5-.9.8-7.3h-.8l-.9-1.5z" fill="#ffffff"/>`
+      + `<g fill="none" stroke="#0b0b0d" stroke-width=".8" stroke-linecap="round"><path d="M12 7.6l1 1.7-1 1.7-1-1.7zM6.2 16.8h2.6M15.2 16.8h2.6"/><circle cx="12" cy="16.8" r="1.7"/></g>`,
+    name: "Vikingarna", cityNames: ["Hedeby", "Birka", "Ribe", "Kaupang", "Jelling", "Roskilde", "Nidaros", "Lejre", "Jomsborg", "Aros",
+      "Dyflin", "Holmgård", "Könugård", "Aldeigjuborg", "Brattahlid", "Björgvin", "Tunsberg", "Viborg", "Uppåkra", "Fyrkat"] },
 };
 
 export const civName = id => CIVS[id]?.name ?? "";
