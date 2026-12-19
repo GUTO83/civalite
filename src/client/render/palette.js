@@ -28,7 +28,7 @@ export const COLORS = {
     pines: [0x2f6b3a, 0x376f3c, 0x2c6034],
     leaves: [0x5c9a3e, 0x6aa244, 0x7aa84a],
     hillRock: 0x8e8a82, hillGrass: 0x93a257,    // kullarnas yta: sten uppe, gräs vid foten
-    hillStones: [0x7d786f, 0x8a857c, 0x6f6a62],
+    hillStones: [0xb0aca2, 0xbbb7ad, 0xa5a197],   // lite ljusare än kullen (Gustafs önskemål 2026-12-19)
     hillTufts: [0x55732f, 0x617f35, 0x4b6829],
     tundraTufts: [0x8d8f5f, 0x9a9466, 0x7f8656],
     rock: 0x9a968c,

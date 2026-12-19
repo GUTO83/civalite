@@ -239,3 +239,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Fel 2026-12-19 (v0.626): på Android kom ibland "Error creating WebGL context" och spelet gick inte att öppna förrän webbläsaren startats om. Nu görs
   fem försök under ca 8 s (`startRenderer` i scene.js), grafiken släpps när sidan laddas om, och annars visas en begriplig text. Orsaken är inte
   bekräftad (troligen webbläsarens grafikprocess efter bakgrund och omladdning).
+- Gustafs önskemål 2026-12-19 (v0.640): stenarna på kullarna ljusare (`hillStones`), lite ljusare än kullen. De var nästan svarta för att färgen
+  multiplicerades med stenmaterialets grå; materialet är nu vitt och varje sten har sin egen färg. Övriga stenar ser ut som förut.

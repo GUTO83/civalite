@@ -71,7 +71,7 @@ const MAT = {
   needles: mat(0xffffff),
   leaves: mat(0xffffff),
   mound: mat(0xffffff),
-  rock: mat(T.rock),
+  rock: mat(0xffffff),   // färgen kommer från varje sten (multipliceras, så en grå här gjorde kullarnas stenar nästan svarta)
   river: mat(FEATURES.river?.look?.color ?? T.river, { water: true }),
   hillByVertex: mat(0xffffff, { vertexColors: true }),
   roadByVertex: mat(0xffffff, { vertexColors: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
@@ -795,7 +795,7 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
       for (const [dx, dz] of spots(4, 0.3, 0.88))
         tufts.push({ m: matrix(x + dx, y, z + dz, 0.7 + rng() * 0.4, 0.5 + rng() * 0.5, 0.7 + rng() * 0.4, rng() * 6), c: pick(T.tundraTufts) });
       for (const [dx, dz] of spots(1 + Math.floor(rng() * 2), 0.35, 0.85))
-        rocks.push({ m: matrix(x + dx, y + 0.02, z + dz, 0.8 + rng() * 0.5, 0.6 + rng() * 0.4, 0.8 + rng() * 0.5, rng() * 6) });
+        rocks.push({ m: matrix(x + dx, y + 0.02, z + dz, 0.8 + rng() * 0.5, 0.6 + rng() * 0.4, 0.8 + rng() * 0.5, rng() * 6), c: T.rock });
     } else if (look.decor === "ice") {
       // låga isflak
       for (const [dx, dz] of spots(2 + Math.floor(rng() * 2), 0, 0.7)) {

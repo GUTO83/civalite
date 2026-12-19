@@ -1,8 +1,8 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-19, main på v0.639, regelversion 62 (pågående testspel som inte får störas, på 54: 2FPR).
+Senast: 2026-12-19, main på v0.640, regelversion 62 (pågående testspel som inte får störas, på 54: 2FPR).
 
-### Gjort 2026-12-19 (v0.565–0.639; detaljer i docs/beslut/)
+### Gjort 2026-12-19 (v0.565–0.640; detaljer i docs/beslut/)
 - Gränssnitt och spel: tider som 5m/2h/1d, väntetid och snitt i "Väntar på", natten 22–07 räknas inte i snittet (LAN party räknar allt), rutor
   man sett delas mellan enheter (`game_players.seen`), sidan laddas om av sig själv vid ny version (update.js), versionsnumret bara i
   startmenyn, notis till alla utom värden när spelet startar, väg och bro i rutans rubrik, samma hästhuvud för de tre hästteknologierna.
