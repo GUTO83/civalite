@@ -38,7 +38,8 @@ s = base([unit({ hp: 1, gear: { flintaxe: { ...home, ready: true } } }), foe({ t
 s = applyAttack(s, 0, 700, at(b).q, at(b).r).state;
 assert.ok(!s.units.some(u => u.id === 700));
 assert.equal(used(s, "flint"), 0);
-// fästning och bro som bränns: lediga när förstörelsen är klar
+// fästning och bro som bränns: lediga när förstörelsen är klar (rutan får en flod, så att vägen räknas som en bro)
+st = { ...st, map: { ...st.map, rivers: { ...st.map.rivers, [a]: [0] } } };
 for (const [kind, key] of [["fort", "forts"], ["bridge", "bridges"]]) {
   s = { ...base([foe({ ...at(a), raze: { kind, tile: a } }), unit({ ...at(center) })], { [key]: { [a]: { owner: 0, ...home } }, roads: { [a]: 1 } }), currentSeat: 0 };
   assert.equal(used(s, "wood"), 1);

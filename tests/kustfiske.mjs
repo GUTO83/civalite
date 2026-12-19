@@ -1,5 +1,6 @@
 // Fiske på kustvatten (Gustafs önskemål 2026-12-09): arbetare med Fiske går på kustvatten och, från regelversion 6, sjöar (inte hav), och
 // fisk kan utvinnas där som vilt: arbetaren förbrukas och boningen får 1 fisk (1 mat per runda).
+import { isSea } from "../src/shared/terrain.js";
 import { createGame, foundCity, endTurn, startImprove, reachableTiles, unitMoveCost, cityResources, cityTerritory,
   IMPROVE_ROUNDS } from "../src/shared/game.js";
 import { RESOURCES } from "../src/shared/resources.js";
@@ -30,7 +31,9 @@ for (let g = 0; g < 40 && cases < 8; g++) {
   // ut på vattnet kostar som in på en flodruta (regelversion 3): med 2 poäng når arbetaren bara första vattenrutan;
   // i version 2 kostade det 1, så att den nådde en kustruta till
   const further = grid.neighbors(coast).map(n => n.j).find(j => j !== undefined && st.map.terrain[j] === "coast"
-    && !grid.neighbors(land).some(n => n.j === j));
+    && !grid.neighbors(land).some(n => n.j === j)
+    // inte heller nåbar över land: ett steg på land och sedan ut
+    && !grid.neighbors(land).some(n => n.j !== undefined && !isSea(st.map.terrain[n.j]) && grid.neighbors(n.j).some(m => m.j === j)));
   const w = { ...fishers, units: [...st.units, worker] };
   // bara fall där steget ut på vattnet kostar som vanligt (en väg på landrutan kan göra det billigare)
   if (further !== undefined && reachableTiles({ ...w, rulesVersion: 3 }, worker).get(coast)?.left === 0) { furtherCases++;

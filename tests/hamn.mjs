@@ -9,10 +9,10 @@ for (let seed = 1; seed < 80 && cases < 4; seed++) {
   let st = foundCity(base, 0, base.units.find(u => u.owner === 0 && u.type === "settler").id).state;
   const g = gridOf(st.map), city = st.cities[0], T = st.map.terrain;
   const coast = cityTerritory(st.map, city).find(i => T[i] === "coast"
-    && g.neighbors(i).some(({ j }) => j !== undefined && ["field", "forest"].includes(T[j]) && !st.map.rivers?.[j]?.length && cityTerritory(st.map, city).includes(j)));
+    && g.neighbors(i).some(({ j }) => j !== undefined && T[j] === "field" && !st.map.rivers?.[j]?.length && cityTerritory(st.map, city).includes(j)));
   if (coast === undefined) continue;
   cases++;
-  const land = g.neighbors(coast).find(({ j }) => j !== undefined && ["field", "forest"].includes(T[j]) && !st.map.rivers?.[j]?.length && cityTerritory(st.map, city).includes(j)).j;
+  const land = g.neighbors(coast).find(({ j }) => j !== undefined && T[j] === "field" && !st.map.rivers?.[j]?.length && cityTerritory(st.map, city).includes(j)).j;
   const techs = ["earlytools", "woodworking", "fishing", "canoebuilding", "archery", "bronzeworking", "sailing"];
   const worker = { id: 500, owner: 0, type: "worker", ...g.coord(coast), mp: 2, home: city.id };
   st = { ...st, techs: [techs, st.techs[1]], units: [...st.units, worker], currentSeat: 0 };

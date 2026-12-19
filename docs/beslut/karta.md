@@ -61,3 +61,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustaf 2026-12-18: avvakta med ett minimikrav på startplatserna (Claudes förslag: inom två rutor minst en skog, en kulle eller en
   skog till, och tre fält). Mätt på 300 kartor med tre spelare: 17 % av starterna saknar skog, 7 % både skog och kulle.
 - 2026-12-19: kartstorleken Mellanstor (32 × 20) lades till i v0.630 och togs bort igen i v0.631 (Gustaf ångrade sig).
+- Gustafs önskemål 2026-12-19 (v0.633): spelarna börjar längre isär. Minsta avstånd i rutor (`startDistance` i `MAP_SIZES`, ersätter `startSpread`):
+  liten 11; mellan 16/12/10 för 2/3/4 spelare; stor 20/15/13/11/10 för 2–6. Ryms det inte skapas en annan karta; efter 30 kartor godtas en ruta
+  mindre. Platserna söks fram i stället för att slumpas, och bland de bästa väljs den med bäst mark. Gäller nya spel, ingen ny regelversion.

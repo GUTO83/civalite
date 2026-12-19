@@ -19,12 +19,13 @@ export const TERRAINS = Object.keys(TERRAIN);
 export { isPassable };
 
 // Storlekar: bredd och höjd i rutor. Kartan går runt öster–väster; norr och söder tar slut.
-// startSpread: hur långt isär spelarna minst börjar (i rutor, för två spelare)
+// startDistance: hur långt isär två spelare minst börjar, i rutor, per antal spelare. Nära det kartan rymmer: blir det trängre
+// skapas en annan karta (Gustafs önskemål 2026-12-19)
 // maxPlayers: hur många spelare kartan rymmer (Gustafs beslut 2026-12-09: liten 2, mellan 4, stor 6)
 export const MAP_SIZES = {
-  small: { width: 18, height: 12, startSpread: 7, maxPlayers: 2 },    // 216 rutor
-  medium: { width: 28, height: 17, startSpread: 10, maxPlayers: 4 },  // 476 rutor (förr 24 × 15)
-  large: { width: 36, height: 22, startSpread: 12, maxPlayers: 6 },   // 792 rutor (förr 30 × 18)
+  small: { width: 18, height: 12, startDistance: { 2: 11 }, maxPlayers: 2 },    // 216 rutor
+  medium: { width: 28, height: 17, startDistance: { 2: 16, 3: 12, 4: 10 }, maxPlayers: 4 },  // 476 rutor (förr 24 × 15)
+  large: { width: 36, height: 22, startDistance: { 2: 20, 3: 15, 4: 13, 5: 11, 6: 10 }, maxPlayers: 6 },   // 792 rutor (förr 30 × 18)
 };
 
 // Hur många spelare ett parti kan ha (högst MAP_SIZES[size].maxPlayers)
@@ -329,10 +330,17 @@ function makeRivers(seed, grid, terrain, elev) {
   return rivers;
 }
 
+// Minsta avstånd (rutor) mellan två spelare vid start, efter kartans storlek och antalet spelare (Gustafs önskemål 2026-12-19)
+const START_TRIALS = 24;
+export function startDistance(map, players) {
+  return MAP_SIZES[map.size]?.startDistance?.[players] ?? 6;
+}
+
 // Startplatser för spelarna: rutor där man får börja (startTile) med bra mark runt omkring, så
 // långt isär som möjligt (runt jorden räknas den kortaste vägen). Används när ett parti skapas.
 // Ger null om kartan inte rymmer så många spelare.
-export function findStartPositions(map, players, seed = map.seed) {
+// relax: så många rutor under startDistance som ändå godtas (createGame, om ingen karta räckte)
+export function findStartPositions(map, players, seed = map.seed, relax = 0) {
   const grid = gridOf(map);
   const rng = makeRng(seed ^ 0x51a7);
   const candidates = [];
@@ -348,23 +356,43 @@ export function findStartPositions(map, players, seed = map.seed) {
   }
   if (candidates.length < players) return null;
 
-  const spread = map.radius ?? MAP_SIZES[map.size]?.startSpread ?? 8;
-  // minst 6 rutor isär, så att ingen ser en annan spelare från början (startfigurerna ser 3 rutor; öknen, v0.274,
-  // gjorde bra startrutor färre så att det annars kunde hända)
-  const minNeeded = Math.max(6, Math.round(spread * (players === 2 ? 1.0 : 0.7)));
-  let best = null;
-  for (let trial = 0; trial < 400; trial++) {
+  // Avstånden mellan alla möjliga startrutor
+  const n = candidates.length, at = candidates.map(c => grid.coord(c.i));
+  const dist = at.map(a => at.map(b => grid.dist(a, b)));
+  const nearest = (pick, k, c) => pick.reduce((m, o, l) => (l === k ? m : Math.min(m, dist[c][o])), Infinity);
+  const spread = pick => Math.min(...pick.map((c, k) => nearest(pick, k, c)));
+  // Från flera slumpade lägen: flytta en spelare i taget dit hen får längst till närmaste granne, så länge det blir bättre
+  let widest = 0;
+  const tries = [];
+  for (let trial = 0; trial < START_TRIALS; trial++) {
     const pick = [];
-    while (pick.length < players) {
-      const c = candidates[Math.floor(rng() * candidates.length)];
-      if (!pick.includes(c)) pick.push(c);
+    while (pick.length < players) { const c = Math.floor(rng() * n); if (!pick.includes(c)) pick.push(c); }
+    for (let better = true, round = 0; better && round < 30; round++) {
+      better = false;
+      for (let k = 0; k < players; k++) {
+        let far = nearest(pick, k, pick[k]), to = pick[k];
+        for (let c = 0; c < n; c++) { const d = nearest(pick, k, c); if (d > far) { far = d; to = c; } }
+        if (to !== pick[k]) { pick[k] = to; better = true; }
+      }
     }
-    let minD = Infinity;
-    for (let a = 0; a < pick.length; a++)
-      for (let b = a + 1; b < pick.length; b++) minD = Math.min(minD, grid.dist(grid.coord(pick[a].i), grid.coord(pick[b].i)));
-    const score = pick.reduce((s, c) => s + c.score, 0);
-    if (!best || minD > best.minD || (minD === best.minD && score > best.score)) best = { pick, minD, score };
+    const d = spread(pick);
+    widest = Math.max(widest, d);
+    tries.push({ pick, d });
   }
-  if (best.minD < minNeeded) return null;
-  return best.pick.map(c => grid.coord(c.i));
+  const needed = startDistance(map, players) - relax;
+  if (widest < needed) return null;   // en annan karta i stället
+  // Bland lägena som är högst en ruta sämre än det bästa: den bästa marken, så att inte alla alltid hamnar ytterst på uddarna
+  const enough = Math.max(needed, widest - 1);
+  let best = null;
+  for (const { pick, d } of tries) {
+    if (d < enough) continue;
+    for (let k = 0; k < players; k++) {
+      let top = candidates[pick[k]].score, to = pick[k];
+      for (let c = 0; c < n; c++) if (candidates[c].score > top && nearest(pick, k, c) >= enough) { top = candidates[c].score; to = c; }
+      pick[k] = to;
+    }
+    const score = pick.reduce((sum, c) => sum + candidates[c].score, 0);
+    if (!best || score > best.score) best = { pick, score };
+  }
+  return best.pick.map(c => at[c]);
 }

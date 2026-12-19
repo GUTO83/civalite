@@ -1683,9 +1683,10 @@ export function createGame({ settings, seed, decoSalt = 1, civs = [] }) {
     throw new Error("Alla spelare måste ha var sin civilisation");
 
   let map = null, starts = null;
-  for (let attempt = 0; attempt < 40 && !starts; attempt++) {
+  for (let attempt = 0; attempt < 60 && !starts; attempt++) {
     map = generateMap({ seed: ((seed >>> 0) + attempt * 104729) >>> 0, shape, size });
-    starts = findStartPositions(map, players);
+    // räcker inte avståndet efter 30 kartor godtas en ruta mindre, och sedan ännu en var sjätte karta: ett spel ska alltid gå att starta
+    starts = findStartPositions(map, players, map.seed, Math.max(0, Math.ceil((attempt - 29) / 6)));
   }
   if (!starts) throw new Error("Kunde inte placera spelarna på kartan");
 
