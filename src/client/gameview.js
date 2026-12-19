@@ -510,7 +510,7 @@ export function showGame(data, { keepCamera = false } = {}) {
     view.scene.fog.far = 66;
     const grid = gridOf(pv.map);
     view.setWrap(grid.wrapWidth ? { width: grid.wrapWidth, halfZ: grid.half.z } : null);
-    shown = { ...(shown ?? {}), terrain, exploredKey };
+    shown = { ...(shown ?? {}), terrain, exploredKey, grid };   // rutnätet måste finnas före drawYields (fel rättat 2026-12-19)
     drawYields(pv);
   }
   if (shown.code !== game.code) { selectedId = null; selectedTile = null; researchOpen = false; }
@@ -1857,7 +1857,7 @@ function yieldMaterial(food, prod, res = []) {
   return mat;
 }
 // en boplats ruta ger inget från regelversion 57
-const bareCenter = (pv, i) => rulesAtLeast(pv, BARE_CENTER_RULES) && pv.cities.some(c => tileIndex(c.q, c.r) === i);
+const bareCenter = (pv, i) => rulesAtLeast(pv, BARE_CENTER_RULES) && pv.cities.some(c => gridOf(pv.map).index(c.q, c.r) === i);
 function drawYields(pv) {
   if (shown?.yields) { view.scene.remove(shown.yields); shown.yields = null; }
   if (!yieldsOn || !pv || !shown?.terrain) return;

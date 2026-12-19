@@ -193,3 +193,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   name … is not found"). Nu jämförs versionen när spelvyn hämtas, och sidan laddas om av sig själv (`loadMatching` i update.js, högst en gång per minut).
 - Gustafs önskemål 2026-12-19 (v0.637): texter till spelaren säger vilken enhet det är ("krigaren", "spjutmannen") i stället för "figuren" (`theUnit`,
   `theUnitCap` i game.js); flera sorter: "stridande enheter", "civila enheter". Vakt: tests/enhetsnamn.mjs.
+- Fel rättat 2026-12-19 (v0.643): spelet kunde inte laddas ("shown.grid.index") när mat och produktion visades på rutorna och ett spel med
+  regelversion 57+ var det första som öppnades. `showGame` sätter nu `shown.grid` samtidigt som kartan, före `drawYields`.
