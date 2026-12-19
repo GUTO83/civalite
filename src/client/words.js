@@ -1,5 +1,6 @@
-// "Boning" heter "stad" för spelaren från och med tidiga antiken (Gustafs beslut 2026-12-19). Koden, reglerna och alla texter
-// skriver boning; ordet byts här, när texten hamnar på sidan. Skriv därför nya texter med "boning" som vanligt.
+// En boning heter "stad" när dess ägare är i tidiga antiken eller senare, för alla som läser (Gustafs beslut 2026-12-19). Koden,
+// reglerna och alla texter skriver boning. Texter om spelarens egna boningar (och boningar i allmänhet) byts av sig själva när de
+// hamnar på sidan, efter spelarens egen era (useCityWords). Texter om en annan spelares boning går genom placeText(text, ägare).
 const FORMS = { "": "stad", s: "stads", en: "staden", ens: "stadens", ar: "städer", ars: "städers", arna: "städerna", arnas: "städernas" };
 const WORD = /(?<![a-zåäö])(hem|moder)?boning(arnas|arna|ars|ar|ens|en|s)?(?![a-zåäö])/gi;
 
@@ -16,7 +17,8 @@ export function cityWords(text, names = []) {
 }
 
 const ATTRS = ["title", "aria-label", "placeholder"];
-let on = false, names = [], observer = null;
+let on = false, names = [], eras = [], observer = null;
+const isTown = seat => !!eras[seat] && eras[seat] !== "stone";
 function fixText(n) {
   if (!/boning/i.test(n.data) || /^(SCRIPT|STYLE|TEXTAREA)$/.test(n.parentNode?.nodeName ?? "")) return;
   const s = cityWords(n.data, names);
@@ -35,9 +37,19 @@ function fix(node) {
   node.childNodes.forEach(fix);
 }
 
-// Slår på eller av bytet på hela sidan. Ändringarna rättas innan webbläsaren hinner rita dem.
-export function useCityWords(active, keepNames = []) {
+// Text om en viss spelares boning, med ordet för ägarens era. Ett ordfogartecken (osynligt) i "boning" hindrar bytet efter
+// läsarens egen era när ägaren är kvar i stenåldern.
+export function placeText(text, owner) {
+  if (owner == null) return text;
+  return isTown(owner) ? cityWords(text, names) : text.replace(/boning/gi, w => w.slice(0, 2) + "\u2060" + w.slice(2));
+}
+
+// Varje spelares era (vyns eras) och spelarens plats; slår på eller av bytet på hela sidan. Ändringarna rättas innan
+// webbläsaren hinner rita dem.
+export function useCityWords(allEras, seat, keepNames = []) {
   names = keepNames;
+  eras = allEras ?? [];
+  const active = isTown(seat);
   if (active === on) return;
   on = active;
   if (!on) { observer.disconnect(); return; }

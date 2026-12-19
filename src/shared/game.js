@@ -1508,13 +1508,16 @@ export function foundCityProblem(world, unit) {
   return null;
 }
 
-// Namnet på spelarens nästa boning: från civilisationens lista, annars "Boning N" ("Stad N" från tidiga antiken)
+// Namnet på spelarens nästa boning: från civilisationens lista, annars "Boning N" (visas som "Stad N" när ägaren är i tidiga antiken eller senare, cityLabel)
 function nextCityName(state, seat) {
   const count = state.cities.filter(c => c.owner === seat).length;
   const used = new Set(state.cities.map(c => c.name));
   const name = (CIVS[state.civs?.[seat]]?.cityNames ?? []).find(n => !used.has(n));
-  return name ?? `${playerEra(playerTechs(state, seat), state.rulesVersion ?? 1) === "stone" ? "Boning" : "Stad"} ${count + 1}`;
+  return name ?? `Boning ${count + 1}`;
 }
+// Namnet som visas: det automatiska namnet "Boning N" följer ägarens era (Gustafs beslut 2026-12-19)
+export const cityLabel = (state, c) => (/^Boning \d+$/.test(c.name) && playerEra(playerTechs(state, c.owner), state.rulesVersion ?? 1) !== "stone"
+  ? c.name.replace("Boning", "Stad") : c.name);
 
 // Bosättaren anlägger en boning på sin ruta och försvinner. Ger nytt tillstånd och en
 // händelse för uppspelningen (med vilka andra spelare som såg rutan).
@@ -2129,8 +2132,8 @@ export function playerView(state, seat) {
     ruins: Object.fromEntries(Object.entries(state.ruins ?? {}).filter(([i]) => explored.has(Number(i)))),
     // andras boningar syns med namn, storlek, område och byggnader (pallisaden syns på kartan), men inte vad de har samlat
     // andras boningar (och därmed gränser) syns på utforskade rutor, även i dunklet utom sikt (Gustafs beslut 2026-12-05)
-    cities: state.cities.filter(c => c.owner === seat || explored.has(grid.index(c.q, c.r))).map(c => (c.owner === seat ? c
-      : { id: c.id, owner: c.owner, name: c.name, q: c.q, r: c.r, size: citySize(c), territory: cityTerritory(state.map, c),
+    cities: state.cities.filter(c => c.owner === seat || explored.has(grid.index(c.q, c.r))).map(c => (c.owner === seat ? { ...c, name: cityLabel(state, c) }
+      : { id: c.id, owner: c.owner, name: cityLabel(state, c), q: c.q, r: c.r, size: citySize(c), territory: cityTerritory(state.map, c),
         ...(isCapital(state.cities, c) ? { capital: true } : {}),
         ...(c.buildings?.length ? { buildings: c.buildings } : {}) })),
     // gränser på utforskade rutor för andras boningar vars ruta spelaren inte känner till (Claudes rättelse 2026-12-10):

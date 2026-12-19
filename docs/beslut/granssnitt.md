@@ -186,3 +186,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   i stenåldern heter de boning. Ordet byts när texten hamnar på sidan (`src/client/words.js`), så koden och texterna skriver boning.
   Claudes val: läsarens egen era avgör, även för andras boningar; namn som spelare valt ändras inte; en ny stad utan namn kvar i listan
   heter "Stad N". Gäller även pågående spel (bara text).
+- Gustafs beslut 2026-12-19 (v0.617, ändrar Claudes val i v0.616): det är ägarens era som avgör om en boplats heter boning eller stad, och alla
+  ser samma ord oavsett egen era (`placeText`, vyns `eras`). Texter om boningar i allmänhet följer läsarens era. Automatiska namn
+  ("Boning 11") visas som "Stad 11" när ägaren är i tidiga antiken (`cityLabel`).

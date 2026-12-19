@@ -21,8 +21,8 @@ import { attackTargets, predictAttack } from "../shared/combat.js";
 import { renderAttackWindow } from "./attackwindow.js";
 import { terrainInfo, FEATURES, isSea } from "../shared/terrain.js";
 import { resourceInfo, tileResources, RESOURCES, resourceVisible } from "../shared/resources.js";
-import { playerEra, TECHS, techName, availableTechs, techCost, ERA_GATE } from "../shared/techs.js";
-import { useCityWords } from "./words.js";
+import { TECHS, techName, availableTechs, techCost, ERA_GATE } from "../shared/techs.js";
+import { useCityWords, placeText } from "./words.js";
 import { renderResearchWindow, unlocksText } from "./researchwindow.js";
 import { renderCityWindow } from "./citywindow.js";
 import { gridOf } from "../shared/grid.js";
@@ -130,7 +130,7 @@ export function openSettings() {
   };
   const confirmKick = p => {
     const text = para(`Vill du starta en omröstning om att kicka ${playerLabel(p.seat)}?`);
-    text.append(document.createElement("br"), "Din röst blir ja. Kickas spelaren blir hens boningar ruiner, som när någon ger upp.");
+    text.append(document.createElement("br"), placeText("Din röst blir ja. Kickas spelaren blir hens boningar ruiner, som när någon ger upp.", p.seat));
     const no = btn("Avbryt", "secondary", kickList);
     body.replaceChildren(text, buttonRow(btn("Starta", "danger", () => { close(); castKickVote(p.seat, true); }), no));
     no.focus();
@@ -187,7 +187,8 @@ function announceVictory() {
   const why = gaveUp === others.length ? "Alla andra har gett upp."
     : gaveUp ? "Alla andra civilisationer har gett upp eller förlorat sina boningar."
     : "Alla andra civilisationer har förlorat sina boningar.";
-  showNotice("Du har vunnit!", why, null, () => {
+  // är någon av de andra i antiken eller senare: städer
+  showNotice("Du har vunnit!", placeText(why, others.find(s => (pv.eras?.[s] ?? "stone") !== "stone") ?? others[0]), null, () => {
     if (actions?.onCloseGame) actions.onCloseGame(); else location.hash = "";
   });
   return true;
@@ -457,8 +458,8 @@ export function showGame(data, { keepCamera = false } = {}) {
   const note = e => ["diplomacy", "captured", "pillaged", "razing", "resigned", "improved", "starved", "attacked", "intruded"].includes(e.type);   // förlorad boning och förstörd förädling visas också som ruta
   if (data.replay?.some(note)) data = { ...data, diplomacy: data.replay.filter(note), replay: data.replay.filter(e => !note(e)) };
   const { game, seat, view: pv } = data;
-  // från tidiga antiken heter boningarna städer för spelaren (words.js)
-  useCityWords(playerEra(pv.techs ?? [], pv.rulesVersion ?? 1) !== "stone", [...pv.cities.map(c => c.name), ...game.players.map(p => p.name)]);
+  // boningar heter städer när ägaren är i tidiga antiken eller senare (words.js)
+  useCityWords(pv.eras, seat, [...pv.cities.map(c => c.name), ...game.players.map(p => p.name)]);
   takeSeen(data);   // före allt som visar rutor eller spelar upp drag
   if (!view) {
     view = createScene($("gameCanvas"));
@@ -1298,6 +1299,8 @@ function showAttackWindow(unit) {
   const { view: pv } = shown.data;
   const { q, r } = pendingAttack;
   const prediction = predictAttack({ map: pv.map, units: pv.units, cities: pv.cities, forts: pv.map?.forts, rulesVersion: pv.rulesVersion }, unit, q, r);
+  for (const side of [prediction.attacker, prediction.defender])   // "Boning vid flod" med ordet för ägarens era
+    for (const b of side?.bonuses ?? []) b.name = placeText(b.name, side.unit.owner);
   const enemy = prediction.military ?? prediction.civilians[0];
   if (!enemy) { pendingAttack = null; $("attackWindow").hidden = true; return; }
   const onAttack = () => {
@@ -1379,7 +1382,8 @@ function pillageControls(unit) {
     const risks = pillageRelationRisks(pv, unit, relationNow);
     if (risks.length) warnRelation(risks, go); else go();
   });
-  return [withInfo(btn, `Utvinningen (${(resourceInfo(res)?.name ?? res ?? "").toLowerCase()}) försvinner och ägarens boning förlorar resursen. `
+  const pillageCity = improvementCity(pv, tileIndex(unit.q, unit.r)), pillageOwner = pv.cities.find(c => c.id === pillageCity)?.owner;
+  return [withInfo(btn, `Utvinningen (${(resourceInfo(res)?.name ?? res ?? "").toLowerCase()}) försvinner och ${placeText("ägarens boning", pillageOwner)} förlorar resursen. `
     + "Tar en hel runda: figuren bränner med en fackla och utvinningen försvinner när din nästa tur börjar. Anfalls figuren innan dess avbryts det. "
     + "Inom ägarens gräns blir det krig, annars fientlighet (redan när du börjar).")];
 }
@@ -2020,7 +2024,7 @@ function showTileInfo(panel, i) {
       kids.push(line(`Boning · storlek ${citySize(city)} · ${buildStatus(city)}`));
       kids.push(line("Dubbelklicka på boningen för produktion och namn.", "hint"));
     } else {
-      kids.push(line(`Boning, ${playerLabel(city.owner)} · storlek ${citySize(city)}`));
+      kids.push(line(`${placeText("Boning", city.owner)}, ${playerLabel(city.owner)} · storlek ${citySize(city)}`));
     }
   }
   // vilken bonings gräns rutan ligger inom (Gustafs önskemål 2026-12-13); syns inte boningen, bara vems gräns
@@ -2430,9 +2434,9 @@ function askCapture(unitId, target) {
   const box = Object.assign(document.createElement("div"), { className: "cw-box info" });
   box.setAttribute("role", "alertdialog");
   const body = Object.assign(document.createElement("div"), { className: "cw-body" });
-  const text = Object.assign(document.createElement("p"), { textContent: `Gå in i ${city?.name ?? "boningen"}?` });
+  const text = Object.assign(document.createElement("p"), { textContent: `Gå in i ${city?.name ?? placeText("boningen", city?.owner)}?` });
   text.style.margin = "0";
-  text.append(document.createElement("br"), "Ta över: boningen blir din. Rasera: bara ruiner återstår.");
+  text.append(document.createElement("br"), placeText("Ta över: boningen blir din. Rasera: bara ruiner återstår.", city?.owner));
   const btn = (label, cls, fn) => { const b = Object.assign(document.createElement("button"), { type: "button", className: cls, textContent: label }); b.addEventListener("click", fn); return b; };
   const go = choice => () => {
     closeOverlay();
@@ -2460,7 +2464,7 @@ function askCaptureChoice() {
   const body = Object.assign(document.createElement("div"), { className: "cw-body" });
   const text = Object.assign(document.createElement("p"), { textContent: `Du har intagit ${city?.name ?? "boningen"}!` });
   text.style.margin = "0";
-  text.append(document.createElement("br"), "Ta över: boningen blir din. Rasera: bara ruiner återstår.");
+  text.append(document.createElement("br"), placeText("Ta över: boningen blir din. Rasera: bara ruiner återstår.", city?.owner));
   const btn = (label, choice) => {
     const b = Object.assign(document.createElement("button"), { type: "button", className: "primary", textContent: label });
     b.addEventListener("click", () => {
@@ -2686,7 +2690,7 @@ async function playReplay() {
       continue;
     }
     if (ev.type === "found_city") {
-      $("replayText").textContent = `${playerLabel(ev.seat)} anlägger boningen ${ev.city.name}${count}`;
+      $("replayText").textContent = `${playerLabel(ev.seat)} anlägger ${placeText(`boningen ${ev.city.name}`, ev.seat)}${count}`;
       await showFounding(ev.city, token);
       continue;
     }
