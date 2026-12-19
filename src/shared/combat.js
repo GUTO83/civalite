@@ -5,7 +5,7 @@
 // En skadad figur slåss sämre. Når hälsan 0 dör figuren; dör försvararen går anfallaren in på
 // rutan. Civila figurer (bosättare, arbetare) kan inte strida: går en fiende in på deras ruta
 // förstörs de. Ett anfall tar resten av rundans förflyttning.
-import { reachableTiles, UNIT_TYPES, unitStrength, unitRangedStrength, movesLeft, maxHp, unitHp, visibleTiles, isFortified, FORTIFY_BONUS, isRanged, facingAngle, borderOwners, worsenRelation, relationBetween, rulesAtLeast } from "./game.js";
+import { reachableTiles, UNIT_TYPES, unitStrength, unitRangedStrength, movesLeft, maxHp, unitHp, visibleTiles, isFortified, FORTIFY_BONUS, isRanged, facingAngle, borderOwners, worsenRelation, relationBetween, rulesAtLeast, wallStands, wallOf, wallHp, wallMax, wallStrength } from "./game.js";
 import { gridOf } from "./grid.js";
 import { terrainInfo, FEATURES } from "./terrain.js";
 import { makeRng } from "./rng.js";
@@ -29,10 +29,10 @@ export function tileDefense(map, i) {
 export const WALL_DEFENSE = 0.5;
 const cityAt = (unit, map, cities) => { const g = gridOf(map), i = g.index(unit.q, unit.r); return (cities ?? []).find(c => g.index(c.q, c.r) === i) ?? null; };
 const onCity = (unit, map, cities) => !!cityAt(unit, map, cities);
-// "Stenmur", "Träpallisad", "Stenfästning", "Träfästning" eller null
+// "Ringmur", "Träpallisad", "Stenfästning", "Träfästning" eller null
 export function wallAt(unit, map, cities = null, forts = null) {
-  const b = cityAt(unit, map, cities)?.buildings;
-  if (b?.includes("stonewall")) return "Stenmur";   // stenmur: samma +50 % (Gustafs beslut 2026-12-18)
+  const c = cityAt(unit, map, cities), b = c?.wallHp === 0 ? null : c?.buildings;   // en nedslagen mur skyddar inte (regelversion 60)
+  if (b?.includes("stonewall")) return "Ringmur";   // stenmur: samma +50 % (Gustafs beslut 2026-12-18)
   if (b?.includes("palisade")) return "Träpallisad";
   const f = (forts ?? map.forts ?? {})[gridOf(map).index(unit.q, unit.r)];
   if (f) return f.kind === "stone" ? "Stenfästning" : "Träfästning";   // stenfästning: samma +50 % (2026-12-18)
@@ -150,6 +150,37 @@ function enemiesAt(world, seat, i) {
   return { military: here.find(u => isMilitary(u) && u.aboard == null) ?? here.find(isMilitary) ?? null, civilians: here.filter(u => !isMilitary(u) && u.aboard == null) };
 }
 
+// Murar (regelversion 60, Gustafs beslut 2026-12-19): så länge en annan spelares pallisad eller ringmur står träffar varje anfall mot
+// boningen muren i stället för den som står innanför, och anfallaren tar ingen skada. Muren försvarar sig med sin
+// styrka (wallStrength) plus boningens bonus för kulle och flod (floden inte mot skott; Claudes val).
+export function wallTarget(world, seat, i) {
+  const grid = gridOf(world.map);
+  return (world.cities ?? []).find(c => c.owner !== seat && grid.index(c.q, c.r) === i && wallStands(world, c)) ?? null;
+}
+function wallDefenses(world, city, ranged) {
+  const i = gridOf(world.map).index(city.q, city.r), rules = world.rulesVersion ?? 1;
+  return [{ name: "Kulle", value: cityHillDefense(world.map, i, rules) },
+    { name: "Boning vid flod", value: world.map.rivers?.[i]?.length && riverHelps(rules, ranged) ? RIVER_CITY_DEFENSE : 0 }].filter(b => b.value);
+}
+// Anfallarens och murens styrka och den väntade skadan på muren
+function wallFight(world, unit, city) {
+  const bonuses = wallDefenses(world, city, isRanged(unit));
+  const attack = combatStrength(unit, world.map, false, null, null, 1, false, world);
+  const strength = wallStrength(world, city) * (1 + bonuses.reduce((s, b) => s + b.value, 0));
+  return { bonuses, attack, strength, expected: expectedDamage(attack, strength).toDefender };
+}
+// Siffrorna till anfallsrutan när muren är målet
+export function predictWall(world, unit, q, r) {
+  const city = wallTarget(world, unit.owner, gridOf(world.map).index(q, r));
+  if (!city) return null;
+  const f = wallFight(world, unit, city), damage = damageRolls(world.rulesVersion ?? 1).map(x => Math.max(1, Math.round(f.expected) + x.d));
+  const base = isRanged(unit) ? unitRangedStrength(unit, world) : unitStrength(unit, world);
+  return { city, building: wallOf(city), ranged: isRanged(unit), damage: [Math.min(...damage), Math.max(...damage)],
+    attacker: { unit, base, hp: unitHp(unit), maxHp: maxHp(unit), health: 0.5 + 0.5 * (unitHp(unit) / maxHp(unit)), strength: f.attack,
+      bonuses: inCanoe(unit, world.map) ? [{ name: "I kanot", value: CANOE_ATTACK }] : [] },
+    defender: { base: wallStrength(world, city), hp: wallHp(city), maxHp: wallMax(city), bonuses: f.bonuses, strength: f.strength } };
+}
+
 // Distansanfall (Gustafs beslut): en bågskytt skjuter på en fiende inom sin räckvidd (range) och tar
 // själv ingen skada; bara försvararen skadas. Den går inte in på rutan om fienden faller, och den
 // skjuter bara på figurer som kan strida (civila på rutan klarar sig). På två rutors avstånd krävs fri
@@ -187,12 +218,13 @@ export function attackProblem(world, unit, q, r) {
   if (ranged && dist > 1 && rulesAtLeast(world, 18) && world.map.terrain[i] === "hill" && world.map.terrain[grid.index(unit.q, unit.r)] !== "hill")
     return "Den står på en kulle: stå bredvid, eller själv på en kulle";
   const { military, civilians } = enemiesAt(world, unit.owner, i);
-  if (!military && !civilians.length) return "Det finns ingen fiende där";
-  if (ranged && !military) return "Distansanfall träffar bara figurer som kan strida";
+  const wall = wallTarget(world, unit.owner, i);
+  if (!military && !civilians.length && !wall) return "Det finns ingen fiende där";
+  if (ranged && !military && !wall) return "Distansanfall träffar bara figurer som kan strida";
   // närstrid: figuren måste ha kunnat gå in på rutan om fienden inte stått där (Gustafs beslut 2026-12-04)
   if (!ranged) {
     const empty = { ...world, units: (world.units ?? []).filter(u => u.owner === unit.owner || grid.index(u.q, u.r) !== i) };
-    if (!reachableTiles(empty, unit, { attackAt: i }).has(i)) return "Figuren har inte förflyttning nog för att gå in på rutan";
+    if (!reachableTiles(empty, unit, { attackAt: i, ignoreWalls: !!wall }).has(i)) return "Figuren har inte förflyttning nog för att gå in på rutan";
   }
   return null;
 }
@@ -236,6 +268,7 @@ export function applyAttack(state, seat, unitId, q, r) {
   }
   const { military, civilians } = enemiesAt(state, seat, to);
   const combats = state.combats ?? 0;
+  const walled = wallTarget(state, seat, to);
   const rng = makeRng(((state.map.seed ?? 1) ^ Math.imul(combats + 1, 0x9e3779b1)) >>> 0);
   const rolls = damageRolls(state.rulesVersion ?? 1);
   // regelversion 1–31: samma dragning som förut (lika sannolikt); 34: efter sannolikheterna; 32–33: ingen slump
@@ -249,6 +282,21 @@ export function applyAttack(state, seat, unitId, q, r) {
   };
 
   const ranged = isRanged(unit);
+  if (walled) {   // muren tar anfallet; ingen innanför skadas och ingen går in
+    const before = wallHp(walled), damage = Math.min(before, Math.max(1, Math.round(wallFight(state, unit, walled).expected) + roll()));
+    const hurt = { ...state, combats: combats + 1,
+      cities: state.cities.map(c => (c.id === walled.id ? { ...c, wallHp: before - damage, wallHit: true } : c)),
+      units: state.units.map(u => {
+        if (u.id !== unit.id) return u;
+        const { fortify, ...rest } = u;
+        return { ...rest, mp: 0, riverStep: true, acted: true, facing: facingAngle(grid, unit, target) };
+      }) };
+    return { state: worsenRelation(hurt, seat, walled.owner, "war"), event: { type: "attack", seat, payload: {
+      attacker: { id: unit.id, type: unit.type, owner: unit.owner, from: [unit.q, unit.r] }, at: [target.q, target.r], defender: null, civilians: [],
+      toAttacker: 0, toDefender: 0, attackerDied: false, defenderDied: false, moved: false, ranged, seenBy,
+      wall: { cityId: walled.id, city: walled.name, owner: walled.owner, building: wallOf(walled), damage, hp: before - damage, max: wallMax(walled) },
+      ...(relationBetween(state, seat, walled.owner) !== "war" ? { warTo: walled.owner } : {}) } } };
+  }
   let attHp = unitHp(unit), defHp = military ? unitHp(military) : 0;
   let toAttacker = 0, toDefender = 0;
   if (military) {

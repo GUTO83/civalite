@@ -31,7 +31,7 @@ state = round(state);
 ok(city().buildings.includes("stonewall") && !city().buildings.includes("palisade"), `stenmur ersatte pallisad: ${city().buildings}`);
 const bal = cityResourceBalance(state, city(), techs);
 ok(bal.stone?.used === 1 && bal.wood?.free === 1, `sten i anspråk, trä ledigt: ${JSON.stringify(bal)}`);
-ok(wallAt({ q: city().q, r: city().r }, state.map, state.cities) === "Stenmur", "försvar: stenmur");
+ok(wallAt({ q: city().q, r: city().r }, state.map, state.cities) === "Ringmur", "försvar: ringmur");
 // tillbaka: pallisad ersätter stenmuren
 state = setCityBuild(state, 0, id, "palisade").state;
 state = { ...state, cities: state.cities.map(c => (c.id === id ? { ...c, production: 999 } : c)) };

@@ -1,8 +1,8 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-19, main på v0.633, regelversion 59 (pågående testspel som inte får störas, på 54: 2FPR).
+Senast: 2026-12-19, main på v0.634, regelversion 60 (pågående testspel som inte får störas, på 54: 2FPR).
 
-### Gjort 2026-12-19 (v0.565–0.633; detaljer i docs/beslut/)
+### Gjort 2026-12-19 (v0.565–0.634; detaljer i docs/beslut/)
 - Gränssnitt och spel: tider som 5m/2h/1d, väntetid och snitt i "Väntar på", natten 22–07 räknas inte i snittet (LAN party räknar allt), rutor
   man sett delas mellan enheter (`game_players.seen`), sidan laddas om av sig själv vid ny version (update.js), versionsnumret bara i
   startmenyn, notis till alla utom värden när spelet startar, väg och bro i rutans rubrik, samma hästhuvud för de tre hästteknologierna.
@@ -25,6 +25,8 @@ Senast: 2026-12-19, main på v0.633, regelversion 59 (pågående testspel som in
 - v0.621: teknologiträdet omsorterat, tryck markerar kraven och följderna, knappen Forska under trädet (forskning.md).
 - v0.625 (regelversion 59): ingen läkning inom fientlig gräns (strid.md). Bara nya spel.
 - v0.626: anfallsrutan räknar med +1 styrka från tidiga antiken; flera försök att starta 3D-grafiken (Android, grafik.md). Fråga Gustaf om felet kommit tillbaka.
+- v0.634 (regelversion 60): murar med hälsa och reparation, stenmuren heter ringmur (strid.md, tests/murar.mjs). Bara nya spel. Inte provat i
+  ett riktigt spel än; fråga Gustaf om balansen (pallisaden håller ungefär 4 anfall av jämnstarka, ringmuren 7).
 - Claudes tidigare förslag (markeringens fläckar, ryttarnas hästar, "figuren" → "enheten", smalare ring, stänga Issues) är borttagna som
   utdaterade (Gustaf 2026-12-19); ta inte upp dem igen. Minimikrav på startplatser: Gustaf vill avvakta.
 

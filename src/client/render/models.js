@@ -748,8 +748,9 @@ async function loadModelFile(path) {
 // åt höger i bilden (sprite.center): sett från vilket håll som helst står den till höger om figuren.
 // Den ritas ovanpå allt annat (depthTest av), så att inget skymmer den.
 const hpMats = new Map();   // fyllnad i procent -> material
-function hpMaterial(pct) {
-  if (!hpMats.has(pct)) {
+function hpMaterial(pct, wall = false) {
+  const key = wall ? `mur${pct}` : pct;
+  if (!hpMats.has(key)) {
     const S = 4, w = 14 * S, h = 40 * S, pad = 2 * S;
     const c = Object.assign(document.createElement("canvas"), { width: w, height: h });
     const ctx = c.getContext("2d");
@@ -757,14 +758,27 @@ function hpMaterial(pct) {
     ctx.beginPath(); ctx.roundRect(0, 0, w, h, 3 * S); ctx.fill();
     ctx.fillStyle = "#3a4048";
     ctx.beginPath(); ctx.roundRect(pad, pad, w - 2 * pad, h - 2 * pad, 1.5 * S); ctx.fill();
-    const full = h - 2 * pad, fill = Math.max(1.5 * S, full * pct / 100);
-    ctx.fillStyle = pct > 200 / 3 ? "#4fbf4a" : pct > 100 / 3 ? "#f2c230" : "#e0412f";
-    ctx.beginPath(); ctx.roundRect(pad, h - pad - fill, w - 2 * pad, fill, 1.5 * S); ctx.fill();
+    const full = h - 2 * pad, fill = wall && !pct ? 0 : Math.max(1.5 * S, full * pct / 100);
+    ctx.fillStyle = wall ? "#3f8fe8" : pct > 200 / 3 ? "#4fbf4a" : pct > 100 / 3 ? "#f2c230" : "#e0412f";
+    if (fill) { ctx.beginPath(); ctx.roundRect(pad, h - pad - fill, w - 2 * pad, fill, 1.5 * S); ctx.fill(); }
     const tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
-    hpMats.set(pct, new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false }));
+    hpMats.set(key, new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false }));
   }
-  return hpMats.get(pct);
+  return hpMats.get(key);
+}
+// Murens hälsa (regelversion 60, Gustafs beslut 2026-12-19): en blå stapel som enheternas, till vänster om boningen så att den inte
+// krockar med en enhets stapel till höger
+export function addWallBar(root, hp, max) {
+  const bar = new THREE.Sprite(hpMaterial(Math.max(0, Math.min(100, Math.round(100 * hp / max))), true));
+  const W = 0.11, SIDE = 0.62;
+  bar.scale.set(W, 0.31, 1);
+  bar.position.set(0, 0.32, 0);
+  bar.center.set(0.5 + SIDE / W, 0.5);
+  bar.renderOrder = 10;
+  bar.name = "wallhealth";
+  root.add(bar);
+  return bar;
 }
 export function addHealthBar(model, hp, max) {
   model.getObjectByName("health")?.removeFromParent();
@@ -1070,7 +1084,9 @@ export function makeCityPiece(city, color, civ = null, groundAt = null, river = 
   root.add(huts, plate);
   if (walled) {   // hyddorna lite mindre så att taken inte går igenom muren
     huts.scale.setScalar(0.85);
-    root.add(city.stonewall ? makeStoneWall(groundAt, city.gates, river) : makePalisade(groundAt, city.id, city.gates, { river }));
+    // city.wallDown: muren är nedslagen (hälsa 0, regelversion 60) och ritas som en ruin
+    const ruined = !!city.wallDown;
+    root.add(city.stonewall ? makeStoneWall(groundAt, city.gates, river, { ruined, seed: city.id }) : makePalisade(groundAt, city.id, city.gates, { river, ruined }));
   }
   return root;
 }

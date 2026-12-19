@@ -75,6 +75,9 @@ import { GAME_TEMPOS } from "./players.js";
 //      till andra landrutor som från vattnet annars (Gustafs beslut 2026-12-17; version 45: alla landrutor intill hamnen)
 //  45: hästar ger +1 produktion till boningen om den har minst en, som trä (productionRules i resources.js;
 //      Gustafs beslut 2026-12-17; version 44: hästar gav ingen produktion)
+//  60: pallisad och ringmur har hälsa (10 och 20) och hindrar andra från att gå in i boningen så länge de står; ett anfall mot
+//      boningen träffar då muren, och anfallaren tar ingen skada. Muren repareras i boningens produktion, inte turen efter ett
+//      anfall (wallStands, REPAIRS, city.wallHp, city.wallHit; Gustafs beslut 2026-12-19; version 59: bara +50 % försvar)
 //  59: ingen läkning inom gränsen till en spelare man är fientlig eller i krig med, inte heller förskansad (Gustafs beslut
 //      2026-12-19; version 58: förskansad +1)
 //  58: boningens storlek ger produktion: +1 för storlek 1–2, +2 för 3–4, +3 för 5–6 … (sizeProduction; Gustafs beslut 2026-12-19)
@@ -125,7 +128,7 @@ import { GAME_TEMPOS } from "./players.js";
 //      första steg med alla poäng kvar (Gustafs önskemål 2026-12-15; version 28: som andra steg)
 //  28: en boning som anläggs av en bosättare med hemboning kostar den hemboningen FOUNDED_FOOD (2) mat per runda så länge båda
 //      har samma ägare (city.founder), och en bosättare kan inte överlåtas till en annan boning (Gustafs beslut 2026-12-15)
-export const RULES_VERSION = 59;
+export const RULES_VERSION = 60;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const UNIT_SIGHT = 2;   // pjäser från regelversion 49 (Gustafs beslut 2026-12-18); boningar ser fortfarande SIGHT
@@ -192,7 +195,8 @@ export const BUILDABLE = ["warrior", "archer", "spearman", "galley", "worker", "
 // Pallisad (trämur): vad den gör bestämmer Gustaf senare; kostnaden är Claudes förslag.
 // requires: teknologin som krävs, från regelversion requiresRules (Gustafs beslut 2026-12-14, regelversion 25).
 export const BUILDINGS = {
-  palisade: { name: "Träpallisad", cost: 30, needs: "wood", requires: "woodworking", requiresRules: 25,
+  palisade: { name: "Träpallisad", cost: 30, hp: 10, strength: 3, strengthAncient: 4,   // murens hälsa och styrka från regelversion 60
+    needs: "wood", requires: "woodworking", requiresRules: 25,
     icon: `<path d="M4 21V8l2-3 2 3v13zM10 21V7l2-3 2 3v14zM16 21V8l2-3 2 3v13z" fill="currentColor"/>
       <path d="M2.5 11.5h19M2.5 17h19" stroke="currentColor" stroke-width="1.6" opacity=".55"/>` },   // spetsade stockar
   // Större förråd (Gustafs önskemål 2026-12-10): matförrådet rymmer STORE_BIG i stället för STORE_MAX. Finns från start
@@ -210,7 +214,8 @@ export const BUILDINGS = {
   // Stenmur (Gustafs beslut 2026-12-18, regelversion 50): +50 % i försvar som pallisaden, kräver Stenhuggning och tar 1 sten
   // i anspråk. Murarna ersätter varandra (WALLS): byggs stenmuren där det står en pallisad rivs pallisaden när stenmuren
   // är klar, och tvärtom. Kostnaden är Claudes förslag.
-  stonewall: { name: "Stenmur", cost: 40, needs: "stone", rules: 50, requires: "masonry", requiresRules: 25,
+  stonewall: { name: "Ringmur", cost: 40, hp: 20, strength: 4,   // hette Stenmur till 2026-12-19 (Gustafs beslut)
+    needs: "stone", rules: 50, requires: "masonry", requiresRules: 25,
     icon: `<path d="M3 21V9h3V6h3v3h2V6h2v3h2V6h3v3h3v12z" fill="currentColor"/>
       <path d="M3 13.5h18M3 17.5h18M8 13.5v4M16 13.5v4M12 17.5v3.5M12 9.5v4" stroke="rgba(17,27,38,.7)" stroke-width="1.2"/>` },   // murkrön
 };
@@ -219,6 +224,29 @@ export const BUILDING_LIST = ["palisade", "stonewall", "granary", "toolshed"];
 export const WALLS = ["palisade", "stonewall"];
 // Muren som byggnaden `build` skulle ersätta i boningen, eller null
 export const replacedWall = (city, build) => (WALLS.includes(build) ? (city.buildings ?? []).find(b => WALLS.includes(b) && b !== build) ?? null : null);
+// Murens hälsa (regelversion 60, Gustafs beslut 2026-12-19). city.wallHp sparas bara när muren är skadad; 0 = nedslagen: den står
+// kvar som en ruin, ger inget försvar och hindrar ingen, men kan repareras (Claudes val). city.wallHit: anfallen sedan ägarens
+// senaste tur tog slut – då går den inte att reparera.
+export const WALL_RULES = 60;
+export const wallOf = city => (city?.buildings ?? []).find(b => WALLS.includes(b)) ?? null;
+export const wallMax = city => BUILDINGS[wallOf(city)]?.hp ?? 0;
+export const wallHp = city => Math.min(wallMax(city), city?.wallHp ?? wallMax(city));
+// Har boningen en mur som står (och därmed hindrar andra)? world: spelet eller vyn (rulesVersion)
+export const wallStands = (world, city) => rulesAtLeast(world, WALL_RULES) && wallHp(city) > 0;
+// Murens styrka när den anfalls (Gustafs beslut 2026-12-19): pallisaden 3, och 4 när ägaren är i tidiga antiken eller senare;
+// ringmuren 4. world: spelet eller vyn (eras)
+export function wallStrength(world, city) {
+  const info = BUILDINGS[wallOf(city)];
+  if (!info) return 0;
+  const era = world.eras ? world.eras[city.owner] : playerEra(playerTechs(world, city.owner), world.rulesVersion ?? 1);
+  return (era && era !== "stone" ? info.strengthAncient : null) ?? info.strength;
+}
+// Reparation: som att bygga muren på nytt, samma kostnad oavsett skadan, men utan ny resurs (Gustafs beslut 2026-12-19)
+export const REPAIRS = Object.fromEntries(WALLS.map(b => [`repair_${b}`, { name: `Reparera ${BUILDINGS[b].name.toLowerCase()}`,
+  doing: `Reparerar ${BUILDINGS[b].name.toLowerCase()}`, cost: BUILDINGS[b].cost, repairs: b, rules: WALL_RULES, icon: BUILDINGS[b].icon }]));
+// Reparationen som boningens mur behöver, eller null
+export const repairOf = city => (wallOf(city) && wallHp(city) < wallMax(city) ? `repair_${wallOf(city)}` : null);
+export const REPAIR_WAIT = "Muren har nyss anfallits: den kan repareras tidigast nästa tur, om den inte anfalls igen";
 // Enhetstypen eller byggnaden som ett bygge gäller
 // Projekt (Gustafs önskemål 2026-12-13): väljs som ett bygge men blir aldrig klart – pågår tills spelaren byter. Under tiden
 // sparas ingen produktion (Claudes val). food: mat per runda till boningen; research: forskning per runda (inte gånger
@@ -240,7 +268,7 @@ export const buildIcon = (type, era = null) => {
   const info = buildInfo(type);
   return (era && era !== "stone" ? info?.iconAncient : null) ?? info?.icon ?? "";
 };
-export const buildInfo = type => UNIT_TYPES[type] ?? BUILDINGS[type] ?? PROJECTS[type];
+export const buildInfo = type => UNIT_TYPES[type] ?? BUILDINGS[type] ?? PROJECTS[type] ?? REPAIRS[type];
 // Figurer med distansanfall (bågskytt)
 export const isRanged = u => !!UNIT_TYPES[u.type]?.rangedStrength;
 // Varför spelaren inte kan bygga typen (saknar teknologin), eller null. world: spelet eller vyn (rulesVersion), för
@@ -1365,7 +1393,10 @@ function settleClaims(state, seat) {
           else units = units.map(u => (u.id !== c.unitId ? u : { ...u, uses: (({ lost, revoked, ...b }) => ({ ...b, ...n }))(u.uses) }));
         }
         if (c.kind === "building") {
-          if (!n) { cityNext.buildings = cityNext.buildings.filter(b => b !== c.building); delete cityNext.buildingLoss[c.building]; }
+          if (!n) {
+            cityNext.buildings = cityNext.buildings.filter(b => b !== c.building); delete cityNext.buildingLoss[c.building];
+            if (WALLS.includes(c.building)) { delete cityNext.wallHp; delete cityNext.wallHit; }
+          }
           else if (n.lost != null) cityNext.buildingLoss[c.building] = n; else delete cityNext.buildingLoss[c.building];
         }
         if (c.kind === "fort") {
@@ -1589,9 +1620,13 @@ export function setCityBuild(state, seat, cityId, build) {
   if (state.currentSeat !== seat) throw new Error("Det är inte din tur");
   const city = state.cities.find(c => c.id === cityId);
   if (!city || city.owner !== seat) throw new Error("Det är inte din boning");
-  if (build != null && !BUILDABLE.includes(build) && !BUILDING_LIST.includes(build) && !PROJECT_LIST.includes(build)) throw new Error("Det går inte att bygga");
+  if (build != null && !BUILDABLE.includes(build) && !BUILDING_LIST.includes(build) && !PROJECT_LIST.includes(build) && !REPAIRS[build]) throw new Error("Det går inte att bygga");
   if (build != null && (city.buildings ?? []).includes(build)) throw new Error(`Boningen har redan ${BUILDINGS[build].name.toLowerCase()}`);
   if (build != null && !buildExists(build, state)) throw new Error("Finns inte i det här spelet");
+  if (REPAIRS[build]) {
+    if (repairOf(city) !== build) throw new Error("Det finns ingen skadad mur att reparera");
+    if (city.wallHit && city.build !== build) throw new Error(REPAIR_WAIT);
+  }
   if (build != null && buildProblem(build, playerTechs(state, seat), state)) throw new Error(buildProblem(build, playerTechs(state, seat), state));
   if (build != null && UNIT_TYPES[build]?.naval && cityHarbor(state, cityId) == null) throw new Error("Boningen har ingen hamn");
   // det egna pågående byggets anspråk släpps när man byter, så det räknas som ledigt här
@@ -1614,8 +1649,9 @@ export function buildTurnsLeft(map, city, speed = 1, blocked = null, resources =
   if (!city.build || isProject(city.build)) return null;   // ett projekt blir aldrig klart
   const missing = buildInfo(city.build).cost - (city.production ?? 0);
   const per = cityYields(map, city, speed, resources, blocked, rules, loose).production;
-  if (missing <= per) return 1;
-  return per > 0 ? Math.ceil(missing / per) : null;
+  const wait = REPAIRS[city.build] && city.wallHit ? 1 : 0;   // reparationen står still en runda efter ett anfall
+  if (missing <= per) return 1 + wait;
+  return per > 0 ? Math.ceil(missing / per) + wait : null;
 }
 
 // Var en ny enhet ställs: på boningens ruta om det finns plats, annars på en ruta inom
@@ -1789,7 +1825,8 @@ export function moveRelationRisks(world, seat, path, current) {
 }
 export function attackRelationRisks(world, seat, q, r, current) {
   const grid = gridOf(world.map), i = grid.index(q, r);
-  const victim = (world.units ?? []).find(u => u.owner !== seat && grid.index(u.q, u.r) === i)?.owner;
+  const victim = (world.units ?? []).find(u => u.owner !== seat && grid.index(u.q, u.r) === i)?.owner
+    ?? (world.cities ?? []).find(c => c.owner !== seat && grid.index(c.q, c.r) === i && wallStands(world, c))?.owner;   // en mur utan någon innanför
   if (victim == null) return [];
   return relationRisks([{ other: victim, to: borderOwners(world).get(i) === victim ? "war" : "hostile" }], current);
 }
@@ -2149,7 +2186,8 @@ export function playerView(state, seat) {
     cities: state.cities.filter(c => c.owner === seat || explored.has(grid.index(c.q, c.r))).map(c => (c.owner === seat ? { ...c, name: cityLabel(state, c) }
       : { id: c.id, owner: c.owner, name: cityLabel(state, c), q: c.q, r: c.r, size: citySize(c), territory: cityTerritory(state.map, c),
         ...(isCapital(state.cities, c) ? { capital: true } : {}),
-        ...(c.buildings?.length ? { buildings: c.buildings } : {}) })),
+        ...(c.buildings?.length ? { buildings: c.buildings } : {}),
+        ...(c.wallHp != null ? { wallHp: c.wallHp } : {}) })),   // murens hälsa syns för alla, som enheternas
     // gränser på utforskade rutor för andras boningar vars ruta spelaren inte känner till (Claudes rättelse 2026-12-10):
     // servern förklarar krig när man går in där, så varningen och gränslinjen behöver dem. Bara ägaren och rutorna.
     foreignBorders: state.cities.filter(c => c.owner !== seat && !explored.has(grid.index(c.q, c.r)))
@@ -2198,6 +2236,8 @@ export function reachableTiles(world, unit, opts = {}) {
     occupants.get(i).push(u);
   }
   const foreignCities = new Set((world.cities ?? []).filter(c => c.owner !== unit.owner).map(c => grid.index(c.q, c.r)));
+  // en mur som står stänger ute alla andra (regelversion 60); opts.ignoreWalls: när muren själv anfalls (attackProblem)
+  const walled = new Set(opts.ignoreWalls ? [] : (world.cities ?? []).filter(c => c.owner !== unit.owner && wallStands(world, c)).map(c => grid.index(c.q, c.r)));
   // väg till väg (en boning räknas som väg) kostar ROAD_MOVE och längs floden RIVER_MOVE (båda som ett fält),
   // annars rutans vanliga kostnad. Längs floden = rivers[från] har riktningen d mot grannen (floden rinner dit);
   // två flodrutor bredvid varandra som inte hänger ihop räknas inte.
@@ -2226,7 +2266,7 @@ export function reachableTiles(world, unit, opts = {}) {
   const boards = i => tileMoveCost(world.map, i) == null && !!carrierAt(i);   // även med kanot: in på galären = ombord
   const canPass = i => {
     const t = world.map.terrain[i];
-    if (t == null || (unitMoveCost(world, unit, i) == null && !boards(i)) || (foreignCities.has(i) && !military)) return false;
+    if (t == null || (unitMoveCost(world, unit, i) == null && !boards(i)) || (foreignCities.has(i) && !military) || walled.has(i)) return false;
     return (occupants.get(i) ?? []).every(o => o.owner === unit.owner || PASSABLE_RELATION(relationTo(o.owner)));
   };
   // kontrollzon (regelversion 8, Gustafs önskemål 2026-12-11): rutorna med och intill en stridande figur hos en spelare man
@@ -2385,7 +2425,7 @@ export function captureCity(state, seat, ti, choice) {
     if (n) captured.revoked = n;
   }
   if (choice === "take") {
-    next.cities = state.cities.map(c => (c.id !== city.id ? c : (({ capital, capitalPending, buildClaim: _bc, ...rest }) => ({ ...rest, owner: seat, build: null, production: 0, expand: 0 }))(c)));
+    next.cities = state.cities.map(c => (c.id !== city.id ? c : (({ capital, capitalPending, buildClaim: _bc, wallHit: _wh, ...rest }) => ({ ...rest, owner: seat, build: null, production: 0, expand: 0 }))(c)));
   } else {
     // regelversion 21 (Gustafs önskemål 2026-12-13): boningens utvinningar förstörs också (ruiner på rutorna, som när en
     // utvinning bränns). Vilka som hörde till den räknas innan den försvinner.
@@ -2603,7 +2643,9 @@ export function endTurn(state, seat) {
   let next = { ...state, units: [...state.units], cities: [] };
   const built = [], starved = [];
   const loose = looseCities(state, p).length;   // byråkratin (regelversion 56), som läget var när turen började räknas
-  for (const c of state.cities) {
+  for (let c of state.cities) {
+    // turen efter ett anfall mot muren är slut för ägaren: sedan går den att reparera, om den inte anfalls igen
+    if (c.owner === seat && c.wallHit) { const { wallHit, ...rest } = c; c = rest; }
     if (c.owner !== p) { next.cities.push(c); continue; }
     const res = cityResources(state, c, playerTechs(state, p));   // vilt och vete ger mat
     const blocked = enemyOccupied(state, p);   // rutor där en fiende i krig står ger inget (Gustafs önskemål 2026-12-06)
@@ -2631,7 +2673,10 @@ export function endTurn(state, seat) {
       } else if (citySize(c) > 1) starved.push({ cityId: c.id, name: c.name, shrank: true });
       grown = { size: homed.length ? citySize(c) : Math.max(1, citySize(c) - 1), food: c.food ?? 0 };
     } else grown = growCity(c, surplus);
-    let city = { ...c, ...grown, production: round1((c.production ?? 0) + y.production) };
+    // reparationen står still en runda när muren har anfallits (regelversion 60)
+    const repair = REPAIRS[c.build], paused = !!repair && !!c.wallHit;
+    let city = { ...c, ...grown, production: round1((c.production ?? 0) + (paused ? 0 : y.production)) };
+    if (repair && repairOf(c) !== c.build) city = { ...city, build: null, production: 0 };   // muren är borta eller redan hel
     // ny största storlek som ger en ruta till gränsen
     const peak = Math.max(c.peak ?? citySize(c), citySize(c));
     if (city.size > peak) {
@@ -2643,13 +2688,20 @@ export function endTurn(state, seat) {
     const leftover = () => (rulesAtLeast(state, 7) ? 0 : round1(city.production - cost));   // regelversion 7: ingen överproduktion
     // kräver bygget en resurs som inte längre är ledig väntar det (produktionen sparas)
     const lacks = city.build ? buildResourceProblem(city.build, cityResourceBalance({ ...next, cities: state.cities }, withoutBuildClaim(city), playerTechs(state, p))) : null;
-    if (cost != null && city.production >= cost && !lacks && BUILDINGS[city.build]) {   // byggnaden står i boningen
+    if (REPAIRS[city.build]) {   // muren lagad: full hälsa igen
+      if (!paused && city.production >= cost) {
+        built.push({ cityId: city.id, building: REPAIRS[city.build].repairs, repaired: true });
+        const { wallHp: _hp, ...whole } = city;
+        city = { ...whole, production: leftover(), build: null };
+      }
+    } else if (cost != null && city.production >= cost && !lacks && BUILDINGS[city.build]) {   // byggnaden står i boningen
       built.push({ cityId: city.id, building: city.build });
       // en mur ersätter den som står (stenmur ↔ pallisad); en nedräkning för den rivna muren försvinner med den
       const old = replacedWall(city, city.build);
       const loss = { ...(city.buildingLoss ?? {}) }; if (old) delete loss[old];
       city = { ...withoutBuildClaim(city), buildings: [...(city.buildings ?? []).filter(b => b !== old), city.build], production: leftover(), build: null,
         ...(old && city.buildingLoss ? { buildingLoss: loss } : {}) };
+      if (WALLS.includes(built.at(-1).building)) { const { wallHp: _hp, wallHit: _hit, ...whole } = city; city = whole; }   // en ny mur är hel
     } else if (cost != null && city.production >= cost && !lacks) {
       // ett skepp byggs i boningens hamn (Gustafs beslut 2026-12-16); utan hamn (eller med något i vägen) väntar det
       const at = UNIT_TYPES[city.build]?.naval ? harborSpot(next, city) : placeForNewUnit(next, city, city.build);
@@ -2851,7 +2903,7 @@ export function replayFor(events, seat) {
       if (p.warTo === seat) out.push({ id: e.id, seat: e.seat, type: "attacked", war: true });   // anfallen inom gränsen: krig
       if (!Array.isArray(p.seenBy) || !p.seenBy.includes(seat)) continue;
       out.push({ id: e.id, seat: e.seat, type: "attack", attacker: p.attacker, at: p.at, defender: p.defender, civilians: p.civilians ?? [],
-        attackerDied: p.attackerDied, defenderDied: p.defenderDied, moved: p.moved, ranged: !!p.ranged,
+        attackerDied: p.attackerDied, defenderDied: p.defenderDied, moved: p.moved, ranged: !!p.ranged, ...(p.wall ? { wall: p.wall } : {}),
         // den anfallnas ägare: skadan den egna figuren tog och skadan den gav anfallaren (Gustafs önskemål 2026-12-06)
         ...(p.defender?.owner === seat ? { yourDamage: p.toDefender, dealtDamage: p.toAttacker, ...(p.razeStopped ? { razeStopped: true } : {}), ...(p.fortifyStopped ? { fortifyStopped: true } : {}) } : {}) });
       continue;

@@ -6,7 +6,7 @@
 //   Resurser:   vad boningen har (senare: föra över till andra boningar)
 // Fönstret ritas om från grunden varje gång (render); gameview.js håller reda på läget.
 import { cityHarbor, BUILDABLE, BUILDINGS, BUILDING_LIST, PROJECT_LIST, isProject, buildInfo, cityClaims, EQUIPMENT, UNIT_TYPES, buildProblem, cityYields, cityFood, citySize, buildTurnsLeft, cityTiles, unitUpkeep, foundedUpkeep, FOUNDED_FOOD, UNIT_FOOD, FOOD_PER_SIZE, isCapital,
-  growthNeeded, growthOutlook, storeMax, buildExists, cityResourceBalance, cityResources, buildResourceProblem, resourceEffects, withoutBuildClaim, resourceProduction, sizeProduction, BUREAUCRACY, BUREAUCRACY_FLOOR } from "../shared/game.js";
+  growthNeeded, growthOutlook, storeMax, buildExists, cityResourceBalance, cityResources, buildResourceProblem, resourceEffects, withoutBuildClaim, resourceProduction, sizeProduction, REPAIRS, REPAIR_WAIT, repairOf, wallOf, wallHp, wallMax, wallStrength, WALL_RULES, BUREAUCRACY, BUREAUCRACY_FLOOR } from "../shared/game.js";
 import { resourceInfo } from "../shared/resources.js";
 import { RESOURCE_ICONS } from "./resourceicons.js";
 import { watch as watchIcon } from "./watch.js";
@@ -167,7 +167,7 @@ export function renderCityWindow(root, o) {
     } else if (city.build) {
       const cost = buildInfo(city.build).cost;
       const top = el("div", "cw-row");
-      top.append(el("b", "", `Bygger ${buildInfo(city.build).name.toLowerCase()}`), watch(buildTurnsLeft(map, city, speed, o.blocked, res, o.rulesVersion ?? 1, loose)));
+      top.append(el("b", "", REPAIRS[city.build]?.doing ?? `Bygger ${buildInfo(city.build).name.toLowerCase()}`), watch(buildTurnsLeft(map, city, speed, o.blocked, res, o.rulesVersion ?? 1, loose)));
       const bar = el("div", "cw-bar");
       const fill = el("i");
       fill.style.width = `${Math.min(100, (stock / cost) * 100)}%`;
@@ -228,6 +228,14 @@ export function renderCityWindow(root, o) {
     body.append(el("div", "cw-sub", "Byggnader"));
     const buildings = BUILDING_LIST.filter(b => !(city.buildings ?? []).includes(b) && buildExists(b, o));   // o.rulesVersion: spelets regelversion
     const canBuild = buildings.filter(b => !buildProblem(b, o.techs ?? [], o));
+    // en skadad mur: reparation, som att bygga den på nytt men utan ny resurs (regelversion 60, Gustafs beslut 2026-12-19)
+    const repair = (o.rulesVersion ?? 1) >= WALL_RULES ? repairOf(city) : null;
+    if (repair) {
+      const list = choices([repair]);
+      if (city.wallHit && city.build !== repair) for (const b of list.children) { b.disabled = true; b.classList.add("locked"); }
+      body.append(list);
+      if (city.wallHit) body.append(el("div", "cw-hint", city.build === repair ? "Muren har nyss anfallits: reparationen står still den här rundan." : `${REPAIR_WAIT}.`));
+    }
     body.append(canBuild.length ? choices(canBuild) : el("div", "cw-hint", buildings.length ? "Fler byggnader kräver teknologier du inte har än."
       : "Boningen har alla byggnader som finns än."));
     // projekt: blir aldrig klara, ger något varje runda tills man byter (Gustafs önskemål 2026-12-13)
@@ -332,6 +340,11 @@ export function renderCityWindow(root, o) {
     link.addEventListener("click", () => o.onTab("production"));
     buildRow.append(el("span", "", "Bygger"), link);
     facts.append(prodRow, ...(prodSize ? [prodSize] : []), ...(prodFrom ? [prodFrom] : []), ...(prodLoss ? [prodLoss] : []), buildRow);
+    if ((o.rulesVersion ?? 1) >= WALL_RULES && wallOf(city)) {   // murens hälsa och styrka
+      const row = el("div", "cw-row"), hp = wallHp(city);
+      row.append(el("span", "", BUILDINGS[wallOf(city)].name), el("span", hp ? "" : "cw-lack", hp ? `Hälsa ${hp} av ${wallMax(city)} · styrka ${wallStrength(o, city)}` : "Nedslagen"));
+      facts.append(row);
+    }
     if (city.buildings?.length) {   // byggnader boningen har
       const hasRow = el("div", "cw-row");
       const named = b => { const l = city.buildingLoss?.[b]; return (BUILDINGS[b]?.name ?? b) + (l ? ` (rivs om ${l.lost} ${l.lost === 1 ? "runda" : "rundor"})` : ""); };

@@ -179,3 +179,11 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   inte heller förskansad (försvarsbonusen är kvar). Neutral gräns och ingens mark: förskansad +1 som förut. Version 58 och äldre: som förut.
 - Fel rättat 2026-12-19 (v0.626): anfallsrutan räknade inte med +1 styrka för krigare och bågskyttar från tidiga antiken (`eras` skickas nu till
   `predictAttack`). Bara visningen var fel, striden räknades rätt.
+- Gustafs beslut 2026-12-19 (v0.634, regelversion 60): pallisad och ringmur (hette stenmur, namnet bytt i alla spel) har hälsa, 10 och 20
+  (`city.wallHp`), som en blå stapel till vänster om boningen. Så länge muren står kan ingen annan gå in i boningen, och varje anfall mot den
+  (närstrid, skott, även tom boning) träffar muren: anfallaren tar ingen skada (`wallTarget`, `predictWall`). Styrka (`wallStrength`): pallisad 3 i
+  stenåldern och 4 när ägaren är i tidiga antiken, ringmur 4. Reparation i boningens produktion (`REPAIRS`, `repair_palisade`,
+  `repair_stonewall`): samma kostnad som att bygga, ingen ny resurs. Går inte turen efter ett anfall (`city.wallHit`, släpps när ägaren avslutar sin
+  tur); en pågående reparation står still den rundan. Claudes val: full kostnad oavsett skada; skott träffar också muren; kulle och flod ger muren
+  bonus; en nedslagen mur (0) står kvar som ruin utan skydd och kan repareras, även av den som intar boningen; hälsan syns för alla.
+  Version 59 och äldre: muren ger +50 % som förut. Fästningar (på rutor utan boning) är oförändrade.

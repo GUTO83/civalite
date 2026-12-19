@@ -608,7 +608,8 @@ async function playAction(userId: string, body: any, rule: (state: any, seat: nu
   // efter ett anfall får anfallaren veta hur mycket skada den andras enhet tog (Gustafs önskemål 2026-12-15)
   const p = result.event?.type === "attack" ? result.event.payload : null;
   const attackOutcome = p?.defender ? { attacker: p.attacker.type, defender: p.defender.type, toDefender: p.toDefender,
-    toAttacker: p.toAttacker, defenderDied: !!p.defenderDied, attackerDied: !!p.attackerDied, ranged: !!p.ranged } : null;
+    toAttacker: p.toAttacker, defenderDied: !!p.defenderDied, attackerDied: !!p.attackerDied, ranged: !!p.ranged }
+    : p?.wall ? { attacker: p.attacker.type, wall: p.wall, ranged: !!p.ranged } : null;   // muren tog anfallet (regelversion 60)
   return { game: publicGame(after, players, await gameTurnTimes(after, players)), seat: me.seat, view: playerView(result.state, me.seat), ...(attackOutcome ? { attackOutcome } : {}) };
 }
 

@@ -48,6 +48,39 @@ function sideCard(s, { title, color, defending, ranged }) {
   return card;
 }
 
+// Anfall mot en pallisad eller ringmur (regelversion 60, Gustafs beslut 2026-12-19): bara muren tar skada
+export function renderWallAttack(root, o) {
+  const w = o.wall, box = el("div", "cw-box aw-box");
+  box.setAttribute("role", "dialog");
+  box.setAttribute("aria-label", "Anfall mot muren");
+  const head = el("div", "cw-head"), close = el("button", "cw-close", "×");
+  close.type = "button";
+  close.setAttribute("aria-label", "Avbryt");
+  close.addEventListener("click", o.onCancel);
+  head.append(el("h2", "cw-title", w.ranged ? "Skjuta på muren?" : "Anfalla muren?"), close);
+  const body = el("div", "cw-body"), sides = el("div", "aw-sides");
+  const wall = el("div", "aw-card"), facts = el("div", "cw-facts"), total = el("div", "aw-total");
+  wall.style.setProperty("--who", o.theirColor);
+  facts.append(row("Grundstyrka", num(w.defender.base)), row("Hälsa", `${w.defender.hp} av ${w.defender.maxHp}`));
+  for (const b of w.defender.bonuses) facts.append(row(b.name, `+${pct(b.value)}`));
+  total.append(el("span", "", "Stridsstyrka"), el("b", "", num(w.defender.strength)));
+  wall.append(el("div", "aw-who", `${o.wallName} i ${o.cityName}, ${o.owner}`), facts, total);
+  sides.append(sideCard(w.attacker, { title: `Din ${o.attackerName.toLowerCase()}`, color: o.myColor, defending: false, ranged: w.ranged }), el("div", "aw-vs", "mot"), wall);
+  const [lo, hi] = w.damage;
+  body.append(sides, row("Väntad skada på muren", lo === hi ? String(lo) : `${lo}–${hi}`));
+  body.append(el("p", "cw-hint", "Din figur tar ingen skada. Så länge muren står går det inte att anfalla dem innanför eller inta platsen."));
+  const buttons = el("div", "choices aw-buttons"), go = el("button", "primary attack", w.ranged ? "Skjut" : "Anfall"), cancel = el("button", "secondary", "Avbryt");
+  go.type = cancel.type = "button";
+  go.addEventListener("click", () => { go.disabled = cancel.disabled = true; o.onAttack(null); });
+  cancel.addEventListener("click", o.onCancel);
+  buttons.append(go, cancel);
+  body.append(buttons);
+  box.append(head, body);
+  root.replaceChildren(box);
+  root.hidden = false;
+  go.focus();
+}
+
 /**
  * @param {HTMLElement} root  fönstrets element
  * @param {object} o  { prediction, attackerName, defenderName, defenderOwner, myColor, theirColor, onAttack(), onCancel,
