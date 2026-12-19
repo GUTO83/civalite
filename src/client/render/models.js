@@ -465,7 +465,9 @@ function swordsman(color, weapon = null, copper = false) {
     shield));
   const sword = weapon ?? swordWeapon(copper);
   sword.position.set(0.168 - 0.097, 0.252 - 0.402, 0.034 - 0.028);
-  sword.rotation.z = weapon ? -0.08 : -0.32;   // spjutet nästan rakt upp
+  // spjutet nästan rakt upp; svärdet lutat lätt framåt med eggen framåt, så att de skiljer sig tydligt (Gustafs önskemål 2026-12-19)
+  if (weapon) sword.rotation.z = -0.08;
+  else sword.rotation.set(0.6, Math.PI / 2, -0.12, "ZXY");
   g.add(joint("armR", 0.097, 0.405, 0.028,
     part(ico(0.03), TUNIC, 0, 0, 0),
     part(cyl(0.027, 0.023, 0.14, 5), SKIN, 0.138 - 0.097, 0.345 - 0.402, 0, 0, 0, 0.63),

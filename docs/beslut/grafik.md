@@ -218,3 +218,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-19 (v0.580, ändrar v0.517): utvinningar på kullar (gruva, koppargruva, stenbrott m.fl.) står på en avsats där
   kullen är utplanad (`campAt`, `hillSurface` i terrain.js; `makeTerrace` i resources.js), så att de varken sjunker in eller svävar.
   Går en flod nära väljs platsen längst från floden. Flaggan står på avsatsen (`campFlag`).
+- Gustafs önskemål 2026-12-19 (v0.584): krigaren i tidiga antiken håller svärdet lätt lutat framåt med eggen framåt (även kopparsvärdet),
+  så att den skiljer sig tydligare från spjutmannen.
