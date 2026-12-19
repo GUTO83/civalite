@@ -2017,12 +2017,15 @@ function showTileInfo(panel, i) {
   const improved = pv.map.improvements?.[i];
   const forCity = improved ? pv.cities.find(c => c.id === improvementCity(pv, i)) : null;
   const forOwner = improved && !forCity ? improvementOwner(pv, i) : null;
-  const gives = improved && pv.map.amounts?.[i] != null ? `, ger ${pv.map.amounts[i]}` : "";   // regelversion 38
-  const extracted = improved ? `Utvinns (${(resourceInfo(improved)?.name ?? improved).toLowerCase()}${gives})`
+  // t.ex. "Utvinner 1 flinta åt Toledo" (Gustafs önskemål 2026-12-19); mängden finns från regelversion 38
+  const n = improved ? pv.map.amounts?.[i] : null;
+  const what = improved === "horse" && n === 1 ? "häst" : (resourceInfo(improved)?.name ?? improved ?? "").toLowerCase();
+  const extracted = improved ? `Utvinner ${n != null ? n + " " : ""}${what}`
     + (forCity ? ` åt ${forCity.name}` : forOwner != null ? ` åt ${playerLabel(forOwner)}` : "") : null;
   const res = resourcesOnTile(pv, i, pv.techs);
   if (res.length) {
-    kids.push(line(`${res.length > 1 ? "Resurser" : "Resurs"}: ${res.map(r => resourceInfo(r).name + (improved === r ? (forCity ? ` (utvinns åt ${forCity.name}${gives})` : ` (utvinns${gives})`) : "")).join(", ")}`));
+    kids.push(line(`${res.length > 1 ? "Resurser" : "Resurs"}: ${res.map(r => resourceInfo(r).name).join(", ")}`));
+    if (extracted) kids.push(line(extracted));
     if (!improved) kids.push(line(`En arbetare kan utvinna en resurs på rutan; då har boningen ${amountText(pv)} av resursen.`, "hint"));
   }
   const cost = tileMoveCost(pv.map, i);
