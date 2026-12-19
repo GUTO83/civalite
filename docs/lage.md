@@ -1,6 +1,30 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-19, main på v0.611, regelversion 54 (pågående testspel som inte får störas, alla lyfta till 54 den 19 december: XRGT, 2FPR, FFAP).
+Senast: 2026-12-19, main på v0.612, regelversion 54 (pågående testspel som inte får störas, alla lyfta till 54 den 19 december: XRGT, 2FPR, FFAP).
+
+### Gjort 2026-12-19 (v0.565–0.612; detaljer i docs/beslut/)
+- Gränssnitt och spel: tider som 5m/2h/1d, väntetid och snitt i "Väntar på", natten 22–07 räknas inte i snittet (LAN party räknar allt), rutor
+  man sett delas mellan enheter (`game_players.seen`), sidan laddas om av sig själv vid ny version (update.js), versionsnumret bara i
+  startmenyn, notis till alla utom värden när spelet startar, väg och bro i rutans rubrik, samma hästhuvud för de tre hästteknologierna.
+- v0.598–0.603: boning på kulle hänger ihop med kullarna bredvid, hus på kullar sjunker inte in, skarpa vägar utan toning, hästar med
+  nästan lodrät (v0.605 kortare) hals, kons rygg flimrar inte.
+- v0.606: rättat platsbyte som nekades när en omväg var lika bra (`direct` i reachableTiles, tests/platsbyte.mjs).
+- v0.607: stenfästning och stenmur högre och i stenresursens färg.
+- v0.608 (regelversion 54): man väljer vilken landruta en ny hamn ligger mot, gula rutor (tests/hamnsida.mjs). Använt i XRGT.
+- v0.609: gruvor på kullar är en knöl i själva kullen med öppning; vägar rundar byggnader och resurser (`roundSpots`).
+- v0.610: lämningar efter förstörda fästningar och broar (`state.wrecks`), utan egenskaper. Inte sett i ett riktigt spel än.
+- v0.611: trä syns i visningen av resurser, mat och produktion; två resurser bredvid varandra.
+
+### Erbjudet, obesvarat (börja inte utan Gustafs ja)
+- Mörka fläckar i den vita markeringen på kullrutor (markeringens yta är troligen grövre än kullens; gameview.js).
+- Ryttarnas hästar har kvar den bakåtlutade halsen; leta igenom alla modeller efter ytor på samma höjd som flimrar.
+- "Figuren" → "enheten" i övriga texter, smalare civilisationsring, stänga av Issues på GitHub.
+- Minimikrav på startplatser: Gustaf vill avvakta.
+
+### Provbilder
+- Spelet nås inte från sandlådan. Egen provsida utanför repot: three@0.160 via npm, playwright med chromium (`--use-angle=swiftshader`) och en
+  route som serverar repot; index.html utan main.js kan visa ett provspel med `setActions` och `showGame` (gameview.js). Supabase-importen ersätts
+  med en tom `createClient`. Laddningsskärmen "Världen skapas" måste tas bort i provet.
 
 ### Gjort 2026-12-16–18 (v0.501–0.553; detaljer i docs/beslut/)
 - Resurser: utvunnen resurs ger 1–2, fast per ruta (v38, boningar.md); koppar med Bronssmide, +1 produktion, tackor och gruva med
@@ -58,7 +82,9 @@ Senast: 2026-12-19, main på v0.611, regelversion 54 (pågående testspel som in
   ~50 dagliga spelare. Erbjudet: se vad anropen består av och minska dem (obesvarat).
 
 ## Pågående spel
-- Inga: SHBN, AA5T, PH2M och lobbyn JP6Y raderades 2026-12-18 (Gustafs beslut, börjar om). Konton och turloggen är kvar.
+- XRGT (2 spelare, Gustafs eget testspel), FFAP och 2FPR (3 spelare var), alla på regelversion 54. Gustaf har lovat testarna att inte störa dem:
+  regeländringar gäller bara nya spel om han inte ber om att lyfta. Lyft: ändra `rulesVersion` i state och räkna upp `games.version` i samma fråga.
+- SHBN, AA5T, PH2M och lobbyn JP6Y raderades 2026-12-18 (Gustafs beslut). Konton och turloggen är kvar.
   Radering via Supabase-kopplingen kräver att Gustaf godkänner en fråga i appen inom två minuter.
 - Eror (forskning.md): sju eror (sten → framtid), 80 % av erans teknologier ger nästa era; erabytet är klart
   (Gustaf 2026-12-18); välkomstrutan (v0.547–0.549) informerar bara spelaren om bytet.
