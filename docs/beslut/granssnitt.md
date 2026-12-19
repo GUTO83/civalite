@@ -173,3 +173,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   uppspelning pågår. Högst en gång per version. Pågående spel påverkas inte.
 - Gustafs önskemål 2026-12-19 (v0.582): tunn vit linje (1,5 px) mellan flaggan och ringen i gränsfärgen på civilisationernas knappar.
 - Gustafs önskemål 2026-12-19 (v0.589): rutinfon säger "Utvinner 1 flinta åt Toledo" i stället för "Utvinns (flinta, ger 1) åt Toledo".
+- Gustafs önskemål 2026-12-19 (v0.590): redskapsbodens symbol är ett hus med en tydlig hammare.
