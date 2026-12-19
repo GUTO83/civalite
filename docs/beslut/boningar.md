@@ -203,3 +203,10 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-18 (v0.571): täljaren på resursmärket är grön när den inte är röd (`.cw-res-free`).
 - Gustafs önskemål 2026-12-19 (v0.588): hela texten på resursmärket (inte bara täljaren) är röd när anspråken är lika många som eller fler än
   resurserna, annars grön.
+- Gustafs beslut 2026-12-19 (v0.615, regelversion 56): byråkrati, för att det är för lätt att bygga nya boningar. Varje boning som inte är
+  sammanknuten med sätet ger −1 mat, −1 produktion och −1 forskning per runda i alla ägarens boningar (även sätet), aldrig under 1 i en
+  boning. Sammanknuten = hel väg till sätet, samma flod, eller väg till en bro över floden (`connectedTiles`, `looseCities`,
+  `bureaucracyCost`). Ersätter tanken bakom den borttagna kostnaden för moderboningen (regelversion 28–34). Claudes val: golvet för mat
+  gäller överskottet, så byråkratin ger aldrig svält (en brist som redan finns lindras inte); förbindelsen får gå via andra egna boningar och
+  blanda väg och flod; allas vägar och broar räknas men inte genom andras boningar; enheter på vägen bryter inget, bara att vägen eller
+  bron förstörs; intagna boningar räknas som nya; floder kräver ingen teknologi. Version 55 och äldre: inget.

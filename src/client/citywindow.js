@@ -6,7 +6,7 @@
 //   Resurser:   vad boningen har (senare: föra över till andra boningar)
 // Fönstret ritas om från grunden varje gång (render); gameview.js håller reda på läget.
 import { cityHarbor, BUILDABLE, BUILDINGS, BUILDING_LIST, PROJECT_LIST, isProject, buildInfo, cityClaims, EQUIPMENT, UNIT_TYPES, buildProblem, cityYields, cityFood, citySize, buildTurnsLeft, cityTiles, unitUpkeep, foundedUpkeep, FOUNDED_FOOD, UNIT_FOOD, FOOD_PER_SIZE, isCapital,
-  growthNeeded, growthOutlook, storeMax, buildExists, cityResourceBalance, cityResources, buildResourceProblem, resourceEffects, withoutBuildClaim, resourceProduction } from "../shared/game.js";
+  growthNeeded, growthOutlook, storeMax, buildExists, cityResourceBalance, cityResources, buildResourceProblem, resourceEffects, withoutBuildClaim, resourceProduction, BUREAUCRACY, BUREAUCRACY_FLOOR } from "../shared/game.js";
 import { resourceInfo } from "../shared/resources.js";
 import { RESOURCE_ICONS } from "./resourceicons.js";
 import { watch as watchIcon } from "./watch.js";
@@ -88,7 +88,8 @@ export function renderCityWindow(root, o) {
   // alla boningar behövs: en förädling inom en annan bonings gräns går dit, inte till arbetarens hemboning (Gustafs
   // önskemål 2026-12-06: rättat, förut räknades den i båda fönstren)
   const res = cityResources({ map, cities: o.cities }, city, o.techs ?? []);   // vilt och vete ger mat
-  const y = cityYields(map, city, speed, res, o.blocked, o.rulesVersion ?? 1);
+  const loose = o.loose?.length ?? 0;   // boningar utan förbindelse med sätet: byråkratin (regelversion 56)
+  const y = cityYields(map, city, speed, res, o.blocked, o.rulesVersion ?? 1, loose);
   // rutor där en fiende i krig står ger inget (Gustafs önskemål 2026-12-06)
   const occupied = o.blocked ? cityTiles(map, city).filter(i => o.blocked.has(i)).length : 0;
   if (occupied) body.append(el("div", "cw-warn", `${occupied === 1 ? "En ruta" : `${occupied} rutor`} med fiender i krig ger ingen mat eller produktion.`));
@@ -166,7 +167,7 @@ export function renderCityWindow(root, o) {
     } else if (city.build) {
       const cost = buildInfo(city.build).cost;
       const top = el("div", "cw-row");
-      top.append(el("b", "", `Bygger ${buildInfo(city.build).name.toLowerCase()}`), watch(buildTurnsLeft(map, city, speed, o.blocked, res, o.rulesVersion ?? 1)));
+      top.append(el("b", "", `Bygger ${buildInfo(city.build).name.toLowerCase()}`), watch(buildTurnsLeft(map, city, speed, o.blocked, res, o.rulesVersion ?? 1, loose)));
       const bar = el("div", "cw-bar");
       const fill = el("i");
       fill.style.width = `${Math.min(100, (stock / cost) * 100)}%`;
@@ -201,7 +202,7 @@ export function renderCityWindow(root, o) {
         row.type = "button";
         row.disabled = !myTurn || !!lack;
         const name = el("span", "cw-name", info.name);
-        const turns = buildTurnsLeft(map, { ...city, build: type }, speed, o.blocked, res, o.rulesVersion ?? 1);
+        const turns = buildTurnsLeft(map, { ...city, build: type }, speed, o.blocked, res, o.rulesVersion ?? 1, loose);
         const meta = el("span", "cw-meta");
         const needs = info.needs;
         const needText = needs ? `tar 1 ${(resourceInfo(needs)?.name ?? needs).toLowerCase()}` : "";
@@ -216,7 +217,7 @@ export function renderCityWindow(root, o) {
           meta.append(miss);
         } else if (needText) meta.append(el("span", "cw-muted", needText));
         else if (info.production) meta.append(el("span", "cw-muted", `+${info.production} produktion`));   // Redskapsbod
-        meta.append(watch(city.build === type ? buildTurnsLeft(map, city, speed, o.blocked, res, o.rulesVersion ?? 1) : turns));
+        meta.append(watch(city.build === type ? buildTurnsLeft(map, city, speed, o.blocked, res, o.rulesVersion ?? 1, loose) : turns));
         row.append(name, meta);
         row.addEventListener("click", () => { if (city.build !== type) o.onBuild(type); });
         list.append(row);
@@ -255,7 +256,7 @@ export function renderCityWindow(root, o) {
     const unitFood = unitUpkeep(o.units, city, o.rulesVersion ?? 1);   // enheterna kostar 1 mat var (Gustafs beslut 2026-12-06)
     const daughterFood = foundedUpkeep(o.cities, city, o.rulesVersion ?? 1);   // regelversion 28: 2 mat per boning dess bosättare anlagt
     const upkeep = unitFood + daughterFood;
-    const food = cityFood(map, city, speed, res, o.blocked, upkeep);
+    const food = cityFood(map, city, speed, res, o.blocked, upkeep, loose);
     const foodBox = el("div", "cw-food");
     const top = el("div", "cw-row");
     const title = el("span", "amount");
@@ -271,17 +272,17 @@ export function renderCityWindow(root, o) {
     if (food.surplus < 0) { const lack = el("i", "lack"); lack.style.width = `${(-food.surplus / total) * 100}%`; bar.append(lack); }
     const legend = el("div", "cw-row cw-muted");
     // infosymbol: vad som äter maten och vad man kan göra åt det (Gustafs önskemål 2026-12-15)
-    const eatenText = el("span", "cw-eaten", `Konsumtion: ${num(food.eaten)}${upkeep ? ` (varav ${[unitFood ? `enheter ${num(unitFood)}` : "", daughterFood ? `boningar ${num(daughterFood)}` : ""].filter(Boolean).join(", ")})` : ""} `);
+    const eatenText = el("span", "cw-eaten", `Konsumtion: ${num(food.eaten)}${upkeep || food.bureaucracy ? ` (varav ${[unitFood ? `enheter ${num(unitFood)}` : "", daughterFood ? `boningar ${num(daughterFood)}` : "", food.bureaucracy ? `byråkrati ${num(food.bureaucracy)}` : ""].filter(Boolean).join(", ")})` : ""} `);
     const dot = el("button", "infodot", "i");
     dot.type = "button";
     dot.setAttribute("aria-label", "Vad som äter maten");
-    dot.addEventListener("click", e => { e.stopPropagation(); o.onInfo?.(dot, consumptionText(city, o, unitFood, daughterFood)); });
+    dot.addEventListener("click", e => { e.stopPropagation(); o.onInfo?.(dot, consumptionText(city, o, unitFood, daughterFood, food.bureaucracy)); });
     eatenText.append(dot);
     legend.append(eatenText,
       el("span", food.surplus < 0 ? "cw-lack" : "cw-surplus", food.surplus < 0 ? `${num(food.surplus)} underskott` : `+${num(food.surplus)} överskott`));
     // Tillväxt: överskottet samlas tills det når gränsen för nästa storlek (regelversion 5: när förrådet är fullt)
     const size = citySize(city), need = growthNeeded(size), stored = city.food ?? 0;
-    const out = growthOutlook(map, city, speed, res, o.blocked, upkeep);
+    const out = growthOutlook(map, city, speed, res, o.blocked, upkeep, loose);
     const growRow = el("div", "cw-row");
     growRow.append(el("span", "", `Tillväxt till storlek ${size + 1}`), el("span", "cw-muted", `${num(stored)} av ${need}`));
     const growBar = el("div", "cw-bar grow");
@@ -318,14 +319,16 @@ export function renderCityWindow(root, o) {
     const fromRes = resourceProduction(res, o.rulesVersion ?? 1);
     const prodFrom = fromRes.length ? el("div", "cw-row cw-muted") : null;
     if (prodFrom) prodFrom.append(el("span", "", "varav resurser"), el("span", "", fromRes.map(p => `+${p.production} från ${(resourceInfo(p.resource)?.name ?? p.resource).toLowerCase()}`).join(", ")));
+    const prodLoss = y.bureaucracy ? el("div", "cw-row cw-muted") : null;
+    if (prodLoss) prodLoss.append(el("span", "", "byråkrati"), el("span", "cw-lack", `−${num(y.bureaucracy)}`));
     const buildRow = el("div", "cw-row");
     const buildText = city.build ? (isProject(city.build) ? `${buildInfo(city.build).name} (projekt)`
-      : `${buildInfo(city.build).name}, ${whenText(buildTurnsLeft(map, city, speed, o.blocked, res, o.rulesVersion ?? 1))}`) : "Inget – välj under Produktion";
+      : `${buildInfo(city.build).name}, ${whenText(buildTurnsLeft(map, city, speed, o.blocked, res, o.rulesVersion ?? 1, loose))}`) : "Inget – välj under Produktion";
     const link = el("button", "cw-link", buildText);
     link.type = "button";
     link.addEventListener("click", () => o.onTab("production"));
     buildRow.append(el("span", "", "Bygger"), link);
-    facts.append(prodRow, ...(prodFrom ? [prodFrom] : []), buildRow);
+    facts.append(prodRow, ...(prodFrom ? [prodFrom] : []), ...(prodLoss ? [prodLoss] : []), buildRow);
     if (city.buildings?.length) {   // byggnader boningen har
       const hasRow = el("div", "cw-row");
       const named = b => { const l = city.buildingLoss?.[b]; return (BUILDINGS[b]?.name ?? b) + (l ? ` (rivs om ${l.lost} ${l.lost === 1 ? "runda" : "rundor"})` : ""); };
@@ -356,6 +359,19 @@ export function renderCityWindow(root, o) {
       capRow.append(el("span", "", "Säte"), move);
     }
     if (capRow.childElementCount) facts.append(capRow);
+    // Förbindelsen med sätet (regelversion 56); i sätet: hur många boningar som saknar den
+    if (o.loose && own.length > 1) {
+      const row = el("div", "cw-row"), off = o.loose.includes(city.id), capital = isCapital(own, city);
+      const right = el("span", (capital ? loose : off) ? "cw-lack" : "", capital ? (loose ? `${loose} av ${own.length - 1} saknar förbindelse ` : "Alla är sammanknutna ")
+        : off ? "Saknas " : "Sammanknuten ");
+      const info = el("button", "infodot", "i");
+      info.type = "button";
+      info.setAttribute("aria-label", "Om förbindelsen med sätet");
+      info.addEventListener("click", e => { e.stopPropagation(); o.onInfo?.(info, bureaucracyText(o)); });
+      right.append(info);
+      row.append(el("span", "", capital ? "Boningar" : "Förbindelse med sätet"), right);
+      facts.append(row);
+    }
     body.append(facts);
     body.append(el("div", "cw-sub", "Resurser"), resourceGrid());
   }
@@ -365,14 +381,27 @@ export function renderCityWindow(root, o) {
   root.hidden = false;
 }
 
+// Boningarna utan förbindelse med sätet, "Rom, Pisa och Milano"
+const looseNames = o => {
+  const names = (o.cities ?? []).filter(c => o.loose?.includes(c.id)).map(c => c.name);
+  return names.length > 1 ? `${names.slice(0, -1).join(", ")} och ${names.at(-1)}` : names[0] ?? "";
+};
+// Infotexten om byråkratin (regelversion 56, Gustafs beslut 2026-12-19)
+const bureaucracyText = o => [
+  ...(o.loose?.length ? [`Saknar förbindelse med sätet: ${looseNames(o)}.`, ""] : []),
+  `Varje boning som inte är sammanknuten med ditt säte ger −${BUREAUCRACY} mat, −${BUREAUCRACY} produktion och −${BUREAUCRACY} forskning per runda i alla dina boningar. Avdraget tar aldrig en boning under ${BUREAUCRACY_FLOOR}.`,
+  "", "Så knyter du samman en boning med sätet:", "• Bygg väg hela vägen mellan dem, gärna via andra egna boningar.",
+  "• Eller använd floden: båda ligger vid samma flod, eller har väg till en bro över den."].join("\n");
+
 // Texten i konsumtionens infosymbol: vad som äter boningens mat och vad man kan göra åt det
-function consumptionText(city, o, unitFood, daughterFood) {
+function consumptionText(city, o, unitFood, daughterFood, bureaucracy = 0) {
   const size = citySize(city);
   const lines = ["Det här äter maten varje runda:", `• Invånarna: ${size * FOOD_PER_SIZE} (${FOOD_PER_SIZE} per storlek, storlek ${size})`];
   if (unitFood) lines.push(`• Enheter med boningen som hemboning: ${unitFood} (${UNIT_FOOD} var)`);
   const daughters = (o.cities ?? []).filter(c => c.founder === city.id && c.owner === city.owner);
   if (daughterFood) lines.push(`• Boningar som dess bosättare anlagt: ${daughterFood} (${FOUNDED_FOOD} var: ${daughters.map(c => c.name).join(", ")})`);
-  lines.push("", "Så kan du minska bristen:", "• Upplös enheter du inte behöver.",
+  if (bureaucracy) lines.push(`• Byråkrati: ${num(bureaucracy)} (${looseNames(o)} saknar förbindelse med sätet)`);
+  lines.push("", "Så kan du minska bristen:", ...(bureaucracy ? ["• Knyt samman boningarna med sätet med väg eller flod."] : []), "• Upplös enheter du inte behöver.",
     "• Överlåt en enhet till en annan egen boning (ställ den inom dess gräns; inte bosättare).",
     "• Utöka gränsen till rutor som ger mycket mat när boningen får utöka den.",
     "• Förädla vilt och vete inom gränsen (+1 mat var).",

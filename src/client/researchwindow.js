@@ -160,7 +160,7 @@ export function renderResearchWindow(root, o) {
     return;
   }
   const rate = el("div", "cw-row");
-  rate.append(el("span", "", "Forskning per runda"), el("b", "", `+${num(perRound)}`));
+  rate.append(el("span", "", "Forskning per runda"), el("b", "", `+${num(perRound)}${o.bureaucracy ? ` (byråkrati −${num(o.bureaucracy)})` : ""}`));
   body.append(rate);
 
   // Pågående forskning

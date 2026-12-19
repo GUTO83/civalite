@@ -1,0 +1,93 @@
+// Byråkrati och sammanknutna boningar (Gustafs beslut 2026-12-19, regelversion 56): varje boning utan förbindelse med sätet
+// ger −1 mat, produktion och forskning i alla ägarens boningar, aldrig under 1. Version 55 och äldre: inget.
+import assert from "node:assert/strict";
+import { createGame, foundCity, endTurn, playerView, looseCities, bureaucracyCost, cityYields, cityFood, researchPerRound, growthOutlook } from "../src/shared/game.js";
+import { gridOf } from "../src/shared/grid.js";
+
+assert.deepEqual([[5, 0], [5, 2], [5, 9], [1, 3], [0.5, 3], [-2, 3]].map(([a, n]) => bureaucracyCost(a, n)), [0, 2, 4, 0, 0, 0]);
+
+// en karta av bara fält utan floder; boningar på en rad: sätet i kolumn 4, de andra längre bort
+const base = (() => {
+  let st = createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 7100 });
+  for (const s of [0, 1]) st = foundCity({ ...st, currentSeat: s }, s, st.units.find(u => u.owner === s && u.type === "settler").id).state;
+  st.currentSeat = 0;
+  st.map = { ...st.map, terrain: st.map.terrain.map(() => "field"), rivers: {}, resources: {} };
+  return st;
+})();
+const grid = gridOf(base.map);
+// rutorna rakt åt ett håll från en ruta
+const line = (from, d, n) => { const out = [from]; while (out.length < n) out.push(grid.neighbors(out.at(-1)).find(x => x.d === d).j); return out; };
+const start = [...Array(grid.count).keys()].find(i => { try { return line(i, 0, 9).every(j => grid.edgeDist(j) > 2); } catch { return false; } });
+const path = line(start, 0, 9), dir = 0, back = 3;
+const proto = base.cities.find(c => c.owner === 0), enemy = base.cities.find(c => c.owner === 1);
+const city = (id, i, more = {}) => ({ ...proto, id, name: `B${id}`, ...grid.coord(i), capital: false, size: 4, store: 0, food: 0, territory: [i], ...more });
+const game = (cities, { roads = [], river = [], rules = 56, units = [] } = {}) => {
+  const rivers = {};
+  river.forEach((i, k) => { rivers[i] = [...(k ? [back] : []), ...(k + 1 < river.length ? [dir] : [])]; });
+  return { ...base, rulesVersion: rules, units, map: { ...base.map, rivers }, roads: Object.fromEntries(roads.map(i => [i, 1])), cities };
+};
+const seat0 = city(1, path[0], { capital: true }), far = city(2, path[8]), mid = city(3, path[4]);
+const loose = (cities, o) => looseCities(game(cities, o), 0);
+
+// väg
+assert.deepEqual(loose([seat0, far]), [2]);
+assert.deepEqual(loose([seat0, far], { rules: 55 }), []);
+assert.deepEqual(loose([seat0]), []);
+assert.deepEqual(loose([seat0, far], { roads: path.slice(1, 8) }), []);
+assert.deepEqual(loose([seat0, far], { roads: path.slice(1, 8).filter(i => i !== path[5]) }), [2]);   // en lucka
+assert.deepEqual(loose([seat0, mid, far], { roads: path.slice(1, 8).filter(i => i !== path[4]) }), []);   // via en annan egen boning
+assert.deepEqual(loose([seat0, { ...mid, owner: 1 }, far], { roads: path.slice(1, 8) }), [2]);   // inte genom en annans boning
+assert.deepEqual(loose([{ ...seat0, capital: false }, mid, { ...far, capital: true }], { roads: path.slice(5, 8) }), [1]);   // sätet flyttat
+// flod: båda vid samma flod
+assert.deepEqual(loose([seat0, far], { river: path }), []);
+// floden når inte fram, och då hjälper bara väg till en bro
+assert.deepEqual(loose([seat0, far], { river: path.slice(2, 7) }), [2]);
+assert.deepEqual(loose([seat0, far], { river: path.slice(2, 7), roads: [path[1], path[7]] }), [2]);   // väg fram till floden, men ingen bro
+assert.deepEqual(loose([seat0, far], { river: path.slice(2, 7), roads: [path[1], path[2], path[6], path[7]] }), []);   // broar vid båda ändarna
+assert.deepEqual(loose([seat0, far], { river: path.slice(0, 7), roads: [path[6], path[7]] }), []);   // sätet vid floden, bro i andra änden
+// två floder bredvid varandra som inte hänger ihop
+{ const st = game([seat0, far], { river: path }); st.map.rivers = { ...st.map.rivers, [path[4]]: [back], [path[5]]: [dir] };
+  assert.deepEqual(looseCities(st, 0), [2]); }
+
+// avdragen: två lösa boningar ger −2 i alla tre, golvet är 1
+{
+  const st = game([seat0, mid, far]), n = looseCities(st, 0).length;
+  assert.equal(n, 2);
+  for (const c of st.cities) {
+    const y0 = cityYields(st.map, c, 1, null, null, 56).production, y = cityYields(st.map, c, 1, null, null, 56, n).production;
+    assert.equal(y, Math.max(Math.min(y0, 1), y0 - 2));
+    const f0 = cityFood(st.map, c).surplus, f = cityFood(st.map, c, 1, null, null, 0, n).surplus;
+    assert.equal(f, Math.max(Math.min(f0, 1), f0 - 2));
+  }
+  assert.equal(researchPerRound(st.cities, 0, 1, n), 3 * (4 - 2));
+  assert.equal(researchPerRound(st.cities, 0, 1, 50), 3);   // 1 per boning
+  assert.equal(researchPerRound(st.cities.map(c => ({ ...c, size: 1 })), 0, 1, n), 3);
+  // byråkratin ger aldrig svält, och lindrar inte en brist som redan finns
+  const big = { ...far, size: 1, territory: path.slice(5, 9) };
+  assert.ok(cityFood(st.map, big).surplus > 1);
+  assert.equal(cityFood(st.map, big, 1, null, null, 0, 50).surplus, 1);
+  assert.equal(growthOutlook(st.map, big, 1, null, null, 0, 50).kind, "grow");
+  assert.equal(cityFood(st.map, big, 1, null, null, 20, 50).surplus, cityFood(st.map, big, 1, null, null, 20).surplus);
+}
+
+// hela rundan räknar likadant som vyn, och version 55 är som om boningarna vore sammanknutna
+{
+  const cities = [seat0, mid, far].map((c, k) => ({ ...c, size: 2, territory: [path[k * 4], ...grid.neighbors(path[k * 4]).map(x => x.j)] }));
+  const round = o => { const st = game([...cities, enemy], o); return endTurn(endTurn(st, 0).state, 1).state; };
+  const own = st => st.cities.filter(c => c.owner === 0);
+  const off = round({}), old = round({ rules: 55 }), on = round({ roads: path.slice(1, 8) });
+  assert.deepEqual(own(on), own(old));
+  assert.equal(on.research[0].points, old.research[0].points);
+  own(off).forEach((c, k) => {
+    const st = game([...cities, enemy]), want = cityYields(st.map, cities[k], 1, {}, null, 56, 2).production;
+    assert.equal(c.production, want);
+    const sum = x => x.store + x.food;
+    assert.equal(sum(own(old)[k]) - sum(c), cityFood(st.map, cities[k], 1, {}, null, 0, 2).bureaucracy);
+  });
+  assert.equal(old.research[0].points - off.research[0].points, 3);   // storlek 2: 2 → 1 i var och en
+  // vyn: bara egna lösa boningar, och inget fält i äldre spel
+  assert.deepEqual(playerView(game([...cities, enemy]), 0).loose, [3, 2]);
+  assert.deepEqual(playerView(game([...cities, enemy]), 1).loose, []);
+  assert.ok(!("loose" in playerView(game([...cities, enemy], { rules: 55 }), 0)));
+}
+console.log("byråkrati: OK");

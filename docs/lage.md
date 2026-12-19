@@ -1,8 +1,8 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-19, main på v0.614, regelversion 55 (pågående testspel som inte får störas, alla på 54: XRGT, 2FPR, FFAP).
+Senast: 2026-12-19, main på v0.615, regelversion 56 (pågående testspel som inte får störas, alla på 54: XRGT, 2FPR, FFAP).
 
-### Gjort 2026-12-19 (v0.565–0.614; detaljer i docs/beslut/)
+### Gjort 2026-12-19 (v0.565–0.615; detaljer i docs/beslut/)
 - Gränssnitt och spel: tider som 5m/2h/1d, väntetid och snitt i "Väntar på", natten 22–07 räknas inte i snittet (LAN party räknar allt), rutor
   man sett delas mellan enheter (`game_players.seen`), sidan laddas om av sig själv vid ny version (update.js), versionsnumret bara i
   startmenyn, notis till alla utom värden när spelet startar, väg och bro i rutans rubrik, samma hästhuvud för de tre hästteknologierna.
@@ -16,6 +16,8 @@ Senast: 2026-12-19, main på v0.614, regelversion 55 (pågående testspel som in
 - v0.611: trä syns i visningen av resurser, mat och produktion; två resurser bredvid varandra.
 - v0.614 (regelversion 55): Beridet bågskytte kräver också Pilbåge. Värden får en fråga innan kick ur lobbyn, och den kickade kan
   inte gå med igen (`isBanned`). Inte provat i en riktig lobby än.
+- v0.615 (regelversion 56): byråkrati och sammanknutna boningar (boningar.md, tests/byrakrati.mjs). Inte provat i ett riktigt spel än; bara
+  nya spel. Fråga Gustaf om balansen och om blockad med enheter på vägen (han svarade inte; nu bryter de inget).
 - Claudes tidigare förslag (markeringens fläckar, ryttarnas hästar, "figuren" → "enheten", smalare ring, stänga Issues) är borttagna som
   utdaterade (Gustaf 2026-12-19); ta inte upp dem igen. Minimikrav på startplatser: Gustaf vill avvakta.
 
@@ -139,7 +141,7 @@ Senast: 2026-12-19, main på v0.614, regelversion 55 (pågående testspel som in
   (Skapa konto som eget läge).
 
 ## Öppet
-- För lätt att bygga nya boningar: Gustaf valde 2 mat per runda till moderboningen (v0.448, regelversion 28). Claudes förslag
+- För lätt att bygga nya boningar: löst med byråkrati i v0.615 (regelversion 56). Tidigare: Gustaf valde 2 mat per runda till moderboningen (v0.448, regelversion 28). Claudes förslag
   (bosättaren kostar en invånare, dyrare per boning) ska inte göras (Gustaf 2026-12-15).
 - Obesvarade frågor 2026-12-14: vad Segling ska ge; strid till/från vatten utöver −50 %; texten i lobbyn/varningen om tempot; ska den nya diplomatiregeln
   (v26) gälla även pågående spel (Claude avrådde utan att Gustaf beslutat).
