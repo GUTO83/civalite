@@ -29,5 +29,11 @@ for (const rel of ["war", "hostile", "neutral", "friendly", "allied"]) {
   ok(healed({ v: 53, ...galley, owner: 1, rel, harbor: true }) === good, `galär i den andras hamn, ${rel}`);
   ok(healed({ v: 52, ...warrior, owner: 1, rel }) === 0, `v52: krigare, ${rel}`);
 }
+// regelversion 59 (Gustafs beslut 2026-12-19): ingen läkning inom en fientlig gräns, inte heller förskansad; neutral som förut
+for (const [rel, want] of [["war", 0], ["hostile", 0], ["neutral", 1], ["friendly", 2], ["allied", 2]]) {
+  ok(healed({ v: 59, ...warrior, owner: 1, rel, fortify: true }) === want, `v59: förskansad krigare, ${rel}`);
+  ok(healed({ v: 59, ...galley, owner: 1, rel, harbor: true }) === (want > 1 ? 1 : 0), `v59: galär, ${rel}`);
+}
+ok(healed({ v: 59, ...warrior, owner: 0, rel: "war", fortify: true }) === 2, "v59: hemma under krig som förut");
 console.log(`läkning: ${checks} kontroller, bad ${bad}`);
 process.exitCode = bad ? 1 : 0;

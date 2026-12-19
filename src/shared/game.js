@@ -75,6 +75,8 @@ import { GAME_TEMPOS } from "./players.js";
 //      till andra landrutor som från vattnet annars (Gustafs beslut 2026-12-17; version 45: alla landrutor intill hamnen)
 //  45: hästar ger +1 produktion till boningen om den har minst en, som trä (productionRules i resources.js;
 //      Gustafs beslut 2026-12-17; version 44: hästar gav ingen produktion)
+//  59: ingen läkning inom gränsen till en spelare man är fientlig eller i krig med, inte heller förskansad (Gustafs beslut
+//      2026-12-19; version 58: förskansad +1)
 //  58: boningens storlek ger produktion: +1 för storlek 1–2, +2 för 3–4, +3 för 5–6 … (sizeProduction; Gustafs beslut 2026-12-19)
 //  57: boningens egen ruta ger varken mat eller produktion; boningen har ändå minst 1 produktion (BARE_CENTER_RULES; Gustafs
 //      beslut 2026-12-19; version 56: rutans mat och produktion, minst 1 produktion på rutan)
@@ -123,7 +125,7 @@ import { GAME_TEMPOS } from "./players.js";
 //      första steg med alla poäng kvar (Gustafs önskemål 2026-12-15; version 28: som andra steg)
 //  28: en boning som anläggs av en bosättare med hemboning kostar den hemboningen FOUNDED_FOOD (2) mat per runda så länge båda
 //      har samma ägare (city.founder), och en bosättare kan inte överlåtas till en annan boning (Gustafs beslut 2026-12-15)
-export const RULES_VERSION = 58;
+export const RULES_VERSION = 59;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const UNIT_SIGHT = 2;   // pjäser från regelversion 49 (Gustafs beslut 2026-12-18); boningar ser fortfarande SIGHT
@@ -2752,6 +2754,9 @@ export function endTurn(state, seat) {
   // regelversion 53 (Gustafs beslut 2026-12-18): vänligt sinnades och allierades gränser räknas som den egna
   const healsAt = owner => owner === seat || (rulesAtLeast(state, 53) && ["friendly", "allied"].includes(relationBetween(state, seat, owner)));
   const home = new Set(state.cities.filter(c => healsAt(c.owner)).flatMap(c => cityTerritory(state.map, c)));
+  // regelversion 59 (Gustafs beslut 2026-12-19): ingen läkning alls inom en fientlig gräns
+  const hostile = new Set(!rulesAtLeast(state, 59) ? [] : state.cities
+    .filter(c => c.owner !== seat && ["hostile", "war"].includes(relationBetween(state, seat, c.owner))).flatMap(c => cityTerritory(state.map, c)));
   const grid = gridOf(state.map);
   const cityTiles = new Set(state.cities.filter(c => c.owner === seat).map(c => grid.index(c.q, c.r)));
   const heals = healAmounts(state);
@@ -2765,7 +2770,7 @@ export function endTurn(state, seat) {
     const extra = rulesAtLeast(state, 17) && u.fortify && (cityTiles.has(i) || home.has(i)) ? HEAL : 0;
     // regelversion 53: ett skepp i en egen hamn läker som en landenhet på en egen boning
     const inHarbor = rulesAtLeast(state, 53) && UNIT_TYPES[u.type]?.naval && harborOwner(state, i) === seat;
-    const heal = (cityTiles.has(i) || inHarbor ? heals.city : home.has(i) ? heals.home : u.fortify ? HEAL : 0) + extra;
+    const heal = (cityTiles.has(i) || inHarbor ? heals.city : home.has(i) ? heals.home : u.fortify && !hostile.has(i) ? HEAL : 0) + extra;
     return { ...rest, hp: Math.min(max, unitHp(u) + heal) };
   });
 
