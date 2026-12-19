@@ -6,7 +6,7 @@ import { gridOf } from "../../shared/grid.js";
 import { makeRng } from "../../shared/rng.js";
 import { terrainInfo, isSea, FEATURES } from "../../shared/terrain.js";
 import { resourceInfo } from "../../shared/resources.js";
-import { makeResourceModel, makeImprovementMarker, makeTerrace, campRadius } from "./resources.js";
+import { makeResourceModel, makeImprovementMarker, makeTerrace, campRadius, isMine, MINE_TURN, makeMineOpening } from "./resources.js";
 import { COLORS, tone, material } from "./palette.js";
 
 const T = COLORS.terrain;   // färger i palette.js
@@ -338,6 +338,24 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
     return [[...curves[through.a]].reverse().concat(curves[through.b].slice(1)), ...curves.filter((_, n) => n !== through.a && n !== through.b)];
   };
 
+  // Vägen rundar byggnaden på en förädlad ruta och resursen (Gustafs önskemål 2026-12-19): spots = [{ x, z, r }]. Punkterna inom r
+  // skjuts ut till kanten och vägen slätas ut däromkring, som ett spänt rep. Ändarna och punkterna i fixed (där andra vägar ansluter) ligger kvar.
+  const pushOut = ([px, pz], spot) => {
+    const dx = px - spot.x, dz = pz - spot.z, d = Math.hypot(dx, dz);
+    if (d >= spot.r) return [px, pz];
+    const l = d || 1;
+    return [spot.x + (d ? dx / l : -0.5) * spot.r, spot.z + (d ? dz / l : 0.87) * spot.r];
+  };
+  const pushAll = (p, spots) => spots.reduce(pushOut, p);
+  const roundSpots = (pts, spots, fixed = []) => {
+    if (!pts.some(([px, pz]) => spots.some(s => Math.hypot(px - s.x, pz - s.z) < s.r - 1e-6))) return pts;
+    let out = pts;
+    const last = pts.length - 1, held = k => k === 0 || k === last || fixed.includes(k);
+    for (let n = 0; n < 40; n++)
+      out = out.map((p, k) => (held(k) ? p : pushAll([0, 1].map(c => p[c] * 0.5 + (out[k - 1][c] + out[k + 1][c]) * 0.25), spots)));
+    return out;
+  };
+
   // Räcken på bron (Gustafs önskemål 2026-12-06): stolpar och en ledstång på båda sidor där bron går över vattnet
   const railMat = material(T.bridgeRail, "figure"), stoneRailMat = material(T.stoneBridgeRail, "figure");
   const addRailings = (x, z, pts, ys, bs, mat = mat) => {
@@ -425,8 +443,18 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
       const r = Math.hypot(lx - camp.x, lz - camp.z), lines = riverLines.get(i);   // floden och dess fåra lämnas i fred
       const edge = Math.min(...EDGE_N.map(([nx, nz]) => EDGE_R - (lx * nx + lz * nz)));
       h += (camp.h - slope) * (1 - smooth(camp.r + 0.04, camp.r + 0.28, r)) * smooth(0, 0.1, edge) * (lines ? smooth(CH_TOP, CH_TOP + 0.14, distToLines(lines, lx, lz)) : 1);
+      if (camp.mine) h += mineBump(lx - camp.x, lz - camp.z);
     }
     return h + (noChannel ? 0 : channelAt(i, lx, lz).h);
+  };
+  // Gruvan (Gustafs önskemål 2026-12-19): kullen höjer sig till en knöl med en inskuren öppning framtill (makeMineOpening).
+  // mineFront: läget räknat från gruvans mitt, f = framåt genom öppningen och w = åt sidan.
+  const MINE_H = 0.24, MINE_SIN = Math.sin(MINE_TURN), MINE_COS = Math.cos(MINE_TURN);
+  const mineFront = (dx, dz) => ({ f: dx * MINE_SIN + dz * MINE_COS, w: dx * MINE_COS - dz * MINE_SIN });
+  const mineBump = (dx, dz) => {
+    const { f, w } = mineFront(dx, dz);
+    const cut = smooth(0.07, 0.14, f) * (1 - smooth(0.09, 0.17, Math.abs(w)));   // skåran framför öppningen
+    return MINE_H * (1 - smooth(0.12, 0.36, Math.hypot(w, f + 0.06))) * (1 - cut);
   };
   const hillSlope = (i, cx, cz, lx, lz, noValley) =>
     hillMask(i, lx, lz) * (HILL_H + 0.035 * hillNoise(cx + lx, cz + lz)) * (noValley ? 1 : valleyAt(i, lx, lz));
@@ -457,7 +485,7 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
         n++;
       }
       // vid en flod grävs avsatsen in längst ned i dalens sluttning, annars blir kanten mot floden en hög mur
-      camp = { x, z, r, h: lines ? Math.min(sum / n, low + 0.03) : sum / n };
+      camp = { x, z, r, mine: isMine(kind), h: lines ? Math.min(sum / n, low + 0.03) : sum / n };
     }
     camps.set(i, camp);
     return camp;
@@ -525,7 +553,10 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
     const rgb = [0, 1, 2].map(c => (HILL_GRASS[c] + (HILL_ROCK[c] - HILL_GRASS[c]) * k) * shade);
     // mellan byns trampade mark och floden: samma färg som byn, inte kullens sten
     const town = cityTiles.has(i) && riverLines.has(i) ? 1 - smooth(0.55, 0.75, Math.hypot(lx, lz)) : 0;
-    return [h, bankColor(i, lx, lz, town ? rgb.map((c, n2) => c + (TRAMPLED_RGB[n2] - c) * town) : rgb)];
+    // trampad jord framför gruvans öppning
+    const camp = campAt(i, cx, cz), front = camp?.mine ? mineFront(lx - camp.x, lz - camp.z) : null;
+    const dirt = front ? Math.max(town, smooth(0.08, 0.14, front.f) * (1 - smooth(0.3, 0.42, front.f)) * (1 - smooth(0.1, 0.2, Math.abs(front.w)))) : town;
+    return [h, bankColor(i, lx, lz, dirt ? rgb.map((c, n2) => c + (TRAMPLED_RGB[n2] - c) * dirt) : rgb)];
   });
   // Platt mark med flod: rutans färg, och fåran där floden går
   const addRiverLand = (i, cx, cz, color) => {
@@ -625,6 +656,11 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
       const rnd = roadRng(i, i);   // egen slump, så att träd och stenar står kvar när vägen byggs
       const lines = riverLines.get(i);
       const line = (a, b, n) => Array.from({ length: n + 1 }, (_, s) => [a[0] + (b[0] - a[0]) * s / n, a[1] + (b[1] - a[1]) * s / n]);
+      // byggnaden vägen ska runda (på kullar campAt, annars den fasta platsen); vägens halva bredd och lite luft därtill
+      const kind = map.improvements?.[i] ? resourceInfo(map.improvements[i])?.improvement ?? "" : null;
+      const camp = kind != null ? campAt(i, x, z) : null;
+      const spots = cityTiles.has(i) ? [] : [...(map.resources?.[i] ? [{ x: -0.42, z: -0.3, r: 0.34 }] : []),
+        ...(kind != null ? [{ x: camp?.x ?? 0.22, z: camp?.z ?? -0.34, r: 0.33 + 0.08 }] : [])];   // sist: byggnaden går före resursen
       let segs, bridgeSeg = null, roadMid = null, joints = toward;
       // en boning på en flod har också en bro, den fungerar som en (Gustafs önskemål 2026-12-14)
       if ((roadHere || cityTiles.has(i)) && lines?.length && lines[0].length > 1) {
@@ -648,9 +684,11 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
         // i en boning går vägen in till mitten; annars lite vid sidan om den
         const r = cityTiles.has(i) ? 0 : 0.03 + rnd() * 0.06, a = rnd() * Math.PI * 2;
         roadMid = [Math.cos(a) * r, Math.sin(a) * r];
+        for (let n = 0; n < 6; n++) roadMid = pushAll(roadMid, spots);
         segs = roadCurves(toward, roadMid, rnd);
         if (!segs.length && roadHere) segs.push(Array.from({ length: 9 }, (_, s) => [-0.2 + 0.05 * s, 0.035 * Math.sin(s * 0.9)]));
       }
+      if (spots.length) segs = segs.map(pts => (pts === bridgeSeg ? pts : roundSpots(pts, spots, roadMid && toward.length > 2 && pts.length > 19 ? [18] : [])));
       for (const pts of segs) {
         const ys = [], bs = [];
         for (const [px, pz] of pts) {
@@ -808,11 +846,16 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
     if (t == null || !isShown(i) || (isSea(t) && kind !== "boat")) continue;   // på vatten bara fiskebåten
     const { q, r: row } = grid.coord(i);
     const { x, z } = grid.pos(q, row);
-    const building = makeImprovementMarker(kind);
+    const hill = terrainInfo(t).look?.decor === "hills", inHill = hill && isMine(kind);
+    const building = inHill ? makeMineOpening() : makeImprovementMarker(kind);
     building.position.set(x + 0.22, standHeight(t), z - 0.34);
     // på en kulle: på en avsats i kullen (campAt; Gustafs önskemål 2026-12-19; förut på den lägsta punkten,
     // så att byggnaden sjönk in i kullen)
-    if (terrainInfo(t).look?.decor === "hills") {
+    if (inHill) {
+      const c = campAt(i, x, z), df = 0.22, ground = LAND_TOP + 0.003 + hillSurface(i, x, z, c.x + MINE_SIN * df, c.z + MINE_COS * df);
+      building.position.set(x + c.x, ground, z + c.z);
+      campTops.set(i, { x: c.x - 0.02, y: ground + MINE_H - 0.02, z: c.z - 0.08 });   // flaggan uppe på knölen
+    } else if (hill) {
       const c = campAt(i, x, z);
       const terrace = makeTerrace(c.r, (dx, dz) => hillSurface(i, x, z, c.x + dx, c.z + dz));
       terrace.mesh.position.set(x + c.x, LAND_TOP + 0.003, z + c.z);

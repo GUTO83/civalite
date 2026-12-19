@@ -369,6 +369,23 @@ export function makeTerrace(R, groundAt) {
   return { mesh: g, height };
 }
 
+// Gruva i en kulle (Gustafs önskemål 2026-12-19): kullen själv höjer sig (mineBump i terrain.js) och här är bara det som syns i
+// öppningen framtill: mörkt hål, timrad ram, räls och en vagn. Förut stod ett eget berg eller en kupol ovanpå kullen.
+export const isMine = kind => kind === "mine" || kind === "copperMine";
+export const MINE_TURN = 0.3;   // öppningen vänd mot kameran, som de andra byggnaderna
+export function makeMineOpening() {
+  const g = new THREE.Group();
+  g.add(part(box(0.14, 0.15, 0.12), B.door, 0, 0.065, 0.07));                                   // hålet in i kullen
+  for (const s of [-1, 1]) g.add(part(box(0.026, 0.17, 0.03), B.fence, s * 0.08, 0.075, 0.14));   // stolpar
+  g.add(part(box(0.215, 0.03, 0.04), B.fence, 0, 0.17, 0.14));                                  // bjälke överst
+  for (const s of [-1, 1]) g.add(part(box(0.01, 0.008, 0.22), B.metal, s * 0.028, 0.014, 0.25));  // räls
+  for (const z of [0.18, 0.24, 0.3, 0.35]) g.add(part(box(0.09, 0.006, 0.016), B.fence, 0, 0.009, z));
+  g.add(part(box(0.085, 0.05, 0.1), B.metal, 0, 0.06, 0.29));                                   // vagn
+  for (const s of [-1, 1]) for (const z of [0.26, 0.32]) g.add(part(cyl(0.018, 0.018, 0.01, 8), B.door, s * 0.044, 0.026, z, 0, 0, Math.PI / 2));
+  g.rotation.y = MINE_TURN;
+  return g;
+}
+
 // Byggnaden för en förädlad ruta (look-fältet improvement i resources.js; okänd form: ett staket)
 export function makeImprovementMarker(kind) {
   const g = new THREE.Group();
