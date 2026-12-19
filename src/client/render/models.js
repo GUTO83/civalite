@@ -35,6 +35,14 @@ function joint(name, x, y, z, ...parts) {
   return j;
 }
 
+// En arm från axeln (origo) till handen: axelkula, arm längs linjen mellan dem och hand
+function limb(to, r, shoulder) {
+  const end = new THREE.Vector3(...to), len = end.length();
+  const arm = part(cyl(r * 0.86, r * 0.72, len, 5), SKIN, ...end.clone().multiplyScalar(0.5).toArray());
+  arm.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), end.clone().normalize());
+  return [part(ico(r), shoulder, 0, 0, 0), arm, part(ico(r * 0.88), SKIN, ...to)];
+}
+
 // Fot i spelarens färg med en ljus kant, så att det syns vems pjäsen är
 function base(color) {
   const g = new THREE.Group();
@@ -497,8 +505,6 @@ function ancientArcher(color) {
   // armarna hänger som krigarens; bågen hålls vid höger sida
   g.add(joint("armL", -0.092, 0.405, 0, part(ico(0.03), TUNIC, 0, 0, 0),
     part(cyl(0.025, 0.021, 0.14, 5), SKIN, -0.014, -0.07, 0.01, 0, 0, -0.2), part(ico(0.025), SKIN, -0.03, -0.14, 0.02)));
-  g.add(joint("armR", 0.092, 0.405, 0, part(ico(0.03), TUNIC, 0, 0, 0),
-    part(cyl(0.025, 0.021, 0.12, 5), SKIN, 0.016, -0.06, 0.012, 0, 0, 0.3), part(ico(0.026), SKIN, 0.03, -0.115, 0.03)));
   // sammansatt båge med svängda ändar (bakåt, bort från skytten), strängen rak mellan ändarna
   const pts = [[-0.012, -0.17], [0.022, -0.145], [0.04, -0.08], [0.046, 0], [0.04, 0.08], [0.022, 0.145], [-0.012, 0.17]]
     .map(([z, y]) => new THREE.Vector3(0, y, z));
@@ -506,7 +512,11 @@ function ancientArcher(color) {
   bowMesh.castShadow = true;
   const bow = new THREE.Group();
   bow.add(bowMesh, part(cyl(0.013, 0.013, 0.045, 6), BRONZE, 0, 0, 0.046));             // grepp
-  g.add(joint("bow", 0.12, 0.32, 0.04, bow, part(cyl(0.003, 0.003, 0.34, 3), CLOTH, 0, 0, -0.012)));
+  // handen håller om greppet, och bågen följer armen (Gustafs önskemål 2026-12-19)
+  const hand = [0.04, -0.105, 0.075];
+  bow.position.z = -0.046;
+  g.add(joint("armR", 0.092, 0.405, 0, ...limb(hand, 0.03, TUNIC),
+    joint("bow", ...hand, bow, part(cyl(0.003, 0.003, 0.34, 3), CLOTH, 0, 0, -0.058))));
   // koger på ryggen med pilar
   const quiver = new THREE.Group();
   quiver.add(part(cyl(0.035, 0.03, 0.2, 7), LEATHER, 0, 0, 0));
@@ -531,16 +541,16 @@ const BUILDERS = {
   swordsman(color, gear = {}) { return swordsman(color, null, !!gear.copper); },
   ancientArcher(color) { return ancientArcher(color); },
   archer(color) {
-    const g = figure(color);   // utan mössa (Gustafs beslut 2026-12-04)
-    // armar (Gustafs önskemål 2026-12-15): hänger längs sidorna, höger hand vid bågen
-    g.add(joint("armL", -0.082, 0.355, 0, part(ico(0.028), color, 0, 0, 0),
-      part(cyl(0.024, 0.02, 0.13, 5), SKIN, -0.012, -0.065, 0.01, 0, 0, -0.2), part(ico(0.024), SKIN, -0.026, -0.13, 0.02)));
-    g.add(joint("armR", 0.082, 0.355, 0, part(ico(0.028), color, 0, 0, 0),
-      part(cyl(0.024, 0.02, 0.11, 5), SKIN, 0.016, -0.055, 0.015, 0, 0, 0.32), part(ico(0.025), SKIN, 0.03, -0.105, 0.03)));
-    // bågen med strängen i en led vid handen, så att den kan lyftas och siktas (motions.js)
-    const bow = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.012, 4, 10, Math.PI), mat(WOOD));
+    const g = figure(F.fur);   // utan mössa (Gustafs beslut 2026-12-04); brun som krigarens skinn, sockeln visar ägaren (2026-12-19)
+    // armar (Gustafs önskemål 2026-12-19): axlar i hudfärg, armen rakt ut från axeln, och höger hand håller om bågens grepp
+    g.add(joint("armL", -0.084, 0.352, 0, ...limb([-0.03, -0.132, 0.012], 0.028, SKIN)));
+    // bågen med strängen i en led i greppet, så att den följer handen och kan siktas (motions.js)
+    const bow = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.012, 4, 10, Math.PI), mat(WOOD)), R = 0.16;
     bow.rotation.set(0, Math.PI / 2, Math.PI / 2); bow.castShadow = true;   // lodrät, bågen buktar framåt (+z), strängen bakom
-    g.add(joint("bow", 0.12, 0.32, 0.04, bow, part(cyl(0.004, 0.004, 0.32, 3), CLOTH, 0, 0, 0)));   // båge och sträng
+    bow.position.z = -R;
+    const hand = [0.044, -0.096, 0.082];
+    g.add(joint("armR", 0.084, 0.352, 0, ...limb(hand, 0.028, SKIN),
+      joint("bow", ...hand, bow, part(cyl(0.004, 0.004, 0.32, 3), CLOTH, 0, 0, -R))));   // båge och sträng
     g.add(part(cyl(0.035, 0.03, 0.18, 6), F.quiver, -0.06, 0.34, -0.08, 0.3, 0, 0.2));  // koger
     return [g];
   },

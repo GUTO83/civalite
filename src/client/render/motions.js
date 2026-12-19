@@ -90,12 +90,14 @@ const PROCEDURAL = {
   archer: {
     walk(model, k) {
       stride(model, k, 0.45);
-      turn(model, "bow", "z", Math.sin(4 * Math.PI * k) * 0.08);
+      turn(model, "bow", "z", Math.sin(4 * Math.PI * k) * 0.06);
     },
     attack(model, k) {
       const aim = phase3(k, 0.3, 0.55);
-      turn(model, "bow", "x", -0.5 * aim);
-      lift(model, "bow", 0.06 * aim);
+      // armen med bågen lyfts rakt fram och bågen hålls lodrät; vänster hand spänner strängen
+      turn(model, "armR", "x", -0.85 * aim);
+      turn(model, "bow", "x", 0.75 * aim);
+      turn(model, "armL", "x", -1.0 * aim);
       const recoil = k > 0.45 && k < 0.65 ? Math.sin(Math.PI * (k - 0.45) / 0.2) : 0;
       turn(model, "body", "x", -0.1 * aim + 0.12 * recoil);   // lutar bakåt när den spänner, rycker fram vid skottet
       turn(model, "legL", "x", 0.25 * aim); turn(model, "legR", "x", -0.15 * aim);   // stadig ställning
