@@ -1,8 +1,8 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-19, main på v0.625, regelversion 59 (pågående testspel som inte får störas, alla på 54: XRGT, 2FPR, FFAP).
+Senast: 2026-12-19, main på v0.626, regelversion 59 (pågående testspel som inte får störas, alla på 54: XRGT, 2FPR, FFAP).
 
-### Gjort 2026-12-19 (v0.565–0.625; detaljer i docs/beslut/)
+### Gjort 2026-12-19 (v0.565–0.626; detaljer i docs/beslut/)
 - Gränssnitt och spel: tider som 5m/2h/1d, väntetid och snitt i "Väntar på", natten 22–07 räknas inte i snittet (LAN party räknar allt), rutor
   man sett delas mellan enheter (`game_players.seen`), sidan laddas om av sig själv vid ny version (update.js), versionsnumret bara i
   startmenyn, notis till alla utom värden när spelet startar, väg och bro i rutans rubrik, samma hästhuvud för de tre hästteknologierna.
@@ -24,7 +24,7 @@ Senast: 2026-12-19, main på v0.625, regelversion 59 (pågående testspel som in
 - v0.619 (regelversion 58): storleken ger produktion, 1, 1, 2, 2, 3, 3 … (`sizeProduction`). Bara nya spel.
 - v0.621: teknologiträdet omsorterat, tryck markerar kraven och följderna, knappen Forska under trädet (forskning.md).
 - v0.625 (regelversion 59): ingen läkning inom fientlig gräns (strid.md). Bara nya spel.
-- Känt fel, inte rättat: anfallsrutan (`predictAttack` i gameview.js) får inte `eras` och missar +1 styrka från tidiga antiken.
+- v0.626: anfallsrutan räknar med +1 styrka från tidiga antiken; flera försök att starta 3D-grafiken (Android, grafik.md). Fråga Gustaf om felet kommit tillbaka.
 - Claudes tidigare förslag (markeringens fläckar, ryttarnas hästar, "figuren" → "enheten", smalare ring, stänga Issues) är borttagna som
   utdaterade (Gustaf 2026-12-19); ta inte upp dem igen. Minimikrav på startplatser: Gustaf vill avvakta.
 

@@ -349,8 +349,12 @@ async function openGame(code, { quiet = false } = {}) {
       schedulePoll(data);
       return;
     }
-    gameView ??= await loadGameView();
-    if (isReloading()) return;
+    if (!gameView) {
+      $("gameLoading").textContent = "Hämtar spelet…"; $("gameLoading").hidden = false;
+      gameView = await loadGameView();
+      $("gameLoading").hidden = true;
+    }
+    if (isReloading() || location.hash.toUpperCase() !== "#SPEL-" + code) return;   // man kan ha gått därifrån under tiden
     // Kartan ritas om bara när något har hänt i partiet
     const stamp = stampOf(data);
     if (!quiet || stamp !== openGame.stamp) gameView.showGame(data, { keepCamera: quiet });
@@ -364,7 +368,7 @@ async function openGame(code, { quiet = false } = {}) {
     // en lobby som redan syns räknas också: ett tillfälligt nätfel när lobbyn frågar igen ska inte visas (2026-12-09)
     const shown = String(openGame.stamp ?? "").startsWith("active") || current?.game?.code === code;
     if (!quiet || !shown) { $("gameLoading").hidden = false; $("gameLoading").textContent = `Spelet kunde inte laddas: ${err.message || err}`;
-      if (err.stack) showError(String(err.stack).split("\n").slice(0, 4).join("\n")); }
+      if (err.stack && !err.plain) showError(String(err.stack).split("\n").slice(0, 4).join("\n")); }
     if (!quiet) return;
     pollTimer = setTimeout(() => openGame(code, { quiet: true }), document.hidden ? POLL_HIDDEN : 10000);
   }
@@ -432,6 +436,7 @@ async function play(action, data) {
 
 async function loadGameView() {
   const m = await loadMatching(() => import("./gameview.js"));   // laddar om sidan om en ny version just lagts upp
+  await m.prepareView();
   m.setActions({
     onMove: (unitId, q, r, choice = null) => play("move", { unitId, q, r, ...(choice ? { choice } : {}) }),
     onFoundCity: unitId => play("found_city", { unitId }),

@@ -6,7 +6,7 @@ import { shortTurnTime, formatTurnTime, turnSeconds, mergeSeen } from "../shared
 import { RESOURCE_ICONS } from "./resourceicons.js";
 import * as THREE from "three";
 import { DIRS as HEX_DIRS } from "../shared/hex.js";
-import { createScene } from "./render/scene.js";
+import { createScene, startRenderer } from "./render/scene.js";
 import { buildTerrain, makeSelectionRing, LAND_TOP, surfaceHeight } from "./render/terrain.js";
 import { makeUnit, setAfloat, putAboard, makeDust, addTorch, makeCityPiece, makePalisade, makeStoneWall, makeHarbor, makePillageRuins, makeFlag, makeRuins, makeNamePlate, PLATE_OUT, addHealthBar, addStrengthBadge, addFortifyShield, animateShields, onModelsLoaded, makeArrow, PLAYER_COLORS } from "./render/models.js";
 import { makeTileMark, makeLandingArrow, makeFootRing, pulseFootRing, makeMoveGlow, pulseMoveGlow } from "./render/markers.js";
@@ -452,6 +452,13 @@ export function setActions(a) { actions = a; }
 export const canReload = () => !replaying && !walking && expandingCity == null && shoringHarbor == null && !notices.length && $("expandNotice").hidden;
 
 // data: { game, seat, view }. keepCamera: uppdatering efter ett drag (kameran står kvar).
+// Startar 3D-grafiken (med flera försök) innan spelet visas första gången
+let renderer = null, starting = null;
+export async function prepareView() {
+  if (renderer) return;
+  starting ??= startRenderer().finally(() => { starting = null; });   // öppnas spelet två gånger samtidigt: en och samma start
+  renderer = await starting;
+}
 export function showGame(data, { keepCamera = false } = {}) {
   if (walking) { walking.pending = [data, { keepCamera }]; return; }   // visas när enheten gått klart
   // diplomati spelas inte upp utan visas som rutor när turen börjar (Gustafs beslut 2026-12-04)
@@ -462,7 +469,7 @@ export function showGame(data, { keepCamera = false } = {}) {
   useCityWords(pv.eras, seat, [...pv.cities.map(c => c.name), ...game.players.map(p => p.name)]);
   takeSeen(data);   // före allt som visar rutor eller spelar upp drag
   if (!view) {
-    view = createScene($("gameCanvas"));
+    view = createScene($("gameCanvas"), renderer);
     setupPicking();
     // arbetare som förädlar svingar hackan, ringen runt den markerade pjäsen pulserar, och
     // boningarnas produktionsknappar följer kameran
@@ -1298,7 +1305,7 @@ addEventListener("keydown", e => { if (e.key === "Escape" && infoPopFor) hideInf
 function showAttackWindow(unit) {
   const { view: pv } = shown.data;
   const { q, r } = pendingAttack;
-  const prediction = predictAttack({ map: pv.map, units: pv.units, cities: pv.cities, forts: pv.map?.forts, rulesVersion: pv.rulesVersion }, unit, q, r);
+  const prediction = predictAttack({ map: pv.map, units: pv.units, cities: pv.cities, forts: pv.map?.forts, rulesVersion: pv.rulesVersion, eras: pv.eras }, unit, q, r);   // eras: +1 styrka från tidiga antiken
   for (const side of [prediction.attacker, prediction.defender])   // "Boning vid flod" med ordet för ägarens era
     for (const b of side?.bonuses ?? []) b.name = placeText(b.name, side.unit.owner);
   const enemy = prediction.military ?? prediction.civilians[0];

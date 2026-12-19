@@ -236,3 +236,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   resources.js), uppförstorad; den bakåtlutade halsen är borta. Samma bruna färg som resursen.
 - Gustafs önskemål 2026-12-19 (v0.623): stenålderns bågskytt blev mycket kortare än de andra när benen kapas (till häst, i kanot). Dräkten går nu
   ned över låren då (`lap` i models.js), så att han sitter lika högt som de andra; stående ser han ut som förut.
+- Fel 2026-12-19 (v0.626): på Android kom ibland "Error creating WebGL context" och spelet gick inte att öppna förrän webbläsaren startats om. Nu görs
+  fem försök under ca 8 s (`startRenderer` i scene.js), grafiken släpps när sidan laddas om, och annars visas en begriplig text. Orsaken är inte
+  bekräftad (troligen webbläsarens grafikprocess efter bakgrund och omladdning).

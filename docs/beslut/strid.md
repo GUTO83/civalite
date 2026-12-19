@@ -177,3 +177,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   (materialet tas hem). Ingen ny regelversion; sådant som förstörts före v0.610 har ingen lämning.
 - Gustafs beslut 2026-12-19 (v0.625, regelversion 59): en enhet läker inte alls inom gränsen till en spelare den är fientlig eller i krig med,
   inte heller förskansad (försvarsbonusen är kvar). Neutral gräns och ingens mark: förskansad +1 som förut. Version 58 och äldre: som förut.
+- Fel rättat 2026-12-19 (v0.626): anfallsrutan räknade inte med +1 styrka för krigare och bågskyttar från tidiga antiken (`eras` skickas nu till
+  `predictAttack`). Bara visningen var fel, striden räknades rätt.

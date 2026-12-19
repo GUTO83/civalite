@@ -6,8 +6,23 @@ import { SEA_LEVEL } from "./terrain.js";
 
 const S = COLORS.scene;   // färger i palette.js
 
-export function createScene(container) {
-  const renderer = new THREE.WebGLRenderer({ antialias: true, stencil: true })   // stencil: gränser ritas inte genom figurer;
+// Startar 3D-grafiken. På Android kan webbläsaren neka en stund ("Error creating WebGL context"), t.ex. när sidan laddas om efter
+// att ha legat i bakgrunden (fel rättat 2026-12-19). Då görs fler försök, de sista utan kantutjämning, som kräver mindre minne.
+const START_WAITS = [0, 400, 1200, 2500, 4000];   // ms före varje försök
+export async function startRenderer(waits = START_WAITS) {
+  for (const [k, ms] of waits.entries()) {
+    if (ms) await new Promise(resolve => setTimeout(resolve, ms));
+    try {
+      const renderer = new THREE.WebGLRenderer({ antialias: k < 3, stencil: true });   // stencil: gränser ritas inte genom figurer
+      // lämna tillbaka grafikminnet direkt när sidan stängs eller laddas om (inte när webbläsaren bara lägger undan den)
+      addEventListener("pagehide", e => { if (!e.persisted) renderer.forceContextLoss(); });
+      return renderer;
+    } catch (err) { console.warn("3D-grafiken startade inte, försök", k + 1, err); }
+  }
+  throw Object.assign(new Error("webbläsaren kunde inte starta 3D-grafiken. Stäng webbläsaren helt och öppna spelet igen."), { plain: true });
+}
+
+export function createScene(container, renderer) {
   renderer.setPixelRatio(Math.min(1.5, window.devicePixelRatio || 1));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
