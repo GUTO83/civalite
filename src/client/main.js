@@ -5,6 +5,7 @@ import { gridOf } from "../shared/grid.js";
 import { settings } from "./newgame.js";
 import { call, hasSession, setNeedLogin } from "./api.js";
 import { notifyControl, refreshSubscription } from "./notify.js";
+import { startUpdateCheck, isReloading } from "./update.js";
 import { CIVS, civName } from "../shared/civs.js";
 import { terrainInfo, isSea } from "../shared/terrain.js";
 import { PLAYER_COLORS } from "../shared/game.js";
@@ -342,6 +343,7 @@ async function openGame(code, { quiet = false } = {}) {
       return;
     }
     gameView ??= await loadGameView();
+    if (isReloading()) return;
     // Kartan ritas om bara när något har hänt i partiet
     const stamp = stampOf(data);
     if (!quiet || stamp !== openGame.stamp) gameView.showGame(data, { keepCamera: quiet });
@@ -637,6 +639,10 @@ checkAccount().then(() => { showAccountLine(); route(); if (account) refreshSubs
 // notiser slås på och av under kugghjulet i ett spel och gäller alla spel (Gustafs önskemål 2026-12-09; inte på startsidan)
 // service workern ser till att spelets filer alltid är senaste versionen (sw.js); den behövs inte bara för notiser
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { scope: "./" }).catch(() => {});   // notis när det blir ens tur, syns alltid (Gustafs önskemål 2026-12-08)
+
+// ny version när man växlar tillbaka till spelet (update.js); inte medan något skrivs, sparas, spelas upp eller väntar på svar
+startUpdateCheck(() => !busy && location.hash !== "#nytt-spel" && !["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)
+  && (gameView?.canReload?.() ?? true) && ![...document.querySelectorAll("[role=dialog], [role=alertdialog]")].some(x => x.offsetParent !== null || x.getClientRects().length));
 
 // Fel som ingen fångat visas i en liten ruta nertill (på telefonen syns ingen konsol; felsökning, Gustafs önskemål 2026-12-08)
 function showError(text) {

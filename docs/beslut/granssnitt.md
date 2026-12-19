@@ -168,3 +168,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   enhet. Webbläsarens minne finns kvar och fylls på från servern (`takeSeen`, `reportSeen`).
 - Gustafs önskemål 2026-12-19 (v0.579): namnskylten och produktionsknappen ligger alltid nedanför boningen på skärmen, även när kameran är
   vriden (`placeNamePlates`, `PLATE_OUT`). Förut satt de fast på södra sidan, så att knappen kunde hamna mitt på boningen och skymma figurer.
+- Gustafs önskemål 2026-12-19 (v0.581): när man växlar tillbaka till spelet efter minst 20 s kollar sidan om en ny version finns och laddar
+  då om sig själv (update.js). Aldrig mitt i något: inte om man hunnit trycka, skriver, har en ruta öppen, ett drag sparas eller en
+  uppspelning pågår. Högst en gång per version. Pågående spel påverkas inte.

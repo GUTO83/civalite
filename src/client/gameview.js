@@ -430,6 +430,8 @@ let walking = null;     // egen enhet som går: { pending } – ny vy från serv
 //            onImprove(unitId, resource), onSetResearch(tech) }
 // – anropas när spelaren gör något
 export function setActions(a) { actions = a; }
+// Får sidan laddas om (update.js)? Inte under en uppspelning, en gående enhet, ett val av gränsruta eller med en ruta öppen
+export const canReload = () => !replaying && !walking && expandingCity == null && !notices.length && $("expandNotice").hidden;
 
 // data: { game, seat, view }. keepCamera: uppdatering efter ett drag (kameran står kvar).
 export function showGame(data, { keepCamera = false } = {}) {
