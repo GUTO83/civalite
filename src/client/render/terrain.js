@@ -6,7 +6,7 @@ import { gridOf } from "../../shared/grid.js";
 import { makeRng } from "../../shared/rng.js";
 import { terrainInfo, isSea, FEATURES } from "../../shared/terrain.js";
 import { resourceInfo } from "../../shared/resources.js";
-import { makeResourceModel, makeImprovementMarker } from "./resources.js";
+import { makeResourceModel, makeImprovementMarker, makeTerrace, campRadius } from "./resources.js";
 import { COLORS, tone, material } from "./palette.js";
 
 const T = COLORS.terrain;   // färger i palette.js
@@ -407,8 +407,48 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
   // noValley: kullens yta som om floden inte var där (där figurerna står, Gustafs önskemål 2026-12-14); noChannel: utan fåran
   // (vattnets och vägarnas höjd följer kullen, inte fåran)
   const hillSurface = (i, cx, cz, lx, lz, noValley = false, noChannel = noValley) => {
-    const m = hillMask(i, lx, lz);
-    return m * (HILL_H + 0.035 * hillNoise(cx + lx, cz + lz)) * (noValley ? 1 : valleyAt(i, lx, lz)) + (noChannel ? 0 : channelAt(i, lx, lz).h);
+    const slope = hillSlope(i, cx, cz, lx, lz, noValley), camp = campAt(i, cx, cz);
+    let h = slope;
+    if (camp) {   // avsatsen under en förädling; ut mot rutans kant är kullen som förut, så att grannrutan möts
+      const r = Math.hypot(lx - camp.x, lz - camp.z), lines = riverLines.get(i);   // floden och dess fåra lämnas i fred
+      const edge = Math.min(...EDGE_N.map(([nx, nz]) => EDGE_R - (lx * nx + lz * nz)));
+      h += (camp.h - slope) * (1 - smooth(camp.r + 0.04, camp.r + 0.28, r)) * smooth(0, 0.1, edge) * (lines ? smooth(CH_TOP, CH_TOP + 0.14, distToLines(lines, lx, lz)) : 1);
+    }
+    return h + (noChannel ? 0 : channelAt(i, lx, lz).h);
+  };
+  const hillSlope = (i, cx, cz, lx, lz, noValley) =>
+    hillMask(i, lx, lz) * (HILL_H + 0.035 * hillNoise(cx + lx, cz + lz)) * (noValley ? 1 : valleyAt(i, lx, lz));
+  // Förädling på en kulle (Gustafs önskemål 2026-12-19): byggnaden står på en avsats där kullen är utplanad, så att den varken
+  // sjunker in i sluttningen eller svävar. Platsen är uppe till höger på rutan som på annan mark, men går en flod för nära väljs
+  // platsen längst från floden (inte där resursen ligger). h = kullens medelhöjd under byggnaden (vid en flod: låg). Ger { x, z, r, h } eller null.
+  const camps = new Map();
+  const campAt = (i, cx, cz) => {
+    if (camps.has(i)) return camps.get(i);
+    const kind = isHillTile(i) && map.improvements?.[i] ? resourceInfo(map.improvements[i])?.improvement ?? "" : null;
+    let camp = null;
+    if (kind != null) {
+      const r = campRadius(kind), lines = riverLines.get(i);
+      let x = 0.22, z = -0.34;
+      if (lines && distToLines(lines, x, z) < r + 0.12) {
+        let best = distToLines(lines, x, z);
+        for (let k = 0; k < 24; k++) {
+          const a = k / 24 * Math.PI * 2, px = Math.cos(a) * 0.44, pz = Math.sin(a) * 0.44, d = distToLines(lines, px, pz);
+          if (Math.hypot(px + 0.42, pz + 0.3) > r + 0.18 && d > best + 0.02) { best = d; x = px; z = pz; }
+        }
+      }
+      let sum = 0, n = 0, low = Infinity;
+      for (const q of [0, 0.5, 1]) for (let k = 0; k < (q ? 12 : 1); k++) {
+        const a = k / 12 * Math.PI * 2;
+        const s = hillSlope(i, cx, cz, x + Math.cos(a) * r * q, z + Math.sin(a) * r * q, false);
+        sum += s;
+        low = Math.min(low, s);
+        n++;
+      }
+      // vid en flod grävs avsatsen in längst ned i dalens sluttning, annars blir kanten mot floden en hög mur
+      camp = { x, z, r, h: lines ? Math.min(sum / n, low + 0.03) : sum / n };
+    }
+    camps.set(i, camp);
+    return camp;
   };
   // Kullar som hänger ihop med en kulle med flod delas finare (12 i stället för 6 steg ut från
   // mitten), så att dalgången blir mjuk; hela sammanhängande kullområdet får samma delning, så att
@@ -419,7 +459,7 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
       const area = [i], seen = new Set([i]);
       for (let k = 0; k < area.length; k++)
         for (const { j } of grid.neighbors(area[k])) if (isHillTile(j) && !seen.has(j)) { seen.add(j); area.push(j); }
-      const n = area.some(j => map.rivers?.[j]?.length) ? RIVER_DETAIL : 6;
+      const n = area.some(j => map.rivers?.[j]?.length || map.improvements?.[j]) ? RIVER_DETAIL : 6;
       for (const j of area) hillDetailOf.set(j, n);
     }
     return hillDetailOf.get(i);
@@ -658,8 +698,10 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
       // som såg ut som små träd, är borttagna – Gustafs beslut 2026-12-03)
       addHill(i, x, z);
       const heightAt = (dx, dz) => hillSurface(i, x, z, dx, dz);
+      const camp = campAt(i, x, z);
       for (const [dx, dz] of spots(4 + Math.floor(rng() * 3), 0.25, 0.85)) {
         const s = 0.55 + rng() * 0.6;
+        if (camp && Math.hypot(dx - camp.x, dz - camp.z) < camp.r + 0.06) { rng(); pick(T.hillStones); continue; }   // inga stenar i byggnaden
         rocks.push({ m: matrix(x + dx, y + heightAt(dx, dz) - 0.01, z + dz, s, s * 0.8, s, rng() * 6), c: pick(T.hillStones) });
       }
     } else if (look.decor === "tundra") {
@@ -738,6 +780,7 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
   }
 
   // Förädlade rutor: en byggnad bredvid resursen (gård, tält med hägn, stuga, stenbrott, gruva)
+  const campTops = new Map();   // ruta → där flaggan står på avsatsen
   for (const [k, res] of Object.entries(map.improvements ?? {})) {
     const i = Number(k), t = map.terrain[i];
     const kind = resourceInfo(res)?.improvement;
@@ -746,10 +789,16 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
     const { x, z } = grid.pos(q, row);
     const building = makeImprovementMarker(kind);
     building.position.set(x + 0.22, standHeight(t), z - 0.34);
-    // på en kulle: på kullens yta (den lägsta punkten under jordplattan, så att inget svävar; Gustafs önskemål 2026-12-17)
+    // på en kulle: på en avsats i kullen (campAt; Gustafs önskemål 2026-12-19; förut på den lägsta punkten,
+    // så att byggnaden sjönk in i kullen)
     if (terrainInfo(t).look?.decor === "hills") {
-      const pts = [[0, 0], ...[0, 1, 2, 3, 4, 5].map(k => [0.24 * Math.cos(k * Math.PI / 3), 0.24 * Math.sin(k * Math.PI / 3)])];
-      building.position.y = LAND_TOP + 0.003 + Math.min(...pts.map(([dx, dz]) => hillSurface(i, x, z, 0.22 + dx, -0.34 + dz)));
+      const c = campAt(i, x, z);
+      const terrace = makeTerrace(c.r, (dx, dz) => hillSurface(i, x, z, c.x + dx, c.z + dz));
+      terrace.mesh.position.set(x + c.x, LAND_TOP + 0.003, z + c.z);
+      terrace.mesh.userData.fogTile = i;
+      group.add(terrace.mesh);
+      building.position.set(x + c.x, LAND_TOP + 0.003 + terrace.height, z + c.z);
+      campTops.set(i, { x: c.x + 0.14, y: building.position.y, z: c.z - 0.08 });
     }
     building.userData.fogTile = i;
     group.add(building);
@@ -843,6 +892,8 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
       return best;
     },
     riverWidth: RIVER_W,
+    // flaggans plats vid en förädling på en kulle (x, z från rutans mitt, y = höjden), eller null
+    campFlag: i => campTops.get(i) ?? null,
     hillHeight(i, lx, lz) {
       if (!isHillTile(i)) return null;
       const { x, z } = grid.pos(grid.coord(i).q, grid.coord(i).r);

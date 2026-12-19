@@ -329,6 +329,43 @@ const BUILDINGS = {
   },
 };
 
+// Planen under en förädling på en kulle (Gustafs önskemål 2026-12-19): en plan yta i höjd med den högsta marken under byggnaden
+// (kullen är redan utplanad där, campAt i terrain.js),
+// med en sluttande kant ned till marken runt om, så att inget sjunker in i kullen och inget svävar. groundAt(dx, dz) = markens
+// höjd runt byggnadens mitt. Ger { mesh, height }; mesh ska stå på höjd 0 (samma nolla som groundAt).
+const CAMP_R = { mine: 0.33, copperMine: 0.33, quarry: 0.33, pasture: 0.33 };   // byggnadens yta; övriga har hägn längre ut
+export const campRadius = kind => CAMP_R[kind] ?? 0.4;
+export function makeTerrace(R, groundAt) {
+  const N = 14;
+  let height = groundAt(0, 0);
+  for (let ring = 1; ring <= 4; ring++) for (let k = 0; k < 16; k++) {
+    const a = k / 16 * Math.PI * 2, r = R * ring / 4;
+    height = Math.max(height, groundAt(Math.cos(a) * r, Math.sin(a) * r));
+  }
+  height += 0.004;
+  const top = [], foot = [];
+  for (let k = 0; k < N; k++) {
+    const a = -k / N * Math.PI * 2, r = R * (1 + 0.035 * Math.sin(k * 2.4) + 0.025 * Math.sin(k * 4.1)), c = Math.cos(a), s = Math.sin(a);
+    top.push([c * r, height, s * r]);
+    // foten ligger längre ut ju högre kanten är, och en bit under markytan
+    const drop = Math.max(0, height - groundAt(c * r, s * r)), f = r + 0.015 + drop * 0.45;
+    foot.push([c * f, groundAt(c * f, s * f) - 0.03, s * f]);
+  }
+  const mesh = (color, tris) => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(tris.flat(2), 3));
+    g.computeVertexNormals();
+    const m = part(g, color);
+    m.receiveShadow = true;
+    m.userData.ownGeometry = true;   // tas bort med kartan (dispose)
+    return m;
+  };
+  const g = new THREE.Group(), next = k => (k + 1) % N;
+  g.add(mesh(B.pit, top.map((p, k) => [[0, height, 0], p, top[next(k)]])),
+    mesh(B.terrace, top.flatMap((p, k) => [[p, foot[k], foot[next(k)]], [p, foot[next(k)], top[next(k)]]])));
+  return { mesh: g, height };
+}
+
 // Byggnaden för en förädlad ruta (look-fältet improvement i resources.js; okänd form: ett staket)
 export function makeImprovementMarker(kind) {
   const g = new THREE.Group();

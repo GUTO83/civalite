@@ -215,3 +215,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   (`TUNIC` i models.js) i stället för spelarfärg. Sockeln och bågskyttens pannband är kvar i spelarfärg.
 - Gustafs önskemål 2026-12-19 (v0.578): havet ljusare djupblått (0x266da6/0x2973ae, förut 0x1b4f80/0x1d5486), fortfarande tydligt mörkare
   än kustvattnet. Havsytan utanför kartan har samma färg.
+- Gustafs önskemål 2026-12-19 (v0.580, ändrar v0.517): utvinningar på kullar (gruva, koppargruva, stenbrott m.fl.) står på en avsats där
+  kullen är utplanad (`campAt`, `hillSurface` i terrain.js; `makeTerrace` i resources.js), så att de varken sjunker in eller svävar.
+  Går en flod nära väljs platsen längst från floden. Flaggan står på avsatsen (`campFlag`).
