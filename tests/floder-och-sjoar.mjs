@@ -3,7 +3,7 @@ import { gridOf } from "../src/shared/grid.js";
 import { isSea, TERRAIN } from "../src/shared/terrain.js";
 let bad = 0, oneWay = 0, intoLake = 0, lakesAdjRiver = 0, maps = 0;
 for (let s = 1; s <= 300; s++) {
-  const m = generateMap({ seed: s * 7777, shape: "pangea", size: ["small", "medium", "large"][s % 3] });
+  const m = generateMap({ seed: s * 7777, shape: "pangea", size: ["small", "medium", "mediumlarge", "large"][s % 4] });
   const g = gridOf(m); maps++;
   for (const [k, dirs] of Object.entries(m.rivers)) {
     const i = +k;

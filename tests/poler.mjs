@@ -2,7 +2,7 @@ import { createGame, reachableTiles } from "../src/shared/game.js";
 import { gridOf } from "../src/shared/grid.js";
 let iceSteps = 0, checked = 0, fullRows = 0, maps = 0;
 for (let g = 0; g < 100; g++) {
-  const st = createGame({ settings: { shape: "pangea", size: ["small", "medium", "large"][g % 3], players: 2 }, seed: g * 31 + 7 });
+  const st = createGame({ settings: { shape: "pangea", size: ["small", "medium", "mediumlarge", "large"][g % 4], players: 2 }, seed: g * 31 + 7 });
   const grid = gridOf(st.map); maps++;
   const row = r => st.map.terrain.slice(r * grid.width, (r + 1) * grid.width);
   if (row(0).every(t => t === "ice") && row(grid.height - 1).every(t => t === "ice")) fullRows++;

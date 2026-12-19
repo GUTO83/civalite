@@ -24,6 +24,7 @@ export { isPassable };
 export const MAP_SIZES = {
   small: { width: 18, height: 12, startSpread: 7, maxPlayers: 2 },    // 216 rutor
   medium: { width: 28, height: 17, startSpread: 10, maxPlayers: 4 },  // 476 rutor (förr 24 × 15)
+  mediumlarge: { width: 32, height: 20, startSpread: 11, maxPlayers: 5 },   // 640 rutor, mellanstor (Gustafs önskemål 2026-12-19)
   large: { width: 36, height: 22, startSpread: 12, maxPlayers: 6 },   // 792 rutor (förr 30 × 18)
 };
 

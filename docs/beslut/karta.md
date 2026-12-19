@@ -60,3 +60,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   skapas när spelet startar.
 - Gustaf 2026-12-18: avvakta med ett minimikrav på startplatserna (Claudes förslag: inom två rutor minst en skog, en kulle eller en
   skog till, och tre fält). Mätt på 300 kartor med tre spelare: 17 % av starterna saknar skog, 7 % både skog och kulle.
+- Gustafs önskemål 2026-12-19 (v0.630): ny kartstorlek Mellanstor (`mediumlarge`), 32 × 20 = 640 rutor, mellan Mellan (476) och Stor (792).
+  Claudes val: högst 5 spelare och `startSpread` 11.

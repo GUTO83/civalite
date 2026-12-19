@@ -5,7 +5,7 @@ import { GAME_SPEEDS, DEFAULT_SPEED } from "../shared/game.js";
 import { GAME_TEMPOS, DEFAULT_TEMPO } from "../shared/players.js";
 
 const SHAPE_TEXT = { pangea: ["Pangea", "En enda stor kontinent"] };
-const SIZE_TEXT = { small: "Liten", medium: "Mellan", large: "Stor" };
+const SIZE_TEXT = { small: "Liten", medium: "Mellan", mediumlarge: "Mellanstor", large: "Stor" };
 
 const $ = id => document.getElementById(id);
 
@@ -47,7 +47,7 @@ function buildChoices(el, options, label, field, available = () => true) {
 
 buildChoices($("shapes"), Object.keys(MAP_SHAPES), s => SHAPE_TEXT[s]?.[0] ?? s, "shape");
 buildChoices($("sizes"), Object.keys(MAP_SIZES), s => SIZE_TEXT[s] ?? s, "size");
-// Antal spelare: bara så många som kartstorleken rymmer går att välja (liten 2, mellan 4, stor 6)
+// Antal spelare: bara så många som kartstorleken rymmer går att välja (liten 2, mellan 4, mellanstor 5, stor 6)
 const maxPlayers = () => MAP_SIZES[settings.size].maxPlayers;
 function syncPlayers() {
   settings.players = Math.min(settings.players, maxPlayers());
