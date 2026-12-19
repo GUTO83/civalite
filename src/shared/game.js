@@ -189,9 +189,10 @@ export const BUILDINGS = {
   // Redskapsbod (Gustafs önskemål 2026-12-13): +2 produktion per runda (production; inte gånger hastigheten), kräver ingen
   // resurs. Kostnaden är Claudes förslag, som de andra byggnaderna.
   toolshed: { name: "Redskapsbod", cost: 30, production: 2, requires: "earlytools", requiresRules: 25,
-    icon: `<path d="M2 10.5L12 2l10 8.5V22H2z" fill="currentColor"/>
-      <g transform="translate(12.3 14) rotate(38) scale(1.2)" fill="rgba(17,27,38,.92)"><rect x="-1.15" y="-2.5" width="2.3" height="9.3" rx=".7"/>
-      <path d="M-4.3-5.6h5.6c1.6 0 2.9.7 3.6 2.2-1.2-.4-2.2-.3-3 .9h-6.2z"/></g>` },   // hus med en tydlig hammare (Gustafs önskemål 2026-12-19)
+    // hus med samma hammare, i samma färgton, som produktionen i boningens fönster (Gustafs önskemål 2026-12-19)
+    icon: `<path d="M1.5 10.5L12 1.5l10.5 9V22.5h-21z" fill="currentColor"/>
+      <g transform="translate(1.9 4.4) scale(.8)" color="#d2601f"><path d="M5 20.5l8.5-8.5" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/>
+      <path d="M10.2 6.6l4.6-3.3 6.4 6.4-3.3 4.6-2.2-2.2-1.3 1.3-2.9-2.9 1.3-1.3z" fill="currentColor"/></g>` },
   // Stenmur (Gustafs beslut 2026-12-18, regelversion 50): +50 % i försvar som pallisaden, kräver Stenhuggning och tar 1 sten
   // i anspråk. Murarna ersätter varandra (WALLS): byggs stenmuren där det står en pallisad rivs pallisaden när stenmuren
   // är klar, och tvärtom. Kostnaden är Claudes förslag.
