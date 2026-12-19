@@ -226,3 +226,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-19 (v0.593): båda bågskyttarnas bågarm är mer sträckt framåt, så att bågen hålls framför kroppen.
 
 - **Boning på en kulle** (fel rättat 2026-12-19, v0.598): kullens yta ritas även på boningens ruta, så att den hänger ihop med kullarna bredvid. Byns mark och flodens band är finare indelade där, annars sticker marken upp genom dem.
+- **Vägarna** (Gustafs önskemål 2026-12-19, v0.599): skarpa ytor, ljus mitt och mörka kanter, ingen toning ut i marken (den tonade vägen från 2026-12-18 såg suddig ut).
