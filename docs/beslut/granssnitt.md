@@ -191,3 +191,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   ("Boning 11") visas som "Stad 11" när ägaren är i tidiga antiken (`cityLabel`).
 - Fel rättat 2026-12-19 (v0.620): öppnades ett spel precis när en ny version lagts upp blandades gamla och nya filer ("Importing binding
   name … is not found"). Nu jämförs versionen när spelvyn hämtas, och sidan laddas om av sig själv (`loadMatching` i update.js, högst en gång per minut).
+- Gustafs önskemål 2026-12-19 (v0.637): texter till spelaren säger vilken enhet det är ("krigaren", "spjutmannen") i stället för "figuren" (`theUnit`,
+  `theUnitCap` i game.js); flera sorter: "stridande enheter", "civila enheter". Vakt: tests/enhetsnamn.mjs.

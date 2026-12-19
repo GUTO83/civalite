@@ -190,6 +190,11 @@ export const UNIT_TYPES = {
     icon: `<path d="M12 9v12.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
       <path d="M3 8.5c3-3.2 6-4.4 9-4.4s6 1.2 9 4.4c-3-1.4-6-2-9-2s-6 .6-9 2z" fill="currentColor"/>` },   // hacka
 };
+// Enhetens namn i bestämd form, för texter till spelaren: "krigaren" (Gustafs önskemål 2026-12-19: skriv vilken enhet det är, aldrig
+// "figuren"). u: en enhet eller dess typ; theUnitCap: med stor bokstav först i en mening
+const UNIT_THE = { spearman: "spjutmannen" };
+export const theUnit = u => { const t = u?.type ?? u, n = UNIT_TYPES[t]?.name; return UNIT_THE[t] ?? (n ? n.toLowerCase() + (/[aeiouyåäö]$/i.test(n) ? "n" : "en") : "enheten"); };
+export const theUnitCap = u => { const s = theUnit(u); return s[0].toUpperCase() + s.slice(1); };
 // Det boningar kan bygga, i den ordning valen visas
 export const BUILDABLE = ["warrior", "archer", "spearman", "galley", "worker", "settler"];
 // Byggnader (Gustafs beslut 2026-12-05): byggs i boningen som en enhet (city.build) och står sedan i
@@ -831,11 +836,11 @@ export function cancelWork(state, seat, unitId) {
 // En stridande figur som står på en bro (väg på en flodruta) kan förstöra den, oavsett vem som byggt den.
 // Arbetare bygger bara, de river inte (Gustafs beslut 2026-12-05). Rutan blir en flodruta utan väg igen. Påverkar inte relationen; tar figurens tur (Claudes val).
 export function bridgeProblem(world, unit) {
-  if (!UNIT_TYPES[unit.type]?.strength) return "Bara stridande figurer kan förstöra broar";
+  if (!UNIT_TYPES[unit.type]?.strength) return "Bara stridande enheter kan förstöra broar";
   const i = gridOf(world.map).index(unit.q, unit.r);
   if (!hasRiver(world.map, i) || !hasRoad(world, i)) return "Här finns ingen bro";
-  if (unit.raze) return "Figuren håller redan på att förstöra något";
-  if (!canAct(world, unit)) return "Figuren har inga förflyttningspoäng kvar";
+  if (unit.raze) return `${theUnitCap(unit)} håller redan på att förstöra något`;
+  if (!canAct(world, unit)) return `${theUnitCap(unit)} har inga förflyttningspoäng kvar`;
   return null;
 }
 export function destroyBridge(state, seat, unitId) {
@@ -851,7 +856,7 @@ export function destroyBridge(state, seat, unitId) {
   const units = state.units.map(u => { if (u.id !== unitId) return u; const { fortify, work, ...rest } = u; return { ...rest, mp: 0, riverStep: true, acted: true, raze: { kind: "bridge", tile: i } }; });
   const owner = razeOwner(state, unit, "bridge");
   const next = owner == null ? { ...state, units } : worsenRelation({ ...state, units }, seat, owner, "hostile");
-  return { state: next, event: { type: "raze", seat, payload: { unitId, kind: "bridge", tile: i, at: [unit.q, unit.r], ...(owner != null ? { owner } : {}) } } };
+  return { state: next, event: { type: "raze", seat, payload: { unitId, unitType: unit.type, kind: "bridge", tile: i, at: [unit.q, unit.r], ...(owner != null ? { owner } : {}) } } };
 }
 
 // ---- Träfästning (Gustafs beslut 2026-12-05) ----
@@ -986,15 +991,15 @@ export const isFortified = u => u.fortify === "done" || u.fortified === true;
 // Varför figuren inte kan förskansa sig, eller null om det går
 // world (spelet eller vyn): med extrasteget längs flod eller väg kvar går det också att förskansa sig (canAct)
 export function fortifyProblem(unit, world = null) {
-  if (!UNIT_TYPES[unit.type]?.strength) return "Bara figurer som kan strida kan förskansa sig";
+  if (!UNIT_TYPES[unit.type]?.strength) return "Bara stridande enheter kan förskansa sig";
   // Gustafs beslut 2026-12-17; ingen ny regelversion (ingen galär var förskansad)
   if (UNIT_TYPES[unit.type]?.naval) return "Sjöenheter kan inte förskansa sig";
   // inte heller landenheter på vattnet (kanot, eka eller ombord på galären; Gustafs beslut 2026-12-17, ingen ny regelversion:
   // det stoppar bara nya förskansningar)
   if (world?.map && isSea(world.map.terrain[gridOf(world.map).index(unit.q, unit.r)])) return "Enheter till havs kan inte förskansa sig";
-  if (unit.fortify === "done") return "Figuren är redan förskansad";
-  if (unit.fortify === "pending") return "Figuren förskansar sig redan";
-  if (!canAct(world, unit)) return "Figuren har inga förflyttningspoäng kvar";
+  if (unit.fortify === "done") return `${theUnitCap(unit)} är redan förskansad`;
+  if (unit.fortify === "pending") return `${theUnitCap(unit)} förskansar sig redan`;
+  if (!canAct(world, unit)) return `${theUnitCap(unit)} har inga förflyttningspoäng kvar`;
   return null;
 }
 
@@ -1010,13 +1015,13 @@ export function improvementOwner(world, i) {
   return id == null ? null : (world.cities ?? []).find(c => c.id === id)?.owner ?? null;
 }
 export function pillageProblem(world, unit) {
-  if (!UNIT_TYPES[unit.type]?.strength) return "Bara figurer som kan strida kan förstöra utvinningar";
+  if (!UNIT_TYPES[unit.type]?.strength) return "Bara stridande enheter kan förstöra utvinningar";
   const i = gridOf(world.map).index(unit.q, unit.r);
   if (!(world.improvements ?? world.map.improvements ?? {})[i]) return "Här finns ingen utvinning";
   const owner = improvementOwner(world, i);
   if (owner == null || owner === unit.owner) return "Bara andra spelares utvinningar kan förstöras";
-  if (unit.raze) return "Figuren håller redan på att förstöra något";
-  if (!canAct(world, unit)) return "Figuren har inga förflyttningspoäng kvar";
+  if (unit.raze) return `${theUnitCap(unit)} håller redan på att förstöra något`;
+  if (!canAct(world, unit)) return `${theUnitCap(unit)} har inga förflyttningspoäng kvar`;
   return null;
 }
 // Hur relationen till ägaren skulle ändras (för varningen; current(other) = relationen nu)
@@ -1051,7 +1056,7 @@ export function pillage(state, seat, unitId) {
   // redan nu, när förstörelsen börjar (det är då handlingen syns), och ägaren får veta det direkt.
   const units = state.units.map(u => { if (u.id !== unitId) return u; const { fortify, ...rest } = u; return { ...rest, mp: 0, riverStep: true, acted: true, raze: { kind: "improvement", tile: i } }; });
   const next = worsenRelation({ ...state, units }, seat, owner, inside ? "war" : "hostile");
-  return { state: next, event: { type: "raze", seat, payload: { unitId, kind: "improvement", tile: i, at: [unit.q, unit.r], resource, owner, inside } } };
+  return { state: next, event: { type: "raze", seat, payload: { unitId, unitType: unit.type, kind: "improvement", tile: i, at: [unit.q, unit.r], resource, owner, inside } } };
 }
 
 // När ägarens nästa tur börjar: figurer som bränner (unit.raze) och står kvar på rutan förstör det de bränner.
@@ -1074,11 +1079,11 @@ export function razeRelationRisks(world, unit, kind, current) {
   return owner == null ? [] : relationRisks([{ other: owner, to: "hostile" }], current);
 }
 export function destroyFortProblem(world, unit) {
-  if (!UNIT_TYPES[unit.type]?.strength || UNIT_TYPES[unit.type]?.civilian) return "Bara stridande figurer kan förstöra träfästningar";
+  if (!UNIT_TYPES[unit.type]?.strength || UNIT_TYPES[unit.type]?.civilian) return "Bara stridande enheter kan förstöra träfästningar";
   const i = gridOf(world.map).index(unit.q, unit.r);
   if (fortsOf(world)[i] == null) return "Här finns ingen träfästning";
-  if (unit.raze) return "Figuren håller redan på att förstöra något";
-  if (!canAct(world, unit)) return "Figuren har inga förflyttningspoäng kvar";
+  if (unit.raze) return `${theUnitCap(unit)} håller redan på att förstöra något`;
+  if (!canAct(world, unit)) return `${theUnitCap(unit)} har inga förflyttningspoäng kvar`;
   return null;
 }
 export function destroyFort(state, seat, unitId) {
@@ -1091,17 +1096,17 @@ export function destroyFort(state, seat, unitId) {
   const units = state.units.map(u => { if (u.id !== unitId) return u; const { fortify, work, ...rest } = u; return { ...rest, mp: 0, riverStep: true, acted: true, raze: { kind: "fort", tile: i } }; });
   const owner = razeOwner(state, unit, "fort");
   const next = owner == null ? { ...state, units } : worsenRelation({ ...state, units }, seat, owner, "hostile");
-  return { state: next, event: { type: "raze", seat, payload: { unitId, kind: "fort", tile: i, at: [unit.q, unit.r], ...(owner != null ? { owner } : {}) } } };
+  return { state: next, event: { type: "raze", seat, payload: { unitId, unitType: unit.type, kind: "fort", tile: i, at: [unit.q, unit.r], ...(owner != null ? { owner } : {}) } } };
 }
 // ---- Förstöra hamnar (Gustafs önskemål 2026-12-16) ----
 // Som en träfästning: en stridande figur som står på hamnens ruta (i båten) bränner den; klar när ägarens nästa tur börjar,
 // avbryts om figuren anfalls; någon annans hamn gör relationen fientlig.
 export function destroyHarborProblem(world, unit) {
-  if (!UNIT_TYPES[unit.type]?.strength || UNIT_TYPES[unit.type]?.civilian) return "Bara stridande figurer kan förstöra hamnar";
+  if (!UNIT_TYPES[unit.type]?.strength || UNIT_TYPES[unit.type]?.civilian) return "Bara stridande enheter kan förstöra hamnar";
   const i = gridOf(world.map).index(unit.q, unit.r);
   if (harborsOf(world)[i] == null) return "Här finns ingen hamn";
-  if (unit.raze) return "Figuren håller redan på att förstöra något";
-  if (!canAct(world, unit)) return "Figuren har inga förflyttningspoäng kvar";
+  if (unit.raze) return `${theUnitCap(unit)} håller redan på att förstöra något`;
+  if (!canAct(world, unit)) return `${theUnitCap(unit)} har inga förflyttningspoäng kvar`;
   return null;
 }
 export function destroyHarbor(state, seat, unitId) {
@@ -1114,7 +1119,7 @@ export function destroyHarbor(state, seat, unitId) {
   const units = state.units.map(u => { if (u.id !== unitId) return u; const { fortify, work, ...rest } = u; return { ...rest, mp: 0, riverStep: true, acted: true, raze: { kind: "harbor", tile: i } }; });
   const owner = razeOwner(state, unit, "harbor");
   const next = owner == null ? { ...state, units } : worsenRelation({ ...state, units }, seat, owner, "hostile");
-  return { state: next, event: { type: "raze", seat, payload: { unitId, kind: "harbor", tile: i, at: [unit.q, unit.r], ...(owner != null ? { owner } : {}) } } };
+  return { state: next, event: { type: "raze", seat, payload: { unitId, unitType: unit.type, kind: "harbor", tile: i, at: [unit.q, unit.r], ...(owner != null ? { owner } : {}) } } };
 }
 // Lämningar (Gustafs önskemål 2026-12-19): en förstörd fästning eller bro syns kvar som ruin men har inga egenskaper och håller
 // ingen resurs. state.wrecks: { rutindex: { fort?: "wood" | "stone", bridge?: "wood" | "stone" } } (map.wrecks i vyn). De försvinner när
@@ -1246,14 +1251,14 @@ export function unitHomeCity(world, unit) {
 // Varför figuren inte kan få utrustningen, eller null. world = tillståndet eller ägarens vy.
 export function equipProblem(world, unit, item, techs = []) {
   const e = EQUIPMENT[item];
-  if (!e || !e.units.includes(unit.type)) return "Figuren kan inte få den utrustningen";
+  if (!e || !e.units.includes(unit.type)) return `${theUnitCap(unit)} kan inte få den utrustningen`;
   const tech = equipTech(item, unit.type);
   if (!techs.includes(tech)) return `Kräver ${TECHS[tech]?.name ?? tech}`;
-  if (unit.gear?.[item]) return `Figuren har redan ${e.name.toLowerCase()}`;
-  if (!canAct(world, unit)) return "Figuren har inga förflyttningspoäng kvar";
+  if (unit.gear?.[item]) return `${theUnitCap(unit)} har redan ${e.name.toLowerCase()}`;
+  if (!canAct(world, unit)) return `${theUnitCap(unit)} har inga förflyttningspoäng kvar`;
   const home = unitHomeCity(world, unit);
-  if (!home) return "Figuren hör inte till någon boning";
-  if (!cityTerritory(world.map, home).includes(gridOf(world.map).index(unit.q, unit.r))) return `Figuren måste stå inom ${home.name}s gräns`;
+  if (!home) return `${theUnitCap(unit)} hör inte till någon boning`;
+  if (!cityTerritory(world.map, home).includes(gridOf(world.map).index(unit.q, unit.r))) return `${theUnitCap(unit)} måste stå inom ${home.name}s gräns`;
   if ((cityResourceBalance(world, home, techs)[e.resource]?.free ?? 0) < 1)
     return `Kräver 1 ${(resourceInfo(e.resource)?.name ?? e.resource).toLowerCase()} i ${home.name} (ingen ledig)`;
   return null;
@@ -2887,7 +2892,7 @@ export function endTurn(state, seat) {
 //    | { id, seat, type: "resigned", kicked? }   (en spelare har gett upp eller kickats)
 //    | { id, seat, type: "improved", resource, city, tile }   (egen arbetare har förädlat klart en ruta)
 //    | { id, seat, type: "pillaged", resource, at }   (bara till ägaren av den förstörda utvinningen; seat = den som förstörde)
-//    | { id, seat, type: "razing", resource, at }     (bara till ägaren: en figur har börjat bränna utvinningen)
+//    | { id, seat, type: "razing", ...(p.unitType ? { unitType: p.unitType } : {}), resource, at }     (bara till ägaren: en figur har börjat bränna utvinningen)
 //    | { id, seat, type: "attack", attacker, at, defender, civilians, attackerDied, defenderDied, moved, yourDamage?, dealtDamage? }].
 export const REPLAY_TYPES = ["move", "found_city", "attack", "diplomacy", "capture", "pillage", "raze", "resign", "end_turn"];
 // events kan börja med spelarens eget senaste turslut: där kan en förstörelse hos spelaren ha blivit klar
@@ -2928,8 +2933,8 @@ export function replayFor(events, seat) {
     // en figur har börjat bränna spelarens utvinning (klart när den förstörandes nästa tur börjar): ägaren får veta det
     if (e.type === "raze") {
       const p = e.payload ?? {};
-      if (p.kind === "improvement" && p.owner === seat) out.push({ id: e.id, seat: e.seat, type: "razing", resource: p.resource, at: p.at });
-      if ((p.kind === "bridge" || p.kind === "fort" || p.kind === "harbor") && p.owner === seat) out.push({ id: e.id, seat: e.seat, type: "razing", kind: p.kind, at: p.at });
+      if (p.kind === "improvement" && p.owner === seat) out.push({ id: e.id, seat: e.seat, type: "razing", ...(p.unitType ? { unitType: p.unitType } : {}), resource: p.resource, at: p.at });
+      if ((p.kind === "bridge" || p.kind === "fort" || p.kind === "harbor") && p.owner === seat) out.push({ id: e.id, seat: e.seat, type: "razing", ...(p.unitType ? { unitType: p.unitType } : {}), kind: p.kind, at: p.at });
       continue;
     }
     // förstörd förädling (spel från före v0.240, då det skedde direkt): ägaren får veta det (en ruta, spelas inte upp)

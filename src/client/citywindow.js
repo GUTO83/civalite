@@ -127,7 +127,7 @@ export function renderCityWindow(root, o) {
       const list = el("div", "cw-facts");
       for (const c of claims) {
         const row = el("div", "cw-row");
-        const name = c.kind === "gear" ? `${UNIT_TYPES[c.unitType]?.name ?? "Figur"} – ${EQUIPMENT[c.item]?.name.toLowerCase()}`
+        const name = c.kind === "gear" ? `${UNIT_TYPES[c.unitType]?.name ?? "Enhet"} – ${EQUIPMENT[c.item]?.name.toLowerCase()}`
           : c.kind === "unit" ? UNIT_TYPES[c.unitType]?.name ?? "Enhet"
           : c.kind === "building" ? BUILDINGS[c.building]?.name ?? c.building : c.kind === "bridge" ? (c.resource === "stone" ? "Stenbro" : "Bro") : c.resource === "stone" ? "Stenfästning" : "Träfästning";
         const left = el("span", "cw-claim");

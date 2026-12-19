@@ -73,7 +73,7 @@ for (let seed = 1; seed < 120 && cases < 3; seed++) {
   // en till får inte plats
   const w3 = { id: 601, owner: 0, type: "archer", ...g.coord(land), mp: 2, hp: 10 };
   ok(!reachableTiles({ ...st, units: [...st.units, w3] }, w3).has(coast), "bara en enhet ombord");
-  ok(attackProblem(st, st.units.find(u => u.id === 600), 0, 0) === "Figuren är ombord på en galär", "lasten kan inte anfalla");
+  ok(attackProblem(st, st.units.find(u => u.id === 600), 0, 0) === "Krigaren är ombord på en galär", "lasten kan inte anfalla");
   let threw2 = null;
   try { disbandUnit(st, 0, gal.id); } catch (e) { threw2 = e.message; }
   ok(threw2, "en lastad galär ska inte kunna upplösas");

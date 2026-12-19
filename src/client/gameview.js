@@ -16,7 +16,7 @@ import { sleep, glide, stepTo, lunge, shoot, growIn, point, tween } from "./rend
 import { reachableTiles, movesLeft, maxMoves, UNIT_TYPES, tileYields, tileMoveCost, hasRiver, hasFreshWater,
   foundCityProblem, cityYields, cityTerritory, borderOwners, citySize, CITY_NAME_MAX, buildTurnsLeft, speedFactor,
   improveProblem, IMPROVE_ROUNDS, researchPerRound, maxHp, unitHp, isFortified, fortifyProblem, fortifiesAtOnce, canAct, FORTIFY_BONUS, EQUIPMENT, equipTech, equipProblem, transferTargets, unitStrength, unitRangedStrength, unitHomeCity, resourcesOnTile,
-  WALL_RULES, wallOf, wallHp, wallMax, wallStrength, BUILDINGS as WALL_INFO, REPAIRS, BARE_CENTER_RULES, BUREAUCRACY, BUREAUCRACY_RULES, roadProblem, hasRoad, rulesAtLeast, unitBusy, enemyZocTiles, ROAD_ROUNDS, BUILDABLE, buildIcon, buildRequires, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, buildInfo, fortProblem, FORT_ROUNDS, bridgeProblem, destroyFortProblem, razeRelationRisks, improvementOwner, moveRelationRisks, attackRelationRisks, pillageProblem, pillageRelationRisks, isRanged, RELATION_NAMES, diplomacyChoices, diplomacyChoice, diplomacyDelayed, hasPassage, enemyOccupied, isCapital, foundRelationRisks, expandRelationRisks, improvementCity, cityResources, cityFood, unitUpkeep, foundedUpkeep, harborProblem, HARBOR_ROUNDS, destroyHarborProblem, harborShore, harborShores, harborOwner, replacedWall, BUILDINGS, FORT_KINDS, fortKind, BRIDGE_KINDS, bridgeKind } from "../shared/game.js";
+  theUnit, theUnitCap, WALL_RULES, wallOf, wallHp, wallMax, wallStrength, BUILDINGS as WALL_INFO, REPAIRS, BARE_CENTER_RULES, BUREAUCRACY, BUREAUCRACY_RULES, roadProblem, hasRoad, rulesAtLeast, unitBusy, enemyZocTiles, ROAD_ROUNDS, BUILDABLE, buildIcon, buildRequires, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, buildInfo, fortProblem, FORT_ROUNDS, bridgeProblem, destroyFortProblem, razeRelationRisks, improvementOwner, moveRelationRisks, attackRelationRisks, pillageProblem, pillageRelationRisks, isRanged, RELATION_NAMES, diplomacyChoices, diplomacyChoice, diplomacyDelayed, hasPassage, enemyOccupied, isCapital, foundRelationRisks, expandRelationRisks, improvementCity, cityResources, cityFood, unitUpkeep, foundedUpkeep, harborProblem, HARBOR_ROUNDS, destroyHarborProblem, harborShore, harborShores, harborOwner, replacedWall, BUILDINGS, FORT_KINDS, fortKind, BRIDGE_KINDS, bridgeKind } from "../shared/game.js";
 import { attackTargets, predictAttack, predictWall } from "../shared/combat.js";
 import { renderAttackWindow, renderWallAttack } from "./attackwindow.js";
 import { terrainInfo, FEATURES, isSea } from "../shared/terrain.js";
@@ -370,12 +370,12 @@ function announceDiplomacy() {
     }
     if (e.type === "razing" && (e.kind === "bridge" || e.kind === "fort" || e.kind === "harbor")) {   // din bro, träfästning eller hamn
       showNotice(`${who} har börjat bränna ${e.kind === "fort" ? "en fästning" : e.kind === "harbor" ? "en hamn" : "en bro"} hos dig!`,
-        "Den försvinner när deras nästa tur börjar. Anfall figuren innan dess så avbryts det.");
+        `Den försvinner när deras nästa tur börjar. Anfall ${theUnit(e.unitType)} innan dess så avbryts det.`);
       continue;
     }
     if (e.type === "razing") {   // en figur har börjat bränna (Gustafs önskemål 2026-12-07)
       showNotice(`${who} har börjat bränna en utvinning (${(resourceInfo(e.resource)?.name ?? e.resource ?? "").toLowerCase()}) hos dig!`,
-        "Den försvinner när deras nästa tur börjar. Anfall figuren innan dess så avbryts det.");
+        `Den försvinner när deras nästa tur börjar. Anfall ${theUnit(e.unitType)} innan dess så avbryts det.`);
       continue;
     }
     if (e.type === "pillaged") { showNotice(`${who} har förstört en utvinning (${(resourceInfo(e.resource)?.name ?? e.resource ?? "").toLowerCase()}) hos dig!`); continue; }
@@ -533,7 +533,7 @@ export function showGame(data, { keepCamera = false } = {}) {
     const me = pv.units.find(u => u.id === a.unitId);
     // enhetens sort, även när den fallit: då finns den bara i den förra vyn (Gustafs önskemål 2026-12-19)
     const myType = (me ?? shown.data?.view?.units?.find(u => u.id === a.unitId))?.type;
-    const mine = `Din ${(UNIT_TYPES[myType]?.name ?? "figur").toLowerCase()}`, parts = [];
+    const mine = `Din ${(UNIT_TYPES[myType]?.name ?? "enhet").toLowerCase()}`, parts = [];
     const out = data.attackOutcome;
     const w = out?.wall;   // muren anfölls också (regelversion 60)
     if (!me) parts.push(`${mine} föll i striden`);
@@ -541,11 +541,11 @@ export function showGame(data, { keepCamera = false } = {}) {
     else if (a.enemy != null) parts.push(`${mine} tog ${a.hp - unitHp(me)} i skada`);
     else if (w) parts.push(`${mine} anföll utan att skadas`);
     // skadan fienden tog (Gustafs önskemål 2026-12-15; servern skickar attackOutcome med svaret), i samma besked
-    if (out?.defender) parts.push(`fiendens ${(UNIT_TYPES[out.defender]?.name ?? "figur").toLowerCase()} tog ${out.toDefender} i skada${out.defenderDied ? " och föll" : " och står kvar"}`);
+    if (out?.defender) parts.push(`fiendens ${(UNIT_TYPES[out.defender]?.name ?? "enhet").toLowerCase()} tog ${out.toDefender} i skada${out.defenderDied ? " och föll" : " och står kvar"}`);
     else if (a.enemy != null && pv.units.some(u => u.id === a.enemy)) parts.push("fienden står kvar");
     if (w) parts.push(`${WALL_INFO[w.building].name.toLowerCase()}en i ${w.city} tog ${w.damage} i skada${w.hp ? ` och har ${w.hp} av ${w.max} kvar` : " och är nedslagen"}`);
     const killed = (a.targets ?? []).filter(t => !pv.units.some(u => u.id === t.id));
-    showToast([...(parts.length ? [parts.join(", ") + "."] : []), ...killed.map(t => destroyedText(UNIT_TYPES[t.type]?.name ?? "en figur", t.owner,
+    showToast([...(parts.length ? [parts.join(", ") + "."] : []), ...killed.map(t => destroyedText(UNIT_TYPES[t.type]?.name ?? "en enhet", t.owner,
       shown.data.view.cities.find(c => c.id === t.home)?.name))].join(" "));
   }
   if (shown.data && shown.code === game.code && shown.data.seat === seat) razedToast(shown.data.view, pv, seat);
@@ -1338,18 +1338,19 @@ function showAttackWindow(unit) {
   // bara civila figurer på rutan (arbetare, bosättare): ingen anfallsruta, anfallet sker direkt
   // (varningen om relationen visas fortfarande; Gustafs beslut 2026-12-05)
   if (wall && !prediction.military) {   // bara muren: ingen försvarar den
-    renderWallAttack($("attackWindow"), { wall, attackerName: UNIT_TYPES[unit.type]?.name ?? "Figur", wallName: WALL_INFO[wall.building].name,
+    renderWallAttack($("attackWindow"), { wall, attackerName: UNIT_TYPES[unit.type]?.name ?? "Enhet", wallName: WALL_INFO[wall.building].name,
       cityName: wall.city.name, owner: playerLabel(wall.city.owner), myColor: colorOf(unit.owner), theirColor: colorOf(wall.city.owner), onAttack, onCancel: cancelAttack });
     return;
   }
   if (!prediction.military) { onAttack(); return; }
-  const name = t => UNIT_TYPES[t]?.name ?? "Figur";
+  const name = t => UNIT_TYPES[t]?.name ?? "Enhet";
   const civs = prediction.civilians.map(u => name(u.type).toLowerCase()).join(" och ");
   renderAttackWindow($("attackWindow"), {
     prediction,
     attackerName: name(unit.type),
     defenderName: prediction.military ? name(prediction.military.type) : civs[0].toUpperCase() + civs.slice(1),
     defenderOwner: playerLabel(enemy.owner),
+    defenderThe: theUnit(prediction.military), civiliansThe: prediction.civilians.map(theUnit).join(" och "),
     myColor: colorOf(unit.owner), theirColor: colorOf(enemy.owner),
     cityName: (c => (c && c.owner !== unit.owner ? c.name : null))(cityAt(q, r)),
     wall, wallName: wall ? WALL_INFO[wall.building].name : null,
@@ -1368,8 +1369,8 @@ addEventListener("keydown", e => { if (e.key === "Escape" && pendingAttack) canc
 function fortifyControls(unit) {
   const span = (text, cls = "") => Object.assign(document.createElement("span"), { textContent: text, className: cls });
   const pct = Math.round(FORTIFY_BONUS * 100);
-  if (unit.fortify === "done") { panelHints.push("Går eller anfaller figuren bryts förskansningen."); return [span(`Förskansad: +${pct} % i försvar.`)]; }
-  if (unit.fortify === "pending") return [span("Förskansar sig – klar när din nästa tur börjar. Anfalls figuren innan dess avbryts det.")];
+  if (unit.fortify === "done") { panelHints.push(`Går eller anfaller ${theUnit(unit)} bryts förskansningen.`); return [span(`Förskansad: +${pct} % i försvar.`)]; }
+  if (unit.fortify === "pending") return [span(`Förskansar sig – klar när din nästa tur börjar. Anfalls ${theUnit(unit)} innan dess avbryts det.`)];
   if (!myTurn() || fortifyProblem(unit, shown.data.view)) return [];   // extrasteget kvar räcker (canAct)
   const btn = Object.assign(document.createElement("button"), { type: "button", className: "primary", textContent: "Förskansa" });
   btn.addEventListener("click", () => {
@@ -1379,15 +1380,15 @@ function fortifyControls(unit) {
     actions.onFortify(unit.id);
   });
   const now = fortifiesAtOnce(shown.data.view, unit);   // på en egen boning (regelversion 39)
-  return [withInfo(btn, now ? `+${pct} % i försvar. Tar figurens tur; på boningen gäller förskansningen och skölden direkt.`
-    : `+${pct} % i försvar. Tar figurens tur; förskansningen och skölden kommer när din nästa tur börjar. Anfalls figuren innan dess avbryts förskansningen.`)];
+  return [withInfo(btn, now ? `+${pct} % i försvar. Tar ${theUnit(unit)}s tur; på boningen gäller förskansningen och skölden direkt.`
+    : `+${pct} % i försvar. Tar ${theUnit(unit)}s tur; förskansningen och skölden kommer när din nästa tur börjar. Anfalls ${theUnit(unit)} innan dess avbryts förskansningen.`)];
 }
 // Förstöra en annan spelares förädling på rutan (Gustafs beslut 2026-12-05); varnar först om relationen blir sämre
 function pillageControls(unit) {
   const { view: pv } = shown.data;
   // bränner: en hel runda (Gustafs önskemål 2026-12-07)
   const span = text => Object.assign(document.createElement("span"), { textContent: text });
-  if (unit.raze) return [span(`${unit.raze.kind === "bridge" ? "Förstör bron" : unit.raze.kind === "fort" ? "Förstör träfästningen" : unit.raze.kind === "harbor" ? "Förstör hamnen" : "Förstör utvinningen"} – klart när din nästa tur börjar. Anfalls figuren innan dess avbryts det.`)];
+  if (unit.raze) return [span(`${unit.raze.kind === "bridge" ? "Förstör bron" : unit.raze.kind === "fort" ? "Förstör träfästningen" : unit.raze.kind === "harbor" ? "Förstör hamnen" : "Förstör utvinningen"} – klart när din nästa tur börjar. Anfalls ${theUnit(unit)} innan dess avbryts det.`)];
   if (!myTurn() || pillageProblem(pv, unit)) return [];
   const res = pv.map.improvements?.[tileIndex(unit.q, unit.r)];
   const btn = Object.assign(document.createElement("button"), { type: "button", className: "primary", textContent: "Förstör utvinningen" });
@@ -1404,7 +1405,7 @@ function pillageControls(unit) {
   });
   const pillageCity = improvementCity(pv, tileIndex(unit.q, unit.r)), pillageOwner = pv.cities.find(c => c.id === pillageCity)?.owner;
   return [withInfo(btn, `Utvinningen (${(resourceInfo(res)?.name ?? res ?? "").toLowerCase()}) försvinner och ${placeText("ägarens boning", pillageOwner)} förlorar resursen. `
-    + "Tar en hel runda: figuren bränner med en fackla och utvinningen försvinner när din nästa tur börjar. Anfalls figuren innan dess avbryts det. "
+    + `Tar en hel runda: ${theUnit(unit)} bränner med en fackla och utvinningen försvinner när din nästa tur börjar. Anfalls ${theUnit(unit)} innan dess avbryts det. `
     + "Inom ägarens gräns blir det krig, annars fientlighet (redan när du börjar).")];
 }
 // Utrustning (Gustafs beslut 2026-12-04): flintyxa och häst. Knapp per sak när spelaren har teknologin
@@ -1441,7 +1442,7 @@ function equipControls(unit) {
       btn.textContent = "Utrustar…";
       actions.onEquip(unit.id, g);
     });
-    out.push(withInfo(btn, (problem ? problem + " " : "") + `${e.name}: ${what}. Tar figurens tur; klar när din nästa tur börjar. Tar 1 ${resName} från ${home?.name ?? "hemboningen"} så länge figuren har den.`));
+    out.push(withInfo(btn, (problem ? problem + " " : "") + `${e.name}: ${what}. Tar ${theUnit(unit)}s tur; klar när din nästa tur börjar. Tar 1 ${resName} från ${home?.name ?? "hemboningen"} så länge ${theUnit(unit)} har den.`));
   }
   return out;
 }
@@ -1475,7 +1476,7 @@ function roadControls(unit) {
       } else go();
     });
     return [withInfo(btn, problem ?? (river ? `Tar ${ROAD_ROUNDS} rundor och 1 ${res} från arbetarens boning (hålls av bron)${rulesAtLeast(pv, 19) ? "; arbetaren förbrukas" : ""}. Bron räknas som väg, så vägen kan fortsätta på andra sidan.${here ? ` ${here.name}n som står här rivs när den nya är klar.` : ""}`
-      : `Tar ${ROAD_ROUNDS} rundor; längs vägen kostar ett steg som ett fält oavsett terräng, och figuren får ett steg till (som längs floden).`))];
+      : `Tar ${ROAD_ROUNDS} rundor; längs vägen kostar ett steg som ett fält oavsett terräng, och ${theUnit(unit)} får ett steg till (som längs floden).`))];
   });
 }
 // Förstöra bron figuren står på (bara stridande figurer, allas broar; Gustafs beslut 2026-12-05)
@@ -1490,7 +1491,7 @@ function bridgeControls(unit) {
     if (risks.length) warnRelation(risks, go); else go();
   });
   return [withInfo(btn, "Bron försvinner och floden måste korsas som vanligt igen. "
-    + "Tar en hel runda: bron försvinner när din nästa tur börjar. Anfalls figuren innan dess avbryts det. "
+    + `Tar en hel runda: bron försvinner när din nästa tur börjar. Anfalls ${theUnit(unit)} innan dess avbryts det. `
     + "Är bron någon annans blir relationen fientlig (redan när du börjar).")];
 }
 // Förstöra träfästningen figuren står på (stridande figurer, allas fästningar; Gustafs önskemål 2026-12-13)
@@ -1506,7 +1507,7 @@ function destroyFortControls(unit) {
     if (risks.length) warnRelation(risks, go); else go();
   });
   return [withInfo(btn, `${fname}en och dess försvarsbonus försvinner, och ${fres} den höll blir ledig${fres === "trät" ? "t" : ""}. `
-    + "Tar en hel runda: den försvinner när din nästa tur börjar. Anfalls figuren innan dess avbryts det. "
+    + `Tar en hel runda: den försvinner när din nästa tur börjar. Anfalls ${theUnit(unit)} innan dess avbryts det. `
     + `Är ${fname.toLowerCase()}en någon annans blir relationen fientlig (redan när du börjar).`)];
 }
 // Förstör hamnen (Gustafs önskemål 2026-12-16): som träfästningen
@@ -1520,7 +1521,7 @@ function destroyHarborControls(unit) {
     const risks = razeRelationRisks({ ...pv, cities: pv.cities }, unit, "harbor", relationNow);
     if (risks.length) warnRelation(risks, go); else go();
   });
-  return [withInfo(btn, "Hamnen försvinner. Tar en hel runda: den försvinner när din nästa tur börjar. Anfalls figuren innan dess "
+  return [withInfo(btn, `Hamnen försvinner. Tar en hel runda: den försvinner när din nästa tur börjar. Anfalls ${theUnit(unit)} innan dess `
     + "avbryts det. Är hamnen någon annans blir relationen fientlig (redan när du börjar).")];
 }
 // Träfästning (Gustafs beslut 2026-12-05) och stenfästning (2026-12-18, regelversion 50): en knapp per slag för arbetaren,
@@ -2551,7 +2552,7 @@ function onTile(tile, { orders = true, hitUnitId = null } = {}) {
     && shown.reach.get(tile.index)?.swap?.id === hitUnitId ? pv.units.find(u => u.id === hitUnitId) : null;
   if (swapWith) {
     const choose = () => { selectedId = hitUnitId; selectedTile = null; pendingAttack = null; drawSelection(); drawHud(); };
-    showNotice(`Byta plats med ${(UNIT_TYPES[swapWith.type]?.name ?? "figuren").toLowerCase()}?`, "", null, null,
+    showNotice(`Byta plats med ${theUnit(swapWith)}?`, "", null, null,
       { yes: () => giveOrder(tile), no: choose, yesText: "Byt plats", noText: "Välj den" });
     return;
   }
@@ -2697,7 +2698,7 @@ async function playReplay() {
     if (ev.type === "attack") {
       // anfall: kameran till rutan och vad som hände (skadan bara på egna figurer)
       const mine = (ev.defender?.owner ?? ev.civilians?.[0]?.owner ?? ev.wall?.owner) === shown.data.seat;
-      const name = t => UNIT_TYPES[t]?.name.toLowerCase() ?? "figur";
+      const name = t => UNIT_TYPES[t]?.name.toLowerCase() ?? "enhet";
       const target = ev.wall && !ev.defender ? `${WALL_INFO[ev.wall.building].name.toLowerCase()} i ${ev.wall.city}` : ev.defender ? name(ev.defender.type) : (ev.civilians ?? []).map(u => name(u.type)).join(" och ");
       let text = `${playerLabel(ev.seat)} anföll ${mine ? "din" : "en"} ${target}`;
       // egen figur: skadan den tog och skadan den gav tillbaka (Gustafs önskemål 2026-12-06)

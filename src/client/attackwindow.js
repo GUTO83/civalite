@@ -68,7 +68,7 @@ export function renderWallAttack(root, o) {
   sides.append(sideCard(w.attacker, { title: `Din ${o.attackerName.toLowerCase()}`, color: o.myColor, defending: false, ranged: w.ranged }), el("div", "aw-vs", "mot"), wall);
   const [lo, hi] = w.damage;
   body.append(sides, row("Väntad skada på muren", lo === hi ? String(lo) : `${lo}–${hi}`));
-  body.append(el("p", "cw-hint", "Ingen försvarar muren, så din figur tar ingen skada. Så länge muren står går det inte att inta platsen."));
+  body.append(el("p", "cw-hint", `Ingen försvarar muren, så din ${o.attackerName.toLowerCase()} tar ingen skada. Så länge muren står går det inte att inta platsen.`));
   const buttons = el("div", "choices aw-buttons"), go = el("button", "primary attack", w.ranged ? "Skjut" : "Anfall"), cancel = el("button", "secondary", "Avbryt");
   go.type = cancel.type = "button";
   go.addEventListener("click", () => { go.disabled = cancel.disabled = true; o.onAttack(null); });
@@ -102,7 +102,7 @@ export function renderAttackWindow(root, o) {
 
   if (!p.military) {
     body.append(el("p", "", `${o.defenderName}, ${o.defenderOwner}.`));
-    body.append(el("p", "cw-hint", `Civila figurer kan inte försvara sig: de förstörs och din ${o.attackerName.toLowerCase()} går in på rutan.`));
+    body.append(el("p", "cw-hint", `Civila enheter kan inte försvara sig: de förstörs och din ${o.attackerName.toLowerCase()} går in på rutan.`));
   } else {
     const ratio = p.attacker.strength / p.defender.strength, v = verdict(ratio, p.ranged);
     // sidorna bredvid varandra
@@ -124,13 +124,13 @@ export function renderAttackWindow(root, o) {
     label.append(el("span", "", `${num(p.attacker.strength)} mot ${num(p.defender.strength)}`), el("b", `aw-verdict ${v.cls}`, v.text));
     balance.append(bar, label);
     body.append(balance);
-    if (p.civilians.length && !p.ranged && !o.wall) body.append(el("p", "cw-hint", "Faller fienden förstörs också de civila figurerna på rutan."));
+    if (p.civilians.length && !p.ranged && !o.wall) body.append(el("p", "cw-hint", `Faller ${o.defenderThe} förstörs också ${o.civiliansThe} på rutan.`));
   }
 
   if (o.wall) {   // muren anfalls i samma anfall (regelversion 60, Gustafs beslut 2026-12-19)
     const [lo, hi] = o.wall.damage, d = o.wall.defender;
     body.append(row(`${o.wallName}: hälsa ${d.hp} av ${d.maxHp} · styrka ${num(d.strength)}`, `${lo === hi ? lo : `${lo}–${hi}`} i skada`));
-    body.append(el("p", "cw-hint", "Anfallet träffar både försvararen och muren. Muren skyddar försvararen så länge den har hälsa kvar, men skadar inte din figur."));
+    body.append(el("p", "cw-hint", `Anfallet träffar både ${o.defenderThe} och muren. Muren skyddar ${o.defenderThe} så länge den har hälsa kvar, men skadar inte din ${o.attackerName.toLowerCase()}.`));
   }
   const buttons = el("div", "choices aw-buttons");
   const cancel = el("button", "secondary", "Avbryt");
@@ -138,7 +138,7 @@ export function renderAttackWindow(root, o) {
   // mot en boning i närstrid: faller försvararen går figuren in, och sedan väljer man att ta över eller rasera
   // den (Gustafs beslut 2026-12-04)
   const gos = [[!p.military ? "Förstör" : p.ranged ? "Skjut" : "Anfall", null]];
-  if (o.cityName && !p.ranged) body.append(el("p", "cw-hint", o.wall ? `Faller både försvararen och muren går figuren in i ${o.cityName}.` : `Faller försvararen går figuren in i ${o.cityName}.`));
+  if (o.cityName && !p.ranged) body.append(el("p", "cw-hint", o.wall ? `Faller både ${o.defenderThe} och muren går din ${o.attackerName.toLowerCase()} in i ${o.cityName}.` : `Faller ${o.defenderThe} går din ${o.attackerName.toLowerCase()} in i ${o.cityName}.`));
   const goButtons = gos.map(([label, choice]) => {
     const b = el("button", "primary attack", label);
     b.type = "button";

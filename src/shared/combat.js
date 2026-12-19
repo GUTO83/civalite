@@ -5,7 +5,7 @@
 // En skadad figur slåss sämre. Når hälsan 0 dör figuren; dör försvararen går anfallaren in på
 // rutan. Civila figurer (bosättare, arbetare) kan inte strida: går en fiende in på deras ruta
 // förstörs de. Ett anfall tar resten av rundans förflyttning.
-import { reachableTiles, UNIT_TYPES, unitStrength, unitRangedStrength, movesLeft, maxHp, unitHp, visibleTiles, isFortified, FORTIFY_BONUS, isRanged, facingAngle, borderOwners, worsenRelation, relationBetween, rulesAtLeast, wallStands, wallOf, wallHp, wallMax, wallStrength } from "./game.js";
+import { theUnitCap, reachableTiles, UNIT_TYPES, unitStrength, unitRangedStrength, movesLeft, maxHp, unitHp, visibleTiles, isFortified, FORTIFY_BONUS, isRanged, facingAngle, borderOwners, worsenRelation, relationBetween, rulesAtLeast, wallStands, wallOf, wallHp, wallMax, wallStrength } from "./game.js";
 import { gridOf } from "./grid.js";
 import { terrainInfo, FEATURES } from "./terrain.js";
 import { makeRng } from "./rng.js";
@@ -202,9 +202,9 @@ export function hasLineOfSight(map, from, to) {
 
 // Varför figuren inte kan anfalla rutan, eller null om det går
 export function attackProblem(world, unit, q, r) {
-  if (!isMilitary(unit)) return "Bara figurer som kan strida kan anfalla";
-  if (unit.aboard != null) return "Figuren är ombord på en galär";
-  if (movesLeft(unit) <= 0) return "Figuren har inga förflyttningspoäng kvar";
+  if (!isMilitary(unit)) return "Bara stridande enheter kan anfalla";
+  if (unit.aboard != null) return `${theUnitCap(unit)} är ombord på en galär`;
+  if (movesLeft(unit) <= 0) return `${theUnitCap(unit)} har inga förflyttningspoäng kvar`;
   const grid = gridOf(world.map);
   const dist = grid.dist(unit, { q, r });
   const ranged = isRanged(unit);
@@ -220,11 +220,11 @@ export function attackProblem(world, unit, q, r) {
   const { military, civilians } = enemiesAt(world, unit.owner, i);
   const wall = wallTarget(world, unit.owner, i);
   if (!military && !civilians.length && !wall) return "Det finns ingen fiende där";
-  if (ranged && !military && !wall) return "Distansanfall träffar bara figurer som kan strida";
+  if (ranged && !military && !wall) return "Distansanfall träffar bara stridande enheter";
   // närstrid: figuren måste ha kunnat gå in på rutan om fienden inte stått där (Gustafs beslut 2026-12-04)
   if (!ranged) {
     const empty = { ...world, units: (world.units ?? []).filter(u => u.owner === unit.owner || grid.index(u.q, u.r) !== i) };
-    if (!reachableTiles(empty, unit, { attackAt: i, ignoreWalls: !!wall }).has(i)) return "Figuren har inte förflyttning nog för att gå in på rutan";
+    if (!reachableTiles(empty, unit, { attackAt: i, ignoreWalls: !!wall }).has(i)) return `${theUnitCap(unit)} har inte förflyttning nog för att gå in på rutan`;
   }
   return null;
 }
