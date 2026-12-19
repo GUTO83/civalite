@@ -75,6 +75,8 @@ import { GAME_TEMPOS } from "./players.js";
 //      till andra landrutor som från vattnet annars (Gustafs beslut 2026-12-17; version 45: alla landrutor intill hamnen)
 //  45: hästar ger +1 produktion till boningen om den har minst en, som trä (productionRules i resources.js;
 //      Gustafs beslut 2026-12-17; version 44: hästar gav ingen produktion)
+//  57: boningens egen ruta ger varken mat eller produktion; boningen har ändå minst 1 produktion (BARE_CENTER_RULES; Gustafs
+//      beslut 2026-12-19; version 56: rutans mat och produktion, minst 1 produktion på rutan)
 //  56: byråkrati: varje boning som inte är sammanknuten med ägarens säte (väg eller flod) ger −1 mat, −1 produktion och
 //      −1 forskning i alla ägarens boningar, dock aldrig under 1 (looseCities, bureaucracyCost; Gustafs beslut 2026-12-19)
 //  55: Beridet bågskytte kräver också Pilbåge (requires55 i techs.js; Gustafs beslut 2026-12-19; version 54: bara Hästridning)
@@ -120,7 +122,7 @@ import { GAME_TEMPOS } from "./players.js";
 //      första steg med alla poäng kvar (Gustafs önskemål 2026-12-15; version 28: som andra steg)
 //  28: en boning som anläggs av en bosättare med hemboning kostar den hemboningen FOUNDED_FOOD (2) mat per runda så länge båda
 //      har samma ägare (city.founder), och en bosättare kan inte överlåtas till en annan boning (Gustafs beslut 2026-12-15)
-export const RULES_VERSION = 56;
+export const RULES_VERSION = 57;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const UNIT_SIGHT = 2;   // pjäser från regelversion 49 (Gustafs beslut 2026-12-18); boningar ser fortfarande SIGHT
@@ -381,6 +383,9 @@ export function expandBorder(state, seat, cityId, q, r) {
 // Boningens egen ruta ger alltid minst så här mycket (som stadsrutan i Civ), så att en
 // boning bland bara fält också kan bygga något
 export const CITY_CENTER_MIN = { food: 0, production: 1 };
+// Regelversion 57 (Gustafs beslut 2026-12-19): rutans mat och produktion försvinner när boningen anläggs (resursen försvann redan
+// förut); kulle och flod ger bara försvar och utseende. Boningen har alltid minst CITY_MIN_PRODUCTION, annars kunde den aldrig bygga.
+export const BARE_CENTER_RULES = 57, CITY_MIN_PRODUCTION = 1;
 
 // Vad boningen samlar per runda. speed: spelets hastighetsfaktor (speedFactor), som
 // produktionen multipliceras med.
@@ -397,8 +402,9 @@ export function cityYields(map, city, speed = 1, resources = null, blocked = nul
   let food = 0, production = 0;
   for (const [r, n] of Object.entries(resources ?? {})) food += (resourceInfo(r)?.cityFood ?? 0) * n;
   food += PROJECTS[city.build]?.food ?? 0;   // projektet Samla mat
+  const bare = rules >= BARE_CENTER_RULES;
   for (const i of cityTiles(map, city)) {
-    if (blocked?.has(i)) continue;
+    if (blocked?.has(i) || (bare && i === center)) continue;
     const y = tileYields(map, i);
     food += i === center ? Math.max(y.food, CITY_CENTER_MIN.food) : y.food;
     production += i === center ? Math.max(y.production, CITY_CENTER_MIN.production) : y.production;
@@ -406,7 +412,7 @@ export function cityYields(map, city, speed = 1, resources = null, blocked = nul
   // byggnader som ger produktion (Redskapsbod +2), lagt till efter hastigheten
   const bonus = (city.buildings ?? []).reduce((sum, b) => sum + (BUILDINGS[b]?.production ?? 0), 0)
     + resourceProduction(resources, rules).reduce((sum, p) => sum + p.production, 0);   // trä och flinta (v33), efter hastigheten
-  const made = round1(production * speed + bonus), bureaucracy = bureaucracyCost(made, loose);
+  const made = Math.max(bare ? CITY_MIN_PRODUCTION : 0, round1(production * speed + bonus)), bureaucracy = bureaucracyCost(made, loose);
   return { food, production: round1(made - bureaucracy), ...(bureaucracy ? { bureaucracy } : {}) };
 }
 
@@ -464,8 +470,8 @@ export const FOUNDED_FOOD = 2;
 export const foundedUpkeep = (cities, city, rules = 1) => (rules >= 35 ? 0
   : (cities ?? []).filter(c => c.founder === city.id && c.owner === city.owner).length * FOUNDED_FOOD);
 // upkeep: maten enheterna kostar (unitUpkeep); loose: byråkratin (looseCities), som räknas in i det som äts
-export function cityFood(map, city, speed = 1, resources = null, blocked = null, upkeep = 0, loose = 0) {
-  const produced = cityYields(map, city, speed, resources, blocked).food;
+export function cityFood(map, city, speed = 1, resources = null, blocked = null, upkeep = 0, loose = 0, rules = 1) {
+  const produced = cityYields(map, city, speed, resources, blocked, rules).food;
   const base = citySize(city) * FOOD_PER_SIZE + upkeep, bureaucracy = bureaucracyCost(produced - base, loose);
   const eaten = base + bureaucracy;
   return { produced, eaten, upkeep, surplus: produced - eaten, ...(bureaucracy ? { bureaucracy } : {}) };
@@ -1447,8 +1453,8 @@ export function growCity(city, surplus) {
 
 // Hur det går för boningen: { kind: "grow" | "shrink" | "still", rounds } – rounds är antalet
 // rundor tills den växer eller krymper (null om den står still)
-export function growthOutlook(map, city, speed = 1, resources = null, blocked = null, upkeep = 0, loose = 0) {
-  const { surplus } = cityFood(map, city, speed, resources, blocked, upkeep, loose);
+export function growthOutlook(map, city, speed = 1, resources = null, blocked = null, upkeep = 0, loose = 0, rules = 1) {
+  const { surplus } = cityFood(map, city, speed, resources, blocked, upkeep, loose, rules);
   const food = city.food ?? 0, size = citySize(city);
   // regelversion 5 (boningen har city.store): förrådet fylls först och tas av vid brist; sedan varningstur, enhet, storlek
   if (city.store != null) {
@@ -2594,7 +2600,7 @@ export function endTurn(state, seat) {
     const res = cityResources(state, c, playerTechs(state, p));   // vilt och vete ger mat
     const blocked = enemyOccupied(state, p);   // rutor där en fiende i krig står ger inget (Gustafs önskemål 2026-12-06)
     const y = cityYields(state.map, c, speedFactor(state.settings), res, blocked, state.rulesVersion ?? 1, loose);
-    const { surplus } = cityFood(state.map, c, speedFactor(state.settings), res, blocked, unitUpkeep(next.units, c, state.rulesVersion ?? 1) + foundedUpkeep(state.cities, c, state.rulesVersion ?? 1), loose);
+    const { surplus } = cityFood(state.map, c, speedFactor(state.settings), res, blocked, unitUpkeep(next.units, c, state.rulesVersion ?? 1) + foundedUpkeep(state.cities, c, state.rulesVersion ?? 1), loose, state.rulesVersion ?? 1);
     // brist på mat när ägarens tur börjar (Gustafs beslut 2026-12-06): en slumpad enhet med boningen som hemboning
     // försvinner (en per tur, så länge bristen består); finns ingen sådan krymper boningen 1 (aldrig under 1). Claudes val:
     // förrådet av mat rörs inte den turen.

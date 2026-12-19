@@ -70,14 +70,14 @@ for (let g = 0; g < 20; g++) {
   state = foundCity(state, 0, settler.id).state;
   const c0 = state.cities[0];
   ok(c0.store === 0, "ny boning saknar förråd");
-  const prod = cityFood(state.map, c0, 1, cityResources(state, c0, []), null, 0).produced;
+  const prod = cityFood(state.map, c0, 1, cityResources(state, c0, []), null, 0, 0, state.rulesVersion).produced;
   const need = Math.max(0, Math.ceil(prod - 2)) + 3;
   const extra = Array.from({ length: need }, (_, k) => ({ id: 5000 + k, owner: 0, type: "warrior", q: c0.q, r: c0.r, home: c0.id }));
   state = { ...state, units: [...state.units.filter(u => u.home !== c0.id), ...extra], cities: state.cities.map(c => ({ ...c, store: STORE_MAX })) };
-  const deficit = -cityFood(state.map, state.cities[0], 1, cityResources(state, state.cities[0], []), null, unitUpkeep(state.units, state.cities[0])).surplus;
+  const deficit = -cityFood(state.map, state.cities[0], 1, cityResources(state, state.cities[0], []), null, unitUpkeep(state.units, state.cities[0]), 0, state.rulesVersion).surplus;
   const homed = () => state.units.filter(u => u.home === c0.id).length;
   const before = homed(), covered = Math.floor(STORE_MAX / deficit);
-  const out = growthOutlook(state.map, state.cities[0], 1, cityResources(state, state.cities[0], []), null, unitUpkeep(state.units, state.cities[0]));
+  const out = growthOutlook(state.map, state.cities[0], 1, cityResources(state, state.cities[0], []), null, unitUpkeep(state.units, state.cities[0]), 0, state.rulesVersion);
   ok(out.kind === "draw" && out.rounds === covered, `utsikten (${JSON.stringify(out)}, ${covered})`);
   const round = () => { state = endTurn(endTurn(state, 0).state, 1).state; };
   for (let k = 0; k < covered; k++) round();

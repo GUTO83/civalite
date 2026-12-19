@@ -16,7 +16,7 @@ import { sleep, glide, stepTo, lunge, shoot, growIn, point, tween } from "./rend
 import { reachableTiles, movesLeft, maxMoves, UNIT_TYPES, tileYields, tileMoveCost, hasRiver, hasFreshWater,
   foundCityProblem, cityYields, cityTerritory, borderOwners, citySize, CITY_NAME_MAX, buildTurnsLeft, speedFactor,
   improveProblem, IMPROVE_ROUNDS, researchPerRound, maxHp, unitHp, isFortified, fortifyProblem, fortifiesAtOnce, canAct, FORTIFY_BONUS, EQUIPMENT, equipTech, equipProblem, transferTargets, unitStrength, unitRangedStrength, unitHomeCity, resourcesOnTile,
-  BUREAUCRACY, BUREAUCRACY_RULES, roadProblem, hasRoad, rulesAtLeast, unitBusy, enemyZocTiles, ROAD_ROUNDS, BUILDABLE, buildIcon, buildRequires, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, buildInfo, fortProblem, FORT_ROUNDS, bridgeProblem, destroyFortProblem, razeRelationRisks, improvementOwner, moveRelationRisks, attackRelationRisks, pillageProblem, pillageRelationRisks, isRanged, RELATION_NAMES, diplomacyChoices, diplomacyChoice, diplomacyDelayed, hasPassage, enemyOccupied, isCapital, foundRelationRisks, expandRelationRisks, improvementCity, cityResources, cityFood, unitUpkeep, foundedUpkeep, harborProblem, HARBOR_ROUNDS, destroyHarborProblem, harborShore, harborShores, harborOwner, replacedWall, BUILDINGS, FORT_KINDS, fortKind, BRIDGE_KINDS, bridgeKind } from "../shared/game.js";
+  BARE_CENTER_RULES, BUREAUCRACY, BUREAUCRACY_RULES, roadProblem, hasRoad, rulesAtLeast, unitBusy, enemyZocTiles, ROAD_ROUNDS, BUILDABLE, buildIcon, buildRequires, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, buildInfo, fortProblem, FORT_ROUNDS, bridgeProblem, destroyFortProblem, razeRelationRisks, improvementOwner, moveRelationRisks, attackRelationRisks, pillageProblem, pillageRelationRisks, isRanged, RELATION_NAMES, diplomacyChoices, diplomacyChoice, diplomacyDelayed, hasPassage, enemyOccupied, isCapital, foundRelationRisks, expandRelationRisks, improvementCity, cityResources, cityFood, unitUpkeep, foundedUpkeep, harborProblem, HARBOR_ROUNDS, destroyHarborProblem, harborShore, harborShores, harborOwner, replacedWall, BUILDINGS, FORT_KINDS, fortKind, BRIDGE_KINDS, bridgeKind } from "../shared/game.js";
 import { attackTargets, predictAttack } from "../shared/combat.js";
 import { renderAttackWindow } from "./attackwindow.js";
 import { terrainInfo, FEATURES, isSea } from "../shared/terrain.js";
@@ -1085,7 +1085,7 @@ function drawHud() {
   // brist på mat (Gustafs beslut 2026-12-06): består den när nästa tur börjar försvinner en enhet eller boningen krymper
   for (const c of pv.cities.filter(c => c.owner === seat)) {
     const res = cityResources({ map: pv.map, cities: pv.cities }, c, pv.techs ?? []);
-    const { surplus } = cityFood(pv.map, c, speed(), res, enemyTiles(), unitUpkeep(pv.units, c, pv.rulesVersion ?? 1) + foundedUpkeep(pv.cities, c, pv.rulesVersion ?? 1), pv.loose?.length);
+    const { surplus } = cityFood(pv.map, c, speed(), res, enemyTiles(), unitUpkeep(pv.units, c, pv.rulesVersion ?? 1) + foundedUpkeep(pv.cities, c, pv.rulesVersion ?? 1), pv.loose?.length, pv.rulesVersion ?? 1);
     // regelversion 5: säg om förrådet räcker en tid (Gustafs önskemål 2026-12-10)
     const left = c.store != null ? Math.floor(c.store / -surplus) : 0;
     if (surplus < 0) warnings.push({ text: `${c.name} har brist på mat` + (left > 0 ? ` (förrådet räcker ${left === 1 ? "1 runda" : `${left} rundor`})` : ""), open: () => { openCityOverview(c); } });
@@ -1621,7 +1621,7 @@ function workerControls(unit) {
 function foundCityControls(unit) {
   const { view: pv } = shown.data;
   const problem = foundCityProblem({ map: pv.map, units: pv.units, cities: pv.cities }, unit);
-  const y = cityYields(pv.map, unit, speed());
+  const y = cityYields(pv.map, unit, speed(), null, null, pv.rulesVersion ?? 1);
   const here = problem ?? `En boning här samlar ${y.food} mat och ${num(y.production)} produktion per runda` + (hasFreshWater(pv.map, tileIndex(unit.q, unit.r)) ? " · färskvatten" : "")
     // byråkratin (regelversion 56)
     + (rulesAtLeast(pv, BUREAUCRACY_RULES) && pv.cities.some(c => c.owner === unit.owner) ? `. Tills den är sammanknuten med ditt säte med väg eller flod får alla dina boningar −${BUREAUCRACY} mat, produktion och forskning.` : "");
@@ -1714,7 +1714,7 @@ function drawCityBadges() {
 // förrådet inte räckte), eller den svälter redan
 function starvingNow(pv, c) {
   const res = cityResources({ map: pv.map, cities: pv.cities }, c, pv.techs ?? []);
-  const { surplus } = cityFood(pv.map, c, speed(), res, enemyTiles(), unitUpkeep(pv.units, c, pv.rulesVersion ?? 1) + foundedUpkeep(pv.cities, c, pv.rulesVersion ?? 1), pv.loose?.length);
+  const { surplus } = cityFood(pv.map, c, speed(), res, enemyTiles(), unitUpkeep(pv.units, c, pv.rulesVersion ?? 1) + foundedUpkeep(pv.cities, c, pv.rulesVersion ?? 1), pv.loose?.length, pv.rulesVersion ?? 1);
   return surplus < 0 || !!c.starving;
 }
 // mat (samma ax som ICONS.food i citywindow.js) med ett rött snedstreck över
@@ -1835,13 +1835,15 @@ function yieldMaterial(food, prod, res = []) {
   yieldMats.set(key, mat);
   return mat;
 }
+// en boplats ruta ger inget från regelversion 57
+const bareCenter = (pv, i) => rulesAtLeast(pv, BARE_CENTER_RULES) && pv.cities.some(c => tileIndex(c.q, c.r) === i);
 function drawYields(pv) {
   if (shown?.yields) { view.scene.remove(shown.yields); shown.yields = null; }
   if (!yieldsOn || !pv || !shown?.terrain) return;
   const grid = gridOf(pv.map), group = new THREE.Group();
   pv.map.terrain.forEach((t, i) => {
     if (t == null) return;
-    const { food, production } = tileYields(pv.map, i);
+    const { food, production } = bareCenter(pv, i) ? { food: 0, production: 0 } : tileYields(pv.map, i);
     // alla resurser spelaren känner till, även trä som följer av terrängen (Gustafs önskemål 2026-12-19)
     const res = resourcesOnTile(pv, i, pv.techs).filter(r => RESOURCE_ICONS[r]);
     if (!food && !production && !res.length) return;
@@ -2053,7 +2055,7 @@ function showTileInfo(panel, i) {
     { textContent: terrainInfo(t).name + (features.length ? ` med ${features.join(" och ")}` : "") + (titleRes.length ? ` · ${titleRes.join(", ")}` : "") });
   kids.push(title);
   const y = tileYields(pv.map, i);
-  kids.push(line(`${y.food} mat · ${y.production} produktion`));
+  kids.push(line(bareCenter(pv, i) ? "Rutan ger varken mat eller produktion" : `${y.food} mat · ${y.production} produktion`));
   if (inside) kids.push(line(inside));
   if (harbor) {
     const hCity = pv.cities.find(c => c.id === harbor.city);

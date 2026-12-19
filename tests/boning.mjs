@@ -39,7 +39,7 @@ for (let g = 0; g < 40; g++) {
   state = renamed;
 
   // insamling när turen avslutas
-  const y = cityYields(state.map, city);
+  const y = cityYields(state.map, city, 1, null, null, state.rulesVersion);
   if (y.food <= 0) { fails++; console.log("boningen ger ingen mat", g); }
   // (Gustafs beslut 2026-12-04: samlingen sker när ägarens nästa tur börjar, alltså när spelare 2 avslutat sin tur)
   res = endTurn(state, 0); events.push({ id: id++, ...res.event }); state = res.state;

@@ -210,3 +210,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   gäller överskottet, så byråkratin ger aldrig svält (en brist som redan finns lindras inte); förbindelsen får gå via andra egna boningar och
   blanda väg och flod; allas vägar och broar räknas men inte genom andras boningar; enheter på vägen bryter inget, bara att vägen eller
   bron förstörs; intagna boningar räknas som nya; floder kräver ingen teknologi. Version 55 och äldre: inget.
+- Gustafs beslut 2026-12-19 (v0.618, regelversion 57): när en boning anläggs försvinner rutans mat och produktion (resursen försvann
+  redan, se 2026-12-03). Kulle och flod på rutan ger bara utseende och försvar, som förut. Claudes val: boningen har alltid minst
+  1 produktion (`CITY_MIN_PRODUCTION`, Gustafs golv från byråkratin), annars kunde ungefär var tredje–fjärde startboning aldrig
+  bygga. Två startkrigare ger matbrist på ca 1 % av startplatserna (19 av 1800 i prov). Version 56 och äldre: som förut.

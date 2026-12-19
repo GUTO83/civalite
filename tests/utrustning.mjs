@@ -18,6 +18,7 @@ for (let g = 0; g < 30; g++) {
   delete state.amountSalt;   // en per utvunnen ruta här (mängderna 1–2 provas i resursmangd.mjs)
   const grid = gridOf(state.map);
   state = foundCity(state, 0, state.units.find(u => u.owner === 0 && u.type === "settler").id).state;
+  state.cities[0].store = 10;   // en mager startplats (regelversion 57) får inte svälta krigaren under testet
   const city = state.cities[0];
   const wid = state.units.find(u => u.owner === 0 && u.type === "warrior").id;
   const warrior = () => state.units.find(u => u.id === wid);

@@ -256,7 +256,7 @@ export function renderCityWindow(root, o) {
     const unitFood = unitUpkeep(o.units, city, o.rulesVersion ?? 1);   // enheterna kostar 1 mat var (Gustafs beslut 2026-12-06)
     const daughterFood = foundedUpkeep(o.cities, city, o.rulesVersion ?? 1);   // regelversion 28: 2 mat per boning dess bosättare anlagt
     const upkeep = unitFood + daughterFood;
-    const food = cityFood(map, city, speed, res, o.blocked, upkeep, loose);
+    const food = cityFood(map, city, speed, res, o.blocked, upkeep, loose, o.rulesVersion ?? 1);
     const foodBox = el("div", "cw-food");
     const top = el("div", "cw-row");
     const title = el("span", "amount");
@@ -282,7 +282,7 @@ export function renderCityWindow(root, o) {
       el("span", food.surplus < 0 ? "cw-lack" : "cw-surplus", food.surplus < 0 ? `${num(food.surplus)} underskott` : `+${num(food.surplus)} överskott`));
     // Tillväxt: överskottet samlas tills det når gränsen för nästa storlek (regelversion 5: när förrådet är fullt)
     const size = citySize(city), need = growthNeeded(size), stored = city.food ?? 0;
-    const out = growthOutlook(map, city, speed, res, o.blocked, upkeep, loose);
+    const out = growthOutlook(map, city, speed, res, o.blocked, upkeep, loose, o.rulesVersion ?? 1);
     const growRow = el("div", "cw-row");
     growRow.append(el("span", "", `Tillväxt till storlek ${size + 1}`), el("span", "cw-muted", `${num(stored)} av ${need}`));
     const growBar = el("div", "cw-bar grow");
