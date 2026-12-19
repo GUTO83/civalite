@@ -166,3 +166,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-19 (v0.577): vad spelaren redan fått visat (färdigforskade teknologier, diplomatirutor, uppspelningen av
   andras drag) sparas per spelare på servern (`game_players.seen`, `mark_seen`, `mergeSeen`), så att det inte kommer igen på en annan
   enhet. Webbläsarens minne finns kvar och fylls på från servern (`takeSeen`, `reportSeen`).
+- Gustafs önskemål 2026-12-19 (v0.579): namnskylten och produktionsknappen ligger alltid nedanför boningen på skärmen, även när kameran är
+  vriden (`placeNamePlates`, `PLATE_OUT`). Förut satt de fast på södra sidan, så att knappen kunde hamna mitt på boningen och skymma figurer.

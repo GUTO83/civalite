@@ -1048,7 +1048,8 @@ export function makeCityPiece(city, color, civ = null, groundAt = null, river = 
   const huts = (SETTLEMENT_BUILDERS[build] ?? SETTLEMENT_BUILDERS.huts)(color, hutGround ?? (() => 0), city.size ?? 1, hutRiver);
   huts.rotation.y = rot;
   const plate = makeNamePlate(city.name, city.size, color, false, !!city.capital);
-  plate.position.set(0, 0.1, 0.86);
+  plate.position.set(0, 0.1, PLATE_OUT);
+  root.userData.plate = plate;   // flyttas när kameran vrids (placeNamePlates i gameview.js)
   root.add(huts, plate);
   if (walled) {   // hyddorna lite mindre så att taken inte går igenom muren
     huts.scale.setScalar(0.85);
@@ -1359,6 +1360,7 @@ export function makeSettlement(color, ground = null, size = 1, river = null, sty
 const plates = new Map();
 // alert: ett rött utropstecken längst till höger (t.ex. när boningen inte bygger något).
 // capital: spelarens säte – en liten guldstjärna i skyltens övre vänstra hörn (Gustafs beslut 2026-12-06)
+export const PLATE_OUT = 0.86;   // skyltens avstånd från boningens mitt, mot kameran
 export function makeNamePlate(name, size, color, alert = false, capital = false) {
   const k = `${name}|${size}|${color}|${alert}|${capital}`;
   if (!plates.has(k)) {

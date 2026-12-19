@@ -8,7 +8,7 @@ import * as THREE from "three";
 import { DIRS as HEX_DIRS } from "../shared/hex.js";
 import { createScene } from "./render/scene.js";
 import { buildTerrain, makeSelectionRing, LAND_TOP, surfaceHeight } from "./render/terrain.js";
-import { makeUnit, setAfloat, putAboard, makeDust, addTorch, makeCityPiece, makePalisade, makeStoneWall, makeHarbor, makePillageRuins, makeFlag, makeRuins, makeNamePlate, addHealthBar, addStrengthBadge, addFortifyShield, animateShields, onModelsLoaded, makeArrow, PLAYER_COLORS } from "./render/models.js";
+import { makeUnit, setAfloat, putAboard, makeDust, addTorch, makeCityPiece, makePalisade, makeStoneWall, makeHarbor, makePillageRuins, makeFlag, makeRuins, makeNamePlate, PLATE_OUT, addHealthBar, addStrengthBadge, addFortifyShield, animateShields, onModelsLoaded, makeArrow, PLAYER_COLORS } from "./render/models.js";
 import { makeTileMark, makeLandingArrow, makeFootRing, pulseFootRing, makeMoveGlow, pulseMoveGlow } from "./render/markers.js";
 import { buildBorders, disposeBorders } from "./render/borders.js";
 import { setLoop, updateMotions } from "./render/motions.js";
@@ -447,6 +447,7 @@ export function showGame(data, { keepCamera = false } = {}) {
     onModelsLoaded(() => { if (shown && !replaying && !walking) { drawUnits(); drawSelection(); } });   // looks.js: modellfil klar
     setupCamDials();
     view.onFrame((dt, t) => {
+      placeNamePlates();
       placeCityBadges();
       syncCamDials();
       updateMotions(dt, t);   // figurernas rörelser (render/motions.js)
@@ -554,6 +555,7 @@ const speed = () => speedFactor(shown.data.view.settings);
 const cityAt = (q, r) => shown.data.view.cities.find(c => tileIndex(c.q, c.r) === tileIndex(q, r));
 
 // Boningen med namnskylten under sig (pjäsen byggs i render/models.js)
+const plateRoots = new Set();   // boningar vars namnskyltar följer kameran
 function placeSettlement(c) {
   // pallisaden ritas runt boningen och följer kullens yta (Gustafs beslut 2026-12-05)
   const i = tileIndex(c.q, c.r), base = shown.terrain.standAt(i);
@@ -566,6 +568,7 @@ function placeSettlement(c) {
   const { x, z } = tilePos(c.q, c.r);
   root.position.set(x, standY(c.q, c.r), z);
   root.traverse(o => { o.userData.tileIndex = tileIndex(c.q, c.r); });
+  if (root.userData.plate) plateRoots.add(root);
   return root;
 }
 
@@ -1645,7 +1648,7 @@ function drawCityBadges() {
     // till höger om namnskylten (Gustafs beslut 2026-12-03): skyltens mitt (som i makeCityPiece) och halva bredden
     const { x, z } = tilePos(c.q, c.r);
     const half = makeNamePlate(c.name, citySize(c), colorOf(c.owner), false, isCapital(pv.cities, c)).scale.x / 2;
-    shown.badges.push({ el: b, x, y: standY(c.q, c.r) + 0.1, z: z + 0.86, half });
+    shown.badges.push({ el: b, x, y: standY(c.q, c.r) + 0.1, z, half });
     els.push(b);
     // svält: ax med rött streck ovanför namnskylten (Gustafs önskemål 2026-12-10); öppnar boningens översikt
     if (starvingNow(pv, c)) {
@@ -1656,7 +1659,7 @@ function drawCityBadges() {
       m.title = `${c.name} har brist på mat`;
       m.setAttribute("aria-label", m.title);
       m.addEventListener("click", () => { if (!replaying && !walking) openCityOverview(c); });
-      shown.badges.push({ el: m, x, y: standY(c.q, c.r) + 0.1, z: z + 0.86, half: 0, above: true });
+      shown.badges.push({ el: m, x, y: standY(c.q, c.r) + 0.1, z, half: 0, above: true });
       els.push(m);
     }
   }
@@ -1683,6 +1686,22 @@ const HUNGER_LIFT = 36;   // px som svältmärket ligger ovanför skyltens mitt
 // Knapparna följer namnskyltens storlek när man zoomar (Gustafs önskemål 2026-12-18): knappen är BADGE_PLATE gånger så hög som
 // skylten. Måtten ovan gäller knappen i full storlek (40 px) och skalas likadant.
 const PLATE_H = 0.3, BADGE_PLATE = 1.5;   // skyltens höjd i världen (makeNamePlate)
+// Namnskylten ligger alltid nedanför boningen på skärmen, hur kameran än är vriden (Gustafs önskemål 2026-12-19): annars hamnade
+// produktionsknappen mitt på boningen och skymde figurerna. plateDir = riktningen längs marken mot den som tittar.
+const plateDir = new THREE.Vector3(0, 0, 1);
+function placeNamePlates() {
+  plateDir.setFromMatrixColumn(view.camera.matrixWorld, 1).negate().setY(0);   // kamerans nedåtriktning
+  if (plateDir.lengthSq() < 1e-6) plateDir.set(0, 0, 1);
+  plateDir.normalize();
+  for (const root of plateRoots) {
+    let top = root;
+    while (top.parent) top = top.parent;
+    // inte på kartan på ett tag: boningen har ritats om
+    root.userData.away = top === view.scene ? 0 : (root.userData.away ?? 0) + 1;
+    if (root.userData.away > 600) { plateRoots.delete(root); continue; }
+    root.userData.plate.position.set(plateDir.x * PLATE_OUT, 0.1, plateDir.z * PLATE_OUT);
+  }
+}
 function placeCityBadges() {
   if (!shown?.badges) return;
   const hide = !!replaying || $("gameView").hidden;
@@ -1693,7 +1712,7 @@ function placeCityBadges() {
   camUp.setFromMatrixColumn(view.camera.matrixWorld, 1);
   for (const b of shown.badges) {
     const p = nearX({ x: b.x, z: b.z }, view.controls.target.x);
-    badgeVec.set(p.x, b.y, b.z);
+    badgeVec.set(p.x + plateDir.x * PLATE_OUT, b.y, b.z + plateDir.z * PLATE_OUT);
     badgeEdge.copy(badgeVec).addScaledVector(camRight, b.half).project(view.camera);
     badgeTop.copy(badgeVec).addScaledVector(camUp, PLATE_H).project(view.camera);
     badgeVec.project(view.camera);
