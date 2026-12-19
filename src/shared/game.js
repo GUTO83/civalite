@@ -143,8 +143,12 @@ export const UNIT_TYPES = {
       <circle cx="6" cy="17.5" r="2.3" fill="currentColor"/><circle cx="13.5" cy="17.5" r="2.3" fill="currentColor"/>
       <path d="M16 12.5h4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>` },   // vagn
   warrior: { name: "Krigare", moves: 2, civilian: false, cost: 20, maxHp: 10, strength: 3,
-    icon: `<path d="M6 20.5l9-11" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
-      <ellipse cx="16.6" cy="7" rx="3.6" ry="4.6" transform="rotate(40 16.6 7)" fill="currentColor"/>` },   // klubba
+    // som det krigaren håller i (Gustafs önskemål 2026-12-19): en knölig träklubba som blir tjockare uppåt, från tidiga antiken svärdet
+    icon: `<g transform="translate(12 12) rotate(38)"><path d="M-1.4 11.2L-3.6-7.4C-4-13.2 4-13.2 3.6-7.4L1.4 11.2C1.2 12.6-1.2 12.6-1.4 11.2z" fill="currentColor"/>
+      <g fill="#8a5a34"><circle cx="-2.9" cy="-7.2" r="1.5"/><circle cx="2.8" cy="-4.6" r="1.5"/><circle cx="-2.1" cy="-1.8" r="1.3"/><circle cx=".6" cy="-9.2" r="1.2"/></g></g>`,
+    iconAncient: `<g transform="translate(12 12) rotate(38)" fill="currentColor"><path d="M0-12.5L2-9.3V4.2H-2V-9.3z"/>
+      <rect x="-5.2" y="4.2" width="10.4" height="2.1" rx=".8"/><rect x="-1.1" y="6.3" width="2.2" height="4"/><circle cy="11" r="1.7"/></g>
+      <path transform="translate(12 12) rotate(38)" d="M0-9.5V3.4" stroke="rgba(17,27,38,.45)" stroke-width=".8"/>` },
   // Bågskytt (Gustafs beslut): distansanfall – skjuter på fienden utan att själv ta skada (combat.js).
   // rangedStrength = styrkan när den skjuter, strength = när den själv blir anfallen; range = hur
   // långt den skjuter (2, men bara 1 om något som skymmer sikten står emellan). requires: teknologin
@@ -221,6 +225,11 @@ export const PROJECTS = {
 };
 export const PROJECT_LIST = ["gatherFood", "elderThinks"];
 export const isProject = type => !!PROJECTS[type];
+// Symbolen för det en boning bygger. era: ägarens era; från tidiga antiken har vissa enheter en annan (iconAncient)
+export const buildIcon = (type, era = null) => {
+  const info = buildInfo(type);
+  return (era && era !== "stone" ? info?.iconAncient : null) ?? info?.icon ?? "";
+};
 export const buildInfo = type => UNIT_TYPES[type] ?? BUILDINGS[type] ?? PROJECTS[type];
 // Figurer med distansanfall (bågskytt)
 export const isRanged = u => !!UNIT_TYPES[u.type]?.rangedStrength;

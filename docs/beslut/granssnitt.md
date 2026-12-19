@@ -177,3 +177,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs rättelse 2026-12-19 (v0.591): hammaren i redskapsbodens symbol är samma som produktionens (form och orange ton).
 - Gustafs rättelse 2026-12-19 (v0.592): hammaren i redskapsbodens symbol är svart, inte orange.
 - Gustafs önskemål 2026-12-19 (v0.595): Samla mat har samma symbol som mat i boningens fönster (gult ax), förut en droppe.
+- Gustafs önskemål 2026-12-19 (v0.596): krigarens symbol i produktionen är klubban figuren håller i (knölig, tjockare uppåt) i stenåldern
+  och svärdet från tidiga antiken (`iconAncient`, `buildIcon` i game.js; boningens ägares era avgör).
