@@ -2001,8 +2001,10 @@ function showTileInfo(panel, i) {
   // hamn på rutan: syns i rubriken och på en egen rad (Gustafs önskemål 2026-12-17)
   const harbor = pv.map.harbors?.[i];
   if (harbor) titleRes.unshift("Hamn");
+  // anlagd väg i rubriken: "Skog med väg · Vilt", över en flod "Fält med flod och bro" (Gustafs önskemål 2026-12-19)
+  const features = [river ? "flod" : null, !city && hasRoad(pv, i) ? (river ? "bro" : "väg") : null].filter(Boolean);
   const title = Object.assign(document.createElement(city ? "span" : "b"),
-    { textContent: terrainInfo(t).name + (river ? " med flod" : "") + (titleRes.length ? ` · ${titleRes.join(", ")}` : "") });
+    { textContent: terrainInfo(t).name + (features.length ? ` med ${features.join(" och ")}` : "") + (titleRes.length ? ` · ${titleRes.join(", ")}` : "") });
   kids.push(title);
   const y = tileYields(pv.map, i);
   kids.push(line(`${y.food} mat · ${y.production} produktion`));

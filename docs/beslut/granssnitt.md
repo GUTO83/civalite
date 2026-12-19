@@ -179,3 +179,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-19 (v0.595): Samla mat har samma symbol som mat i boningens fönster (gult ax), förut en droppe.
 - Gustafs önskemål 2026-12-19 (v0.596): krigarens symbol i produktionen är klubban figuren håller i (knölig, tjockare uppåt) i stenåldern
   och svärdet från tidiga antiken (`iconAncient`, `buildIcon` i game.js; boningens ägares era avgör).
+- Gustafs önskemål 2026-12-19 (v0.597): rutinfons rubrik säger om det finns en väg: "Skog med väg · Trä, Vilt"; där vägen korsar en flod
+  "Fält med flod och bro".
