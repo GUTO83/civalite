@@ -483,7 +483,8 @@ const TUNIC = 0xf7f4ec;   // vita tunikor, inte spelarfärg (Gustafs önskemål 
 const BRONZE = 0xb48a4a, LEATHER = 0x6b4a2e, HAIR_DARK = 0x3b2a1e, SHIELD_BROWN = 0x7a5232;
 // kopparvapen (Gustafs beslut 2026-12-17): polerad koppar på harnesk, hjälm, sköld, svärd och spjutspets. Ytan speglar en ljus himmel och
 // solen (`shine` i palette.js), så att den glimmar när man vrider kameran (Gustafs önskemål 2026-12-20)
-const COPPER = 0xe8904f, COPPER_RIM = 0xf0ac70, COPPER_BLADE = 0xffbe8a;
+// gyllene brons som på Gustafs förebild (2026-12-21; förut orangeröd koppar 0xe8904f)
+const COPPER = 0xc99a3e, COPPER_RIM = 0xd9b05a, COPPER_BLADE = 0xe8c574;
 const cpart = (geo, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, color = COPPER) => {
   const m = part(geo, color, x, y, z, rx, ry, rz);
   m.material = Object.assign(material(color, "shine"), PIECE_STENCIL);

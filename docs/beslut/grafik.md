@@ -254,3 +254,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-20 (v0.660): kopparns glans nedtonad (`shine`: mattare yta och svagare spegling, svagare sol och stråk i `skyGlow`).
 - Gustafs önskemål 2026-12-20 (v0.661): alla landenheters överkroppar är mjukt rundade med runda axlar, som kopparharnesket; grunden är `torso`
   i models.js (ytan `torso` i palette.js), använd den för nya enheter. Remmen över bröstet är ett band runt kroppen (`chestStrap`), bältena runda.
+- Gustafs önskemål 2026-12-21 (v0.668): kopparutrustningen i gyllene brons som på hans förebild (en mykensk bronsrustning):
+  `COPPER` 0xe8904f → 0xc99a3e, kant 0xd9b05a, klinga 0xe8c574. Namnet koppar i spelet är oförändrat; tackorna på kartan är som förut.
