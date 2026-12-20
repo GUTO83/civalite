@@ -75,6 +75,8 @@ import { GAME_TEMPOS } from "./players.js";
 //      till andra landrutor som från vattnet annars (Gustafs beslut 2026-12-17; version 45: alla landrutor intill hamnen)
 //  45: hästar ger +1 produktion till boningen om den har minst en, som trä (productionRules i resources.js;
 //      Gustafs beslut 2026-12-17; version 44: hästar gav ingen produktion)
+//  67: sten ger +1 produktion till boningen om den har minst en, som trä (productionRules i resources.js; Gustafs beslut
+//      2026-12-20; version 66: sten gav ingen produktion)
 //  66: skeppet måste ha minst SHIP_LOAD_MOVES (1) i förflyttning kvar för att landsätta eller ta ombord en enhet, även i egen hamn
 //      (reachableTiles; Gustafs beslut 2026-12-20; version 65: gick även utan)
 //  65: ombord på ett skepp bara från en landruta, inte från vattnet (reachableTiles; Gustafs beslut 2026-12-20; version 64: även från
@@ -140,7 +142,7 @@ import { GAME_TEMPOS } from "./players.js";
 //      första steg med alla poäng kvar (Gustafs önskemål 2026-12-15; version 28: som andra steg)
 //  28: en boning som anläggs av en bosättare med hemboning kostar den hemboningen FOUNDED_FOOD (2) mat per runda så länge båda
 //      har samma ägare (city.founder), och en bosättare kan inte överlåtas till en annan boning (Gustafs beslut 2026-12-15)
-export const RULES_VERSION = 66;
+export const RULES_VERSION = 67;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const UNIT_SIGHT = 2;   // pjäser från regelversion 49 (Gustafs beslut 2026-12-18); boningar ser fortfarande SIGHT

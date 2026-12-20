@@ -91,6 +91,10 @@ if (!resourceEffects("stone", { rulesVersion: 50 }).some(t => t.toLowerCase().in
   if (p({ wood: 1 }, 33) - p({}, 33) !== 1) { bad++; console.log("v33: ett trä ska ge +1"); }
   if (p({ wood: 3, flint: 2 }, 32) !== p({}, 32)) { bad++; console.log("v32: ingen produktion från resurser"); }
   if (!resourceEffects("flint", { rulesVersion: 33 }).some(t => t.includes("produktion"))) { bad++; console.log("flinta: förklaringen saknar produktion"); }
+  // sten: +1 produktion som trä från regelversion 67 (Gustafs beslut 2026-12-20)
+  if (p({ stone: 2 }, 67) - p({}, 67) !== 1 || p({ stone: 1, wood: 1 }, 67) - p({}, 67) !== 2) { bad++; console.log("v67: sten ska ge +1 oavsett antal"); }
+  if (p({ stone: 2 }, 66) !== p({}, 66)) { bad++; console.log("v66: sten ger ingen produktion"); }
+  if ([66, 67].map(rulesVersion => resourceEffects("stone", { rulesVersion }).some(t => t.includes("produktion"))).join() !== "false,true") { bad++; console.log("stenens förklaring"); }
   // hästar: +1 produktion som trä från regelversion 45 (Gustafs beslut 2026-12-17)
   if (p({ horse: 2 }, 45) - p({}, 45) !== 1) { bad++; console.log("v45: hästar ska ge +1 oavsett antal"); }
   if (p({ horse: 2 }, 44) !== p({}, 44)) { bad++; console.log("v44: hästar ger ingen produktion"); }

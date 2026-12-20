@@ -226,3 +226,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   golvet 1 per boning som förut. Maten är oförändrad, −1 med golv 0 (`bureaucracyPer`). UXAQ (från 62) och KBDT (från 63) lyftes till 64
   samma dag. Version 63 och äldre: −1.
   Når en kontinent isen kan den dela havet i två: hamnar vid skilda hav knyts inte samman (en galär kan inte heller gå mellan dem).
+- Gustafs beslut 2026-12-20 (v0.656, regelversion 67): sten ger +1 produktion till boningen om den har minst en, oavsett mängd och även i anspråk,
+  som trä (`productionRules` i resources.js). Version 66: ingen produktion. UXAQ och KBDT lyftes från 66 till 67 samma dag.
