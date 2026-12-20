@@ -8,7 +8,7 @@ import * as THREE from "three";
 import { DIRS as HEX_DIRS } from "../shared/hex.js";
 import { createScene, startRenderer } from "./render/scene.js";
 import { buildTerrain, makeSelectionRing, LAND_TOP, surfaceHeight } from "./render/terrain.js";
-import { makeUnit, setAfloat, putAboard, makeDust, addTorch, makeCityPiece, makePalisade, makeStoneWall, makeHarbor, makePillageRuins, makeFlag, makeRuins, makeNamePlate, PLATE_OUT, addHealthBar, addWallBar, addStrengthBadge, addFortifyShield, animateShields, onModelsLoaded, makeArrow, PLAYER_COLORS } from "./render/models.js";
+import { makeUnit, setAfloat, putAboard, makeDust, addTorch, makeCityPiece, makePalisade, makeStoneWall, makeHarbor, makeHarborWreck, makePillageRuins, makeFlag, makeRuins, makeNamePlate, PLATE_OUT, addHealthBar, addWallBar, addStrengthBadge, addFortifyShield, animateShields, onModelsLoaded, makeArrow, PLAYER_COLORS } from "./render/models.js";
 import { makeTileMark, makeLandingArrow, makeFootRing, pulseFootRing, makeMoveGlow, pulseMoveGlow } from "./render/markers.js";
 import { buildBorders, disposeBorders } from "./render/borders.js";
 import { setLoop, updateMotions } from "./render/motions.js";
@@ -495,7 +495,7 @@ export function showGame(data, { keepCamera = false } = {}) {
     + JSON.stringify(pv.map.resources ?? {}) + JSON.stringify(pv.map.improvements ?? {})
     + JSON.stringify(pv.map.roads ?? {}) + Object.entries(pv.map.harbors ?? {}).map(([k, h]) => `${k}:${h.pick ? "?" : h.shore ?? ""}`).join(",") + cityTiles.join(",")
     + "f" + Object.keys(pv.map.forts ?? {}).join(",")   // vägen går genom fästningens port
-    + "w" + Object.entries(pv.map.wrecks ?? {}).filter(([, w]) => w.bridge).map(([k, w]) => k + w.bridge).join(",")   // förstörda broar
+    + "w" + Object.entries(pv.map.wrecks ?? {}).filter(([, w]) => w.bridge || w.harbor != null).map(([k, w]) => `${k}${w.bridge ?? ""}${w.harbor ?? ""}`).join(",")   // förstörda broar och hamnar
     + Object.entries(pv.map.bridges ?? {}).filter(([, b]) => b?.kind === "stone").map(([k]) => k).join(",");   // stenbroar ritas i stenfärg
   if (!shown || shown.exploredKey !== exploredKey || shown.code !== game.code) {
     if (shown?.terrain) { view.scene.remove(shown.terrain.group); shown.terrain.dispose(); }
@@ -659,6 +659,15 @@ function drawUnits(hidden = null, hiddenCities = null) {
     ruin.position.set(x, base, z);
     ruin.traverse(o => { o.userData.tileIndex = i; });
     pieces.add(ruin);
+  }
+  // förstörda hamnar (map.wrecks, Gustafs önskemål 2026-12-20): på samma ställe och åt samma håll som hamnen stod
+  for (const [k, w] of Object.entries(pv.map.wrecks ?? {})) {
+    if (w.harbor == null || pv.map.harbors?.[k]) continue;
+    const i = Number(k), grid = gridOf(pv.map), a = grid.coord(i), b = grid.coord(w.harbor), at = tilePos(a.q, a.r), to = tilePos(b.q, b.r), wreck = makeHarborWreck();
+    wreck.position.set(at.x, 0.24, at.z);
+    wreck.rotation.y = Math.atan2(to.x - at.x, to.z - at.z);
+    wreck.traverse(o => { o.userData.tileIndex = i; });
+    pieces.add(wreck);
   }
   // hamnar: en träbrygga ut från stranden (Gustafs beslut 2026-12-16)
   // syns först när ägaren valt vilken landruta den ligger mot (Gustafs önskemål 2026-12-20)
@@ -2076,6 +2085,7 @@ function showTileInfo(panel, i) {
   // lämningar: bara en upplysning, de har inga egenskaper (Gustafs önskemål 2026-12-19)
   const wreck = pv.map.wrecks?.[i];
   if (wreck?.fort && !pv.map.forts?.[i]) titleRes.push(wreck.fort === "stone" ? "Förstörd stenfästning" : "Nedbränd träfästning");
+  if (wreck?.harbor != null && !pv.map.harbors?.[i]) titleRes.push("Förstörd hamn");
   // anlagd väg i rubriken: "Skog med väg · Vilt", över en flod "Fält med flod och bro" (Gustafs önskemål 2026-12-19)
   const features = [river ? "flod" : null, !city && hasRoad(pv, i) ? (river ? "bro" : "väg") : wreck?.bridge ? "förstörd bro" : null].filter(Boolean);
   const title = Object.assign(document.createElement(city ? "span" : "b"),

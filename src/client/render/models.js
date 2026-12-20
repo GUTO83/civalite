@@ -445,6 +445,38 @@ export function makeHarbor(color) {
   return g;
 }
 
+// Förstörd hamn (Gustafs önskemål 2026-12-20), som den förstörda bron: kajens ändar står kvar men mitten har rasat ned i vattnet, av
+// sjöboden återstår svedda väggar och fallna takbjälkar, och bryggan är av – en stump lutar ned i vattnet, pålarna står snett och
+// plankor flyter omkring. Ingen flagga. Samma origo och mått som makeHarbor.
+export function makeHarborWreck() {
+  const g = new THREE.Group();
+  const PLANK = 0x7a5a3c, PLANK2 = 0x84633f, POST = 0x4e3826, STONE = 0x85827a, SLAB = 0x9d968d, SLAB2 = 0x938c82, CHAR = 0x33291f, EMBER = 0x4a382a;
+  // kajen: två stumpar, och i gapet block på sned under och vid ytan
+  g.add(part(box(0.3, 0.07, 0.2), STONE, -0.34, 0.025, 0.77), part(box(0.36, 0.07, 0.2), STONE, 0.31, 0.025, 0.77));
+  for (const [k, dy, rx, rz] of [[0, 0, 0, 0], [1, 0, 0, 0.03], [2, -0.006, 0.05, -0.1], [6, -0.004, -0.04, 0.12], [7, 0, 0, 0], [8, 0, 0.03, -0.03]])
+    g.add(part(box(0.105, 0.016, 0.2), k % 2 ? SLAB : SLAB2, -0.44 + k * 0.11, 0.068 + dy, 0.77, rx, 0, rz));
+  for (const [x, y, z, s, a, b] of [[-0.13, 0.0, 0.76, 0.09, 0.4, 0.5], [-0.03, 0.012, 0.81, 0.1, -0.3, 0.9], [0.07, -0.004, 0.74, 0.085, 0.6, -0.5], [-0.07, -0.004, 0.64, 0.07, 0.8, 0.3],
+    [0.04, -0.006, 0.6, 0.055, -0.5, 1.1], [0.2, -0.004, 0.6, 0.05, 0.3, 0.7]]) g.add(part(box(s, s * 0.6, s * 0.8), STONE, x, y, z, a, b, a * 0.6));
+  for (const [x, rz] of [[-0.45, 0.1], [0.45, -0.35]]) g.add(part(cyl(0.016, 0.018, 0.05, 6), POST, x, 0.09, 0.68, 0, 0, rz));
+  // sjöboden: svedda väggrester och fallna bjälkar
+  const house = new THREE.Group();
+  house.add(part(box(0.2, 0.1, 0.018), CHAR, 0, 0.12, 0.06), part(box(0.018, 0.13, 0.13), EMBER, 0.09, 0.135, 0, 0, 0, -0.06), part(box(0.018, 0.05, 0.11), CHAR, -0.09, 0.1, 0.01));
+  for (const [x, y, z, len, ry, rz] of [[0, 0.13, 0.01, 0.24, 0.5, 0.45], [-0.02, 0.1, -0.03, 0.2, -0.4, 0.16], [0.03, 0.15, 0.03, 0.2, 1.2, -0.5]])
+    house.add(part(box(len, 0.018, 0.02), CHAR, x, y, z, 0, ry, rz));
+  house.add(part(box(0.11, 0.012, 0.09), 0x5a3f2a, -0.05, 0.094, -0.05, 0.2, 0.5, 0.1));       // en bit av taket
+  house.position.set(0.28, 0, 0.79);
+  g.add(house);
+  // bryggan: en stump som lutar ned i vattnet, sneda pålar och avbrutna stolpar
+  for (const [k, y, rx, rz] of [[0, 0.046, 0.12, 0], [1, 0.032, 0.22, 0.08], [2, 0.01, 0.34, -0.14]])
+    g.add(part(box(k === 2 ? 0.17 : 0.24, 0.018, 0.072), k % 2 ? PLANK : PLANK2, k === 2 ? -0.16 : -0.12, y, 0.63 - k * 0.08, -rx, 0, rz));
+  for (const [x, z, h, rx, rz] of [[-0.23, 0.6, 0.12, 0, 0.06], [-0.01, 0.6, 0.11, 0, -0.1], [-0.24, 0.4, 0.13, -0.25, 0.2], [0.0, 0.39, 0.08, 0.1, -0.35], [-0.21, 0.23, 0.1, -0.2, 0.3], [-0.03, 0.25, 0.14, 0.2, -0.16]])
+    g.add(part(cyl(0.015, 0.019, h, 6), z < 0.3 ? CHAR : POST, x, 0.01 + h * 0.2, z, rx, 0, rz));
+  // plankor som flyter i vattnet
+  for (const [x, z, ry, len, c] of [[0.16, 0.36, 0.7, 0.22, PLANK], [-0.4, 0.34, -0.5, 0.2, PLANK2], [-0.1, 0.08, 1.4, 0.24, PLANK], [0.3, 0.1, -0.2, 0.16, CHAR], [-0.34, 0.02, 0.4, 0.14, PLANK], [0.1, 0.2, -1.0, 0.13, PLANK2]])
+    g.add(part(box(len, 0.014, 0.05), c, x, 0.008, z, 0.05, ry, 0.04));
+  return g;
+}
+
 // Krigare i tidiga antiken (Gustafs önskemål 2026-12-15): vit tunika, läderbälte, sandalben, kort hår, kort
 // bronssvärd i höger hand och en rund brun sköld (bronsbuckla och kant) på vänster arm. Samma leder som grottmänniskan.
 const TUNIC = 0xf7f4ec;   // vita tunikor, inte spelarfärg (Gustafs önskemål 2026-12-18); sockeln visar ägaren

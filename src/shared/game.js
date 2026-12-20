@@ -1180,7 +1180,7 @@ export function destroyHarbor(state, seat, unitId) {
   return { state: next, event: { type: "raze", seat, payload: { unitId, unitType: unit.type, kind: "harbor", tile: i, at: [unit.q, unit.r], ...(owner != null ? { owner } : {}) } } };
 }
 // Lämningar (Gustafs önskemål 2026-12-19): en förstörd fästning eller bro syns kvar som ruin men har inga egenskaper och håller
-// ingen resurs. state.wrecks: { rutindex: { fort?: "wood" | "stone", bridge?: "wood" | "stone" } } (map.wrecks i vyn). De försvinner när
+// ingen resurs. state.wrecks: { rutindex: { fort?: "wood" | "stone", bridge?: "wood" | "stone", harbor?: landrutan bryggan gick ut från } } (map.wrecks i vyn). De försvinner när
 // en ny fästning respektive bro står klar på rutan eller en boning anläggs där. Återkallade försvinner helt (materialet tas hem).
 const addWreck = (wrecks, i, what, kind) => { wrecks[i] = { ...(wrecks[i] ?? {}), [what]: kind === "stone" ? "stone" : "wood" }; };
 const clearWreck = (wrecks, i, what) => {
@@ -1199,7 +1199,7 @@ function razeDone(state, p) {
     const { raze, ...rest } = u, i = raze.tile;
     if (grid.index(u.q, u.r) !== i) return rest;
     if (raze.kind === "harbor") {
-      if (harbors[i] != null) { delete harbors[i]; razed.push({ kind: "harbor", tile: i, at: [u.q, u.r], unitId: u.id }); }
+      if (harbors[i] != null) { wrecks[i] = { ...(wrecks[i] ?? {}), harbor: harborShore(state, i) }; delete harbors[i]; razed.push({ kind: "harbor", tile: i, at: [u.q, u.r], unitId: u.id }); }
     } else if (raze.kind === "fort") {
       if (forts[i] != null) { addWreck(wrecks, i, "fort", forts[i].kind); delete forts[i]; razed.push({ kind: "fort", tile: i, at: [u.q, u.r], unitId: u.id }); }
     } else if (raze.kind === "bridge") {
@@ -2833,6 +2833,7 @@ export function endTurn(state, seat) {
     else if (u.work.harbor) {   // hamnen står klar; arbetaren förbrukas
       // regelversion 54: bryggan läggs mot egen mark; finns flera rutor väljer spelaren (pick)
       const shores = rulesAtLeast(state, 54) ? [...harborShores(next, u.work.tile, u.owner)] : [];
+      clearWreck(wrecks, u.work.tile, "harbor");
       harbors[u.work.tile] = { city: u.work.city, ...(shores.length ? { shore: shores[0] } : {}), ...(shores.length > 1 ? { pick: true } : {}) };
       return null;
     }

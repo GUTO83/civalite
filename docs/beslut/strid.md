@@ -201,3 +201,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs beslut 2026-12-20 (v0.664, regelversion 71): bågskyttarna var för starka: distansstyrkan 2 i stenåldern och 3 från tidiga antiken
   (`rangedStrength71` plus eran), förut 3 och 4. Närstridsstyrkan (1 och 2), räckvidden och skotten mot murar räknas som förut, men med den nya
   styrkan. Även bågskyttar till häst. UXAQ och KBDT lyftes från 70 till 71 samma dag.
+- Gustafs önskemål 2026-12-20 (v0.665): en förstörd hamn syns kvar som lämning, som broarna: kajens mitt har rasat, sjöboden är svedd, bryggan är
+  av och plankor flyter i vattnet (`makeHarborWreck`; `state.wrecks[i].harbor` = landrutan bryggan gick ut från). Inga egenskaper; rutans rubrik
+  säger "Förstörd hamn", vägen dit ligger kvar, och lämningen försvinner när en ny hamn byggs på rutan. Ingen ny regelversion; hamnar som
+  förstörts före v0.665 har ingen lämning.

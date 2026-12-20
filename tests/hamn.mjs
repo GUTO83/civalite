@@ -1,6 +1,6 @@
 // Hamn (Gustafs beslut 2026-12-16): arbetaren bygger på kustvatten inom egen gräns med Segling; tar IMPROVE_ROUNDS rundor,
 // arbetaren förbrukas; via egen hamn går stridande enheter ut på vattnet och i land utan regelversion 29:s straff
-import { createGame, foundCity, startHarbor, harborProblem, destroyHarbor, destroyHarborProblem, endTurn, reachableTiles, cityTerritory, HARBOR_ROUNDS, playerView } from "../src/shared/game.js";
+import { createGame, foundCity, startHarbor, harborProblem, destroyHarbor, destroyHarborProblem, endTurn, reachableTiles, cityTerritory, HARBOR_ROUNDS, harborShore, playerView } from "../src/shared/game.js";
 import { gridOf } from "../src/shared/grid.js";
 let bad = 0, cases = 0;
 const ok = (c, m) => { if (!c) { bad++; console.log("fel:", m); } };
@@ -41,6 +41,13 @@ for (let seed = 1; seed < 80 && cases < 4; seed++) {
   ok(rz.relations?.["0-1"] === "hostile" || rz.relations?.["0-1"] === "war", `relationen ${rz.relations?.["0-1"]}`);
   rz = endTurn(endTurn(rz, 1).state, 0).state;   // spelare 1:s nästa tur börjar
   ok(!rz.harbors?.[coast], "hamnen ska vara förstörd");
+  // lämningen vet åt vilket håll hamnen stod, syns i vyn och försvinner när en ny hamn byggs (Gustafs önskemål 2026-12-20)
+  ok(rz.wrecks?.[coast]?.harbor === harborShore(st, coast) && playerView(rz, 0).map.wrecks[coast]?.harbor != null, "ingen lämning efter hamnen");
+  {
+    const builder = { id: 800, owner: 0, type: "worker", ...g.coord(coast), mp: 2, work: { tile: coast, harbor: true, left: 1, city: city.id } };
+    const again = endTurn({ ...rz, currentSeat: 1, units: [...rz.units.filter(u => u.id !== 700), builder] }, 1).state;
+    ok(again.harbors?.[coast] && !again.wrecks?.[coast], "lämningen finns kvar efter en ny hamn");
+  }
   const noHarbor = { ...st, harbors: {} };
   ok(!reachableTiles({ ...noHarbor, units: [inBoat] }, inBoat).has(land), "utan hamn: i land kräver alla poäng");
 }
