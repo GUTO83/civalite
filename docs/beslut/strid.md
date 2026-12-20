@@ -194,3 +194,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs beslut 2026-12-19 (v0.638, regelversion 62): en mur som repareras får hälsa drag för drag: dragets produktion som andel av hela
   byggkostnaden, gånger full hälsa (`repairWall`). Claudes tolkning: klar när muren är hel, så kostnaden följer skadan (ändrar "full kostnad oavsett
   skada"); hela hälsopoäng, resten sparas till nästa drag; det som lagats finns kvar om man byter bygge. C5TQ lyft från 61 till 62 samma dag.
+- Gustafs beslut 2026-12-20 (v0.662, regelversion 69): har boningen anfallits sedan ägarens förra tur går det varken att reparera muren eller
+  bygga en ny som ersätter den, även när muren redan var nedslagen (`wallWaits`; `city.wallHit` sätts vid alla anfall mot en boning med mur,
+  även en ruin). Claudes val: en pågående ny mur står still den rundan, som reparationen; samma spärr när muren skadats men står; en boning som
+  aldrig haft mur får börja bygga en som förut. Version 68: bara reparationen spärrades, och bara när muren själv tog skada.

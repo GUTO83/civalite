@@ -332,7 +332,9 @@ export function applyAttack(state, seat, unitId, q, r) {
     return u;
   });
   let next = { ...state, units, combats: combats + 1,
-    ...(wall ? { cities: state.cities.map(c => (c.id === wall.cityId ? { ...c, wallHp: wall.hp, wallHit: true } : c)) } : {}) };
+    ...(wall ? { cities: state.cities.map(c => (c.id === wall.cityId ? { ...c, wallHp: wall.hp, wallHit: true } : c)) }
+      // regelversion 69 (Gustafs beslut 2026-12-20): även ett anfall mot en boning med nedslagen mur hindrar arbetet på muren
+      : rulesAtLeast(state, 69) ? { cities: state.cities.map(c => (c.owner !== seat && wallOf(c) && grid.index(c.q, c.r) === to ? { ...c, wallHit: true } : c)) } : {}) };
   if (capturing) next.pendingCapture = { seat, tile: to };
   const explored = new Set(state.explored[seat]);
   for (const i of visibleTiles(next, seat)) explored.add(i);

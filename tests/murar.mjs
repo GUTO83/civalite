@@ -180,4 +180,34 @@ for (const [wall, start] of [["palisade", 0], ["palisade", 4], ["stonewall", 3]]
   assert.equal(c(endTurn({ ...at({}), rulesVersion: 61 }, 0).state).wallHp, 5); }
 assert.ok(!buildExists("repair_palisade", { rulesVersion: 59 }));
 assert.throws(() => setCityBuild({ ...game({ rules: 59, city: { wallHp: 3 } }), currentSeat: 1 }, 1, town.id, "repair_palisade"));
+// regelversion 69 (Gustafs beslut 2026-12-20): även ett anfall mot en boning med nedslagen mur hindrar reparation och en ny mur
+{
+  const next = st => endTurn(st, st.currentSeat).state, guard = unit(902, 1, "warrior", center), bow = unit(900, 0, "archer", around[0]);
+  const techs = base.techs.map(t => [...t, "woodworking", "masonry"]), stone = { improvements: { [around[2]]: "stone" }, improvedFor: { [around[2]]: town.id } };
+  const at = (rules, city = {}, wall = "palisade") => { const st = game({ rules, wall, units: [bow, guard], techs, city: { wallHp: 0, ...city }, ...stone });
+    return { ...st, map: { ...st.map, resources: { [around[2]]: "stone" } } }; };
+  const set = (st, build) => () => setCityBuild(st, 1, town.id, build);
+  const was = hit(at(69));
+  assert.equal(was.event.payload.wall, undefined);   // muren låg redan nere
+  let st = next(was.state);
+  assert.equal(c(st).wallHit, true);
+  for (const build of ["repair_palisade", "stonewall"]) assert.throws(set(st, build), /nyss anfallits/);
+  assert.doesNotThrow(set(st, "warrior"));
+  st = next(next(st));   // inget nytt anfall: nästa tur går båda
+  for (const build of ["repair_palisade", "stonewall"]) assert.doesNotThrow(set(st, build));
+  // en mur som står men anfallits hindrar också en ny mur; utan anfall går båda
+  const standing = next(hit(at(69, { wallHp: undefined })).state);
+  for (const build of ["repair_palisade", "stonewall"]) assert.throws(set(standing, build), /nyss anfallits/);
+  for (const build of ["repair_palisade", "stonewall"]) assert.doesNotThrow(set({ ...at(69), currentSeat: 1 }, build));
+  // version 68: som förut
+  const old = next(hit(at(68)).state);
+  for (const build of ["repair_palisade", "stonewall"]) assert.doesNotThrow(set(old, build));
+  // ett pågående murbygge står still en runda, även om det redan är betalt, och blir sedan klart
+  const going = next(hit(at(69, { build: "stonewall", buildClaim: "stone", production: 39 })).state);
+  assert.deepEqual([c(going).build, c(going).production, c(going).buildings], ["stonewall", 39, ["palisade"]]);
+  assert.deepEqual([c(next(next(going))).build, c(next(next(going))).buildings], [null, ["stonewall"]]);
+  assert.deepEqual(c(next(hit(at(68, { build: "stonewall", buildClaim: "stone", production: 39 })).state)).buildings, ["stonewall"]);
+  // en boning som aldrig haft någon mur märks inte
+  assert.equal(c(hit(at(69, { wallHp: undefined }, null)).state).wallHit, undefined);
+}
 console.log("murar: OK");

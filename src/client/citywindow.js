@@ -6,7 +6,7 @@
 //   Resurser:   vad boningen har (senare: föra över till andra boningar)
 // Fönstret ritas om från grunden varje gång (render); gameview.js håller reda på läget.
 import { cityHarbor, BUILDABLE, BUILDINGS, BUILDING_LIST, PROJECT_LIST, isProject, buildInfo, cityClaims, EQUIPMENT, UNIT_TYPES, buildProblem, cityYields, cityFood, citySize, buildTurnsLeft, cityTiles, unitUpkeep, foundedUpkeep, FOUNDED_FOOD, UNIT_FOOD, FOOD_PER_SIZE, isCapital,
-  growthNeeded, growthOutlook, storeMax, buildExists, cityResourceBalance, cityResources, buildResourceProblem, resourceEffects, withoutBuildClaim, resourceProduction, sizeProduction, REPAIRS, REPAIR_WAIT, REPAIR_STEP_RULES, repairLeft, repairOf, wallOf, wallHp, wallMax, wallStrength, WALL_RULES, BUREAUCRACY, BUREAUCRACY_FLOOR, bureaucracyPer, bureaucracyFoodFloor, HARBOR_LINK_RULES } from "../shared/game.js";
+  growthNeeded, growthOutlook, storeMax, buildExists, cityResourceBalance, cityResources, buildResourceProblem, resourceEffects, withoutBuildClaim, resourceProduction, sizeProduction, REPAIRS, wallWaits, wallWaitText, REPAIR_STEP_RULES, repairLeft, repairOf, wallOf, wallHp, wallMax, wallStrength, WALL_RULES, BUREAUCRACY, BUREAUCRACY_FLOOR, bureaucracyPer, bureaucracyFoodFloor, HARBOR_LINK_RULES } from "../shared/game.js";
 import { resourceInfo } from "../shared/resources.js";
 import { RESOURCE_ICONS } from "./resourceicons.js";
 import { watch as watchIcon } from "./watch.js";
@@ -199,9 +199,10 @@ export function renderCityWindow(root, o) {
       for (const type of types.filter(t => !buildProblem(t, o.techs ?? [], o) && !noHarbor(t))) {   // o.rulesVersion: spelets regelversion
         const info = buildInfo(type);
         const lack = city.build === type ? null : buildResourceProblem(type, balance);   // saknar en resurs
-        const row = el("button", "cw-choice" + (city.build === type ? " on" : "") + (lack ? " locked" : ""));
+        const waits = city.build !== type && wallWaits(city, type, o.rulesVersion ?? 1);   // nyss anfallen: inget arbete på muren
+        const row = el("button", "cw-choice" + (city.build === type ? " on" : "") + (lack || waits ? " locked" : ""));
         row.type = "button";
-        row.disabled = !myTurn || !!lack;
+        row.disabled = !myTurn || !!lack || waits;
         const name = el("span", "cw-name", info.name);
         const turns = buildTurnsLeft(map, { ...city, build: type }, speed, o.blocked, res, o.rulesVersion ?? 1, loose);
         const meta = el("span", "cw-meta");
@@ -233,10 +234,10 @@ export function renderCityWindow(root, o) {
     // en skadad mur: reparation, som att bygga den på nytt men utan ny resurs (regelversion 60, Gustafs beslut 2026-12-19)
     const repair = (o.rulesVersion ?? 1) >= WALL_RULES ? repairOf(city) : null;
     if (repair) {
-      const list = choices([repair]);
-      if (city.wallHit && city.build !== repair) for (const b of list.children) { b.disabled = true; b.classList.add("locked"); }
-      body.append(list);
-      if (city.wallHit) body.append(el("div", "cw-hint", city.build === repair ? "Muren har nyss anfallits: reparationen står still den här rundan." : `${REPAIR_WAIT}.`));
+      body.append(choices([repair]));
+      if (city.wallHit) body.append(el("div", "cw-hint", wallWaits(city, city.build, o.rulesVersion ?? 1)
+        ? (city.build === repair ? "Muren har nyss anfallits: reparationen står still den här rundan." : "Boningen har nyss anfallits: bygget av muren står still den här rundan.")
+        : `${wallWaitText(o.rulesVersion ?? 1)}.`));
     }
     body.append(canBuild.length ? choices(canBuild) : el("div", "cw-hint", buildings.length ? "Fler byggnader kräver teknologier du inte har än."
       : "Boningen har alla byggnader som finns än."));

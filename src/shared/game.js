@@ -75,6 +75,9 @@ import { GAME_TEMPOS } from "./players.js";
 //      till andra landrutor som från vattnet annars (Gustafs beslut 2026-12-17; version 45: alla landrutor intill hamnen)
 //  45: hästar ger +1 produktion till boningen om den har minst en, som trä (productionRules i resources.js;
 //      Gustafs beslut 2026-12-17; version 44: hästar gav ingen produktion)
+//  69: ett anfall mot en boning med mur räknas även när muren redan är nedslagen (city.wallHit), och ägarens tur efter går det varken
+//      att reparera muren eller bygga en ny som ersätter den; ett sådant bygge som pågår står still (wallWaits; Gustafs beslut
+//      2026-12-20; version 68: bara reparation, och bara när muren själv tog skada)
 //  68: ombord på ett skepp i egen hamn från bryggans landruta: räcker med minst BOARD_MOVES (1) i förflyttning kvar; annars krävs alla
 //      poäng (reachableTiles; Gustafs beslut 2026-12-20; version 67: kostnaden ut på vattnet, 2, måste rymmas)
 //  67: sten ger +1 produktion till boningen om den har minst en, som trä (productionRules i resources.js; Gustafs beslut
@@ -144,7 +147,7 @@ import { GAME_TEMPOS } from "./players.js";
 //      första steg med alla poäng kvar (Gustafs önskemål 2026-12-15; version 28: som andra steg)
 //  28: en boning som anläggs av en bosättare med hemboning kostar den hemboningen FOUNDED_FOOD (2) mat per runda så länge båda
 //      har samma ägare (city.founder), och en bosättare kan inte överlåtas till en annan boning (Gustafs beslut 2026-12-15)
-export const RULES_VERSION = 68;
+export const RULES_VERSION = 69;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const UNIT_SIGHT = 2;   // pjäser från regelversion 49 (Gustafs beslut 2026-12-18); boningar ser fortfarande SIGHT
@@ -280,6 +283,10 @@ function repairWall(city) {
   return { ...whole, production: 0, build: null };
 }
 export const REPAIR_WAIT = "Muren har nyss anfallits: den kan repareras tidigast nästa tur, om den inte anfalls igen";
+export const WALL_WAIT = "Boningen har nyss anfallits: muren kan repareras eller bytas mot en ny tidigast nästa tur, om boningen inte anfalls igen";
+// Får boningen inte arbeta på sin mur just nu (nyss anfallen)? build: reparationen, eller (regelversion 69) muren som ersätter den
+export const wallWaits = (city, build, rules = 1) => !!city.wallHit && (!!REPAIRS[build] || (rules >= 69 && !!replacedWall(city, build)));
+export const wallWaitText = (rules = 1) => (rules >= 69 ? WALL_WAIT : REPAIR_WAIT);
 // Enhetstypen eller byggnaden som ett bygge gäller
 // Projekt (Gustafs önskemål 2026-12-13): väljs som ett bygge men blir aldrig klart – pågår tills spelaren byter. Under tiden
 // sparas ingen produktion (Claudes val). food: mat per runda till boningen; research: forskning per runda (inte gånger
@@ -1683,8 +1690,8 @@ export function setCityBuild(state, seat, cityId, build) {
   if (build != null && !buildExists(build, state)) throw new Error("Finns inte i det här spelet");
   if (REPAIRS[build]) {
     if (repairOf(city) !== build) throw new Error("Det finns ingen skadad mur att reparera");
-    if (city.wallHit && city.build !== build) throw new Error(REPAIR_WAIT);
   }
+  if (wallWaits(city, build, state.rulesVersion ?? 1) && city.build !== build) throw new Error(wallWaitText(state.rulesVersion ?? 1));
   if (build != null && buildProblem(build, playerTechs(state, seat), state)) throw new Error(buildProblem(build, playerTechs(state, seat), state));
   if (build != null && UNIT_TYPES[build]?.naval && cityHarbor(state, cityId) == null) throw new Error("Boningen har ingen hamn");
   // det egna pågående byggets anspråk släpps när man byter, så det räknas som ledigt här
@@ -1707,7 +1714,7 @@ export function buildTurnsLeft(map, city, speed = 1, blocked = null, resources =
   if (!city.build || isProject(city.build)) return null;   // ett projekt blir aldrig klart
   const missing = REPAIRS[city.build] && rules >= REPAIR_STEP_RULES ? repairLeft(city) : buildInfo(city.build).cost - (city.production ?? 0);
   const per = cityYields(map, city, speed, resources, blocked, rules, loose).production;
-  const wait = REPAIRS[city.build] && city.wallHit ? 1 : 0;   // reparationen står still en runda efter ett anfall
+  const wait = wallWaits(city, city.build, rules) ? 1 : 0;   // reparationen står still en runda efter ett anfall
   if (missing <= per) return 1 + wait;
   return per > 0 ? Math.ceil(missing / per) + wait : null;
 }
@@ -2744,8 +2751,8 @@ export function endTurn(state, seat) {
       } else if (citySize(c) > 1) starved.push({ cityId: c.id, name: c.name, shrank: true });
       grown = { size: homed.length ? citySize(c) : Math.max(1, citySize(c) - 1), food: c.food ?? 0 };
     } else grown = growCity(c, surplus);
-    // reparationen står still en runda när muren har anfallits (regelversion 60)
-    const repair = REPAIRS[c.build], paused = !!repair && !!c.wallHit;
+    // arbetet på muren står still en runda när den har anfallits (regelversion 60; 69: även en ny mur som ersätter den)
+    const repair = REPAIRS[c.build], paused = wallWaits(c, c.build, state.rulesVersion ?? 1);
     let city = { ...c, ...grown, production: round1((c.production ?? 0) + (paused ? 0 : y.production)) };
     if (repair && repairOf(c) !== c.build) city = { ...city, build: null, production: 0 };   // muren är borta eller redan hel
     // ny största storlek som ger en ruta till gränsen
@@ -2768,6 +2775,7 @@ export function endTurn(state, seat) {
         const { wallHp: _hp, ...whole } = city;
         city = { ...whole, production: leftover(), build: null };
       }
+    } else if (paused) {   // muren som ersätter den anfallna blir inte klar den här rundan
     } else if (cost != null && city.production >= cost && !lacks && BUILDINGS[city.build]) {   // byggnaden står i boningen
       built.push({ cityId: city.id, building: city.build });
       // en mur ersätter den som står (stenmur ↔ pallisad); en nedräkning för den rivna muren försvinner med den
