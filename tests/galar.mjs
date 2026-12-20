@@ -85,6 +85,22 @@ for (let seed = 1; seed < 120 && cases < 3; seed++) {
     }
     ok(!at("warrior", land, 65, [w2load(gal)]), "v65: full galär tar ingen från land");
   }
+  // regelversion 66 (Gustafs beslut 2026-12-20): galären behöver minst 1 i förflyttning för att ta ombord och landsätta, även i egen hamn
+  {
+    const shipAt = (mp, rulesVersion, unit) => reachableTiles({ ...st, rulesVersion,
+      units: [...st.units.filter(x => x.id !== 600 && x.id !== gal.id), { ...st.units.find(x => x.id === gal.id), mp }, unit] }, unit);
+    for (const type of ["warrior", "worker", "settler"]) {
+      const onLand = { id: 620, owner: 0, type, ...g.coord(land), mp: 2, hp: 10 }, onDeck = { ...onLand, ...g.coord(coast), aboard: gal.id };
+      ok(shipAt(1, 66, onLand).get(coast)?.board === gal.id && shipAt(1, 66, onDeck).has(land), `v66: ${type} med 1 kvar`);
+      ok(!shipAt(0, 66, onLand).has(coast), `v66: ${type} inte ombord utan förflyttning, och inte bredvid`);
+      ok(shipAt(0, 66, onDeck).size === 0, `v66: ${type} inte i land utan förflyttning`);
+      ok(shipAt(0, 65, onLand).get(coast)?.board === gal.id && shipAt(0, 65, onDeck).has(land), `v65: ${type} även utan förflyttning`);
+      let threw = false;
+      const s0 = { ...st, rulesVersion: 66, units: [...st.units.filter(x => x.id !== 600 && x.id !== gal.id), { ...st.units.find(x => x.id === gal.id), mp: 0 }, onDeck] };
+      try { applyMove(s0, 0, 620, ...Object.values(g.coord(land))); } catch { threw = true; }
+      ok(threw, "v66: servern nekar landsättning");
+    }
+  }
   // en till får inte plats
   const w3 = { id: 601, owner: 0, type: "archer", ...g.coord(land), mp: 2, hp: 10 };
   ok(!reachableTiles({ ...st, units: [...st.units, w3] }, w3).has(coast), "bara en enhet ombord");

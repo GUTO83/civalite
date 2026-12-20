@@ -196,3 +196,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs beslut 2026-12-20 (v0.654, regelversion 65): en landenhet kan bara gå ombord på ett skepp med plats från en landruta, inte från en
   vattenruta (kanot, båt, flotte). Den kan då inte heller ställa sig på skeppets ruta. Version 64: även från vattnet. Hamnar på
   sjöar gick redan inte (bara `coast`); nu låst med test (tests/hamn.mjs). UXAQ och KBDT lyftes från 64 till 65 samma dag.
+- Gustafs beslut 2026-12-20 (v0.655, regelversion 66): galären måste ha minst 1 i förflyttning kvar för att landsätta eller ta ombord en enhet
+  (`SHIP_LOAD_MOVES`). Claudes tolkning: gäller även i egen hamn, där galären annars behåller sin förflyttning. Utan förflyttning kan enheten
+  inte heller ställa sig bredvid galären på dess ruta. Version 65: gick även utan. UXAQ och KBDT lyftes från 65 till 66 samma dag.
