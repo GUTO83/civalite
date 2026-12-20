@@ -126,14 +126,14 @@ function seatInCanoe(model, afloat) {
 // Byt sockeln mot en båt (afloat = true) eller tillbaka. ms > 0: båten växer fram (eller krymper bort) under så lång tid.
 // Arbetare får en flotte, stridande enheter en kanot.
 // Ställer en enhet på galärens däck (Gustafs beslut 2026-12-16): bakom masten, 0,72 av sin storlek, utan sockel
-// galären 10 % mindre och sedan 10 % större igen (Gustafs önskemål 2026-12-17); enheten på däck behåller sin storlek
-const GALLEY_SCALE = 0.99;
+// galären 0,99 och sedan 10 % mindre, 0,891, som alla enheter till havs (Gustafs önskemål 2026-12-20); enheten på däck krymper med skeppet
+const GALLEY_SCALE = 0.891;
 export function putAboard(ship, unit) {
   const deck = ship.getObjectByName("ship");
   const foot = unit.getObjectByName("base");
   if (!deck) return;
   if (foot) foot.visible = false;
-  const k = 0.72 / GALLEY_SCALE;
+  const k = 0.72 / 0.99;
   unit.scale.setScalar(k);
   unit.position.set(0, 0.13 - 0.07 * k, -0.26);
   unit.rotation.set(0, 0, 0);

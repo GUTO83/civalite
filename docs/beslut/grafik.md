@@ -245,3 +245,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-19 (v0.642): grästuvorna på fälten ljusare (`grass` i palette.js), och öknen har låga sanddyner (`addDunes`,
   `duneGeometry` i terrain.js, dekor "dunes"): upp till fyra per ruta åt ungefär samma håll, i rutans färg, runt mitten och inte på flod, väg,
   resurs eller byggnad. Ruta med boning har inga. Bara utseende.
+- Gustafs önskemål 2026-12-20 (v0.651): alla enheter till havs 10 % mindre: galären 0,99 → 0,891 (`GALLEY_SCALE`; enheten på däck krymper med
+  skeppet), ensam landenhet på vatten 1,2 → 1,08 (`AFLOAT_SCALE` i gameview.js), landenhet som delar vattenruta 0,8 → 0,72.

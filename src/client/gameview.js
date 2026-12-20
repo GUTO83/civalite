@@ -718,7 +718,7 @@ function drawUnits(hidden = null, hiddenCities = null) {
       const dx = shared ? (n === 0 ? -0.34 : 0.34) : 0;
       model.position.set(x + dx, unitY(u.q, u.r, dx, shared ? 0.1 : 0), z + (shared ? 0.1 : 0));
       if (onWater([u.q, u.r])) setAfloat(model, true);   // arbetare på kustvattnet står i en liten båt
-      if (shared) model.scale.multiplyScalar(0.8);
+      if (shared) model.scale.multiplyScalar(onWater([u.q, u.r]) && !model.userData.naval ? 0.72 : 0.8);   // till havs 10 % mindre även i delad ruta
       else afloatSize(model, onWater([u.q, u.r]));
       // dit den senast gick eller anföll (unit.facing från servern), annars framsidan (+z) mot kameran
       model.rotation.y = u.facing ?? headings.get(headingKey(u.id)) ?? (u.id % 5 - 2) * 0.15;
@@ -771,8 +771,8 @@ function buildChosen(c, type, go) {
   } else go();
 }
 // En landenhet ensam på en vattenruta sitter i båten och ser därför mindre ut: den görs 20 % större där
-// (Gustafs önskemål 2026-12-18). Skepp och enheter som delar ruta påverkas inte.
-const AFLOAT_SCALE = 1.2;
+// (Gustafs önskemål 2026-12-18), sedan 10 % mindre, 1,08 (Gustafs önskemål 2026-12-20). Skeppens storlek: GALLEY_SCALE i models.js.
+const AFLOAT_SCALE = 1.08;
 function afloatSize(model, water) {
   if (model.userData.naval) return;
   model.scale.setScalar(1.3 * (water ? AFLOAT_SCALE : 1));
