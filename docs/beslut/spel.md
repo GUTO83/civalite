@@ -266,3 +266,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-19 (v0.628): vikingarnas torshammare mindre och tydligare: ögla, flätat skaft, utsvängt huvud med spets nedåt.
 - Gustafs önskemål 2026-12-19 (v0.629): torshammaren helt utan mönster, en ren vit hammare (egen ritning; hans förlaga används inte, den är en
   omritad arkivbild).
+- Gustafs önskemål 2026-12-20 (v0.649): turtempona justerade (`GAME_TEMPOS`). LAN party som förut; Var på tå: ett drag minst varannan timme
+  (gräns 2 timmar, förut 1); Så snart du kan: minst 3 drag om dagen, snitt cirka 5 timmar (gräns 5 timmar, förut 1 dygn); "Om en dag eller två"
+  heter "Ses imorgon" (nyckeln `week` kvar): ett drag om dagen (gräns 1 dygn, förut ingen). Gränsen styr varningen när man går med. Claudes val:
+  Ses imorgon nämner nu att värden kan kicka, som de andra.

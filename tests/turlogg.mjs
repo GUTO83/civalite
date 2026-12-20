@@ -12,9 +12,10 @@ console.log("turlogg: ok");
 // Speltempo: bara ett snitt över tempots max passar inte; snabbare passar alltid
 import { tempoFits } from "../src/shared/players.js";
 const fits = (tempo, seconds) => tempoFits(tempo, seconds == null ? null : { seconds });
-assert.ok(fits("alert", null) && fits(undefined, 1e6) && fits("week", 1e9));
-assert.ok(fits("alert", 3600) && !fits("alert", 3601));
-assert.ok(fits("soon", 60) && fits("soon", 86400) && !fits("soon", 86401) && fits("week", 60));
+// gränserna (Gustafs önskemål 2026-12-20): Var på tå 2 timmar, Så snart du kan 5 timmar, Ses imorgon 1 dygn
+assert.ok(fits("alert", null) && fits(undefined, 1e6) && fits("week", 86400) && !fits("week", 86401));
+assert.ok(fits("alert", 7200) && !fits("alert", 7201));
+assert.ok(fits("soon", 60) && fits("soon", 18000) && !fits("soon", 18001) && fits("week", 60));
 // LAN party (Gustafs önskemål 2026-12-18): går att välja och har en ruta för alla
 import { GAME_TEMPOS } from "../src/shared/players.js";
 import { checkSettings } from "../src/shared/game.js";

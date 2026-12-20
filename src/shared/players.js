@@ -78,15 +78,16 @@ export const GAME_TEMPOS = {
   lan: { name: "LAN party", text: "alla sitter vid sina skärmar",
     desc: "Alla förväntas sitta vid sina skärmar och göra sina drag direkt",
     always: "Det här spelet är ett LAN party. Alla spelare förväntas sitta vid sina skärmar under hela spelet och göra sina drag direkt. Om det inte är i linje med dina förväntningar – ta ingen plats i spelarlobbyn." },
-  alert: { name: "Var på tå", text: "snitt per drag högst 1 timme", max: 3600,
-    desc: "Du väntas göra ditt drag snabbt så andra inte behöver vänta länge",
-    newcomer: "Det här spelet har förväntat turtempo ”Var på tå”. Du förväntas göra ditt drag snabbt, på upp till en timma. Du har ingen genomsnittstid för det här turtempot än. Notera att du kan bli kickad av värden i spelarlobbyn för detta." },
-  soon: { name: "Så snart du kan", text: "snitt per drag 1 timme till 1 dygn", max: 86400,
-    desc: "Du väntas göra ditt drag så snart du har möjlighet men max ett dygn",
-    newcomer: "Det här spelet har förväntat turtempo ”Så snart du kan”. Du förväntas göra ditt drag så snart du har möjlighet, men inom högst ett dygn. Du har ingen genomsnittstid för det här turtempot än. Notera att du kan bli kickad av värden i spelarlobbyn för detta. Om turtempot inte är i linje med dina förväntningar så ta ingen plats i spelarlobbyn." },
-  week: { name: "Om en dag eller två", text: "snitt per drag över 1 dygn", max: Infinity,
-    desc: "Lugnaste tempot, ingen särskild förväntan",
-    newcomer: "För kännedom så är detta ett långsamt spel. Du har ingen genomsnittstid för det här turtempot än. Om detta inte är i linje med dina förväntningar så ta ingen plats i spelarlobbyn." },
+  // Gustafs önskemål 2026-12-20: Var på tå högst 2 timmar, Så snart du kan minst 3 drag om dagen (snitt cirka 5 timmar), Ses imorgon ett drag om dagen
+  alert: { name: "Var på tå", text: "ett drag minst varannan timme", max: 7200,
+    desc: "Du väntas göra ditt drag åtminstone varannan timme så att andra inte behöver vänta länge",
+    newcomer: "Det här spelet har förväntat turtempo ”Var på tå”. Du förväntas göra ditt drag åtminstone varannan timme. Du har ingen genomsnittstid för det här turtempot än. Notera att du kan bli kickad av värden i spelarlobbyn för detta." },
+  soon: { name: "Så snart du kan", text: "minst 3 drag om dagen, snitt cirka 5 timmar", max: 18000,
+    desc: "Du väntas göra minst 3 drag om dagen, i snitt ett drag på cirka 5 timmar",
+    newcomer: "Det här spelet har förväntat turtempo ”Så snart du kan”. Du förväntas göra minst 3 drag om dagen, i snitt ett drag på cirka 5 timmar. Du har ingen genomsnittstid för det här turtempot än. Notera att du kan bli kickad av värden i spelarlobbyn för detta. Om turtempot inte är i linje med dina förväntningar så ta ingen plats i spelarlobbyn." },
+  week: { name: "Ses imorgon", text: "ett drag om dagen", max: 86400,
+    desc: "Lugnaste tempot: du väntas göra ett drag om dagen",
+    newcomer: "Det här spelet har förväntat turtempo ”Ses imorgon”. Du förväntas göra ett drag om dagen. Notera att du kan bli kickad av värden i spelarlobbyn för detta. Du har ingen genomsnittstid för det här turtempot än. Om detta inte är i linje med dina förväntningar så ta ingen plats i spelarlobbyn." },
 };
 export const DEFAULT_TEMPO = "soon";
 
