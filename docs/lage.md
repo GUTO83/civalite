@@ -1,6 +1,6 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-20, main på v0.666, regelversion 71 (pågående testspel som inte får störas, på 54: 2FPR).
+Senast: 2026-12-20, main på v0.667, regelversion 71 (pågående testspel som inte får störas, på 54: 2FPR).
 
 ### Gjort 2026-12-19–20 (v0.636–0.649; detaljer i docs/beslut/)
 - v0.636–0.641: murar lagas drag för drag (v62), "figur" ersatt med enhetens namn (tests/enhetsnamn.mjs), stenar på kullar i kullens färg.
@@ -29,7 +29,7 @@ Senast: 2026-12-20, main på v0.666, regelversion 71 (pågående testspel som in
 - v0.663 (regelversion 70): bosättare och arbetare går från vattnet in bredvid ett eget skepp (enheter.md). UXAQ och KBDT lyfta till 70.
 - v0.664 (regelversion 71): bågskyttens distansstyrka 2 (stenåldern) och 3 (tidiga antiken), förut 3 och 4 (strid.md). UXAQ och KBDT lyfta till 71.
 - v0.665: förstörda hamnar syns som lämningar (`wrecks[i].harbor`, strid.md).
-- v0.666: broarna heter Träbro & brygga och Stenbro & brygga (granssnitt.md).
+- v0.666: broarna heter Träbro & brygga och Stenbro & brygga (granssnitt.md). v0.667: rutan säger "håller 1 sten" för stenbro och stenfästning.
 - Prestanda: analys av seghet i docs/prestanda.md (2026-12-20). Gustaf: främst långsamt wifi, 5G går bra; inget ändrat. Där finns en bekräftad
   minnesläcka i `drawUnits` och förslag på åtgärder, inte beslutade.
 - Öppen fråga: hamnar i instängda polvikar (kustvatten utan väg till havet, 87 på 200 provkartor) – spärra?

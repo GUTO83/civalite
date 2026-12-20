@@ -2143,21 +2143,22 @@ function showTileInfo(panel, i) {
     const held = (kind === "fort" ? pv.map.forts : pv.map.bridges)?.[i];
     const home = held?.city != null && held.owner === shown.data.seat ? pv.cities.find(c => c.id === held.city) : null;
     if (!home) continue;
+    const stone = held.kind === "stone";   // stenbro och stenfästning håller sten, inte trä (rättat 2026-12-20)
     const row = document.createElement("div");
     row.className = "claimrow";
     if (held.revoked || held.lost != null) {
-      row.textContent = `${label} håller 1 trä från ${home.name} – ${held.revoked ? "återkallad" : "saknar resurs"}, ${gone} om ${held.lost} ${held.lost === 1 ? "runda" : "rundor"}.`;
+      row.textContent = `${label} håller 1 ${stone ? "sten" : "trä"} från ${home.name} – ${held.revoked ? "återkallad" : "saknar resurs"}, ${gone} om ${held.lost} ${held.lost === 1 ? "runda" : "rundor"}.`;
     } else {
-      row.append(Object.assign(document.createElement("span"), { textContent: `${label} håller 1 trä från ${home.name}. ` }));
+      row.append(Object.assign(document.createElement("span"), { textContent: `${label} håller 1 ${stone ? "sten" : "trä"} från ${home.name}. ` }));
       if (myTurn()) {
         const b = Object.assign(document.createElement("button"), { type: "button", className: "secondary", textContent: "Återkalla" });
-        b.title = `Trät blir ledigt om 3 rundor; då ${gone} ${label.toLowerCase()}.`;
+        b.title = `${stone ? "Stenen" : "Trät"} blir ledig${stone ? "" : "t"} om 3 rundor; då ${gone} ${label.toLowerCase()}.`;
         b.addEventListener("click", () => {
           if (!actions || replaying || walking) return;
           b.disabled = true;
           actions.onRevoke(home.id, { kind, tile: i });
         });
-        row.append(withInfo(b, `Trät i ${home.name} blir ledigt om 3 rundor; då ${gone} ${label.toLowerCase()}.`));
+        row.append(withInfo(b, `${stone ? "Stenen" : "Trät"} i ${home.name} blir ledig${stone ? "" : "t"} om 3 rundor; då ${gone} ${label.toLowerCase()}.`));
       }
     }
     panel.append(row);
