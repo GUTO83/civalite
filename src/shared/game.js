@@ -75,6 +75,8 @@ import { GAME_TEMPOS } from "./players.js";
 //      till andra landrutor som från vattnet annars (Gustafs beslut 2026-12-17; version 45: alla landrutor intill hamnen)
 //  45: hästar ger +1 produktion till boningen om den har minst en, som trä (productionRules i resources.js;
 //      Gustafs beslut 2026-12-17; version 44: hästar gav ingen produktion)
+//  70: från en vattenruta går bosättare och arbetare in på en ruta med ett eget skepp och står bredvid det, utan att gå ombord, precis
+//      som skeppet kan gå in till dem (reachableTiles; Gustafs beslut 2026-12-20; version 65–69: rutan var stängd från vattnet)
 //  69: ett anfall mot en boning med mur räknas även när muren redan är nedslagen (city.wallHit), och ägarens tur efter går det varken
 //      att reparera muren eller bygga en ny som ersätter den; ett sådant bygge som pågår står still (wallWaits; Gustafs beslut
 //      2026-12-20; version 68: bara reparation, och bara när muren själv tog skada)
@@ -147,7 +149,7 @@ import { GAME_TEMPOS } from "./players.js";
 //      första steg med alla poäng kvar (Gustafs önskemål 2026-12-15; version 28: som andra steg)
 //  28: en boning som anläggs av en bosättare med hemboning kostar den hemboningen FOUNDED_FOOD (2) mat per runda så länge båda
 //      har samma ägare (city.founder), och en bosättare kan inte överlåtas till en annan boning (Gustafs beslut 2026-12-15)
-export const RULES_VERSION = 69;
+export const RULES_VERSION = 70;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const UNIT_SIGHT = 2;   // pjäser från regelversion 49 (Gustafs beslut 2026-12-18); boningar ser fortfarande SIGHT
@@ -2400,14 +2402,16 @@ export function reachableTiles(world, unit, opts = {}) {
       // via en egen hamn inget straff (Gustafs beslut 2026-12-16)
       const ownHarbor = k => harborOwner(world, k) === unit.owner;
       if (unit.aboard != null && wet(j) && rulesAtLeast(world, 43)) continue;   // ombord: bara i land (regelversion 43)
-      if (wet(cur.i) && boards(j) && rulesAtLeast(world, 65)) continue;   // ombord bara från land (regelversion 65)
-      if (boards(j) && spent(carrierAt(j))) continue;   // skeppet har ingen förflyttning kvar (regelversion 66): inte heller bredvid det
+      // ombord bara från land (regelversion 65); från vattnet är skeppets ruta som vilken vattenruta som helst (regelversion 70)
+      const beside = wet(cur.i) && boards(j) && rulesAtLeast(world, 65);
+      if (beside && (!rulesAtLeast(world, 70) || unitMoveCost(world, unit, j) == null)) continue;
+      if (!beside && boards(j) && spent(carrierAt(j))) continue;   // skeppet har ingen förflyttning kvar (regelversion 66): inte heller bredvid det
       const harborLanding = ownHarbor(cur.i) && (!rulesAtLeast(world, 46) || harborShore(world, cur.i) === j);   // regelversion 46
       const ashore = canoeRule && wet(cur.i) && !wet(j) && !harborLanding, afloat = canoeRule && !wet(cur.i) && wet(j)
         && !(ownHarbor(j) && (!rulesAtLeast(world, 47) || harborShore(world, j) === cur.i));   // regelversion 47
       if (ashore && !(cur.i === startIdx && fullMoves)) continue;   // i land: bara först, med alla poäng
       // regelversion 68: ombord från bryggans landruta i egen hamn med minst 1 kvar, annars bara som första steg med alla poäng
-      const loading = rulesAtLeast(world, 68) && boards(j);
+      const loading = rulesAtLeast(world, 68) && boards(j) && !beside;
       if (loading && !(ownHarbor(j) && harborShore(world, j) === cur.i ? cur.left >= BOARD_MOVES - 1e-6 : cur.i === startIdx && fullMoves)) continue;
       const cost = stepCost(cur.i, j, d);
       let bonus = false;
@@ -2420,7 +2424,7 @@ export function reachableTiles(world, unit, opts = {}) {
       // regelversion 13 (Gustafs önskemål 2026-12-12): från zonen till zonen går inte alls; ett anfall på en figur
       // (opts.attackAt) går om förflyttningen räcker, och kostar som vanligt
       if (inZoc && blockZoc && j !== opts.attackAt) continue;
-      const aboard = boards(j);   // ombord på en egen galär: resten av förflyttningen går åt
+      const aboard = boards(j) && !beside;   // ombord på en egen galär: resten av förflyttningen går åt
       const landed = (ashore && rulesAtLeast(world, 40))   // i land: all förflyttning går åt (regelversion 40)
         || (canoeRule && wet(cur.i) && !wet(j) && harborLanding && rulesAtLeast(world, 48));   // även via egen hamn (v48)
       const left = afloat || aboard || landed || (inZoc && !blockZoc && !(v23 && j === opts.attackAt)) ? 0 : Math.max(0, thirds(cur.left - cost));
@@ -2434,7 +2438,8 @@ export function reachableTiles(world, unit, opts = {}) {
         ...(afloat || aboard || landed ? { stop: true } : {}), ...(aboard ? { board: carrierAt(j).id } : {}), ...(foreignCities.has(j) ? { capture: true } : {}) };
       if (cur.i === startIdx) direct.set(j, step);
       const old = best.get(j);
-      if (old && (old.left > left || (old.left === left && (!old.bonus || bonus) && (old.viaRiver || !viaRiver)))) continue;
+      if (old?.board != null && step.board == null && rulesAtLeast(world, 70)) continue;   // kan den gå ombord gör den det
+      if (old && !(step.board != null && old.board == null && rulesAtLeast(world, 70)) && (old.left > left || (old.left === left && (!old.bonus || bonus) && (old.viaRiver || !viaRiver)))) continue;
       if (foreignCities.has(j)) { best.set(j, step); continue; }   // in i boningen, inte igenom
       best.set(j, step);
       queue.push(step);
@@ -2443,13 +2448,15 @@ export function reachableTiles(world, unit, opts = {}) {
   best.delete(startIdx);
   if (opts.direct) return new Map([...direct].filter(([i]) => canStop(i)));
   for (const i of [...best.keys()]) {
-    if (canStop(i)) continue;
+    const besideShip = rulesAtLeast(world, 70) && !naval && best.get(i).board == null && !!carrierAt(i);   // bredvid skeppet, inte ombord
+    if (besideShip ? civilian && !(occupants.get(i) ?? []).some(o => o.owner !== unit.owner || UNIT_TYPES[o.type]?.civilian) : canStop(i)) continue;
     // platsbyte (Gustafs önskemål 2026-12-06; Claudes val: bara med en egen figur av samma slag på en granne, och den
     // andra måste själv kunna gå hit med sin egen förflyttning – det kostar den som ett vanligt steg). Båda tar det raka steget: fanns en lika bra omväg (t.ex. längs floden) gick bytet
     // förut inte (fel rättat 2026-12-19)
     const step = direct.get(i);
     const mates = occupants.get(i) ?? [];
-    const mate = mates.find(o => o.owner === unit.owner && !!UNIT_TYPES[o.type]?.civilian === civilian);
+    // lasten på ett skepp byter inte plats, och en landenhet byter inte plats med ett skepp (lasten hade blivit kvar; rättat 2026-12-20)
+    const mate = mates.find(o => o.owner === unit.owner && o.aboard == null && !!UNIT_TYPES[o.type]?.civilian === civilian && (naval || !UNIT_TYPES[o.type]?.naval));
     const swap = mate && step && mates.every(o => o.owner === unit.owner) && !step.capture
       ? reachableTiles({ ...world, units: world.units.filter(u => u.id !== unit.id) }, mate, { direct: true }).get(startIdx) : null;
     if (swap) best.set(i, { ...step, swap: { id: mate.id, left: swap.left, bonus: swap.bonus, viaRiver: swap.viaRiver } });
@@ -2661,6 +2668,7 @@ export function applyMove(state, seat, unitId, q, r, choice = null) {
     }
     // enheten galären bär följer med (Gustafs beslut 2026-12-16)
     if (u.aboard === unitId) return { ...u, q: target.q, r: target.r };
+    if (swap && u.aboard === swap.id) return { ...u, q: unit.q, r: unit.r };   // och lasten på skeppet den byter plats med
     // regelversion 42: ombordstigning och landsättning tar också galärens förflyttning (inte i egen hamn)
     if (shipSpent != null && u.id === shipSpent) return { ...u, mp: 0, riverStep: true };
     if (u.id !== unitId) return u;

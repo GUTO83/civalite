@@ -4,7 +4,7 @@ import { createGame, foundCity, setCityBuild, fortifyProblem, unitUpkeep, harbor
 import { isSea } from "../src/shared/terrain.js";
 import { applyAttack, attackProblem } from "../src/shared/combat.js";
 import { gridOf } from "../src/shared/grid.js";
-let bad = 0, cases = 0, wet65 = 0;
+let bad = 0, cases = 0, wet65 = 0, beside70 = 0;
 const w2load = gal => ({ id: 621, owner: 0, type: "archer", q: gal.q, r: gal.r, mp: 2, hp: 10, aboard: gal.id });
 const ok = (c, m) => { if (!c) { bad++; console.log("fel:", m); } };
 const sea = t => t === "coast" || t === "ocean" || t === "sea";
@@ -114,6 +114,31 @@ for (let seed = 1; seed < 120 && cases < 3; seed++) {
     ok(!board(1, 67, pier), "v67: 1 kvar räcker inte");
     ok(!board(1, 68, pier, "archer", [w2load(gal)]), "v68: full galär");
   }
+  // regelversion 70 (Gustafs beslut 2026-12-20): från vattnet går civila in bredvid galären, utan att gå ombord; stridande kan inte stanna där
+  {
+    const from = water.find(i => T[i] === "coast");
+    if (from !== undefined) {
+      const units = u => [...st.units.filter(x => x.id !== 600), u], at = (type, i, rulesVersion, more = []) => {
+        const u = { id: 620, owner: 0, type, ...g.coord(i), mp: 2, hp: 10 }; return { u, s: { ...st, rulesVersion, units: [...units(u), ...more] } }; };
+      for (const type of ["worker", "settler"]) {
+        const { u, s } = at(type, from, 70), step = reachableTiles(s, u).get(coast);
+        ok(step && step.board == null, `v70: ${type} bredvid galären från vattnet`);
+        const after = applyMove(s, 0, 620, ...Object.values(g.coord(coast))).state, me = after.units.find(x => x.id === 620);
+        ok(g.index(me.q, me.r) === coast && me.aboard == null && after.units.find(x => x.id === gal.id).mp === st.units.find(x => x.id === gal.id).mp, `v70: ${type} inte ombord`);
+        const old = at(type, from, 69); ok(!reachableTiles(old.s, old.u).has(coast), `v69: ${type} stängt från vattnet`);
+        const ashore = at(type, land, 70); ok(reachableTiles(ashore.s, ashore.u).get(coast)?.board === gal.id, `v70: ${type} från land går ombord`);
+        const two = at(type, from, 70, [{ id: 622, owner: 0, type: "worker", ...g.coord(coast), mp: 0 }]);
+        ok(!reachableTiles(two.s, two.u).get(coast) || reachableTiles(two.s, two.u).get(coast).swap, `v70: inte två civila på rutan`);
+      }
+      for (const more of [[], [w2load(gal)]]) { const { u, s } = at("archer", from, 70, more); ok(!reachableTiles(s, u).has(coast), "v70: stridande kan inte stå bredvid galären"); }
+      // två galärer byter plats: lasten följer med sin
+      const g2 = { id: 630, owner: 0, type: "galley", ...g.coord(from), mp: 3, hp: 10 }, load = w2load(gal);
+      const s2 = { ...st, rulesVersion: 70, units: [load, ...st.units.filter(x => x.id !== 600), g2] }, swap = reachableTiles(s2, g2).get(coast)?.swap;
+      ok(swap?.id === gal.id, "galärer byter plats");
+      if (swap) { const a = applyMove(s2, 0, 630, ...Object.values(g.coord(coast))).state, l = a.units.find(x => x.id === load.id); ok(g.index(l.q, l.r) === from && l.aboard === gal.id, "lasten följer med sin galär vid platsbyte"); }
+      beside70++;
+    }
+  }
   // en till får inte plats
   const w3 = { id: 601, owner: 0, type: "archer", ...g.coord(land), mp: 2, hp: 10 };
   ok(!reachableTiles({ ...st, units: [...st.units, w3] }, w3).has(coast), "bara en enhet ombord");
@@ -188,6 +213,7 @@ for (let seed = 1; seed < 120 && cases < 3; seed++) {
   }
 }
 ok(cases > 0, "ingen karta med kust hittades");
+ok(beside70 > 0, "v70: inget fall");
 ok(wet65 > 0, "v65: inget fall från vattnet");
 if (bad) { console.log(`galär: ${bad} fel`); process.exit(1); }
 console.log(`galär: OK (${cases} kartor)`);

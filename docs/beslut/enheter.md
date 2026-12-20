@@ -202,3 +202,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs beslut 2026-12-20 (v0.658, regelversion 68): ombord på ett skepp med plats i egen hamn, från landrutan bryggan går ut från
   (`harborShore`): räcker med minst 1 i förflyttning kvar (`BOARD_MOVES`). Utan hamn, eller från en annan ruta, krävs alla poäng. Galärens eget
   krav (regelversion 66) gäller som förut. Version 67: kostnaden ut på vattnet (1 + 1 från land) måste rymmas. UXAQ och KBDT lyftes till 68.
+- Gustafs beslut 2026-12-20 (v0.663, regelversion 70): en bosättare eller arbetare på vattnet kan gå in på en vattenruta där ett eget skepp står,
+  och står då bredvid (inte ombord), precis som skeppet kan gå in till dem. Från land går de ombord som förut. Stridande enheter kan inte dela
+  ruta med skeppet. Version 65–69: skeppets ruta var stängd från vattnet. Rättat samtidigt: när två skepp byter plats följer lasten med sitt
+  skepp, och en landenhet byter inte plats med ett skepp. UXAQ och KBDT lyftes från 68 till 70 samma dag.
