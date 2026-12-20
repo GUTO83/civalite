@@ -29,6 +29,8 @@ Senast: 2026-12-20, main på v0.665, regelversion 71 (pågående testspel som in
 - v0.663 (regelversion 70): bosättare och arbetare går från vattnet in bredvid ett eget skepp (enheter.md). UXAQ och KBDT lyfta till 70.
 - v0.664 (regelversion 71): bågskyttens distansstyrka 2 (stenåldern) och 3 (tidiga antiken), förut 3 och 4 (strid.md). UXAQ och KBDT lyfta till 71.
 - v0.665: förstörda hamnar syns som lämningar (`wrecks[i].harbor`, strid.md).
+- Prestanda: analys av seghet i docs/prestanda.md (2026-12-20). Gustaf: främst långsamt wifi, 5G går bra; inget ändrat. Där finns en bekräftad
+  minnesläcka i `drawUnits` och förslag på åtgärder, inte beslutade.
 - Öppen fråga: hamnar i instängda polvikar (kustvatten utan väg till havet, 87 på 200 provkartor) – spärra?
 - Öppet från Gustaf: färskvatten ger ingen effekt trots texten "bra för en boning" – Claude föreslog +1 mat (ny regelversion) eller ta bort
   texten; inget svar. KBDT (Toll83/Test1, Ses imorgon) visade "Inget snitt än" eftersom alla drag gjordes 22–07; Claude frågade om nattdrag
