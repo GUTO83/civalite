@@ -222,4 +222,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   (`connectedTiles`): egna hamnar vid samma vatten hänger ihop. En boning intill hamnen är med direkt; ligger den en bit in i landet krävs
   väg från boningen till rutan bryggan går ut från (`harborShore`). Claudes val: även över öppet hav, bara egna hamnar, och främmande
   skepp bryter inte förbindelsen. En förstörd hamn bryter den. Version 62: bara väg, flod och bro; pågående spel är inte lyfta.
+- Gustafs beslut 2026-12-20 (v0.650, regelversion 64): skarpare byråkrati: −2 produktion och −2 forskning per boning utan förbindelse (förut −1),
+  golvet 1 per boning som förut. Maten är oförändrad, −1 med golv 0 (`bureaucracyPer`). UXAQ (från 62) och KBDT (från 63) lyftes till 64
+  samma dag. Version 63 och äldre: −1.
   Når en kontinent isen kan den dela havet i två: hamnar vid skilda hav knyts inte samman (en galär kan inte heller gå mellan dem).

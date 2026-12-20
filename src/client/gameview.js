@@ -16,7 +16,7 @@ import { sleep, glide, stepTo, lunge, shoot, growIn, point, tween } from "./rend
 import { reachableTiles, movesLeft, maxMoves, UNIT_TYPES, tileYields, tileMoveCost, hasRiver, hasFreshWater,
   foundCityProblem, cityYields, cityTerritory, borderOwners, citySize, CITY_NAME_MAX, buildTurnsLeft, speedFactor,
   improveProblem, IMPROVE_ROUNDS, researchPerRound, maxHp, unitHp, isFortified, fortifyProblem, fortifiesAtOnce, canAct, FORTIFY_BONUS, EQUIPMENT, equipTech, equipProblem, transferTargets, unitStrength, unitRangedStrength, unitHomeCity, resourcesOnTile,
-  theUnit, theUnitCap, REPAIR_STEP_RULES, WALL_RULES, wallOf, wallHp, wallMax, wallStrength, BUILDINGS as WALL_INFO, REPAIRS, BARE_CENTER_RULES, HARBOR_LINK_RULES, BUREAUCRACY, BUREAUCRACY_RULES, roadProblem, hasRoad, rulesAtLeast, unitBusy, enemyZocTiles, ROAD_ROUNDS, BUILDABLE, buildIcon, buildRequires, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, buildInfo, fortProblem, FORT_ROUNDS, bridgeProblem, destroyFortProblem, razeRelationRisks, improvementOwner, moveRelationRisks, attackRelationRisks, pillageProblem, pillageRelationRisks, isRanged, RELATION_NAMES, diplomacyChoices, diplomacyChoice, diplomacyDelayed, hasPassage, enemyOccupied, isCapital, foundRelationRisks, expandRelationRisks, improvementCity, cityResources, cityFood, unitUpkeep, foundedUpkeep, harborProblem, HARBOR_ROUNDS, destroyHarborProblem, harborShore, harborShores, harborOwner, replacedWall, BUILDINGS, FORT_KINDS, fortKind, BRIDGE_KINDS, bridgeKind } from "../shared/game.js";
+  theUnit, theUnitCap, REPAIR_STEP_RULES, WALL_RULES, wallOf, wallHp, wallMax, wallStrength, BUILDINGS as WALL_INFO, REPAIRS, BARE_CENTER_RULES, HARBOR_LINK_RULES, BUREAUCRACY, bureaucracyPer, BUREAUCRACY_RULES, roadProblem, hasRoad, rulesAtLeast, unitBusy, enemyZocTiles, ROAD_ROUNDS, BUILDABLE, buildIcon, buildRequires, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, buildInfo, fortProblem, FORT_ROUNDS, bridgeProblem, destroyFortProblem, razeRelationRisks, improvementOwner, moveRelationRisks, attackRelationRisks, pillageProblem, pillageRelationRisks, isRanged, RELATION_NAMES, diplomacyChoices, diplomacyChoice, diplomacyDelayed, hasPassage, enemyOccupied, isCapital, foundRelationRisks, expandRelationRisks, improvementCity, cityResources, cityFood, unitUpkeep, foundedUpkeep, harborProblem, HARBOR_ROUNDS, destroyHarborProblem, harborShore, harborShores, harborOwner, replacedWall, BUILDINGS, FORT_KINDS, fortKind, BRIDGE_KINDS, bridgeKind } from "../shared/game.js";
 import { attackTargets, predictAttack, predictWall } from "../shared/combat.js";
 import { renderAttackWindow, renderWallAttack } from "./attackwindow.js";
 import { terrainInfo, FEATURES, isSea } from "../shared/terrain.js";
@@ -1067,7 +1067,7 @@ function drawHud() {
   const panel = $("unitPanel");
   // Forskningen: knappen uppe till vänster (lyser när man kan välja något), och fönstret
   const rwin = $("researchWindow");
-  const perRound = researchPerRound(pv.cities, seat, speed(), pv.loose?.length);
+  const perRound = researchPerRound(pv.cities, seat, speed(), pv.loose?.length, pv.rulesVersion ?? 1);
   const research = pv.research ?? { tech: null, points: 0 };
   const canChoose = availableTechs(pv.techs ?? [], pv.rulesVersion ?? 1).length > 0;
   const rbtn = $("researchBtn");
@@ -1645,7 +1645,7 @@ function foundCityControls(unit) {
   const y = cityYields(pv.map, unit, speed(), null, null, pv.rulesVersion ?? 1);
   const here = problem ?? `En boning här samlar ${y.food} mat och ${num(y.production)} produktion per runda` + (hasFreshWater(pv.map, tileIndex(unit.q, unit.r)) ? " · färskvatten" : "")
     // byråkratin (regelversion 56)
-    + (rulesAtLeast(pv, BUREAUCRACY_RULES) && pv.cities.some(c => c.owner === unit.owner) ? `. Tills den är sammanknuten med ditt säte med ${rulesAtLeast(pv, HARBOR_LINK_RULES) ? "väg, flod eller hamnar" : "väg eller flod"} får alla dina boningar −${BUREAUCRACY} mat, produktion och forskning.` : "");
+    + (rulesAtLeast(pv, BUREAUCRACY_RULES) && pv.cities.some(c => c.owner === unit.owner) ? `. Tills den är sammanknuten med ditt säte med ${rulesAtLeast(pv, HARBOR_LINK_RULES) ? "väg, flod eller hamnar" : "väg eller flod"} får alla dina boningar −${BUREAUCRACY} mat, −${bureaucracyPer(pv.rulesVersion ?? 1)} produktion och −${bureaucracyPer(pv.rulesVersion ?? 1)} forskning.` : "");
   const btn = Object.assign(document.createElement("button"), { type: "button", className: "primary", textContent: "Anlägg boning", disabled: !!problem });
   btn.addEventListener("click", () => {
     if (!actions || replaying || walking) return;

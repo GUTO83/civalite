@@ -1,6 +1,6 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-20, main på v0.649, regelversion 63 (pågående testspel som inte får störas, på 54: 2FPR).
+Senast: 2026-12-20, main på v0.650, regelversion 64 (pågående testspel som inte får störas, på 54: 2FPR).
 
 ### Gjort 2026-12-19–20 (v0.636–0.649; detaljer i docs/beslut/)
 - v0.636–0.641: murar lagas drag för drag (v62), "figur" ersatt med enhetens namn (tests/enhetsnamn.mjs), stenar på kullar i kullens färg.
@@ -12,6 +12,8 @@ Senast: 2026-12-20, main på v0.649, regelversion 63 (pågående testspel som in
 - v0.646 (regelversion 63): egna hamnar vid samma vatten knyter samman boningar med sätet; inåt landet krävs väg till bryggans ruta
   (boningar.md, tests/byrakrati.mjs). Bara nya spel.
 - v0.649: turtempon: Var på tå ≤ 2 h, Så snart du kan ≤ 5 h (minst 3 drag/dag), "Om en dag eller två" heter "Ses imorgon" (≤ 1 dygn) (spel.md).
+- v0.650 (regelversion 64): byråkratin ger −2 produktion och −2 forskning per lös boning, golv 1; mat −1 som förut (boningar.md). UXAQ och
+  KBDT lyfta till 64 (Gustaf 2026-12-20); 2FPR ligger kvar på 54.
 - Öppet från Gustaf: färskvatten ger ingen effekt trots texten "bra för en boning" – Claude föreslog +1 mat (ny regelversion) eller ta bort
   texten; inget svar. KBDT (Toll83/Test1, Ses imorgon) visade "Inget snitt än" eftersom alla drag gjordes 22–07; Claude frågade om nattdrag
   ska räknas ändå; inget svar. Obesvarade erbjudanden: notisknapp i lobbyn, markering för boningar utan förbindelse, fler stadsnamn per civ.

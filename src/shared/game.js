@@ -75,6 +75,8 @@ import { GAME_TEMPOS } from "./players.js";
 //      till andra landrutor som från vattnet annars (Gustafs beslut 2026-12-17; version 45: alla landrutor intill hamnen)
 //  45: hästar ger +1 produktion till boningen om den har minst en, som trä (productionRules i resources.js;
 //      Gustafs beslut 2026-12-17; version 44: hästar gav ingen produktion)
+//  64: byråkratin ger −2 produktion och −2 forskning per lös boning (förut −1), golv 1 som förut; maten oförändrad −1
+//      (bureaucracyPer; Gustafs beslut 2026-12-20)
 //  63: hamnar knyter samman boningar med sätet som vägar och floder: mellan egna hamnar vid samma vatten, när boningen ligger intill
 //      hamnen eller har väg till rutan bryggan går ut från (connectedTiles; Gustafs beslut 2026-12-20; version 62: bara väg, flod och bro)
 //  62: reparationen av en mur ger hälsa drag för drag: dragets produktion som andel av hela byggkostnaden, gånger murens fulla hälsa; klar
@@ -134,7 +136,7 @@ import { GAME_TEMPOS } from "./players.js";
 //      första steg med alla poäng kvar (Gustafs önskemål 2026-12-15; version 28: som andra steg)
 //  28: en boning som anläggs av en bosättare med hemboning kostar den hemboningen FOUNDED_FOOD (2) mat per runda så länge båda
 //      har samma ägare (city.founder), och en bosättare kan inte överlåtas till en annan boning (Gustafs beslut 2026-12-15)
-export const RULES_VERSION = 63;
+export const RULES_VERSION = 64;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const UNIT_SIGHT = 2;   // pjäser från regelversion 49 (Gustafs beslut 2026-12-18); boningar ser fortfarande SIGHT
@@ -470,7 +472,7 @@ export function cityYields(map, city, speed = 1, resources = null, blocked = nul
   const bonus = (city.buildings ?? []).reduce((sum, b) => sum + (BUILDINGS[b]?.production ?? 0), 0)
     + sizeProduction(city, rules)
     + resourceProduction(resources, rules).reduce((sum, p) => sum + p.production, 0);   // trä och flinta (v33), efter hastigheten
-  const made = Math.max(bare ? CITY_MIN_PRODUCTION : 0, round1(production * speed + bonus)), bureaucracy = bureaucracyCost(made, loose);
+  const made = Math.max(bare ? CITY_MIN_PRODUCTION : 0, round1(production * speed + bonus)), bureaucracy = bureaucracyCost(made, loose, BUREAUCRACY_FLOOR, bureaucracyPer(rules));
   return { food, production: round1(made - bureaucracy), ...(bureaucracy ? { bureaucracy } : {}) };
 }
 
@@ -543,7 +545,10 @@ export const BUREAUCRACY_RULES = 56, BUREAUCRACY = 1, BUREAUCRACY_FLOOR = 1;
 // Regelversion 61 (Gustafs beslut 2026-12-19): matöverskottet får gå ned till 0, men inte under
 export const BUREAUCRACY_FOOD_FLOOR = 0;
 export const bureaucracyFoodFloor = (rules = 1) => (rules >= 61 ? BUREAUCRACY_FOOD_FLOOR : BUREAUCRACY_FLOOR);
-export const bureaucracyCost = (amount, loose = 0, floor = BUREAUCRACY_FLOOR) => (loose > 0 ? round1(Math.min(loose * BUREAUCRACY, Math.max(0, amount - floor))) : 0);
+// Regelversion 64 (Gustafs beslut 2026-12-20): avdraget på produktion och forskning är 2 per lös boning; maten som förut
+export const bureaucracyPer = (rules = 1) => (rules >= 64 ? 2 : BUREAUCRACY);
+// per: avdraget per lös boning (bureaucracyPer för produktion och forskning)
+export const bureaucracyCost = (amount, loose = 0, floor = BUREAUCRACY_FLOOR, per = BUREAUCRACY) => (loose > 0 ? round1(Math.min(loose * per, Math.max(0, amount - floor))) : 0);
 // Rutorna som hänger ihop med spelarens säte: från väg till väg (egna boningar räknas som väg, andras inte) och längs
 // flodens sträckning. Mellan väg och flod byter man på en bro (en väg på en flodruta) eller i en egen boning vid floden.
 // Förbindelsen kan gå via andra boningar. Claudes val: allas vägar och broar räknas, och enheter på vägen bryter den inte.
@@ -1490,10 +1495,10 @@ export const playerResearch = (state, seat) => state.research?.[seat] ?? { tech:
 
 // Forskning per runda för en spelare. cities: alla boningar som syns (bara spelarens egna räknas).
 // loose: antal egna boningar utan förbindelse med sätet (looseCities); avdraget och golvet räknas per boning
-export function researchPerRound(cities, seat, speed = 1, loose = 0) {
+export function researchPerRound(cities, seat, speed = 1, loose = 0, rules = 1) {
   const mine = cities.filter(c => c.owner === seat), project = c => PROJECTS[c.build]?.research ?? 0;
   return round1(mine.reduce((sum, c) => sum + citySize(c), 0) * speed + mine.reduce((sum, c) => sum + project(c), 0)
-    - mine.reduce((sum, c) => sum + bureaucracyCost(citySize(c) * speed + project(c), loose), 0));
+    - mine.reduce((sum, c) => sum + bureaucracyCost(citySize(c) * speed + project(c), loose, BUREAUCRACY_FLOOR, bureaucracyPer(rules)), 0));
 }
 
 // Hur många gånger spelaren ska avsluta sin tur innan teknologin är klar, eller null om aldrig
@@ -2879,7 +2884,7 @@ export function endTurn(state, seat) {
   // forskning: boningarnas storlek ger poäng; när de räcker får spelaren teknologin
   const research = Array.from({ length: state.settings.players }, (_, s) => playerResearch(state, s));
   const techs = Array.from({ length: state.settings.players }, (_, s) => playerTechs(state, s));
-  let mine = { ...research[p], points: round1(research[p].points + researchPerRound(state.cities, p, speedFactor(state.settings), loose)) };
+  let mine = { ...research[p], points: round1(research[p].points + researchPerRound(state.cities, p, speedFactor(state.settings), loose, state.rulesVersion ?? 1)) };
   let learned = null;
   if (mine.tech && TECHS[mine.tech] && TECHS[mine.tech].available !== false && mine.points >= techCost(mine.tech, state.rulesVersion ?? 1)
     && !techs[p].includes(mine.tech)) {

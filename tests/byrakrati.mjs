@@ -138,4 +138,18 @@ assert.deepEqual(loose([seat0, far], { river: path.slice(0, 7), roads: [path[6],
   // vidare på väg från en boning vid vattnet till en längre in
   assert.deepEqual(run([near, over, city(3, path[8])], both, { roads: [path[7]] }), []);
 }
+// regelversion 64 (Gustafs beslut 2026-12-20): −2 produktion och −2 forskning per lös boning, golv 1; maten som förut
+{
+  const st = game([seat0, mid, far]), c = { ...far, size: 8 };
+  const made = r => cityYields(st.map, c, 1, null, null, r).production, prod = (r, n) => cityYields(st.map, c, 1, null, null, r, n).production;
+  assert.ok(made(64) > 3);
+  assert.deepEqual([prod(63, 1), prod(64, 1), prod(64, 50)], [made(63) - 1, made(64) - 2, 1]);
+  assert.deepEqual([63, 64].map(r => researchPerRound(st.cities, 0, 1, 1, r)), [3 * 3, 3 * 2]);
+  assert.equal(researchPerRound(st.cities, 0, 1, 2, 64), 3);   // golvet 1 per boning
+  for (const n of [0, 1, 2, 50]) assert.deepEqual(cityFood(st.map, c, 1, null, null, 0, n, 64), cityFood(st.map, c, 1, null, null, 0, n, 63));
+  // hela rundan: servern drar lika mycket som vyn visar
+  const own = [seat0, far].map(x => ({ ...x, size: 4 }));
+  const points = rules => endTurn(endTurn(game([...own, enemy], { rules }), 0).state, 1).state.research[0].points;
+  assert.equal(points(63) - points(64), 2);
+}
 console.log("byråkrati: OK");

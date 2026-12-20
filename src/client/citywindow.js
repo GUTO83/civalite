@@ -6,7 +6,7 @@
 //   Resurser:   vad boningen har (senare: föra över till andra boningar)
 // Fönstret ritas om från grunden varje gång (render); gameview.js håller reda på läget.
 import { cityHarbor, BUILDABLE, BUILDINGS, BUILDING_LIST, PROJECT_LIST, isProject, buildInfo, cityClaims, EQUIPMENT, UNIT_TYPES, buildProblem, cityYields, cityFood, citySize, buildTurnsLeft, cityTiles, unitUpkeep, foundedUpkeep, FOUNDED_FOOD, UNIT_FOOD, FOOD_PER_SIZE, isCapital,
-  growthNeeded, growthOutlook, storeMax, buildExists, cityResourceBalance, cityResources, buildResourceProblem, resourceEffects, withoutBuildClaim, resourceProduction, sizeProduction, REPAIRS, REPAIR_WAIT, REPAIR_STEP_RULES, repairLeft, repairOf, wallOf, wallHp, wallMax, wallStrength, WALL_RULES, BUREAUCRACY, BUREAUCRACY_FLOOR, bureaucracyFoodFloor, HARBOR_LINK_RULES } from "../shared/game.js";
+  growthNeeded, growthOutlook, storeMax, buildExists, cityResourceBalance, cityResources, buildResourceProblem, resourceEffects, withoutBuildClaim, resourceProduction, sizeProduction, REPAIRS, REPAIR_WAIT, REPAIR_STEP_RULES, repairLeft, repairOf, wallOf, wallHp, wallMax, wallStrength, WALL_RULES, BUREAUCRACY, BUREAUCRACY_FLOOR, bureaucracyPer, bureaucracyFoodFloor, HARBOR_LINK_RULES } from "../shared/game.js";
 import { resourceInfo } from "../shared/resources.js";
 import { RESOURCE_ICONS } from "./resourceicons.js";
 import { watch as watchIcon } from "./watch.js";
@@ -407,7 +407,7 @@ const looseNames = o => {
 // Infotexten om byråkratin (regelversion 56, Gustafs beslut 2026-12-19)
 const bureaucracyText = o => [
   ...(o.loose?.length ? [`Saknar förbindelse med sätet: ${looseNames(o)}.`, ""] : []),
-  `Varje boning som inte är sammanknuten med ditt säte ger −${BUREAUCRACY} mat, −${BUREAUCRACY} produktion och −${BUREAUCRACY} forskning per runda i alla dina boningar. Avdraget tar aldrig en boning under ${bureaucracyFoodFloor(o.rulesVersion ?? 1)} i matöverskott eller ${BUREAUCRACY_FLOOR} i produktion och forskning.`,
+  `Varje boning som inte är sammanknuten med ditt säte ger −${BUREAUCRACY} mat, −${bureaucracyPer(o.rulesVersion ?? 1)} produktion och −${bureaucracyPer(o.rulesVersion ?? 1)} forskning per runda i alla dina boningar. Avdraget tar aldrig en boning under ${bureaucracyFoodFloor(o.rulesVersion ?? 1)} i matöverskott eller ${BUREAUCRACY_FLOOR} i produktion och forskning.`,
   "", "Så knyter du samman en boning med sätet:", "• Bygg väg hela vägen mellan dem, gärna via andra egna boningar.",
   "• Eller använd floden: båda ligger vid samma flod, eller har väg till en bro över den.",
   ...((o.rulesVersion ?? 1) >= HARBOR_LINK_RULES ? ["• Eller över vattnet: en egen hamn i varje ände. Ligger boningen inte intill hamnen behövs väg från boningen till rutan som bryggan går ut från."] : [])].join("\n");
