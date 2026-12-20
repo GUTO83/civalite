@@ -198,3 +198,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   bygga en ny som ersätter den, även när muren redan var nedslagen (`wallWaits`; `city.wallHit` sätts vid alla anfall mot en boning med mur,
   även en ruin). Claudes val: en pågående ny mur står still den rundan, som reparationen; samma spärr när muren skadats men står; en boning som
   aldrig haft mur får börja bygga en som förut. Version 68: bara reparationen spärrades, och bara när muren själv tog skada.
+- Gustafs beslut 2026-12-20 (v0.664, regelversion 71): bågskyttarna var för starka: distansstyrkan 2 i stenåldern och 3 från tidiga antiken
+  (`rangedStrength71` plus eran), förut 3 och 4. Närstridsstyrkan (1 och 2), räckvidden och skotten mot murar räknas som förut, men med den nya
+  styrkan. Även bågskyttar till häst. UXAQ och KBDT lyftes från 70 till 71 samma dag.

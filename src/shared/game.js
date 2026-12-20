@@ -75,6 +75,7 @@ import { GAME_TEMPOS } from "./players.js";
 //      till andra landrutor som från vattnet annars (Gustafs beslut 2026-12-17; version 45: alla landrutor intill hamnen)
 //  45: hästar ger +1 produktion till boningen om den har minst en, som trä (productionRules i resources.js;
 //      Gustafs beslut 2026-12-17; version 44: hästar gav ingen produktion)
+//  71: bågskyttens distansstyrka 2 i stenåldern och 3 från tidiga antiken (rangedStrength71; Gustafs beslut 2026-12-20; version 70: 3 och 4)
 //  70: från en vattenruta går bosättare och arbetare in på en ruta med ett eget skepp och står bredvid det, utan att gå ombord, precis
 //      som skeppet kan gå in till dem (reachableTiles; Gustafs beslut 2026-12-20; version 65–69: rutan var stängd från vattnet)
 //  69: ett anfall mot en boning med mur räknas även när muren redan är nedslagen (city.wallHit), och ägarens tur efter går det varken
@@ -149,7 +150,7 @@ import { GAME_TEMPOS } from "./players.js";
 //      första steg med alla poäng kvar (Gustafs önskemål 2026-12-15; version 28: som andra steg)
 //  28: en boning som anläggs av en bosättare med hemboning kostar den hemboningen FOUNDED_FOOD (2) mat per runda så länge båda
 //      har samma ägare (city.founder), och en bosättare kan inte överlåtas till en annan boning (Gustafs beslut 2026-12-15)
-export const RULES_VERSION = 70;
+export const RULES_VERSION = 71;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const UNIT_SIGHT = 2;   // pjäser från regelversion 49 (Gustafs beslut 2026-12-18); boningar ser fortfarande SIGHT
@@ -189,7 +190,7 @@ export const UNIT_TYPES = {
   // som behövs för att bygga den.
   // needs: resurs som enheten kräver 1 av (tas i anspråk när den är klar, se cityResourceBalance);
   // ingen enhet kräver någon just nu – resurser ger i stället utrustning (EQUIPMENT, Gustafs beslut 2026-12-04)
-  archer: { name: "Bågskytt", moves: 2, civilian: false, cost: 28, maxHp: 10, strength: 1, rangedStrength: 3, range: 2, requires: "hunting", requires25: "archery",   // regelversion 25: Pilbåge (Gustafs beslut 2026-12-14)
+  archer: { name: "Bågskytt", moves: 2, civilian: false, cost: 28, maxHp: 10, strength: 1, rangedStrength: 3, rangedStrength71: 2, range: 2, requires: "hunting", requires25: "archery",   // regelversion 25: Pilbåge (Gustafs beslut 2026-12-14)
     icon: `<path d="M7 2.5c7.5 4 7.5 15 0 19" fill="none" stroke="currentColor" stroke-width="2"/>
       <path d="M7 2.5v19" stroke="currentColor" stroke-width="1" opacity=".7"/>
       <path d="M3 12h17.5M20.5 12l-3.2-2.6M20.5 12l-3.2 2.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>` },   // pilbåge
@@ -1289,7 +1290,8 @@ export const GEAR_LOSS_ROUNDS = 3;
 export const gearBonus = (u, key) => Object.entries(u.gear ?? {}).reduce((s, [g, v]) => s + (v?.ready ? EQUIPMENT[g]?.[key] ?? 0 : 0), 0);
 // world (spelet eller vyn, valfritt): ägarens era kan ge mer styrka (eraStrength)
 export const unitStrength = (u, world = null) => (UNIT_TYPES[u.type]?.strength ?? 0) + gearBonus(u, "strength") + eraStrength(world, u);
-export const unitRangedStrength = (u, world = null) => (UNIT_TYPES[u.type]?.rangedStrength ?? 0) + gearBonus(u, "strength") + eraStrength(world, u);
+// rangedStrength71: från regelversion 71
+export const unitRangedStrength = (u, world = null) => ((rulesAtLeast(world ?? {}, 71) ? UNIT_TYPES[u.type]?.rangedStrength71 : null) ?? UNIT_TYPES[u.type]?.rangedStrength ?? 0) + gearBonus(u, "strength") + eraStrength(world, u);
 // Krigare och bågskyttar får +1 styrka (och distansstyrka) när ägaren är i tidiga antiken eller senare (Gustafs beslut
 // 2026-12-15; Bronssmide, så bara regelversion 36 och senare). Vyn har varje spelares era (eras), spelet räknar den.
 export const ERA_STRONG = ["warrior", "archer"];

@@ -174,6 +174,12 @@ console.log({ fights, avgTaken: n ? [(sumA / n).toFixed(2), (sumD / n).toFixed(2
   const stoneAll = ["earlytools", "woodworking", "hunting", "fishing", "agriculture", "flintknapping", "roadbuilding", "archery", "husbandry", "horsetaming", "canoebuilding"];
   const s36 = st(36, [...stoneAll, "bronzeworking"]);
   if (unitStrength(w, s36) !== unitStrength(w) + 1) { bad++; console.log("v36 antiken: krigare +1"); }
+  // regelversion 71 (Gustafs beslut 2026-12-20): distansstyrkan 2 i stenåldern och 3 från tidiga antiken; närstridsstyrkan som förut
+  for (const [rulesVersion, stone, ancient] of [[70, 3, 4], [71, 2, 3]]) {
+    const at = era => ({ rulesVersion, eras: [era, era] }), later = "ancient";
+    const got = [unitRangedStrength(a, at("stone")), unitRangedStrength(a, at(later)), unitStrength(a, at("stone")), unitStrength(a, at(later))];
+    if (got.join() !== [stone, ancient, 1, 2].join()) { bad++; console.log(`v${rulesVersion}: bågskyttens styrka`, got); }
+  }
   if (unitRangedStrength(a, s36) !== unitRangedStrength(a) + 1 || unitStrength(a, s36) !== unitStrength(a) + 1) { bad++; console.log("v36 antiken: bågskytt +1"); }
   if (unitStrength(w, st(36, stoneAll)) !== unitStrength(w)) { bad++; console.log("v36 stenåldern: ingen bonus"); }
   if (unitStrength(w, { rulesVersion: 36, eras: ["ancient", "stone"] }) !== unitStrength(w) + 1) { bad++; console.log("vyn: eras"); }
