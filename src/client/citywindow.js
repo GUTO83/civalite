@@ -6,7 +6,7 @@
 //   Resurser:   vad boningen har (senare: föra över till andra boningar)
 // Fönstret ritas om från grunden varje gång (render); gameview.js håller reda på läget.
 import { cityHarbor, BUILDABLE, BUILDINGS, BUILDING_LIST, PROJECT_LIST, isProject, buildInfo, cityClaims, EQUIPMENT, UNIT_TYPES, buildProblem, cityYields, cityFood, citySize, buildTurnsLeft, cityTiles, unitUpkeep, foundedUpkeep, FOUNDED_FOOD, UNIT_FOOD, FOOD_PER_SIZE, isCapital,
-  growthNeeded, growthOutlook, storeMax, buildExists, cityResourceBalance, cityResources, buildResourceProblem, resourceEffects, withoutBuildClaim, resourceProduction, sizeProduction, REPAIRS, REPAIR_WAIT, REPAIR_STEP_RULES, repairLeft, repairOf, wallOf, wallHp, wallMax, wallStrength, WALL_RULES, BUREAUCRACY, BUREAUCRACY_FLOOR, bureaucracyFoodFloor } from "../shared/game.js";
+  growthNeeded, growthOutlook, storeMax, buildExists, cityResourceBalance, cityResources, buildResourceProblem, resourceEffects, withoutBuildClaim, resourceProduction, sizeProduction, REPAIRS, REPAIR_WAIT, REPAIR_STEP_RULES, repairLeft, repairOf, wallOf, wallHp, wallMax, wallStrength, WALL_RULES, BUREAUCRACY, BUREAUCRACY_FLOOR, bureaucracyFoodFloor, HARBOR_LINK_RULES } from "../shared/game.js";
 import { resourceInfo } from "../shared/resources.js";
 import { RESOURCE_ICONS } from "./resourceicons.js";
 import { watch as watchIcon } from "./watch.js";
@@ -409,7 +409,8 @@ const bureaucracyText = o => [
   ...(o.loose?.length ? [`Saknar förbindelse med sätet: ${looseNames(o)}.`, ""] : []),
   `Varje boning som inte är sammanknuten med ditt säte ger −${BUREAUCRACY} mat, −${BUREAUCRACY} produktion och −${BUREAUCRACY} forskning per runda i alla dina boningar. Avdraget tar aldrig en boning under ${bureaucracyFoodFloor(o.rulesVersion ?? 1)} i matöverskott eller ${BUREAUCRACY_FLOOR} i produktion och forskning.`,
   "", "Så knyter du samman en boning med sätet:", "• Bygg väg hela vägen mellan dem, gärna via andra egna boningar.",
-  "• Eller använd floden: båda ligger vid samma flod, eller har väg till en bro över den."].join("\n");
+  "• Eller använd floden: båda ligger vid samma flod, eller har väg till en bro över den.",
+  ...((o.rulesVersion ?? 1) >= HARBOR_LINK_RULES ? ["• Eller över vattnet: en egen hamn i varje ände. Ligger boningen inte intill hamnen behövs väg från boningen till rutan som bryggan går ut från."] : [])].join("\n");
 
 // Texten i konsumtionens infosymbol: vad som äter boningens mat och vad man kan göra åt det
 function consumptionText(city, o, unitFood, daughterFood, bureaucracy = 0) {
@@ -419,7 +420,7 @@ function consumptionText(city, o, unitFood, daughterFood, bureaucracy = 0) {
   const daughters = (o.cities ?? []).filter(c => c.founder === city.id && c.owner === city.owner);
   if (daughterFood) lines.push(`• Boningar som dess bosättare anlagt: ${daughterFood} (${FOUNDED_FOOD} var: ${daughters.map(c => c.name).join(", ")})`);
   if (bureaucracy) lines.push(`• Byråkrati: ${num(bureaucracy)} (${looseNames(o)} saknar förbindelse med sätet)`);
-  lines.push("", "Så kan du minska bristen:", ...(bureaucracy ? ["• Knyt samman boningarna med sätet med väg eller flod."] : []), "• Upplös enheter du inte behöver.",
+  lines.push("", "Så kan du minska bristen:", ...(bureaucracy ? [`• Knyt samman boningarna med sätet med ${(o.rulesVersion ?? 1) >= HARBOR_LINK_RULES ? "väg, flod eller hamnar" : "väg eller flod"}.`] : []), "• Upplös enheter du inte behöver.",
     "• Överlåt en enhet till en annan egen boning (ställ den inom dess gräns; inte bosättare).",
     "• Utöka gränsen till rutor som ger mycket mat när boningen får utöka den.",
     "• Förädla vilt och vete inom gränsen (+1 mat var).",

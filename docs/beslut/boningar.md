@@ -218,3 +218,8 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   5 och 6 … (`sizeProduction`). Byråkratin dras av efteråt, golvet 1 gäller fortfarande. Version 57 och äldre: inget.
 - Gustafs beslut 2026-12-19 (v0.636, regelversion 61): byråkratin får ta matöverskottet ned till 0 (förut 1), men aldrig under, så den ger fortfarande
   aldrig svält. Produktion och forskning: golvet 1 som förut. Testspelet C5TQ lyftes från 60 till 61 samma dag.
+- Gustafs beslut 2026-12-20 (v0.646, regelversion 63): hamnar ger förbindelse med sätet på samma sätt som vägar, floder och broar
+  (`connectedTiles`): egna hamnar vid samma vatten hänger ihop. En boning intill hamnen är med direkt; ligger den en bit in i landet krävs
+  väg från boningen till rutan bryggan går ut från (`harborShore`). Claudes val: även över öppet hav, bara egna hamnar, och främmande
+  skepp bryter inte förbindelsen. En förstörd hamn bryter den. Version 62: bara väg, flod och bro; pågående spel är inte lyfta.
+  Når en kontinent isen kan den dela havet i två: hamnar vid skilda hav knyts inte samman (en galär kan inte heller gå mellan dem).

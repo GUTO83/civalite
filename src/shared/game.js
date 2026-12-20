@@ -75,6 +75,8 @@ import { GAME_TEMPOS } from "./players.js";
 //      till andra landrutor som från vattnet annars (Gustafs beslut 2026-12-17; version 45: alla landrutor intill hamnen)
 //  45: hästar ger +1 produktion till boningen om den har minst en, som trä (productionRules i resources.js;
 //      Gustafs beslut 2026-12-17; version 44: hästar gav ingen produktion)
+//  63: hamnar knyter samman boningar med sätet som vägar och floder: mellan egna hamnar vid samma vatten, när boningen ligger intill
+//      hamnen eller har väg till rutan bryggan går ut från (connectedTiles; Gustafs beslut 2026-12-20; version 62: bara väg, flod och bro)
 //  62: reparationen av en mur ger hälsa drag för drag: dragets produktion som andel av hela byggkostnaden, gånger murens fulla hälsa; klar
 //      när muren är hel (repairWall; Gustafs beslut 2026-12-19; version 60–61: hela hälsan först när hela kostnaden var betald)
 //  61: byråkratin får ta matöverskottet ned till 0 (förut 1); produktion och forskning som förut aldrig under 1
@@ -132,7 +134,7 @@ import { GAME_TEMPOS } from "./players.js";
 //      första steg med alla poäng kvar (Gustafs önskemål 2026-12-15; version 28: som andra steg)
 //  28: en boning som anläggs av en bosättare med hemboning kostar den hemboningen FOUNDED_FOOD (2) mat per runda så länge båda
 //      har samma ägare (city.founder), och en bosättare kan inte överlåtas till en annan boning (Gustafs beslut 2026-12-15)
-export const RULES_VERSION = 62;
+export const RULES_VERSION = 63;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const UNIT_SIGHT = 2;   // pjäser från regelversion 49 (Gustafs beslut 2026-12-18); boningar ser fortfarande SIGHT
@@ -545,6 +547,10 @@ export const bureaucracyCost = (amount, loose = 0, floor = BUREAUCRACY_FLOOR) =>
 // Rutorna som hänger ihop med spelarens säte: från väg till väg (egna boningar räknas som väg, andras inte) och längs
 // flodens sträckning. Mellan väg och flod byter man på en bro (en väg på en flodruta) eller i en egen boning vid floden.
 // Förbindelsen kan gå via andra boningar. Claudes val: allas vägar och broar räknas, och enheter på vägen bryter den inte.
+// Regelversion 63 (Gustafs beslut 2026-12-20): även över vattnet, mellan egna hamnar som en galär kan gå emellan. Till hamnen kommer man
+// från en egen boning intill den, eller på väg till rutan som bryggan går ut från (harborShore). Claudes val: bara egna hamnar räknas, och
+// främmande skepp bryter inte förbindelsen.
+export const HARBOR_LINK_RULES = 63;
 export function connectedTiles(state, seat) {
   const grid = gridOf(state.map), roads = roadsOf(state);
   const own = state.cities.filter(c => c.owner === seat), capital = own.find(c => isCapital(state.cities, c));
@@ -553,12 +559,27 @@ export function connectedTiles(state, seat) {
   const ownTiles = new Set(own.map(tileOf)), foreign = new Set(state.cities.filter(c => c.owner !== seat).map(tileOf));
   const roadLike = i => ownTiles.has(i) || (!!roads[i] && !foreign.has(i));
   const seen = new Set([tileOf(capital)]), queue = [...seen];
+  const add = j => { if (!seen.has(j)) { seen.add(j); queue.push(j); } };
+  // landrutorna man når varje egen hamn från, och alla hamnar vid samma vatten
+  const ports = !rulesAtLeast(state, HARBOR_LINK_RULES) ? [] : Object.keys(harborsOf(state)).map(Number).filter(i => harborOwner(state, i) === seat)
+    .map(i => ({ i, quays: [...grid.neighbors(i).map(({ j }) => j).filter(j => ownTiles.has(j)), harborShore(state, i)].filter(j => j != null && roadLike(j)) }));
+  const waterFrom = from => {
+    const water = new Set([from]), next = [from];
+    while (next.length) for (const { j } of grid.neighbors(next.pop())) if (j !== undefined && !water.has(j) && isSea(state.map.terrain[j])) { water.add(j); next.push(j); }
+    return water;
+  };
+  const sailed = new Set();   // hamnar vars vatten redan är räknat
   for (let k = 0; k < queue.length; k++) {
     const i = queue[k];
+    for (const port of ports) {
+      if (sailed.has(port.i) || !port.quays.includes(i)) continue;
+      const water = waterFrom(port.i);
+      for (const p of ports) if (water.has(p.i)) { sailed.add(p.i); p.quays.forEach(add); }
+    }
     for (const { j, d } of grid.neighbors(i)) {
       if (j === undefined || seen.has(j)) continue;
       if (!(roadLike(i) && roadLike(j)) && !(alongRiver(state.map, i, d) && hasRiver(state.map, j))) continue;
-      seen.add(j); queue.push(j);
+      add(j);
     }
   }
   return seen;

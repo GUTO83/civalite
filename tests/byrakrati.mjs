@@ -105,4 +105,37 @@ assert.deepEqual(loose([seat0, far], { river: path.slice(0, 7), roads: [path[6],
   assert.deepEqual(playerView(game([...cities, enemy]), 1).loose, []);
   assert.ok(!("loose" in playerView(game([...cities, enemy], { rules: 55 }), 0)));
 }
+// regelversion 63 (Gustafs beslut 2026-12-20): hamnar knyter samman boningar över vattnet
+{
+  const sea = new Set(path.slice(3, 6).flatMap(i => [i, ...grid.neighbors(i).map(x => x.j)]).filter(i => ![path[2], path[6]].includes(i)));   // ett sund mellan path[2] och path[6]
+  const near = city(1, path[2], { capital: true }), over = city(2, path[6]), inland = city(2, path[8]);
+  const port = (c, shore) => ({ city: c, ...(shore != null ? { shore } : {}) });
+  const run = (cities, harbors, { rules = 63, roads = [], dry = [] } = {}) => {
+    const st = game(cities, { rules, roads });
+    st.map = { ...st.map, terrain: st.map.terrain.map((t, i) => (sea.has(i) && !dry.includes(i) ? (i === path[4] ? "water" : "coast") : t)) };
+    return looseCities({ ...st, harbors }, 0);
+  };
+  const both = { [path[3]]: port(1, path[2]), [path[5]]: port(2, path[6]) };
+  assert.deepEqual(run([near, over], both), []);   // båda boningarna intill var sin hamn
+  assert.deepEqual(run([near, over], both, { rules: 62 }), [2]);   // äldre spel: som förut
+  assert.deepEqual(run([near, over], { [path[3]]: both[path[3]] }), [2]);   // hamn bara i ena änden
+  assert.deepEqual(run([near, over], {}), [2]);
+  // en bit in i landet: väg hela vägen till rutan bryggan går ut från
+  assert.deepEqual(run([near, inland], both), [2]);
+  assert.deepEqual(run([near, inland], both, { roads: [path[7]] }), [2]);   // vägen når inte fram till bryggan
+  assert.deepEqual(run([near, inland], both, { roads: [path[6]] }), [2]);   // och inte fram till boningen
+  assert.deepEqual(run([near, inland], both, { roads: [path[6], path[7]] }), []);
+  const other = grid.neighbors(path[5]).map(x => x.j).find(j => j !== path[6] && j !== path[4] && !grid.neighbors(path[6]).some(x => x.j === j));
+  assert.deepEqual(run([near, inland], { ...both, [path[5]]: port(2, other) }, { roads: [path[6], path[7]], dry: [other] }), [2]);   // bryggan går åt ett annat håll
+  // sätet en bit in i landet
+  const seat = city(1, path[0], { capital: true });
+  assert.deepEqual(run([seat, over], both), [2]);
+  assert.deepEqual(run([seat, over], both, { roads: [path[1], path[2]] }), []);
+  // en annans hamn räknas inte, och inte hamnar vid skilda vatten
+  assert.deepEqual(run([near, over, { ...mid, id: 9, owner: 1 }], { ...both, [path[5]]: port(9, path[6]) }), [2]);
+  const across = [path[4], ...grid.neighbors(path[4]).map(x => x.j).filter(i => i !== path[3] && i !== path[5])];   // land tvärs över sundet
+  assert.deepEqual(run([near, over], both, { dry: across }), [2]);
+  // vidare på väg från en boning vid vattnet till en längre in
+  assert.deepEqual(run([near, over, city(3, path[8])], both, { roads: [path[7]] }), []);
+}
 console.log("byråkrati: OK");
