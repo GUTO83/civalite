@@ -6,7 +6,7 @@ import { GAME_TEMPOS, DEFAULT_TEMPO } from "../shared/players.js";
 
 const SHAPE_TEXT = {
   pangea: ["Pangea", "En enda stor kontinent"],
-  continents: ["Kontinenter", "Två kontinenter med spelarna jämnt fördelade · ibland går det att ta sig över längs kusten, ibland krävs galär"],
+  continents: ["Kontinenter", "Två kontinenter, på stor karta ibland tre, med spelarna jämnt fördelade · ibland går det att ta sig över längs kusten, ibland krävs galär"],
 };
 const SIZE_TEXT = { small: "Liten", medium: "Mellan", large: "Stor" };
 

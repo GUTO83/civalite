@@ -1,4 +1,4 @@
-// Formen Kontinenter (Gustafs önskemål 2026-12-20): två kontinenter, bara på mellan och stor karta, spelarna jämnt fördelade, och
+// Formen Kontinenter (Gustafs önskemål 2026-12-20): två kontinenter (på stor karta två eller tre, slumpat), bara på mellan och stor karta, spelarna jämnt fördelade, och
 // kustväg mellan dem på ungefär hälften av kartorna
 import assert from "node:assert/strict";
 import { createGame, checkSettings } from "../src/shared/game.js";
@@ -25,23 +25,27 @@ assert.throws(() => generateMap({ seed: 1, shape: "continents", size: "small" })
 
 for (const size of ["medium", "large"]) for (let players = 2; players <= MAP_SIZES[size].maxPlayers; players++) {
   const N = 60;
-  let linked = 0;
+  let linked = 0, pairs = 0, three = 0;
   for (let s = 0; s < N; s++) {
     const st = createGame({ settings: { shape: "continents", size, players }, seed: s * 4801 + 17 });
     const t = st.map.terrain, grid = gridOf(st.map), what = `${size}, ${players} spelare, frö ${s}`;
     const land = areas(grid, i => isPassable(t[i])), coast = areas(grid, i => isPassable(t[i]) || !!TERRAIN[t[i]].place?.coast);
-    assert.equal(land.sizes.length, 2, what);
-    assert.ok(Math.min(...land.sizes) >= 0.2 * (land.sizes[0] + land.sizes[1]), what);
+    const count = land.sizes.length;
+    assert.ok(count === 2 || (count === 3 && size === "large"), `${what}: ${count} kontinenter`);
+    if (count === 3) three++;
+    assert.ok(Math.min(...land.sizes) >= (count === 3 ? 0.13 : 0.2) * land.sizes.reduce((a, b) => a + b), what);
     // jämnt fördelade, och den största kontinenten får den som blir över
-    const on = [0, 0];
+    const on = land.sizes.map(() => 0);
     for (const u of st.units) if (u.type === "settler") on[land.id.get(grid.index(u.q, u.r))]++;
-    assert.ok(Math.abs(on[0] - on[1]) === players % 2, `${what}: ${on}`);
-    if (players % 2 && land.sizes[0] !== land.sizes[1]) assert.equal(on[0] > on[1], land.sizes[0] > land.sizes[1], what);
+    assert.ok(Math.max(...on) - Math.min(...on) === (players % count ? 1 : 0), `${what}: ${on}`);
+    on.forEach((n, a) => on.forEach((m, b) => { if (n > m) assert.ok(land.sizes[a] >= land.sizes[b], `${what}: ${on} på ${land.sizes}`); }));
     // galären kan alltid ta sig runt båda: havet, kusten och kontinenterna hänger ihop
     assert.equal(areas(grid, i => isPassable(t[i]) || (isSea(t[i]) && !TERRAIN[t[i]].place?.poleRows)).sizes.length, 1, what);
-    if (new Set([...land.id.keys()].map(i => coast.id.get(i))).size === 1) linked++;
+    const group = land.sizes.map((_, k) => coast.id.get([...land.id.keys()].find(i => land.id.get(i) === k)));
+    group.forEach((g, a) => group.slice(a + 1).forEach(h => { pairs++; if (g === h) linked++; }));
   }
-  assert.ok(linked >= N * 0.33 && linked <= N * 0.67, `${size}, ${players} spelare: kustväg på ${linked} av ${N}`);
+  assert.ok(linked >= pairs * 0.33 && linked <= pairs * 0.67, `${size}, ${players} spelare: kustväg mellan ${linked} av ${pairs} par`);
+  assert.ok(size !== "large" || (three >= N * 0.3 && three <= N * 0.7), `${players} spelare: tre kontinenter på ${three} av ${N}`);
 }
 // samma frö ger samma karta
 assert.deepEqual(generateMap({ seed: 77, shape: "continents", size: "large" }), generateMap({ seed: 77, shape: "continents", size: "large" }));

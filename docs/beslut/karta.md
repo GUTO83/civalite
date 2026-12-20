@@ -69,3 +69,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   över), kustväg mellan kontinenterna på ungefär hälften av kartorna (annars minst tre havsrutor, kräver galär), och storleken får skilja sig mycket
   (den minsta minst 25 % av landet). Claudes val: om kustväg finns syns inte i lobbyn; egna minsta startavstånd (mellan 16/10/8, stor
   20/13/11/10/8), eftersom det är trängre när flera delar kontinent. Pangea ger exakt samma kartor som förut. Ingen ny regelversion.
+- Gustafs beslut 2026-12-20 (v0.647): Kontinenter ger på stor karta två eller tre kontinenter, slumpmässigt (hälften var); mellan har alltid två.
+  Claudes val: varje par har kustväg på ungefär hälften av kartorna (`linkGroups`, kan gå via den tredje), minsta kontinenten av tre får minst
+  18 % av landet, och med två spelare på tre kontinenter blir den minsta obebodd. Samma startavstånd som för två kontinenter.

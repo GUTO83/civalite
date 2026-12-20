@@ -63,10 +63,11 @@ function continent(rng, grid, cx = 0, half = grid.half.x) {
 
 // Världens form. Varje form ger en höjdkarta; resten (terräng, kontroller) är gemensamt.
 // Nya former (t.ex. ögrupper) läggs till här.
-//   elevation(rng, grid)  en höjdfunktion per landmassa; allt annat land blir hav
+//   count(rng, size)      antal landmassor (utelämnad: 1)
+//   elevation(rng, grid, count)  en höjdfunktion per landmassa; allt annat land blir hav
 //   waterShare            andelen hav
 //   sizes                 kartstorlekar formen finns i (utelämnad: alla)
-//   smallest              minsta andel av landet som den minsta landmassan får ha
+//   smallest              per antal landmassor: minsta andel av landet som den minsta landmassan får ha
 //   startDistance         egna minsta avstånd mellan spelarna, per storlek och antal (annars MAP_SIZES)
 export const MAP_SHAPES = {
   // En stor kontinent
@@ -74,17 +75,26 @@ export const MAP_SHAPES = {
     elevation: (rng, grid) => [continent(rng, grid)],
     waterShare: rng => 0.44 + rng() * 0.14,   // 42–56 % land
   },
-  // Två kontinenter, var och en formad som Pangea (Gustafs önskemål 2026-12-20). De får skilja sig mycket i storlek, spelarna delas
+  // Två eller tre kontinenter, var och en formad som Pangea (Gustafs önskemål 2026-12-20). De får skilja sig mycket i storlek, spelarna delas
   // jämnt mellan dem, och på ungefär hälften av kartorna går det att ta sig över via kustvatten; annars är det öppet hav emellan.
   continents: {
     sizes: ["medium", "large"],
-    elevation(rng, grid) {
-      const part = 0.28 + rng() * 0.44, turn = rng() * 2 * grid.half.x;   // den enas del av jordens omkrets, och var den ligger
-      const side = k => grid.half.x * (k ? 1 - part : part);
-      return [continent(rng, grid, turn || 1, side(0)), continent(rng, grid, (turn || 1) + grid.half.x, side(1))];
+    // två kontinenter på mellanstor karta; på stor två eller tre, lika ofta (Gustafs beslut 2026-12-20)
+    count: (rng, size) => (size === "large" && rng() < 0.5 ? 3 : 2),
+    elevation(rng, grid, count) {
+      // varje kontinent får sin del av jordens omkrets, och var den första ligger slumpas
+      const parts = count === 2 ? [0.28 + rng() * 0.44] : Array.from({ length: 3 }, () => 0.7 + rng() * 0.6);
+      if (count === 2) parts.push(1 - parts[0]);
+      const total = parts.reduce((x, y) => x + y, 0), around = 2 * grid.half.x;
+      let at = rng() * around || 1;
+      return parts.map(p => {
+        const wide = p / total * around, mid = at + wide / 2;
+        at += wide;
+        return continent(rng, grid, mid, wide / 2);
+      });
     },
     waterShare: rng => 0.48 + rng() * 0.12,
-    smallest: 0.25,
+    smallest: { 2: 0.25, 3: 0.18 },
     startDistance: { medium: { 2: 16, 3: 10, 4: 8 }, large: { 2: 20, 3: 13, 4: 11, 5: 10, 6: 8 } },
   },
 };
@@ -95,12 +105,12 @@ export function generateMap({ seed, shape = "pangea", size = "medium" }) {
   if (!shapeDef) throw new Error("Okänd kartform: " + shape);
   if (!sizeDef) throw new Error("Okänd kartstorlek: " + size);
   if (!shapeFits(shape, size)) throw new Error("Formen kräver en större karta");
-  // två kontinenter: om det ska gå att ta sig mellan dem via kustvatten. Avgörs av fröet och inte per försök, så att det blir ungefär hälften
-  const linked = shapeDef.sizes ? makeRng((seed ^ 0x5bd1e995) >>> 0)() < 0.5 : null;
+  // Kontinenter: hur många, och vilka som har kustväg till varandra. Avgörs av fröet och inte per försök, så att andelarna stämmer
+  const plan = makeRng((seed ^ 0x5bd1e995) >>> 0), count = shapeDef.count?.(plan, size) ?? 1, group = count > 1 ? linkGroups(plan, count) : null;
   for (let attempt = 0; attempt < 200; attempt++) {
     const s = ((seed >>> 0) + attempt * 7919) >>> 0;
     const grid = gridOf({ width: sizeDef.width, height: sizeDef.height, wrapX: true });
-    const made = tryGenerate(s, grid, shapeDef, linked);
+    const made = tryGenerate(s, grid, shapeDef, count, group);
     if (made) {
       const rivers = makeRivers(s, grid, made.terrain, made.elev);
       const resources = placeResources(s, grid, made.terrain);
@@ -141,27 +151,33 @@ function components(grid, ok) {
 // De n största områdena ur components(), störst först
 const largest = ({ sizes }, n) => sizes.map((_, id) => id).sort((a, b) => sizes[b] - sizes[a] || a - b).slice(0, n);
 
-// Håller två kontinenter isär: land för nära den andra kontinenten blir hav, tills minst `gap` havsrutor skiljer dem.
+// Håller kontinenterna isär: land för nära en annan kontinent blir hav, tills minst gap(a, b) havsrutor skiljer dem.
 // Av två rutor som ligger för nära försvinner den lägsta.
 function splitLand(grid, isLand, owner, elev, gap) {
-  const land = grid.indices().filter(i => isLand[i]);
-  const [a, b] = [0, 1].map(k => land.filter(i => owner[i] === k));
-  const pairs = [];
-  for (const i of a) for (const j of b) if (grid.dist(grid.coord(i), grid.coord(j)) <= gap) pairs.push([i, j]);
+  const land = grid.indices().filter(i => isLand[i]), at = land.map(i => grid.coord(i)), pairs = [];
+  land.forEach((i, k) => { for (let l = k + 1; l < land.length; l++) { const j = land[l]; if (owner[i] !== owner[j] && grid.dist(at[k], at[l]) <= gap(owner[i], owner[j])) pairs.push([i, j]); } });
   pairs.sort((x, y) => Math.min(elev[x[0]], elev[x[1]]) - Math.min(elev[y[0]], elev[y[1]]));
   for (const [i, j] of pairs) if (isLand[i] && isLand[j]) isLand[elev[i] <= elev[j] ? i : j] = false;
 }
 
-// Går det att ta sig från den ena kontinenten till den andra bara via kustvatten? Landet och kusten är då ett enda område
-const coastLinked = (grid, terrain) => {
+// Vilka kontinenter som ska ha kustväg till varandra: ett gruppnummer per kontinent. Varje par hör ihop på ungefär hälften av
+// kartorna; med tre räcker det att gå via den tredje, därför lägre chans per sund
+function linkGroups(rng, count) {
+  const group = Array.from({ length: count }, (_, k) => k);
+  for (let a = 0; a < count; a++) for (let b = a + 1; b < count; b++) if (rng() < (count === 2 ? 0.5 : 0.4)) { const from = group[b]; group.forEach((g, k) => { if (g === from) group[k] = group[a]; }); }
+  return group;
+}
+// Stämmer kartan med grupperna: går det att ta sig mellan två kontinenter bara via kustvatten precis när de hör ihop?
+function linksMatch(grid, terrain, owner, group) {
   const part = components(grid, i => !!TERRAIN[terrain[i]].place?.coast || isPassable(terrain[i]));
-  return new Set(grid.indices().filter(i => isPassable(terrain[i])).map(i => part.comp[i])).size === 1;
-};
+  const coast = group.map((_, k) => new Set(grid.indices().filter(i => owner[i] === k && isPassable(terrain[i])).map(i => part.comp[i])));
+  return coast.every(c => c.size === 1) && group.every((g, a) => group.every((h, b) => (g === h) === ([...coast[a]][0] === [...coast[b]][0])));
+}
 
-function tryGenerate(seed, grid, shapeDef, linked) {
+function tryGenerate(seed, grid, shapeDef, masses = 1, group = null) {
   const all = grid.indices();
   const rng = makeRng(seed);
-  const parts = shapeDef.elevation(rng, grid), masses = parts.length;
+  const parts = shapeDef.elevation(rng, grid, masses);
   const moistNoise = makeNoise(rng);
   const tempNoise = makeNoise(rng);   // (efter de andra, så att höjd och fukt blir som förut)
 
@@ -183,11 +199,12 @@ function tryGenerate(seed, grid, shapeDef, linked) {
   const waterT = quantile(inner.map(i => elev[i]).sort((a, b) => a - b), waterShare);
   let isLand = all.map(i => !border[i] && elev[i] >= waterT);
 
-  if (masses === 2) splitLand(grid, isLand, all.map(i => (heights[0][i] >= heights[1][i] ? 0 : 1)), elev, linked ? 1 : 3);
+  const owner = all.map(i => heights.findIndex(h => h[i] === elev[i]));   // kontinenten varje ruta hör till
+  if (group) splitLand(grid, isLand, owner, elev, (a, b) => (group[a] === group[b] ? 1 : 3));
   const land = components(grid, i => isLand[i]), keep = largest(land, masses);
   isLand = isLand.map((l, i) => l && keep.includes(land.comp[i]));
   const kept = keep.map(id => land.sizes[id]);
-  if (kept.length < masses || kept.at(-1) < kept.reduce((a, b) => a + b, 0) * (shapeDef.smallest ?? 0)) return null;
+  if (kept.length < masses || kept.at(-1) < kept.reduce((a, b) => a + b, 0) * (shapeDef.smallest?.[masses] ?? 0)) return null;
   const landIdx = inner.filter(i => isLand[i]);
   if (landIdx.length < inner.length * (1 - waterShare) * (masses > 1 ? 0.8 : 0.9)) return null;   // landmassorna är nästan allt land
 
@@ -228,7 +245,7 @@ function tryGenerate(seed, grid, shapeDef, linked) {
 
   makeLakes(seed, grid, terrain, elevShare, masses);
   makeCoast(grid, terrain);
-  if (linked !== null && coastLinked(grid, terrain) !== linked) return null;
+  if (group && !linksMatch(grid, terrain, owner, group)) return null;
   return { terrain, elev };
 }
 
@@ -414,8 +431,8 @@ export function findStartPositions(map, players, seed = map.seed, relax = 0) {
   // Flera kontinenter: spelarna delas jämnt mellan dem (Gustafs beslut 2026-12-20), den största får den som blir över.
   // home: kontinenten för varje plats i pick; may: om en startruta får användas för platsen
   const parts = MAP_SHAPES[map.shape]?.sizes ? components(grid, i => isPassable(map.terrain[i])) : null;
-  const home = parts && largest(parts, 2), may = (k, c) => !home || parts.comp[candidates[c].i] === home[k % 2];
-  if (home && Array.from({ length: players }, (_, k) => candidates.filter((_, c) => may(k, c)).length).some(m => m < Math.ceil(players / 2))) return null;
+  const home = parts && largest(parts, parts.sizes.length), may = (k, c) => !home || parts.comp[candidates[c].i] === home[k % home.length];
+  if (home && Array.from({ length: players }, (_, k) => candidates.filter((_, c) => may(k, c)).length).some(m => m < Math.ceil(players / home.length))) return null;
   // Från flera slumpade lägen: flytta en spelare i taget dit hen får längst till närmaste granne, så länge det blir bättre
   let widest = 0;
   const tries = [];
