@@ -5,7 +5,7 @@
 //   Produktion: pågående bygge med förlopp, och valen med kostnad och hur lång tid de tar
 //   Resurser:   vad boningen har (senare: föra över till andra boningar)
 // Fönstret ritas om från grunden varje gång (render); gameview.js håller reda på läget.
-import { cityHarbor, BUILDABLE, BUILDINGS, BUILDING_LIST, PROJECT_LIST, isProject, buildInfo, cityClaims, EQUIPMENT, UNIT_TYPES, buildProblem, cityYields, cityFood, citySize, buildTurnsLeft, cityTiles, unitUpkeep, foundedUpkeep, FOUNDED_FOOD, UNIT_FOOD, FOOD_PER_SIZE, isCapital,
+import { cityHarbor, BRIDGE_KINDS, BUILDABLE, BUILDINGS, BUILDING_LIST, PROJECT_LIST, isProject, buildInfo, cityClaims, EQUIPMENT, UNIT_TYPES, buildProblem, cityYields, cityFood, citySize, buildTurnsLeft, cityTiles, unitUpkeep, foundedUpkeep, FOUNDED_FOOD, UNIT_FOOD, FOOD_PER_SIZE, isCapital,
   growthNeeded, growthOutlook, storeMax, buildExists, cityResourceBalance, cityResources, buildResourceProblem, resourceEffects, withoutBuildClaim, resourceProduction, sizeProduction, REPAIRS, wallWaits, wallWaitText, REPAIR_STEP_RULES, repairLeft, repairOf, wallOf, wallHp, wallMax, wallStrength, WALL_RULES, BUREAUCRACY, BUREAUCRACY_FLOOR, bureaucracyPer, bureaucracyFoodFloor, HARBOR_LINK_RULES } from "../shared/game.js";
 import { resourceInfo } from "../shared/resources.js";
 import { RESOURCE_ICONS } from "./resourceicons.js";
@@ -129,7 +129,7 @@ export function renderCityWindow(root, o) {
         const row = el("div", "cw-row");
         const name = c.kind === "gear" ? `${UNIT_TYPES[c.unitType]?.name ?? "Enhet"} – ${EQUIPMENT[c.item]?.name.toLowerCase()}`
           : c.kind === "unit" ? UNIT_TYPES[c.unitType]?.name ?? "Enhet"
-          : c.kind === "building" ? BUILDINGS[c.building]?.name ?? c.building : c.kind === "bridge" ? (c.resource === "stone" ? "Stenbro" : "Bro") : c.resource === "stone" ? "Stenfästning" : "Träfästning";
+          : c.kind === "building" ? BUILDINGS[c.building]?.name ?? c.building : c.kind === "bridge" ? BRIDGE_KINDS[c.resource === "stone" ? "stone" : "wood"].name : c.resource === "stone" ? "Stenfästning" : "Träfästning";
         const left = el("span", "cw-claim");
         const icon = el("span", "cw-claim-icon");
         icon.innerHTML = RESOURCE_ICONS[c.resource] ?? "";

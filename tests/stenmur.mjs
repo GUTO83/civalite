@@ -68,7 +68,7 @@ ok(city().buildings.includes("palisade") && !city().buildings.includes("stonewal
     techs: state.techs.map((t, s) => (s === 0 ? [...new Set([...t, ...bt2])] : t)) };
   ok(roadProblem({ ...st, rulesVersion: 49 }, w, bt2, "stone") === "Stenbro finns inte i det här spelet", "v49: ingen stenbro");
   ok(roadProblem({ ...st, rulesVersion: 49 }, w, bt2, "wood") === "Rutan har redan en bro", "v49: bron står");
-  ok(roadProblem(st, w, bt2, "wood") === "Rutan har redan en träbro", "samma slag går inte");
+  ok(roadProblem(st, w, bt2, "wood") === "Rutan har redan en träbro & brygga", "samma slag går inte");
   ok(roadProblem(st, w, bt2, "stone") == null, `stenbro där träbron står: ${roadProblem(st, w, bt2, "stone")}`);
   st = startRoad(st, 0, 910, "stone").state;
   ok(cityResourceBalance(st, st.cities.find(c => c.id === id), bt2).stone?.free === 0, "stenen i anspråk direkt");
@@ -76,7 +76,7 @@ ok(city().buildings.includes("palisade") && !city().buildings.includes("stonewal
   ok(st.bridges[bt]?.kind === "stone" && st.roads[bt], `stenbron ersatte träbron: ${JSON.stringify(st.bridges[bt])}`);
   const b = cityResourceBalance(st, st.cities.find(c => c.id === id), bt2);
   ok(b.stone?.used === 1 && b.wood?.used === 1, `sten för bron, trä bara för pallisaden: ${JSON.stringify(b)}`);
-  ok(roadProblem(st, { ...w, id: 911 }, bt2, "wood") !== "Rutan har redan en träbro", "träbro kan ersätta stenbron");
+  ok(roadProblem(st, { ...w, id: 911 }, bt2, "wood") !== "Rutan har redan en träbro & brygga", "träbro kan ersätta stenbron");
 }
 if (bad) { console.log(`stenmur: ${bad} fel`); process.exit(1); }
 console.log("stenmur: OK");

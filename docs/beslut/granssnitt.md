@@ -202,3 +202,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   serverns `capital` (`showsCapital`): förut fick den först upptäckta boningen stjärnan när sätet inte var upptäckt.
 - Gustafs önskemål 2026-12-20 (v0.657–0.658): dubbelklick på en enhet som står i en egen boning visar enhetens inforuta, inte boningens
   fönster. Ett klick på boningens ruta markerar den (lilla inforutan), dubbelklick öppnar fönstret. (v0.657 öppnade det på ett klick, ångrat.)
+- Gustafs önskemål 2026-12-20 (v0.666): träbron och stenbron heter "Träbro & brygga" och "Stenbro & brygga" (`BRIDGE_KINDS`: `name`, och `def` för
+  bestämd form) på byggknappar, i rutans rubrik, arbetarens status och resurslistan. I löpande förklaringar står det fortfarande "bron".

@@ -810,9 +810,10 @@ export const roadsOf = world => world.roads ?? world.map.roads ?? {};
 export const BRIDGE_RESOURCE = "wood";
 // Stenbro (Gustafs beslut 2026-12-18, regelversion 50): som träbron men kräver Stenhuggning och tar 1 sten. bridges[ruta].kind =
 // "stone" (utan kind: trä); work.kind under bygget. Byggs den ena där den andra står ersätts den gamla när bygget är klart.
+// Namnen: Gustafs önskemål 2026-12-20 (förut Träbro och Stenbro); def: bestämd form
 export const BRIDGE_KINDS = {
-  wood: { name: "Träbro", resource: "wood" },
-  stone: { name: "Stenbro", resource: "stone", requires: "masonry", rules: 50 },
+  wood: { name: "Träbro & brygga", def: "Träbron & bryggan", resource: "wood" },
+  stone: { name: "Stenbro & brygga", def: "Stenbron & bryggan", resource: "stone", requires: "masonry", rules: 50 },
 };
 export const bridgeKind = b => (b?.kind === "stone" ? "stone" : "wood");
 export const bridgeResource = b => BRIDGE_KINDS[bridgeKind(b)].resource;   // b: en bro eller ett arbete (work)

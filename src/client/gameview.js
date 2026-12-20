@@ -1468,7 +1468,7 @@ function roadControls(unit) {
   if (!(pv.techs ?? []).includes(ROAD_TECH)) return [];
   const world = { map: pv.map, cities: pv.cities, units: pv.units.filter(u => u.owner === unit.owner), rulesVersion: pv.rulesVersion };   // enheterna: bron kräver ledig resurs
   const i = tileIndex(unit.q, unit.r), river = hasRiver(pv.map, i);
-  const hidden = ["Rutan har redan en väg", "Rutan har redan en bro", "Rutan har redan en träbro", "Rutan har redan en stenbro", "Boningen räknas redan som väg",
+  const hidden = ["Rutan har redan en väg", "Rutan har redan en bro", ...Object.values(BRIDGE_KINDS).map(k => `Rutan har redan en ${k.name.toLowerCase()}`), "Boningen räknas redan som väg",
     "Arbetaren bygger redan här", "Stenbro finns inte i det här spelet", "En stenbro byggs över en flod", "Kräver Stenhuggning", "Bron är någon annans"];
   // på en flodruta: träbro och (regelversion 50) stenbro; annars väg. En bro av det andra slaget ersätts, med en fråga först
   // (Gustafs beslut 2026-12-18)
@@ -1478,17 +1478,17 @@ function roadControls(unit) {
     if (hidden.includes(problem)) return [];
     if (problem === BRIDGE_NEEDED) { if (kind === "wood") panelHints.push(`Vägen tar stopp vid floden. ${BRIDGE_NEEDED}.`); return []; }
     const info = BRIDGE_KINDS[kind], res = (resourceInfo(info.resource)?.name ?? info.resource).toLowerCase();
-    const label = river ? (rulesAtLeast(pv, 50) ? `Bygg ${info.name.toLowerCase()}` : "Bygg bro") : "Bygg väg";
+    const label = river ? `Bygg ${info.name.toLowerCase()}` : "Bygg väg";
     const btn = Object.assign(document.createElement("button"), { type: "button", className: "primary", textContent: label, disabled: !!problem });
     const go = () => { btn.disabled = true; btn.textContent = "Börjar…"; actions.onBuildRoad(unit.id, kind); };
     btn.addEventListener("click", () => {
       if (!actions || replaying || walking) return;
       if (here) {
-        const old = here.name.toLowerCase(), now = info.name.toLowerCase();
-        showNotice(`Ersätta ${old}n?`, `När ${now}n är klar rivs ${old}n. Vill du fortsätta?`, null, null, go);
+        const old = here.def.toLowerCase(), now = info.def.toLowerCase();
+        showNotice(`Ersätta ${old}?`, `När ${now} är klar rivs ${old}. Vill du fortsätta?`, null, null, go);
       } else go();
     });
-    return [withInfo(btn, problem ?? (river ? `Tar ${ROAD_ROUNDS} rundor och 1 ${res} från arbetarens boning (hålls av bron)${rulesAtLeast(pv, 19) ? "; arbetaren förbrukas" : ""}. Bron räknas som väg, så vägen kan fortsätta på andra sidan.${here ? ` ${here.name}n som står här rivs när den nya är klar.` : ""}`
+    return [withInfo(btn, problem ?? (river ? `Tar ${ROAD_ROUNDS} rundor och 1 ${res} från arbetarens boning (hålls av bron)${rulesAtLeast(pv, 19) ? "; arbetaren förbrukas" : ""}. Bron räknas som väg, så vägen kan fortsätta på andra sidan.${here ? ` ${here.def} som står här rivs när den nya är klar.` : ""}`
       : `Tar ${ROAD_ROUNDS} rundor; längs vägen kostar ett steg som ett fält oavsett terräng, och ${theUnit(unit)} får ett steg till (som längs floden).`))];
   });
 }
@@ -1602,7 +1602,7 @@ function workerControls(unit) {
   // vad arbetaren gör och övriga förklaringar hamnar i den stora rutan (dubbelklick)
   if (unit.work) {
     const when = unit.work.left === 1 ? "klar när din nästa tur börjar" : `klar om ${unit.work.left} rundor`;
-    const what = unit.work.road ? (hasRiver(pv.map, unit.work.tile) ? (unit.work.kind === "stone" ? "Bygger stenbro" : "Bygger bro") : "Bygger väg")
+    const what = unit.work.road ? (hasRiver(pv.map, unit.work.tile) ? `Bygger ${BRIDGE_KINDS[bridgeKind(unit.work)].name.toLowerCase()}` : "Bygger väg")
       : unit.work.fort ? (unit.work.kind === "stone" ? "Bygger stenfästning" : "Bygger träfästning")
       : unit.work.harbor ? "Bygger hamn"   // förut kraschade texten (ingen resurs) – rött fel 2026-12-17
       : `Utvinner ${(resourceInfo(unit.work.resource)?.name ?? unit.work.resource).toLowerCase()}`;
@@ -2087,7 +2087,8 @@ function showTileInfo(panel, i) {
   if (wreck?.fort && !pv.map.forts?.[i]) titleRes.push(wreck.fort === "stone" ? "Förstörd stenfästning" : "Nedbränd träfästning");
   if (wreck?.harbor != null && !pv.map.harbors?.[i]) titleRes.push("Förstörd hamn");
   // anlagd väg i rubriken: "Skog med väg · Vilt", över en flod "Fält med flod och bro" (Gustafs önskemål 2026-12-19)
-  const features = [river ? "flod" : null, !city && hasRoad(pv, i) ? (river ? "bro" : "väg") : wreck?.bridge ? "förstörd bro" : null].filter(Boolean);
+  const bridgeName = BRIDGE_KINDS[bridgeKind(pv.map.bridges?.[i])].name.toLowerCase();
+  const features = [river ? "flod" : null, !city && hasRoad(pv, i) ? (river ? bridgeName : "väg") : wreck?.bridge ? `förstörd ${BRIDGE_KINDS[wreck.bridge]?.name.toLowerCase() ?? "bro"}` : null].filter(Boolean);
   const title = Object.assign(document.createElement(city ? "span" : "b"),
     { textContent: terrainInfo(t).name + (features.length ? ` med ${features.join(" och ")}` : "") + (titleRes.length ? ` · ${titleRes.join(", ")}` : "") });
   kids.push(title);
@@ -2117,7 +2118,7 @@ function showTileInfo(panel, i) {
   }
   const cost = tileMoveCost(pv.map, i);
   kids.push(line(cost == null ? "Går inte att gå på" : `Rörelsekostnad ${cost}`));
-  if (hasRoad(pv, i)) kids.push(line(river ? "Bro: räknas som väg; längs vägen kostar ett steg som ett fält, plus ett steg till" : "Väg: längs vägen kostar ett steg som ett fält, plus ett steg till", "hint"));
+  if (hasRoad(pv, i)) kids.push(line(river ? `${BRIDGE_KINDS[bridgeKind(pv.map.bridges?.[i])].name}: räknas som väg; längs vägen kostar ett steg som ett fält, plus ett steg till` : "Väg: längs vägen kostar ett steg som ett fält, plus ett steg till", "hint"));
   if (river) kids.push(line("Längs floden går det som på ett vanligt fält", "hint"));
   if (terrainInfo(t).freshWater) kids.push(line("Ger färskvatten åt rutorna runt omkring", "hint"));
   else if (river) kids.push(line(`Färskvatten (bra för en boning) · floden ger +${Math.round((FEATURES.river.defense ?? 0) * 100)} % försvar`, "hint"));
@@ -2138,7 +2139,7 @@ function showTileInfo(panel, i) {
   if (inside) panel.append(Object.assign(document.createElement("div"), { textContent: inside }));
   // egen bro eller träfästning som håller en resurs: återkalla den här (Gustafs önskemål 2026-12-13), som under Resurser
   for (const [kind, label0, gone] of [["fort", "Träfästningen", "rivs"], ["bridge", "Bron", "rivs"]]) {
-    const label = kind === "fort" && fortKind(pv.map.forts?.[i]) === "stone" ? "Stenfästningen" : label0;
+    const label = kind === "fort" && fortKind(pv.map.forts?.[i]) === "stone" ? "Stenfästningen" : kind === "bridge" ? BRIDGE_KINDS[bridgeKind(pv.map.bridges?.[i])].def : label0;
     const held = (kind === "fort" ? pv.map.forts : pv.map.bridges)?.[i];
     const home = held?.city != null && held.owner === shown.data.seat ? pv.cities.find(c => c.id === held.city) : null;
     if (!home) continue;
@@ -2427,7 +2428,7 @@ function giveOrder(tile) {
   const units = shown.data.view.units;
   const busy = [units.find(u => u.id === unitId), target.swap ? units.find(u => u.id === target.swap.id) : null].filter(u => u?.work);
   if (busy.length) {
-    const what = u => u.work.fort ? (u.work.kind === "stone" ? "bygger en stenfästning" : "bygger en träfästning") : u.work.harbor ? "bygger en hamn" : u.work.road ? (hasRiver(shown.data.view.map, u.work.tile) ? (u.work.kind === "stone" ? "bygger en stenbro" : "bygger en bro") : "bygger en väg")
+    const what = u => u.work.fort ? (u.work.kind === "stone" ? "bygger en stenfästning" : "bygger en träfästning") : u.work.harbor ? "bygger en hamn" : u.work.road ? (hasRiver(shown.data.view.map, u.work.tile) ? `bygger en ${BRIDGE_KINDS[bridgeKind(u.work)].name.toLowerCase()}` : "bygger en väg")
       : `utvinner ${(resourceInfo(u.work.resource)?.name ?? u.work.resource ?? "").toLowerCase()}`;
     const left = u => u.work.left === 1 ? "1 runda kvar" : `${u.work.left} rundor kvar`;
     const lines = busy.map(u => `${UNIT_TYPES[u.type]?.name ?? "Arbetaren"} ${what(u)} (${left(u)}).`).join(" ");
