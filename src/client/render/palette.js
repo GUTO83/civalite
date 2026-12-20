@@ -94,7 +94,33 @@ export const SURFACES = {
   prop: { roughness: 0.8, metalness: 0 },         // resurser och staket
   water: { roughness: 0.35, metalness: 0.05 },    // floder och hav
   metal: { roughness: 0.3, metalness: 0.35 },      // blank metall (kopparns tackor); utan miljökarta blir hög metalness mörk
+  shine: { roughness: 0.2, metalness: 0.9, flatShading: false, envMapIntensity: 1.25 },   // polerad metall som speglar himlen (kopparvapen), se skyGlow
 };
+
+// Det polerad metall speglar: en liten påhittad omgivning med ljus himmel, solen (samma håll som i scene.js), ett mjukt motljus och ljusa
+// stråk under horisonten. Kameran ser snett uppifrån, så lodräta ytor (harnesk, klinga) speglar nedåt: utan stråken blev de jämnt mörka.
+// Så glimmar något hur kameran än står (Gustafs önskemål 2026-12-20).
+let glow = null;
+function skyGlow() {
+  if (glow) return glow;
+  const w = 128, h = 64, data = new Uint16Array(w * h * 4), half = THREE.DataUtils.toHalfFloat, v = new THREE.Vector3();
+  const spots = [[-0.55, 1.2, 0.6, 24, 0.955], [0.7, 0.9, -0.7, 1.2, 0.75]]
+    .map(([x, y, z, power, edge]) => ({ dir: new THREE.Vector3(x, y, z).normalize(), power, edge }));
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+    // riktningen för bildpunkten, som three läser en equirektangulär bild (v = 0 längst ned)
+    const phi = ((i + 0.5) / w - 0.5) * Math.PI * 2, y = Math.sin(((j + 0.5) / h - 0.5) * Math.PI), r = Math.sqrt(1 - y * y);
+    v.set(Math.cos(phi) * r, y, Math.sin(phi) * r);
+    const up = Math.max(0, Math.min(1, y * 1.6 + 0.35));
+    const streak = y < 0.25 ? 3.4 * Math.max(0, Math.cos(phi * 5 + 0.6)) ** 10 * Math.min(1, (0.25 - y) * 4) * Math.max(0, 1 + y * 0.6) : 0;
+    let c = [0.22 + 0.75 * up + streak, 0.18 + 0.75 * up + streak * 0.93, 0.14 + 0.78 * up + streak * 0.8];
+    for (const s of spots) { const k = Math.max(0, (v.dot(s.dir) - s.edge) / (1 - s.edge)); c = c.map((x, n) => x + s.power * k * [1, 0.95, 0.84][n]); }
+    data.set([...c.map(half), half(1)], (j * w + i) * 4);
+  }
+  glow = new THREE.DataTexture(data, w, h, THREE.RGBAFormat, THREE.HalfFloatType, THREE.EquirectangularReflectionMapping, THREE.RepeatWrapping,
+    THREE.ClampToEdgeWrapping, THREE.LinearFilter, THREE.LinearFilter);
+  glow.needsUpdate = true;
+  return glow;
+}
 
 // En färg med spelets färgton (TONE). Ger ett hextal.
 const neutral = () => TONE.saturation === 1 && TONE.brightness === 1 && TONE.warmth === 0;
@@ -113,7 +139,7 @@ export function tone(hex) {
 // eftersom sakernas egna färger redan tonas.
 const cache = new Map();
 export function material(color, surface = "ground", extra = null) {
-  const make = () => new THREE.MeshStandardMaterial({ color: color === 0xffffff ? color : tone(color), flatShading: true, ...SURFACES[surface], ...extra,
+  const make = () => new THREE.MeshStandardMaterial({ color: color === 0xffffff ? color : tone(color), flatShading: true, ...SURFACES[surface], ...(surface === "shine" ? { envMap: skyGlow() } : {}), ...extra,
     ...(extra?.emissive != null ? { emissive: tone(extra.emissive) } : {}) });
   if (extra) return make();
   const key = `${color}|${surface}`;

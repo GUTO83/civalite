@@ -247,3 +247,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   resurs eller byggnad. Ruta med boning har inga. Bara utseende.
 - Gustafs önskemål 2026-12-20 (v0.651): alla enheter till havs 10 % mindre: galären 0,99 → 0,891 (`GALLEY_SCALE`; enheten på däck krymper med
   skeppet), ensam landenhet på vatten 1,2 → 1,08 (`AFLOAT_SCALE` i gameview.js), landenhet som delar vattenruta 0,8 → 0,72.
+- Gustafs önskemål 2026-12-20 (v0.659): kopparns hjälm, harnesk, sköld, svärd och spjutspets glimmar i solen: ytan `shine` i palette.js speglar en
+  liten påhittad omgivning (`skyGlow`: himmel, sol och ljusa stråk under horisonten). Harnesk, hjälm och sköld är mjukt rundade, klingan slipad,
+  ljusare och lite bredare med en glimt som löper längs den (`bladeGeo`). Kant och buckla på skölden i ljusare koppar (förut brons). Rättat:
+  harneskets och tunikans ovansidor låg på samma höjd och flimrade, och håret stack ut genom hjälmen. Tackorna på kartan är som förut.

@@ -419,24 +419,49 @@ export function makeHarbor(color) {
 // bronssvärd i höger hand och en rund brun sköld (bronsbuckla och kant) på vänster arm. Samma leder som grottmänniskan.
 const TUNIC = 0xf7f4ec;   // vita tunikor, inte spelarfärg (Gustafs önskemål 2026-12-18); sockeln visar ägaren
 const BRONZE = 0xb48a4a, LEATHER = 0x6b4a2e, HAIR_DARK = 0x3b2a1e, SHIELD_BROWN = 0x7a5232;
-// kopparvapen (Gustafs beslut 2026-12-17): blank koppar på harnesk, hjälm, svärd och spjutspets
-const COPPER = 0xe0935a;   // ljusare (Gustafs önskemål 2026-12-17; förut 0xc87533)
-const copperMat = () => Object.assign(material(COPPER, "metal"), PIECE_STENCIL);
-const cpart = (geo, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { const m = part(geo, COPPER, x, y, z, rx, ry, rz); m.material = copperMat(); return m; };
+// kopparvapen (Gustafs beslut 2026-12-17): polerad koppar på harnesk, hjälm, sköld, svärd och spjutspets. Ytan speglar en ljus himmel och
+// solen (`shine` i palette.js), så att den glimmar när man vrider kameran (Gustafs önskemål 2026-12-20)
+const COPPER = 0xe8904f, COPPER_RIM = 0xf0ac70, COPPER_BLADE = 0xffbe8a;
+const cpart = (geo, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, color = COPPER) => {
+  const m = part(geo, color, x, y, z, rx, ry, rz);
+  m.material = Object.assign(material(color, "shine"), PIECE_STENCIL);
+  return m;
+};
+// slipade, plana fasetter (klinga och spets): ytan är annars mjuk
+const facets = geo => { const g = geo.toNonIndexed(); g.computeVertexNormals(); return g; };
+// Klingan (0,24 lång med spetsen, från y = 0): fyra slipade sidor. Ljuset räknas som om sidorna vore lätt välvda på längden, så att
+// en ljus glimt löper längs klingan när man vrider kameran i stället för att hela sidan får en enda ton.
+let blade = null;
+function bladeGeo() {
+  if (blade) return blade;
+  const profile = [[1, 0], [1, 0.04], [1, 0.08], [1, 0.12], [1, 0.16], [0.96, 0.19], [0.02, 0.24]].map(([r, y]) => new THREE.Vector2(r, y));
+  blade = facets(new THREE.LatheGeometry(profile, 4).scale(0.02, 1, 0.009));
+  const pos = blade.attributes.position, nor = blade.attributes.normal, n = new THREE.Vector3();
+  for (let i = 0; i < pos.count; i++) {
+    n.fromBufferAttribute(nor, i);
+    n.y += (pos.getY(i) - 0.1) * 7;
+    nor.setXYZ(i, ...n.normalize().toArray());
+  }
+  return blade;
+}
 function swordWeapon(copper = false) {
   const sw = new THREE.Group();
   sw.scale.setScalar(1.3);   // lite större (Gustafs önskemål 2026-12-17)
   sw.add(part(cyl(0.011, 0.011, 0.05, 5), LEATHER, 0, 0.025, 0));                    // fäste
   sw.add(part(ico(0.016), BRONZE, 0, 0.002, 0));                                     // knapp
   sw.add((copper ? cpart(box(0.075, 0.014, 0.02), 0, 0.056, 0) : part(box(0.075, 0.014, 0.02), BRONZE, 0, 0.056, 0)));                        // parerstång
-  sw.add((copper ? cpart(box(0.026, 0.19, 0.008), 0, 0.158, 0) : part(box(0.026, 0.19, 0.008), BRONZE, 0, 0.158, 0)));                        // klinga
-  sw.add((copper ? cpart(cone(0.013, 0.04, 4), 0, 0.273, 0, 0, Math.PI / 4, 0) : part(cone(0.013, 0.04, 4), BRONZE, 0, 0.273, 0, 0, Math.PI / 4, 0)));         // spets
+  if (copper) {   // slipad klinga med en ås längs mitten, lite bredare: minst en sida fångar alltid ljus
+    sw.add(cpart(bladeGeo(), 0, 0.063, 0, 0, 0, 0, COPPER_BLADE));
+    return sw;
+  }
+  sw.add(part(box(0.026, 0.19, 0.008), BRONZE, 0, 0.158, 0));                        // klinga
+  sw.add(part(cone(0.013, 0.04, 4), BRONZE, 0, 0.273, 0, 0, Math.PI / 4, 0));         // spets
   return sw;
 }
 function spearWeapon(copper = false) {
   const sp = new THREE.Group();
   sp.add(part(cyl(0.011, 0.011, 0.62, 6), WOOD, 0, 0.2, 0));                         // långt brunt skaft (håll nedtill)
-  sp.add((copper ? cpart(cone(0.022, 0.07, 4), 0, 0.545, 0, 0, Math.PI / 4, 0) : part(cone(0.022, 0.07, 4), BRONZE, 0, 0.545, 0, 0, Math.PI / 4, 0)));         // spjutspets
+  sp.add((copper ? cpart(facets(cone(0.026, 0.085, 4)), 0, 0.552, 0, 0, Math.PI / 4, 0) : part(cone(0.022, 0.07, 4), BRONZE, 0, 0.545, 0, 0, Math.PI / 4, 0)));         // spjutspets
   sp.add((copper ? cpart(cyl(0.014, 0.014, 0.02, 6), 0, 0.505, 0) : part(cyl(0.014, 0.014, 0.02, 6), BRONZE, 0, 0.505, 0)));                      // hylsa
   return sp;
 }
@@ -444,9 +469,10 @@ function swordsman(color, weapon = null, copper = false) {
   const g = new THREE.Group();
   if (copper) {
     // bröstharnesk över tunikans överdel och en rundad hjälm med kant och nackskydd
-    g.add(cpart(cyl(0.104, 0.09, 0.13, 8), 0, 0.37, 0));
-    const helm = cpart(new THREE.SphereGeometry(0.074, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2), 0, 0.5, -0.004);
-    g.add(helm, cpart(cyl(0.08, 0.08, 0.012, 10), 0, 0.5, -0.004), cpart(box(0.1, 0.05, 0.014), 0, 0.475, -0.07));
+    const chest = [[0.09, 0.303], [0.093, 0.325], [0.102, 0.36], [0.106, 0.39], [0.1, 0.415], [0.082, 0.432], [0.045, 0.441]];   // [radie, höjd], välvt
+    g.add(cpart(new THREE.LatheGeometry(chest.map(([r, y]) => new THREE.Vector2(r, y)), 20)));
+    const helm = cpart(new THREE.SphereGeometry(0.076, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), 0, 0.5, -0.004);
+    g.add(helm, cpart(cyl(0.083, 0.083, 0.012, 16), 0, 0.5, -0.004, 0, 0, 0, COPPER_RIM), cpart(box(0.1, 0.05, 0.014), 0, 0.475, -0.07));
   }
   g.add(joint("legL", -0.036, 0.21, 0, part(cyl(0.036, 0.04, 0.14, 6), SKIN, 0, -0.07, 0),
     part(box(0.05, 0.02, 0.075), LEATHER, 0, -0.135, 0.01)));                         // ben med sandal
@@ -454,19 +480,21 @@ function swordsman(color, weapon = null, copper = false) {
     part(box(0.05, 0.02, 0.075), LEATHER, 0, -0.135, 0.01)));
   g.add(part(cyl(0.085, 0.115, 0.13, 8), TUNIC, 0, 0.215, 0));                       // tunikans kjol
   g.add(part(cyl(0.09, 0.09, 0.024, 8), LEATHER, 0, 0.28, 0));                        // bälte
-  g.add(part(cyl(0.098, 0.084, 0.15, 8), TUNIC, 0, 0.36, 0));                         // tunikans överdel
+  // tunikans överdel; under harnesket lägre, annars låg ovansidorna på samma höjd och flimrade (rättat 2026-12-20)
+  g.add(copper ? part(cyl(0.092, 0.084, 0.12, 8), TUNIC, 0, 0.345, 0) : part(cyl(0.098, 0.084, 0.15, 8), TUNIC, 0, 0.36, 0));
   g.add(part(cyl(0.035, 0.04, 0.03, 6), SKIN, 0, 0.44, 0));                           // hals
   g.add(part(ico(0.066), SKIN, 0, 0.485, 0));                                         // huvud
   const hair = part(ico(0.07), HAIR_DARK, 0, 0.505, -0.012);                          // kort hår
   hair.scale.set(1, 0.72, 1);
+  if (copper) { hair.scale.set(0.9, 0.6, 0.9); hair.position.set(0, 0.49, -0.006); }   // ryms under hjälmen
   g.add(hair);
   // sköld på vänster arm, vänd utåt och lite framåt
   const shield = new THREE.Group();
   // brun, inte spelarfärg (Gustafs önskemål 2026-12-17); med kopparvapen större och i koppar
-  shield.add(copper ? cpart(cyl(0.08, 0.08, 0.016, 14), 0, 0, 0) : part(cyl(0.08, 0.08, 0.016, 14), SHIELD_BROWN, 0, 0, 0));
-  if (copper) shield.scale.setScalar(1.25);
-  shield.add(part(new THREE.TorusGeometry(0.08, 0.009, 4, 16), BRONZE, 0, 0, 0, Math.PI / 2, 0, 0));   // kant
-  shield.add(part(ico(0.026), BRONZE, 0, 0.012, 0));                                   // buckla
+  shield.add(copper ? cpart(new THREE.SphereGeometry(0.134, 20, 6, 0, Math.PI * 2, 0, 0.64), 0, -0.1, 0) : part(cyl(0.08, 0.08, 0.016, 14), SHIELD_BROWN, 0, 0, 0));
+  if (copper) { shield.scale.setScalar(1.25); shield.add(part(cyl(0.079, 0.079, 0.01, 14), SHIELD_BROWN, 0, -0.002, 0)); }   // välvd framsida, trä bakom
+  shield.add(copper ? cpart(new THREE.TorusGeometry(0.08, 0.009, 8, 24), 0, 0, 0, Math.PI / 2, 0, 0, COPPER_RIM) : part(new THREE.TorusGeometry(0.08, 0.009, 4, 16), BRONZE, 0, 0, 0, Math.PI / 2, 0, 0));   // kant
+  shield.add(copper ? cpart(new THREE.SphereGeometry(0.024, 12, 8), 0, 0.032, 0, 0, 0, 0, COPPER_RIM) : part(ico(0.026), BRONZE, 0, 0.012, 0));                                   // buckla
   shield.rotation.set(0, 0, Math.PI / 2);
   shield.rotation.y = 0;   // rakt ut åt sidan (Gustafs önskemål 2026-12-15)
   shield.position.set(-0.052, -0.13, 0.02);
