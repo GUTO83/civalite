@@ -41,7 +41,7 @@ let selectedId = null;     // vald egen enhet
 let selectedTile = null;   // vald ruta (rutinfo), när ingen enhet är vald
 let foundingAt = null;     // ruta där spelaren just anlägger en boning: visa den när servern svarat
 let renamingId = null;     // egen boning vars namn spelaren håller på att ändra
-let cityPanelId = null;    // egen boning vars fönster är öppet (dubbelklick på boningen)
+let cityPanelId = null;    // egen boning vars fönster är öppet (klick på boningen)
 let cityTab = "overview";  // fliken i boningens fönster: "overview", "production" eller "resources"
 let researchOpen = false;  // forskningsfönstret är öppet
 let alertOpen = false;     // listan med det som väntar på spelaren (utropstecknet under timglaset) är öppen
@@ -2049,7 +2049,7 @@ function showTileInfo(panel, i) {
     kids.push(Object.assign(document.createElement("b"), { textContent: city.name }));
     if (own) {
       kids.push(line(`Boning · storlek ${citySize(city)} · ${buildStatus(city)}`));
-      kids.push(line("Dubbelklicka på boningen för produktion och namn.", "hint"));
+      kids.push(line("Klicka på boningen för produktion och namn.", "hint"));
     } else {
       kids.push(line(`${placeText("Boning", city.owner)}, ${playerLabel(city.owner)} · storlek ${citySize(city)}`));
     }
@@ -2279,17 +2279,8 @@ function setupPicking() {
   });
 }
 
-// Dubbelklick på en egen boning öppnar dess panel; annars som ett vanligt klick
-function onDoubleTile(tile, opts) {
-  if (!shown || replaying || walking) return;
-  const city = cityAt(tile.q, tile.r);
-  if (!city || city.owner !== shown.data.seat) {
-    // annars: den centrerade inforutan om det som är markerat (figuren eller rutan)
-    if (selectedId == null && selectedTile !== tile.index) onTile(tile, opts);
-    infoFor = selectedId != null ? "unit:" + selectedId : selectedTile != null ? "tile:" + selectedTile : null;
-    drawHud();
-    return;
-  }
+// Klick eller dubbelklick på en egen bonings ruta (inte på en enhet där) öppnar boningens fönster (Gustafs önskemål 2026-12-20)
+function openCityTile(tile, city) {
   selectedId = null;
   selectedTile = tile.index;
   cityPanelId = city.id;
@@ -2298,6 +2289,20 @@ function onDoubleTile(tile, opts) {
   renamingId = null;
   drawSelection();
   drawHud();
+}
+// Dubbelklick: på en egen boning öppnas dess fönster, men på en enhet som står där (och på allt annat) den centrerade inforutan
+function onDoubleTile(tile, opts) {
+  if (!shown || replaying || walking) return;
+  const city = cityAt(tile.q, tile.r);
+  const onUnit = opts.hitUnitId != null && shown.data.view.units.some(u => u.id === opts.hitUnitId && u.owner === shown.data.seat);
+  if (!city || city.owner !== shown.data.seat || onUnit) {
+    // den centrerade inforutan om det som är markerat (figuren eller rutan)
+    if (selectedId == null && selectedTile !== tile.index) onTile(tile, opts);
+    infoFor = selectedId != null ? "unit:" + selectedId : selectedTile != null ? "tile:" + selectedTile : null;
+    drawHud();
+    return;
+  }
+  openCityTile(tile, city);
 }
 
 // Utöka gränsen: gå in i valläget för boningen (gula rutor), och välj eller avbryt
@@ -2581,7 +2586,9 @@ function onTile(tile, { orders = true, hitUnitId = null } = {}) {
     selectedId = selectedId === hitUnitId ? null : hitUnitId;
     selectedTile = null;
   } else {
-    // marken (även runt en figur), en boning eller en annans figur: visa rutinfo (ett nytt tryck
+    const city = cityAt(tile.q, tile.r);
+    if (city?.owner === seat) { openCityTile(tile, city); return; }
+    // marken (även runt en figur), en annans boning eller figur: visa rutinfo (ett nytt tryck
     // på samma ruta stänger den)
     selectedId = null;
     selectedTile = selectedTile === tile.index || pv.map.terrain[tile.index] == null ? null : tile.index;
