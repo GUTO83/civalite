@@ -2176,9 +2176,10 @@ export function playerView(state, seat) {
       pillaged: Object.fromEntries(Object.entries(state.pillaged ?? {}).filter(([i]) => explored.has(Number(i)))),
       // lämningar efter förstörda fästningar och broar på utforskade rutor
       wrecks: Object.fromEntries(Object.entries(state.wrecks ?? {}).filter(([i]) => explored.has(Number(i)))),
-      // hamnar på utforskade rutor, med ägaren (boningens ägare)
+      // hamnar på utforskade rutor, med ägaren (boningens ägare); pick: ägaren har inte valt sida än, då ritas hamnen inte för någon
       harbors: Object.fromEntries(Object.entries(state.harbors ?? {}).filter(([i]) => explored.has(Number(i)))
-        .map(([i, h]) => [i, { ...(harborOwner(state, Number(i)) === seat ? { owner: seat, city: h.city, ...(h.pick ? { pick: true } : {}) } : { owner: harborOwner(state, Number(i)) }),
+        .map(([i, h]) => [i, { ...(harborOwner(state, Number(i)) === seat ? { owner: seat, city: h.city } : { owner: harborOwner(state, Number(i)) }),
+          ...(h.pick && harborShores(state, Number(i)).size > 1 ? { pick: true } : {}),
           ...(h.shore != null ? { shore: h.shore } : {}) }])),
       // träfästningar på utforskade rutor (hemboningen bara för egna, för resursanspråket)
       forts: Object.fromEntries(Object.entries(state.forts ?? {}).filter(([i]) => explored.has(Number(i)))

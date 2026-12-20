@@ -2,7 +2,7 @@
 // inom den egna gränsen, som bryggan går ut från. Version 53: den första landgrannen, utan val.
 import { createGame, foundCity, endTurn, cityTerritory, harborShore, harborShores, chooseHarborShore, playerView } from "../src/shared/game.js";
 import { gridOf } from "../src/shared/grid.js";
-let bad = 0, cases = 0;
+let bad = 0, cases = 0, seen = 0;
 const ok = (c, m) => { if (!c) { bad++; console.log("fel:", m); } };
 const fails = fn => { try { fn(); return false; } catch { return true; } };
 for (let seed = 1; seed < 300 && cases < 5; seed++) {
@@ -22,8 +22,11 @@ for (let seed = 1; seed < 300 && cases < 5; seed++) {
   const s = build(54), h = s.harbors[coast], shores = [...harborShores(s, coast)];
   ok(h.pick && shores.includes(h.shore), "v54 inget val");
   ok(playerView(s, 0).map.harbors[coast].pick === true, "valet syns inte för ägaren");
+  const other = playerView({ ...s, explored: s.explored?.map(() => [...Array(g.count).keys()]) }, 1).map.harbors[coast];
+  if (other) { seen++; ok(other.pick === true && other.city === undefined, "den andra spelaren ser hamnen före valet"); }
   const to = shores.at(-1), c = g.coord(to);
   const after = chooseHarborShore(s, 0, coast, c.q, c.r).state;
+  ok(!playerView(after, 0).map.harbors[coast].pick, "hamnen syns inte efter valet");
   ok(harborShore(after, coast) === to && !after.harbors[coast].pick, "valet gäller inte");
   ok(harborShore(playerView(after, 0).map, coast) === to, "valet syns inte i vyn");
   ok(fails(() => chooseHarborShore(after, 0, coast, c.q, c.r)), "går att välja två gånger");
@@ -31,5 +34,5 @@ for (let seed = 1; seed < 300 && cases < 5; seed++) {
   const outside = g.neighbors(coast).map(n => n.j).find(j => j !== undefined && !shores.includes(j));
   if (outside !== undefined) ok(fails(() => chooseHarborShore(s, 0, coast, ...Object.values(g.coord(outside)))), "ruta utanför gränsen eller i vattnet");
 }
-ok(cases > 0, "inga fall");
+ok(cases > 0 && seen > 0, "inga fall");
 console.log(`hamnsida: ${cases} fall, bad ${bad}`);

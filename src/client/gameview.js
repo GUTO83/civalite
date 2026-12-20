@@ -493,7 +493,7 @@ export function showGame(data, { keepCamera = false } = {}) {
   const cityTiles = pv.cities.map(c => gridOf(pv.map).index(c.q, c.r)).sort((a, b) => a - b);
   const exploredKey = pv.map.terrain.map(t => (t == null ? 0 : 1)).join("")
     + JSON.stringify(pv.map.resources ?? {}) + JSON.stringify(pv.map.improvements ?? {})
-    + JSON.stringify(pv.map.roads ?? {}) + Object.entries(pv.map.harbors ?? {}).map(([k, h]) => `${k}:${h.shore ?? ""}`).join(",") + cityTiles.join(",")
+    + JSON.stringify(pv.map.roads ?? {}) + Object.entries(pv.map.harbors ?? {}).map(([k, h]) => `${k}:${h.pick ? "?" : h.shore ?? ""}`).join(",") + cityTiles.join(",")
     + "f" + Object.keys(pv.map.forts ?? {}).join(",")   // vägen går genom fästningens port
     + "w" + Object.entries(pv.map.wrecks ?? {}).filter(([, w]) => w.bridge).map(([k, w]) => k + w.bridge).join(",")   // förstörda broar
     + Object.entries(pv.map.bridges ?? {}).filter(([, b]) => b?.kind === "stone").map(([k]) => k).join(",");   // stenbroar ritas i stenfärg
@@ -661,7 +661,8 @@ function drawUnits(hidden = null, hiddenCities = null) {
     pieces.add(ruin);
   }
   // hamnar: en träbrygga ut från stranden (Gustafs beslut 2026-12-16)
-  for (const k of Object.keys(pv.map.harbors ?? {})) {
+  // syns först när ägaren valt vilken landruta den ligger mot (Gustafs önskemål 2026-12-20)
+  for (const k of Object.keys(pv.map.harbors ?? {}).filter(k => !pv.map.harbors[k].pick)) {
     const i = Number(k), grid = gridOf(pv.map), { q, r } = grid.coord(i), { x, z } = tilePos(q, r);
     // bryggan pekar från närmaste landgranne ut mot rutans mitt
     const shore = harborShore(pv.map, i);
@@ -741,7 +742,7 @@ function roadGates(i) {
   const cityTiles = new Set(pv.cities.map(c => tileIndex(c.q, c.r))), isCity = cityTiles.has(i);
   if (!roads[i] && !isCity) return [];
   // en väg på rutan hamnens brygga går ut från fortsätter fram till bryggan (Gustafs önskemål 2026-12-17)
-  const toHarbor = j => roads[i] && harbors[j] && harborShore(pv.map, j) === i;
+  const toHarbor = j => roads[i] && harbors[j] && !harbors[j].pick && harborShore(pv.map, j) === i;
   return shown.grid.neighbors(i).filter(({ j }) => j !== undefined && (roads[j] || (!isCity && cityTiles.has(j)) || toHarbor(j))).map(({ d }) => {
     const [dq, dr] = HEX_DIRS[d], a = Math.atan2(1.5 * dr, Math.sqrt(3) * (dq + dr / 2)) * 180 / Math.PI;
     return ((Math.round((a - 120) / 60) % 6) + 6) % 6;
@@ -2067,7 +2068,7 @@ function showTileInfo(panel, i) {
   // resursen syns redan i rubriken, som är det enda som syns när rutan är hopfälld (Gustafs önskemål 2026-12-14)
   const titleRes = resourcesOnTile(pv, i, pv.techs).map(r => resourceInfo(r).name);
   // hamn på rutan: syns i rubriken och på en egen rad (Gustafs önskemål 2026-12-17)
-  const harbor = pv.map.harbors?.[i];
+  const harbor = pv.map.harbors?.[i]?.pick ? null : pv.map.harbors?.[i];   // inte förrän sidan är vald
   if (harbor) titleRes.unshift("Hamn");
   // lämningar: bara en upplysning, de har inga egenskaper (Gustafs önskemål 2026-12-19)
   const wreck = pv.map.wrecks?.[i];
