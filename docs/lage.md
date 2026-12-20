@@ -1,6 +1,6 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-20, main på v0.660, regelversion 68 (pågående testspel som inte får störas, på 54: 2FPR).
+Senast: 2026-12-20, main på v0.661, regelversion 68 (pågående testspel som inte får störas, på 54: 2FPR).
 
 ### Gjort 2026-12-19–20 (v0.636–0.649; detaljer i docs/beslut/)
 - v0.636–0.641: murar lagas drag för drag (v62), "figur" ersatt med enhetens namn (tests/enhetsnamn.mjs), stenar på kullar i kullens färg.
@@ -24,6 +24,7 @@ Senast: 2026-12-20, main på v0.660, regelversion 68 (pågående testspel som in
 - v0.657–0.658: dubbelklick på en enhet i en egen boning ger enhetens inforuta; dubbelklick på boningens ruta öppnar fönstret (granssnitt.md).
 - v0.658 (regelversion 68): ombord via egen hamn räcker med 1 i förflyttning, utan hamn krävs alla poäng (enheter.md). UXAQ och KBDT lyfta till 68.
 - v0.659–0.660: kopparvapen och kopparrustning i polerad, speglande metall; flimret på överkroppen borta (grafik.md).
+- v0.661: alla landenheter har rundad överkropp (`torso`, grafik.md).
 - Öppen fråga: hamnar i instängda polvikar (kustvatten utan väg till havet, 87 på 200 provkartor) – spärra?
 - Öppet från Gustaf: färskvatten ger ingen effekt trots texten "bra för en boning" – Claude föreslog +1 mat (ny regelversion) eller ta bort
   texten; inget svar. KBDT (Toll83/Test1, Ses imorgon) visade "Inget snitt än" eftersom alla drag gjordes 22–07; Claude frågade om nattdrag

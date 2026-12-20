@@ -168,12 +168,42 @@ export function setAfloat(model, afloat, ms = 0) {
   requestAnimationFrame(step);
 }
 
+// Överkropp med rundade axlar, grunden för alla landenheter (Gustafs önskemål 2026-12-20, efter kopparharnesket). rb, rt: radien
+// nedtill och vid axlarna; y0, y1: höjden nedtill och vid halsen.
+const TORSO = [[0, 0], [0.3, 0.45], [0.62, 1], [0.8, 0.97], [0.91, 0.82], [1, 0.45]];   // [andel av höjden, andel på väg från rb till rt; efter 0,62 andel av rt]
+const torsoProfile = (rb, rt, y0, y1) => TORSO.map(([t, k], i) => new THREE.Vector2(i < 3 ? rb + (rt - rb) * k : rt * k, y0 + (y1 - y0) * t));
+function torso(color, rb, rt, y0, y1) {
+  const m = part(new THREE.LatheGeometry(torsoProfile(rb, rt, y0, y1), 18), color);
+  m.material = Object.assign(material(color, "torso"), PIECE_STENCIL);
+  return m;
+}
+// En rem (w bred) snett runt den rundade överkroppen: från höften (höjden low) till motsatta axeln (high). side: 1 = axeln på +x
+function chestStrap(color, w, low, high, side, ...shape) {
+  const prof = torsoProfile(...shape), N = 32, pos = [], idx = [];
+  const radius = h => {
+    const i = Math.max(1, Math.min(prof.length - 1, prof.findIndex(p => p.y >= h))), a = prof[i - 1], b = prof[i];
+    return a.x + (b.x - a.x) * Math.max(0, Math.min(1, (h - a.y) / (b.y - a.y)));
+  };
+  for (let k = 0; k <= N; k++) {
+    const a = (k / N) * Math.PI * 2, mid = (low + high) / 2 + side * Math.cos(a) * (high - low) / 2;
+    for (const [dy, out] of [[-w / 2, -0.004], [-w / 2, 0.006], [w / 2, 0.006], [w / 2, -0.004]]) {
+      const r = radius(mid + dy) + out;
+      pos.push(Math.cos(a) * r, mid + dy, Math.sin(a) * r);
+    }
+  }
+  for (let k = 0; k < N; k++) for (let e = 0; e < 3; e++) { const p = k * 4 + e, q = p + 4; idx.push(p, p + 1, q, p + 1, q + 1, q); }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  geo.setIndex(idx);
+  return part(facets(geo), color);
+}
+
 // En gubbe: ben, kropp i spelarfärg, huvud. Står på y = 0.07 (ovanpå foten).
 function figure(color, { x = 0, z = 0, hat = null } = {}) {
   const g = new THREE.Group();
   g.add(joint("legL", -0.035, 0.21, 0, part(cyl(0.045, 0.05, 0.14, 5), DARK, 0, -0.07, 0)));   // ben, led i höften
   g.add(joint("legR", 0.035, 0.21, 0, part(cyl(0.045, 0.05, 0.14, 5), DARK, 0, -0.07, 0)));
-  g.add(part(cyl(0.075, 0.1, 0.18, 6), color, 0, 0.29, 0));
+  g.add(torso(color, 0.1, 0.086, 0.2, 0.39));
   g.add(part(ico(0.065), SKIN, 0, 0.43, 0));
   if (hat === "helmet") g.add(part(cone(0.075, 0.08, 6), METAL, 0, 0.49, 0));
   if (hat === "hood") g.add(part(cone(0.08, 0.12, 6), F.hood, 0, 0.5, -0.01));
@@ -189,9 +219,9 @@ function caveman(color, weapon) {
   g.add(joint("legL", -0.038, 0.21, 0, part(cyl(0.04, 0.046, 0.14, 6), SKIN, 0, -0.07, 0)));   // bara ben, led i höften
   g.add(joint("legR", 0.038, 0.21, 0, part(cyl(0.04, 0.046, 0.14, 6), SKIN, 0, -0.07, 0)));
   g.add(part(cyl(0.085, 0.115, 0.1, 7), FUR, 0, 0.2, 0));                              // pälshöftskynke
-  g.add(part(cyl(0.089, 0.089, 0.026, 8), color, 0, 0.255, 0));                        // bälte
-  g.add(part(cyl(0.1, 0.078, 0.17, 7), SKIN, 0, 0.33, 0));                             // bar överkropp
-  g.add(part(box(0.03, 0.21, 0.014), color, 0, 0.33, 0.086, 0, 0, 0.62));              // rem över bröstet
+  g.add(part(cyl(0.09, 0.09, 0.026, 18), color, 0, 0.255, 0));                        // bälte
+  g.add(torso(SKIN, 0.078, 0.103, 0.245, 0.424));                             // bar överkropp
+  g.add(chestStrap(color, 0.034, 0.272, 0.402, -1, 0.078, 0.103, 0.245, 0.424));              // rem över bröstet
   // vänster arm: fäst i axeln (överänden inne i bålen) och hänger lite utåt, med en hand
   g.add(joint("armL", -0.088, 0.392, 0,                                                // led i axeln
     part(ico(0.03), SKIN, 0, 0, 0),                                                     // axel
@@ -479,9 +509,9 @@ function swordsman(color, weapon = null, copper = false) {
   g.add(joint("legR", 0.036, 0.21, 0, part(cyl(0.036, 0.04, 0.14, 6), SKIN, 0, -0.07, 0),
     part(box(0.05, 0.02, 0.075), LEATHER, 0, -0.135, 0.01)));
   g.add(part(cyl(0.085, 0.115, 0.13, 8), TUNIC, 0, 0.215, 0));                       // tunikans kjol
-  g.add(part(cyl(0.09, 0.09, 0.024, 8), LEATHER, 0, 0.28, 0));                        // bälte
+  g.add(part(cyl(0.093, 0.093, 0.024, 18), LEATHER, 0, 0.28, 0));                        // bälte
   // tunikans överdel; under harnesket lägre, annars låg ovansidorna på samma höjd och flimrade (rättat 2026-12-20)
-  g.add(copper ? part(cyl(0.092, 0.084, 0.12, 8), TUNIC, 0, 0.345, 0) : part(cyl(0.098, 0.084, 0.15, 8), TUNIC, 0, 0.36, 0));
+  g.add(copper ? part(cyl(0.092, 0.084, 0.12, 8), TUNIC, 0, 0.345, 0) : torso(TUNIC, 0.084, 0.102, 0.285, 0.442));
   g.add(part(cyl(0.035, 0.04, 0.03, 6), SKIN, 0, 0.44, 0));                           // hals
   g.add(part(ico(0.066), SKIN, 0, 0.485, 0));                                         // huvud
   const hair = part(ico(0.07), HAIR_DARK, 0, 0.505, -0.012);                          // kort hår
@@ -525,9 +555,9 @@ function ancientArcher(color) {
   g.add(joint("legR", 0.036, 0.21, 0, part(cyl(0.036, 0.04, 0.14, 6), SKIN, 0, -0.07, 0),
     part(box(0.05, 0.02, 0.075), LEATHER, 0, -0.135, 0.01)));
   g.add(part(cyl(0.082, 0.105, 0.1, 8), TUNIC, 0, 0.23, 0));                         // tunikans kjol (kortare)
-  g.add(part(cyl(0.088, 0.088, 0.022, 8), LEATHER, 0, 0.285, 0));                     // bälte
-  g.add(part(cyl(0.094, 0.08, 0.15, 8), TUNIC, 0, 0.36, 0));                          // tunikans överdel
-  g.add(part(box(0.022, 0.2, 0.012), LEATHER, 0, 0.36, 0.084, 0, 0, -0.62));           // kogerrem över bröstet
+  g.add(part(cyl(0.09, 0.09, 0.022, 18), LEATHER, 0, 0.285, 0));                     // bälte
+  g.add(torso(TUNIC, 0.08, 0.098, 0.285, 0.442));                          // tunikans överdel
+  g.add(chestStrap(LEATHER, 0.026, 0.302, 0.42, 1, 0.08, 0.098, 0.285, 0.442));           // kogerrem över bröstet
   g.add(part(cyl(0.035, 0.04, 0.03, 6), SKIN, 0, 0.44, 0));                           // hals
   g.add(part(ico(0.066), SKIN, 0, 0.485, 0));                                         // huvud
   const hair = part(ico(0.07), HAIR_DARK, 0, 0.505, -0.012);

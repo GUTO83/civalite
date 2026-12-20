@@ -91,6 +91,7 @@ export const COLORS = {
 export const SURFACES = {
   ground: { roughness: 0.95, metalness: 0 },      // terräng
   figure: { roughness: 0.85, metalness: 0 },      // figurer och boningar
+  torso: { roughness: 0.85, metalness: 0, flatShading: false },   // figurernas överkroppar: mjukt rundade
   prop: { roughness: 0.8, metalness: 0 },         // resurser och staket
   water: { roughness: 0.35, metalness: 0.05 },    // floder och hav
   metal: { roughness: 0.3, metalness: 0.35 },      // blank metall (kopparns tackor); utan miljökarta blir hög metalness mörk

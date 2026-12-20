@@ -252,3 +252,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   ljusare och lite bredare med en glimt som löper längs den (`bladeGeo`). Kant och buckla på skölden i ljusare koppar (förut brons). Rättat:
   harneskets och tunikans ovansidor låg på samma höjd och flimrade, och håret stack ut genom hjälmen. Tackorna på kartan är som förut.
 - Gustafs önskemål 2026-12-20 (v0.660): kopparns glans nedtonad (`shine`: mattare yta och svagare spegling, svagare sol och stråk i `skyGlow`).
+- Gustafs önskemål 2026-12-20 (v0.661): alla landenheters överkroppar är mjukt rundade med runda axlar, som kopparharnesket; grunden är `torso`
+  i models.js (ytan `torso` i palette.js), använd den för nya enheter. Remmen över bröstet är ett band runt kroppen (`chestStrap`), bältena runda.
