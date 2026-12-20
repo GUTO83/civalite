@@ -599,7 +599,7 @@ function placeSettlement(c) {
   // flod genom boningsrutan: byn håller sig borta från floden så att den syns rinna igenom (Gustafs önskemål 2026-12-14)
   const river = shown.data.view.map.rivers?.[i]?.length ? (lx, lz) => shown.terrain.riverDistance(i, lx, lz) : null;
   const hasWall = rulesAtLeast(shown.data.view, WALL_RULES) && !!wallOf(c);   // murens hälsa (regelversion 60)
-  const root = makeCityPiece({ id: c.id, name: c.name, size: citySize(c), capital: isCapital(shown.data.view.cities, c), palisade: !!c.buildings?.includes("palisade"), stonewall: !!c.buildings?.includes("stonewall"), gates: roadGates(i),
+  const root = makeCityPiece({ id: c.id, name: c.name, size: citySize(c), capital: showsCapital(c), palisade: !!c.buildings?.includes("palisade"), stonewall: !!c.buildings?.includes("stonewall"), gates: roadGates(i),
     era: shown.data.view.eras?.[c.owner], wallDown: hasWall && wallHp(c) === 0 },
     colorOf(c.owner), civOf(c.owner), groundAt, river);
   if (hasWall) addWallBar(root, wallHp(c), wallMax(c));
@@ -778,6 +778,9 @@ function afloatSize(model, water) {
   if (model.userData.naval) return;
   model.scale.setScalar(1.3 * (water ? AFLOAT_SCALE : 1));
 }
+// Stjärnan på skylten. Andras säte: bara det servern säger – reglernas reserv (äldsta boningen) gissade fel när man inte sett
+// alla den andras boningar (rättat 2026-12-20)
+const showsCapital = c => (c.owner === shown.data.seat ? isCapital(shown.data.view.cities, c) : !!c.capital);
 // Rutorna där enheten ombord kan landsättas: landrutor intill galären som den når (inte längre in i land)
 function landingTiles(ship, cargo, world) {
   const pv = shown.data.view, reach = reachableTiles(world, cargo), at = tileIndex(ship.q, ship.r);
@@ -1714,7 +1717,7 @@ function drawCityBadges() {
     b.addEventListener("click", () => { if (!replaying && !walking) openCityProduction(c); });
     // till höger om namnskylten (Gustafs beslut 2026-12-03): skyltens mitt (som i makeCityPiece) och halva bredden
     const { x, z } = tilePos(c.q, c.r);
-    const half = makeNamePlate(c.name, citySize(c), colorOf(c.owner), false, isCapital(pv.cities, c)).scale.x / 2;
+    const half = makeNamePlate(c.name, citySize(c), colorOf(c.owner), false, showsCapital(c)).scale.x / 2;
     shown.badges.push({ el: b, x, y: standY(c.q, c.r) + 0.1, z, half });
     els.push(b);
     // svält: ax med rött streck ovanför namnskylten (Gustafs önskemål 2026-12-10); öppnar boningens översikt
@@ -2507,11 +2510,33 @@ function askCaptureChoice() {
   win.hidden = false;
   buttons[0].focus();
 }
+// Vald galär med en enhet ombord och order till land utan egen enhet: fråga om landsättning (Gustafs önskemål 2026-12-17).
+// Både tryck och högerklick med mus (det senare saknades; rättat 2026-12-20). Ger true om frågan ställdes.
+function askLanding(tile) {
+  if (!tile || !myTurn() || onWater([tile.q, tile.r])) return false;
+  const { seat, view: pv } = shown.data;
+  const ship = pv.units.find(u => u.id === selectedId && UNIT_TYPES[u.type]?.naval);
+  const cargo = ship ? pv.units.find(u => u.aboard === ship.id && u.owner === seat) : null;
+  if (!cargo) return false;
+  const world = { map: pv.map, units: pv.units, cities: pv.cities, techs: pv.techs, relationTo: relationNow, rulesVersion: pv.rulesVersion,
+    foreignBorders: pv.foreignBorders, passage: pv.passage };
+  const reach = reachableTiles(world, cargo);
+  if (!landingTiles(ship, cargo, world).includes(tile.index)) return false;
+  const name = (UNIT_TYPES[cargo.type]?.name ?? "enheten").toLowerCase();
+  // i egen hamn kostar landsättningen bara steget (regelversion 41–42); texten sa förut alltid att allt gick åt
+  const at = tileIndex(ship.q, ship.r);
+  const harbor = harborOwner(pv, at) === shown.data.seat && ((pv.rulesVersion ?? 1) < 46 || harborShore(pv.map, at) === tile.index);
+  showNotice(`Landsätta ${name}?`, harbor ? ((pv.rulesVersion ?? 1) >= 48 ? "Från egen hamn: det tar enhetens förflyttning, men galären behåller sin."
+      : "Från egen hamn: steget i land kostar som vanligt, och galären behåller sin förflyttning.")
+    : (pv.rulesVersion ?? 1) >= 42 ? "Det tar både enhetens och galärens förflyttning den här rundan." : "", null, null,
+    { yes: () => { selectedId = cargo.id; shown.reach = reach; giveOrder(tile); }, no: () => {}, yesText: "Ja", noText: "Nej" });
+  return true;
+}
 // Högerklick (mus): bara order; annars händer inget
 function onOrder(tile) {
   if (!shown || replaying || walking) return;
   if (pickExpand(tile)) return;
-  if (giveOrder(tile)) { renamingId = null; cityPanelId = null; alertOpen = false; }
+  if (askLanding(tile) || giveOrder(tile)) { renamingId = null; cityPanelId = null; alertOpen = false; }
 }
 // Vänsterklick eller tryck. orders: tryck på en markerad eller röd ruta ger order (finger);
 // med mus ger bara högerklick order. hitUnitId: figuren man träffade (null = marken eller en boning).
@@ -2527,25 +2552,7 @@ function onTile(tile, { orders = true, hitUnitId = null } = {}) {
   // Vill man gå till dess ruta trycker man på marken runt figuren.
   const mine = pv.units.filter(u => u.owner === seat && u.q === tile.q && u.r === tile.r);
   const hitMine = hitUnitId != null && mine.some(u => u.id === hitUnitId);
-  // vald galär med en enhet ombord och tryck på land utan egen enhet: fråga om landsättning (Gustafs önskemål 2026-12-17)
-  const ship = orders && myTurn() ? pv.units.find(u => u.id === selectedId && UNIT_TYPES[u.type]?.naval) : null;
-  const cargo = ship ? pv.units.find(u => u.aboard === ship.id && u.owner === seat) : null;
-  if (cargo && !onWater([tile.q, tile.r]) && !mine.length) {
-    const world = { map: pv.map, units: pv.units, cities: pv.cities, techs: pv.techs, relationTo: relationNow, rulesVersion: pv.rulesVersion,
-      foreignBorders: pv.foreignBorders, passage: pv.passage };
-    const reach = reachableTiles(world, cargo);
-    if (landingTiles(ship, cargo, world).includes(tile.index)) {
-      const name = (UNIT_TYPES[cargo.type]?.name ?? "enheten").toLowerCase();
-      // i egen hamn kostar landsättningen bara steget (regelversion 41–42); texten sa förut alltid att allt gick åt
-      const at = tileIndex(ship.q, ship.r);
-      const harbor = harborOwner(pv, at) === shown.data.seat && ((pv.rulesVersion ?? 1) < 46 || harborShore(pv.map, at) === tile.index);
-      showNotice(`Landsätta ${name}?`, harbor ? ((pv.rulesVersion ?? 1) >= 48 ? "Från egen hamn: det tar enhetens förflyttning, men galären behåller sin."
-          : "Från egen hamn: steget i land kostar som vanligt, och galären behåller sin förflyttning.")
-        : (pv.rulesVersion ?? 1) >= 42 ? "Det tar både enhetens och galärens förflyttning den här rundan." : "", null, null,
-        { yes: () => { selectedId = cargo.id; shown.reach = reach; giveOrder(tile); }, no: () => {}, yesText: "Ja", noText: "Nej" });
-      return;
-    }
-  }
+  if (orders && !mine.length && askLanding(tile)) return;
   if (orders && !hitMine && giveOrder(tile)) return;
   // tryck på en egen figur som den valda kan byta plats med: fråga om byte eller att välja den (Gustafs önskemål
   // 2026-12-10; på mobilen täcker figuren nästan hela rutan, så det var svårt att träffa marken runt den)

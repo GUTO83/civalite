@@ -197,3 +197,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   regelversion 57+ var det första som öppnades. `showGame` sätter nu `shown.grid` samtidigt som kartan, före `drawYields`.
 - Gustafs beslut 2026-12-19 (v0.644): `tests/oppna-spel.mjs` (i kor-alla.sh) öppnar spel i huvudlös Chrome före varje sjösättning, utan
   skärmbilder. Saknas Chrome, playwright eller three skriver testet "HOPPAR ÖVER" i stället för att ge fel; då är spelvyn inte provad.
+- Rättat 2026-12-20 (v0.653): högerklick på en landruta med vald galär och en enhet ombord gjorde ingenting (bara tryck med finger frågade);
+  nu samma fråga för båda (`askLanding`), och inom någon annans gräns följer krigsvarningen. Stjärnan på andras boningar kommer bara från
+  serverns `capital` (`showsCapital`): förut fick den först upptäckta boningen stjärnan när sätet inte var upptäckt.
