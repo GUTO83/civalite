@@ -251,3 +251,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   liten påhittad omgivning (`skyGlow`: himmel, sol och ljusa stråk under horisonten). Harnesk, hjälm och sköld är mjukt rundade, klingan slipad,
   ljusare och lite bredare med en glimt som löper längs den (`bladeGeo`). Kant och buckla på skölden i ljusare koppar (förut brons). Rättat:
   harneskets och tunikans ovansidor låg på samma höjd och flimrade, och håret stack ut genom hjälmen. Tackorna på kartan är som förut.
+- Gustafs önskemål 2026-12-20 (v0.660): kopparns glans nedtonad (`shine`: mattare yta och svagare spegling, svagare sol och stråk i `skyGlow`).
