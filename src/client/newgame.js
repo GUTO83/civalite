@@ -1,10 +1,13 @@
 // Nytt spel: den som skapar spelet väljer världens form, storlek, antal spelare, hastighet och speltempo.
 // Själva kartan skapas först när partiet startar och visas inte här (som i Civilization).
-import { MAP_SHAPES, MAP_SIZES, PLAYER_COUNTS } from "../shared/mapgen.js";
+import { MAP_SHAPES, MAP_SIZES, PLAYER_COUNTS, shapeFits } from "../shared/mapgen.js";
 import { GAME_SPEEDS, DEFAULT_SPEED } from "../shared/game.js";
 import { GAME_TEMPOS, DEFAULT_TEMPO } from "../shared/players.js";
 
-const SHAPE_TEXT = { pangea: ["Pangea", "En enda stor kontinent"] };
+const SHAPE_TEXT = {
+  pangea: ["Pangea", "En enda stor kontinent"],
+  continents: ["Kontinenter", "Två kontinenter med spelarna jämnt fördelade · ibland går det att ta sig över längs kusten, ibland krävs galär"],
+};
 const SIZE_TEXT = { small: "Liten", medium: "Mellan", large: "Stor" };
 
 const $ = id => document.getElementById(id);
@@ -31,12 +34,12 @@ function buildChoices(el, options, label, field, available = () => true) {
     const b = document.createElement("button");
     b.type = "button";
     b.textContent = label(opt);
-    if (!available(opt)) { b.disabled = true; b.title = field === "players" ? "Välj en större karta" : "Kommer senare"; }
+    if (!available(opt)) { b.disabled = true; b.title = field === "players" || field === "shape" ? "Välj en större karta" : "Kommer senare"; }
     const select = on => { b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); };
     select(settings[field] === opt);
     b.addEventListener("click", () => {
       settings[field] = opt;
-      if (field === "size") syncPlayers();
+      if (field === "size") { syncShapes(); syncPlayers(); }
       for (const x of el.children) x.dispatchEvent(new CustomEvent("sync"));
       notes();
     });
@@ -45,7 +48,12 @@ function buildChoices(el, options, label, field, available = () => true) {
   }
 }
 
-buildChoices($("shapes"), Object.keys(MAP_SHAPES), s => SHAPE_TEXT[s]?.[0] ?? s, "shape");
+// Världens form: Kontinenter finns inte på liten karta (Gustafs beslut 2026-12-20); väljs liten blir det Pangea
+function syncShapes() {
+  if (!shapeFits(settings.shape, settings.size)) settings.shape = "pangea";
+  buildChoices($("shapes"), Object.keys(MAP_SHAPES), s => SHAPE_TEXT[s]?.[0] ?? s, "shape", s => shapeFits(s, settings.size));
+}
+syncShapes();
 buildChoices($("sizes"), Object.keys(MAP_SIZES), s => SIZE_TEXT[s] ?? s, "size");
 // Antal spelare: bara så många som kartstorleken rymmer går att välja (liten 2, mellan 4, stor 6)
 const maxPlayers = () => MAP_SIZES[settings.size].maxPlayers;

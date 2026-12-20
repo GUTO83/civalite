@@ -64,3 +64,8 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-19 (v0.633): spelarna börjar längre isär. Minsta avstånd i rutor (`startDistance` i `MAP_SIZES`, ersätter `startSpread`):
   liten 11; mellan 16/12/10 för 2/3/4 spelare; stor 20/15/13/11/10 för 2–6. Ryms det inte skapas en annan karta; efter 30 kartor godtas en ruta
   mindre. Platserna söks fram i stället för att slumpas, och bland de bästa väljs den med bäst mark. Gäller nya spel, ingen ny regelversion.
+- Gustafs önskemål 2026-12-20 (v0.645): ny form Kontinenter (`continents` i `MAP_SHAPES`), bara på mellan och stor karta (`shapeFits`; på liten är
+  valet grått). Två kontinenter, var och en formad som Pangea (`continent()`). Hans svar: spelarna delas jämnt (den största får den som blir
+  över), kustväg mellan kontinenterna på ungefär hälften av kartorna (annars minst tre havsrutor, kräver galär), och storleken får skilja sig mycket
+  (den minsta minst 25 % av landet). Claudes val: om kustväg finns syns inte i lobbyn; egna minsta startavstånd (mellan 16/10/8, stor
+  20/13/11/10/8), eftersom det är trängre när flera delar kontinent. Pangea ger exakt samma kartor som förut. Ingen ny regelversion.

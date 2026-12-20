@@ -1,7 +1,7 @@
 // Spelets tillstånd och regler. Körs på servern (supabase/functions/game); webbläsaren
 // får bara det playerView() ger. Delas så att webbläsaren kan använda samma regler för visning.
 
-import { generateMap, findStartPositions, MAP_SHAPES, MAP_SIZES, PLAYER_COUNTS } from "./mapgen.js";
+import { generateMap, findStartPositions, shapeFits, MAP_SHAPES, MAP_SIZES, PLAYER_COUNTS } from "./mapgen.js";
 import { TERRAIN, FEATURES, isPassable, moveCost, terrainInfo, isSea } from "./terrain.js";
 import { gridOf } from "./grid.js";
 import { CIVS } from "./civs.js";
@@ -1800,6 +1800,7 @@ export function createGame({ settings, seed, decoSalt = 1, civs = [] }) {
 export function checkSettings({ shape, size, players, speed = DEFAULT_SPEED, tempo }) {
   if (tempo !== undefined && !GAME_TEMPOS[tempo]) throw new Error("Ogiltigt turtempo");
   if (!MAP_SHAPES[shape] || !MAP_SIZES[size] || !PLAYER_COUNTS.includes(players) || !GAME_SPEEDS[speed]) throw new Error("Ogiltiga inställningar");
+  if (!shapeFits(shape, size)) throw new Error("Kontinenter kräver kartstorleken mellan eller stor");
   if (players > MAP_SIZES[size].maxPlayers) throw new Error(`Kartan rymmer högst ${MAP_SIZES[size].maxPlayers} spelare`);
   if (!GAME_SPEEDS[speed].available) throw new Error(`Hastigheten ${GAME_SPEEDS[speed].name} går inte att välja än`);
 }
