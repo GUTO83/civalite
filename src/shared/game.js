@@ -75,6 +75,8 @@ import { GAME_TEMPOS } from "./players.js";
 //      till andra landrutor som från vattnet annars (Gustafs beslut 2026-12-17; version 45: alla landrutor intill hamnen)
 //  45: hästar ger +1 produktion till boningen om den har minst en, som trä (productionRules i resources.js;
 //      Gustafs beslut 2026-12-17; version 44: hästar gav ingen produktion)
+//  68: ombord på ett skepp i egen hamn från bryggans landruta: räcker med minst BOARD_MOVES (1) i förflyttning kvar; annars krävs alla
+//      poäng (reachableTiles; Gustafs beslut 2026-12-20; version 67: kostnaden ut på vattnet, 2, måste rymmas)
 //  67: sten ger +1 produktion till boningen om den har minst en, som trä (productionRules i resources.js; Gustafs beslut
 //      2026-12-20; version 66: sten gav ingen produktion)
 //  66: skeppet måste ha minst SHIP_LOAD_MOVES (1) i förflyttning kvar för att landsätta eller ta ombord en enhet, även i egen hamn
@@ -142,7 +144,7 @@ import { GAME_TEMPOS } from "./players.js";
 //      första steg med alla poäng kvar (Gustafs önskemål 2026-12-15; version 28: som andra steg)
 //  28: en boning som anläggs av en bosättare med hemboning kostar den hemboningen FOUNDED_FOOD (2) mat per runda så länge båda
 //      har samma ägare (city.founder), och en bosättare kan inte överlåtas till en annan boning (Gustafs beslut 2026-12-15)
-export const RULES_VERSION = 67;
+export const RULES_VERSION = 68;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const UNIT_SIGHT = 2;   // pjäser från regelversion 49 (Gustafs beslut 2026-12-18); boningar ser fortfarande SIGHT
@@ -2285,6 +2287,8 @@ export function enemyZocTiles(world, unit) {
 }
 // Regelversion 66 (Gustafs beslut 2026-12-20): förflyttningen skeppet måste ha kvar för att landsätta eller ta ombord
 export const SHIP_LOAD_MOVES = 1;
+// Regelversion 68 (Gustafs beslut 2026-12-20): förflyttningen landenheten måste ha kvar för att gå ombord via egen hamn
+export const BOARD_MOVES = 1;
 export function reachableTiles(world, unit, opts = {}) {
   const grid = gridOf(world.map);
   const civilian = !!UNIT_TYPES[unit.type]?.civilian;
@@ -2395,9 +2399,12 @@ export function reachableTiles(world, unit, opts = {}) {
       const ashore = canoeRule && wet(cur.i) && !wet(j) && !harborLanding, afloat = canoeRule && !wet(cur.i) && wet(j)
         && !(ownHarbor(j) && (!rulesAtLeast(world, 47) || harborShore(world, j) === cur.i));   // regelversion 47
       if (ashore && !(cur.i === startIdx && fullMoves)) continue;   // i land: bara först, med alla poäng
+      // regelversion 68: ombord från bryggans landruta i egen hamn med minst 1 kvar, annars bara som första steg med alla poäng
+      const loading = rulesAtLeast(world, 68) && boards(j);
+      if (loading && !(ownHarbor(j) && harborShore(world, j) === cur.i ? cur.left >= BOARD_MOVES - 1e-6 : cur.i === startIdx && fullMoves)) continue;
       const cost = stepCost(cur.i, j, d);
       let bonus = false;
-      if (cost > cur.left + 1e-6 && !(fullMoves && cur.i === startIdx)) {   // poängen räcker inte
+      if (!loading && cost > cur.left + 1e-6 && !(fullMoves && cur.i === startIdx)) {   // poängen räcker inte
         if (!(bonusFree && (alongRiver(world.map, cur.i, d) || (roadLike(cur.i) && roadLike(j))))) continue;
         bonus = true;
       }

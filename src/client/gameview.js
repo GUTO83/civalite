@@ -41,7 +41,7 @@ let selectedId = null;     // vald egen enhet
 let selectedTile = null;   // vald ruta (rutinfo), när ingen enhet är vald
 let foundingAt = null;     // ruta där spelaren just anlägger en boning: visa den när servern svarat
 let renamingId = null;     // egen boning vars namn spelaren håller på att ändra
-let cityPanelId = null;    // egen boning vars fönster är öppet (klick på boningen)
+let cityPanelId = null;    // egen boning vars fönster är öppet (dubbelklick på boningen)
 let cityTab = "overview";  // fliken i boningens fönster: "overview", "production" eller "resources"
 let researchOpen = false;  // forskningsfönstret är öppet
 let alertOpen = false;     // listan med det som väntar på spelaren (utropstecknet under timglaset) är öppen
@@ -2049,7 +2049,7 @@ function showTileInfo(panel, i) {
     kids.push(Object.assign(document.createElement("b"), { textContent: city.name }));
     if (own) {
       kids.push(line(`Boning · storlek ${citySize(city)} · ${buildStatus(city)}`));
-      kids.push(line("Klicka på boningen för produktion och namn.", "hint"));
+      kids.push(line("Dubbelklicka på boningen för produktion och namn.", "hint"));
     } else {
       kids.push(line(`${placeText("Boning", city.owner)}, ${playerLabel(city.owner)} · storlek ${citySize(city)}`));
     }
@@ -2279,7 +2279,7 @@ function setupPicking() {
   });
 }
 
-// Klick eller dubbelklick på en egen bonings ruta (inte på en enhet där) öppnar boningens fönster (Gustafs önskemål 2026-12-20)
+// Dubbelklick på en egen bonings ruta (inte på en enhet där) öppnar boningens fönster; ett klick markerar den bara
 function openCityTile(tile, city) {
   selectedId = null;
   selectedTile = tile.index;
@@ -2586,9 +2586,7 @@ function onTile(tile, { orders = true, hitUnitId = null } = {}) {
     selectedId = selectedId === hitUnitId ? null : hitUnitId;
     selectedTile = null;
   } else {
-    const city = cityAt(tile.q, tile.r);
-    if (city?.owner === seat) { openCityTile(tile, city); return; }
-    // marken (även runt en figur), en annans boning eller figur: visa rutinfo (ett nytt tryck
+    // marken (även runt en figur), en boning eller en annans figur: visa rutinfo (ett nytt tryck
     // på samma ruta stänger den)
     selectedId = null;
     selectedTile = selectedTile === tile.index || pv.map.terrain[tile.index] == null ? null : tile.index;

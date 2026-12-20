@@ -101,6 +101,19 @@ for (let seed = 1; seed < 120 && cases < 3; seed++) {
       ok(threw, "v66: servern nekar landsättning");
     }
   }
+  // regelversion 68 (Gustafs beslut 2026-12-20): ombord via egen hamn med minst 1 kvar; utan hamn krävs alla poäng
+  {
+    const board = (mp, rulesVersion, harbor, type = "archer", more = []) => { const u = { id: 620, owner: 0, type, ...g.coord(land), mp, hp: 10 };
+      return reachableTiles({ ...st, rulesVersion, harbors: harbor, units: [...st.units.filter(x => x.id !== 600), u, ...more] }, u).get(coast)?.board === gal.id; };
+    const pier = { [coast]: { city: city.id, shore: land } }, elsewhere = g.neighbors(coast).find(({ j }) => j !== undefined && j !== land && !isSea(T[j]))?.j;
+    for (const type of ["archer", "worker", "settler"])
+      ok([2, 1, 2 / 3, 0].map(mp => board(mp, 68, pier, type)).join() === "true,true,false,false", `v68: ${type} via hamn`);
+    ok([2, 1].map(mp => board(mp, 68, {})).join() === "true,false", "v68: utan hamn bara med alla poäng");
+    ok(!board(1, 68, { [coast]: { city: -1, owner: 1, shore: land } }), "v68: någon annans hamn räknas inte");
+    if (elsewhere !== undefined) ok([2, 1].map(mp => board(mp, 68, { [coast]: { city: city.id, shore: elsewhere } })).join() === "true,false", "v68: från en annan ruta än bryggans");
+    ok(!board(1, 67, pier), "v67: 1 kvar räcker inte");
+    ok(!board(1, 68, pier, "archer", [w2load(gal)]), "v68: full galär");
+  }
   // en till får inte plats
   const w3 = { id: 601, owner: 0, type: "archer", ...g.coord(land), mp: 2, hp: 10 };
   ok(!reachableTiles({ ...st, units: [...st.units, w3] }, w3).has(coast), "bara en enhet ombord");

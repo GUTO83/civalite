@@ -199,3 +199,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs beslut 2026-12-20 (v0.655, regelversion 66): galären måste ha minst 1 i förflyttning kvar för att landsätta eller ta ombord en enhet
   (`SHIP_LOAD_MOVES`). Claudes tolkning: gäller även i egen hamn, där galären annars behåller sin förflyttning. Utan förflyttning kan enheten
   inte heller ställa sig bredvid galären på dess ruta. Version 65: gick även utan. UXAQ och KBDT lyftes från 65 till 66 samma dag.
+- Gustafs beslut 2026-12-20 (v0.658, regelversion 68): ombord på ett skepp med plats i egen hamn, från landrutan bryggan går ut från
+  (`harborShore`): räcker med minst 1 i förflyttning kvar (`BOARD_MOVES`). Utan hamn, eller från en annan ruta, krävs alla poäng. Galärens eget
+  krav (regelversion 66) gäller som förut. Version 67: kostnaden ut på vattnet (1 + 1 från land) måste rymmas. UXAQ och KBDT lyftes till 68.

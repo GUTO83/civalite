@@ -1,6 +1,6 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-20, main på v0.657, regelversion 67 (pågående testspel som inte får störas, på 54: 2FPR).
+Senast: 2026-12-20, main på v0.658, regelversion 68 (pågående testspel som inte får störas, på 54: 2FPR).
 
 ### Gjort 2026-12-19–20 (v0.636–0.649; detaljer i docs/beslut/)
 - v0.636–0.641: murar lagas drag för drag (v62), "figur" ersatt med enhetens namn (tests/enhetsnamn.mjs), stenar på kullar i kullens färg.
@@ -21,9 +21,8 @@ Senast: 2026-12-20, main på v0.657, regelversion 67 (pågående testspel som in
 - v0.655 (regelversion 66): galären behöver minst 1 i förflyttning för att landsätta eller ta ombord (enheter.md). UXAQ och KBDT lyfta till 66.
 - v0.656 (regelversion 67): sten ger +1 produktion som trä (boningar.md). UXAQ och
   KBDT lyfta till 67.
-- v0.657: klick på en egen bonings ruta öppnar fönstret; dubbelklick på en enhet där ger enhetens inforuta (granssnitt.md).
-- Öppen fråga: ombord i egen hamn kostar 2 (kustvatten 1 + 1 extra från land), så en enhet med 1 av 2 kvar kan inte gå ombord (KBDT); Claude
-  föreslog att någon förflyttning kvar ska räcka från bryggans ruta.
+- v0.657–0.658: dubbelklick på en enhet i en egen boning ger enhetens inforuta; dubbelklick på boningens ruta öppnar fönstret (granssnitt.md).
+- v0.658 (regelversion 68): ombord via egen hamn räcker med 1 i förflyttning, utan hamn krävs alla poäng (enheter.md). UXAQ och KBDT lyfta till 68.
 - Öppen fråga: hamnar i instängda polvikar (kustvatten utan väg till havet, 87 på 200 provkartor) – spärra?
 - Öppet från Gustaf: färskvatten ger ingen effekt trots texten "bra för en boning" – Claude föreslog +1 mat (ny regelversion) eller ta bort
   texten; inget svar. KBDT (Toll83/Test1, Ses imorgon) visade "Inget snitt än" eftersom alla drag gjordes 22–07; Claude frågade om nattdrag

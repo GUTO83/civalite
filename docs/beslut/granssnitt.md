@@ -200,6 +200,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Rättat 2026-12-20 (v0.653): högerklick på en landruta med vald galär och en enhet ombord gjorde ingenting (bara tryck med finger frågade);
   nu samma fråga för båda (`askLanding`), och inom någon annans gräns följer krigsvarningen. Stjärnan på andras boningar kommer bara från
   serverns `capital` (`showsCapital`): förut fick den först upptäckta boningen stjärnan när sätet inte var upptäckt.
-- Gustafs önskemål 2026-12-20 (v0.657): ett klick (eller dubbelklick) på en egen bonings ruta öppnar boningens fönster (`openCityTile`);
-  förut krävdes dubbelklick. Klick på en enhet som står där väljer den, och dubbelklick visar enhetens inforuta, inte boningens fönster.
-  Är en annan enhet vald ger ett tryck med finger på boningen fortfarande order att gå dit.
+- Gustafs önskemål 2026-12-20 (v0.657–0.658): dubbelklick på en enhet som står i en egen boning visar enhetens inforuta, inte boningens
+  fönster. Ett klick på boningens ruta markerar den (lilla inforutan), dubbelklick öppnar fönstret. (v0.657 öppnade det på ett klick, ångrat.)
