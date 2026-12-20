@@ -193,3 +193,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs beslut 2026-12-19: en arbetare eller bosättare som går från land till en ruta med en egen galär med plats vill alltid ombord; de ska inte kunna stå bredvid. Så fungerade det redan, ingen ändring.
 - Gustafs önskemål 2026-12-20 (v0.652): en färdig hamn ritas inte förrän ägaren valt vilken landruta den ligger mot (`pick` i vyn, som nu
   skickas till alla spelare). Vägen fram till bryggan och "Hamn" i rutans rubrik väntar också. Finns bara en möjlig ruta syns den direkt.
+- Gustafs beslut 2026-12-20 (v0.654, regelversion 65): en landenhet kan bara gå ombord på ett skepp med plats från en landruta, inte från en
+  vattenruta (kanot, båt, flotte). Den kan då inte heller ställa sig på skeppets ruta. Version 64: även från vattnet. Hamnar på
+  sjöar gick redan inte (bara `coast`); nu låst med test (tests/hamn.mjs). UXAQ och KBDT lyftes från 64 till 65 samma dag.

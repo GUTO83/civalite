@@ -18,6 +18,8 @@ for (let seed = 1; seed < 80 && cases < 4; seed++) {
   st = { ...st, techs: [techs, st.techs[1]], units: [...st.units, worker], currentSeat: 0 };
   ok(harborProblem(st, worker, ["earlytools"]) === "Kräver Segling", "utan Segling");
   ok(harborProblem(st, { ...worker, ...g.coord(land) }, techs) === "En hamn byggs på kustvatten", "på land");
+  // aldrig på en sjö (eller ute till havs), bara på kustvatten (Gustafs beslut 2026-12-20)
+  for (const t of ["lake", "water"]) ok(harborProblem({ ...st, map: { ...st.map, terrain: T.map((x, i) => (i === coast ? t : x)) } }, worker, techs) === "En hamn byggs på kustvatten", `hamn på ${t}`);
   ok(harborProblem(st, worker, techs) == null, `med Segling: ${harborProblem(st, worker, techs)}`);
   st = startHarbor(st, 0, 500).state;
   for (let k = 0; k < HARBOR_ROUNDS; k++) st = endTurn(endTurn({ ...st, currentSeat: 0 }, 0).state, 1).state;

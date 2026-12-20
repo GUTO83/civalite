@@ -75,6 +75,8 @@ import { GAME_TEMPOS } from "./players.js";
 //      till andra landrutor som från vattnet annars (Gustafs beslut 2026-12-17; version 45: alla landrutor intill hamnen)
 //  45: hästar ger +1 produktion till boningen om den har minst en, som trä (productionRules i resources.js;
 //      Gustafs beslut 2026-12-17; version 44: hästar gav ingen produktion)
+//  65: ombord på ett skepp bara från en landruta, inte från vattnet (reachableTiles; Gustafs beslut 2026-12-20; version 64: även från
+//      en vattenruta, i kanot eller båt)
 //  64: byråkratin ger −2 produktion och −2 forskning per lös boning (förut −1), golv 1 som förut; maten oförändrad −1
 //      (bureaucracyPer; Gustafs beslut 2026-12-20)
 //  63: hamnar knyter samman boningar med sätet som vägar och floder: mellan egna hamnar vid samma vatten, när boningen ligger intill
@@ -136,7 +138,7 @@ import { GAME_TEMPOS } from "./players.js";
 //      första steg med alla poäng kvar (Gustafs önskemål 2026-12-15; version 28: som andra steg)
 //  28: en boning som anläggs av en bosättare med hemboning kostar den hemboningen FOUNDED_FOOD (2) mat per runda så länge båda
 //      har samma ägare (city.founder), och en bosättare kan inte överlåtas till en annan boning (Gustafs beslut 2026-12-15)
-export const RULES_VERSION = 64;
+export const RULES_VERSION = 65;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const UNIT_SIGHT = 2;   // pjäser från regelversion 49 (Gustafs beslut 2026-12-18); boningar ser fortfarande SIGHT
@@ -2379,6 +2381,7 @@ export function reachableTiles(world, unit, opts = {}) {
       // via en egen hamn inget straff (Gustafs beslut 2026-12-16)
       const ownHarbor = k => harborOwner(world, k) === unit.owner;
       if (unit.aboard != null && wet(j) && rulesAtLeast(world, 43)) continue;   // ombord: bara i land (regelversion 43)
+      if (wet(cur.i) && boards(j) && rulesAtLeast(world, 65)) continue;   // ombord bara från land (regelversion 65)
       const harborLanding = ownHarbor(cur.i) && (!rulesAtLeast(world, 46) || harborShore(world, cur.i) === j);   // regelversion 46
       const ashore = canoeRule && wet(cur.i) && !wet(j) && !harborLanding, afloat = canoeRule && !wet(cur.i) && wet(j)
         && !(ownHarbor(j) && (!rulesAtLeast(world, 47) || harborShore(world, j) === cur.i));   // regelversion 47

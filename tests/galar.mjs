@@ -4,7 +4,8 @@ import { createGame, foundCity, setCityBuild, fortifyProblem, unitUpkeep, harbor
 import { isSea } from "../src/shared/terrain.js";
 import { applyAttack, attackProblem } from "../src/shared/combat.js";
 import { gridOf } from "../src/shared/grid.js";
-let bad = 0, cases = 0;
+let bad = 0, cases = 0, wet65 = 0;
+const w2load = gal => ({ id: 621, owner: 0, type: "archer", q: gal.q, r: gal.r, mp: 2, hp: 10, aboard: gal.id });
 const ok = (c, m) => { if (!c) { bad++; console.log("fel:", m); } };
 const sea = t => t === "coast" || t === "ocean" || t === "sea";
 for (let seed = 1; seed < 120 && cases < 3; seed++) {
@@ -70,6 +71,20 @@ for (let seed = 1; seed < 120 && cases < 3; seed++) {
     ok(in42.units.find(u => u.id === gal.id).mp === 3, "v42: ombord i egen hamn tar inte galärens förflyttning");
   }
   ok(playerView(st, 1).units.find(u => u.id === 600)?.aboard === gal.id || !playerView(st, 1).units.some(u => u.id === 600), "andra ser att den är ombord");
+  // regelversion 65 (Gustafs beslut 2026-12-20): ombord bara från land, inte från en vattenruta
+  {
+    const from = water.find(i => ["coast", "lake"].includes(T[i]));
+    const at = (type, i, rulesVersion, more = []) => { const u = { id: 620, owner: 0, type, ...g.coord(i), mp: 2, hp: 10 };
+      return reachableTiles({ ...st, rulesVersion, units: [...st.units.filter(x => x.id !== 600), u, ...more] }, u).get(coast); };
+    for (const type of ["warrior", "worker", "settler"]) {
+      ok(at(type, land, 65)?.board === gal.id, `v65: ${type} ombord från land`);
+      if (from === undefined) continue;
+      wet65++;
+      ok(at(type, from, 64)?.board === gal.id, `v64: ${type} ombord från vattnet`);
+      ok(!at(type, from, 65), `v65: ${type} inte ombord från vattnet, och inte bredvid galären`);
+    }
+    ok(!at("warrior", land, 65, [w2load(gal)]), "v65: full galär tar ingen från land");
+  }
   // en till får inte plats
   const w3 = { id: 601, owner: 0, type: "archer", ...g.coord(land), mp: 2, hp: 10 };
   ok(!reachableTiles({ ...st, units: [...st.units, w3] }, w3).has(coast), "bara en enhet ombord");
@@ -144,5 +159,6 @@ for (let seed = 1; seed < 120 && cases < 3; seed++) {
   }
 }
 ok(cases > 0, "ingen karta med kust hittades");
+ok(wet65 > 0, "v65: inget fall från vattnet");
 if (bad) { console.log(`galär: ${bad} fel`); process.exit(1); }
 console.log(`galär: OK (${cases} kartor)`);
