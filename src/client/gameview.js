@@ -366,7 +366,7 @@ function announceDiplomacy() {
     if (e.type === "resigned") { showNotice(e.kicked ? `${who} har blivit kickad på grund av inaktivitet.` : `${who} har gett upp.`); continue; }
     if (e.type === "cancelled") {   // bygget avbrutet när förutsättningen försvann (regelversion 72)
       const what = UNIT_TYPES[e.build]?.name ?? WALL_INFO[e.build]?.name ?? e.build;
-      showNotice(`${e.name} har slutat bygga ${what.toLowerCase()}`, `Bygget avbröts eftersom ${e.why}. Produktionen finns kvar till nästa bygge, så välj något nytt.`);
+      showNotice(`${e.name} har slutat bygga ${what.toLowerCase()}`, `Bygget avbröts eftersom ${e.why}. ${e.lost ? "Produktionen gick förlorad. Välj" : "Produktionen finns kvar till nästa bygge, så välj"} något nytt.`);
       continue;
     }
     if (e.type === "starved") {   // matbrist (Gustafs beslut 2026-12-06)

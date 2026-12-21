@@ -75,6 +75,8 @@ import { GAME_TEMPOS } from "./players.js";
 //      till andra landrutor som från vattnet annars (Gustafs beslut 2026-12-17; version 45: alla landrutor intill hamnen)
 //  45: hästar ger +1 produktion till boningen om den har minst en, som trä (productionRules i resources.js;
 //      Gustafs beslut 2026-12-17; version 44: hästar gav ingen produktion)
+//  76: ett bygge som avbryts när förutsättningen försvunnit (regelversion 72) förlorar sin produktion, som när ägaren byter eller avbryter
+//      (Gustafs beslut 2026-12-21; version 72–75: produktionen fanns kvar till nästa bygge)
 //  75: har boningen anfallits sedan ägarens förra tur går det inte heller att börja bygga en mur (träpallisad eller ringmur) där det
 //      inte står någon; city.wallHit sätts vid alla anfall mot boningen (wallWaits; Gustafs beslut 2026-12-21; version 74: bara
 //      reparation och en mur som ersätter en annan)
@@ -159,7 +161,7 @@ import { GAME_TEMPOS } from "./players.js";
 //      första steg med alla poäng kvar (Gustafs önskemål 2026-12-15; version 28: som andra steg)
 //  28: en boning som anläggs av en bosättare med hemboning kostar den hemboningen FOUNDED_FOOD (2) mat per runda så länge båda
 //      har samma ägare (city.founder), och en bosättare kan inte överlåtas till en annan boning (Gustafs beslut 2026-12-15)
-export const RULES_VERSION = 75;
+export const RULES_VERSION = 76;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const UNIT_SIGHT = 2;   // pjäser från regelversion 49 (Gustafs beslut 2026-12-18); boningar ser fortfarande SIGHT
@@ -2787,7 +2789,11 @@ export function endTurn(state, seat) {
     let city = { ...c, ...grown, production: round1((c.production ?? 0) + (paused ? 0 : y.production)) };
     if (repair && repairOf(c) !== c.build) city = { ...city, build: null, production: 0 };   // muren är borta eller redan hel
     const gone = buildGone(next, city);   // förutsättningen borta (regelversion 72): bygget avbryts, produktionen finns kvar
-    if (gone) { cancelled.push({ cityId: c.id, name: c.name, build: c.build, why: gone }); city = { ...withoutBuildClaim(city), build: null }; }
+    if (gone) {   // regelversion 76: produktionen går förlorad, som när ägaren själv byter eller avbryter
+      const lost = rulesAtLeast(state, 76);
+      cancelled.push({ cityId: c.id, name: c.name, build: c.build, why: gone, ...(lost ? { lost: true } : {}) });
+      city = { ...withoutBuildClaim(city), build: null, ...(lost ? { production: 0 } : {}) };
+    }
     // ny största storlek som ger en ruta till gränsen
     const peak = Math.max(c.peak ?? citySize(c), citySize(c));
     if (city.size > peak) {
@@ -3030,7 +3036,7 @@ export function replayFor(events, seat) {
       if (p.nextSeat === seat) for (const x of p.improved ?? []) out.push({ id: e.id, seat: e.seat, type: "improved", resource: x.resource, city: x.city ?? null, tile: x.tile });
       // matbrist: en enhet försvann eller boningen krympte (Gustafs beslut 2026-12-06)
       // ett bygge som avbröts när förutsättningen försvann (regelversion 72)
-      if (p.nextSeat === seat) for (const x of p.cancelled ?? []) out.push({ id: e.id, seat: e.seat, type: "cancelled", name: x.name, build: x.build, why: x.why });
+      if (p.nextSeat === seat) for (const x of p.cancelled ?? []) out.push({ id: e.id, seat: e.seat, type: "cancelled", name: x.name, build: x.build, why: x.why, lost: !!x.lost });
       if (p.nextSeat === seat) for (const x of p.starved ?? []) out.push({ id: e.id, seat: e.seat, type: "starved", name: x.name, unitType: x.unitType ?? null, shrank: !!x.shrank });
       // en förstörelse som blev klar: ägaren får veta det (Gustafs önskemål 2026-12-07; den förstörande är nextSeat)
       for (const x of p.razed ?? []) if (x.kind === "improvement" && x.owner === seat) razedNote(e, x);

@@ -232,3 +232,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   ägaren får en ruta om varför (`buildGone`, händelsen `cancelled` i end_turn). Fall: ett skepp när boningens hamn är förstörd (en byggnad som
   boningen redan har räknas också, men händer inte i dag). Claudes val: produktionen finns kvar till nästa bygge och anspråket släpps; saknad
   resurs avbryter inte (bygget väntar som förut, resursen kan bli ledig igen). Version 71: skeppet väntade på en ny hamn.
+- Gustafs beslut 2026-12-21 (v0.676, regelversion 76): ett bygge som avbryts när förutsättningen försvunnit förlorar sin produktion, som när ägaren
+  själv byter eller avbryter. Version 72–75: produktionen fanns kvar (Claudes val), vilket i KBDT gav York en ringmur på en runda med produktion
+  från en galär som väntat i fem rundor utan hamn.

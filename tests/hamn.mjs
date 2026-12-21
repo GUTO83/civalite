@@ -49,10 +49,11 @@ for (let seed = 1; seed < 80 && cases < 4; seed++) {
     ok(again.harbors?.[coast] && !again.wrecks?.[coast], "lämningen finns kvar efter en ny hamn");
   }
   // regelversion 72 (Gustafs önskemål 2026-12-21): en galär som byggs när hamnen förstörs avbryts när ägarens tur börjar, med en ruta
-  for (const rulesVersion of [71, 72]) {
+  for (const rulesVersion of [71, 72, 76]) {
     const building = { ...rz, rulesVersion, cities: rz.cities.map(c => (c.id === city.id ? { ...c, build: "galley", buildClaim: "wood", production: 12 } : c)) };
     const after = endTurn(building, 1), c2 = after.state.cities.find(c => c.id === city.id), note = replayFor([{ id: 1, seat: 1, type: "end_turn", payload: after.event.payload }], 0).find(e => e.type === "cancelled");
-    if (rulesVersion === 72) ok(c2.build == null && !c2.buildClaim && c2.production > 12 && note?.why === "hamnen finns inte längre" && note.build === "galley", `v72: galären avbryts ${JSON.stringify([c2.build, note])}`);
+    if (rulesVersion === 76) ok(c2.build == null && c2.production === 0 && note?.lost, `v76: produktionen förlorad ${JSON.stringify([c2.production, note])}`);
+    else if (rulesVersion === 72) ok(c2.build == null && !c2.buildClaim && c2.production > 12 && note?.why === "hamnen finns inte längre" && note.build === "galley", `v72: galären avbryts ${JSON.stringify([c2.build, note])}`);
     else ok(c2.build === "galley" && !note, "v71: galären väntar");
   }
   { const withHarbor = endTurn({ ...st, currentSeat: 1, rulesVersion: 72, cities: st.cities.map(c => (c.id === city.id ? { ...c, build: "galley", production: 0 } : c)) }, 1).state;

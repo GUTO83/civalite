@@ -1,6 +1,6 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-21, main på v0.675, regelversion 75. Pågående spel: KBDT, UXAQ och RMNZ, alla lyfta till 74 (Gustaf 2026-12-21). 2FPR raderat 2026-12-21 (Gustafs beslut).
+Senast: 2026-12-21, main på v0.676, regelversion 76. Pågående spel: KBDT, UXAQ och RMNZ, alla lyfta till 74 (Gustaf 2026-12-21). 2FPR raderat 2026-12-21 (Gustafs beslut).
 
 ### Gjort 2026-12-19–20 (v0.636–0.649; detaljer i docs/beslut/)
 - v0.636–0.641: murar lagas drag för drag (v62), "figur" ersatt med enhetens namn (tests/enhetsnamn.mjs), stenar på kullar i kullens färg.
@@ -40,7 +40,7 @@ Senast: 2026-12-21, main på v0.675, regelversion 75. Pågående spel: KBDT, UXA
 - v0.674 (regelversion 74): skepp och landenheter påverkas inte av varandras kontrollzon (strid.md). KBDT, UXAQ och RMNZ lyfta till 74.
 - v0.675 (regelversion 75): efter ett anfall går det inte heller att börja bygga en mur där ingen står (strid.md). Inte lyft: Gustaf tillfrågad.
 - Utrett 2026-12-21: York (KBDT) fick ringmuren klar draget efter, för att 40+ produktion från den avbrutna galären fanns kvar (Claudes val i
-  regelversion 72) och följde med när ett bygge valdes efter avbrottet. Fråga till Gustaf: ska produktionen gå förlorad när ett bygge avbryts?
+  regelversion 72) och följde med när ett bygge valdes efter avbrottet. v0.676 (regelversion 76): produktionen går förlorad (boningar.md).
 - Prestanda: analys av seghet i docs/prestanda.md (2026-12-20). Gustaf: främst långsamt wifi, 5G går bra; inget ändrat. Där finns en bekräftad
   minnesläcka i `drawUnits` och förslag på åtgärder, inte beslutade.
 - Öppen fråga: hamnar i instängda polvikar (kustvatten utan väg till havet, 87 på 200 provkartor) – spärra?
