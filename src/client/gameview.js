@@ -8,7 +8,7 @@ import * as THREE from "three";
 import { DIRS as HEX_DIRS } from "../shared/hex.js";
 import { createScene, startRenderer } from "./render/scene.js";
 import { buildTerrain, makeSelectionRing, LAND_TOP, surfaceHeight } from "./render/terrain.js";
-import { makeUnit, setAfloat, putAboard, makeDust, addTorch, makeCityPiece, makePalisade, makeStoneWall, makeHarbor, makeHarborWreck, makePillageRuins, makeFlag, makeRuins, makeNamePlate, PLATE_OUT, addHealthBar, addWallBar, addStrengthBadge, addFortifyShield, animateShields, onModelsLoaded, makeArrow, PLAYER_COLORS } from "./render/models.js";
+import { makeUnit, setAfloat, putAboard, makeDust, addTorch, makeCityPiece, makePalisade, makeStoneWall, makeHarbor, makeHarborWreck, makePillageRuins, makeFlag, makeNamePlate, PLATE_OUT, addHealthBar, addWallBar, addStrengthBadge, addFortifyShield, animateShields, onModelsLoaded, makeArrow, PLAYER_COLORS } from "./render/models.js";
 import { makeTileMark, makeLandingArrow, makeFootRing, pulseFootRing, makeMoveGlow, pulseMoveGlow } from "./render/markers.js";
 import { buildBorders, disposeBorders } from "./render/borders.js";
 import { setLoop, updateMotions } from "./render/motions.js";
@@ -499,6 +499,7 @@ export function showGame(data, { keepCamera = false } = {}) {
   const exploredKey = pv.map.terrain.map(t => (t == null ? 0 : 1)).join("")
     + JSON.stringify(pv.map.resources ?? {}) + JSON.stringify(pv.map.improvements ?? {})
     + JSON.stringify(pv.map.roads ?? {}) + Object.entries(pv.map.harbors ?? {}).map(([k, h]) => `${k}:${h.pick ? "?" : h.shore ?? ""}`).join(",") + cityTiles.join(",")
+    + "p" + Object.keys(pv.map.pillaged ?? {}).join(",")   // förstörda utvinningar ritas som utbrända byggnader
     + "f" + Object.keys(pv.map.forts ?? {}).join(",")   // vägen går genom fästningens port
     + "w" + Object.entries(pv.map.wrecks ?? {}).filter(([, w]) => w.bridge || w.harbor != null).map(([k, w]) => `${k}${w.bridge ?? ""}${w.harbor ?? ""}`).join(",")   // förstörda broar och hamnar
     + Object.entries(pv.map.bridges ?? {}).filter(([, b]) => b?.kind === "stone").map(([k]) => k).join(",");   // stenbroar ritas i stenfärg
@@ -639,10 +640,16 @@ function drawUnits(hidden = null, hiddenCities = null) {
   if (shown.pieces) view.scene.remove(shown.pieces);
   const pieces = new THREE.Group();
   for (const c of pv.cities) if (!hiddenCities?.has(c.id)) pieces.add(placeSettlement(c));
-  for (const k of Object.keys(pv.ruins ?? {})) {   // ruiner efter raserade boningar
-    const { q, r } = gridOf(pv.map).coord(Number(k)), { x, z } = tilePos(q, r);
-    const ruin = makeRuins();
-    ruin.position.set(x, standY(q, r), z);
+  // ruiner efter raserade boningar: boningen som den såg ut, men utbränd (Gustafs önskemål 2026-12-21; äldre ruiner saknar
+  // storlek och era: storlek 1 och ägarens era nu)
+  for (const [k, ru] of Object.entries(pv.ruins ?? {})) {
+    const i = Number(k), { q, r } = gridOf(pv.map).coord(i), { x, z } = tilePos(q, r), base = standY(q, r);
+    const groundAt = (lx, lz) => { const h = shown.terrain.hillHeight(i, lx, lz); return h == null ? 0 : h - base; };
+    const river = pv.map.rivers?.[i]?.length ? (lx, lz) => shown.terrain.riverDistance(i, lx, lz) : null;
+    const ruin = makeCityPiece({ id: ru.id ?? i, name: ru.name, size: ru.size ?? 1, era: ru.era ?? pv.eras?.[ru.owner], ruined: true,
+      palisade: ru.wall === "wood", stonewall: ru.wall === "stone", gates: roadGates(i) }, colorOf(ru.owner), civOf(ru.owner), groundAt, river);
+    ruin.position.set(x, base, z);
+    ruin.traverse(o => { o.userData.tileIndex = i; });
     pieces.add(ruin);
   }
   // en liten flagga i ägarens färg över varje förädlad ruta, bredvid förädlingens byggnad (Gustafs beslut 2026-12-05)
@@ -657,10 +664,13 @@ function drawUnits(hidden = null, hiddenCities = null) {
     flag.traverse(o => { o.userData.tileIndex = i; });
     pieces.add(flag);
   }
-  // ruiner efter förstörda förädlingar: utbrända stockar och rök (Gustafs beslut 2026-12-05)
+  // ruiner efter förstörda förädlingar: byggnaden står kvar utbränd (terrain.js, Gustafs önskemål 2026-12-21) och det ryker ur
+  // den; ser spelaren inte resursen (okänd byggnad) blir det som förut utbrända stockar och rök (Gustafs beslut 2026-12-05)
   for (const k of Object.keys(pv.map.pillaged ?? {})) {
+    if (pv.map.improvements?.[k]) continue;
     const i = Number(k), { q, r } = gridOf(pv.map).coord(i), { x, z } = tilePos(q, r), base = standY(q, r);
-    const ruin = makePillageRuins(i, (lx, lz) => { const h = shown.terrain.hillHeight(i, lx, lz); return h == null ? 0 : h - base; });
+    const camp = shown.terrain.campFlag(i), building = pv.map.resources?.[k] ? { ox: camp?.x ?? 0.22, oz: camp?.z ?? -0.34 } : null;
+    const ruin = makePillageRuins(i, (lx, lz) => { const h = shown.terrain.hillHeight(i, lx, lz); return h == null ? 0 : h - base; }, building);
     ruin.position.set(x, base, z);
     ruin.traverse(o => { o.userData.tileIndex = i; });
     pieces.add(ruin);

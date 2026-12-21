@@ -211,6 +211,10 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
   const group = new THREE.Group();
 
   const isLand = i => map.terrain[i] != null && !isSea(map.terrain[i]);
+  // Byggnaden på en utvunnen ruta, och på en vars utvinning förstörts (map.pillaged): samma byggnad som utbränd ruin
+  // (Gustafs önskemål 2026-12-21; resursen ligger kvar på rutan). Okänd resurs (spelaren ser den inte): ingen byggnad här.
+  const builtKind = i => (map.improvements?.[i] ? resourceInfo(map.improvements[i])?.improvement ?? ""
+    : map.pillaged?.[i] && map.resources?.[i] ? resourceInfo(map.resources[i])?.improvement ?? null : null);
   const touchesLand = i => grid.neighbors(i).some(({ j }) => j !== undefined && isLand(j));
 
   const tiles = [], waterTiles = [], tufts = [], flowers = [], trunks = [], pinesLow = [], pinesHigh = [], crowns = [], mounds = [], dunes = [], rocks = [], peaks = [];
@@ -504,7 +508,7 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
   const camps = new Map();
   const campAt = (i, cx, cz) => {
     if (camps.has(i)) return camps.get(i);
-    const kind = isHillTile(i) && map.improvements?.[i] ? resourceInfo(map.improvements[i])?.improvement ?? "" : null;
+    const kind = isHillTile(i) ? builtKind(i) : null;
     let camp = null;
     if (kind != null) {
       const r = campRadius(kind), lines = riverLines.get(i);
@@ -539,7 +543,7 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
       const area = [i], seen = new Set([i]);
       for (let k = 0; k < area.length; k++)
         for (const { j } of grid.neighbors(area[k])) if (isHillTile(j) && !seen.has(j)) { seen.add(j); area.push(j); }
-      const n = area.some(j => map.rivers?.[j]?.length || map.improvements?.[j]) ? RIVER_DETAIL : 6;
+      const n = area.some(j => map.rivers?.[j]?.length || builtKind(j) != null) ? RIVER_DETAIL : 6;
       for (const j of area) hillDetailOf.set(j, n);
     }
     return hillDetailOf.get(i);
@@ -624,7 +628,7 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
   // Sanddyner på en ökenruta: upp till fyra, runt mitten så att pjäser syns, och inte på floden, vägen, resursen eller byggnaden
   const addDunes = (i, x, z, y, color) => {
     const avoid = [{ x: 0, z: 0, r: 0.28 }, ...(map.resources?.[i] ? [{ x: -0.42, z: -0.3, r: 0.26 }] : []),
-      ...(map.improvements?.[i] ? [{ x: 0.22, z: -0.34, r: 0.34 }] : [])];
+      ...(builtKind(i) != null ? [{ x: 0.22, z: -0.34, r: 0.34 }] : [])];
     const placed = [];
     for (let k = 0; k < 240 && placed.length < 4; k++) {
       const s = 1 - placed.length * 0.12, len = (0.34 + rng() * 0.14) * s, wide = (0.27 + rng() * 0.07) * s, high = (0.08 + rng() * 0.03) * s;
@@ -717,7 +721,7 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
       const lines = riverLines.get(i);
       const line = (a, b, n) => Array.from({ length: n + 1 }, (_, s) => [a[0] + (b[0] - a[0]) * s / n, a[1] + (b[1] - a[1]) * s / n]);
       // byggnaden vägen ska runda (på kullar campAt, annars den fasta platsen); vägens halva bredd och lite luft därtill
-      const kind = map.improvements?.[i] ? resourceInfo(map.improvements[i])?.improvement ?? "" : null;
+      const kind = builtKind(i);
       const camp = kind != null ? campAt(i, x, z) : null;
       const spots = cityTiles.has(i) ? [] : [...(map.resources?.[i] ? [{ x: -0.42, z: -0.3, r: 0.34 }] : []),
         ...(kind != null ? [{ x: camp?.x ?? 0.22, z: camp?.z ?? -0.34, r: 0.33 + 0.08 }] : [])];   // sist: byggnaden går före resursen
@@ -915,14 +919,15 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
 
   // Förädlade rutor: en byggnad bredvid resursen (gård, tält med hägn, stuga, stenbrott, gruva)
   const campTops = new Map();   // ruta → där flaggan står på avsatsen
-  for (const [k, res] of Object.entries(map.improvements ?? {})) {
-    const i = Number(k), t = map.terrain[i];
-    const kind = resourceInfo(res)?.improvement;
+  const builtTiles = [...Object.keys(map.improvements ?? {}), ...Object.keys(map.pillaged ?? {}).filter(k => !map.improvements?.[k])];
+  for (const k of builtTiles) {
+    const i = Number(k), t = map.terrain[i], kind = builtKind(i), ruined = !map.improvements?.[k];
+    if (kind == null) continue;
     if (t == null || !isShown(i) || (isSea(t) && kind !== "boat")) continue;   // på vatten bara fiskebåten
     const { q, r: row } = grid.coord(i);
     const { x, z } = grid.pos(q, row);
     const hill = terrainInfo(t).look?.decor === "hills", inHill = hill && isMine(kind);
-    const building = inHill ? makeMineOpening() : makeImprovementMarker(kind);
+    const building = inHill ? makeMineOpening(ruined) : makeImprovementMarker(kind, ruined);
     building.position.set(x + 0.22, standHeight(t), z - 0.34);
     // på en kulle: på en avsats i kullen (campAt; Gustafs önskemål 2026-12-19; förut på den lägsta punkten,
     // så att byggnaden sjönk in i kullen)

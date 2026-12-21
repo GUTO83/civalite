@@ -2515,6 +2515,12 @@ export function facingAngle(grid, a, b) {
 // spelaren att ta över den (choice "take": boningen blir ens egen) eller rasera den ("raze": bara ruiner
 // återstår, state.ruins { rutindex: { name, owner } }).
 export const CAPTURE_CHOICES = ["take", "raze"];
+// Ruinen efter en boning: utöver namn och ägare hur den såg ut (Gustafs önskemål 2026-12-21: ritas som boningen, men
+// utbränd): id (husens vridning), storlek, ägarens era och muren. Ruiner från före v0.684 har bara namn och ägare.
+const ruinOf = (state, c) => ({ name: c.name, owner: c.owner, id: c.id, size: citySize(c),
+  era: playerEra(playerTechs(state, c.owner), state.rulesVersion ?? 1),
+  ...(c.buildings?.includes("stonewall") ? { wall: "stone" } : c.buildings?.includes("palisade") ? { wall: "wood" } : {}) });
+
 // Boningen på ruta ti blir spelarens (take) eller ruiner (raze); används när en figur går in i den och när
 // spelaren valt efter ett vunnet närstridsanfall mot den (chooseCapture). Ger { state, captured } (captured följer med i händelsen).
 export function captureCity(state, seat, ti, choice) {
@@ -2557,7 +2563,7 @@ export function captureCity(state, seat, ti, choice) {
       }
     }
     next.cities = state.cities.filter(c => c.id !== city.id);
-    next.ruins = { ...(state.ruins ?? {}), [ti]: { name: city.name, owner: city.owner } };
+    next.ruins = { ...(state.ruins ?? {}), [ti]: ruinOf(state, city) };
   }
   // den förra ägarens enheter som hörde hemma där får sätet som ny hemboning (Gustafs beslut 2026-12-06; förut
   // blev de utan hemboning). Finns ingen boning kvar blir de utan (och försvinner när spelaren är ute nedan).
@@ -2591,7 +2597,7 @@ export function resign(state, seat) {
   const grid = gridOf(state.map);
   const mine = state.cities.filter(c => c.owner === seat);
   const ruins = { ...(state.ruins ?? {}) };
-  for (const c of mine) ruins[grid.index(c.q, c.r)] = { name: c.name, owner: seat };
+  for (const c of mine) ruins[grid.index(c.q, c.r)] = ruinOf(state, c);
   const gone = new Set(mine.map(c => c.id));
   // vilka som gett upp (Gustafs önskemål 2026-12-09: vinstrutan säger om alla andra gett upp; saknas i spel från före v0.262)
   const resigned = [...new Set([...(state.resigned ?? []), seat])].sort((a, b) => a - b);

@@ -263,3 +263,10 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   fågeln), i stället för torshammaren.
 - Gustafs önskemål 2026-12-21 (v0.679): koppartackorna på kartan i polerad, speglande metall (`shine`) med samma färgton (0xcd7f32);
   kopparrustning, sköld och vapen i samma ton och stil (`COPPER` 0xcd7f32), i stället för den gyllene bronsen från v0.668.
+- Gustafs önskemål 2026-12-21 (v0.684): raserade boningar och förstörda utvinningar ritas som de såg ut innan, men utbrända. Boningen
+  (`makeCityPiece` med `ruined`): samma hus, storlek, era och mur (muren som ruin), lägre sotiga väggar med kvarstående väggstycken, bara
+  förkolnade takstolar och en nedfallen takås, kolonnerna delvis avbrutna, släckt eldstad, ingen flagga eller namnskylt. Servern sparar
+  därför id, storlek, era och mur i `state.ruins` (äldre ruiner: storlek 1 och ägarens era nu). Utvinningen (`makeImprovementMarker(kind,
+  true)`, ritas i terrain.js för `map.pillaged`): samma byggnad med svart trä och sotig sten, tak nedbrunna, tältskinn och segel borta,
+  glesa staket, stenbrottets kran rasad; röken stiger ur byggnaden (Claudes val: röken från 2026-12-05 behölls). Ser spelaren inte
+  resursen ritas de utbrända stockarna som förut. `makeRuins` borttagen.

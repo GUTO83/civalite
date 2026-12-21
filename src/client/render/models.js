@@ -988,11 +988,12 @@ export function makeFlag(color) {
 // Ruiner efter en förstörd förädling (Gustafs beslut 2026-12-05): några utbrända svarta stockar på marken och
 // rök som stiger långsamt (tre puffar som växer, bleknar och börjar om). Står vid sidan av rutans mitt, så att
 // resursen och figurer syns. groundAt(lx, lz): markens höjd på en kulle i förhållande till rutans mitt.
-export function makePillageRuins(seed = 0, groundAt = null) {
+// building { ox, oz }: byggnaden står kvar utbränd där (terrain.js, Gustafs önskemål 2026-12-21); då bara röken, ur byggnaden.
+export function makePillageRuins(seed = 0, groundAt = null, building = null) {
   const g = new THREE.Group();
   const C = COLORS.city, at = (x, z) => (groundAt ? groundAt(x, z) ?? 0 : 0);
-  const ox = 0.42, oz = -0.3;   // en bit från mitten
-  for (const [x, z, ry, len, col] of [[-0.08, 0, 0.3, 0.26, C.charred], [0.07, 0.04, -0.9, 0.22, C.charred],
+  const ox = building?.ox ?? 0.42, oz = building?.oz ?? -0.3;   // en bit från mitten
+  if (!building) for (const [x, z, ry, len, col] of [[-0.08, 0, 0.3, 0.26, C.charred], [0.07, 0.04, -0.9, 0.22, C.charred],
     [0, -0.07, 1.6, 0.2, C.ember], [0.02, 0.07, 2.4, 0.16, C.charred]]) {
     const log = part(cyl(0.026, 0.03, len, 5), col, ox + x, at(ox + x, oz + z) + 0.03, oz + z, 0, ry, Math.PI / 2);
     g.add(log);
@@ -1000,7 +1001,7 @@ export function makePillageRuins(seed = 0, groundAt = null) {
   // röken: halvgenomskinliga puffar som stiger
   const smokeMat = new THREE.MeshStandardMaterial({ color: C.smoke, transparent: true, opacity: 0.45, depthWrite: false, flatShading: true, roughness: 1 });
   const puffGeo = new THREE.IcosahedronGeometry(0.06, 0);
-  const base = at(ox, oz) + 0.08, puffs = [];
+  const base = at(ox, oz) + (building ? 0.14 : 0.08), puffs = [];
   for (let k = 0; k < 3; k++) {
     const m = new THREE.Mesh(puffGeo, smokeMat.clone());
     m.position.set(ox, base, oz);
@@ -1091,25 +1092,11 @@ export function makeDust(seed = 0) {
 
 // (Bondgårdarna på fälten inom en bonings gräns togs bort 2026-12-15, v0.484, Gustafs önskemål.)
 
-export function makeRuins() {
-  const g = new THREE.Group();
-  const ground = 0x7d6e58, burnt = 0x3b3129, stone = 0x8a8478, wood = 0x5b4632;
-  g.add(part(cyl(0.6, 0.64, 0.04, 9), ground, 0, 0.02, 0));
-  for (const [x, z, ry, h] of [[-0.25, -0.1, 0.4, 0.14], [0.2, -0.22, -0.7, 0.09], [0.05, 0.25, 1.4, 0.11]]) {
-    g.add(part(box(0.2, h, 0.04), burnt, x, 0.04 + h / 2, z, 0, ry, 0));                         // svedda väggrester
-    g.add(part(box(0.18, 0.03, 0.035), wood, x + 0.06, 0.06, z + 0.08, 0.2, ry + 0.9, 0.3));      // kullfallen bjälke
-  }
-  for (const [x, z, s] of [[0.28, 0.12, 0.05], [0.33, 0.04, 0.035], [0.24, 0.02, 0.04], [-0.1, 0.12, 0.03], [-0.32, 0.2, 0.04]])
-    g.add(part(new THREE.DodecahedronGeometry(s, 0), stone, x, 0.04 + s * 0.6, z));               // stenar
-  g.traverse(o => { if (o.isMesh) Object.assign(o.material, PIECE_STENCIL); });
-  return g;
-}
-
 // Boningarnas procedurmodeller, efter namn (looks.js, settlementLook): standard är hyddorna
 const SETTLEMENT_BUILDERS = {
-  huts: (color, ground, size, river) => makeSettlement(color, ground, size, river),
+  huts: (color, ground, size, river, ruined) => makeSettlement(color, ground, size, river, "huts", ruined),
   // tidiga antiken (Gustafs önskemål 2026-12-15): kalkvita hus med tegeltak och ett tempel med kolonner
-  classical: (color, ground, size, river) => makeSettlement(color, ground, size, river, "classical"),
+  classical: (color, ground, size, river, ruined) => makeSettlement(color, ground, size, river, "classical", ruined),
 };
 // Sexkant (spetsen åt +z som rutorna) delad i små trianglar där varje hörn får markens höjd + lift (som hexSurface i markers.js)
 // skip(x, z): trianglar vars mitt ska utelämnas (där en flod rinner genom byn)
@@ -1173,16 +1160,20 @@ export function makeCityPiece(city, color, civ = null, groundAt = null, river = 
   const hutRiver = river ? (x, z) => river(sc * (x * cr + z * sr), sc * (-x * sr + z * cr)) / sc : null;
   // city.era: ägarens era (vyns eras); från tidiga antiken antika byggnader i stället för hyddor
   const build = city.era && city.era !== "stone" ? "classical" : settlementLook(civ).build;
-  const huts = (SETTLEMENT_BUILDERS[build] ?? SETTLEMENT_BUILDERS.huts)(color, hutGround ?? (() => 0), city.size ?? 1, hutRiver);
+  // city.ruined: raserad (Gustafs önskemål 2026-12-21): samma boning men utbränd, utan namnskylt
+  const huts = (SETTLEMENT_BUILDERS[build] ?? SETTLEMENT_BUILDERS.huts)(color, hutGround ?? (() => 0), city.size ?? 1, hutRiver, !!city.ruined);
   huts.rotation.y = rot;
-  const plate = makeNamePlate(city.name, city.size, color, false, !!city.capital);
-  plate.position.set(0, 0.1, PLATE_OUT);
-  root.userData.plate = plate;   // flyttas när kameran vrids (placeNamePlates i gameview.js)
-  root.add(huts, plate);
+  root.add(huts);
+  if (!city.ruined) {
+    const plate = makeNamePlate(city.name, city.size, color, false, !!city.capital);
+    plate.position.set(0, 0.1, PLATE_OUT);
+    root.userData.plate = plate;   // flyttas när kameran vrids (placeNamePlates i gameview.js)
+    root.add(plate);
+  }
   if (walled) {   // hyddorna lite mindre så att taken inte går igenom muren
     huts.scale.setScalar(0.85);
     // city.wallDown: muren är nedslagen (hälsa 0, regelversion 60) och ritas som en ruin
-    const ruined = !!city.wallDown;
+    const ruined = !!city.wallDown || !!city.ruined;
     root.add(city.stonewall ? makeStoneWall(groundAt, city.gates, river, { ruined, seed: city.id }) : makePalisade(groundAt, city.id, city.gates, { river, ruined }));
   }
   return root;
@@ -1387,16 +1378,31 @@ let longRoofGeo = null;
 // tempel med kolonner på långhusens)
 const LIME = [0xefe6d2, 0xe4d6ba, 0xf3ede1], TILES = [0xb75a3c, 0xa64e33, 0xc26a40], MARBLE = 0xf1ebdc;
 let templeRoofGeo = null;
-export function makeSettlement(color, ground = null, size = 1, river = null, style = "huts") {
+// Utbränd boning (Gustafs önskemål 2026-12-21): en raserad boning ritas som den såg ut, men husen är utbrända ruiner: taken har
+// brunnit ned (förkolnade takstolar och en nedfallen takås), väggarna är lägre, ojämna och svarta av sot, elden i eldstaden är
+// släckt och flaggan borta.
+const CHARRED = new THREE.Color(0x231d19), SOOT = new THREE.Color(0x3d3630);
+const charred = (c, k = 0.8) => new THREE.Color(c).lerp(CHARRED, k).getHex();   // bränt trä, halm, lera
+const sooty = (c, k = 0.45) => new THREE.Color(c).lerp(SOOT, k).getHex();      // sten och kalk med sot
+// en stock eller bjälke mellan två punkter
+const beam = (a, b, color, r = 0.009) => {
+  const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), m = part(cyl(r, r * 1.15, A.distanceTo(B), 4), color);
+  m.position.copy(A).add(B).multiplyScalar(0.5);
+  m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.sub(A).normalize());
+  return m;
+};
+export function makeSettlement(color, ground = null, size = 1, river = null, style = "huts", ruined = false) {
   const g = new THREE.Group();
-  const WALLS = C.hutWalls, THATCH = C.thatch;
+  const WALLS = ruined ? C.hutWalls.map(c => charred(c, 0.62)) : C.hutWalls, THATCH = C.thatch;
+  const WOODEN = ruined ? charred(WOOD) : WOOD, STONES = ruined ? sooty(C.fireStones) : C.fireStones;
+  const LIMED = ruined ? LIME.map(c => sooty(c, 0.5)) : LIME, MARBLED = ruined ? sooty(MARBLE, 0.4) : MARBLE;
   const at = (x, z) => (ground ? ground(x, z) ?? 0 : 0);
   const polar = (a, r) => [Math.cos(a) * r, Math.sin(a) * r];
   const wet = (x, z, rad = 0) => !!river && river(x, z) < RIVER_CLEAR + rad;
   // nertrampad mark som följer marken (inte över floden)
   // på en kulle (ojämn mark) finare, annars sticker kullens yta upp genom den (2026-12-19)
   const fine = !!river || [0, 1, 2, 3, 4, 5].some(k => Math.abs(at(...polar(k * Math.PI / 3, 0.75)) - at(0, 0)) > 0.02);
-  const floor = new THREE.Mesh(conformedHex(0.8, fine ? 16 : 8, at, 0.018, river ? (x, z) => river(x, z) - (RIVER_CLEAR - 0.02) : null, fine ? 12 : 4), mat(C.trampled));
+  const floor = new THREE.Mesh(conformedHex(0.8, fine ? 16 : 8, at, 0.018, river ? (x, z) => river(x, z) - (RIVER_CLEAR - 0.02) : null, fine ? 12 : 4), mat(ruined ? sooty(C.trampled, 0.35) : C.trampled));
   floor.receiveShadow = true;
   g.add(floor);
   // Huset står på den högsta punkten under sig, så att det inte sjunker in i en sluttning (Gustafs önskemål 2026-12-19), och
@@ -1416,6 +1422,53 @@ export function makeSettlement(color, ground = null, size = 1, river = null, sty
       g.add(m);
     }
   };
+  // ett utbränt hus (ruined): samma grund och dörr, men lägre svarta väggar med ojämn överkant och bara förkolnade takstolar
+  const ruinedHut = (hut, style, kind, k, d) => {
+    const R = WOODEN, rag = (w, h, x, z, color, ry = 0) => hut.add(part(box(w, h, 0.02), color, x, h / 2 + 0.04, z, 0, ry, 0));
+    if (style === "classical" && kind === "round") {
+      hut.add(part(box(0.3, 0.05 + d, 0.26), STONES, 0, 0.04 - (0.05 + d) / 2, 0));
+      hut.add(part(box(0.26, 0.1, 0.22), LIMED[k % 3], 0, 0.09, 0));                         // väggarna lägre
+      rag(0.09, 0.15, -0.085, -0.1, LIMED[k % 3]); rag(0.06, 0.13, 0.1, 0.1, LIMED[k % 3]);  // kvarstående väggstycken
+      hut.add(part(box(0.06, 0.095, 0.02), DARK, 0, 0.088, 0.111));
+      hut.add(beam([-0.12, 0.14, -0.06], [0.11, 0.2, 0.02], R));                              // takstolar
+      hut.add(beam([-0.1, 0.14, 0.08], [0.14, 0.05, -0.04], R));
+      for (const [x, z, ry] of [[0.17, 0.05, 0.4], [-0.16, 0.1, 1.2], [0.05, -0.15, 2]])      // nedfallet tegel
+        hut.add(part(box(0.04, 0.012, 0.03), charred(TILES[k % 3], 0.45), x, 0.046, z, 0.2, ry, 0.1));
+    } else if (style === "classical") {
+      hut.add(part(box(0.32, 0.04 + d, 0.52), STONES, 0, 0.04 - (0.04 + d) / 2, 0));
+      hut.add(part(box(0.3, 0.03, 0.5), MARBLED, 0, 0.055, 0));
+      hut.add(part(box(0.27, 0.03, 0.47), MARBLED, 0, 0.085, 0));
+      hut.add(part(box(0.15, 0.09, 0.28), LIMED[k % 3], 0, 0.145, -0.04));                    // cellan lägre
+      hut.add(part(box(0.05, 0.08, 0.01), DARK, 0, 0.14, 0.101));
+      // kolonnerna: några står kvar hela, andra är avbrutna
+      const cols = [[-0.115, -0.2], [-0.115, -0.067], [-0.115, 0.067], [-0.115, 0.2], [0.115, -0.2], [0.115, -0.067], [0.115, 0.067], [0.115, 0.2], [-0.04, 0.2], [0.04, 0.2]];
+      cols.forEach(([x, z], n) => {
+        const h = [0.14, 0.06, 0.14, 0.09, 0.03, 0.14, 0.05, 0.14, 0.1, 0.14][n];
+        hut.add(part(cyl(0.014, 0.016, h, 6), MARBLED, x, 0.1 + h / 2, z));
+      });
+      hut.add(part(box(0.06, 0.03, 0.48), MARBLED, -0.115, 0.255, 0));                       // bjälklaget kvar på ena sidan
+      hut.add(beam([-0.12, 0.27, -0.15], [0.12, 0.1, -0.05], R));
+      hut.add(beam([-0.12, 0.27, 0.12], [0.02, 0.1, 0.24], R));
+      for (const [x, z] of [[0.16, -0.12], [0.18, 0.1], [0, 0.3]]) hut.add(part(cyl(0.015, 0.015, 0.05, 6), MARBLED, x, 0.05, z, 0, 0, Math.PI / 2));   // nedfallna kolonntrummor
+    } else if (kind === "round") {
+      hut.add(part(cyl(0.165, 0.18, 0.05 + d, 8), STONES, 0, 0.04 - (0.05 + d) / 2, 0));
+      hut.add(part(cyl(0.15, 0.16, 0.07, 8), WALLS[k % 3], 0, 0.075, 0));                    // väggarna nedbrunna
+      rag(0.08, 0.12, -0.1, -0.1, WALLS[k % 3], 0.8); rag(0.07, 0.1, 0.12, -0.06, WALLS[k % 3], -0.9);
+      hut.add(part(box(0.07, 0.07, 0.02), DARK, 0, 0.075, 0.155));
+      hut.add(beam([0, 0.04, 0], [0.04, 0.3, -0.03], R, 0.008));                                // mittstolpen, lutande
+      for (const a of [0.4, 2.5, 4.4]) hut.add(beam([Math.cos(a) * 0.15, 0.11, Math.sin(a) * 0.15], [0.03, 0.27, -0.02], R, 0.006));
+    } else {
+      hut.add(part(box(0.44, 0.05 + d, 0.24), STONES, 0, 0.04 - (0.05 + d) / 2, 0));
+      hut.add(part(box(0.4, 0.07, 0.2), WALLS[k % 3], 0, 0.075, 0));
+      rag(0.12, 0.12, -0.12, -0.09, WALLS[k % 3]); rag(0.08, 0.1, 0.14, 0.09, WALLS[k % 3]);
+      hut.add(part(box(0.07, 0.07, 0.02), DARK, 0.06, 0.075, 0.105));
+      for (const [x, both] of [[-0.19, true], [0, false], [0.19, true]]) {                     // takstolar, en del nedbrunna
+        hut.add(beam([x, 0.11, -0.1], [x, 0.3, 0], R));
+        if (both) hut.add(beam([x, 0.11, 0.1], [x, 0.3, 0], R));
+      }
+      hut.add(beam([-0.2, 0.3, 0], [0.2, 0.12, 0.02], R, 0.01));                                // takåsen har fallit ned i ena änden
+    }
+  };
   const count = hutCount(size);
   // eldstaden: i mitten, eller med en flod på den torra platsen närmast mitten
   const firePos = !river || !wet(0, 0, 0.08) ? [0, 0]
@@ -1429,7 +1482,8 @@ export function makeSettlement(color, ground = null, size = 1, river = null, sty
     const [hx, hz] = polar(a, r);
     const { base, drop } = footing(hx, hz, (kind === "long" ? 0.26 : 0.18) * s * HUT_SCALE);
     const d = drop / (s * HUT_SCALE);
-    if (style === "classical" && kind === "round") {
+    if (ruined) ruinedHut(hut, style, kind, k, d);
+    else if (style === "classical" && kind === "round") {
       hut.add(part(box(0.3, 0.05 + d, 0.26), C.fireStones, 0, 0.04 - (0.05 + d) / 2, 0));       // stengrund
       hut.add(part(box(0.26, 0.15, 0.22), LIME[k % 3], 0, 0.115, 0));                         // kalkade väggar
       const roof = part(cone(0.19, 0.085, 4), TILES[k % 3], 0, 0.232, 0, 0, Math.PI / 4, 0);    // valmat tegeltak
@@ -1479,9 +1533,10 @@ export function makeSettlement(color, ground = null, size = 1, river = null, sty
   });
   // eldstad mitt i byn med rök
   const [fx, fz] = firePos, fy = at(fx, fz);
-  for (let k = 0; k < 7; k++) { const a = k * Math.PI * 2 / 7; g.add(part(ico(0.026), C.fireStones, fx + Math.cos(a) * 0.065, fy + 0.04, fz + Math.sin(a) * 0.065)); }
-  g.add(part(cone(0.035, 0.08, 5), C.fire, fx, fy + 0.07, fz));
-  [[0.16, 0.035, 0.55], [0.26, 0.05, 0.38], [0.38, 0.065, 0.2]].forEach(([y, rad, op], k) => {
+  for (let k = 0; k < 7; k++) { const a = k * Math.PI * 2 / 7; g.add(part(ico(0.026), STONES, fx + Math.cos(a) * 0.065, fy + 0.04, fz + Math.sin(a) * 0.065)); }
+  if (ruined) g.add(part(cyl(0.05, 0.055, 0.012, 7), C.charred, fx, fy + 0.026, fz));   // kall aska
+  else g.add(part(cone(0.035, 0.08, 5), C.fire, fx, fy + 0.07, fz));
+  if (!ruined) [[0.16, 0.035, 0.55], [0.26, 0.05, 0.38], [0.38, 0.065, 0.2]].forEach(([y, rad, op], k) => {
     const puff = new THREE.Mesh(ico(rad), new THREE.MeshStandardMaterial({ color: C.hearthSmoke, transparent: true, opacity: op, depthWrite: false, flatShading: true }));
     puff.position.set(fx + 0.012 * k, fy + y, fz - 0.01 * k);
     g.add(puff);
@@ -1489,33 +1544,45 @@ export function makeSettlement(color, ground = null, size = 1, river = null, sty
   // brunn: stenring med vatten, två stolpar och en tvärslå
   // (inte om floden rinner där: då hämtas vattnet ur floden)
   if (!wet(...polar(1.9, 0.36), 0.08)) { const [x, z] = polar(1.9, 0.36), y = at(x, z);
-    g.add(part(cyl(0.06, 0.065, 0.06, 8), C.well, x, y + 0.03, z));
+    g.add(part(cyl(0.06, 0.065, 0.06, 8), ruined ? sooty(C.well) : C.well, x, y + 0.03, z));
     g.add(part(cyl(0.045, 0.045, 0.005, 8), C.wellWater, x, y + 0.061, z));
-    for (const o of [-0.055, 0.055]) g.add(part(cyl(0.007, 0.007, 0.13, 4), WOOD, x + o, y + 0.1, z));
-    g.add(part(box(0.13, 0.012, 0.012), WOOD, x, y + 0.165, z)); }
+    if (ruined) {   // ena stolpen avbränd, slån nedfallen
+      g.add(part(cyl(0.007, 0.007, 0.13, 4), WOODEN, x - 0.055, y + 0.1, z));
+      g.add(part(cyl(0.007, 0.008, 0.05, 4), WOODEN, x + 0.055, y + 0.06, z));
+      g.add(beam([x - 0.05, y + 0.16, z], [x + 0.08, y + 0.01, z + 0.04], WOODEN, 0.006));
+    } else {
+      for (const o of [-0.055, 0.055]) g.add(part(cyl(0.007, 0.007, 0.13, 4), WOOD, x + o, y + 0.1, z));
+      g.add(part(box(0.13, 0.012, 0.012), WOOD, x, y + 0.165, z));
+    } }
   // vedtrave: staplade stockar
   if (!wet(...polar(0.92, 0.8), 0.08)) { const [x, z] = polar(0.92, 0.8), y = at(x, z), rot = -0.92;
     const pile = new THREE.Group();
     [[-0.04, 0.012], [0, 0.012], [0.04, 0.012], [-0.02, 0.036], [0.02, 0.036], [0, 0.06]].forEach(([px, py]) =>
-      pile.add(part(cyl(0.013, 0.013, 0.12, 6), WOOD, px, py, 0, Math.PI / 2, 0, 0)));
+      pile.add(part(cyl(0.013, 0.013, 0.12, 6), WOODEN, px, py, 0, Math.PI / 2, 0, 0)));
     pile.position.set(x, y, z); pile.rotation.y = rot; g.add(pile); }
   // torkställning med en uppspänd hud
   if (!wet(...polar(2.95, 0.8), 0.08)) { const [x, z] = polar(2.95, 0.8), y = at(x, z);
     const rack = new THREE.Group();
-    for (const o of [-0.07, 0.07]) rack.add(part(cyl(0.007, 0.008, 0.16, 4), WOOD, o, 0.08, 0));
-    rack.add(part(box(0.16, 0.01, 0.01), WOOD, 0, 0.155, 0));
-    rack.add(part(box(0.1, 0.09, 0.006), C.hide, 0, 0.1, 0));
+    for (const o of [-0.07, 0.07]) rack.add(part(cyl(0.007, 0.008, 0.16, 4), WOODEN, o, 0.08, 0));
+    if (!ruined) {   // huden och slån har brunnit upp
+      rack.add(part(box(0.16, 0.01, 0.01), WOOD, 0, 0.155, 0));
+      rack.add(part(box(0.1, 0.09, 0.006), C.hide, 0, 0.1, 0));
+    }
     rack.position.set(x, y, z); rack.rotation.y = Math.PI / 2 - 2.95; g.add(rack); }
   // staketstycke: några stolpar och en slå
   if (![4.7, 4.86, 5.02].some(a => wet(...polar(a, 0.84), 0.03))) { for (let k = 0; k < 5; k++) {
-      const a = 4.7 + k * 0.08, [x, z] = polar(a, 0.84);
-      g.add(part(cyl(0.007, 0.008, 0.09, 4), WOOD, x, at(x, z) + 0.045, z));
+      const a = 4.7 + k * 0.08, [x, z] = polar(a, 0.84), h = ruined ? [0.06, 0.03, 0.08, 0, 0.045][k] : 0.09;
+      if (h) g.add(part(cyl(0.007, 0.008, h, 4), WOODEN, x, at(x, z) + h / 2, z));
     }
     const [x, z] = polar(4.86, 0.84);
-    g.add(part(box(0.012, 0.01, 0.34), WOOD, x, at(x, z) + 0.07, z, 0, -4.86, 0)); }
+    if (!ruined) g.add(part(box(0.012, 0.01, 0.34), WOOD, x, at(x, z) + 0.07, z, 0, -4.86, 0)); }
   // flaggstång (på torr mark om en flod rinner genom byn)
   const fa = [5.85, 5.45, 0.15, 1.3, 2.1, 3.6].find(a => !wet(...polar(a, 0.72), 0.1)) ?? 5.85;
   const [px, pz] = polar(fa, 0.72), py = at(px, pz);
+  if (ruined) {   // flaggstången avbränd, flaggan borta
+    g.add(part(cyl(0.01, 0.012, 0.14, 4), WOODEN, px, py + 0.09, pz));
+    return g;
+  }
   g.add(part(cyl(0.01, 0.012, 0.6, 4), WOOD, px, py + 0.32, pz));
   const flag = part(box(0.18, 0.1, 0.01), color, px + 0.09, py + 0.56, pz);
   g.add(flag);

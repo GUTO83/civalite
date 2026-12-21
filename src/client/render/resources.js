@@ -12,8 +12,19 @@ const mats = new Map();
 const mat = color => { if (!mats.has(color)) mats.set(color, material(color, "prop", PIECE_STENCIL)); return mats.get(color); };
 const geos = new Map();
 const geo = (k, make) => { if (!geos.has(k)) geos.set(k, make()); return geos.get(k); };
+// Utbränd byggnad (Gustafs önskemål 2026-12-21): en förstörd utvinning ritas med samma byggnad, men allt brännbart är svart
+// (trä, halm, skinn, lera), sten och metall sotiga, taken nedbrunna till takstolar, tält och segel borta och staketen glesa.
+// burnt gäller medan en byggnad byggs (makeImprovementMarker, makeMineOpening).
+let burnt = false;
+const CHARRED = new THREE.Color(0x231d19), SOOT = new THREE.Color(0x3d3630);
+const burnColor = c => {
+  const col = new THREE.Color(c), hsl = {};
+  col.getHSL(hsl);
+  // grått (sten, berg, metall) blir sotigt, resten förkolnat; jorden under svedd
+  return (c === B.plot ? col.lerp(SOOT, 0.45) : hsl.s < 0.2 ? col.lerp(SOOT, 0.4) : col.lerp(CHARRED, 0.8)).getHex();
+};
 function part(g, color, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) {
-  const m = new THREE.Mesh(g, mat(color));
+  const m = new THREE.Mesh(g, mat(burnt ? burnColor(color) : color));
   m.position.set(x, y, z);
   m.rotation.set(rx, ry, rz);
   m.castShadow = true;
@@ -218,9 +229,31 @@ const cyl = (r1, r2, h, n) => geo(`c${r1},${r2},${h},${n}`, () => new THREE.Cyli
 const dome = (r, n) => geo(`d${r},${n}`, () => new THREE.SphereGeometry(r, n, Math.max(3, Math.round(n / 2)), 0, Math.PI * 2, 0, Math.PI / 2));
 const cone = (r, h, n) => geo(`k${r},${h},${n}`, () => new THREE.ConeGeometry(r, h, n));
 
-// Hus med sadeltak; bredden längs x
+// en stock mellan två punkter (förkolnade takstolar)
+function beam(g, a, b, color, r = 0.007) {
+  const A = new THREE.Vector3(...a), B2 = new THREE.Vector3(...b), m = part(cyl(r, r, A.distanceTo(B2), 4), color);
+  m.position.copy(A).add(B2).multiplyScalar(0.5);
+  m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), B2.sub(A).normalize());
+  g.add(m);
+}
+
+// Hus med sadeltak; bredden längs x. Utbränt: lägre väggar med kvarstående hörn, inget tak, bara några takstolar och en nedfallen ås.
 function house(g, x, z, w, h, d, wall, roof, ry = 0) {
   const h0 = new THREE.Group();
+  if (burnt) {
+    const r = d * 0.62;
+    h0.add(part(box(w, h * 0.6, d), wall, 0, h * 0.3, 0));
+    h0.add(part(box(w * 0.3, h * 0.35, d * 0.98), wall, -w * 0.35, h * 0.775, 0));            // kvarstående väggstycke
+    for (const [ex, both] of [[-w / 2 + 0.01, true], [w / 2 - 0.01, false]]) {
+      beam(h0, [ex, h, -d / 2], [ex, h + r * 0.75, 0], roof);
+      if (both) beam(h0, [ex, h, d / 2], [ex, h + r * 0.75, 0], roof);
+    }
+    beam(h0, [-w / 2, h + r * 0.75, 0], [w / 2, h * 0.6, d * 0.15], roof, 0.009);            // åsen nedfallen i ena änden
+    h0.position.set(x, 0, z);
+    h0.rotation.y = ry;
+    g.add(h0);
+    return;
+  }
   h0.add(part(box(w, h, d), wall, 0, h / 2, 0));
   const rg = new THREE.Group();
   const r = d * 0.62;
@@ -241,9 +274,12 @@ function fence(g, x0, z0, x1, z1) {
   const rail2 = part(box(0.016, 0.016, len), darker(B.fence, 0.9), (x0 + x1) / 2, 0.04, (z0 + z1) / 2);
   rail.rotation.y = rail2.rotation.y = ang;
   g.add(rail, rail2);
+  if (burnt) g.remove(rail);   // utbränt: bara den nedre slån och glesa, avbrända stolpar
   const n = Math.max(2, Math.round(len / 0.1));
-  for (let k = 0; k <= n; k++)
-    g.add(part(box(0.028, 0.105, 0.028), B.fence, x0 + (x1 - x0) * k / n, 0.052, z0 + (z1 - z0) * k / n));
+  for (let k = 0; k <= n; k++) {
+    const h = burnt ? [0.08, 0, 0.05, 0.1, 0][k % 5] : 0.105;
+    if (h) g.add(part(box(0.028, h, 0.028), B.fence, x0 + (x1 - x0) * k / n, h / 2, z0 + (z1 - z0) * k / n));
+  }
 }
 
 const BUILDINGS = {
@@ -256,7 +292,10 @@ const BUILDINGS = {
   },
   // Jägartält av skinn med hägn
   tent(g) {
-    g.add(part(cone(0.17, 0.27, 5), B.hide, -0.02, 0.135, -0.02, 0, 0.4, 0));
+    if (burnt) {   // skinnet har brunnit upp: tältstängerna står kvar lutade mot varandra, några skinnrester på marken
+      for (let k = 0; k < 5; k++) { const a = 0.4 + k * 1.257; if (k !== 3) beam(g, [-0.02 + Math.cos(a) * 0.16, 0, -0.02 + Math.sin(a) * 0.16], [-0.02, 0.28, -0.02], B.fence, 0.007); }
+      for (const [x, z, ry] of [[0.08, 0.06, 0.3], [-0.12, 0.04, 1.4]]) g.add(part(box(0.06, 0.008, 0.045), B.hide, x, 0.006, z, 0, ry, 0));
+    } else g.add(part(cone(0.17, 0.27, 5), B.hide, -0.02, 0.135, -0.02, 0, 0.4, 0));
     g.add(part(cone(0.07, 0.1, 3), B.door, -0.02, 0.05, 0.12, 0.1, 0.4, 0));          // ingång
     for (const s of [-1, 1]) g.add(part(cyl(0.007, 0.007, 0.12, 3), B.fence, -0.02 + s * 0.012, 0.3, -0.02, 0.3 * s, 0, 0.35 * s));  // stakar
     fence(g, -0.26, -0.26, 0.26, -0.26);
@@ -290,7 +329,13 @@ const BUILDINGS = {
     // stenflisor på planen
     for (const [x, z] of [[0.05, 0.08], [0.0, 0.2], [0.12, 0.14], [-0.02, 0.04]])
       g.add(part(box(0.025, 0.012, 0.02), darker(B.cut, 0.8), x, 0.02, z, 0, x * 9, 0));
-    // träkran: A-bock, bom och ett block i repet
+    // träkran: A-bock, bom och ett block i repet (utbränd: kranen har rasat, blocket ligger på marken)
+    if (burnt) {
+      beam(g, [0.12, 0, 0.02], [0.24, 0.2, -0.02], B.fence, 0.01);
+      beam(g, [0.26, 0, 0.0], [0.05, 0.06, 0.12], B.fence, 0.01);
+      g.add(part(box(0.07, 0.055, 0.055), B.cut, 0.2, 0.028, 0.14, 0, 0.3, 0));
+      return;
+    }
     for (const s of [-1, 1]) g.add(part(box(0.02, 0.38, 0.02), B.fence, 0.18 + s * 0.06, 0.19, 0.02, 0, 0, -s * 0.22));
     g.add(part(box(0.022, 0.022, 0.26), B.fence, 0.18, 0.37, 0.02));
     g.add(part(box(0.006, 0.13, 0.006), B.metal, 0.18, 0.3, 0.12));
@@ -331,8 +376,11 @@ const BUILDINGS = {
     g.add(part(box(0.16, 0.06, 0.4), B.logs, 0, 0.02, 0));                                // skrov
     g.add(part(box(0.12, 0.012, 0.34), darker(B.logs, 0.8), 0, 0.054, 0));                // durk
     g.add(part(cyl(0.0, 0.08, 0.1, 4), B.logs, 0, 0.02, 0.24, Math.PI / 2, Math.PI / 4, 0));   // för
-    g.add(part(cyl(0.008, 0.008, 0.3, 4), B.fence, 0, 0.2, -0.02));                       // mast
-    g.add(part(box(0.006, 0.16, 0.13), 0xeae3cf, 0.012, 0.22, -0.08));                    // segel
+    if (burnt) g.add(part(cyl(0.008, 0.008, 0.14, 4), B.fence, 0, 0.12, -0.02, 0, 0, 0.35));   // avbränd mast, seglet borta
+    else {
+      g.add(part(cyl(0.008, 0.008, 0.3, 4), B.fence, 0, 0.2, -0.02));                     // mast
+      g.add(part(box(0.006, 0.16, 0.13), 0xeae3cf, 0.012, 0.22, -0.08));                  // segel
+    }
     g.add(part(cyl(0.035, 0.03, 0.04, 6), B.hay, -0.03, 0.075, 0.12));                    // nätkorg
   },
   // Reserv: ett enkelt staket
@@ -382,7 +430,11 @@ export function makeTerrace(R, groundAt) {
 // öppningen framtill: mörkt hål, timrad ram, räls och en vagn. Förut stod ett eget berg eller en kupol ovanpå kullen.
 export const isMine = kind => kind === "mine" || kind === "copperMine";
 export const MINE_TURN = 0.3;   // öppningen vänd mot kameran, som de andra byggnaderna
-export function makeMineOpening() {
+export function makeMineOpening(ruined = false) {
+  burnt = ruined;
+  try { return mineOpening(); } finally { burnt = false; }
+}
+function mineOpening() {
   const g = new THREE.Group();
   g.add(part(box(0.14, 0.15, 0.12), B.door, 0, 0.065, 0.07));                                   // hålet in i kullen
   for (const s of [-1, 1]) g.add(part(box(0.026, 0.17, 0.03), B.fence, s * 0.08, 0.075, 0.14));   // stolpar
@@ -396,10 +448,14 @@ export function makeMineOpening() {
 }
 
 // Byggnaden för en förädlad ruta (look-fältet improvement i resources.js; okänd form: ett staket)
-export function makeImprovementMarker(kind) {
+// ruined: utbränd (förstörd utvinning, Gustafs önskemål 2026-12-21)
+export function makeImprovementMarker(kind, ruined = false) {
   const g = new THREE.Group();
-  if (kind !== "boat") g.add(part(cyl(0.3, 0.32, 0.012, 10), B.plot, 0, 0.006, 0));   // jordplatta (inte på vattnet)
-  (BUILDINGS[kind] ?? BUILDINGS.fallback)(g);
+  burnt = ruined;
+  try {
+    if (kind !== "boat") g.add(part(cyl(0.3, 0.32, 0.012, 10), B.plot, 0, 0.006, 0));   // jordplatta (inte på vattnet)
+    (BUILDINGS[kind] ?? BUILDINGS.fallback)(g);
+  } finally { burnt = false; }
   g.rotation.y = 0.3;
   return g;
 }
