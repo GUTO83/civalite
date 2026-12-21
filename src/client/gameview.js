@@ -2802,6 +2802,9 @@ async function showAttack(ev, token) {
     model.position.set(p.x + dx, p.y, p.z + (dx ? 0.1 : 0));
     if (dx) model.scale.multiplyScalar(0.8);
     else afloatSize(model, onWater([q, r]));
+    // på vattnet: i sin kanot, eka eller flotte, som på kartan (rättat 2026-12-21: stod på sin sockel); galären med sin last
+    if (onWater([q, r])) setAfloat(model, true);
+    if (UNIT_TYPES[u.type]?.naval) addCargo(model, u.id);
     model.rotation.y = units.find(x => x.id === u.id)?.facing ?? 0;   // som den står nu, annars mot kameran
     model.userData.unit = u;
     view.scene.add(model);
