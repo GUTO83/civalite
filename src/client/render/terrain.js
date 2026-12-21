@@ -215,6 +215,7 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
   // (Gustafs önskemål 2026-12-21; resursen ligger kvar på rutan). Okänd resurs (spelaren ser den inte): ingen byggnad här.
   const builtKind = i => (map.improvements?.[i] ? resourceInfo(map.improvements[i])?.improvement ?? ""
     : map.pillaged?.[i] && map.resources?.[i] ? resourceInfo(map.resources[i])?.improvement ?? null : null);
+  let spotsAt = null;   // (sätts nedan, när flodernas linjer finns)
   const touchesLand = i => grid.neighbors(i).some(({ j }) => j !== undefined && isLand(j));
 
   const tiles = [], waterTiles = [], tufts = [], flowers = [], trunks = [], pinesLow = [], pinesHigh = [], crowns = [], mounds = [], dunes = [], rocks = [], peaks = [];
@@ -502,6 +503,34 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
   };
   const hillSlope = (i, cx, cz, lx, lz, noValley) =>
     hillMask(i, lx, lz) * (HILL_H + 0.035 * hillNoise(cx + lx, cz + lz)) * (noValley ? 1 : valleyAt(i, lx, lz));
+  // Var resursen och byggnaden står (Gustafs önskemål 2026-12-21): resursen uppe till vänster och byggnaden uppe till höger, men
+  // rinner en flod genom rutan flyttas de bort från den, till den närmaste platsen där de får plats bredvid floden och inte
+  // står på varandra (går det inte: där de kommer längst från floden). Gäller resurser, utvinningar och utbrända utvinningar.
+  const RES_AT = { x: -0.42, z: -0.3 }, BUILD_AT = { x: 0.22, z: -0.34 }, RES_R = 0.24;
+  const spotCands = [0.3, 0.38, 0.46, 0.54].flatMap(rad => Array.from({ length: 36 }, (_, k) => ({ x: Math.cos(k / 36 * Math.PI * 2) * rad, z: Math.sin(k / 36 * Math.PI * 2) * rad })));
+  const spotsOf = new Map();
+  spotsAt = i => {
+    if (spotsOf.has(i)) return spotsOf.get(i);
+    const lines = riverLines.get(i), kind = builtKind(i), hasRes = !!map.resources?.[i];
+    let res = RES_AT, build = BUILD_AT;
+    if (lines) {
+      const place = (home, r, avoid) => {
+        const room = p => distToLines(lines, p.x, p.z) - r - RIVER_W / 2;   // luft mellan floden och modellens kant
+        const free = p => !avoid.some(o => Math.hypot(p.x - o.x, p.z - o.z) < o.r + r);
+        if (room(home) >= 0.03 && free(home)) return home;
+        const good = spotCands.filter(p => room(p) >= 0.03 && free(p));
+        const near = p => Math.hypot(p.x - home.x, p.z - home.z);
+        if (good.length) return good.reduce((a, b) => (near(b) < near(a) ? b : a));
+        const open = spotCands.filter(free);
+        return (open.length ? open : spotCands).reduce((a, b) => (room(b) > room(a) ? b : a));
+      };
+      if (hasRes) res = place(RES_AT, RES_R, []);
+      if (kind != null) build = place(BUILD_AT, campRadius(kind) * 0.85, hasRes ? [{ ...res, r: RES_R }] : []);
+    }
+    const out = { res, build };
+    if (lines || !map.rivers?.[i]?.length) spotsOf.set(i, out);   // floden ännu inte uträknad: spara inte
+    return out;
+  };
   // Förädling på en kulle (Gustafs önskemål 2026-12-19): byggnaden står på en avsats där kullen är utplanad, så att den varken
   // sjunker in i sluttningen eller svävar. Platsen är uppe till höger på rutan som på annan mark, men går en flod för nära väljs
   // platsen längst från floden (inte där resursen ligger). h = kullens medelhöjd under byggnaden (vid en flod: låg). Ger { x, z, r, h } eller null.
@@ -511,15 +540,7 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
     const kind = isHillTile(i) ? builtKind(i) : null;
     let camp = null;
     if (kind != null) {
-      const r = campRadius(kind), lines = riverLines.get(i);
-      let x = 0.22, z = -0.34;
-      if (lines && distToLines(lines, x, z) < r + 0.12) {
-        let best = distToLines(lines, x, z);
-        for (let k = 0; k < 24; k++) {
-          const a = k / 24 * Math.PI * 2, px = Math.cos(a) * 0.44, pz = Math.sin(a) * 0.44, d = distToLines(lines, px, pz);
-          if (Math.hypot(px + 0.42, pz + 0.3) > r + 0.18 && d > best + 0.02) { best = d; x = px; z = pz; }
-        }
-      }
+      const r = campRadius(kind), lines = riverLines.get(i), { x, z } = spotsAt(i).build;   // bort från floden (spotsAt)
       let sum = 0, n = 0, low = Infinity;
       for (const q of [0, 0.5, 1]) for (let k = 0; k < (q ? 12 : 1); k++) {
         const a = k / 12 * Math.PI * 2;
@@ -627,8 +648,8 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
 
   // Sanddyner på en ökenruta: upp till fyra, runt mitten så att pjäser syns, och inte på floden, vägen, resursen eller byggnaden
   const addDunes = (i, x, z, y, color) => {
-    const avoid = [{ x: 0, z: 0, r: 0.28 }, ...(map.resources?.[i] ? [{ x: -0.42, z: -0.3, r: 0.26 }] : []),
-      ...(builtKind(i) != null ? [{ x: 0.22, z: -0.34, r: 0.34 }] : [])];
+    const sp = spotsAt(i), avoid = [{ x: 0, z: 0, r: 0.28 }, ...(map.resources?.[i] ? [{ ...sp.res, r: 0.26 }] : []),
+      ...(builtKind(i) != null ? [{ ...sp.build, r: 0.34 }] : [])];
     const placed = [];
     for (let k = 0; k < 240 && placed.length < 4; k++) {
       const s = 1 - placed.length * 0.12, len = (0.34 + rng() * 0.14) * s, wide = (0.27 + rng() * 0.07) * s, high = (0.08 + rng() * 0.03) * s;
@@ -723,8 +744,8 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
       // byggnaden vägen ska runda (på kullar campAt, annars den fasta platsen); vägens halva bredd och lite luft därtill
       const kind = builtKind(i);
       const camp = kind != null ? campAt(i, x, z) : null;
-      const spots = cityTiles.has(i) ? [] : [...(map.resources?.[i] ? [{ x: -0.42, z: -0.3, r: 0.34 }] : []),
-        ...(kind != null ? [{ x: camp?.x ?? 0.22, z: camp?.z ?? -0.34, r: 0.33 + 0.08 }] : [])];   // sist: byggnaden går före resursen
+      const sp = spotsAt(i), spots = cityTiles.has(i) ? [] : [...(map.resources?.[i] ? [{ ...sp.res, r: 0.34 }] : []),
+        ...(kind != null ? [{ x: camp?.x ?? sp.build.x, z: camp?.z ?? sp.build.z, r: 0.33 + 0.08 }] : [])];   // sist: byggnaden går före resursen
       const broken = brokenBridge(i);
       let stubs = [];
       let segs, bridgeSeg = null, roadMid = null, joints = toward;
@@ -907,11 +928,12 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
     if (!model) continue;
     const { q, r: row } = grid.coord(i);
     const { x, z } = grid.pos(q, row);
-    model.position.set(x - 0.42, isSea(t) ? WATER_TOP : standHeight(t), z - 0.3);
+    const at = spotsAt(i).res;   // bort från en flod
+    model.position.set(x + at.x, isSea(t) ? WATER_TOP : standHeight(t), z + at.z);
     // på en kulle: varje del ligger på kullens yta där den står, i stället för på en fast höjd (Gustafs önskemål 2026-12-17)
     if (terrainInfo(t).look?.decor === "hills") {
       model.position.y = LAND_TOP + 0.003;
-      for (const c of model.children) c.position.y += hillSurface(i, x, z, -0.42 + c.position.x, -0.3 + c.position.z) - 0.004;
+      for (const c of model.children) c.position.y += hillSurface(i, x, z, at.x + c.position.x, at.z + c.position.z) - 0.004;
     }
     model.userData.fogTile = i;
     group.add(model);
@@ -928,7 +950,9 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
     const { x, z } = grid.pos(q, row);
     const hill = terrainInfo(t).look?.decor === "hills", inHill = hill && isMine(kind);
     const building = inHill ? makeMineOpening(ruined) : makeImprovementMarker(kind, ruined);
-    building.position.set(x + 0.22, standHeight(t), z - 0.34);
+    const b = spotsAt(i).build;   // bort från en flod
+    building.position.set(x + b.x, standHeight(t), z + b.z);
+    if (b !== BUILD_AT) campTops.set(i, { x: b.x + 0.14, y: standHeight(t), z: b.z - 0.08 });   // flaggan följer med
     // på en kulle: på en avsats i kullen (campAt; Gustafs önskemål 2026-12-19; förut på den lägsta punkten,
     // så att byggnaden sjönk in i kullen)
     if (inHill) {

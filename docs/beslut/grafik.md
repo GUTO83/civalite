@@ -270,3 +270,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   true)`, ritas i terrain.js för `map.pillaged`): samma byggnad med svart trä och sotig sten, tak nedbrunna, tältskinn och segel borta,
   glesa staket, stenbrottets kran rasad; röken stiger ur byggnaden (Claudes val: röken från 2026-12-05 behölls). Ser spelaren inte
   resursen ritas de utbrända stockarna som förut. `makeRuins` borttagen.
+- Gustafs önskemål 2026-12-21 (v0.685): rinner en flod genom rutan flyttas resursen och utvinningens byggnad (även den utbrända) bort från
+  floden (`spotsAt` i terrain.js): närmaste plats där modellen får plats bredvid floden och inte står på den andra, annars där den
+  kommer längst från floden. Utan flod står de som förut (resursen uppe till vänster, byggnaden uppe till höger); flaggan följer
+  byggnaden. På kullar ersätter det campAt:s egen flykt från floden.
