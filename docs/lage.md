@@ -1,6 +1,6 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-20, main på v0.670, regelversion 72 (pågående testspel som inte får störas, på 54: 2FPR).
+Senast: 2026-12-21, main på v0.670, regelversion 72. Pågående spel: KBDT och UXAQ (71). 2FPR raderat 2026-12-21 (Gustafs beslut).
 
 ### Gjort 2026-12-19–20 (v0.636–0.649; detaljer i docs/beslut/)
 - v0.636–0.641: murar lagas drag för drag (v62), "figur" ersatt med enhetens namn (tests/enhetsnamn.mjs), stenar på kullar i kullens färg.
@@ -128,7 +128,7 @@ Senast: 2026-12-20, main på v0.670, regelversion 72 (pågående testspel som in
   ~50 dagliga spelare. Erbjudet: se vad anropen består av och minska dem (obesvarat).
 
 ## Pågående spel
-- 2FPR (3 spelare) på regelversion 54 (lyfts inte, Gustaf 2026-12-19). FFAP spelades klart och stängdes av vinnaren 2026-12-19. Gustaf har lovat testarna att inte störa dem:
+- KBDT och UXAQ (regelversion 71). 2FPR raderades 2026-12-21 (Gustafs beslut); var på regelversion 54. FFAP spelades klart och stängdes av vinnaren 2026-12-19. Gustaf har lovat testarna att inte störa dem:
   regeländringar gäller bara nya spel om han inte ber om att lyfta. Lyft: ändra `rulesVersion` i state och räkna upp `games.version` i samma fråga.
 - SHBN, AA5T, PH2M och lobbyn JP6Y raderades 2026-12-18 samt XRGT och C5TQ 2026-12-19 (Gustafs beslut). Konton och turloggen är kvar.
   Radering via Supabase-kopplingen kräver att Gustaf godkänner en fråga i appen inom två minuter.
