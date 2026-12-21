@@ -160,6 +160,7 @@ export function renderCityWindow(root, o) {
         const gone = c.kind === "gear" || c.kind === "unit" ? "försvinner" : "rivs";
         const right = c.revoked ? el("span", "cw-muted", `återkallad – ${gone} om ${c.lost} ${c.lost === 1 ? "runda" : "rundor"}`)
           : c.lost != null ? el("span", "cw-warn", `saknar resurs – ${gone} om ${c.lost} ${c.lost === 1 ? "runda" : "rundor"}`)
+          : c.kind !== "building" ? null
           : (() => {
             const b = el("button", "cw-revoke", "Återkalla");
             b.type = "button";
@@ -168,11 +169,17 @@ export function renderCityWindow(root, o) {
             b.addEventListener("click", () => { b.disabled = true; o.onRevoke?.({ kind: c.kind, unitId: c.unitId, item: c.item, building: c.building, tile: c.tile }); });
             return b;
           })();
-        row.append(left, right);
+        // enheter, fästningar och broar: Se visar dem på kartan, där de kan återkallas (Gustafs önskemål 2026-12-21); bara byggnader här
+        const see = c.kind === "building" ? null : el("button", "cw-revoke", "Se");
+        if (see) { see.type = "button"; see.title = "Visa på kartan"; see.addEventListener("click", () => o.onShow?.({ kind: c.kind, unitId: c.unitId, tile: c.tile })); }
+        const side = el("span", "cw-claim-right");
+        if (right) side.append(right);
+        if (see) side.append(see);
+        row.append(left, side);
         list.append(row);
       }
       body.append(list);
-      body.append(el("div", "cw-hint", "Återkallar du ett anspråk blir resursen ledig om 3 rundor; då försvinner utrustningen eller rivs byggnaden."));
+      body.append(el("div", "cw-hint", "Återkallar du ett anspråk blir resursen ledig om 3 rundor; då försvinner utrustningen eller enheten, eller rivs byggnaden. Enheter, fästningar och broar återkallas där de är: tryck på Se."));
     }
   } else if (tab === "production") {
     // hur mycket boningen producerar (Gustafs önskemål 2026-12-21)

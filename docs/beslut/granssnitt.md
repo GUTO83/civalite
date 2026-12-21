@@ -208,3 +208,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   Översikt har förbindelsen med sätet överst, matstapeln (utan förråd och tillväxt), produktionen, muren, resurserna och sist byggnaderna, en per
   rad och klickbara med en ruta om vad de gör (`buildingText`). Raderna "Bygger" och "Säte" är borta: under namnet står "★ Ditt säte" eller
   "Gör till säte". Produktion visar "Produktion N per runda" överst.
+- Gustafs önskemål 2026-12-21 (v0.682): markerar man en egen enhet som håller en resurs (flintyxa, häst, kopparvapen, galärens trä) visar den lilla
+  rutan "… håller 1 … från …" med Återkalla, som träfästningar och broar (`claimControls`). I boningens resursflik kan bara byggnader återkallas;
+  enheter, fästningar och broar har Se, som stänger fönstret, centrerar kameran och markerar enheten (galären för last ombord) eller rutan.

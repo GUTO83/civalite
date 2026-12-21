@@ -1185,6 +1185,20 @@ function drawHud() {
       onRename: () => { renamingId = openCity.id; drawHud(); },
       onInfo: toggleInfoPop,
       onRevoke: claim => { if (actions && !replaying && !walking) actions.onRevoke(openCity.id, claim); },
+      // Se (Gustafs önskemål 2026-12-21): stäng fönstret och visa enheten eller rutan som håller resursen; där kan den återkallas
+      onShow: claim => {
+        if (replaying || walking) return;
+        const u = claim.unitId != null ? pv.units.find(x => x.id === claim.unitId) : null;
+        const at = u ? { q: u.q, r: u.r } : claim.tile != null ? gridOf(pv.map).coord(claim.tile) : null;
+        if (!at) return;
+        cityPanelId = null; renamingId = null; pendingAttack = null; alertOpen = false; researchOpen = false;
+        selectedId = u && u.aboard == null ? u.id : u ? u.aboard : null;
+        selectedTile = selectedId == null ? tileIndex(at.q, at.r) : null;
+        const p = tilePos(at.q, at.r);
+        view.panTo(p.x, p.z);
+        drawSelection();
+        drawHud();
+      },
     });
     return;
   }
@@ -1242,12 +1256,46 @@ function drawHud() {
   kids.push(...destroyFortControls(unit));
   kids.push(...destroyHarborControls(unit));
   kids.push(...transferControls(unit));
+  kids.push(...claimControls(unit));
   if (myTurn() && unit.owner === seat && acts && !unitBusy(unit)) kids.push(skipButton(unit));
   if (myTurn() && unit.owner === seat) kids.push(disbandButton(unit));
   details.push(...panelHints.map(t => Object.assign(document.createElement("span"), { className: "hint", textContent: t })));
   showInfoWindow(title.textContent, details, "unit:" + unit.id);
   panel.replaceChildren(...groupButtons(kids));
   panel.hidden = false;
+}
+// Resurser enheten håller (utrustning som flintyxa och häst, galärens trä), med Återkalla, som för träfästningar (Gustafs önskemål
+// 2026-12-21)
+function claimControls(unit) {
+  const { view: pv, seat } = shown.data;
+  if (unit.owner !== seat) return [];
+  const rows = [];
+  for (const [g, v] of Object.entries(unit.gear ?? {})) if (v?.city != null && EQUIPMENT[g]) rows.push({ kind: "gear", item: g, city: v.city, resource: EQUIPMENT[g].resource, what: EQUIPMENT[g].name, gone: "försvinner", v });
+  if (unit.uses?.city != null) rows.push({ kind: "unit", city: unit.uses.city, resource: unit.uses.resource, what: UNIT_TYPES[unit.type]?.name ?? "Enheten", gone: "försvinner", v: unit.uses });
+  return rows.flatMap(c => {
+    const home = pv.cities.find(x => x.id === c.city);
+    if (!home) return [];
+    const res = (resourceInfo(c.resource)?.name ?? c.resource).toLowerCase(), label = c.kind === "unit" ? theUnitCap(unit) : { flintaxe: "Flintyxan", horse: "Hästen", copper: "Kopparvapnen" }[c.item] ?? c.what;
+    const row = document.createElement("div");
+    row.className = "claimrow";
+    if (c.v.revoked || c.v.lost != null) {
+      row.textContent = `${label} håller 1 ${res} från ${home.name} – ${c.v.revoked ? "återkallad" : "saknar resurs"}, ${c.gone} om ${c.v.lost} ${c.v.lost === 1 ? "runda" : "rundor"}.`;
+      return [row];
+    }
+    row.append(Object.assign(document.createElement("span"), { textContent: `${label} håller 1 ${res} från ${home.name}. ` }));
+    if (myTurn()) {
+      const b = Object.assign(document.createElement("button"), { type: "button", className: "secondary", textContent: "Återkalla" });
+      const why = `Resursen i ${home.name} blir ledig om 3 rundor; då ${c.gone} ${c.kind === "unit" ? theUnit(unit) : "utrustningen"}.`;
+      b.title = why;
+      b.addEventListener("click", () => {
+        if (!actions || replaying || walking) return;
+        b.disabled = true;
+        actions.onRevoke(home.id, { kind: c.kind, unitId: unit.id, item: c.item });
+      });
+      row.append(withInfo(b, why));
+    }
+    return [row];
+  });
 }
 // Knappar som kommer efter varandra hamnar på samma rad, så långt det får plats (Gustafs önskemål 2026-12-06)
 function groupButtons(kids) {
