@@ -274,3 +274,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   floden (`spotsAt` i terrain.js): närmaste plats där modellen får plats bredvid floden och inte står på den andra, annars där den
   kommer längst från floden. Utan flod står de som förut (resursen uppe till vänster, byggnaden uppe till höger); flaggan följer
   byggnaden. På kullar ersätter det campAt:s egen flykt från floden.
+- Gustafs önskemål 2026-12-21 (v0.686): landenheten på galärens däck står framför seglet, mot fören (z 0,27), i stället för bakom masten.
