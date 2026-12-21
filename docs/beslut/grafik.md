@@ -259,3 +259,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-21 (v0.671): kanotens och ekans insida i spelarens färg (lite mörkare), utsidan brun som förut; förslagen med hela
   båten eller bara kanten i färgen valdes bort. Ekan lika stor som kanoten men med sin spetsiga form. Stenålderns bågskytt har rufsigt brunt
   hår som krigaren.
+- Gustafs önskemål 2026-12-21 (v0.677): vikingarnas flagga är en korp i vitt på svart (Claudes egen teckning i stil med korpfanan, bara
+  fågeln), i stället för torshammaren.

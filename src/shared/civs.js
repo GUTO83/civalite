@@ -33,9 +33,10 @@ export const CIVS = {
       + `<g stroke="#e8b23a" stroke-width="1.6" stroke-linecap="round"><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/></g>`
       + `<circle cx="12" cy="12" r="2.2" fill="#b3261e"/>`,
     name: "Aztekerna", cityNames: ["Tenochtitlan", "Texcoco", "Tlacopan", "Tlatelolco", "Xochimilco", "Coyoacan", "Chapultepec", "Iztapalapa", "Tula", "Teotihuacan"] },
-  // Vikingarna (Gustafs önskemål 2026-12-19): torshammare i vitt på svart, med huvudet nedåt som på hängena. Namnen är Claudes val
+  // Vikingarna (Gustafs önskemål 2026-12-19): förut en torshammare; från 2026-12-21 en korp i vitt på svart, Claudes egen teckning i
+  // stil med korpfanan (Gustafs önskemål). Namnen är Claudes val
   // och får inte finnas i Sveriges lista.
-  vikings: { flag: `<rect width="24" height="24" fill="#0b0b0d"/><path d="M9.3 4.6h5.4q.6 0 .6.6v1.2q0 .6-.6.6h-.9q.1 3.6 1.5 5.9h3.4q.5 0 .6.5l.5 2.9q.1.6-.5.6-3.9 0-7.3 2.3-3.4-2.3-7.3-2.3-.6 0-.5-.6l.5-2.9q.1-.5.6-.5h3.4q1.4-2.3 1.5-5.9h-.9q-.6 0-.6-.6V5.2q0-.6.6-.6z" fill="#fff"/>`,
+  vikings: { flag: `<rect width="24" height="24" fill="#0b0b0d"/><g fill="none" stroke="#f2efe6" stroke-linecap="round" stroke-linejoin="round" transform="translate(.6 .4)"><path d="M9.9 8.2c-.2-1.8-1.4-3-3-3.1-1.4-.1-2.8.5-4.4 1.7l3.6.7c-.5.3-.8.8-.8 1.4" stroke-width="1.1"/><circle cx="7.3" cy="6.7" r=".7" stroke-width=".75"/><path d="M7.6 9l2.2 1.2M6.9 10.3l2.2 1.2" stroke-width=".95"/><path d="M10 8.1c1.1-2.8 3.5-4.3 6.1-4 1.7.2 3.1 1.2 4 2.8" stroke-width="1.05"/><path d="M11.1 10c1.4-2.2 3.6-3.2 5.9-2.8 1.2.2 2.2.9 2.9 1.9" stroke-width="1.05"/><path d="M12 12.1c1.5-1.5 3.5-2 5.4-1.5.9.3 1.7.8 2.3 1.6" stroke-width="1.05"/><path d="M6.2 11.2c-.9 2-.8 4.3.4 6.1 1 1.5 2.6 2.5 4.4 2.7" stroke-width="1.1"/><path d="M9 12.8c.2 2 1 3.6 2.3 4.6M11.1 13.4c.6 1.8 1.6 3.2 3 4M13.3 13.8c.9 1.5 2.2 2.6 3.6 3.1" stroke-width=".95"/><path d="M11.4 20.1l-.4 2M13.1 19.7l.2 2.1M14.8 19.1l.8 1.9" stroke-width=".95"/></g>`,
     name: "Vikingarna", cityNames: ["Hedeby", "Birka", "Ribe", "Kaupang", "Jelling", "Roskilde", "Nidaros", "Lejre", "Jomsborg", "Aros",
       "Dyflin", "Holmgård", "Könugård", "Aldeigjuborg", "Brattahlid", "Björgvin", "Tunsberg", "Viborg", "Uppåkra", "Fyrkat"] },
 };
