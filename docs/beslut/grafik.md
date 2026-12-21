@@ -256,3 +256,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   i models.js (ytan `torso` i palette.js), använd den för nya enheter. Remmen över bröstet är ett band runt kroppen (`chestStrap`), bältena runda.
 - Gustafs önskemål 2026-12-21 (v0.668): kopparutrustningen i gyllene brons som på hans förebild (en mykensk bronsrustning):
   `COPPER` 0xe8904f → 0xc99a3e, kant 0xd9b05a, klinga 0xe8c574. Namnet koppar i spelet är oförändrat; tackorna på kartan är som förut.
+- Gustafs önskemål 2026-12-21 (v0.671): kanotens och ekans insida i spelarens färg (lite mörkare), utsidan brun som förut; förslagen med hela
+  båten eller bara kanten i färgen valdes bort. Ekan lika stor som kanoten men med sin spetsiga form. Stenålderns bågskytt har rufsigt brunt
+  hår som krigaren.

@@ -1,6 +1,6 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-21, main på v0.670, regelversion 72. Pågående spel: KBDT och UXAQ (71). 2FPR raderat 2026-12-21 (Gustafs beslut).
+Senast: 2026-12-21, main på v0.671, regelversion 72. Pågående spel: KBDT och UXAQ (71). 2FPR raderat 2026-12-21 (Gustafs beslut).
 
 ### Gjort 2026-12-19–20 (v0.636–0.649; detaljer i docs/beslut/)
 - v0.636–0.641: murar lagas drag för drag (v62), "figur" ersatt med enhetens namn (tests/enhetsnamn.mjs), stenar på kullar i kullens färg.
@@ -33,6 +33,7 @@ Senast: 2026-12-21, main på v0.670, regelversion 72. Pågående spel: KBDT och 
 - v0.668: kopparrustning och kopparvapen i gyllene brons i stället för orangeröd koppar (grafik.md).
 - v0.669: teknologier i nästa era visar kort vad de ger i stället för "Kräver …" i trädet (forskning.md).
 - v0.670 (regelversion 72): ett bygge vars förutsättning försvunnit (skepp utan hamn) avbryts med en ruta (boningar.md). Inte lyft: Gustaf tillfrågad.
+- v0.671: kanotens och ekans insida i spelarens färg, ekan lika stor som kanoten, stenålderns bågskytt med brunt hår (grafik.md).
 - Prestanda: analys av seghet i docs/prestanda.md (2026-12-20). Gustaf: främst långsamt wifi, 5G går bra; inget ändrat. Där finns en bekräftad
   minnesläcka i `drawUnits` och förslag på åtgärder, inte beslutade.
 - Öppen fråga: hamnar i instängda polvikar (kustvatten utan väg till havet, 87 på 200 provkartor) – spärra?

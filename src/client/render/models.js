@@ -95,12 +95,14 @@ function canoeHull(w, d, l, shape = canoeShape) {
   geo.computeVertexNormals();
   return geo;
 }
-const EKA = { len: 0.33, hull: 0x7a5232, inside: 0x5a3b22, rim: 0x8e6442 };   // ekan: kortare och brun
-function canoeBase(eka = false) {
+const EKA = { hull: 0x7a5232, inside: 0x5a3b22, rim: 0x8e6442 };   // ekan: kortare och brun
+// Insidan i spelarens färg, så att man ser vems båten är (Gustafs önskemål 2026-12-21; förut brun). Ekan lika stor som kanoten
+// men med sin egen form (samma dag; förut kortare och bredare, EKA.len 0,33).
+function canoeBase(eka = false, color = null) {
   const g = new THREE.Group();
-  const shape = eka ? ekaShape : canoeShape, L = eka ? EKA.len : CANOE_L, W = eka ? CANOE_W : CANOE_W * CANOE_NARROW;
+  const shape = eka ? ekaShape : canoeShape, L = CANOE_L, W = CANOE_W * CANOE_NARROW;
   const outer = part(canoeHull(W, CANOE_D, L, shape), eka ? EKA.hull : WOOD);       // skrovet utanpå
-  const inner = part(canoeHull(W - CANOE_WALL, CANOE_D - CANOE_WALL, L - CANOE_WALL, shape), eka ? EKA.inside : F.raft);   // insidan, mörkare
+  const inner = part(canoeHull(W - CANOE_WALL, CANOE_D - CANOE_WALL, L - CANOE_WALL, shape), color != null ? new THREE.Color(color).multiplyScalar(0.8).getHex() : eka ? EKA.inside : F.raft);   // insidan, mörkare
   inner.material = inner.material.clone(); inner.material.side = THREE.BackSide;
   // relingen: en rund list runt öppningen, så att kanterna blir tjocka
   const pts = [];
@@ -147,7 +149,7 @@ export function setAfloat(model, afloat, ms = 0) {
   if (!boat) {
     const color = foot.children[1]?.material?.color?.getHex?.() ?? 0xffffff;
     // stridande enheter: kanot i stenåldern, eka från tidiga antiken (Gustafs önskemål 2026-12-16)
-    boat = model.userData.seat ? canoeBase(!!model.userData.era && model.userData.era !== "stone") : boatBase(color);
+    boat = model.userData.seat ? canoeBase(!!model.userData.era && model.userData.era !== "stone", color) : boatBase(color);
     boat.name = "boat";
     boat.visible = false;
     model.add(boat);
@@ -652,6 +654,9 @@ const BUILDERS = {
     g.add(joint("armR", 0.084, 0.352, 0, ...limb(hand, 0.028, SKIN),
       joint("bow", ...hand, bow, part(cyl(0.004, 0.004, 0.32, 3), CLOTH, 0, 0, -R))));   // båge och sträng
     g.add(part(cyl(0.035, 0.03, 0.18, 6), F.quiver, -0.06, 0.34, -0.08, 0.3, 0, 0.2));  // koger
+    const hair = part(ico(0.074), F.hair, 0, 0.455, -0.016);   // rufsigt brunt hår som krigarens (Gustafs önskemål 2026-12-21)
+    hair.scale.set(1.05, 0.85, 1);
+    g.add(hair);
     return [g];
   },
   // Spjutman (Gustafs önskemål 2026-12-16): som krigaren i tidiga antiken, med ett långt brunt spjut i stället för svärdet
