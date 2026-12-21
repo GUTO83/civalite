@@ -75,6 +75,7 @@ import { GAME_TEMPOS } from "./players.js";
 //      till andra landrutor som från vattnet annars (Gustafs beslut 2026-12-17; version 45: alla landrutor intill hamnen)
 //  45: hästar ger +1 produktion till boningen om den har minst en, som trä (productionRules i resources.js;
 //      Gustafs beslut 2026-12-17; version 44: hästar gav ingen produktion)
+//  78: en landenhet utan distansanfall kan inte anfalla ett skepp (attackProblem; Gustafs beslut 2026-12-21; version 77: det gick)
 //  77: ett steg in i en egen boning kostar som ett fält (1), oavsett terrängen; en ny boning gör sin ruta till fält, utom kulle (flod
 //      blir kvar) (stepCost, foundCity; Gustafs beslut 2026-12-21; version 76: rutans terräng, t.ex. skog 2)
 //  76: ett bygge som avbryts när förutsättningen försvunnit (regelversion 72) förlorar sin produktion, som när ägaren byter eller avbryter
@@ -163,7 +164,7 @@ import { GAME_TEMPOS } from "./players.js";
 //      första steg med alla poäng kvar (Gustafs önskemål 2026-12-15; version 28: som andra steg)
 //  28: en boning som anläggs av en bosättare med hemboning kostar den hemboningen FOUNDED_FOOD (2) mat per runda så länge båda
 //      har samma ägare (city.founder), och en bosättare kan inte överlåtas till en annan boning (Gustafs beslut 2026-12-15)
-export const RULES_VERSION = 77;
+export const RULES_VERSION = 78;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const UNIT_SIGHT = 2;   // pjäser från regelversion 49 (Gustafs beslut 2026-12-18); boningar ser fortfarande SIGHT

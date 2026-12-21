@@ -213,3 +213,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs beslut 2026-12-21 (v0.675, regelversion 75): har boningen anfallits sedan ägarens förra tur går det inte heller att börja bygga en
   träpallisad eller ringmur där ingen mur står (`wallWaits`; `city.wallHit` sätts vid alla anfall mot boningen, även utan mur). Ett pågående
   murbygge står still den rundan, som tidigare.
+- Gustafs beslut 2026-12-21 (v0.680, regelversion 78): en landenhet utan distansanfall (krigare, spjutman), även i båt, kan inte anfalla ett
+  skepp (`attackProblem`). Bågskyttar och skepp kan det som förut.

@@ -2,7 +2,7 @@
 // regler för förflyttningen som arbetarna. Äldre spel och enheter utan teknologin: inte på vattnet.
 import { createGame, unitMoveCost, foundCityProblem, reachableTiles, applyMove, canAct, UNIT_TYPES } from "../src/shared/game.js";
 import { TECHS } from "../src/shared/techs.js";
-import { combatStrength, RIVER_CITY_DEFENSE, predictAttack, applyAttack } from "../src/shared/combat.js";
+import { combatStrength, RIVER_CITY_DEFENSE, predictAttack, applyAttack, attackProblem } from "../src/shared/combat.js";
 import { gridOf } from "../src/shared/grid.js";
 import { terrainInfo } from "../src/shared/terrain.js";
 let bad = 0, checks = 0;
@@ -43,6 +43,17 @@ ok(unitMoveCost(canoe, { id: 3, owner: 0, type: "warrior", q: 0, r: 0, gear: { h
     ok(p.military && (harmless ? p.toAttacker[1] === 0 && p.unharmed : p.toAttacker[1] > 0), `v${rulesVersion} mot ${foeType}: förutsägelsen ${JSON.stringify(p.toAttacker)}`);
     for (let k = 0; k < 6; k++) { const out = applyAttack({ ...s2, turn: k }, 0, 9, foe.q, foe.r).event.payload; if (harmless) ok(out.toAttacker === 0, `v${rulesVersion}: skadad ${out.toAttacker}`); }
   }
+  // regelversion 78 (Gustafs beslut 2026-12-21): landenheter utan distansanfall anfaller inte skepp; bågskyttar och skepp gör det
+  { const other = g.neighbors(coast).find(({ j }) => j !== undefined && ["coast", "water"].includes(st.map.terrain[j]))?.j, land = g.neighbors(coast).find(({ j }) => j !== undefined && st.map.terrain[j] === "field")?.j;
+    if (land !== undefined) {
+      const ship = { id: 20, owner: 1, type: "galley", ...g.coord(coast), hp: 10 }, techs = [["canoebuilding", "sailing", "archery"], []];
+      for (const [type, at, rulesVersion, can] of [["warrior", land, 78, false], ["warrior", land, 77, true], ["spearman", land, 78, false], ["warrior", other, 78, false], ["archer", land, 78, true], ["galley", other, 78, true]]) {
+        if (at === undefined) continue;
+        const me = { id: 21, owner: 0, type, ...g.coord(at), hp: 10, mp: 3 }, s2 = { ...st, techs, rulesVersion, units: [me, ship], relations: { "0-1": "war" }, currentSeat: 0 };
+        const why = attackProblem(s2, me, ship.q, ship.r);
+        ok(can ? why == null || !/skepp/.test(why) : /kan inte anfalla ett skepp/.test(why ?? ""), `v${rulesVersion} ${type} mot galär: ${why}`);
+      }
+    } }
   // regelversion 73 (Gustafs beslut 2026-12-21): skepp får inget avdrag på vattnet; landenheter som förut
   const gal = { id: 9, owner: 0, type: "galley", ...g.coord(coast), hp: 10 }, full = UNIT_TYPES.galley.strength;
   for (const d of [true, false]) {

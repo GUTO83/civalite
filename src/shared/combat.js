@@ -228,6 +228,9 @@ export function attackProblem(world, unit, q, r) {
   const wall = wallTarget(world, unit.owner, i);
   if (!military && !civilians.length && !wall) return "Det finns ingen fiende där";
   if (ranged && !military && !wall) return "Distansanfall träffar bara stridande enheter";
+  // regelversion 78 (Gustafs beslut 2026-12-21): en landenhet utan distansanfall kan inte anfalla ett skepp
+  if (!ranged && military && rulesAtLeast(world, 78) && UNIT_TYPES[military.type]?.naval && !UNIT_TYPES[unit.type]?.naval)
+    return `${theUnitCap(unit)} kan inte anfalla ett skepp – bara skepp och bågskyttar kan det`;
   // närstrid: figuren måste ha kunnat gå in på rutan om fienden inte stått där (Gustafs beslut 2026-12-04)
   if (!ranged) {
     const empty = { ...world, units: (world.units ?? []).filter(u => u.owner === unit.owner || grid.index(u.q, u.r) !== i) };
