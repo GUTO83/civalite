@@ -208,3 +208,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs beslut 2026-12-21 (v0.673, regelversion 73): skepp (galären) får inte avdraget −50 % i anfall och försvar som landenheter på vattnet
   (`inCanoe` i combat.js), och ett skepp som anfaller en landenhet på vattnet tar ingen skada (`shipUnharmed`; anfallsrutan: "Mot en båt – tar
   ingen skada"). Skepp mot skepp som förut. Landenheters avdrag heter "På vatten" i anfallsrutan i alla spel (förut "I kanot").
+- Gustafs beslut 2026-12-21 (v0.674, regelversion 74): kontrollzonen gäller bara mellan samma slags enheter (`sameZoc`): skepp påverkas inte av
+  landenheters zon, och landenheter (även i kanot eller båt) inte av skeppens. Gäller både förflyttningen och markeringen av zonen.

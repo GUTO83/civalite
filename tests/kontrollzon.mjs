@@ -87,5 +87,18 @@ for (const [relation, version, zocOn] of [["war", 8, true], ["hostile", 8, true]
   ok(attackProblem({ ...st, units: [fromEdge, foe, foe2], rulesVersion: 13 }, fromEdge, foe.q, foe.r) === null, "v13: anfall i två figurers zon gick inte");
   cases++;
 }
+// regelversion 74 (Gustafs beslut 2026-12-21): skepp och landenheter påverkas inte av varandras zon. En havsremsa: skeppen går på kustvatten,
+// landenheterna i kanot (Kanotbygge). Zonen märks på att rutan bakom (6,0) inte nås via zonen.
+{
+  const sea = { ...field, terrain: Array(36).fill("coast") };
+  const techs = [["canoebuilding", "sailing"], ["canoebuilding", "sailing"]];
+  for (const [mine, theirs] of [["galley", "warrior"], ["warrior", "galley"], ["galley", "galley"], ["warrior", "warrior"]]) for (const version of [73, 74]) {
+    cases++;
+    const me = { id: 1, owner: 0, type: mine, ...grid.coord(edge), mp: 8 }, foe = { id: 2, owner: 1, type: theirs, ...grid.coord(foeTile) };
+    const st = { map: sea, units: [me, foe], cities: [], techs, relations: { "0-1": "war" }, rulesVersion: version, settings: { players: 2 } };
+    const step = reachableTiles(st, me).get(inner), free = version >= 74 && mine !== theirs;
+    ok(free ? step && step.left > 0 && !step.zoc : !step || step.left === 0 || step.zoc, `v${version} ${mine} mot ${theirs}: ${JSON.stringify(step && { left: step.left, zoc: step.zoc })}`);
+  }
+}
 console.log(`kontrollzon: ${cases} fall, bad ${bad}`);
 process.exitCode = bad ? 1 : 0;

@@ -75,6 +75,8 @@ import { GAME_TEMPOS } from "./players.js";
 //      till andra landrutor som från vattnet annars (Gustafs beslut 2026-12-17; version 45: alla landrutor intill hamnen)
 //  45: hästar ger +1 produktion till boningen om den har minst en, som trä (productionRules i resources.js;
 //      Gustafs beslut 2026-12-17; version 44: hästar gav ingen produktion)
+//  74: kontrollzonen gäller bara mellan samma slags enheter: skepp påverkas inte av landenheters zon och landenheter (även på
+//      vattnet) inte av skeppens (sameZoc; Gustafs beslut 2026-12-21; version 73: alla stridande enheters zon gällde alla)
 //  73: skepp (galären) får inte avdraget −50 % som landenheter på vattnet (inCanoe i combat.js), och ett skepp som anfaller en
 //      landenhet på vattnet tar ingen skada (shipUnharmed; Gustafs beslut 2026-12-21; version 72: avdrag och skada som för andra)
 //  72: ett bygge vars förutsättning försvunnit avbryts när ägarens tur börjar, med en ruta om varför (buildGone; Gustafs önskemål
@@ -154,7 +156,7 @@ import { GAME_TEMPOS } from "./players.js";
 //      första steg med alla poäng kvar (Gustafs önskemål 2026-12-15; version 28: som andra steg)
 //  28: en boning som anläggs av en bosättare med hemboning kostar den hemboningen FOUNDED_FOOD (2) mat per runda så länge båda
 //      har samma ägare (city.founder), och en bosättare kan inte överlåtas till en annan boning (Gustafs beslut 2026-12-15)
-export const RULES_VERSION = 73;
+export const RULES_VERSION = 74;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const UNIT_SIGHT = 2;   // pjäser från regelversion 49 (Gustafs beslut 2026-12-18); boningar ser fortfarande SIGHT
@@ -2294,6 +2296,8 @@ export function playerView(state, seat) {
 // Andra spelares figurer går att gå igenom om relationen inte är fientlig eller krig, men man får inte stanna på
 // deras ruta (Gustafs önskemål 2026-12-06). world.relationTo(seat) ger relationen i spelarens vy; annars state.relations.
 const PASSABLE_RELATION = rel => rel !== "war" && rel !== "hostile";
+// Har o en kontrollzon som gäller unit? Från regelversion 74 bara om båda är skepp eller båda landenheter (Gustafs beslut 2026-12-21)
+const sameZoc = (world, unit, o) => !rulesAtLeast(world, 74) || !!UNIT_TYPES[o.type]?.naval === !!UNIT_TYPES[unit.type]?.naval;
 // opts.direct: ge bara det raka steget till varje granne, utan platsbyten (används när platsbytet själv prövas)
 // Rutor i kontrollzonen hos spelare som unit:s ägare är fientlig eller i krig med (stridande figurers ruta och grannar;
 // regelversion 8 och senare). För markeringen av förflyttningen (Gustafs önskemål 2026-12-13).
@@ -2303,7 +2307,7 @@ export function enemyZocTiles(world, unit) {
   const grid = gridOf(world.map);
   const relationTo = other => (world.relationTo ? world.relationTo(other) : relationBetween(world, unit.owner, other));
   for (const o of world.units ?? []) {
-    if (o.owner === unit.owner || !UNIT_TYPES[o.type]?.strength || UNIT_TYPES[o.type]?.civilian || PASSABLE_RELATION(relationTo(o.owner))) continue;
+    if (o.owner === unit.owner || !UNIT_TYPES[o.type]?.strength || UNIT_TYPES[o.type]?.civilian || PASSABLE_RELATION(relationTo(o.owner)) || !sameZoc(world, unit, o)) continue;
     const i = grid.index(o.q, o.r);
     for (const k of [i, ...grid.neighbors(i).map(({ j }) => j)]) if (k !== undefined) out.add(k);
   }
@@ -2370,7 +2374,7 @@ export function reachableTiles(world, unit, opts = {}) {
   const zoneNow = o => !PASSABLE_RELATION(relationTo(o));
   if (rulesAtLeast(world, 8))
     for (const o of world.units)
-      if (o.owner !== unit.owner && UNIT_TYPES[o.type]?.strength && !UNIT_TYPES[o.type]?.civilian && (zoneNow(o.owner) || (sameMove && !passTo(o.owner)))) {
+      if (o.owner !== unit.owner && UNIT_TYPES[o.type]?.strength && !UNIT_TYPES[o.type]?.civilian && sameZoc(world, unit, o) && (zoneNow(o.owner) || (sameMove && !passTo(o.owner)))) {
         const i = grid.index(o.q, o.r);
         for (const k of [i, ...grid.neighbors(i).map(({ j }) => j)]) if (k !== undefined) (zoc.get(k) ?? zoc.set(k, new Set()).get(k)).add(o.owner);
       }
