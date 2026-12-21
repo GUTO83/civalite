@@ -1,6 +1,6 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-21, main på v0.673, regelversion 73. Pågående spel: KBDT och UXAQ (71). 2FPR raderat 2026-12-21 (Gustafs beslut).
+Senast: 2026-12-21, main på v0.673, regelversion 73. Pågående spel: KBDT, UXAQ och RMNZ, alla lyfta till 73 (Gustaf 2026-12-21). 2FPR raderat 2026-12-21 (Gustafs beslut).
 
 ### Gjort 2026-12-19–20 (v0.636–0.649; detaljer i docs/beslut/)
 - v0.636–0.641: murar lagas drag för drag (v62), "figur" ersatt med enhetens namn (tests/enhetsnamn.mjs), stenar på kullar i kullens färg.
@@ -32,11 +32,11 @@ Senast: 2026-12-21, main på v0.673, regelversion 73. Pågående spel: KBDT och 
 - v0.666: broarna heter Träbro & brygga och Stenbro & brygga (granssnitt.md). v0.667: rutan säger "håller 1 sten" för stenbro och stenfästning.
 - v0.668: kopparrustning och kopparvapen i gyllene brons i stället för orangeröd koppar (grafik.md).
 - v0.669: teknologier i nästa era visar kort vad de ger i stället för "Kräver …" i trädet (forskning.md).
-- v0.670 (regelversion 72): ett bygge vars förutsättning försvunnit (skepp utan hamn) avbryts med en ruta (boningar.md). Inte lyft: Gustaf tillfrågad.
+- v0.670 (regelversion 72): ett bygge vars förutsättning försvunnit (skepp utan hamn) avbryts med en ruta (boningar.md).
 - v0.671: kanotens och ekans insida i spelarens färg, ekan lika stor som kanoten, stenålderns bågskytt med brunt hår (grafik.md).
 - v0.672: boningsfönstret: ny flik Mat, sätet under namnet, förbindelsen överst och byggnaderna som egen lista (granssnitt.md).
 - v0.673 (regelversion 73): skepp utan −50 % på vattnet och oskadda mot landenheter på vattnet; "I kanot" heter "På vatten" (strid.md).
-  Inte lyft: Gustaf tillfrågad.
+  KBDT, UXAQ och RMNZ lyfta till 73.
 - Prestanda: analys av seghet i docs/prestanda.md (2026-12-20). Gustaf: främst långsamt wifi, 5G går bra; inget ändrat. Där finns en bekräftad
   minnesläcka i `drawUnits` och förslag på åtgärder, inte beslutade.
 - Öppen fråga: hamnar i instängda polvikar (kustvatten utan väg till havet, 87 på 200 provkartor) – spärra?
@@ -132,7 +132,7 @@ Senast: 2026-12-21, main på v0.673, regelversion 73. Pågående spel: KBDT och 
   ~50 dagliga spelare. Erbjudet: se vad anropen består av och minska dem (obesvarat).
 
 ## Pågående spel
-- KBDT och UXAQ (regelversion 71). 2FPR raderades 2026-12-21 (Gustafs beslut); var på regelversion 54. FFAP spelades klart och stängdes av vinnaren 2026-12-19. Gustaf har lovat testarna att inte störa dem:
+- KBDT, UXAQ och RMNZ (regelversion 73). 2FPR raderades 2026-12-21 (Gustafs beslut); var på regelversion 54. FFAP spelades klart och stängdes av vinnaren 2026-12-19. Gustaf har lovat testarna att inte störa dem:
   regeländringar gäller bara nya spel om han inte ber om att lyfta. Lyft: ändra `rulesVersion` i state och räkna upp `games.version` i samma fråga.
 - SHBN, AA5T, PH2M och lobbyn JP6Y raderades 2026-12-18 samt XRGT och C5TQ 2026-12-19 (Gustafs beslut). Konton och turloggen är kvar.
   Radering via Supabase-kopplingen kräver att Gustaf godkänner en fråga i appen inom två minuter.
