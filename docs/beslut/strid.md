@@ -205,3 +205,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   av och plankor flyter i vattnet (`makeHarborWreck`; `state.wrecks[i].harbor` = landrutan bryggan gick ut från). Inga egenskaper; rutans rubrik
   säger "Förstörd hamn", vägen dit ligger kvar, och lämningen försvinner när en ny hamn byggs på rutan. Ingen ny regelversion; hamnar som
   förstörts före v0.665 har ingen lämning.
+- Gustafs beslut 2026-12-21 (v0.673, regelversion 73): skepp (galären) får inte avdraget −50 % i anfall och försvar som landenheter på vattnet
+  (`inCanoe` i combat.js), och ett skepp som anfaller en landenhet på vattnet tar ingen skada (`shipUnharmed`; anfallsrutan: "Mot en båt – tar
+  ingen skada"). Skepp mot skepp som förut. Landenheters avdrag heter "På vatten" i anfallsrutan i alla spel (förut "I kanot").
