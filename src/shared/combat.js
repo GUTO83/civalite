@@ -41,7 +41,13 @@ export function wallAt(unit, map, cities = null, forts = null) {
 // I kanot (Gustafs beslut 2026-12-14): en stridande enhet på vattnet försvarar sig med −50 % (CANOE_DEFENSE) och anfaller
 // med −50 % (CANOE_ATTACK), även när en bågskytt skjuter.
 export const CANOE_DEFENSE = -0.5, CANOE_ATTACK = -0.5;
-export const inCanoe = (unit, map) => !!terrainInfo(map.terrain[gridOf(map).index(unit.q, unit.r)])?.sea;
+// Regelversion 73 (Gustafs beslut 2026-12-21): gäller bara landenheter på vattnet, inte skepp (galären)
+export const inCanoe = (unit, map, rules = 1) => !!terrainInfo(map.terrain[gridOf(map).index(unit.q, unit.r)])?.sea
+  && !(rules >= 73 && UNIT_TYPES[unit.type]?.naval);
+export const ON_WATER = "På vatten";
+// Regelversion 73 (Gustafs beslut 2026-12-21): ett skepp som anfaller en landenhet på vattnet tar ingen skada, som den som skjuter
+export const shipUnharmed = (world, unit, foe) => (world.rulesVersion ?? 1) >= 73 && !!UNIT_TYPES[unit.type]?.naval && !!foe
+  && !UNIT_TYPES[foe.type]?.naval && inCanoe(foe, world.map, world.rulesVersion ?? 1);   // namnet i anfallsrutan (förut "I kanot"; Gustafs önskemål 2026-12-21)
 // Boning på en flod (Gustafs beslut 2026-12-14, regelversion 27): den som försvarar boningen får +25 % (RIVER_CITY_DEFENSE).
 export const RIVER_CITY_DEFENSE = 0.25;
 export const riverCity = (unit, map, cities, rules = 1) => rules >= 27 && onCity(unit, map, cities)
@@ -57,7 +63,7 @@ export function defenseBonus(unit, map, cities = null, forts = null, rules = 1, 
   const i = gridOf(map).index(unit.q, unit.r);
   const tile = onCity(unit, map, cities) ? cityHillDefense(map, i, rules) : tileDefense(map, i) - (riverHelps(rules, vsRanged) ? 0 : riverDefense(map, i));
   return tile + (isFortified(unit) ? FORTIFY_BONUS : 0) + (wallAt(unit, map, cities, forts) ? WALL_DEFENSE : 0)
-    + (inCanoe(unit, map) ? CANOE_DEFENSE : 0) + (riverCity(unit, map, cities, rules) && riverHelps(rules, vsRanged) ? RIVER_CITY_DEFENSE : 0);
+    + (inCanoe(unit, map, rules) ? CANOE_DEFENSE : 0) + (riverCity(unit, map, cities, rules) && riverHelps(rules, vsRanged) ? RIVER_CITY_DEFENSE : 0);
 }
 
 // Styrkan i en strid: grundstyrka (distansstyrkan när en bågskytt skjuter), lägre när figuren är
@@ -67,7 +73,7 @@ export function defenseBonus(unit, map, cities = null, forts = null, rules = 1, 
 export function combatStrength(unit, map, defending, cities = null, forts = null, rules = 1, vsRanged = false, world = null) {
   const base = !defending && isRanged(unit) ? unitRangedStrength(unit, world) : unitStrength(unit, world);   // med utrustning (flintyxa) och era
   const health = 0.5 + 0.5 * (unitHp(unit) / maxHp(unit));
-  return base * health * (defending ? 1 + defenseBonus(unit, map, cities, forts, rules, vsRanged) : 1 + (inCanoe(unit, map) ? CANOE_ATTACK : 0));
+  return base * health * (defending ? 1 + defenseBonus(unit, map, cities, forts, rules, vsRanged) : 1 + (inCanoe(unit, map, rules) ? CANOE_ATTACK : 0));
 }
 
 // Slumpen i skadan: ±DAMAGE_SPREAD lika sannolikt; regelversion 32–33 ingen; från 34 nedtonad: oftast den väntade skadan,
@@ -105,7 +111,7 @@ export function predictAttack(world, unit, q, r) {
     const tile = grid.index(u.q, u.r), t = world.map.terrain[tile];
     const city = onCity(u, world.map, world.cities);   // i en boning: som ett fält
     const open = horseOpen(u, world.map, battleTile, world.rulesVersion ?? 1);
-    const bonuses = !defending ? [{ name: "I kanot", value: inCanoe(u, world.map) ? CANOE_ATTACK : 0 }, { name: "Mot häst", value: antiHorse(u, foe) },
+    const bonuses = !defending ? [{ name: ON_WATER, value: inCanoe(u, world.map, world.rulesVersion ?? 1) ? CANOE_ATTACK : 0 }, { name: "Mot häst", value: antiHorse(u, foe) },
       { name: "Till häst på öppen mark", value: open }].filter(b => b.value) : [
       { name: "Mot häst", value: antiHorse(u, foe) },
       { name: "Till häst på öppen mark", value: open },
@@ -113,7 +119,7 @@ export function predictAttack(world, unit, q, r) {
       { name: "Flod", value: !city && riverHelps(world.rulesVersion ?? 1, isRanged(unit)) && world.map.rivers?.[tile]?.length ? FEATURES.river?.defense ?? 0 : 0 },
       { name: "Förskansad", value: isFortified(u) ? FORTIFY_BONUS : 0 },
       { name: wallAt(u, world.map, world.cities, world.forts) ?? "", value: wallAt(u, world.map, world.cities, world.forts) ? WALL_DEFENSE : 0 },
-      { name: "I kanot", value: inCanoe(u, world.map) ? CANOE_DEFENSE : 0 },
+      { name: ON_WATER, value: inCanoe(u, world.map, world.rulesVersion ?? 1) ? CANOE_DEFENSE : 0 },
       { name: "Boning vid flod", value: riverCity(u, world.map, world.cities, world.rulesVersion ?? 1) && riverHelps(world.rulesVersion ?? 1, isRanged(unit)) ? RIVER_CITY_DEFENSE : 0 },
     ].filter(b => b.value);
     const base = !defending && isRanged(u) ? unitRangedStrength(u, world) : unitStrength(u, world);
@@ -125,19 +131,20 @@ export function predictAttack(world, unit, q, r) {
   const battleTile = grid.index(military.q, military.r);   // striden står på försvararens ruta
   const attacker = side(unit, false, military), defender = side(military, true, unit);
   const expected = expectedDamage(attacker.strength, defender.strength);
-  if (ranged) expected.toAttacker = 0;
+  const unharmed = ranged || shipUnharmed(world, unit, military);
+  if (unharmed) expected.toAttacker = 0;
   const rolls = damageRolls(world.rulesVersion ?? 1);
   const outcomes = [];
   for (const { d: a, p: pa } of rolls) for (const { d: b, p: pb } of rolls) {
     const toDefender = Math.max(0, Math.round(expected.toDefender) + a);
-    const toAttacker = ranged ? 0 : Math.max(0, Math.round(expected.toAttacker) + b);
+    const toAttacker = unharmed ? 0 : Math.max(0, Math.round(expected.toAttacker) + b);
     let defHp = defender.hp - toDefender, attHp = attacker.hp - toAttacker;
     if (defHp <= 0 && attHp <= 0) attHp = 1;   // som i applyAttack: båda kan inte falla
     outcomes.push({ toDefender, toAttacker, defenderFalls: defHp <= 0, attackerFalls: attHp <= 0, p: pa * pb });
   }
   const range = k => [Math.min(...outcomes.map(o => o[k])), Math.max(...outcomes.map(o => o[k]))];
   const chance = k => outcomes.filter(o => o[k]).reduce((s, o) => s + o.p, 0);
-  return { military, civilians, ranged, attacker, defender, expected, outcomes,
+  return { military, civilians, ranged, unharmed, attacker, defender, expected, outcomes,
     toDefender: range("toDefender"), toAttacker: range("toAttacker"),
     defenderFalls: chance("defenderFalls"), attackerFalls: chance("attackerFalls") };
 }
@@ -177,7 +184,7 @@ export function predictWall(world, unit, q, r) {
   const base = isRanged(unit) ? unitRangedStrength(unit, world) : unitStrength(unit, world);
   return { city, building: wallOf(city), ranged: isRanged(unit), damage: [Math.min(...damage), Math.max(...damage)],
     attacker: { unit, base, hp: unitHp(unit), maxHp: maxHp(unit), health: 0.5 + 0.5 * (unitHp(unit) / maxHp(unit)), strength: f.attack,
-      bonuses: inCanoe(unit, world.map) ? [{ name: "I kanot", value: CANOE_ATTACK }] : [] },
+      bonuses: inCanoe(unit, world.map, world.rulesVersion ?? 1) ? [{ name: ON_WATER, value: CANOE_ATTACK }] : [] },
     defender: { base: wallStrength(world, city), hp: wallHp(city), maxHp: wallMax(city), bonuses: f.bonuses, strength: f.strength } };
 }
 
@@ -292,7 +299,7 @@ export function applyAttack(state, seat, unitId, q, r) {
     const exp = expectedDamage(combatStrength(unit, state.map, false, null, null, 1, false, state) * (1 + antiHorse(unit, military) + horseOpen(unit, state.map, at, rv)),
       combatStrength(military, state.map, true, state.cities, state.forts, rv, isRanged(unit), state) * (1 + antiHorse(military, unit) + horseOpen(military, state.map, at, rv)));
     toDefender = Math.max(0, Math.round(exp.toDefender) + roll());
-    toAttacker = ranged ? 0 : Math.max(0, Math.round(exp.toAttacker) + roll());   // den som skjuter skadas inte
+    toAttacker = ranged || shipUnharmed(state, unit, military) ? 0 : Math.max(0, Math.round(exp.toAttacker) + roll());   // den som skjuter (och skeppet mot en båt) skadas inte
     defHp -= toDefender;
     attHp -= toAttacker;
     if (defHp <= 0 && attHp <= 0) attHp = 1;   // båda kan inte falla: anfallaren klarar sig knappt

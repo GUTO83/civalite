@@ -75,6 +75,8 @@ import { GAME_TEMPOS } from "./players.js";
 //      till andra landrutor som från vattnet annars (Gustafs beslut 2026-12-17; version 45: alla landrutor intill hamnen)
 //  45: hästar ger +1 produktion till boningen om den har minst en, som trä (productionRules i resources.js;
 //      Gustafs beslut 2026-12-17; version 44: hästar gav ingen produktion)
+//  73: skepp (galären) får inte avdraget −50 % som landenheter på vattnet (inCanoe i combat.js), och ett skepp som anfaller en
+//      landenhet på vattnet tar ingen skada (shipUnharmed; Gustafs beslut 2026-12-21; version 72: avdrag och skada som för andra)
 //  72: ett bygge vars förutsättning försvunnit avbryts när ägarens tur börjar, med en ruta om varför (buildGone; Gustafs önskemål
 //      2026-12-21: t.ex. ett skepp när hamnen förstörts). Produktionen finns kvar. Version 71: skeppet väntade på en ny hamn
 //  71: bågskyttens distansstyrka 2 i stenåldern och 3 från tidiga antiken (rangedStrength71; Gustafs beslut 2026-12-20; version 70: 3 och 4)
@@ -152,7 +154,7 @@ import { GAME_TEMPOS } from "./players.js";
 //      första steg med alla poäng kvar (Gustafs önskemål 2026-12-15; version 28: som andra steg)
 //  28: en boning som anläggs av en bosättare med hemboning kostar den hemboningen FOUNDED_FOOD (2) mat per runda så länge båda
 //      har samma ägare (city.founder), och en bosättare kan inte överlåtas till en annan boning (Gustafs beslut 2026-12-15)
-export const RULES_VERSION = 72;
+export const RULES_VERSION = 73;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const UNIT_SIGHT = 2;   // pjäser från regelversion 49 (Gustafs beslut 2026-12-18); boningar ser fortfarande SIGHT

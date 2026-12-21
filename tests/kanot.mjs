@@ -1,9 +1,10 @@
 // Kanotbygge (Gustafs beslut 2026-12-14, regelversion 25): stridande enheter går på kustvatten och sjöar (inte hav), med samma
 // regler för förflyttningen som arbetarna. Äldre spel och enheter utan teknologin: inte på vattnet.
-import { createGame, unitMoveCost, foundCityProblem, reachableTiles, applyMove, canAct } from "../src/shared/game.js";
+import { createGame, unitMoveCost, foundCityProblem, reachableTiles, applyMove, canAct, UNIT_TYPES } from "../src/shared/game.js";
 import { TECHS } from "../src/shared/techs.js";
-import { combatStrength, RIVER_CITY_DEFENSE } from "../src/shared/combat.js";
+import { combatStrength, RIVER_CITY_DEFENSE, predictAttack, applyAttack } from "../src/shared/combat.js";
 import { gridOf } from "../src/shared/grid.js";
+import { terrainInfo } from "../src/shared/terrain.js";
 let bad = 0, checks = 0;
 const ok = (c, why) => { checks++; if (!c) { bad++; console.log("FEL:", why); } };
 ok(JSON.stringify(TECHS.canoebuilding.requires) === '["woodworking","fishing"]', "Kanotbygge kräver Träarbete och Fiske");
@@ -33,6 +34,22 @@ ok(unitMoveCost(canoe, { id: 3, owner: 0, type: "warrior", q: 0, r: 0, gear: { h
   ok(Math.abs(combatStrength(w(coast), st.map, false) - combatStrength(w(field), st.map, false) / 2) < 1e-9, "i kanot: halva anfallet");
   const a = i => ({ ...w(i), type: "archer" });
   ok(Math.abs(combatStrength(a(coast), st.map, false) - combatStrength(a(field), st.map, false) / 2) < 1e-9, "i kanot: bågskytten skjuter med halv styrka");
+  // regelversion 73: galären som anfaller en krigare på vattnet tar ingen skada; mot en annan galär som förut
+  for (const [rulesVersion, foeType, harmless] of [[73, "warrior", true], [72, "warrior", false], [73, "galley", false]]) {
+    const other = g.neighbors(coast).find(({ j }) => j !== undefined && ["coast", "water"].includes(st.map.terrain[j]))?.j;
+    if (other === undefined) break;
+    const me = { id: 9, owner: 0, type: "galley", ...g.coord(coast), hp: 10, mp: 3 }, foe = { id: 10, owner: 1, type: foeType, ...g.coord(other), hp: 10 };
+    const s2 = { ...st, rulesVersion, units: [me, foe], relations: { "0-1": "war" }, currentSeat: 0 }, p = predictAttack(s2, me, foe.q, foe.r);
+    ok(p.military && (harmless ? p.toAttacker[1] === 0 && p.unharmed : p.toAttacker[1] > 0), `v${rulesVersion} mot ${foeType}: förutsägelsen ${JSON.stringify(p.toAttacker)}`);
+    for (let k = 0; k < 6; k++) { const out = applyAttack({ ...s2, turn: k }, 0, 9, foe.q, foe.r).event.payload; if (harmless) ok(out.toAttacker === 0, `v${rulesVersion}: skadad ${out.toAttacker}`); }
+  }
+  // regelversion 73 (Gustafs beslut 2026-12-21): skepp får inget avdrag på vattnet; landenheter som förut
+  const gal = { id: 9, owner: 0, type: "galley", ...g.coord(coast), hp: 10 }, full = UNIT_TYPES.galley.strength;
+  for (const d of [true, false]) {
+    ok(Math.abs(combatStrength(gal, st.map, d, null, null, 73) - full * (d ? 1 + (terrainInfo("coast")?.defense ?? 0) : 1)) < 1e-9, `v73: galären utan avdrag (${d})`);
+    ok(combatStrength(gal, st.map, d, null, null, 72) < combatStrength(gal, st.map, d, null, null, 73), `v72: galären med avdrag (${d})`);
+    ok(Math.abs(combatStrength(w(coast), st.map, d, null, null, 73) - combatStrength(w(field), st.map, d, null, null, 73) / 2) < 1e-9, `v73: krigaren på vatten (${d})`);
+  }
 }
 // boning på en flod: försvararen +25 % från regelversion 27 (Gustafs beslut 2026-12-14)
 {

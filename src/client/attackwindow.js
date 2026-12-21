@@ -25,7 +25,7 @@ function verdict(ratio, ranged) {
 }
 
 // En sidas kort: namn, och vad stridsstyrkan består av
-function sideCard(s, { title, color, defending, ranged }) {
+function sideCard(s, { title, color, defending, ranged, unharmed = false }) {
   const card = el("div", "aw-card");
   card.style.setProperty("--who", color);
   card.append(el("div", "aw-who", title));
@@ -38,6 +38,7 @@ function sideCard(s, { title, color, defending, ranged }) {
   } else {
     // närstrid: ingen rad om att försvarsbonus saknas, den var svårtolkad (Gustafs önskemål 2026-12-19)
     if (ranged) facts.append(row("Skjuter", "tar ingen skada", "cw-muted"));
+    else if (unharmed) facts.append(row("Mot en båt", "tar ingen skada", "cw-muted"));   // skepp mot landenhet på vattnet (regelversion 73)
     // anfallarens avdrag, t.ex. i kanot −50 % (Gustafs önskemål 2026-12-15: syntes inte)
     for (const b of s.bonuses ?? []) facts.append(row(b.name, b.value < 0 ? `−${pct(-b.value)}` : `+${pct(b.value)}`));
   }
@@ -108,7 +109,7 @@ export function renderAttackWindow(root, o) {
     // sidorna bredvid varandra
     const sides = el("div", "aw-sides");
     sides.append(
-      sideCard(p.attacker, { title: `Din ${o.attackerName.toLowerCase()}`, color: o.myColor, defending: false, ranged: p.ranged }),
+      sideCard(p.attacker, { title: `Din ${o.attackerName.toLowerCase()}`, color: o.myColor, defending: false, ranged: p.ranged, unharmed: p.unharmed && !p.ranged }),
       el("div", "aw-vs", "mot"),
       sideCard(p.defender, { title: `${o.defenderName}, ${o.defenderOwner}`, color: o.theirColor, defending: true }),
     );
