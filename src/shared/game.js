@@ -75,6 +75,8 @@ import { GAME_TEMPOS } from "./players.js";
 //      till andra landrutor som från vattnet annars (Gustafs beslut 2026-12-17; version 45: alla landrutor intill hamnen)
 //  45: hästar ger +1 produktion till boningen om den har minst en, som trä (productionRules i resources.js;
 //      Gustafs beslut 2026-12-17; version 44: hästar gav ingen produktion)
+//  77: ett steg in i en egen boning kostar som ett fält (1), oavsett terrängen; en ny boning gör sin ruta till fält, utom kulle (flod
+//      blir kvar) (stepCost, foundCity; Gustafs beslut 2026-12-21; version 76: rutans terräng, t.ex. skog 2)
 //  76: ett bygge som avbryts när förutsättningen försvunnit (regelversion 72) förlorar sin produktion, som när ägaren byter eller avbryter
 //      (Gustafs beslut 2026-12-21; version 72–75: produktionen fanns kvar till nästa bygge)
 //  75: har boningen anfallits sedan ägarens förra tur går det inte heller att börja bygga en mur (träpallisad eller ringmur) där det
@@ -161,7 +163,7 @@ import { GAME_TEMPOS } from "./players.js";
 //      första steg med alla poäng kvar (Gustafs önskemål 2026-12-15; version 28: som andra steg)
 //  28: en boning som anläggs av en bosättare med hemboning kostar den hemboningen FOUNDED_FOOD (2) mat per runda så länge båda
 //      har samma ägare (city.founder), och en bosättare kan inte överlåtas till en annan boning (Gustafs beslut 2026-12-15)
-export const RULES_VERSION = 76;
+export const RULES_VERSION = 77;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const UNIT_SIGHT = 2;   // pjäser från regelversion 49 (Gustafs beslut 2026-12-18); boningar ser fortfarande SIGHT
@@ -1680,7 +1682,9 @@ export function foundCity(state, seat, unitId) {
     .map(u => (first && u.owner === seat && u.type === "warrior" && u.home == null ? { ...u, home: city.id } : u))
     .map(u => (u.work?.tile === tile ? (({ work, ...rest }) => rest)(u) : u));
   const without = obj => (obj && tile in obj ? Object.fromEntries(Object.entries(obj).filter(([k]) => Number(k) !== tile)) : obj);
-  const map = { ...state.map, resources: without(state.map.resources) };
+  // regelversion 77 (Gustafs beslut 2026-12-21): allt annat på rutan försvinner, den blir ett fält; en kulle (och en flod) blir kvar
+  const flat = rulesAtLeast(state, 77) && state.map.terrain[tile] !== "hill" && state.map.terrain[tile] !== "field";
+  const map = { ...state.map, resources: without(state.map.resources), ...(flat ? { terrain: state.map.terrain.map((t, i) => (i === tile ? "field" : t)) } : {}) };
   const next = { ...state, map, nextId: state.nextId + 1, units, cities: [...state.cities, city],
     ...(state.improvements ? { improvements: without(state.improvements) } : {}),
     ...(state.improvedFor ? { improvedFor: without(state.improvedFor) } : {}),
@@ -2349,7 +2353,10 @@ export function reachableTiles(world, unit, opts = {}) {
   // skogen); men den stoppar inte, inte heller upp på en bro (Gustafs beslut 2026-12-05)
   // ut på vattnet från land (regelversion 3, Gustafs önskemål 2026-12-10): som in på en flodruta utifrån
   const embarks = (from, to) => rulesAtLeast(world, 3) && tileMoveCost(world.map, to) == null && tileMoveCost(world.map, from) != null;
+  // regelversion 77: in i en egen boning kostar som ett fält
+  const ownCityTiles = rulesAtLeast(world, 77) ? new Set((world.cities ?? []).filter(c => c.owner === unit.owner).map(c => grid.index(c.q, c.r))) : new Set();
   const stepCost = (from, to, d) => (roadLike(from) && roadLike(to) ? ROAD_MOVE
+    : ownCityTiles.has(to) && !naval ? Math.min(TERRAIN.field.move, (unitMoveCost(world, unit, to) ?? 1))
     : alongRiver(world.map, from, d) ? RIVER_MOVE
     : (unitMoveCost(world, unit, to) ?? 1) + (embarks(from, to) ? FEATURES.river.move ?? 0 : 0));   // ombord: som ett fält
   // en stridande figur får gå in på en annan spelares boning där ingen av dennes enheter står, som sista

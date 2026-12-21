@@ -206,3 +206,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   och står då bredvid (inte ombord), precis som skeppet kan gå in till dem. Från land går de ombord som förut. Stridande enheter kan inte dela
   ruta med skeppet. Version 65–69: skeppets ruta var stängd från vattnet. Rättat samtidigt: när två skepp byter plats följer lasten med sitt
   skepp, och en landenhet byter inte plats med ett skepp. UXAQ och KBDT lyftes från 68 till 70 samma dag.
+- Gustafs beslut 2026-12-21 (v0.678, regelversion 77): ett steg in i en egen boning kostar som ett fält (1), oavsett terrängen under den (i KBDT kom
+  en krigare med 1 kvar inte in i York på skog). En ny boning gör sin ruta till ett fält: skog, tundra och öken försvinner, en kulle och en flod
+  blir kvar (resurs, förädling, fästning, bro och lämning försvann redan). Boningar anlagda före regelversion 77 behåller sin terräng.
