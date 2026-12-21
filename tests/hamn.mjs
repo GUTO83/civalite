@@ -1,6 +1,6 @@
 // Hamn (Gustafs beslut 2026-12-16): arbetaren bygger på kustvatten inom egen gräns med Segling; tar IMPROVE_ROUNDS rundor,
 // arbetaren förbrukas; via egen hamn går stridande enheter ut på vattnet och i land utan regelversion 29:s straff
-import { createGame, foundCity, startHarbor, harborProblem, destroyHarbor, destroyHarborProblem, endTurn, reachableTiles, cityTerritory, HARBOR_ROUNDS, harborShore, playerView } from "../src/shared/game.js";
+import { createGame, foundCity, startHarbor, harborProblem, destroyHarbor, destroyHarborProblem, endTurn, reachableTiles, cityTerritory, HARBOR_ROUNDS, harborShore, playerView, replayFor } from "../src/shared/game.js";
 import { gridOf } from "../src/shared/grid.js";
 let bad = 0, cases = 0;
 const ok = (c, m) => { if (!c) { bad++; console.log("fel:", m); } };
@@ -48,6 +48,15 @@ for (let seed = 1; seed < 80 && cases < 4; seed++) {
     const again = endTurn({ ...rz, currentSeat: 1, units: [...rz.units.filter(u => u.id !== 700), builder] }, 1).state;
     ok(again.harbors?.[coast] && !again.wrecks?.[coast], "lämningen finns kvar efter en ny hamn");
   }
+  // regelversion 72 (Gustafs önskemål 2026-12-21): en galär som byggs när hamnen förstörs avbryts när ägarens tur börjar, med en ruta
+  for (const rulesVersion of [71, 72]) {
+    const building = { ...rz, rulesVersion, cities: rz.cities.map(c => (c.id === city.id ? { ...c, build: "galley", buildClaim: "wood", production: 12 } : c)) };
+    const after = endTurn(building, 1), c2 = after.state.cities.find(c => c.id === city.id), note = replayFor([{ id: 1, seat: 1, type: "end_turn", payload: after.event.payload }], 0).find(e => e.type === "cancelled");
+    if (rulesVersion === 72) ok(c2.build == null && !c2.buildClaim && c2.production > 12 && note?.why === "hamnen finns inte längre" && note.build === "galley", `v72: galären avbryts ${JSON.stringify([c2.build, note])}`);
+    else ok(c2.build === "galley" && !note, "v71: galären väntar");
+  }
+  { const withHarbor = endTurn({ ...st, currentSeat: 1, rulesVersion: 72, cities: st.cities.map(c => (c.id === city.id ? { ...c, build: "galley", production: 0 } : c)) }, 1).state;
+    ok(withHarbor.cities.find(c => c.id === city.id).build === "galley", "v72: med hamn byggs galären vidare"); }
   const noHarbor = { ...st, harbors: {} };
   ok(!reachableTiles({ ...noHarbor, units: [inBoat] }, inBoat).has(land), "utan hamn: i land kräver alla poäng");
 }

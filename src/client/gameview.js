@@ -364,6 +364,11 @@ function announceDiplomacy() {
       continue;
     }
     if (e.type === "resigned") { showNotice(e.kicked ? `${who} har blivit kickad på grund av inaktivitet.` : `${who} har gett upp.`); continue; }
+    if (e.type === "cancelled") {   // bygget avbrutet när förutsättningen försvann (regelversion 72)
+      const what = UNIT_TYPES[e.build]?.name ?? WALL_INFO[e.build]?.name ?? e.build;
+      showNotice(`${e.name} har slutat bygga ${what.toLowerCase()}`, `Bygget avbröts eftersom ${e.why}. Produktionen finns kvar till nästa bygge, så välj något nytt.`);
+      continue;
+    }
     if (e.type === "starved") {   // matbrist (Gustafs beslut 2026-12-06)
       showNotice(e.shrank ? `${e.name} har krympt av brist på mat.` : `Brist på mat i ${e.name}: en ${(UNIT_TYPES[e.unitType]?.name ?? "enhet").toLowerCase()} har försvunnit.`);
       continue;
@@ -462,7 +467,7 @@ export async function prepareView() {
 export function showGame(data, { keepCamera = false } = {}) {
   if (walking) { walking.pending = [data, { keepCamera }]; return; }   // visas när enheten gått klart
   // diplomati spelas inte upp utan visas som rutor när turen börjar (Gustafs beslut 2026-12-04)
-  const note = e => ["diplomacy", "captured", "pillaged", "razing", "resigned", "improved", "starved", "attacked", "intruded"].includes(e.type);   // förlorad boning och förstörd förädling visas också som ruta
+  const note = e => ["diplomacy", "captured", "pillaged", "razing", "resigned", "improved", "starved", "cancelled", "attacked", "intruded"].includes(e.type);   // förlorad boning och förstörd förädling visas också som ruta
   if (data.replay?.some(note)) data = { ...data, diplomacy: data.replay.filter(note), replay: data.replay.filter(e => !note(e)) };
   const { game, seat, view: pv } = data;
   // boningar heter städer när ägaren är i tidiga antiken eller senare (words.js)

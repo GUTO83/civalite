@@ -228,3 +228,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   Når en kontinent isen kan den dela havet i två: hamnar vid skilda hav knyts inte samman (en galär kan inte heller gå mellan dem).
 - Gustafs beslut 2026-12-20 (v0.656, regelversion 67): sten ger +1 produktion till boningen om den har minst en, oavsett mängd och även i anspråk,
   som trä (`productionRules` i resources.js). Version 66: ingen produktion. UXAQ och KBDT lyftes från 66 till 67 samma dag.
+- Gustafs önskemål 2026-12-21 (v0.670, regelversion 72): försvinner förutsättningen för ett pågående bygge avbryts det när ägarens tur börjar, och
+  ägaren får en ruta om varför (`buildGone`, händelsen `cancelled` i end_turn). Fall: ett skepp när boningens hamn är förstörd (en byggnad som
+  boningen redan har räknas också, men händer inte i dag). Claudes val: produktionen finns kvar till nästa bygge och anspråket släpps; saknad
+  resurs avbryter inte (bygget väntar som förut, resursen kan bli ledig igen). Version 71: skeppet väntade på en ny hamn.

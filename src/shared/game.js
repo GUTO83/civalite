@@ -75,6 +75,8 @@ import { GAME_TEMPOS } from "./players.js";
 //      till andra landrutor som från vattnet annars (Gustafs beslut 2026-12-17; version 45: alla landrutor intill hamnen)
 //  45: hästar ger +1 produktion till boningen om den har minst en, som trä (productionRules i resources.js;
 //      Gustafs beslut 2026-12-17; version 44: hästar gav ingen produktion)
+//  72: ett bygge vars förutsättning försvunnit avbryts när ägarens tur börjar, med en ruta om varför (buildGone; Gustafs önskemål
+//      2026-12-21: t.ex. ett skepp när hamnen förstörts). Produktionen finns kvar. Version 71: skeppet väntade på en ny hamn
 //  71: bågskyttens distansstyrka 2 i stenåldern och 3 från tidiga antiken (rangedStrength71; Gustafs beslut 2026-12-20; version 70: 3 och 4)
 //  70: från en vattenruta går bosättare och arbetare in på en ruta med ett eget skepp och står bredvid det, utan att gå ombord, precis
 //      som skeppet kan gå in till dem (reachableTiles; Gustafs beslut 2026-12-20; version 65–69: rutan var stängd från vattnet)
@@ -150,7 +152,7 @@ import { GAME_TEMPOS } from "./players.js";
 //      första steg med alla poäng kvar (Gustafs önskemål 2026-12-15; version 28: som andra steg)
 //  28: en boning som anläggs av en bosättare med hemboning kostar den hemboningen FOUNDED_FOOD (2) mat per runda så länge båda
 //      har samma ägare (city.founder), och en bosättare kan inte överlåtas till en annan boning (Gustafs beslut 2026-12-15)
-export const RULES_VERSION = 71;
+export const RULES_VERSION = 72;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const UNIT_SIGHT = 2;   // pjäser från regelversion 49 (Gustafs beslut 2026-12-18); boningar ser fortfarande SIGHT
@@ -322,6 +324,14 @@ export const buildRequires = (type, world) => {
   if (info?.requires25 && rulesAtLeast(world, 25)) return info.requires25;
   return info?.requires && !(info.requiresRules && !rulesAtLeast(world, info.requiresRules)) ? info.requires : null;
 };
+// Har ett pågående bygge förlorat sin förutsättning? Ger skälet, eller null (regelversion 72). Saknad resurs räknas inte: då väntar
+// bygget som förut, eftersom resursen kan bli ledig igen.
+export function buildGone(world, city) {
+  if (!city.build || !rulesAtLeast(world, 72)) return null;
+  if (UNIT_TYPES[city.build]?.naval && cityHarbor(world, city.id) == null) return "hamnen finns inte längre";
+  if (BUILDINGS[city.build] && (city.buildings ?? []).includes(city.build)) return "boningen har den redan";
+  return null;
+}
 export const buildProblem = (type, techs = [], world = null) => {
   const req = buildRequires(type, world);
   return req && !techs.includes(req) ? `Kräver ${TECHS[req]?.name ?? req}` : null;
@@ -2730,7 +2740,7 @@ export function endTurn(state, seat) {
   const p = nextSeat;
   // boningarna samlar, och byggen som är betalda blir klara (om det finns plats för enheten)
   let next = { ...state, units: [...state.units], cities: [] };
-  const built = [], starved = [];
+  const built = [], starved = [], cancelled = [];
   const loose = looseCities(state, p).length;   // byråkratin (regelversion 56), som läget var när turen började räknas
   for (let c of state.cities) {
     // turen efter ett anfall mot muren är slut för ägaren: sedan går den att reparera, om den inte anfalls igen
@@ -2766,6 +2776,8 @@ export function endTurn(state, seat) {
     const repair = REPAIRS[c.build], paused = wallWaits(c, c.build, state.rulesVersion ?? 1);
     let city = { ...c, ...grown, production: round1((c.production ?? 0) + (paused ? 0 : y.production)) };
     if (repair && repairOf(c) !== c.build) city = { ...city, build: null, production: 0 };   // muren är borta eller redan hel
+    const gone = buildGone(next, city);   // förutsättningen borta (regelversion 72): bygget avbryts, produktionen finns kvar
+    if (gone) { cancelled.push({ cityId: c.id, name: c.name, build: c.build, why: gone }); city = { ...withoutBuildClaim(city), build: null }; }
     // ny största storlek som ger en ruta till gränsen
     const peak = Math.max(c.peak ?? citySize(c), citySize(c));
     if (city.size > peak) {
@@ -2960,7 +2972,7 @@ export function endTurn(state, seat) {
   const units = next.units.map(u => { if (u.owner !== nextSeat) return u; const { riverStep, viaRiver, ...rest } = u; return { ...rest, mp: maxMoves(u) }; });
   return {
     state: { ...next, units, currentSeat: nextSeat, turn },
-    event: { type: "end_turn", seat, payload: { nextSeat, turn, ...(built.length ? { built } : {}), ...(improved.length ? { improved } : {}), ...(roadsBuilt.length ? { roads: roadsBuilt } : {}), ...(fortsBuilt.length ? { forts: fortsBuilt } : {}), ...(starved.length ? { starved } : {}), ...(razed.length ? { razed } : {}), ...(learned ? { learned } : {}) } },
+    event: { type: "end_turn", seat, payload: { nextSeat, turn, ...(built.length ? { built } : {}), ...(improved.length ? { improved } : {}), ...(roadsBuilt.length ? { roads: roadsBuilt } : {}), ...(fortsBuilt.length ? { forts: fortsBuilt } : {}), ...(starved.length ? { starved } : {}), ...(cancelled.length ? { cancelled } : {}), ...(razed.length ? { razed } : {}), ...(learned ? { learned } : {}) } },
   };
 }
 
@@ -3007,6 +3019,8 @@ export function replayFor(events, seat) {
       const p = e.payload ?? {};
       if (p.nextSeat === seat) for (const x of p.improved ?? []) out.push({ id: e.id, seat: e.seat, type: "improved", resource: x.resource, city: x.city ?? null, tile: x.tile });
       // matbrist: en enhet försvann eller boningen krympte (Gustafs beslut 2026-12-06)
+      // ett bygge som avbröts när förutsättningen försvann (regelversion 72)
+      if (p.nextSeat === seat) for (const x of p.cancelled ?? []) out.push({ id: e.id, seat: e.seat, type: "cancelled", name: x.name, build: x.build, why: x.why });
       if (p.nextSeat === seat) for (const x of p.starved ?? []) out.push({ id: e.id, seat: e.seat, type: "starved", name: x.name, unitType: x.unitType ?? null, shrank: !!x.shrank });
       // en förstörelse som blev klar: ägaren får veta det (Gustafs önskemål 2026-12-07; den förstörande är nextSeat)
       for (const x of p.razed ?? []) if (x.kind === "improvement" && x.owner === seat) razedNote(e, x);
