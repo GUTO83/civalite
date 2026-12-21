@@ -209,6 +209,10 @@ Senast: 2026-12-21, main på v0.683, regelversion 78. Pågående spel: KBDT, UXA
 - Obesvarade frågor 2026-12-14: vad Segling ska ge; strid till/från vatten utöver −50 %; texten i lobbyn/varningen om tempot; ska den nya diplomatiregeln
   (v26) gälla även pågående spel (Claude avrådde utan att Gustaf beslutat).
 - Teknologiträdet: att blanda teknologiernas ordning när ett spel skapas – Gustaf avvaktar (2026-12-13).
+- Obesvarade frågor 2026-12-21: ska hamnar spärras i instängda polarvikar? Sötvatten ger ingen effekt – ska det? Ska nattdrag
+  räknas in i snittiden per runda? Minnesläcka i drawUnits (figurernas geometrier frigörs aldrig, se docs/prestanda.md) –
+  rättningen erbjuden men inte beställd.
+- Återkalla/Se (v0.682–0.683) är inte provat i webbläsaren; be Gustaf säga till om något inte fungerar.
 - Tabellen `move_codes` används inte längre; Gustaf vill vänta med att ta bort den.
 - Byta kod i spelet (föreslaget, inte gjort).
 - Gamla grenar på GitHub kan tas bort av Gustaf (allt finns på main): boning, boning-namn, flytta, notiser,
