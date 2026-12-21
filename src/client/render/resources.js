@@ -104,7 +104,8 @@ const ONE = {
     }
     return g;
   },
-  // Koppar: en tacka (smalare upptill) i blank metall, med en ljusare blänk på ovansidan (Gustafs önskemål 2026-12-17)
+  // Koppar: en tacka (smalare upptill) i blank metall, med en ljusare blänk på ovansidan (Gustafs önskemål 2026-12-17); polerad och
+  // speglande som kopparutrustningen (`shine`, samma färgton; Gustafs önskemål 2026-12-21)
   ingots(color) {
     const bar = geo("ingot", () => {
       const b = new THREE.CylinderGeometry(0.035, 0.05, 0.035, 4, 1);   // fyrsidig stympad pyramid
@@ -114,9 +115,9 @@ const ONE = {
     });
     const shine = geo("ingotShine", () => new THREE.BoxGeometry(0.046, 0.003, 0.11));
     const g = new THREE.Group();
-    const body = new THREE.Mesh(bar, material(color, "metal"));
+    const body = new THREE.Mesh(bar, material(color, "shine"));
     body.position.y = 0.018; body.castShadow = true;
-    const top = new THREE.Mesh(shine, material(0xf0b47a, "metal"));
+    const top = new THREE.Mesh(shine, material(0xf0b47a, "shine"));
     top.position.y = 0.036;
     g.add(body, top);
     return g;

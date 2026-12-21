@@ -261,3 +261,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   hår som krigaren.
 - Gustafs önskemål 2026-12-21 (v0.677): vikingarnas flagga är en korp i vitt på svart (Claudes egen teckning i stil med korpfanan, bara
   fågeln), i stället för torshammaren.
+- Gustafs önskemål 2026-12-21 (v0.679): koppartackorna på kartan i polerad, speglande metall (`shine`) med samma färgton (0xcd7f32);
+  kopparrustning, sköld och vapen i samma ton och stil (`COPPER` 0xcd7f32), i stället för den gyllene bronsen från v0.668.

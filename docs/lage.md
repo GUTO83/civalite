@@ -1,6 +1,6 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-21, main på v0.678, regelversion 77. Pågående spel: KBDT, UXAQ och RMNZ, alla lyfta till 76 (Gustaf 2026-12-21). 2FPR raderat 2026-12-21 (Gustafs beslut).
+Senast: 2026-12-21, main på v0.679, regelversion 77. Pågående spel: KBDT, UXAQ och RMNZ, alla lyfta till 76 (Gustaf 2026-12-21). 2FPR raderat 2026-12-21 (Gustafs beslut).
 
 ### Gjort 2026-12-19–20 (v0.636–0.649; detaljer i docs/beslut/)
 - v0.636–0.641: murar lagas drag för drag (v62), "figur" ersatt med enhetens namn (tests/enhetsnamn.mjs), stenar på kullar i kullens färg.
@@ -44,6 +44,7 @@ Senast: 2026-12-21, main på v0.678, regelversion 77. Pågående spel: KBDT, UXA
 - v0.677: vikingarnas flagga är en korp i stället för torshammaren (grafik.md).
 - v0.678 (regelversion 77): in i en egen boning kostar 1; en ny boning gör sin ruta till fält utom kulle (enheter.md, tests/egenboning.mjs).
   Inte lyft: Gustaf tillfrågad.
+- v0.679: koppartackorna polerade och speglande; kopparutrustningen åter i kopparresursens ton (grafik.md).
 - Prestanda: analys av seghet i docs/prestanda.md (2026-12-20). Gustaf: främst långsamt wifi, 5G går bra; inget ändrat. Där finns en bekräftad
   minnesläcka i `drawUnits` och förslag på åtgärder, inte beslutade.
 - Öppen fråga: hamnar i instängda polvikar (kustvatten utan väg till havet, 87 på 200 provkartor) – spärra?
