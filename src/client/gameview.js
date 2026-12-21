@@ -1256,9 +1256,9 @@ function drawHud() {
   kids.push(...destroyFortControls(unit));
   kids.push(...destroyHarborControls(unit));
   kids.push(...transferControls(unit));
-  kids.push(...claimControls(unit));
   if (myTurn() && unit.owner === seat && acts && !unitBusy(unit)) kids.push(skipButton(unit));
   if (myTurn() && unit.owner === seat) kids.push(disbandButton(unit));
+  kids.push(...claimControls(unit));   // resurser och Återkalla längst ned (Gustafs önskemål 2026-12-21)
   details.push(...panelHints.map(t => Object.assign(document.createElement("span"), { className: "hint", textContent: t })));
   showInfoWindow(title.textContent, details, "unit:" + unit.id);
   panel.replaceChildren(...groupButtons(kids));
