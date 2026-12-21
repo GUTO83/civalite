@@ -13,6 +13,7 @@ Struktur, terräng, driftsättning i detalj och nästa steg: README.md (läs bar
 
 ## Arbetssätt (Gustafs önskemål)
 - Svenska i svar, kod-kommentarer, commits och spelets texter.
+- Händelser i ett spel anges i rundor (`turn`), inte i klocktid (Gustafs önskemål 2026-12-21).
 - Små steg; fråga när beslutet är hans; föreslå nästa steg i stället för att börja på dem.
 - Modell och ansträngning (Gustafs önskemål 2026-12-16): passar den inställda modellen och ansträngningen uppgiften, kör direkt.
   Gör den inte det: rekommendera en annan modell/ansträngningsnivå innan arbetet börjar.
