@@ -37,6 +37,12 @@ let treeOpen = false, treeSel = null;
 const treeScroll = { x: 0, y: 0 };   // fönstret ritas om från grunden: behåll var man var i trädet
 const placed = new Map();            // uträknade placeringar
 const NODE_W = 150, NODE_H = 56, GAP_X = 42, GAP_Y = 12, ERA_GAP = 70, HEAD_H = 46;
+// Kort om vad en teknologi i nästa era ger, på dess ruta i trädet i stället för "Kräver …" (Gustafs önskemål 2026-12-21).
+// Får plats på en rad; annars unlocksText.
+const SHORT = { horsearchery: "Beridna bågskyttar", bronzeworking: "Koppar, spjutman", masonry: "Sten, ringmur", sailing: "Galär",
+  canoebuilding: "Kustvatten, sjöar", bridgebuilding: "Broar över floder", roadbuilding: "Vägar", horseriding: "Häst till krigare", flintknapping: "Flinta, flintyxa" };
+const shortText = (t, rules) => SHORT[t] ?? unlocksText(t, rules) ?? "";
+
 function techTree(o) {
   const rules = o.rulesVersion ?? 1;
   const all = Object.keys(TECHS).filter(t => TECHS[t].available !== false && (TECHS[t].fromRules ?? 1) <= rules);
@@ -122,9 +128,9 @@ function techTree(o) {
     ic.setAttribute("viewBox", "0 0 24 24"); ic.setAttribute("class", "tt-icon"); ic.innerHTML = TECHS[t].icon ?? "";
     const txt = el("div", "tt-text");
     txt.append(el("b", "", techName(t)), el("small", "", known ? "Klar" : now ? "Forskar nu"
-      : open && !offered.has(t) ? "Inte bland valen nu" : eraLocked ? eraLockText(t) : `${techCost(t, rules)} forskning`));   // äldre server: 3 slumpade
+      : open && !offered.has(t) ? "Inte bland valen nu" : eraLocked ? shortText(t, rules) : `${techCost(t, rules)} forskning`));   // äldre server: 3 slumpade
     node.append(ic, txt);
-    const status = txt.lastChild.textContent;
+    const status = eraLocked ? eraLockText(t) : txt.lastChild.textContent;   // i rutan under trädet står kravet kvar
     node.title = unlocksText(t, rules) || techName(t);
     info[t] = { pick, status, why: eraLocked && ERA_GATE[TECHS[t].era] === t ? eraLockText(t) : "" };
     area.append(node);

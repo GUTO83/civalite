@@ -114,3 +114,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   9 korsningar) och teknologier som hör ihop ligger i höjd med varandra. Ett tryck markerar en teknologi, kraven ett led bak, det den
   leder till ett led fram och linjerna emellan; krav från en tidigare era får då en streckad linje. Claudes val: forskningen startas med
   knappen Forska under trädet (ändrar v0.382, där ett tryck i trädet startade den direkt); där står också vad teknologin ger.
+- Gustafs önskemål 2026-12-21 (v0.669): i teknologiträdet visar rutorna för nästa eras teknologier kort vad de ger (`SHORT` i researchwindow.js,
+  t.ex. "Koppar, spjutman") i stället för "Kräver tidiga antiken …". Trycker man på en står kravet kvar i rutan under trädet. Undertexten är en rad.
