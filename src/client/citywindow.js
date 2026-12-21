@@ -268,8 +268,11 @@ export function renderCityWindow(root, o) {
         ? (city.build === repair ? "Muren har nyss anfallits: reparationen står still den här rundan." : "Boningen har nyss anfallits: bygget av muren står still den här rundan.")
         : `${wallWaitText(o.rulesVersion ?? 1)}.`));
     }
+    // ingen mur alls: efter ett anfall går det inte att börja bygga en (regelversion 75)
+    const blockedWall = !repair && city.wallHit && canBuild.some(b => city.build !== b && wallWaits(city, b, o.rulesVersion ?? 1));
     body.append(canBuild.length ? choices(canBuild) : el("div", "cw-hint", buildings.length ? "Fler byggnader kräver teknologier du inte har än."
       : "Boningen har alla byggnader som finns än."));
+    if (blockedWall) body.append(el("div", "cw-hint", city.build && wallWaits(city, city.build, o.rulesVersion ?? 1) ? "Boningen har nyss anfallits: bygget av muren står still den här rundan." : `${wallWaitText(o.rulesVersion ?? 1)}.`));
     // projekt: blir aldrig klara, ger något varje runda tills man byter (Gustafs önskemål 2026-12-13)
     body.append(el("div", "cw-sub", "Projekt"));
     const projects = el("div", "cw-choices");

@@ -210,4 +210,18 @@ assert.throws(() => setCityBuild({ ...game({ rules: 59, city: { wallHp: 3 } }), 
   // en boning som aldrig haft någon mur märks inte
   assert.equal(c(hit(at(69, { wallHp: undefined }, null)).state).wallHit, undefined);
 }
+// regelversion 75 (Gustafs beslut 2026-12-21): utan mur går det inte heller att börja bygga en efter ett anfall
+{
+  const next = st => endTurn(st, st.currentSeat).state, guard = unit(902, 1, "warrior", center), bow = unit(900, 0, "archer", around[0]);
+  const techs = base.techs.map(t => [...t, "woodworking", "masonry"]), stone = { improvements: { [around[2]]: "stone" }, improvedFor: { [around[2]]: town.id } };
+  const at = rules => { const st = game({ rules, wall: null, units: [bow, guard], techs, ...stone }); return { ...st, map: { ...st.map, resources: { [around[2]]: "stone" } } }; };
+  const set = (st, build) => () => setCityBuild(st, 1, town.id, build);
+  let st = next(hit(at(75)).state);
+  assert.equal(c(st).wallHit, true);
+  for (const build of ["palisade", "stonewall"]) assert.throws(set(st, build), /nyss anfallits/);
+  assert.doesNotThrow(set(st, "warrior"));
+  st = next(next(st));
+  assert.doesNotThrow(set(st, "stonewall"));   // (trä har boningen inte ledigt, så pallisaden prövas bara före)
+  assert.doesNotThrow(set(next(hit(at(74)).state), "stonewall"));
+}
 console.log("murar: OK");

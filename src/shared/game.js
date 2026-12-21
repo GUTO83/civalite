@@ -75,6 +75,9 @@ import { GAME_TEMPOS } from "./players.js";
 //      till andra landrutor som från vattnet annars (Gustafs beslut 2026-12-17; version 45: alla landrutor intill hamnen)
 //  45: hästar ger +1 produktion till boningen om den har minst en, som trä (productionRules i resources.js;
 //      Gustafs beslut 2026-12-17; version 44: hästar gav ingen produktion)
+//  75: har boningen anfallits sedan ägarens förra tur går det inte heller att börja bygga en mur (träpallisad eller ringmur) där det
+//      inte står någon; city.wallHit sätts vid alla anfall mot boningen (wallWaits; Gustafs beslut 2026-12-21; version 74: bara
+//      reparation och en mur som ersätter en annan)
 //  74: kontrollzonen gäller bara mellan samma slags enheter: skepp påverkas inte av landenheters zon och landenheter (även på
 //      vattnet) inte av skeppens (sameZoc; Gustafs beslut 2026-12-21; version 73: alla stridande enheters zon gällde alla)
 //  73: skepp (galären) får inte avdraget −50 % som landenheter på vattnet (inCanoe i combat.js), och ett skepp som anfaller en
@@ -156,7 +159,7 @@ import { GAME_TEMPOS } from "./players.js";
 //      första steg med alla poäng kvar (Gustafs önskemål 2026-12-15; version 28: som andra steg)
 //  28: en boning som anläggs av en bosättare med hemboning kostar den hemboningen FOUNDED_FOOD (2) mat per runda så länge båda
 //      har samma ägare (city.founder), och en bosättare kan inte överlåtas till en annan boning (Gustafs beslut 2026-12-15)
-export const RULES_VERSION = 74;
+export const RULES_VERSION = 75;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const UNIT_SIGHT = 2;   // pjäser från regelversion 49 (Gustafs beslut 2026-12-18); boningar ser fortfarande SIGHT
@@ -294,7 +297,8 @@ function repairWall(city) {
 export const REPAIR_WAIT = "Muren har nyss anfallits: den kan repareras tidigast nästa tur, om den inte anfalls igen";
 export const WALL_WAIT = "Boningen har nyss anfallits: muren kan repareras eller bytas mot en ny tidigast nästa tur, om boningen inte anfalls igen";
 // Får boningen inte arbeta på sin mur just nu (nyss anfallen)? build: reparationen, eller (regelversion 69) muren som ersätter den
-export const wallWaits = (city, build, rules = 1) => !!city.wallHit && (!!REPAIRS[build] || (rules >= 69 && !!replacedWall(city, build)));
+export const wallWaits = (city, build, rules = 1) => !!city.wallHit && (!!REPAIRS[build] || (rules >= 69 && !!replacedWall(city, build))
+  || (rules >= 75 && WALLS.includes(build)));
 export const wallWaitText = (rules = 1) => (rules >= 69 ? WALL_WAIT : REPAIR_WAIT);
 // Enhetstypen eller byggnaden som ett bygge gäller
 // Projekt (Gustafs önskemål 2026-12-13): väljs som ett bygge men blir aldrig klart – pågår tills spelaren byter. Under tiden

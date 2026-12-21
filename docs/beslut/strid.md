@@ -210,3 +210,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   ingen skada"). Skepp mot skepp som förut. Landenheters avdrag heter "På vatten" i anfallsrutan i alla spel (förut "I kanot").
 - Gustafs beslut 2026-12-21 (v0.674, regelversion 74): kontrollzonen gäller bara mellan samma slags enheter (`sameZoc`): skepp påverkas inte av
   landenheters zon, och landenheter (även i kanot eller båt) inte av skeppens. Gäller både förflyttningen och markeringen av zonen.
+- Gustafs beslut 2026-12-21 (v0.675, regelversion 75): har boningen anfallits sedan ägarens förra tur går det inte heller att börja bygga en
+  träpallisad eller ringmur där ingen mur står (`wallWaits`; `city.wallHit` sätts vid alla anfall mot boningen, även utan mur). Ett pågående
+  murbygge står still den rundan, som tidigare.
