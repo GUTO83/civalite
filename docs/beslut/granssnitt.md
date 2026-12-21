@@ -204,3 +204,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   fönster. Ett klick på boningens ruta markerar den (lilla inforutan), dubbelklick öppnar fönstret. (v0.657 öppnade det på ett klick, ångrat.)
 - Gustafs önskemål 2026-12-20 (v0.666): träbron och stenbron heter "Träbro & brygga" och "Stenbro & brygga" (`BRIDGE_KINDS`: `name`, och `def` för
   bestämd form) på byggknappar, i rutans rubrik, arbetarens status och resurslistan. I löpande förklaringar står det fortfarande "bron".
+- Gustafs önskemål 2026-12-21 (v0.672), boningens fönster: flikarna Översikt, Mat, Produktion, Resurser. Mat har stapeln, förrådet och tillväxten;
+  Översikt har förbindelsen med sätet överst, matstapeln (utan förråd och tillväxt), produktionen, muren, resurserna och sist byggnaderna, en per
+  rad och klickbara med en ruta om vad de gör (`buildingText`). Raderna "Bygger" och "Säte" är borta: under namnet står "★ Ditt säte" eller
+  "Gör till säte". Produktion visar "Produktion N per runda" överst.

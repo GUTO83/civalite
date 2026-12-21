@@ -6,7 +6,7 @@
 //   Resurser:   vad boningen har (senare: föra över till andra boningar)
 // Fönstret ritas om från grunden varje gång (render); gameview.js håller reda på läget.
 import { cityHarbor, BRIDGE_KINDS, BUILDABLE, BUILDINGS, BUILDING_LIST, PROJECT_LIST, isProject, buildInfo, cityClaims, EQUIPMENT, UNIT_TYPES, buildProblem, cityYields, cityFood, citySize, buildTurnsLeft, cityTiles, unitUpkeep, foundedUpkeep, FOUNDED_FOOD, UNIT_FOOD, FOOD_PER_SIZE, isCapital,
-  growthNeeded, growthOutlook, storeMax, buildExists, cityResourceBalance, cityResources, buildResourceProblem, resourceEffects, withoutBuildClaim, resourceProduction, sizeProduction, REPAIRS, wallWaits, wallWaitText, REPAIR_STEP_RULES, repairLeft, repairOf, wallOf, wallHp, wallMax, wallStrength, WALL_RULES, BUREAUCRACY, BUREAUCRACY_FLOOR, bureaucracyPer, bureaucracyFoodFloor, HARBOR_LINK_RULES } from "../shared/game.js";
+  growthNeeded, growthOutlook, storeMax, buildExists, cityResourceBalance, cityResources, buildResourceProblem, resourceEffects, withoutBuildClaim, resourceProduction, sizeProduction, REPAIRS, wallWaits, wallWaitText, REPAIR_STEP_RULES, repairLeft, repairOf, wallOf, wallHp, wallMax, wallStrength, WALL_RULES, BUREAUCRACY, BUREAUCRACY_FLOOR, bureaucracyPer, bureaucracyFoodFloor, HARBOR_LINK_RULES, STORE_MAX, STORE_BIG } from "../shared/game.js";
 import { resourceInfo } from "../shared/resources.js";
 import { RESOURCE_ICONS } from "./resourceicons.js";
 import { watch as watchIcon } from "./watch.js";
@@ -72,10 +72,33 @@ export function renderCityWindow(root, o) {
   close.addEventListener("click", o.onClose);
   head.append(size, close);
 
+  // Säte (Gustafs beslut 2026-12-06), under namnet (Gustafs önskemål 2026-12-21): visas, och med fler än en boning kan sätet flyttas hit (tar en tur)
+  const own = (o.cities ?? []).filter(c => c.owner === city.owner);
+  const capRow = el("div", "cw-capline");
+  if (isCapital(own, city)) capRow.append(el("span", "cw-capital", "★ Ditt säte"));
+  else if (city.capitalPending) {
+    const undo = el("button", "cw-link", "Ångra");
+    undo.type = "button";
+    undo.disabled = !myTurn;
+    undo.addEventListener("click", () => o.onCapital?.(null));
+    const right = el("span", "", "Flyttas hit när din nästa tur börjar · ");
+    right.append(undo);
+    capRow.append(right);
+  } else if (own.length > 1 && !myTurn) {
+    // inte ens tur: knappen gick inte att trycka på men såg likadan ut (Gustafs önskemål 2026-12-15)
+    capRow.append(el("span", "cw-muted", "Kan bli säte på din tur"));
+  } else if (own.length > 1) {
+    const move = el("button", "cw-link", "Gör till säte");
+    move.type = "button";
+    move.disabled = !myTurn;
+    move.title = "Sätet flyttas hit när din nästa tur börjar";
+    move.addEventListener("click", () => o.onCapital?.(city.id));
+    capRow.append(move);
+  }
   // Flikar
   const tabs = el("div", "cw-tabs");
   tabs.setAttribute("role", "tablist");
-  for (const [id, label] of [["overview", "Översikt"], ["production", "Produktion"], ["resources", "Resurser"]]) {
+  for (const [id, label] of [["overview", "Översikt"], ["food", "Mat"], ["production", "Produktion"], ["resources", "Resurser"]]) {
     const b = el("button", id === tab ? "on" : "", label);
     b.type = "button";
     b.setAttribute("role", "tab");
@@ -152,6 +175,12 @@ export function renderCityWindow(root, o) {
       body.append(el("div", "cw-hint", "Återkallar du ett anspråk blir resursen ledig om 3 rundor; då försvinner utrustningen eller rivs byggnaden."));
     }
   } else if (tab === "production") {
+    // hur mycket boningen producerar (Gustafs önskemål 2026-12-21)
+    const per = el("div", "cw-facts"), perRow = el("div", "cw-row"), perTitle = el("span", "amount");
+    perTitle.append(icon("production"), el("span", "", "Produktion"));
+    perRow.append(perTitle, el("span", "", `${num(y.production)} per runda`));
+    per.append(perRow);
+    body.append(per);
     // Pågående bygge
     const now = el("div", "cw-now");
     if (city.build && isProject(city.build)) {
@@ -263,6 +292,8 @@ export function renderCityWindow(root, o) {
     // byta eller avbryta ett pågående bygge nollställer produktionen (Gustafs beslut 2026-12-05)
     if (city.build) body.append(el("div", "cw-hint", "Byter du bygge går produktionen förlorad och det nya börjar från noll."));
   } else {
+    // Översikt, och Mat med förråd och tillväxt (Gustafs önskemål 2026-12-21: Mat egen flik; i Översikt bara stapeln)
+    const full = tab === "food";
     // Mat: hela stapeln är det som produceras, den röda delen det som äts, resten överskottet
     const unitFood = unitUpkeep(o.units, city, o.rulesVersion ?? 1);   // enheterna kostar 1 mat var (Gustafs beslut 2026-12-06)
     const daughterFood = foundedUpkeep(o.cities, city, o.rulesVersion ?? 1);   // regelversion 28: 2 mat per boning dess bosättare anlagt
@@ -318,8 +349,10 @@ export function renderCityWindow(root, o) {
       : out.kind === "starve" ? `Brist på mat – ${loss} när din nästa tur börjar`
       : out.kind === "shrink" ? (out.rounds === 1 ? "Krymper när din nästa tur börjar – maten räcker inte" : `Krymper om ${out.rounds} rundor – maten räcker inte`)
       : food.surplus < 0 ? "Maten räcker inte, men storlek 1 är minst" : "Står still – inget överskott";
-    foodBox.append(top, bar, legend, ...storeParts, growRow, growBar, el("div", ["shrink", "starve", "draw"].includes(out.kind) ? "cw-lack" : "cw-muted", growText));
-    body.append(foodBox);
+    if (full) {
+      foodBox.append(top, bar, legend, ...storeParts, growRow, growBar, el("div", ["shrink", "starve", "draw"].includes(out.kind) ? "cw-lack" : "cw-muted", growText));
+      body.append(foodBox);
+    } else foodBox.append(top, bar, legend);
 
     const facts = el("div", "cw-facts");
     const prodRow = el("div", "cw-row");
@@ -335,51 +368,15 @@ export function renderCityWindow(root, o) {
     if (prodSize) prodSize.append(el("span", "", "varav storlek"), el("span", "", `+${bySize}`));
     const prodLoss = y.bureaucracy ? el("div", "cw-row cw-muted") : null;
     if (prodLoss) prodLoss.append(el("span", "", "byråkrati"), el("span", "cw-lack", `−${num(y.bureaucracy)}`));
-    const buildRow = el("div", "cw-row");
-    const buildText = city.build ? (isProject(city.build) ? `${buildInfo(city.build).name} (projekt)`
-      : `${buildInfo(city.build).name}, ${whenText(buildTurnsLeft(map, city, speed, o.blocked, res, o.rulesVersion ?? 1, loose))}`) : "Inget – välj under Produktion";
-    const link = el("button", "cw-link", buildText);
-    link.type = "button";
-    link.addEventListener("click", () => o.onTab("production"));
-    buildRow.append(el("span", "", "Bygger"), link);
-    facts.append(prodRow, ...(prodSize ? [prodSize] : []), ...(prodFrom ? [prodFrom] : []), ...(prodLoss ? [prodLoss] : []), buildRow);
+    facts.append(prodRow, ...(prodSize ? [prodSize] : []), ...(prodFrom ? [prodFrom] : []), ...(prodLoss ? [prodLoss] : []));
     if ((o.rulesVersion ?? 1) >= WALL_RULES && wallOf(city)) {   // murens hälsa och styrka
       const row = el("div", "cw-row"), hp = wallHp(city);
       row.append(el("span", "", BUILDINGS[wallOf(city)].name), el("span", hp ? "" : "cw-lack", hp ? `Hälsa ${hp} av ${wallMax(city)} · styrka ${wallStrength(o, city)}` : "Nedslagen"));
       facts.append(row);
     }
-    if (city.buildings?.length) {   // byggnader boningen har
-      const hasRow = el("div", "cw-row");
-      const named = b => { const l = city.buildingLoss?.[b]; return (BUILDINGS[b]?.name ?? b) + (l ? ` (rivs om ${l.lost} ${l.lost === 1 ? "runda" : "rundor"})` : ""); };
-      hasRow.append(el("span", "", "Byggnader"), el("span", "", city.buildings.map(named).join(", ")));
-      facts.append(hasRow);
-    }
-    // Säte (Gustafs beslut 2026-12-06): visas, och med fler än en boning kan sätet flyttas hit (tar en tur)
-    const own = (o.cities ?? []).filter(c => c.owner === city.owner);
-    const capRow = el("div", "cw-row");
-    if (isCapital(own, city)) capRow.append(el("span", "", "Säte"), el("span", "", "★ Ditt säte"));
-    else if (city.capitalPending) {
-      const undo = el("button", "cw-link", "Ångra");
-      undo.type = "button";
-      undo.disabled = !myTurn;
-      undo.addEventListener("click", () => o.onCapital?.(null));
-      const right = el("span", "", "Flyttas hit när din nästa tur börjar · ");
-      right.append(undo);
-      capRow.append(el("span", "", "Säte"), right);
-    } else if (own.length > 1 && !myTurn) {
-      // inte ens tur: knappen gick inte att trycka på men såg likadan ut (Gustafs önskemål 2026-12-15)
-      capRow.append(el("span", "", "Säte"), el("span", "cw-muted", "Kan flyttas hit på din tur"));
-    } else if (own.length > 1) {
-      const move = el("button", "cw-link", "Gör till säte");
-      move.type = "button";
-      move.disabled = !myTurn;
-      move.title = "Sätet flyttas hit när din nästa tur börjar";
-      move.addEventListener("click", () => o.onCapital?.(city.id));
-      capRow.append(el("span", "", "Säte"), move);
-    }
-    if (capRow.childElementCount) facts.append(capRow);
-    // Förbindelsen med sätet (regelversion 56); i sätet: hur många boningar som saknar den
-    if (o.loose && own.length > 1) {
+    // Förbindelsen med sätet (regelversion 56); i sätet: hur många boningar som saknar den. Överst (Gustafs önskemål 2026-12-21)
+    const link = el("div", "cw-facts");
+    if (!full && o.loose && own.length > 1) {
       const row = el("div", "cw-row"), off = o.loose.includes(city.id), capital = isCapital(own, city);
       const right = el("span", (capital ? loose : off) ? "cw-lack" : "", capital ? (loose ? `${loose} av ${own.length - 1} saknar förbindelse ` : "Alla är sammanknutna ")
         : off ? "Saknas " : "Sammanknuten ");
@@ -389,15 +386,36 @@ export function renderCityWindow(root, o) {
       info.addEventListener("click", e => { e.stopPropagation(); o.onInfo?.(info, bureaucracyText(o)); });
       right.append(info);
       row.append(el("span", "", capital ? "Boningar" : "Förbindelse med sätet"), right);
-      facts.append(row);
+      link.append(row);
     }
-    body.append(facts);
+    if (full) return finish();
+    if (link.childElementCount) body.append(link);
+    body.append(foodBox, facts);
     body.append(el("div", "cw-sub", "Resurser"), resourceGrid());
+    // byggnaderna, en per rad; tryck: vad den gör (Gustafs önskemål 2026-12-21)
+    if (city.buildings?.length) {
+      body.append(el("div", "cw-sub", "Byggnader"));
+      const list = el("div", "cw-facts");
+      for (const b of city.buildings) {
+        const l = city.buildingLoss?.[b], item = el("button", "cw-row cw-building");
+        item.type = "button";
+        const name = el("span", "cw-claim"), pic = el("span", "cw-claim-icon");
+        pic.innerHTML = BUILDINGS[b]?.icon ? `<svg viewBox="0 0 24 24">${BUILDINGS[b].icon}</svg>` : "";
+        name.append(pic, BUILDINGS[b]?.name ?? b);
+        item.append(name, el("span", l ? "cw-lack" : "cw-muted", l ? `rivs om ${l.lost} ${l.lost === 1 ? "runda" : "rundor"}` : "ⓘ"));
+        item.addEventListener("click", e => { e.stopPropagation(); o.onInfo?.(item, buildingText(b, city, o)); });
+        list.append(item);
+      }
+      body.append(list);
+    }
   }
 
-  box.append(head, tabs, body);
+  return finish();
+  function finish() {
+  box.append(head, ...(capRow.childElementCount ? [capRow] : []), tabs, body);
   root.replaceChildren(box);
   root.hidden = false;
+  }
 }
 
 // Boningarna utan förbindelse med sätet, "Rom, Pisa och Milano"
@@ -412,6 +430,18 @@ const bureaucracyText = o => [
   "", "Så knyter du samman en boning med sätet:", "• Bygg väg hela vägen mellan dem, gärna via andra egna boningar.",
   "• Eller använd floden: båda ligger vid samma flod, eller har väg till en bro över den.",
   ...((o.rulesVersion ?? 1) >= HARBOR_LINK_RULES ? ["• Eller över vattnet: en egen hamn i varje ände. Ligger boningen inte intill hamnen behövs väg från boningen till rutan som bryggan går ut från."] : [])].join("\n");
+
+// Vad en byggnad gör, i den lilla rutan när man trycker på den (Gustafs önskemål 2026-12-21)
+function buildingText(b, city, o) {
+  const info = BUILDINGS[b], held = info?.needs ? ` Håller 1 ${(resourceInfo(info.needs)?.name ?? info.needs).toLowerCase()} från boningen.` : "";
+  if (b === "palisade" || b === "stonewall") {
+    const hp = (o.rulesVersion ?? 1) >= WALL_RULES ? ` Hälsa ${wallHp(city)} av ${wallMax(city)}, styrka ${wallStrength(o, city)}.` : "";
+    return `${info.name}: en mur runt boningen som skyddar den mot anfall; ett anfall träffar muren och försvararen var för sig.${hp} En ny mur ersätter den som står.${held}`;
+  }
+  if (b === "granary") return `${info.name}: matförrådet rymmer ${STORE_BIG} i stället för ${STORE_MAX}, så att boningen klarar längre perioder av brist på mat.${held}`;
+  if (b === "toolshed") return `${info.name}: +${info.production} produktion per runda.${held}`;
+  return (info?.name ?? b) + "." + held;
+}
 
 // Texten i konsumtionens infosymbol: vad som äter boningens mat och vad man kan göra åt det
 function consumptionText(city, o, unitFood, daughterFood, bureaucracy = 0) {
