@@ -275,3 +275,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   kommer längst från floden. Utan flod står de som förut (resursen uppe till vänster, byggnaden uppe till höger); flaggan följer
   byggnaden. På kullar ersätter det campAt:s egen flykt från floden.
 - Gustafs önskemål 2026-12-21 (v0.686): landenheten på galärens däck står framför seglet, mot fören (z 0,27), i stället för bakom masten.
+- Gustafs önskemål 2026-12-21 (v0.687): när en egen landenhet går ombord hoppar den i en hög båge upp på däcket framför seglet och krymper
+  till sin däcksstorlek (`jumpAboard` i gameview.js), i stället för att få en kanot och ro ut. Gäller egna drag; uppspelningen av andras
+  drag är som förut.

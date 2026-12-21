@@ -11,7 +11,7 @@ import { buildTerrain, makeSelectionRing, LAND_TOP, surfaceHeight } from "./rend
 import { makeUnit, setAfloat, putAboard, makeDust, addTorch, makeCityPiece, makePalisade, makeStoneWall, makeHarbor, makeHarborWreck, makePillageRuins, makeFlag, makeNamePlate, PLATE_OUT, addHealthBar, addWallBar, addStrengthBadge, addFortifyShield, animateShields, onModelsLoaded, makeArrow, PLAYER_COLORS } from "./render/models.js";
 import { makeTileMark, makeLandingArrow, makeFootRing, pulseFootRing, makeMoveGlow, pulseMoveGlow } from "./render/markers.js";
 import { buildBorders, disposeBorders } from "./render/borders.js";
-import { setLoop, updateMotions } from "./render/motions.js";
+import { setLoop, playOnce, updateMotions } from "./render/motions.js";
 import { sleep, glide, stepTo, lunge, shoot, growIn, point, tween } from "./render/animate.js";
 import { reachableTiles, movesLeft, maxMoves, UNIT_TYPES, tileYields, tileMoveCost, hasRiver, hasFreshWater,
   foundCityProblem, cityYields, cityTerritory, borderOwners, citySize, CITY_NAME_MAX, buildTurnsLeft, speedFactor,
@@ -2730,6 +2730,8 @@ async function walkOwn(unitId, path) {
   model.scale.setScalar(1.3);   // full storlek om den delade ruta
   for (let n = 1; n < path.length; n++) {
     const step = path[n], float = onWater(path[n - 1]) && onWater(step);   // vatten till vatten: flyter
+    const ship = n === path.length - 1 && !onWater(path[n - 1]) ? boardingShip(unitId, step) : null;
+    if (ship) { await jumpAboard(model, ship, token); break; }   // går ombord: hoppar upp på däck i stället för att ro ut
     setAfloat(model, onWater(step), 450);   // ut på vattnet: sockeln blir en båt (och tillbaka i land)
     afloatSize(model, onWater(step));
     await stepTo(model, nearX(standPoint(step), model.position.x), token, null, { float });
@@ -2738,6 +2740,39 @@ async function walkOwn(unitId, path) {
   const pending = walking.pending;
   walking = null;
   if (pending) showGame(...pending);
+}
+
+// Skeppet (figuren på kartan) som en egen landenhet går ombord på när den kliver ut på rutan, annars null
+function boardingShip(unitId, [q, r]) {
+  const pv = shown.data.view, unit = pv.units.find(u => u.id === unitId);
+  if (!unit || UNIT_TYPES[unit.type]?.naval) return null;
+  // räckvidden säger vilket skepp (board); saknas den: bara ute på vattnet (i en hamn kan den lika gärna gå in i boningen)
+  const board = shown.reach?.get(tileIndex(q, r))?.board;
+  const ship = board != null ? pv.units.find(u => u.id === board)
+    : onWater([q, r]) ? pv.units.find(u => u.owner === unit.owner && u.q === q && u.r === r && UNIT_TYPES[u.type]?.cargo) : null;
+  return ship ? shown.pieces?.children.find(m => m.userData.unitId === ship.id && m.getObjectByName("ship")) ?? null : null;
+}
+// Går ombord (Gustafs önskemål 2026-12-21): vänder sig mot skeppet och hoppar i en hög båge upp på däcket, framför seglet,
+// och krymper samtidigt till sin storlek där (putAboard); sockeln försvinner när den landar. Förut fick den en kanot och rodde ut.
+async function jumpAboard(model, ship, token) {
+  const deck = ship.getObjectByName("ship"), probe = new THREE.Object3D();
+  putAboard(ship, probe);   // samma plats och storlek som enheten får på däck
+  ship.updateMatrixWorld(true);
+  const to = probe.getWorldPosition(new THREE.Vector3()), size = probe.getWorldScale(new THREE.Vector3()).x;
+  deck.remove(probe);
+  nearX(to, model.position.x);
+  const from = model.position.clone(), size0 = model.scale.x;
+  const goal = Math.atan2(to.x - from.x, to.z - from.z), turn0 = model.rotation.y;
+  const diff = Math.atan2(Math.sin(goal - turn0), Math.cos(goal - turn0));
+  await tween(200, k => { model.rotation.y = turn0 + diff * k; }, token);
+  playOnce(model, "walk", 520);
+  await Promise.all([
+    glide(model, from, to, 520, token, { hop: 0.45 }),
+    tween(520, k => model.scale.setScalar(size0 + (size - size0) * k), token),
+  ]);
+  const foot = model.getObjectByName("base");
+  if (foot) foot.visible = false;
+  await sleep(250, token);
 }
 
 // Anfall: figuren gör ett utfall mot fienden och tillbaka (en bågskytt skjuter en pil) medan
