@@ -95,6 +95,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs val 2026-12-22 (v0.710): kustvatten och hav tonar över i varandra, både färg och vågor (`mixAt` i `addWater`, render/terrain.js;
   bredden styrs av `BLEND_P`). Sjöar är inte med, och i dunklet byts färgen fortfarande vid rutans kant. Bortvalda: smalare, ännu
   bredare och oregelbunden övergång.
+  v0.761: smalare övergång, `BLEND_P` 3,2 i stället för 1,9, för att havet ska synas med kustvatten på båda sidor (Gustafs val efter provbild).
 - Gustafs beslut 2026-12-05 (v0.191): en liten flagga i ägarens färg står bredvid förädlingens byggnad på varje förädlad ruta (tunn stång
   med en vimpel; `makeFlag` i models.js). Ägaren är boningen rutan ger sin resurs till (`improvementOwner`); andra spelares flaggor syns
   också. Följer kullar.

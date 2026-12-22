@@ -19,10 +19,6 @@ murar men svag mot enheter), eftersom den blir klar först i KBDT. Regeländring
 - Ny teknologi i en era höjer 80 %-kravet för nästa: kolla före lyft av spel att ingen faller tillbaka en era (`playerEra`).
 - Symboler till teknologier: visa 3–4 förslag i en bild, stort och i 26 px på mörk bakgrund, och vänta på hans val.
 
-**Pausat** (Gustaf 2026-12-22: "avvakta med det"): smalare övergång från kustvatten till hav, för att havet är svårt att se med kustvatten på båda
-sidor. Var: `BLEND_P` (och `BLEND_R`) i `addWater`, src/client/render/terrain.js; högre `BLEND_P` ger smalare övergång. Nu 1,9 (v0.710, då han
-valde bort en smalare). Visa en havsruta med kustvatten på båda sidor, några värden bredvid varandra. Passar Sonnet.
-
 **Så arbetar Gustaf** (utöver CLAUDE.md)
 - En chatt per område: småsaker i samma område tas i samma chatt, ny chatt vid byte av område. Förra chatten: teknologier och eror.
 - Utseende: han väljer gärna bland förslag. Först korta förslag i text, sedan provbilder av alternativen i en samlad bild med rubriker
@@ -32,6 +28,7 @@ valde bort en smalare). Visa en havsruta med kustvatten på båda sidor, några 
 **Kamerareglagen på iPhone:** fungerar sedan v0.731 (Gustaf 2026-12-22).
 
 **Gustaf har inte sagt hur det blev**
+- v0.761 smalare övergång mellan kustvatten och hav (`BLEND_P` 3,2): vald efter provbild, inte kommenterad i spelet.
 - v0.750–0.758: skott på civila, nya eror, teknologier, symboler och välkomstrutor: testade i koden, inte sedda i spelet av Claude.
 - v0.736 skuggorna borttagna för att spelet hackade på hans iPhone 16 (docs/prestanda.md): inte bekräftat att det blev mjukare.
 - v0.733 ljusare hud för zuluerna och Egypten (Gustafs val efter provbild): inte sett i spelet.

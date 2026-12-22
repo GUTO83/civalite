@@ -726,7 +726,7 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
   // Kustvatten och hav tonar över i varandra: varje punkt får färg och vågor från alla vattenrutor inom BLEND_R, viktade efter
   // avståndet till rutornas mitt. BLEND_R når aldrig längre än till grannrutorna, så att två rutor räknar lika längs sin kant.
   // Lägre BLEND_P ger bredare övergång. Sjöar är inte med.
-  const BLEND_R = 1.7, BLEND_P = 1.9;
+  const BLEND_R = 1.7, BLEND_P = 3.2;
   const seaColor = new Map();   // ruta -> färgen
   const addWater = (i, x, z, t, color) => {
     const near = t === "lake" ? [] : grid.neighbors(i).filter(({ j }) => seaColor.has(j) && map.terrain[j] !== "lake").map(({ d, j }) => {
