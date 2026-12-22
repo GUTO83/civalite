@@ -681,9 +681,11 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
     const avoid = [...(map.resources?.[i] ? [{ ...sp.res, r: 0.2 }] : []), ...(builtKind(i) != null ? [{ ...sp.build, r: 0.27 }] : [])];
     const open = grid.neighbors(i).filter(({ j }) => !(j !== undefined && map.terrain[j] != null && isShown(j)
       && terrainInfo(map.terrain[j]).look?.decor === "dunes" && !cityTiles.has(j))).map(({ d }) => d);
-    const riverGap = (lx, lz) => river.reduce((m, [px, pz]) => Math.min(m, Math.hypot(lx - px, lz - pz)), Infinity);
+    const gap = (lx, lz) => river.reduce((m, [px, pz]) => Math.min(m, Math.hypot(lx - px, lz - pz)), Infinity);
+    const lines = riverLines.get(i);
     const height = (lx, lz) => {
-      let m = smooth(RIVER_W / 2 + 0.04, RIVER_W / 2 + 0.18, riverGap(lx, lz));
+      let m = smooth(RIVER_W / 2 + 0.04, RIVER_W / 2 + 0.18, gap(lx, lz));   // floden och vägen
+      if (lines) m *= smooth(CH_TOP - 0.04, CH_TOP + 0.14, distToLines(lines, lx, lz));   // vågorna börjar ovanför slänten
       for (const d of open) m *= smooth(0, 0.22, EDGE_R - (lx * EDGE_N[d][0] + lz * EDGE_N[d][1]));
       for (const o of avoid) m *= smooth(o.r * 0.7, o.r + 0.1, Math.hypot(lx - o.x, lz - o.z));
       m *= 0.45 + 0.55 * smooth(0.4, 0.62, Math.hypot(lx, lz));
@@ -691,16 +693,25 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
     };
     duneAt.set(i, height);
     const base = new THREE.Color(tone(color)), N = 14;
+    const sand = h => { const light = 0.87 + 0.27 * h / DUNE_HIGH; return [base.r * light, base.g * light, base.b * light]; };   // ljusare på krönen, mörkare i dalarna
+    // med flod: sanden, slänten och fåran är en enda yta, så att kanten blir mjuk (rättat 2026-12-22; förut hoppade sanden över hela
+    // trianglar vid floden, och kanten blev ett sågblad). Dubbelt så fin delning, så att hörnen möter grannrutans sand.
+    if (lines) {
+      addSurface(i, x, z, 2 * N, (lx, lz) => {
+        const h = height(lx, lz);
+        return [h - 0.003 + channelAt(i, lx, lz).h, bankColor(i, lx, lz, sand(h))];
+      });
+      return;
+    }
     const corner = k => [Math.cos(Math.PI / 2 + k * Math.PI / 3), Math.sin(Math.PI / 2 + k * Math.PI / 3)];
     for (let k = 0; k < 6; k++) {
       const [ax, az] = corner(k), [bx, bz] = corner(k + 1);
       const at = (u, v) => [(ax * u + bx * v) / N, (az * u + bz * v) / N];
       const tri = pts => {
-        if (pts.some(([lx, lz]) => riverGap(lx, lz) < RIVER_W / 2 + 0.03)) return;   // fåran får vara öppen
         for (const [lx, lz] of pts) {
-          const h = height(lx, lz), light = 0.87 + 0.27 * h / DUNE_HIGH;   // ljusare på krönen, mörkare i dalarna
+          const h = height(lx, lz);
           dunePos.push(x + lx, y + h, z + lz);
-          duneCol.push(base.r * light, base.g * light, base.b * light);
+          duneCol.push(...sand(h));
           duneTiles.push(i);
         }
       };
@@ -838,7 +849,7 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
         riverPts.push(...pts);
       }
       if (look.decor === "grass") addField(i, x, z);
-      else if (look.decor !== "hills") addRiverLand(i, x, z, landColor);   // kullar får fåran i addHill
+      else if (look.decor !== "hills" && (look.decor !== "dunes" || cityTiles.has(i))) addRiverLand(i, x, z, landColor);   // kullar får fåran i addHill, öknen i addDunes
       // källan är en rund prick som floden rinner ut ur; där flera flöden möts en pöl som binder ihop
       if (ends.length !== 2) {
         const pr = RIVER_W * (ends.length === 1 ? 0.8 : 0.55);
@@ -1124,7 +1135,7 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
       const [ax, az] = corner(k), [bx, bz] = corner(k + 1);
       if (!riverLines.has(i) && !duneAt.has(i) && !waterAt.has(i)) { lines.push(x + ax, y, z + az, x + bx, y, z + bz); continue; }
       // med flod följer linjen fåran där floden går över kanten
-      const S = 12, at = s => { const lx = ax + (bx - ax) * s / S, lz = az + (bz - az) * s / S; return [x + lx, y + ((duneAt.get(i) ?? waterAt.get(i))?.(lx, lz) ?? channelAt(i, lx, lz).h), z + lz]; };
+      const S = 12, at = s => { const lx = ax + (bx - ax) * s / S, lz = az + (bz - az) * s / S; return [x + lx, y + ((duneAt.get(i) ?? waterAt.get(i))?.(lx, lz) ?? 0) + channelAt(i, lx, lz).h, z + lz]; };
       for (let s = 0; s < S; s++) lines.push(...at(s), ...at(s + 1));
     }
   }
