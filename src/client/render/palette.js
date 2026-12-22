@@ -41,7 +41,9 @@ export const COLORS = {
     waterFallback: 0x3c8fbf, landFallback: 0x9a9a8e,   // om en terrängtyp saknar färger
     gridLines: 0x1d2a14,
     unexplored: [0xe3d5b4, 0xdccdab, 0xe8dbbd], unexploredGlow: 0x5e5444,
-    fogTint: [0.27, 0.3, 0.38],                   // dunkel (mörkare, Gustafs beslut 2026-12-04): färgen gångras med detta (mörkare, blåare)
+    // dunkel (Gustafs val 2026-12-22, förut blåare): nästan svart och ofärgad, så att kustvatten i dunklet inte liknar djupt hav.
+    // Ljusheten gånger light plus lift, med andelen color kvar av den egna färgen
+    fog: { light: 0.09, lift: 0.004, color: 0.035 },
     selection: 0xfff4c2,                          // ramen runt rutan i rutinfon
   },
   // figurerna (models.js)

@@ -189,10 +189,20 @@ function makeJetty(dx, dz, length, wy, stone) {
 }
 
 // Dunklets ton: det man inte ser just nu blir mörkare och lite blåare
-const FOG_TINT = new THREE.Color(...T.fogTint), WHITE = new THREE.Color(1, 1, 1);
+// Färgen c i dunkel (c ändras)
+function greyed(c) {
+  const { light, lift, color } = T.fog, v = (0.3 * c.r + 0.59 * c.g + 0.11 * c.b) * light + lift;
+  return c.setRGB(c.r * color + v * (1 - color), c.g * color + v * (1 - color), c.b * color + v);
+}
+// Instans- och hörnfärger gångras med materialets färg (floderna är blå i materialet): räkna fram den färg c som,
+// gångrad med materialets färg m, blir dunklad
+function greyedUnder(c, m) {
+  greyed(c.multiply(m));   // utan nya objekt: körs för varje hörn i dunklet
+  return c.setRGB(c.r / Math.max(m.r, 1e-3), c.g / Math.max(m.g, 1e-3), c.b / Math.max(m.b, 1e-3));
+}
 const darkMats = new Map();
 function darkMaterial(m) {
-  if (!darkMats.has(m)) { const d = m.clone(); d.color = m.color.clone().multiply(FOG_TINT); darkMats.set(m, d); }
+  if (!darkMats.has(m)) { const d = m.clone(); greyed(d.color); darkMats.set(m, d); }
   return darkMats.get(m);
 }
 
@@ -1106,16 +1116,16 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
       if (o.isInstancedMesh && o.userData.tiles && o.material !== MAT.cloud) {
         o.userData.tiles.forEach((t, k) => {
           c.set(o.userData.colors[k]);
-          if (dim(t)) c.multiply(FOG_TINT);
+          if (dim(t)) greyedUnder(c, o.material.color);
           o.setColorAt(k, c);
         });
         if (o.instanceColor) o.instanceColor.needsUpdate = true;
       } else if (o.userData.vertexTiles) {
         const col = o.geometry.attributes.color, base = o.userData.baseColors;
         o.userData.vertexTiles.forEach((t, v) => {
-          const f = dim(t) ? FOG_TINT : WHITE;
-          const b = base ? [base[v * 3], base[v * 3 + 1], base[v * 3 + 2]] : [1, 1, 1];
-          col.setXYZ(v, b[0] * f.r, b[1] * f.g, b[2] * f.b);
+          if (base) c.setRGB(base[v * 3], base[v * 3 + 1], base[v * 3 + 2]); else c.setRGB(1, 1, 1);
+          if (dim(t)) greyedUnder(c, o.material.color);
+          col.setXYZ(v, c.r, c.g, c.b);
         });
         col.needsUpdate = true;
       } else if (o.userData.fogTile != null) {

@@ -80,6 +80,9 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs val 2026-12-22 (v0.704): vid bron finns också en brygga med T-ände (`makeJetty` i render/terrain.js), tätt intill och
   parallell med bron, i trä (vid stenbro i stenfärg). Båten ligger fritt en bit ut, längre från bron än förut. Ingen stig ned till
   bryggan (provad och bortvald).
+- Gustafs val 2026-12-22 (v0.705, ändrar 2026-12-04): dunklet är nästan svart och ofärgat (`fog` i palette.js, `greyed` i
+  render/terrain.js) i stället för mörkblått, för att nedtonat kustvatten liknade djupt hav. Bortvalda: gråare varianter, en
+  linje vid siktgränsen och snedstreck.
 - Gustafs beslut 2026-12-05 (v0.191): en liten flagga i ägarens färg står bredvid förädlingens byggnad på varje förädlad ruta (tunn stång
   med en vimpel; `makeFlag` i models.js). Ägaren är boningen rutan ger sin resurs till (`improvementOwner`); andra spelares flaggor syns
   också. Följer kullar.
