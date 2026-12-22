@@ -3,13 +3,18 @@
 // hamnar på sidan, efter spelarens egen era (useCityWords). Texter om en annan spelares boning går genom placeText(text, ägare).
 const FORMS = { "": "stad", s: "stads", en: "staden", ens: "stadens", ar: "städer", ars: "städers", arna: "städerna", arnas: "städernas" };
 const WORD = /(?<![a-zåäö])(hem|moder)?boning(arnas|arna|ars|ar|ens|en|s)?(?![a-zåäö])/gi;
+// Projekten får nya namn från samma era (Gustafs önskemål 2026-12-22). Koden och reglerna skriver de gamla.
+const PROJECT_WORDS = { "samla mat": "odla mat", "byäldste tänker": "de vise filosoferar" };
+const PROJECT = new RegExp(Object.keys(PROJECT_WORDS).join("|"), "gi");
+const SWAPPABLE = /boning|samla mat|byäldste tänker/i;
+const capital = (from, to) => (from[0] === from[0].toUpperCase() ? to[0].toUpperCase() + to.slice(1) : to);
 
 // names: namn som spelarna själva valt och som ska stå orörda
 export function cityWords(text, names = []) {
   const swap = s => s.replace(WORD, (all, pre = "", end = "") => {
     const word = pre.toLowerCase() + FORMS[end.toLowerCase()];
-    return all[0] === all[0].toUpperCase() ? word[0].toUpperCase() + word.slice(1) : word;
-  });
+    return capital(all, word);
+  }).replace(PROJECT, all => capital(all, PROJECT_WORDS[all.toLowerCase()]));
   const keep = names.filter(n => n && /boning/i.test(n) && text.includes(n)).sort((a, b) => b.length - a.length);
   if (!keep.length) return swap(text);
   const parts = new RegExp(`(${keep.map(n => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})`);
@@ -20,14 +25,14 @@ const ATTRS = ["title", "aria-label", "placeholder"];
 let on = false, names = [], eras = [], observer = null;
 const isTown = seat => !!eras[seat] && eras[seat] !== "stone";
 function fixText(n) {
-  if (!/boning/i.test(n.data) || /^(SCRIPT|STYLE|TEXTAREA)$/.test(n.parentNode?.nodeName ?? "")) return;
+  if (!SWAPPABLE.test(n.data) || /^(SCRIPT|STYLE|TEXTAREA)$/.test(n.parentNode?.nodeName ?? "")) return;
   const s = cityWords(n.data, names);
   if (s !== n.data) n.data = s;
 }
 function fixAttrs(el) {
   for (const a of ATTRS) {
     const v = el.getAttribute(a);
-    if (v && /boning/i.test(v)) { const s = cityWords(v, names); if (s !== v) el.setAttribute(a, s); }
+    if (v && SWAPPABLE.test(v)) { const s = cityWords(v, names); if (s !== v) el.setAttribute(a, s); }
   }
 }
 function fix(node) {

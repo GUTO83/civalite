@@ -34,4 +34,6 @@ assert.equal(cityWords("Boning · Min Boning (1) växer", ["Min Boning (1)", "Ro
     assert.deepEqual(v.cities.map(c => [c.owner, c.name]), [[0, "Boning 11"], [1, "Stad 12"]]);
   }
 }
+// projekten byter namn från samma era (2026-12-22)
+assert.equal(cityWords("Samla mat, Byäldste tänker"), "Odla mat, De vise filosoferar");
 console.log("stadsord: OK");

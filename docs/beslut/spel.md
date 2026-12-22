@@ -275,3 +275,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-22 (v0.701): ny civilisation USA (`usa`). Claudes val: förenklad flagga och 20 boningsnamn (Washington
   först). Inga egna egenskaper eller utseenden.
 - Gustafs önskemål 2026-12-22 (v0.702): USA:s flagga är en vit stjärna på mörkblått.
+- Gustafs önskemål 2026-12-22 (v0.703): från tidiga antiken heter projektet Samla mat "Odla mat" och Byäldste tänker "De vise
+  filosoferar" (bara texten, efter spelarens egen era; words.js).
