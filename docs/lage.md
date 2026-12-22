@@ -1,6 +1,6 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-22, main på v0.688, regelversion 78. Pågående spel: KBDT, UXAQ och RMNZ, alla lyfta till 78 (Gustaf 2026-12-21). 2FPR raderat 2026-12-21 (Gustafs beslut).
+Senast: 2026-12-22, main på v0.689, regelversion 78. Pågående spel: KBDT, UXAQ och RMNZ, alla lyfta till 78 (Gustaf 2026-12-21). 2FPR raderat 2026-12-21 (Gustafs beslut).
 
 ### Gjort 2026-12-19–20 (v0.636–0.649; detaljer i docs/beslut/)
 - v0.636–0.641: murar lagas drag för drag (v62), "figur" ersatt med enhetens namn (tests/enhetsnamn.mjs), stenar på kullar i kullens färg.

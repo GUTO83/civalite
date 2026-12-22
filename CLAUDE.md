@@ -15,8 +15,10 @@ Struktur, terräng, driftsättning i detalj och nästa steg: README.md (läs bar
 - Svenska i svar, kod-kommentarer, commits och spelets texter.
 - Händelser i ett spel anges i rundor (`turn`), inte i klocktid (Gustafs önskemål 2026-12-21).
 - Små steg; fråga när beslutet är hans; föreslå nästa steg i stället för att börja på dem.
-- Modell och ansträngning (Gustafs önskemål 2026-12-16): passar den inställda modellen och ansträngningen uppgiften, kör direkt.
-  Gör den inte det: rekommendera en annan modell/ansträngningsnivå innan arbetet börjar.
+- Modell och ansträngning (Gustafs beslut 2026-12-22): innan arbetet med en uppgift börjar, skriv en rad med vad som ska göras och
+  vilken modell och ansträngning som passar. Är den inställda för svag ELLER onödigt stark: stanna och vänta på Gustafs svar
+  (han byter själv i appen). Passar den: kör direkt.
+  Sonnet: utseende, texter, knappar, animationer, tydliga fel. Opus: regelversioner, strid, kartgenerering, svåra fel, prestanda.
 - Spara förbrukning: korta svar, skriv inte ut hela filer, få skärmbilder, inga extra prov i
   Node/jsdom vid små ändringar i utseende och text.
   Inga skärmbilder (huvudlös Chrome) om Gustaf inte ber om det, eller en enda när ett utseende ska godkännas.
