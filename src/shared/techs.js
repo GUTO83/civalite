@@ -130,10 +130,18 @@ export const TECHS = {
     icon: `<path d="M12 2v20.5M4 5h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
       <path d="M5.5 6v11l3.25-2.5L12 17l3.25-2.5L18.5 17V6z" fill="currentColor"/>
       <path d="M12 7.8l1 2.1 2.3.3-1.7 1.6.4 2.3-2-1.1-2 1.1.4-2.3-1.7-1.6 2.3-.3z" fill="rgba(17,27,38,.85)"/>` },   // fälttecken (Gustafs val 2026-12-22)
+  // Belägring (Gustafs önskemål 2026-12-22, regelversion 89): kräver Stenhuggning. Ingen effekt än; kostnad 48: Claudes förslag, som Segling.
+  // Symbol: murbräcka (Gustafs val 2026-12-22)
+  siege: { era: "ancient", name: "Belägring", cost: 48, requires: ["masonry"], fromRules: 89,
+    icon: `<path d="M12 2.500L21.500 9H2.500z" fill="currentColor"/><path d="M5.500 9v9M18.500 9v9" stroke="currentColor" stroke-width="1.700"/><path d="M9 9v4M15 9v4" stroke="currentColor" stroke-width="1"/><path d="M4.500 13.700H21" stroke="currentColor" stroke-width="2.800"/><path d="M5 11.700v4L.8 14.900v-2.400z" fill="currentColor"/><path d="M3.500 18h17" stroke="currentColor" stroke-width="1.800" stroke-linecap="round"/><circle cx="7" cy="20.2" r="2.4" fill="currentColor"/><circle cx="7" cy="20.2" r="0.77" fill="rgba(17,27,38,.85)"/><circle cx="17" cy="20.2" r="2.4" fill="currentColor"/><circle cx="17" cy="20.2" r="0.77" fill="rgba(17,27,38,.85)"/>` },
   // Järnsmide (Gustafs önskemål 2026-12-22, regelversion 80): inträdet i sena antiken – järnåldern, som Bronssmide i tidiga antiken.
   // Går att forska på när man har 80 % av tidiga antiken. Ingen effekt än; kostnad 60: Claudes förslag (mer än bronsålderns dyraste).
   ironworking: { era: "iron", name: "Järnsmide", cost: 60, requires: [], fromRules: 80,
     icon: SMITH_ICON },
+  // Katapulter (Gustafs önskemål 2026-12-22, regelversion 89): kräver Belägring (och Järnsmide, ERA_GATE). Ingen effekt än; kostnad 70:
+  // Claudes förslag, mellan Järnsmide och Riddarskap.
+  catapults: { era: "iron", name: "Katapulter", cost: 70, requires: ["siege"], fromRules: 89,
+    icon: `<path d="M2 17.500h20" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/><path d="M9.500 17l4-8 4 8" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linejoin="round"/><path d="M19.500 14.500L6.500 6.500" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M2.200 4.800q.3 4.400 5 3.700l1.200-2z" fill="currentColor"/><circle cx="5" cy="3.600" r="2.200" fill="currentColor"/><circle cx="5.5" cy="20" r="2.7" fill="currentColor"/><circle cx="5.5" cy="20" r="0.86" fill="rgba(17,27,38,.85)"/><circle cx="18.5" cy="20" r="2.7" fill="currentColor"/><circle cx="18.5" cy="20" r="0.86" fill="rgba(17,27,38,.85)"/>` },
   // Riddarskap (Gustafs beslut 2026-12-22, regelversion 88): inträdet i medeltiden, som Bronssmide och Järnsmide i sina eror. Går att
   // forska på när man har 80 % av järnåldern. Ingen effekt än; kostnad 80: Claudes förslag.
   // Symbol: riddarhjälm (Gustafs val 2026-12-22)

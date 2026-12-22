@@ -209,3 +209,21 @@ console.log({ games, learned, bad, leaks });
   console.log(`medeltiden: bad ${wrong.length}`);
   if (wrong.length) process.exit(1);
 }
+// Regelversion 89 (Gustafs önskemål 2026-12-22): Belägring i tidiga antiken kräver Stenhuggning
+{
+  const stone = eraTechs("stone", 89), wrong = [];
+  if (eraTechs("ancient", 88).includes("siege") || !eraTechs("ancient", 89).includes("siege")) wrong.push("Belägring bara från version 89");
+  if (availableTechs([...stone, "bronzeworking"], 89).includes("siege")) wrong.push("Belägring utan Stenhuggning");
+  if (!availableTechs([...stone, "bronzeworking", "masonry"], 89).includes("siege")) wrong.push("Belägring med Stenhuggning");
+  // Katapulter i järnåldern kräver Belägring, och Riddarskap kräver båda järnålderns teknologier
+  const anc = eraTechs("ancient", 89), noSiege = [...stone, ...anc.filter(t => t !== "siege"), "ironworking"], iron = [...stone, ...anc, "ironworking"];
+  if (eraTechs("iron", 88).includes("catapults")) wrong.push("Katapulter bara från version 89");
+  if (availableTechs([...stone, ...anc], 89).includes("catapults")) wrong.push("Katapulter före Järnsmide");
+  if (playerEra(noSiege, 89) !== "iron" || availableTechs(noSiege, 89).includes("catapults")) wrong.push("Katapulter utan Belägring");
+  if (availableTechs(iron, 89).join() !== "catapults") wrong.push("bara Katapulter efter Järnsmide");
+  if (availableTechs([...iron, "catapults"], 89).join() !== "chivalry") wrong.push("Riddarskap efter Katapulter");
+  if (eraProgress([], 88).ancient.needed !== 5 || eraProgress([], 89).ancient.needed !== 6) wrong.push("kravet för Järnsmide");
+  for (const w of wrong) console.log("FEL:", w);
+  console.log(`belägring: bad ${wrong.length}`);
+  if (wrong.length) process.exit(1);
+}

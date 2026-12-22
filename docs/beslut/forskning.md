@@ -131,3 +131,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs beslut 2026-12-22 (v0.754, ändrar v0.751–0.752 inom regelversion 88): Riddarskap är medeltidens inträdesteknologi (`ERA_GATE`), som
   Bronssmide och Järnsmide. Medeltiden börjar när den är framforskad, inte när alla tidigare teknologier är klara. Claudes tolkning: den går att
   forska på vid 80 % av järnåldern, som de andra; nu räcker alltså Järnsmide. `ALL_BEFORE` är borttagen (inget spel använde version 87).
+- Gustafs beslut 2026-12-22: Riddarskap ska kräva 80 % av järnåldern, som de andra inträdesteknologierna (inte alla tidigare teknologier).
+- Gustafs beslut 2026-12-22 (v0.755, regelversion 89): två nya teknologier, tomma tills vidare: Belägring (`siege`) i tidiga antiken, kräver
+  Stenhuggning, symbol murbräcka; Katapulter (`catapults`) i järnåldern, kräver Belägring, symbol katapult (hans val). Kostnaderna 48 och 70 är
+  Claudes förslag. Järnsmide kräver nu 6 av 7 och Riddarskap 2 av 2.
