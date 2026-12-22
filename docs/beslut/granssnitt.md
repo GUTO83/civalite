@@ -211,3 +211,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-21 (v0.682): markerar man en egen enhet som håller en resurs (flintyxa, häst, kopparvapen, galärens trä) visar den lilla
   rutan "… håller 1 … från …" med Återkalla, som träfästningar och broar (`claimControls`). I boningens resursflik kan bara byggnader återkallas;
   enheter, fästningar och broar har Se, som stänger fönstret, centrerar kameran och markerar enheten (galären för last ombord) eller rutan.
+- Gustafs önskemål 2026-12-22 (v0.688): guldringen runt den markerade pjäsens fot är starkare: bredare (0,34–0,455 mot förut 0,31–0,39), klarare
+  gul (`footRing`), med mörk kant på båda sidor (`footRingEdge`), aldrig under 85 % synlig och med större puls (12 %).

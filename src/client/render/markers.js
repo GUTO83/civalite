@@ -110,13 +110,33 @@ export function makeLandingArrow(x, z, dx, dz, heightAt = null) {
 }
 
 // Guldringen runt den markerade pjäsens fot (sätts på modellen, så den följer med när den går)
-const RING_GEO = new THREE.RingGeometry(0.31, 0.39, 40).rotateX(-Math.PI / 2);
-const RING_MAT = new THREE.MeshBasicMaterial({ color: K.footRing, transparent: true, opacity: 0.85, depthWrite: false,
-  polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+// Bred, klar guldring med mörk kant på båda sidor, så att den syns mot all mark (Gustafs önskemål 2026-12-22; förut 0,31–0,39 utan kant)
+function footRingGeo() {
+  const around = 48, pos = [], col = [], idx = [];
+  for (const [r0, r1, hex] of [[0.315, 0.34, K.footRingEdge], [0.34, 0.455, K.footRing], [0.455, 0.485, K.footRingEdge]]) {
+    const c = new THREE.Color(hex), base = pos.length / 3;
+    for (const r of [r0, r1]) for (let n = 0; n < around; n++) {
+      const v = n / around * Math.PI * 2;
+      pos.push(Math.cos(v) * r, 0, Math.sin(v) * r); col.push(c.r, c.g, c.b);
+    }
+    for (let n = 0; n < around; n++) {
+      const i = base + n, j = base + (n + 1) % around;
+      idx.push(i, j, i + around, j, j + around, i + around);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+  g.setIndex(idx);
+  return g;
+}
+const RING_GEO = footRingGeo();
+const RING_MAT = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 1, depthWrite: false, side: THREE.DoubleSide,
+  toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
 // groundAt(lx, lz): markens höjd i figurens egna koordinater på en kulle, annars null (då platt som förut)
 export function makeFootRing(groundAt = null) {
   const hill = groundAt && groundAt(0, 0) != null;
-  const ring = new THREE.Mesh(hill ? conform(new THREE.RingGeometry(0.31, 0.39, 40, 2).rotateX(-Math.PI / 2), groundAt, 0.046) : RING_GEO, RING_MAT);
+  const ring = new THREE.Mesh(hill ? conform(footRingGeo(), groundAt, 0.046) : RING_GEO, RING_MAT);
   ring.position.y = hill ? 0 : 0.046;   // över boningens mark och över det gröna skenet (Gustafs beslut 2026-12-04)
   ring.renderOrder = 4;
   return ring;
@@ -124,8 +144,8 @@ export function makeFootRing(groundAt = null) {
 // Pulsen (t = tid i sekunder)
 export function pulseFootRing(ring, t) {
   const k = 0.5 + 0.5 * Math.sin(t * 3.2);
-  ring.scale.setScalar(1 + 0.07 * k);
-  RING_MAT.opacity = 0.55 + 0.4 * k;
+  ring.scale.setScalar(1 + 0.12 * k);
+  RING_MAT.opacity = 0.85 + 0.15 * k;   // aldrig svag: pulsen syns mest på storleken
 }
 
 // Grönt sken under en egen figur som har minst 1 förflyttningspoäng kvar (Gustafs beslut 2026-12-04):

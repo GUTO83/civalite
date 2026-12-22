@@ -1,6 +1,6 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-21, main på v0.687, regelversion 78. Pågående spel: KBDT, UXAQ och RMNZ, alla lyfta till 78 (Gustaf 2026-12-21). 2FPR raderat 2026-12-21 (Gustafs beslut).
+Senast: 2026-12-22, main på v0.688, regelversion 78. Pågående spel: KBDT, UXAQ och RMNZ, alla lyfta till 78 (Gustaf 2026-12-21). 2FPR raderat 2026-12-21 (Gustafs beslut).
 
 ### Gjort 2026-12-19–20 (v0.636–0.649; detaljer i docs/beslut/)
 - v0.636–0.641: murar lagas drag för drag (v62), "figur" ersatt med enhetens namn (tests/enhetsnamn.mjs), stenar på kullar i kullens färg.
@@ -53,6 +53,7 @@ Senast: 2026-12-21, main på v0.687, regelversion 78. Pågående spel: KBDT, UXA
 - v0.685: resurs och utvinning (även utbränd) flyttas bort från en flod som rinner genom rutan (grafik.md).
 - v0.686: landenheten på galären står framför seglet, mot fören.
 - v0.687: enheten hoppar upp på galären när den går ombord (egna drag, inte uppspelningen).
+- v0.688: starkare guldring runt den markerade enheten (granssnitt.md).
 - Prestanda: analys av seghet i docs/prestanda.md (2026-12-20). Gustaf: främst långsamt wifi, 5G går bra; inget ändrat. Där finns en bekräftad
   minnesläcka i `drawUnits` och förslag på åtgärder, inte beslutade.
 - Öppen fråga: hamnar i instängda polvikar (kustvatten utan väg till havet, 87 på 200 provkartor) – spärra?
