@@ -1,6 +1,6 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-22, main på v0.752, regelversion 88. Pågående spel: KBDT på 84, UXAQ och RMNZ på 79. TPQR raderat 2026-12-22 och 2FPR
+Senast: 2026-12-22, main på v0.753, regelversion 88. Pågående spel: KBDT på 88, UXAQ och RMNZ på 79. TPQR raderat 2026-12-22 och 2FPR
 2026-12-21 (Gustafs beslut).
 
 ## Börja här (överlämnat 2026-12-22)
@@ -10,9 +10,6 @@ Läs bara det här avsnittet; resten av filen är historik, sök i den (grep) vi
 att se att det är hav när det är kustvatten på vardera sidor.” Inget är ändrat än. Grafik: visa bildförslag och vänta på hans ja.
 Var: `BLEND_P` (och `BLEND_R`) i `addWater`, src/client/render/terrain.js; högre `BLEND_P` ger smalare övergång. Nu 1,9 (v0.710,
 då han valde bort en smalare). Visa en havsruta med kustvatten på båda sidor, några värden bredvid varandra. Passar Sonnet.
-
-**Obesvarat:** ska KBDT lyftas till regelversion 85 (galärer med 15 i hälsa)? Gör det bara om han säger ja: ge i samma fråga
-spelets galärer `maxHp` 15 och +5 `hp` (strid.md).
 
 **Så arbetar Gustaf** (utöver CLAUDE.md)
 - En chatt per område: småsaker i samma område tas i samma chatt, ny chatt vid byte av område. Förra chatten: civilisationer, flaggor och utseende.
@@ -43,7 +40,8 @@ civ-egna utseenden, sedan egna enheter och byggnader); mjukare stigar mellan hyd
 **Ändras inte tills vidare, ta inte upp igen** (Gustaf 2026-12-22): hamnar i instängda polarvikar, nattdrag i snittet, 
 animationer på terrängrutor, notiserna på iPhone, gulare hud för östasien (nidbild).
 
-### Gjort 2026-12-22 (v0.714–0.752; detaljer i docs/beslut/)
+### Gjort 2026-12-22 (v0.714–0.753; detaljer i docs/beslut/)
+- KBDT lyft från 84 till 88 (Gustaf 2026-12-22): galärerna fick 15 i hälsa, och båda spelarna är i medeltiden direkt (de hade alla teknologier).
 - v0.752 (regelversion 88): teknologin Riddarskap i medeltiden, utan effekt än (forskning.md). Pågående spel inte lyfta.
 - v0.751 (regelversion 87): eran Medeltiden, börjar när alla teknologier är klara, utan effekt än (forskning.md). Pågående spel
   inte lyfta.
