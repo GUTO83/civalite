@@ -1,5 +1,5 @@
-// Bågskytt på galärens däck (Gustafs beslut 2026-12-22, regelversion 84): galären skjuter på upp till två rutors håll med bågskyttens
-// styrka; mot en enhet på vattnet på rutan bredvid är det galärens egen styrka
+// Bågskytt på galärens däck (Gustafs beslut 2026-12-22, regelversion 84): galären skjuter på två rutors håll med bågskyttens styrka;
+// på rutan bredvid är det alltid närstrid med galärens egen styrka
 import assert from "node:assert/strict";
 import { createGame, unitStrength, unitRangedStrength, unitHp } from "../src/shared/game.js";
 import { gridOf } from "../src/shared/grid.js";
@@ -59,9 +59,8 @@ for (const type of ["galley", "warrior"]) {
   assert.deepEqual(p.expected, old.expected);
   assert.ok(!attack(st, near).event.payload.ranged);
 }
-// rutan bredvid, på land: galären kan inte gå dit, så bågskytten skjuter
-assert.ok(predict(game(foe("warrior", nearLand)), nearLand).fighter.type === "archer" && can(game(foe("warrior", nearLand)), nearLand));
-assert.ok(!can(game(foe("warrior", nearLand), { v: 83 }), nearLand), "v83: galären når inte land");
+// rutan bredvid, på land: närstrid, och dit kan galären inte gå
+for (const v of [83, 84]) assert.ok(!can(game(foe("warrior", nearLand), { v }), nearLand), `v${v}: galären når inte land bredvid`);
 // en boning med mur: bågskytten skjuter på muren
 {
   const cities = [{ id: 9, owner: 1, name: "X", ...g.coord(farLand), size: 1, territory: [farLand], buildings: ["palisade"] }], st = game(null, { cities }), { q, r } = g.coord(farLand);

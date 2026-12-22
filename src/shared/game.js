@@ -75,8 +75,8 @@ import { GAME_TEMPOS } from "./players.js";
 //      till andra landrutor som från vattnet annars (Gustafs beslut 2026-12-17; version 45: alla landrutor intill hamnen)
 //  45: hästar ger +1 produktion till boningen om den har minst en, som trä (productionRules i resources.js;
 //      Gustafs beslut 2026-12-17; version 44: hästar gav ingen produktion)
-//  84: en galär med en bågskytt ombord kan skjuta på upp till två rutors håll med bågskyttens distansstyrka och hälsa (shooterAt i
-//      combat.js; Gustafs beslut 2026-12-22). Mot en enhet på vattnet på rutan bredvid är det galärens egen styrka, som förut
+//  84: en galär med en bågskytt ombord kan skjuta på två rutors håll med bågskyttens distansstyrka och hälsa (shooterAt i
+//      combat.js; Gustafs beslut 2026-12-22). På rutan bredvid är det alltid närstrid med galärens egen styrka, som förut
 //  83: en landenhet på en vattenruta (kanot, eka) läker inte heller, inte ens i egen hamn (Gustafs beslut 2026-12-22; version 82: +1
 //      inom egen, väns eller allierads gräns)
 //  82: en landenhet ombord på ett skepp läker inte alls, inte heller i egen hamn; den måste gå i land (Gustafs beslut 2026-12-22;

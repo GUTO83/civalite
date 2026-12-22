@@ -1255,7 +1255,7 @@ function drawHud() {
   if (maxHp(unit)) details.push(Object.assign(document.createElement("span"), { textContent: `Hälsa ${unitHp(unit)} av ${maxHp(unit)} · styrka ${unitStrength(unit, shown.data.view)}`
     + (isRanged(unit) ? ` · distans ${unitRangedStrength(unit, shown.data.view)} (räckvidd ${ut.range})` : "") }));
   const deck = deckArcher(pv, unit);   // bågskytt på däck (regelversion 84)
-  if (deck) details.push(Object.assign(document.createElement("span"), { textContent: `Bågskytten ombord skjuter: distans ${unitRangedStrength(deck, pv)} (räckvidd ${UNIT_TYPES[deck.type].range})` }));
+  if (deck) details.push(Object.assign(document.createElement("span"), { textContent: `Bågskytten ombord skjuter: distans ${unitRangedStrength(deck, pv)} på ${UNIT_TYPES[deck.type].range} rutors håll` }));
   // sjöenheter: lastkapacitet (Gustafs önskemål 2026-12-17)
   if (ut?.naval) {
     const aboard = pv.units.filter(u => u.aboard === unit.id);
@@ -1264,7 +1264,7 @@ function drawHud() {
   }
   if (pendingAttack?.unitId === unit.id && !replaying) showAttackWindow(unit); else if (!$("attackWindow").hidden) $("attackWindow").hidden = true;
   details.push(hint);
-  if (myTurn() && shown.attacks?.size) details.push(Object.assign(document.createElement("span"), { className: "hint", textContent: (usingMouse ? "Högerklicka" : "Tryck") + (isRanged(unit) ? " på en röd ruta för att skjuta – bågskytten tar ingen skada." : deck ? " på en röd ruta för att anfalla. Bågskytten skjuter på två rutors håll och mot land utan att galären skadas; ett skepp eller en båt på rutan bredvid anfaller galären själv." : " på en röd ruta för att anfalla.") }));
+  if (myTurn() && shown.attacks?.size) details.push(Object.assign(document.createElement("span"), { className: "hint", textContent: (usingMouse ? "Högerklicka" : "Tryck") + (isRanged(unit) ? " på en röd ruta för att skjuta – bågskytten tar ingen skada." : deck ? " på en röd ruta för att anfalla. På två rutors håll skjuter bågskytten utan att galären skadas; på rutan bredvid anfaller galären själv." : " på en röd ruta för att anfalla.") }));
   // Lilla rutan: typen och hemboningen (med en infosymbol) samt knapparna, varje knapp med sin egen
   // infosymbol (Gustafs beslut 2026-12-04). Förklaringar utan knapp hamnar i den stora rutan.
   hideInfoPop();

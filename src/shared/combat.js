@@ -15,9 +15,9 @@ export const DAMAGE_SPREAD = 1;   // slump: ± så mycket
 
 const isMilitary = u => !!UNIT_TYPES[u.type]?.strength;
 
-// Bågskytten på däck (Gustafs beslut 2026-12-22, regelversion 84): bär galären en bågskytt kan den skjuta med bågskyttens räckvidd,
-// distansstyrka och hälsa. Står målet på vattnet på rutan bredvid anfaller galären själv, med sin egen styrka; mot land bredvid, dit
-// den inte kan gå, skjuter bågskytten (Claudes val). Bågskytten har inget avdrag för vattnet och ingen bonus för häst ombord.
+// Bågskytten på däck (Gustafs beslut 2026-12-22, regelversion 84): bär galären en bågskytt skjuter den på två rutors håll med
+// bågskyttens distansstyrka och hälsa. På rutan bredvid är det alltid närstrid med galärens egen styrka, så land bredvid når den inte
+// (den kan inte gå dit). Bågskytten har inget avdrag för vattnet och ingen bonus för häst ombord.
 export const DECK_ARCHER_RULES = 84;
 export const deckArcher = (world, unit) => ((world?.rulesVersion ?? 1) >= DECK_ARCHER_RULES && UNIT_TYPES[unit.type]?.naval
   ? (world.units ?? []).find(u => u.aboard === unit.id && u.owner === unit.owner && isRanged(u)) ?? null : null);
@@ -26,8 +26,7 @@ export function shooterAt(world, unit, q, r) {
   if (isRanged(unit)) return unit;
   const archer = deckArcher(world, unit);
   if (!archer) return null;
-  const grid = gridOf(world.map);
-  return grid.dist(unit, { q, r }) === 1 && terrainInfo(world.map.terrain[grid.index(q, r)])?.sea ? null : { ...archer, q: unit.q, r: unit.r };
+  return gridOf(world.map).dist(unit, { q, r }) <= 1 ? null : { ...archer, q: unit.q, r: unit.r };
 }
 
 // Försvarsbonus på en ruta: terrängens plus flodens (0.25 = +25 %)
