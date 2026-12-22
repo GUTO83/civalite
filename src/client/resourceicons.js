@@ -18,9 +18,11 @@ export const RESOURCE_ICONS = {
   flint: SVG(`<path d="M12 2.5l6.5 7.5-3 11.5H8.5L5.5 10z" fill="#3f454d"/><path d="M12 2.5l-1.5 9 5 10" stroke="#6b737d" stroke-width="1.1" fill="none"/>`),
   // fisk
   horse: SVG(`<path d="M6 21.5l2-7.5c-1-3 .5-7 4-9l1.5-2.5 1 2.6c2.6.6 5 2.6 6 5.4l-2 1.6-2.6-1-1.4 2 1.5 8.4z" fill="#8a5a36"/><path d="M12.3 5.5c-1.6 2-2.4 4.4-2.2 7" stroke="#3d2a1b" stroke-width="1.6" fill="none" stroke-linecap="round"/>`),
-  // ko- och fårhuvud (boskap)
-  cattle: SVG(`<path d="M3 7.5c1.2 0 2.3.6 2.8 1.4h5.4c.5-.8 1.6-1.4 2.8-1.4 0 1.6-.8 2.4-2 2.6v4.4a3.5 3.5 0 0 1-7 0v-4.4c-1.2-.2-2-1-2-2.6z" fill="#8a5a3c"/>
-    <ellipse cx="8.5" cy="15.8" rx="2.4" ry="1.7" fill="#e9dfcf"/><circle cx="17" cy="14" r="4.2" fill="#eeeae0"/><path d="M15.4 13.4h3.2l-.4 4.2h-2.4z" fill="#3a3330"/>`),
+  // kohuvud (boskap), samma form som Boskapsskötsel (Gustafs val 2026-12-22)
+  cattle: SVG(`<path d="M8 8.5C3.5 9 1 6.5 2 2c1 3 3.2 4 7 4zM16 8.5c4.5.5 7-2 6-6.5-1 3-3.2 4-7 4z" fill="#a8734c"/>
+      <path d="M7.5 10.5L3 11c.8 2 2.6 3 5 2.6zM16.5 10.5l4.5.5c-.8 2-2.6 3-5 2.6z" fill="#a8734c"/>
+      <path d="M7 7.5Q12 4 17 7.5L15.5 17c1.2.8 1 4.5-3.5 4.5S7.3 17.8 8.5 17z" fill="#a8734c"/>
+      <g fill="#2a1b12"><circle cx="9.8" cy="11" r="1.1"/><circle cx="14.2" cy="11" r="1.1"/><circle cx="10.5" cy="18.5" r="1"/><circle cx="13.5" cy="18.5" r="1"/></g>`),
   // två staplade tackor i bronsmedaljens färg (koppar)
   copper: SVG(`<path d="M3.5 20.5l1.6-4.5h7.8l1.6 4.5z" fill="#a8652a"/><path d="M10 20.5l1.6-4.5h7.8l1.6 4.5z" fill="#cd7f32"/>
     <path d="M6.6 15l1.6-4.5h7.6l1.6 4.5z" fill="#e0a060"/><path d="M8.2 10.5h7.6" stroke="#f3c48a" stroke-width="1"/>`),

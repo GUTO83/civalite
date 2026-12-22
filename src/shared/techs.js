@@ -80,8 +80,10 @@ export const TECHS = {
   // Boskapsskötsel (Gustafs önskemål 2026-12-14, regelversion 25): boskap syns och kan förädlas, som vilt. Krav (Jakt) och
   // kostnad (20) är Claudes förslag.
   husbandry: { era: "stone", name: "Boskapsskötsel", cost: 20, requires: ["hunting"], fromRules: 25,
-    icon: `<path d="M4 6c1.5 0 3 1 3.5 2h9C17 7 18.5 6 20 6c0 2-1 3-2.5 3.2V15a5.5 5.5 0 0 1-11 0V9.2C5 9 4 8 4 6z" fill="currentColor"/>
-      <ellipse cx="12" cy="16.5" rx="3.2" ry="2.2" fill="rgba(17,27,38,.55)"/>` },   // kohuvud med mule
+    icon: `<path d="M8 8.5C3.5 9 1 6.5 2 2c1 3 3.2 4 7 4zM16 8.5c4.5.5 7-2 6-6.5-1 3-3.2 4-7 4z" fill="currentColor"/>
+      <path d="M7.5 10.5L3 11c.8 2 2.6 3 5 2.6zM16.5 10.5l4.5.5c-.8 2-2.6 3-5 2.6z" fill="currentColor"/>
+      <path d="M7 7.5Q12 4 17 7.5L15.5 17c1.2.8 1 4.5-3.5 4.5S7.3 17.8 8.5 17z" fill="currentColor"/>
+      <g fill="rgba(17,27,38,.75)"><circle cx="9.8" cy="11" r="1.1"/><circle cx="14.2" cy="11" r="1.1"/><circle cx="10.5" cy="18.5" r="1"/><circle cx="13.5" cy="18.5" r="1"/></g>` },   // kohuvud med horn (Gustafs val 2026-12-22)
   fishing: { era: "stone", name: "Fiske", cost: 16, requires: ["woodworking"], requires25: ["earlytools"],
     icon: `<path d="M2.5 12c3.5-6 11-6.5 15-0.2-4 6.3-11.5 5.8-15 .2z" fill="currentColor"/>
       <path d="M17 11.8l4.5-4v8.4z" fill="currentColor"/>` },   // fisk

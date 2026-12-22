@@ -304,3 +304,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs val 2026-12-22 (v0.696): vattenrutorna har stilla vågor och strandskum (`addWater` i terrain.js): ljusare vågkammar,
   nästan slätt på sjöar, små vågor på kustvatten, längre på havet; mot land ljusare grunt vatten och en skumrand, bruten vid flodmynningar.
   Valt bland provbilder. Animationer på terrängrutor avvaktar (Gustaf); havet är fortfarande stilla (2026-12-03).
+- Gustafs val 2026-12-22 (v0.715): Boskapsskötsel och resursen boskap har samma symbol, ett kohuvud med stora böjda horn.
