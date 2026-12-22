@@ -39,6 +39,10 @@ export const CIVS = {
   vikings: { flag: `<rect width="24" height="24" fill="#0b0b0d"/><g fill="none" stroke="#f2efe6" stroke-linecap="round" stroke-linejoin="round" transform="translate(.6 .4)"><path d="M9.9 8.2c-.2-1.8-1.4-3-3-3.1-1.4-.1-2.8.5-4.4 1.7l3.6.7c-.5.3-.8.8-.8 1.4" stroke-width="1.1"/><circle cx="7.3" cy="6.7" r=".7" stroke-width=".75"/><path d="M7.6 9l2.2 1.2M6.9 10.3l2.2 1.2" stroke-width=".95"/><path d="M10 8.1c1.1-2.8 3.5-4.3 6.1-4 1.7.2 3.1 1.2 4 2.8" stroke-width="1.05"/><path d="M11.1 10c1.4-2.2 3.6-3.2 5.9-2.8 1.2.2 2.2.9 2.9 1.9" stroke-width="1.05"/><path d="M12 12.1c1.5-1.5 3.5-2 5.4-1.5.9.3 1.7.8 2.3 1.6" stroke-width="1.05"/><path d="M6.2 11.2c-.9 2-.8 4.3.4 6.1 1 1.5 2.6 2.5 4.4 2.7" stroke-width="1.1"/><path d="M9 12.8c.2 2 1 3.6 2.3 4.6M11.1 13.4c.6 1.8 1.6 3.2 3 4M13.3 13.8c.9 1.5 2.2 2.6 3.6 3.1" stroke-width=".95"/><path d="M11.4 20.1l-.4 2M13.1 19.7l.2 2.1M14.8 19.1l.8 1.9" stroke-width=".95"/></g>`,
     name: "Vikingarna", cityNames: ["Hedeby", "Birka", "Ribe", "Kaupang", "Jelling", "Roskilde", "Nidaros", "Lejre", "Jomsborg", "Aros",
       "Dyflin", "Holmgård", "Könugård", "Aldeigjuborg", "Brattahlid", "Björgvin", "Tunsberg", "Viborg", "Uppåkra", "Fyrkat"] },
+  // Japan (Gustafs önskemål 2026-12-22). Claudes val: flaggan (röd sol på vitt) och boningsnamnen
+  japan: { flag: `<rect width="24" height="24" fill="#ffffff"/><circle cx="12" cy="12" r="6.4" fill="#bc002d"/>`,
+    name: "Japan", cityNames: ["Kyoto", "Nara", "Edo", "Osaka", "Kamakura", "Nagasaki", "Sendai", "Kanazawa", "Hiroshima", "Nagoya",
+      "Sakai", "Nikko", "Hakata", "Kagoshima", "Matsumoto", "Himeji", "Odawara", "Shizuoka", "Niigata", "Hakodate"] },
 };
 
 export const civName = id => CIVS[id]?.name ?? "";

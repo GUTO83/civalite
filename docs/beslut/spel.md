@@ -270,3 +270,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   (gräns 2 timmar, förut 1); Så snart du kan: minst 3 drag om dagen, snitt cirka 5 timmar (gräns 5 timmar, förut 1 dygn); "Om en dag eller två"
   heter "Ses imorgon" (nyckeln `week` kvar): ett drag om dagen (gräns 1 dygn, förut ingen). Gränsen styr varningen när man går med. Claudes val:
   Ses imorgon nämner nu att värden kan kicka, som de andra.
+- Gustafs önskemål 2026-12-22 (v0.700): ny civilisation Japan (`japan`). Claudes val: flaggan (röd sol på vitt, Hinomaru) och 20
+  boningsnamn (Kyoto först). Inga egna egenskaper eller utseenden; ingen ny regelversion.
