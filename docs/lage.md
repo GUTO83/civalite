@@ -4,15 +4,21 @@ Senast: 2026-12-22, main på v0.697, regelversion 78. Pågående spel: KBDT, UXA
 2026-12-21 (Gustafs beslut).
 
 ## Börja här (överlämnat 2026-12-22)
-Läs bara det här avsnittet; resten av filen är historik, sök i den (grep) vid behov. Inget är halvfärdigt, allt ligger på main.
+Läs bara det här avsnittet; resten av filen är historik, sök i den (grep) vid behov. All kod ligger på main.
+
+**Nästa uppgift** (Gustaf 2026-12-22, inte påbörjad): "Kan du visa bild på hur alla förstörda utvunna resurser ser ut?"
+Bara visa, inget ska ändras. En samlad bild med rubriker ur spelvyn: stuga, gård, tält, stenbrott, gruva, hage (häst och boskap),
+fiskebåt, koppargruva, med `map.pillaged[i] = 1` och `map.resources[i]` satta (utvinning per resurs i src/shared/resources.js;
+gruvor ser annorlunda ut på kulle).
 
 **Så arbetar Gustaf** (utöver CLAUDE.md)
-- En chatt per område: småsaker i samma område tas i samma chatt, ny chatt vid byte av område. Förra chatten: småfel och terrängens utseende.
+- En chatt per område: småsaker i samma område tas i samma chatt, ny chatt vid byte av område. Förra chatten: civilisationer, flaggor och utseende.
 - Utseende: han väljer gärna bland förslag. Först korta förslag i text, sedan provbilder av alternativen i en samlad bild med rubriker
   (provritat i en kopia utanför repot, spelet ändras först när han valt).
 - Provbilder: huvudlös Chrome finns (/usr/bin/google-chrome), se "Provbilder" nedan och tests/oppna-spel.mjs.
 
 **Gustaf har inte sagt hur det blev**
+- v0.724 marken under boningar, v0.725 flodkanten i öknen, v0.726 hud- och hårfärg: valda efter provbild, inte kommenterade i spelet.
 - v0.696 vattnet (vågor och strandskum): inte sett i spelet. Skummets brytning vid flodmynningar har ingen sett.
 - v0.695 fälten (färgfläckar): inte sett i spelet.
 - v0.693 popup vid dubbeltryck på iPhone: inte provat på iPhone, orsaken är en trolig gissning.
@@ -23,10 +29,17 @@ Läs bara det här avsnittet; resten av filen är historik, sök i den (grep) vi
 - Stora kartor: ritningstiden är inte mätt efter v0.694–0.696 (öken, fält och vatten har fler trianglar). Gäller särskilt iPhone.
 
 **Erbjudet, obesvarat:** hopp ombord även i uppspelningen av andras drag; guldpil över den markerade enheten om ringen inte räcker;
-notisknapp i lobbyn; markering för boningar utan förbindelse; fler stadsnamn per civ.
+notisknapp i lobbyn; markering för boningar utan förbindelse; fler stadsnamn per civ; klädfärger per civ (nästa steg i
+civ-egna utseenden, sedan egna enheter och byggnader); mjukare stigar mellan hyddorna; armar på arbetaren (har en) och bosättaren (har inga).
 
 **Ändras inte tills vidare, ta inte upp igen** (Gustaf 2026-12-22): hamnar i instängda polarvikar, nattdrag i snittet, sötvatten utan
-effekt (Gustaf har det på sin egen lista), animationer på terrängrutor.
+effekt (Gustaf har det på sin egen lista), animationer på terrängrutor, notiserna på iPhone, gulare hud för östasien (nidbild).
+
+### Gjort 2026-12-22 (v0.714–0.726; detaljer i docs/beslut/)
+- v0.714: rörelseljuset lyser inte genom botten på kanot och eka. v0.715: kohuvud som symbol för Boskapsskötsel och Boskap.
+- v0.716–0.722: nya civilisationer Mongolerna, Bysans, Egypten, Grekland (16 totalt); Sverige tre kronor, Spanien med vapen (civs.js).
+- v0.717: lätt böjda armar. v0.723: mörkare koppar. v0.724: marken under boningar. v0.725: flodkanten i öknen.
+- v0.726: hud- och hårfärg efter folkgrupp (`PEOPLES` i src/client/render/looks.js).
 
 ### Gjort 2026-12-22 (v0.689–0.696; detaljer i docs/beslut/)
 - v0.689: ny regel i CLAUDE.md om modell och ansträngning innan arbetet börjar.
