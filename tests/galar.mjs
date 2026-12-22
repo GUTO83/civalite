@@ -1,6 +1,6 @@
 // Galär (Gustafs beslut 2026-12-16): kräver Segling och hamn, byggs i hamnen, går bara på vatten, bär en enhet på däck,
 // lasten följer med och går under med galären; en boning har bara en hamn
-import { createGame, foundCity, setCityBuild, fortifyProblem, unitUpkeep, harborProblem, endTurn, reachableTiles, applyMove, cityTerritory, playerView, disbandUnit } from "../src/shared/game.js";
+import { createGame, foundCity, setCityBuild, fortifyProblem, unitUpkeep, harborProblem, endTurn, reachableTiles, applyMove, cityTerritory, playerView, disbandUnit, maxHp, unitHp } from "../src/shared/game.js";
 import { isSea } from "../src/shared/terrain.js";
 import { applyAttack, attackProblem } from "../src/shared/combat.js";
 import { gridOf } from "../src/shared/grid.js";
@@ -40,6 +40,16 @@ for (let seed = 1; seed < 120 && cases < 3; seed++) {
   st = { ...st, improvements: { ...(st.improvements ?? {}), [forest]: "wood" }, improvedFor: { ...(st.improvedFor ?? {}), [forest]: city.id } };
   st = setCityBuild(st, 0, city.id, "galley").state;
   st = { ...st, cities: st.cities.map(c => (c.id === city.id ? { ...c, production: 40 } : c)) };
+  // regelversion 85 (Gustafs beslut 2026-12-22): galären har 15 i hälsa, även i andras vy och när den läker; version 84: 10
+  for (const [v, want] of [[84, 10], [85, 15]]) {
+    const s = endTurn(endTurn({ ...st, rulesVersion: v }, 0).state, 1).state, ship = s.units.find(u => u.type === "galley" && u.owner === 0);
+    ok(ship && maxHp(ship) === want && unitHp(ship) === want, `v${v}: galärens hälsa ${ship && unitHp(ship)} av ${ship && maxHp(ship)}`);
+    if (!ship) continue;
+    const seen = playerView({ ...s, units: [...s.units, { id: 990, owner: 1, type: "warrior", q: ship.q, r: ship.r, mp: 2, hp: 10 }] }, 1).units.find(u => u.id === ship.id);
+    ok(seen && maxHp(seen) === want, `v${v}: andras vy`);
+    const hurt = { ...s, currentSeat: 0, units: s.units.map(u => (u.id === ship.id ? { ...u, hp: want - 1 } : u)) };
+    ok(unitHp(endTurn(hurt, 0).state.units.find(u => u.id === ship.id)) === want, `v${v}: läker till full hälsa men inte mer`);
+  }
   st = endTurn(endTurn(st, 0).state, 1).state;   // seat 0:s boningar räknas när dess tur börjar
   const gal = st.units.find(u => u.type === "galley" && u.owner === 0);
   ok(gal && g.index(gal.q, gal.r) === coast, "galären ska dyka upp i hamnen");

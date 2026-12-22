@@ -230,3 +230,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   styrka räknas inte (`landerAt`). Som från kanot: enheten tar skadan, går i land om fienden faller, och behöver alla sina poäng. Claudes val:
   galären tar ingen skada och klarar sig om enheten faller, behöver minst 1 poäng och har 0 kvar efteråt; murar och boningar går att anfalla.
   Mål på vattnet anfaller galären själv, som förut.
+- Gustafs beslut 2026-12-22 (v0.748, regelversion 85): galärens hälsa är 15 (förut 10). Sparas på enheten (`unit.maxHp`) när den byggs, så gamla
+  galärer behåller 10. Lyfts ett spel till 85 ska dess galärer få `maxHp` 15 och 5 mer i `hp` i samma fråga.

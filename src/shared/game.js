@@ -75,6 +75,8 @@ import { GAME_TEMPOS } from "./players.js";
 //      till andra landrutor som från vattnet annars (Gustafs beslut 2026-12-17; version 45: alla landrutor intill hamnen)
 //  45: hästar ger +1 produktion till boningen om den har minst en, som trä (productionRules i resources.js;
 //      Gustafs beslut 2026-12-17; version 44: hästar gav ingen produktion)
+//  85: galärens hälsa är 15 (maxHp85; Gustafs beslut 2026-12-22; version 84: 10). Högsta hälsan sparas på enheten (unit.maxHp) när den
+//      byggs; lyfts ett spel hit ska dess galärer få maxHp 15 och 5 mer i hp
 //  84: en galär med en bågskytt ombord kan skjuta på upp till två rutors håll med bågskyttens distansstyrka och hälsa (shooterAt
 //      i combat.js; Gustafs beslut 2026-12-22). Mot en enhet på vattnet på rutan bredvid väljer man: skjuta, eller närstrid som förut.
 //      En krigare eller spjutman ombord kan anfalla land på rutan bredvid från galären, med −25 % (landerAt)
@@ -177,7 +179,7 @@ import { GAME_TEMPOS } from "./players.js";
 //      första steg med alla poäng kvar (Gustafs önskemål 2026-12-15; version 28: som andra steg)
 //  28: en boning som anläggs av en bosättare med hemboning kostar den hemboningen FOUNDED_FOOD (2) mat per runda så länge båda
 //      har samma ägare (city.founder), och en bosättare kan inte överlåtas till en annan boning (Gustafs beslut 2026-12-15)
-export const RULES_VERSION = 84;
+export const RULES_VERSION = 85;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const UNIT_SIGHT = 2;   // pjäser från regelversion 49 (Gustafs beslut 2026-12-18); boningar ser fortfarande SIGHT
@@ -230,7 +232,7 @@ export const UNIT_TYPES = {
   // Galär (Gustafs beslut 2026-12-16): kräver Segling och en hamn i boningen, byggs i hamnen. Går bara på vatten (även
   // hav), strider, och bär en enhet (cargo 1: enheten står på däck, unit.aboard = galärens id).
   // needs: 1 trä i anspråk (Gustafs beslut 2026-12-16); saknas träet räknar anspråket ned och galären försvinner efter 3 rundor
-  galley: { name: "Galär", moves: 3, civilian: false, cost: 40, maxHp: 10, strength: 4, requires: "sailing", naval: true, cargo: 1, needs: "wood",
+  galley: { name: "Galär", moves: 3, civilian: false, cost: 40, maxHp: 10, maxHp85: 15, strength: 4, requires: "sailing", naval: true, cargo: 1, needs: "wood",
     icon: `<path d="M2.5 14.5h19l-2.5 4h-14z" fill="currentColor"/><path d="M12 3v11" stroke="currentColor" stroke-width="1.6"/>
       <path d="M7 5h10l-1.5 7.5h-7z" fill="currentColor" opacity=".8"/>` },   // skepp med segel
   worker: { name: "Arbetare", moves: 2, civilian: true, cost: 30,
@@ -1809,8 +1811,8 @@ export function renameCity(state, seat, cityId, name) {
 }
 
 export const maxMoves = u => (UNIT_TYPES[u.type]?.moves ?? 1) + gearBonus(u, "moves");
-// Hälsa: maxHp för typen (null för civila), och enhetens nuvarande (full om den saknas)
-export const maxHp = u => UNIT_TYPES[u.type]?.maxHp ?? null;
+// Hälsa: högsta hälsan, enhetens egen om den har en (unit.maxHp, galären från regelversion 85), annars typens (null för civila), och enhetens nuvarande (full om den saknas)
+export const maxHp = u => u.maxHp ?? UNIT_TYPES[u.type]?.maxHp ?? null;
 export const unitHp = u => (maxHp(u) == null ? null : Math.min(u.hp ?? maxHp(u), maxHp(u)));
 // Läkning per runda för en figur som inte rört sig eller anfallit (Gustafs beslut)
 // Läkning (Gustafs beslut 2026-12-05): +3 på en egen boning, +2 inom egen gräns, +1 utanför men bara förskansad
@@ -1819,8 +1821,10 @@ export const HEAL = 1, HEAL_HOME = 2, HEAL_CITY = 3;
 export const HEAL_HOME_4 = 1, HEAL_CITY_4 = 2;
 export const healAmounts = state => (rulesAtLeast(state, 4) ? { city: HEAL_CITY_4, home: HEAL_HOME_4 } : { city: HEAL_CITY, home: HEAL_HOME });
 // En ny enhet av en typ, med full förflyttning och hälsa
-const newUnit = (id, owner, type, q, r) => ({ id, owner, type, q, r, mp: UNIT_TYPES[type].moves,
-  ...(UNIT_TYPES[type].maxHp ? { hp: UNIT_TYPES[type].maxHp } : {}) });
+const newUnit = (id, owner, type, q, r, rules = 1) => {
+  const own = rules >= 85 ? UNIT_TYPES[type].maxHp85 : null, hp = own ?? UNIT_TYPES[type].maxHp;
+  return { id, owner, type, q, r, mp: UNIT_TYPES[type].moves, ...(hp ? { hp } : {}), ...(own ? { maxHp: own } : {}) };
+};
 export const movesLeft = u => (u.mp ?? maxMoves(u));
 
 // Skapar världen när spelet startar, för de spelare som tagit plats i lobbyn.
@@ -2290,7 +2294,7 @@ export function playerView(state, seat) {
     // syns som arbetande (working), men inte vilken resurs det gäller; en förskansad figur syns som
     // förskansad (fortified), och en som just börjat som fortifying (dammoln)
     units: state.units.filter(seen).map(u => (u.owner === seat ? u
-      : { id: u.id, owner: u.owner, type: u.type, q: u.q, r: u.r, ...(u.hp != null ? { hp: u.hp } : {}), ...(u.facing != null ? { facing: u.facing } : {}), ...(u.work ? { working: true } : {}),
+      : { id: u.id, owner: u.owner, type: u.type, q: u.q, r: u.r, ...(u.hp != null ? { hp: u.hp } : {}), ...(u.maxHp != null ? { maxHp: u.maxHp } : {}), ...(u.facing != null ? { facing: u.facing } : {}), ...(u.work ? { working: true } : {}),
         ...(u.aboard != null ? { aboard: u.aboard } : {}),   // står på en galärs däck (syns för alla)
         ...(u.raze ? { razing: true } : {}),   // bränner med en fackla (syns för alla som ser figuren, Gustafs önskemål 2026-12-07)
         // färdig utrustning syns för alla (yxan, hästen), men inte varifrån resursen kommer
@@ -2874,7 +2878,7 @@ export function endTurn(state, seat) {
       const at = UNIT_TYPES[city.build]?.naval ? harborSpot(next, city) : placeForNewUnit(next, city, city.build);
       if (at) {
         const needs = UNIT_TYPES[city.build].needs;
-        next.units.push({ ...newUnit(next.nextId, p, city.build, at.q, at.r), home: city.id,   // hemboning
+        next.units.push({ ...newUnit(next.nextId, p, city.build, at.q, at.r, state.rulesVersion ?? 1), home: city.id,   // hemboning
           ...(needs ? { uses: { city: city.id, resource: needs } } : {}) });
         built.push({ cityId: city.id, unitId: next.nextId, type: city.build });
         next.nextId++;
