@@ -2865,11 +2865,11 @@ async function playReplay() {
     setLoop(model, "idle", ev.unit.id);
     addCargo(model, ev.unit.id);   // galären: med det den bär nu
     model.visible = false;
-    model.rotation.y = 0;   // mot kameran
+    model.rotation.y = shown.data.view.units.find(u => u.id === ev.unit.id)?.facing ?? 0;   // utan nästa steg: som den står nu, annars mot kameran
     view.scene.add(model);
     token.model = model;
     let prev = null, prevStep = null;
-    for (const step of ev.path) {
+    for (const [n, step] of ev.path.entries()) {
       if (token.stopped) break;
       if (!step) { model.visible = false; prev = null; await sleep(250, token); continue; }   // utom synhåll
       const to = at(step);
@@ -2878,6 +2878,9 @@ async function playReplay() {
         model.position.copy(to);
         setAfloat(model, onWater(step));
         afloatSize(model, onWater(step));
+        // vänd redan åt det håll den ska gå, så att den inte först står vänd nedåt och vrider sig (rättat 2026-12-22)
+        const next = ev.path[n + 1] && nearX(at(ev.path[n + 1]).clone(), to.x);
+        if (next && (next.x !== to.x || next.z !== to.z)) model.rotation.y = Math.atan2(next.x - to.x, next.z - to.z);
         model.visible = true;
         await glide(point(), view.controls.target.clone(), to, 500, token, { follow: followCam });   // kameran dit
         await sleep(300, token);
