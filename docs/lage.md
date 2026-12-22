@@ -1,6 +1,6 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-22, main på v0.753, regelversion 88. Pågående spel: KBDT på 88, UXAQ och RMNZ på 79. TPQR raderat 2026-12-22 och 2FPR
+Senast: 2026-12-22, main på v0.754, regelversion 88. Pågående spel: KBDT på 88, UXAQ och RMNZ på 79. TPQR raderat 2026-12-22 och 2FPR
 2026-12-21 (Gustafs beslut).
 
 ## Börja här (överlämnat 2026-12-22)
@@ -40,8 +40,9 @@ civ-egna utseenden, sedan egna enheter och byggnader); mjukare stigar mellan hyd
 **Ändras inte tills vidare, ta inte upp igen** (Gustaf 2026-12-22): hamnar i instängda polarvikar, nattdrag i snittet, 
 animationer på terrängrutor, notiserna på iPhone, gulare hud för östasien (nidbild).
 
-### Gjort 2026-12-22 (v0.714–0.753; detaljer i docs/beslut/)
-- KBDT lyft från 84 till 88 (Gustaf 2026-12-22): galärerna fick 15 i hälsa, och båda spelarna är i medeltiden direkt (de hade alla teknologier).
+### Gjort 2026-12-22 (v0.714–0.754; detaljer i docs/beslut/)
+- v0.754 (inom regelversion 88): Riddarskap är inträdet i medeltiden, som Järnsmide i järnåldern (forskning.md). Ersätter v0.751. Gäller även KBDT.
+- KBDT lyft från 84 till 88 (Gustaf 2026-12-22): galärerna fick 15 i hälsa. Båda hade alla teknologier och kan välja Riddarskap.
 - v0.752 (regelversion 88): teknologin Riddarskap i medeltiden, utan effekt än (forskning.md). Pågående spel inte lyfta.
 - v0.751 (regelversion 87): eran Medeltiden, börjar när alla teknologier är klara, utan effekt än (forskning.md). Pågående spel
   inte lyfta.

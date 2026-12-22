@@ -26,7 +26,7 @@ export const ERAS = {
   stone: { name: "Stenåldern" },
   ancient: { name: "Tidiga antiken – bronsåldern" },   // namnet: Gustafs önskemål 2026-12-15 (förut Antiken)
   iron: { name: "Sena antiken – järnåldern" },   // Gustafs önskemål 2026-12-22, regelversion 80
-  medieval: { name: "Medeltiden" },   // Gustafs önskemål 2026-12-22, regelversion 87: börjar när alla tidigare teknologier är klara (ALL_BEFORE)
+  medieval: { name: "Medeltiden" },   // Gustafs önskemål 2026-12-22, regelversion 88: börjar med Riddarskap (ERA_GATE)
   renaissance: { name: "Renässansen" },
   industrial: { name: "Industrialismen" },
   modern: { name: "Moderna tiden" },
@@ -134,7 +134,8 @@ export const TECHS = {
   // Går att forska på när man har 80 % av tidiga antiken. Ingen effekt än; kostnad 60: Claudes förslag (mer än bronsålderns dyraste).
   ironworking: { era: "iron", name: "Järnsmide", cost: 60, requires: [], fromRules: 80,
     icon: SMITH_ICON },
-  // Riddarskap (Gustafs önskemål 2026-12-22, regelversion 88): medeltidens första teknologi, ingen effekt än. Kostnad 80: Claudes förslag.
+  // Riddarskap (Gustafs beslut 2026-12-22, regelversion 88): inträdet i medeltiden, som Bronssmide och Järnsmide i sina eror. Går att
+  // forska på när man har 80 % av järnåldern. Ingen effekt än; kostnad 80: Claudes förslag.
   // Symbol: riddarhjälm (Gustafs val 2026-12-22)
   chivalry: { era: "medieval", name: "Riddarskap", cost: 80, requires: [], fromRules: 88,
     icon: `<path d="M5 5.5Q12 .5 19 5.5V15q-1 5.500-7 7.500Q6 20.500 5 15z" fill="currentColor"/><path d="M6.300 9.800h4.700M13 9.800h4.700" stroke="rgba(17,27,38,.85)" stroke-width="1.700" stroke-linecap="round"/><path d="M12 3.500V21" stroke="rgba(17,27,38,.85)" stroke-width="1.100"/><g fill="rgba(17,27,38,.85)"><circle cx="8.500" cy="14" r=".8"/><circle cx="8.500" cy="17" r=".8"/><circle cx="15.500" cy="14" r=".8"/><circle cx="15.500" cy="17" r=".8"/></g>` },
@@ -156,12 +157,8 @@ export const playerTechs = (state, seat) => state.techs?.[seat] ?? START_TECHS;
 export const techCost = (t, rules = 1) => (rules >= 25 && TECHS[t]?.cost25) || TECHS[t]?.cost || 0;
 // Regelversion 36 (Gustafs beslut 2026-12-15): erans inträdesteknologi (ERA_GATE) krävs av alla andra i eran, och man går
 // in i eran först när den är klar (playerEra)
-export const ERA_GATE = { ancient: "bronzeworking", iron: "ironworking" };
+export const ERA_GATE = { ancient: "bronzeworking", iron: "ironworking", medieval: "chivalry" };
 export const ERA_GATE_RULES = 36;
-// Regelversion 87 (Gustafs beslut 2026-12-22): medeltiden har ingen inträdesteknologi; den börjar när spelaren har alla teknologier i
-// alla tidigare eror. Den finns även utan egna teknologier. { eran: första regelversionen }
-export const ALL_BEFORE = { medieval: 87 };
-export const needsAllBefore = (era, rules = 1) => rules >= (ALL_BEFORE[era] ?? Infinity);
 export const techRequires = (t, rules = 1) => {
   // Beridet bågskytte kräver också Pilbåge från version 55 (Gustafs beslut 2026-12-19)
   const own = (rules >= 55 && TECHS[t]?.requires55) || (rules >= 25 && TECHS[t]?.requires25) || TECHS[t]?.requires || [];
@@ -207,15 +204,10 @@ export function eraProgress(known, rules = 1) {
 // först när den är framforskad; den går att forska på när man har ERA_SHARE av eran man är i.
 export function playerEra(known, rules = 1) {
   const progress = eraProgress(known, rules);
-  const withTechs = Object.keys(ERAS).filter(e => progress[e].total > 0 || needsAllBefore(e, rules));
+  const withTechs = Object.keys(ERAS).filter(e => progress[e].total > 0);
   if (rules < ERA_GATE_RULES) return withTechs.find(e => progress[e].have < progress[e].needed) ?? withTechs[withTechs.length - 1];
   let cur = withTechs[0];
   for (const next of withTechs.slice(1)) {
-    if (needsAllBefore(next, rules)) {
-      if (withTechs.slice(0, withTechs.indexOf(next)).some(e => progress[e].have < progress[e].total)) break;
-      cur = next;
-      continue;
-    }
     const gate = ERA_GATE[next];
     if (progress[cur].have < progress[cur].needed || (gate && !known.includes(gate))) break;
     cur = next;

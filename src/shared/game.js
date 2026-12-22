@@ -75,9 +75,9 @@ import { GAME_TEMPOS } from "./players.js";
 //      till andra landrutor som från vattnet annars (Gustafs beslut 2026-12-17; version 45: alla landrutor intill hamnen)
 //  45: hästar ger +1 produktion till boningen om den har minst en, som trä (productionRules i resources.js;
 //      Gustafs beslut 2026-12-17; version 44: hästar gav ingen produktion)
-//  88: ny teknologi Riddarskap i medeltiden, utan effekt än (techs.js; Gustafs önskemål 2026-12-22)
-//  87: ny era Medeltiden, som börjar när spelaren har alla teknologier i de tidigare erorna (ALL_BEFORE i techs.js; Gustafs beslut
-//      2026-12-22). Den har inga teknologier och ingen effekt än; utseende och bonusar är som i antiken
+//  88: ny era Medeltiden, som börjar med den nya teknologin Riddarskap när man har 80 % av järnåldern (ERA_GATE i techs.js; Gustafs
+//      beslut 2026-12-22). Ingen effekt än; utseende och bonusar är som i antiken
+//  87: medeltiden började när alla tidigare teknologier var klara; användes aldrig i något spel och är borttagen (samma som 86)
 //  86: distansanfall (bågskytt, även på galärens däck) kan döda civila enheter som står utan försvarare (attackProblem i combat.js;
 //      Gustafs beslut 2026-12-22; version 85: bara stridande enheter och murar kunde beskjutas)
 //  85: galärens hälsa är 15 (maxHp85; Gustafs beslut 2026-12-22; version 84: 10). Högsta hälsan sparas på enheten (unit.maxHp) när den

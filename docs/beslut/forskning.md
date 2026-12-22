@@ -128,3 +128,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   "alla för medeltiden" vid järnåldern, och medeltiden får ingen egen kolumn förrän den har teknologier.
 - Gustafs beslut 2026-12-22 (v0.752, regelversion 88): medeltidens första teknologi Riddarskap (`chivalry`), tom tills vidare, symbol riddarhjälm
   (hans val bland fyra). Går att forska på så fort man är i medeltiden. Kostnad 80 är Claudes förslag.
+- Gustafs beslut 2026-12-22 (v0.754, ändrar v0.751–0.752 inom regelversion 88): Riddarskap är medeltidens inträdesteknologi (`ERA_GATE`), som
+  Bronssmide och Järnsmide. Medeltiden börjar när den är framforskad, inte när alla tidigare teknologier är klara. Claudes tolkning: den går att
+  forska på vid 80 % av järnåldern, som de andra; nu räcker alltså Järnsmide. `ALL_BEFORE` är borttagen (inget spel använde version 87).

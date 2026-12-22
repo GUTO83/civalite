@@ -21,7 +21,7 @@ import { attackTargets, predictAttack, predictWall, shooterAt, landerAt, deckArc
 import { renderAttackWindow, renderWallAttack } from "./attackwindow.js";
 import { terrainInfo, FEATURES, isSea } from "../shared/terrain.js";
 import { resourceInfo, tileResources, RESOURCES, resourceVisible } from "../shared/resources.js";
-import { TECHS, techName, availableTechs, techCost, ERA_GATE, playerEra } from "../shared/techs.js";
+import { TECHS, techName, availableTechs, techCost, ERA_GATE } from "../shared/techs.js";
 import { useCityWords, placeText } from "./words.js";
 import { renderResearchWindow, unlocksText } from "./researchwindow.js";
 import { renderCityWindow } from "./citywindow.js";
@@ -265,11 +265,8 @@ function announceTechs() {
     if (t === ERA_GATE.ancient) showNotice("Välkommen till bronsåldern – den tidiga antiken!",
       "Din civilisation har förändrats med nya byggnader, enheter och resurser. Flinta är inte längre en resurs, men det är nu koppar.");
     if (t === ERA_GATE.iron) showNotice("Välkommen till järnåldern – den sena antiken!", "Din civilisation har gått in i en ny era.");
+    if (t === ERA_GATE.medieval) showNotice("Välkommen till medeltiden!", "Din civilisation har gått in i en ny era.");
   }
-  // medeltiden har ingen inträdesteknologi: den börjar när alla tidigare är klara (regelversion 87)
-  const rules = shown.data.view.rulesVersion ?? 1;
-  if (playerEra(now, rules) === "medieval" && playerEra(seen, rules) !== "medieval")
-    showNotice("Välkommen till medeltiden!", "Du har forskat fram alla teknologier i stenåldern, bronsåldern och järnåldern. Din civilisation har gått in i en ny era.");
 }
 // Diplomati som andra riktat mot spelaren sedan förra turen (Gustafs beslut 2026-12-04): en ruta per val,
 // t.ex. "England har förklarat krig mot dig!". Vilka som visats sparas i webbläsaren per spel.

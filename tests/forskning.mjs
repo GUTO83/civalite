@@ -197,19 +197,14 @@ console.log({ games, learned, bad, leaks });
   console.log(`flinta i antiken: bad ${bad}`);
   if (bad) process.exit(1);
 }
-// Regelversion 87 (Gustafs beslut 2026-12-22): medeltiden börjar när alla teknologier i de tidigare erorna är klara
+// Regelversion 88 (Gustafs beslut 2026-12-22): medeltiden börjar med Riddarskap, som går att forska på när järnåldern är klar till 80 %
 {
-  const early = ["stone", "ancient", "iron"].flatMap(e => eraTechs(e, 87)), wrong = [];
-  if (playerEra(early, 87) !== "medieval") wrong.push("alla klara ska ge medeltiden");
-  if (playerEra(early, 86) !== "iron") wrong.push("version 86 har ingen medeltid");
-  // saknas en enda, i vilken era som helst, är man inte framme
-  for (const t of early) if (playerEra(early.filter(x => x !== t), 87) === "medieval") wrong.push(`medeltiden utan ${t}`);
-  if (playerEra([], 87) !== "stone") wrong.push("start i stenåldern");
-  if (availableTechs(early, 87).length) wrong.push("inga teknologier kvar att forska på");
-  // Riddarskap (regelversion 88): går att forska på först i medeltiden, och är man klar är man kvar där
-  if (availableTechs(early, 88).join() !== "chivalry") wrong.push("Riddarskap ska vara enda valet i medeltiden");
-  if (availableTechs(early.slice(0, -1), 88).includes("chivalry")) wrong.push("Riddarskap före medeltiden");
-  if (playerEra([...early, "chivalry"], 88) !== "medieval") wrong.push("kvar i medeltiden efter Riddarskap");
+  const stone = eraTechs("stone", 88), anc = eraTechs("ancient", 88), iron = eraTechs("iron", 88), early = [...stone, ...anc, ...iron], wrong = [];
+  if (eraTechs("medieval", 87).length || availableTechs(early, 87).length || playerEra(early, 87) !== "iron") wrong.push("medeltiden före version 88");
+  if (playerEra(early, 88) !== "iron") wrong.push("inte i medeltiden före Riddarskap");
+  if (availableTechs(early, 88).join() !== "chivalry") wrong.push("Riddarskap efter järnåldern");
+  if (availableTechs([...stone, ...anc], 88).includes("chivalry")) wrong.push("Riddarskap före Järnsmide");
+  if (playerEra([...early, "chivalry"], 88) !== "medieval") wrong.push("Riddarskap ska ge medeltiden");
   for (const w of wrong) console.log("FEL:", w);
   console.log(`medeltiden: bad ${wrong.length}`);
   if (wrong.length) process.exit(1);

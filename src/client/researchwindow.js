@@ -1,7 +1,7 @@
 // Forskningsfönstret (knappen uppe till vänster): vad spelaren forskar på och hur långt det
 // kommit, och valen (teknologier spelaren kan forska på nu).
 // Ritas om från grunden varje gång; gameview.js håller reda på om det är öppet.
-import { TECHS, ERAS, availableTechs, techName, eraProgress, techRequires, techCost, eraAllowed, playerEra, ERA_GATE, ERA_GATE_RULES, needsAllBefore } from "../shared/techs.js";
+import { TECHS, ERAS, availableTechs, techName, eraProgress, techRequires, techCost, eraAllowed, playerEra, ERA_GATE, ERA_GATE_RULES } from "../shared/techs.js";
 import { RESOURCES } from "../shared/resources.js";
 import { researchTurnsLeft, UNIT_TYPES, BUILDABLE, BUILDINGS, BUILDING_LIST, buildRequires } from "../shared/game.js";
 import { watch as watchIcon } from "./watch.js";
@@ -96,10 +96,7 @@ function techTree(o) {
     const p = progress[e];
     // regelversion 36: "· 11 för Bronssmide" – nästa era börjar med sin inträdesteknologi
     const gate = rules >= ERA_GATE_RULES ? ERA_GATE[Object.keys(ERAS)[Object.keys(ERAS).indexOf(e) + 1]] : null;
-    // regelversion 87: medeltiden kräver alla teknologier i alla tidigare eror
-    const next = Object.keys(ERAS)[ix(e) + 1];
-    band.append(el("b", "", ERAS[e].name), el("small", "", `${p.have} av ${p.total}` + (needsAllBefore(next, rules)
-      ? ix(playerEra(o.techs, rules)) >= ix(next) ? ` · ${ERAS[next].name.toLowerCase()} nådd` : ` · alla för ${ERAS[next].name.toLowerCase()}` : laterEra(e) ? ` · ${p.needed} för ${gate ? techName(gate) : "nästa era"}` : "")));
+    band.append(el("b", "", ERAS[e].name), el("small", "", `${p.have} av ${p.total}` + (laterEra(e) ? ` · ${p.needed} för ${gate ? techName(gate) : "nästa era"}` : "")));
     area.append(band);
   });
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
