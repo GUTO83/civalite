@@ -272,3 +272,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   Ses imorgon nämner nu att värden kan kicka, som de andra.
 - Gustafs önskemål 2026-12-22 (v0.700): ny civilisation Japan (`japan`). Claudes val: flaggan (röd sol på vitt, Hinomaru) och 20
   boningsnamn (Kyoto först). Inga egna egenskaper eller utseenden; ingen ny regelversion.
+- Gustafs önskemål 2026-12-22 (v0.701): ny civilisation USA (`usa`). Claudes val: förenklad flagga och 20 boningsnamn (Washington
+  först). Inga egna egenskaper eller utseenden.

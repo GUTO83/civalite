@@ -43,6 +43,11 @@ export const CIVS = {
   japan: { flag: `<rect width="24" height="24" fill="#ffffff"/><circle cx="12" cy="12" r="6.4" fill="#bc002d"/>`,
     name: "Japan", cityNames: ["Kyoto", "Nara", "Edo", "Osaka", "Kamakura", "Nagasaki", "Sendai", "Kanazawa", "Hiroshima", "Nagoya",
       "Sakai", "Nikko", "Hakata", "Kagoshima", "Matsumoto", "Himeji", "Odawara", "Shizuoka", "Niigata", "Hakodate"] },
+  // USA (Gustafs önskemål 2026-12-22). Claudes val: flaggan (förenklad stjärnbaner) och boningsnamnen
+  usa: { flag: `<rect width="24" height="24" fill="#ffffff"/><path d="M0 0.0h24v1.85H0zM0 3.69h24v1.85H0zM0 7.38h24v1.85H0zM0 11.08h24v1.85H0zM0 14.77h24v1.85H0zM0 18.46h24v1.85H0zM0 22.15h24v1.85H0z" fill="#b22234"/>`
+      + `<rect width="13.6" height="12.92" fill="#3c3b6e"/><g fill="#ffffff"><circle cx="2" cy="2.2" r=".75"/><circle cx="5.2" cy="2.2" r=".75"/><circle cx="8.4" cy="2.2" r=".75"/><circle cx="11.6" cy="2.2" r=".75"/><circle cx="3.6" cy="4.6" r=".75"/><circle cx="6.8" cy="4.6" r=".75"/><circle cx="10" cy="4.6" r=".75"/><circle cx="2" cy="7" r=".75"/><circle cx="5.2" cy="7" r=".75"/><circle cx="8.4" cy="7" r=".75"/><circle cx="11.6" cy="7" r=".75"/><circle cx="3.6" cy="9.4" r=".75"/><circle cx="6.8" cy="9.4" r=".75"/><circle cx="10" cy="9.4" r=".75"/><circle cx="2" cy="11.2" r=".75"/><circle cx="5.2" cy="11.2" r=".75"/><circle cx="8.4" cy="11.2" r=".75"/><circle cx="11.6" cy="11.2" r=".75"/></g>`,
+    name: "USA", cityNames: ["Washington", "New York", "Boston", "Philadelphia", "Chicago", "San Francisco", "Los Angeles", "New Orleans", "Atlanta", "Seattle",
+      "Denver", "Houston", "Detroit", "Miami", "Baltimore", "Charleston", "St. Louis", "Savannah", "Memphis", "Honolulu"] },
 };
 
 export const civName = id => CIVS[id]?.name ?? "";
