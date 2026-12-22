@@ -1,12 +1,18 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-22, main på v0.748, regelversion 85. Pågående spel: KBDT på 84, UXAQ och RMNZ på 79. TPQR raderat 2026-12-22 och 2FPR
+Senast: 2026-12-22, main på v0.749, regelversion 85. Pågående spel: KBDT på 84, UXAQ och RMNZ på 79. TPQR raderat 2026-12-22 och 2FPR
 2026-12-21 (Gustafs beslut).
 
 ## Börja här (överlämnat 2026-12-22)
 Läs bara det här avsnittet; resten av filen är historik, sök i den (grep) vid behov. All kod ligger på main.
 
-**Nästa uppgift:** ingen bestämd (bilden på förstörda utvinningar är struken, Gustaf 2026-12-22).
+**Nästa uppgift** (Gustaf 2026-12-22, med skärmbild): ”Gör övergången från kustvatten till hav lite mindre bred – det är svårt
+att se att det är hav när det är kustvatten på vardera sidor.” Inget är ändrat än. Grafik: visa bildförslag och vänta på hans ja.
+Var: `BLEND_P` (och `BLEND_R`) i `addWater`, src/client/render/terrain.js; högre `BLEND_P` ger smalare övergång. Nu 1,9 (v0.710,
+då han valde bort en smalare). Visa en havsruta med kustvatten på båda sidor, några värden bredvid varandra. Passar Sonnet.
+
+**Obesvarat:** ska KBDT lyftas till regelversion 85 (galärer med 15 i hälsa)? Gör det bara om han säger ja: ge i samma fråga
+spelets galärer `maxHp` 15 och +5 `hp` (strid.md).
 
 **Så arbetar Gustaf** (utöver CLAUDE.md)
 - En chatt per område: småsaker i samma område tas i samma chatt, ny chatt vid byte av område. Förra chatten: civilisationer, flaggor och utseende.
@@ -209,7 +215,7 @@ animationer på terrängrutor, notiserna på iPhone, gulare hud för östasien (
   ~50 dagliga spelare. Erbjudet: se vad anropen består av och minska dem (obesvarat).
 
 ## Pågående spel
-- KBDT, UXAQ och RMNZ (regelversion 78). 2FPR raderades 2026-12-21 (Gustafs beslut); var på regelversion 54. FFAP spelades klart och stängdes av vinnaren 2026-12-19. Gustaf har lovat testarna att inte störa dem:
+- KBDT (regelversion 84), UXAQ och RMNZ (79). 2FPR raderades 2026-12-21 (Gustafs beslut); var på regelversion 54. FFAP spelades klart och stängdes av vinnaren 2026-12-19. Gustaf har lovat testarna att inte störa dem:
   regeländringar gäller bara nya spel om han inte ber om att lyfta. Lyft: ändra `rulesVersion` i state och räkna upp `games.version` i samma fråga.
 - SHBN, AA5T, PH2M och lobbyn JP6Y raderades 2026-12-18 samt XRGT och C5TQ 2026-12-19 (Gustafs beslut). Konton och turloggen är kvar.
   Radering via Supabase-kopplingen kräver att Gustaf godkänner en fråga i appen inom två minuter.
