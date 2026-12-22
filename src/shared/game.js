@@ -2822,7 +2822,7 @@ export function endTurn(state, seat) {
   const p = nextSeat;
   // boningarna samlar, och byggen som är betalda blir klara (om det finns plats för enheten)
   let next = { ...state, units: [...state.units], cities: [] };
-  const built = [], starved = [], cancelled = [];
+  const built = [], starved = [], cancelled = [], stalled = [];   // stalled: byggen som står still (en ruta till ägaren, ändrar inga regler)
   const loose = looseCities(state, p).length;   // byråkratin (regelversion 56), som läget var när turen började räknas
   for (let c of state.cities) {
     // turen efter ett anfall mot muren är slut för ägaren: sedan går den att reparera, om den inte anfalls igen
@@ -2875,6 +2875,11 @@ export function endTurn(state, seat) {
     const leftover = () => (rulesAtLeast(state, 7) ? 0 : round1(city.production - cost));   // regelversion 7: ingen överproduktion
     // kräver bygget en resurs som inte längre är ledig väntar det (produktionen sparas)
     const lacks = city.build ? buildResourceProblem(city.build, cityResourceBalance({ ...next, cities: state.cities }, withoutBuildClaim(city), playerTechs(state, p))) : null;
+    // ägaren får en ruta när bygget börjar vänta på en resurs (en gång, city.lacking) och varje gång arbetet på muren står still
+    // efter ett anfall (Gustafs önskemål 2026-12-22)
+    if (lacks && !c.lacking) stalled.push({ cityId: c.id, name: c.name, build: city.build, resource: buildInfo(city.build).needs });
+    else if (!lacks && paused && city.build) stalled.push({ cityId: c.id, name: c.name, build: city.build, attacked: true });
+    if (lacks) city.lacking = true; else delete city.lacking;
     if (REPAIRS[city.build]) {   // muren lagad: full hälsa igen
       if (rulesAtLeast(state, REPAIR_STEP_RULES)) {
         if (!paused) city = repairWall(city);
@@ -3060,7 +3065,7 @@ export function endTurn(state, seat) {
   const units = next.units.map(u => { if (u.owner !== nextSeat) return u; const { riverStep, viaRiver, ...rest } = u; return { ...rest, mp: maxMoves(u) }; });
   return {
     state: { ...next, units, currentSeat: nextSeat, turn },
-    event: { type: "end_turn", seat, payload: { nextSeat, turn, ...(built.length ? { built } : {}), ...(improved.length ? { improved } : {}), ...(roadsBuilt.length ? { roads: roadsBuilt } : {}), ...(fortsBuilt.length ? { forts: fortsBuilt } : {}), ...(starved.length ? { starved } : {}), ...(cancelled.length ? { cancelled } : {}), ...(razed.length ? { razed } : {}), ...(learned ? { learned } : {}) } },
+    event: { type: "end_turn", seat, payload: { nextSeat, turn, ...(built.length ? { built } : {}), ...(improved.length ? { improved } : {}), ...(roadsBuilt.length ? { roads: roadsBuilt } : {}), ...(fortsBuilt.length ? { forts: fortsBuilt } : {}), ...(starved.length ? { starved } : {}), ...(cancelled.length ? { cancelled } : {}), ...(stalled.length ? { stalled } : {}), ...(razed.length ? { razed } : {}), ...(learned ? { learned } : {}) } },
   };
 }
 
@@ -3075,6 +3080,7 @@ export function endTurn(state, seat) {
 //    | { id, seat, type: "captured", name, choice }   (bara till den som förlorade boningen)
 //    | { id, seat, type: "resigned", kicked? }   (en spelare har gett upp eller kickats)
 //    | { id, seat, type: "improved", resource, city, tile }   (egen arbetare har förädlat klart en ruta)
+//    | { id, seat, type: "stalled", name, build, resource? | attacked? }   (eget bygge står still)
 //    | { id, seat, type: "pillaged", resource, at }   (bara till ägaren av den förstörda utvinningen; seat = den som förstörde)
 //    | { id, seat, type: "razing", ...(p.unitType ? { unitType: p.unitType } : {}), resource, at }     (bara till ägaren: en figur har börjat bränna utvinningen)
 //    | { id, seat, type: "attack", attacker, at, defender, civilians, attackerDied, defenderDied, moved, yourDamage?, dealtDamage? }].
@@ -3109,6 +3115,8 @@ export function replayFor(events, seat) {
       // matbrist: en enhet försvann eller boningen krympte (Gustafs beslut 2026-12-06)
       // ett bygge som avbröts när förutsättningen försvann (regelversion 72)
       if (p.nextSeat === seat) for (const x of p.cancelled ?? []) out.push({ id: e.id, seat: e.seat, type: "cancelled", name: x.name, build: x.build, why: x.why, lost: !!x.lost });
+      // ett bygge som står still: en resurs saknas eller boningen har anfallits (Gustafs önskemål 2026-12-22)
+      if (p.nextSeat === seat) for (const x of p.stalled ?? []) out.push({ id: e.id, seat: e.seat, type: "stalled", name: x.name, build: x.build, ...(x.attacked ? { attacked: true } : { resource: x.resource }) });
       if (p.nextSeat === seat) for (const x of p.starved ?? []) out.push({ id: e.id, seat: e.seat, type: "starved", name: x.name, unitType: x.unitType ?? null, shrank: !!x.shrank });
       // en förstörelse som blev klar: ägaren får veta det (Gustafs önskemål 2026-12-07; den förstörande är nextSeat)
       for (const x of p.razed ?? []) if (x.kind === "improvement" && x.owner === seat) razedNote(e, x);

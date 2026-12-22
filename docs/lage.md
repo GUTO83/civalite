@@ -28,6 +28,7 @@ murar men svag mot enheter), eftersom den blir klar först i KBDT. Regeländring
 **Kamerareglagen på iPhone:** fungerar sedan v0.731 (Gustaf 2026-12-22).
 
 **Gustaf har inte sagt hur det blev**
+- v0.764–0.765 "Väntar på 1 trä" i boningsfönstret, och rutor när ett bygge står still (resurs saknas, eller anfall under murbygge): testade i koden, inte sedda i spelet.
 - v0.763 mjuk mark under utvinningar, även utbrända: vald efter provbild, inte kommenterad i spelet.
 - v0.762 teknologiträdet visar alla eror, utan raden om antal: inte sett av Claude.
 - v0.761 smalare övergång mellan kustvatten och hav (`BLEND_P` 3,2): vald efter provbild, inte kommenterad i spelet.
@@ -45,7 +46,7 @@ murar men svag mot enheter), eftersom den blir klar först i KBDT. Regeländring
 - Servertiden efter v0.692: mät efter några dagars spel mot siffrorna i docs/prestanda.md (förslag 3), sedan avgör Gustaf om steg 2 och 3.
 - Stora kartor: ritningstiden är inte mätt efter v0.694–0.696 (öken, fält och vatten har fler trianglar) och v0.728 (kullar med flod). Gäller särskilt iPhone.
 
-**Erbjudet, obesvarat:** hopp ombord även i uppspelningen av andras drag; guldpil över den markerade enheten om ringen inte räcker;
+**Erbjudet, obesvarat:** ett påbörjat bygge behåller sin resurs även om rutan byter boning (ny regelversion, boningar.md v0.764); hopp ombord även i uppspelningen av andras drag; guldpil över den markerade enheten om ringen inte räcker;
 notisknapp i lobbyn; markering för boningar utan förbindelse; fler stadsnamn per civ; klädfärger per civ (nästa steg i
 civ-egna utseenden, sedan egna enheter och byggnader); mjukare stigar mellan hyddorna; armar på arbetaren (har en) och bosättaren (har inga).
 

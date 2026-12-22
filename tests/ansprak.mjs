@@ -2,7 +2,7 @@
 // ägarens turer och håller resursen så länge; sedan försvinner det och resursen är ledig. Saknas resursen räknar
 // byggnader och fästningar ned som utrustning gör och rivs.
 import { createGame, foundCity, endTurn, cityTerritory, cityClaims, revokeClaim, cityResourceBalance, GEAR_LOSS_ROUNDS,
-  unitStrength, UNIT_TYPES, buildResourceProblem, buildWaitsFor, setCityBuild } from "../src/shared/game.js";
+  unitStrength, UNIT_TYPES, buildResourceProblem, buildWaitsFor, setCityBuild, replayFor } from "../src/shared/game.js";
 import { START_TECHS } from "../src/shared/techs.js";
 import { gridOf } from "../src/shared/grid.js";
 
@@ -37,10 +37,21 @@ for (let g = 0; g < 30 && games < 10; g++) {
     f = own(setCityBuild(f, 0, id, "palisade").state);
     const at = () => f.cities.find(c => c.id === id);
     ok(buildWaitsFor(f, at(), techs) === null, "träet finns: bygget väntar inte");
-    f = round({ ...f, improvements: {} });
+    const start = g => { const r = endTurn(endTurn(g, 0).state, 1); f = r.state; return replayFor([{ id: 1, seat: 1, type: "end_turn", payload: r.event.payload }], 0).filter(e => e.type === "stalled"); };
+    let notes = start({ ...f, improvements: {} });
+    ok(notes.length === 1 && notes[0].resource === "wood" && notes[0].build === "palisade", "en ruta när bygget börjar vänta");
+    ok(start(f).length === 0, "ingen ny ruta nästa runda");
     ok(at().build === "palisade" && at().production >= 30 && buildWaitsFor(f, at(), techs) === "wood", "utan trä väntar bygget");
     f = round({ ...f, improvements: wood });
-    ok(at().buildings.includes("palisade") && !at().build, "med trä igen blir pallisaden klar");
+    ok(at().buildings.includes("palisade") && !at().build && !at().lacking, "med trä igen blir pallisaden klar");
+    // anfallen medan muren byggs: en ruta, och muren blir klar rundan efter
+    f = setCityBuild({ ...f, cities: f.cities.map(c => (c.id === id ? { ...c, buildings: [], build: null } : c)) }, 0, id, "palisade").state;
+    f = endTurn(own(f), 0).state;
+    const hit = endTurn({ ...f, cities: f.cities.map(c => (c.id === id ? { ...c, wallHit: true } : c)) }, 1);
+    notes = replayFor([{ id: 1, seat: 1, type: "end_turn", payload: hit.event.payload }], 0).filter(e => e.type === "stalled");
+    f = hit.state;
+    ok(notes.length === 1 && notes[0].attacked && !notes[0].resource && at().build === "palisade", "en ruta när murbygget står still efter ett anfall");
+    ok(start(f).length === 0 && at().buildings.includes("palisade"), "rundan efter blir muren klar utan ruta");
   }
   ok(cityClaims(st, city()).length === 3, "tre anspråk: utrustning, pallisad, fästning");
   ok(cityResourceBalance(st, city(), techs).wood?.free === 0, "träet är upptaget");

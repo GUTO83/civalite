@@ -241,3 +241,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs beslut 2026-12-22 (v0.764): har ett pågående bygge ingen ledig resurs kvar visar boningsfönstret "Väntar på 1 trä" i stället för
   klockan (`buildWaitsFor`). Regeln är oförändrad: resursen följer rutan, så en ny boning vars gräns tar rutan tar också resursen, och bygget väntar
   med produktionen sparad (hände i FOB i UXAQ). Förslag, inte beslutat: ett påbörjat bygge behåller sin resurs (ny regelversion).
+- Gustafs önskemål 2026-12-22 (v0.765): en ruta när turen börjar om ett bygge står still (`stalled` i turslutets händelse): när det börjar vänta på en
+  resurs (en gång, `city.lacking`), och varje gång ett murbygge eller en reparation står still efter ett anfall. Inga regler ändras, så det gäller alla spel.

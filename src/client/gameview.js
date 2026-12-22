@@ -372,6 +372,13 @@ function announceDiplomacy() {
       showNotice(`${e.name} har slutat bygga ${what.toLowerCase()}`, `Bygget avbröts eftersom ${e.why}. ${e.lost ? "Produktionen gick förlorad. Välj" : "Produktionen finns kvar till nästa bygge, så välj"} något nytt.`);
       continue;
     }
+    if (e.type === "stalled") {   // bygget står still (Gustafs önskemål 2026-12-22)
+      const what = (buildInfo(e.build)?.name ?? e.build).toLowerCase(), res = (resourceInfo(e.resource)?.name ?? e.resource ?? "").toLowerCase();
+      if (e.attacked) showNotice(`${e.name} har anfallits`, REPAIRS[e.build] ? "Reparationen av muren står still den här rundan. Den fortsätter nästa runda, om boningen inte anfalls igen."
+        : `Bygget av ${what} står still den här rundan. Det fortsätter nästa runda, om boningen inte anfalls igen.`);
+      else showNotice(`Bygget i ${e.name} väntar på ${res}`, `Boningen har inte längre någon ledig resurs av den sort som ${what} kräver (${res}). Bygget blir klart först när boningen får 1 ${res} igen. Produktionen sparas så länge, men går förlorad om du byter bygge.`);
+      continue;
+    }
     if (e.type === "starved") {   // matbrist (Gustafs beslut 2026-12-06)
       showNotice(e.shrank ? `${e.name} har krympt av brist på mat.` : `Brist på mat i ${e.name}: en ${(UNIT_TYPES[e.unitType]?.name ?? "enhet").toLowerCase()} har försvunnit.`);
       continue;
@@ -470,7 +477,7 @@ export async function prepareView() {
 export function showGame(data, { keepCamera = false } = {}) {
   if (walking) { walking.pending = [data, { keepCamera }]; return; }   // visas när enheten gått klart
   // diplomati spelas inte upp utan visas som rutor när turen börjar (Gustafs beslut 2026-12-04)
-  const note = e => ["diplomacy", "captured", "pillaged", "razing", "resigned", "improved", "starved", "cancelled", "attacked", "intruded"].includes(e.type);   // förlorad boning och förstörd förädling visas också som ruta
+  const note = e => ["diplomacy", "captured", "pillaged", "razing", "resigned", "improved", "starved", "cancelled", "stalled", "attacked", "intruded"].includes(e.type);   // förlorad boning och förstörd förädling visas också som ruta
   if (data.replay?.some(note)) data = { ...data, diplomacy: data.replay.filter(note), replay: data.replay.filter(e => !note(e)) };
   const { game, seat, view: pv } = data;
   // boningar heter städer när ägaren är i tidiga antiken eller senare (words.js)
