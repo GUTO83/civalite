@@ -91,6 +91,9 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   över relingen, ett nät med flöten ut i vattnet och en korg med fångst. Förstörd: avbruten och sjunken, bara för och akter sticker upp.
   Ingen flagga: randen i seglet har ägarens färg (`paintBoat` i terrain.js).
 - Gustafs önskemål 2026-12-22 (v0.709): den förstörda fiskebåten är inte svedd och det ryker inte; några små vrakdelar flyter intill.
+- Gustafs val 2026-12-22 (v0.710): kustvatten och hav tonar över i varandra, både färg och vågor (`mixAt` i `addWater`, render/terrain.js;
+  bredden styrs av `BLEND_P`). Sjöar är inte med, och i dunklet byts färgen fortfarande vid rutans kant. Bortvalda: smalare, ännu
+  bredare och oregelbunden övergång.
 - Gustafs beslut 2026-12-05 (v0.191): en liten flagga i ägarens färg står bredvid förädlingens byggnad på varje förädlad ruta (tunn stång
   med en vimpel; `makeFlag` i models.js). Ägaren är boningen rutan ger sin resurs till (`improvementOwner`); andra spelares flaggor syns
   också. Följer kullar.

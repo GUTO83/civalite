@@ -718,13 +718,29 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
   const W1 = freq(2.1), W2 = freq(3.4), W3 = freq(11);
   const waterAt = new Map();   // ruta -> vågornas höjd över vattenytan i (lx, lz), för rutnätet
   const wPos = [], wCol = [], wIdx = [], wTiles = [];
+  const crestOf = ([kx, kz], wx, wz) => {
+    const p = wx * kx + wz * kz + 1.4 * Math.sin(wx * W1 + wz * 1.6);
+    return Math.max(0, (0.5 + 0.5 * Math.sin(p)) ** 3 * (0.55 + 0.45 * Math.sin(wx * W2 - wz * 2.7)));
+  };
+  // Kustvatten och hav tonar över i varandra: varje punkt får färg och vågor från alla vattenrutor inom BLEND_R, viktade efter
+  // avståndet till rutornas mitt. BLEND_R når aldrig längre än till grannrutorna, så att två rutor räknar lika längs sin kant.
+  // Lägre BLEND_P ger bredare övergång. Sjöar är inte med.
+  const BLEND_R = 1.7, BLEND_P = 1.9;
+  const seaColor = new Map();   // ruta -> färgen
   const addWater = (i, x, z, t, color) => {
-    const [kx, kz, high, lift] = WAVES[t] ?? WAVES.water;
-    const crest = (wx, wz) => {
-      const p = wx * kx + wz * kz + 1.4 * Math.sin(wx * W1 + wz * 1.6);
-      return Math.max(0, (0.5 + 0.5 * Math.sin(p)) ** 3 * (0.55 + 0.45 * Math.sin(wx * W2 - wz * 2.7)));
+    const near = t === "lake" ? [] : grid.neighbors(i).filter(({ j }) => seaColor.has(j) && map.terrain[j] !== "lake").map(({ d, j }) => {
+      const [nx, nz] = EDGE_N[d];
+      return { x: nx * SQ3, z: nz * SQ3, color: seaColor.get(j), wave: WAVES[map.terrain[j]] ?? WAVES.water };
+    });
+    const all = [{ x: 0, z: 0, color: new THREE.Color(tone(color)), wave: WAVES[t] ?? WAVES.water }, ...near];
+    const mixAt = (lx, lz) => {   // [vikt, ruta], vikterna blir 1 tillsammans
+      if (all.length === 1) return [[1, all[0]]];
+      let sum = 0;
+      const out = all.map(o => { const w = Math.max(1e-9, 1 - ((lx - o.x) ** 2 + (lz - o.z) ** 2) / BLEND_R ** 2) ** BLEND_P; sum += w; return [w, o]; });
+      for (const o of out) o[0] /= sum;
+      return out;
     };
-    const height = (lx, lz) => 0.002 + high * crest(x + lx, z + lz);
+    const height = (lx, lz) => mixAt(lx, lz).reduce((h, [w, o]) => (w > 0.01 ? h + w * o.wave[2] * crestOf(o.wave, x + lx, z + lz) : h), 0.002);
     waterAt.set(i, height);
     // kanterna mot land; en flod som rinner ut där (landrutans riktning tillbaka) bryter skummet mitt på kanten
     const land = grid.neighbors(i).filter(({ j }) => j !== undefined && isLand(j) && isShown(j))
@@ -734,12 +750,16 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
       const dist = Math.hypot(lx - nx * EDGE_R + nz * u, lz - nz * EDGE_R - nx * u);
       return Math.min(best, dist + (mouth ? 0.2 * (1 - smooth(0.08, 0.2, Math.abs(u))) : 0));
     }, Infinity);
-    const base = new THREE.Color(tone(color)), shallow = new THREE.Color(tone(T.shallowWater)), foam = new THREE.Color(tone(T.foam));
+    const shallow = new THREE.Color(tone(T.shallowWater)), foam = new THREE.Color(tone(T.foam));
     const N = land.length ? 12 : 7, first = wPos.length / 3, at = new Map();
     const e1 = [0, 1], e2 = [-SQ3 / 2, 0.5];   // två hörn i sexkanten spänner upp ett trekantsnät
     for (let a = -N; a <= N; a++) for (let b = Math.max(-N, -a - N); b <= Math.min(N, -a + N); b++) {
       const lx = (a * e1[0] + b * e2[0]) / N, lz = (a * e1[1] + b * e2[1]) / N, wx = x + lx, wz = z + lz;
-      const c = base.clone().multiplyScalar(0.93 + lift * 1.6 * crest(wx, wz));
+      const c = new THREE.Color(0, 0, 0);
+      for (const [w, o] of mixAt(lx, lz)) {
+        const f = w * (0.93 + o.wave[3] * 1.6 * crestOf(o.wave, wx, wz));
+        c.r += o.color.r * f; c.g += o.color.g * f; c.b += o.color.b * f;
+      }
       if (land.length) {
         const d = shore(lx, lz) + 0.025 * Math.sin(wx * W3 + wz * 9);
         c.lerp(shallow, 0.6 * (1 - smooth(0.04, 0.48, d)));
@@ -758,6 +778,7 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
     }
   };
 
+  const later = [];   // vattnet ritas när alla rutors färger är valda
   for (let i = 0; i < grid.count; i++) {
     const h = grid.coord(i);
     const t = map.terrain[i];
@@ -772,7 +793,8 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
       const kind = (map.mapVersion ?? 0) < 4 && touchesLand(i) ? "shallow" : "deep";
       const waterColor = pick(look[kind] ?? [T.waterFallback]);
       waterTiles.push({ i, m: matrix(x, -0.3, z, 1, WATER_TOP + 0.3, 1), c: waterColor });
-      addWater(i, x, z, t, waterColor);
+      seaColor.set(i, new THREE.Color(tone(waterColor)));
+      later.push([i, x, z, t, waterColor]);
       continue;
     }
     const hasRiver = !!map.rivers?.[i]?.length;
@@ -998,6 +1020,8 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
       }
     }
   }
+
+  for (const w of later) addWater(...w);
 
   curTile = -1;
   if (revealed) {
