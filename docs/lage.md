@@ -6,10 +6,7 @@ Senast: 2026-12-22, main på v0.697, regelversion 78. Pågående spel: KBDT, UXA
 ## Börja här (överlämnat 2026-12-22)
 Läs bara det här avsnittet; resten av filen är historik, sök i den (grep) vid behov. All kod ligger på main.
 
-**Nästa uppgift** (Gustaf 2026-12-22, inte påbörjad): "Kan du visa bild på hur alla förstörda utvunna resurser ser ut?"
-Bara visa, inget ska ändras. En samlad bild med rubriker ur spelvyn: stuga, gård, tält, stenbrott, gruva, hage (häst och boskap),
-fiskebåt, koppargruva, med `map.pillaged[i] = 1` och `map.resources[i]` satta (utvinning per resurs i src/shared/resources.js;
-gruvor ser annorlunda ut på kulle).
+**Nästa uppgift:** ingen bestämd (bilden på förstörda utvinningar är struken, Gustaf 2026-12-22).
 
 **Så arbetar Gustaf** (utöver CLAUDE.md)
 - En chatt per område: småsaker i samma område tas i samma chatt, ny chatt vid byte av område. Förra chatten: civilisationer, flaggor och utseende.
@@ -26,7 +23,7 @@ gruvor ser annorlunda ut på kulle).
 
 **Att följa upp**
 - Servertiden efter v0.692: mät efter några dagars spel mot siffrorna i docs/prestanda.md (förslag 3), sedan avgör Gustaf om steg 2 och 3.
-- Stora kartor: ritningstiden är inte mätt efter v0.694–0.696 (öken, fält och vatten har fler trianglar). Gäller särskilt iPhone.
+- Stora kartor: ritningstiden är inte mätt efter v0.694–0.696 (öken, fält och vatten har fler trianglar) och v0.728 (kullar med flod). Gäller särskilt iPhone.
 
 **Erbjudet, obesvarat:** hopp ombord även i uppspelningen av andras drag; guldpil över den markerade enheten om ringen inte räcker;
 notisknapp i lobbyn; markering för boningar utan förbindelse; fler stadsnamn per civ; klädfärger per civ (nästa steg i
@@ -40,6 +37,7 @@ effekt (Gustaf har det på sin egen lista), animationer på terrängrutor, notis
 - v0.716–0.722: nya civilisationer Mongolerna, Bysans, Egypten, Grekland (16 totalt); Sverige tre kronor, Spanien med vapen (civs.js).
 - v0.717: lätt böjda armar. v0.723: mörkare koppar. v0.724: marken under boningar. v0.725: flodkanten i öknen.
 - v0.726: hud- och hårfärg efter folkgrupp (`PEOPLES` i src/client/render/looks.js).
+- v0.728: byggnader i dunkel som terrängen; floder skär rakt genom kullar i en ravin (grafik.md). Gustaf: ser bättre ut (provbild).
 
 ### Gjort 2026-12-22 (v0.689–0.696; detaljer i docs/beslut/)
 - v0.689: ny regel i CLAUDE.md om modell och ansträngning innan arbetet börjar.

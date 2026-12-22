@@ -310,3 +310,9 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs val 2026-12-22 (v0.724): marken under boningar och raserade boningar tonar ut i terrängen med en ojämn kant och skiftar lite i färg (`townGround` i models.js), i stället för en enfärgad sexkant som såg ut som en platta. Raserade: sot runt de brända husen. Bortvalt: trampat bara runt husen med gräs emellan.
 - Rättat 2026-12-22 (v0.725): flodkanten i öknen var ett sågblad, för sanden var ett eget lager som hoppade över hela trianglar vid floden. Nu är sanden, slänten och fåran en enda yta på ökenrutor med flod (`addDunes` i terrain.js).
 - Gustafs val 2026-12-22 (v0.726): enheterna har hud- och hårfärg efter civilisationens folkgrupp (`PEOPLES` i looks.js, nio grupper), bara färger, inga nya figurer. Två hårnyanser i några grupper; enhetens nummer väljer. En ny civilisation läggs in i en grupp (tests/civs.mjs säger till). Östasiens hudton ska inte göras gulare (nidbild).
+- Gustafs önskemål 2026-12-22 (v0.728): boningar och andra byggnader (murar, ruiner, hamnar, fästningar, flaggor) på rutor man inte ser
+  just nu ligger i samma dunkel som terrängen (`shadePiece` i terrain.js, anropas i `drawUnits`). Namnskylten förblir läsbar.
+- Gustafs önskemål 2026-12-22 (v0.728): en flod genom en kulle skär rakt igenom i en ravin med vattnet i samma höjd som annars, i stället för
+  att följa kullen uppåt (ersätter dalgången, även i boningar: v0.467). `VALLEY_IN`/`VALLEY_OUT`/`wall` i terrain.js; väggen lutar mindre än
+  kameran ser nedåt, så att vattnet syns. Bron spänner från kant till kant, gruvor och stenbrott står i kullens höjd, eldstaden på
+  den högsta torra platsen. Kullrutor med flod är dubbelt så fint delade (fyra gånger så många trianglar, inte mätt på iPhone).

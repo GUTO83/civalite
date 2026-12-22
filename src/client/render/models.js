@@ -1540,9 +1540,9 @@ export function makeSettlement(color, ground = null, size = 1, river = null, sty
   // på en kulle (ojämn mark) finare, annars sticker kullens yta upp genom den (2026-12-19)
   const fine = !!river || [0, 1, 2, 3, 4, 5].some(k => Math.abs(at(...polar(k * Math.PI / 3, 0.75)) - at(0, 0)) > 0.02);
   const count = hutCount(size);
-  const firePos = !river || !wet(0, 0, 0.08) ? [0, 0]
-    : [[0, 0], ...Array.from({ length: 12 }, (_, k) => polar(k * Math.PI / 6, 0.22)), ...Array.from({ length: 12 }, (_, k) => polar(k * Math.PI / 6, 0.34))]
-      .find(([x, z]) => !wet(x, z, 0.08)) ?? [0, 0];
+  // på en kulle hellre uppe på kanten än i ravinens sluttning (2026-12-22)
+  const dry = !river ? [] : [[0, 0], ...[0.22, 0.34].flatMap(r => Array.from({ length: 12 }, (_, k) => polar(k * Math.PI / 6, r)))].filter(([x, z]) => !wet(x, z, 0.08));
+  const firePos = dry.length ? dry.reduce((a, b) => (at(...b) > at(...a) + 0.02 ? b : a)) : [0, 0];
   const slots = river
     ? [...HUT_SLOTS, ...HUT_SPARE].filter(([a, r, s, kind]) => { const [x, z] = polar(a, r); return !wet(x, z, (kind === "long" ? 0.24 : 0.18) * s); }).slice(0, count)
     : HUT_SLOTS.slice(0, count);

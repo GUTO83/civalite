@@ -727,6 +727,7 @@ function drawUnits(hidden = null, hiddenCities = null) {
     ruin.traverse(o => { o.userData.tileIndex = i; });
     pieces.add(ruin);
   }
+  for (const p of pieces.children) shown.terrain.shadePiece(p, p.userData.tileIndex);   // byggnader på rutor man inte ser just nu ligger i dunkel
   drawBorders(hiddenCities);
   drawCityBadges();
   // på en ruta kan det stå en militär och en civil enhet: ställ dem bredvid varandra
