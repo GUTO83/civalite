@@ -2987,7 +2987,7 @@ async function showAttack(ev, token) {
   if (token.stopped) return;
   headings.set(headingKey(ev.attacker.id), attacker.rotation.y);
   const fallen = [...(ev.defenderDied || !ev.defender ? [defender] : []), ...(ev.attackerDied ? [attacker] : []),
-    ...(ev.defenderDied || !ev.defender) && !ev.ranged ? civilians : []].filter(Boolean);
+    ...(ev.ranged ? !ev.defender : ev.defenderDied || !ev.defender) ? civilians : []].filter(Boolean);
   await Promise.all(fallen.map(m => sinkAway(m, token)));
   if (ship && ev.moved && !ev.attackerDied) { attacker.scale.setScalar(unitSize(attacker)); const foot = attacker.getObjectByName("base"); if (foot) foot.visible = true; }
   if (ev.moved && !ev.attackerDied && !token.stopped) await stepTo(attacker, nearX(standPoint(ev.at), attacker.position.x), token);

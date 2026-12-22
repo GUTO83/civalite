@@ -1,5 +1,5 @@
 // Distansanfall: bågskytten skjuter utan att själv ta skada, går inte in på rutan, når 2 rutor med fri
-// sikt men bara 1 över kulle/skog/berg, skjuter inte på civila, försvarar sig med närstridsstyrkan,
+// sikt men bara 1 över kulle/skog/berg, dödar civila utan försvarare (regelversion 86), försvarar sig med närstridsstyrkan,
 // kräver Jakt för att byggas, och förhandsbeskedet stämmer.
 import { createGame, setCityBuild, UNIT_TYPES } from "../src/shared/game.js";
 import { applyAttack, attackProblem, attackTargets, combatStrength, predictAttack } from "../src/shared/combat.js";
@@ -67,9 +67,21 @@ for (let g = 0; g < 20; g++) {
     const farEnemy = { ...enemy, ...grid.coord(far) };
     ok(attackProblem({ ...state, units: [archer, farEnemy] }, archer, farEnemy.q, farEnemy.r) !== null, "tre rutor är utom räckhåll");
   }
-  // bara civila på rutan: skjuter inte
+  // bara civila på rutan: dör direkt från regelversion 86 (Gustafs beslut 2026-12-22), går inte i version 85
   const civ = { id: 3, owner: 1, type: "settler", ...grid.coord(c) };
-  ok(attackProblem({ ...state, units: [archer, civ] }, archer, civ.q, civ.r) !== null, "skjuter inte på civila");
+  for (const type of ["settler", "worker"]) {
+    const alone = { ...state, units: [archer, { ...civ, type }] };
+    ok(attackProblem({ ...alone, rulesVersion: 85 }, archer, civ.q, civ.r) !== null, `v85: sköt på ${type}`);
+    ok(!attackTargets({ ...alone, rulesVersion: 85 }, archer).has(c), `v85: ${type} syns som mål`);
+    ok(attackTargets({ ...alone, rulesVersion: 86 }, archer).has(c), `v86: ${type} syns inte som mål`);
+    const { state: after, event } = applyAttack({ ...alone, rulesVersion: 86 }, 0, 1, civ.q, civ.r);
+    const shot = after.units.find(u => u.id === 1);
+    ok(after.units.length === 1 && shot.q === archer.q && shot.r === archer.r && shot.hp === 10 && shot.mp === 0, `v86: ${type} dör och bågskytten står kvar`);
+    ok(event.payload.ranged && !event.payload.moved && event.payload.civilians.length === 1, `v86: händelsen för ${type}`);
+  }
+  // innanför en mur som står: skottet träffar muren, civila klarar sig
+  const walled = applyAttack({ ...state, units: [archer, civ], cities: [{ id: 9, owner: 1, name: "X", ...grid.coord(c), size: 1, territory: [c], buildings: ["palisade"] }] }, 0, 1, civ.q, civ.r);
+  ok(walled.event.payload.wall && walled.state.units.some(u => u.id === 3), "civila bakom en mur klarar sig");
   // fienden faller: bågskytten går inte in, civila på rutan klarar sig
   const weak = { ...enemy, hp: 1 };
   const kill = applyAttack({ ...state, units: [archer, weak, civ] }, 0, 1, weak.q, weak.r).state;

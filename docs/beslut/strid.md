@@ -232,3 +232,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   Mål på vattnet anfaller galären själv, som förut.
 - Gustafs beslut 2026-12-22 (v0.748, regelversion 85): galärens hälsa är 15 (förut 10). Sparas på enheten (`unit.maxHp`) när den byggs, så gamla
   galärer behåller 10. Lyfts ett spel till 85 ska dess galärer få `maxHp` 15 och 5 mer i `hp` i samma fråga.
+- Gustafs beslut 2026-12-22 (v0.750, regelversion 86): en bågskytt kan döda arbetare och bosättare med distansanfall (förut träffade skott bara
+  stridande enheter och murar). Claudes val: de dör alltid av ett skott, som i närstrid; står en stridande enhet på rutan tar den skottet och de
+  civila klarar sig, även om den faller; bakom en mur som står träffas muren; bågskytten går inte in på rutan; gäller även bågskytten på galärens
+  däck. Som i närstrid visas ingen anfallsruta, bara varningen om relationen blir sämre.

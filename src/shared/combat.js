@@ -230,7 +230,8 @@ export function predictWall(world, attackingUnit, q, r) {
 
 // Distansanfall (Gustafs beslut): en bågskytt skjuter på en fiende inom sin räckvidd (range) och tar
 // själv ingen skada; bara försvararen skadas. Den går inte in på rutan om fienden faller, och den
-// skjuter bara på figurer som kan strida (civila på rutan klarar sig). På två rutors avstånd krävs fri
+// skjuter på figurer som kan strida (civila på samma ruta klarar sig). Från regelversion 86 (Gustafs beslut 2026-12-22)
+// kan den också skjuta på civila (arbetare, bosättare) som står utan försvarare: de dör direkt. På två rutors avstånd krävs fri
 // sikt: står en ruta som skymmer sikten (blocksSight i terrain.js: kulle, skog, berg) emellan når den
 // bara en ruta. Ligger målet snett finns två rutor emellan; det räcker att en av dem är fri
 // (Claudes tolkning).
@@ -267,7 +268,7 @@ export function attackProblem(world, unit, q, r, shoot = false) {
   const { military, civilians } = enemiesAt(world, unit.owner, i);
   const wall = wallTarget(world, unit.owner, i);
   if (!military && !civilians.length && !wall) return "Det finns ingen fiende där";
-  if (ranged && !military && !wall) return "Distansanfall träffar bara stridande enheter";
+  if (ranged && !military && !wall && !rulesAtLeast(world, 86)) return "Distansanfall träffar bara stridande enheter";
   // regelversion 78 (Gustafs beslut 2026-12-21): en landenhet utan distansanfall kan inte anfalla ett skepp
   if (!ranged && military && rulesAtLeast(world, 78) && UNIT_TYPES[military.type]?.naval && !UNIT_TYPES[unit.type]?.naval)
     return `${theUnitCap(unit)} kan inte anfalla ett skepp – bara skepp och bågskyttar kan det`;
@@ -357,9 +358,9 @@ export function applyAttack(state, seat, unitId, q, r, shoot = false) {
   const shut = !!wall && wall.hp > 0;   // muren står kvar: ingen går in, och civila innanför klarar sig
   const defenderDied = !military || defHp <= 0;
   const attackerDied = attHp <= 0;
-  // civila på rutan förstörs när anfallaren går in (inte när en bågskytt skjuter)
+  // civila på rutan förstörs när anfallaren går in; ett skott dödar dem bara om de står utan försvarare (regelversion 86, attackProblem)
   const cargo = military ? state.units.filter(u => u.aboard === military.id) : [];   // galärens last går under med den
-  const destroyed = defenderDied && (military || !wall) ? [...(military ? [military] : []), ...cargo, ...(ranged || shut ? [] : civilians)] : [];
+  const destroyed = defenderDied && (military || !wall) ? [...(military ? [military] : []), ...cargo, ...((ranged && military) || shut ? [] : civilians)] : [];
   const gone = new Set(destroyed.map(u => u.id));
   if (attackerDied) {
     gone.add(fighter.id);
