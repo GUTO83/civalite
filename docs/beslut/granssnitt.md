@@ -223,3 +223,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs felrapport 2026-12-22 (v0.693): på iPhone kom ingen popup vid dubbeltryck utanför skärmens mitt. Rutorna mitt på skärmen
   stängs nu av ett tryck utanför bara om trycket började på bakgrunden (`closeOnBackdrop`), så att telefonens efterföljande klick
   inte stänger dem.
+- Gustafs beslut 2026-12-22 (v0.747, efter provbild): rutorna man väljer bland när gränsen växer, och när en hamns brygga placeras, är vita som
+  rutorna en enhet kan gå till (markeringen "reach"; förut gula).

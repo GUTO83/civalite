@@ -52,7 +52,7 @@ let pendingAttack = null;   // { unitId, q, r, shoot } – anfall som väntar p�
 // Bara i den här webbläsarfliken; nya figurer och efter omladdning står de vända mot kameran.
 const headings = new Map();
 const headingKey = unitId => `${shown?.code}:${unitId}`;
-// Boning som spelaren väljer en ny gränsruta åt (gula rutor). När en boning får utöka sin gräns
+// Boning som spelaren väljer en ny gränsruta åt (vita rutor). När en boning får utöka sin gräns
 // måste spelaren välja direkt när det blir dennes tur (Gustafs beslut 2026-12-03): valläget startar
 // av sig självt och går inte att lämna förrän en ruta är vald (utom när ingen ruta finns).
 let expandingCity = null;
@@ -63,7 +63,7 @@ function pendingExpand() {
   return pv.cities.find(c => c.owner === shown.data.seat && c.expand > 0
     && borderCandidates({ map: pv.map, cities: pv.cities, rulesVersion: pv.rulesVersion }, c).size > 0);
 }
-// Hamn som just blivit klar: spelaren väljer vilken landruta bryggan ska gå ut från (gula rutor, som gränsrutan ovan;
+// Hamn som just blivit klar: spelaren väljer vilken landruta bryggan ska gå ut från (vita rutor, som gränsrutan ovan;
 // Gustafs önskemål 2026-12-19). Hamnens rutindex, eller null.
 let shoringHarbor = null;
 const shoresOf = i => harborShores(shown.data.view, i, shown.data.seat);
@@ -849,8 +849,8 @@ function drawSelection() {
   // rutor boningen kan utöka gränsen med: gula ramar
   const expCity = expandingCity != null && myTurn() ? pv.cities.find(c => c.id === expandingCity && c.expand > 0) : null;
   shown.expandTiles = expCity ? borderCandidates({ map: pv.map, cities: pv.cities, rulesVersion: pv.rulesVersion }, expCity) : new Set();
-  if (expandingCity == null && shoringHarbor != null && myTurn()) shown.expandTiles = shoresOf(shoringHarbor);   // hamnens sida: samma gula rutor
-  for (const i of shown.expandTiles) { const { q, r } = shown.grid.coord(i), p = tilePos(q, r); marks.add(makeTileMark("expand", p.x, p.z, tileGroundAt(i))); }
+  if (expandingCity == null && shoringHarbor != null && myTurn()) shown.expandTiles = shoresOf(shoringHarbor);   // hamnens sida: samma vita rutor
+  for (const i of shown.expandTiles) { const { q, r } = shown.grid.coord(i), p = tilePos(q, r); marks.add(makeTileMark("reach", p.x, p.z, tileGroundAt(i))); }   // vita som rutorna en enhet kan gå till (Gustafs önskemål 2026-12-22; förut gula)
   if (!unit && selectedTile != null) {
     const ring = makeSelectionRing();
     const { q, r } = shown.grid.coord(selectedTile);
@@ -2433,7 +2433,7 @@ function onDoubleTile(tile, opts) {
   openCityTile(tile, city);
 }
 
-// Utöka gränsen: gå in i valläget för boningen (gula rutor), och välj eller avbryt
+// Utöka gränsen: gå in i valläget för boningen (vita rutor), och välj eller avbryt
 function startExpand(city) {
   expandingCity = city.id;
   selectedId = null; selectedTile = null; pendingAttack = null; cityPanelId = null; alertOpen = false; researchOpen = false;
@@ -2447,7 +2447,7 @@ function stopExpand() {
   expandingCity = null;
   if (shown) { drawSelection(); drawHud(); }
 }
-// Ett klick i valläget: en gul ruta väljs; andra klick gör ingenting (man måste välja). Ger true
+// Ett klick i valläget: en vit ruta väljs; andra klick gör ingenting (man måste välja). Ger true
 // om valläget är igång (klicket används då inte till annat).
 function pickExpand(tile) {
   if (expandingCity == null && shoringHarbor != null) return pickShore(tile);
@@ -2491,7 +2491,7 @@ function pickShore(tile) {
 function shorePanel(panel) {
   if (shoringHarbor !== pendingHarbor()) { shoringHarbor = null; return false; }
   panel.replaceChildren(Object.assign(document.createElement("b"), { textContent: "Hamnen är klar" }),
-    Object.assign(document.createElement("span"), { textContent: "Välj en av de gula rutorna. Bryggan går ut därifrån, och det är där enheter går i land och ombord." }));
+    Object.assign(document.createElement("span"), { textContent: "Välj en av de vita rutorna. Bryggan går ut därifrån, och det är där enheter går i land och ombord." }));
   panel.hidden = false;
   return true;
 }
@@ -2502,7 +2502,7 @@ function expandPanel(panel) {
   if (!city || !(city.expand > 0) || !myTurn()) { expandingCity = null; panel.hidden = true; return; }
   const span = (text, cls = "") => Object.assign(document.createElement("span"), { textContent: text, className: cls });
   const kids = [Object.assign(document.createElement("b"), { textContent: `${city.name} har vuxit` }),
-    span(`Välj en av de gula rutorna intill gränsen. Rutans mat och produktion går sedan till ${city.name}.`)];
+    span(`Välj en av de vita rutorna intill gränsen. Rutans mat och produktion går sedan till ${city.name}.`)];
   if (city.expand > 1) kids.push(span(`${city.name} kan utöka gränsen med ${city.expand} rutor.`, "hint"));
   if (!shown.expandTiles?.size) {
     kids.push(span("Det finns ingen ledig ruta intill gränsen just nu.", "hint"));

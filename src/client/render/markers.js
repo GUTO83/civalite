@@ -66,7 +66,6 @@ const DASHED = (() => {
 const MARKS = {
   reach: { fill: flat(K.reach, 0.22), edge: flat(K.reach, 0.85), y: 0.012 },
   attack: { fill: flat(K.attack, 0.2), edge: flat(K.attack, 0.95), y: 0.014 },
-  expand: { fill: flat(K.expand, 0.28), edge: flat(K.expand, 0.95), y: 0.016 },   // rutor boningen kan utöka gränsen med
   // rutor man kan gå till inom en fientlig figurs kontrollzon: gul streckad ram (Gustafs önskemål 2026-12-13)
   zoc: { fill: flat(K.reach, 0.22), edge: flat(0xf2c230, 1), y: 0.012, dashed: true },
 };

@@ -85,7 +85,7 @@ export const COLORS = {
   },
   // markeringar på kartan (markers.js)
   marker: {
-    reach: 0xfffbe0, attack: 0xe0412f, footRing: 0xffcc22, footRingEdge: 0x3a2606, expand: 0xf1c15b, moveGlow: 0xa8ec7a,
+    reach: 0xfffbe0, attack: 0xe0412f, footRing: 0xffcc22, footRingEdge: 0x3a2606, moveGlow: 0xa8ec7a,
   },
 };
 

@@ -1,6 +1,6 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-22, main på v0.746, regelversion 84. Pågående spel: KBDT på 84, UXAQ och RMNZ på 79. TPQR raderat 2026-12-22 och 2FPR
+Senast: 2026-12-22, main på v0.747, regelversion 84. Pågående spel: KBDT på 84, UXAQ och RMNZ på 79. TPQR raderat 2026-12-22 och 2FPR
 2026-12-21 (Gustafs beslut).
 
 ## Börja här (överlämnat 2026-12-22)
@@ -37,7 +37,7 @@ civ-egna utseenden, sedan egna enheter och byggnader); mjukare stigar mellan hyd
 **Ändras inte tills vidare, ta inte upp igen** (Gustaf 2026-12-22): hamnar i instängda polarvikar, nattdrag i snittet, 
 animationer på terrängrutor, notiserna på iPhone, gulare hud för östasien (nidbild).
 
-### Gjort 2026-12-22 (v0.714–0.746; detaljer i docs/beslut/)
+### Gjort 2026-12-22 (v0.714–0.747; detaljer i docs/beslut/)
 - KBDT lyft från 79 till 84 (Gustaf 2026-12-22), alltså även med Pakter, Mönstring och järnåldern.
 - v0.745 (regelversion 84): krigare och spjutman på galärens däck anfaller land bredvid, −25 % (strid.md).
 - v0.742–0.744 (regelversion 84): bågskytt på galärens däck skjuter på två rutors håll (strid.md). Pågående spel inte lyfta; inte provat i spelet.
