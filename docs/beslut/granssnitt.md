@@ -37,6 +37,9 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   förut täckte de kugghjulet och reglaget för mat/produktion (Gustafs felrapport 2026-12-22, v0.729).
   v0.731: fingret följs av egen kod (`followFinger` i gameview.js), inte av webbläsarens vridna range-reglage, som inte svarade på
   Gustafs iPhone på tvären. Hela ytan runt reglaget går att dra i; ett tryck en bit från knoppen flyttar den dit.
+- iPhone på tvären (Gustafs beslut 2026-12-22, v0.732): kartan och bakgrunderna går ända ut i kanterna (`viewport-fit=cover`); knappar
+  och rutor hålls innanför kamerautskärningen och hemindikatorn med `env(safe-area-inset-*)` (sist i stilmallen i index.html). Nya
+  fasta knappar och rutor ska få samma marginaler.
 - Mobil: inforutan (figur/ruta) ligger längst ned i fönstret; knappen "Spela upp igen" sitter mitt på höger kant (Gustafs beslut 2026-12-03).
 - Inforutan (Gustafs beslut 2026-12-03): när man markerar en figur eller ruta visar den lilla inforutan
   bara vad det är (figurtyp, terräng eller boningens namn) – för figurer står handlingsknapparna kvar.
