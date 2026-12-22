@@ -55,6 +55,10 @@ export const CIVS = {
   byzantium: { flag: `<rect width="24" height="24" fill="#5b1650"/><circle cx="12" cy="12" r="9.7" fill="none" stroke="#f2c230" stroke-width="1"/><path d="M12 4v16M8.7 8h6.6M6.5 12h11" fill="none" stroke="#f2c230" stroke-width="2"/>`,
     name: "Bysans", cityNames: ["Konstantinopel", "Thessalonike", "Nikaia", "Trapezunt", "Adrianopel", "Antiokia", "Efesos", "Smyrna", "Nikomedia", "Chalkedon",
       "Mystras", "Monemvasia", "Korinth", "Aten", "Philippopolis", "Cherson", "Dyrrhachion", "Ikonion", "Amorion", "Attaleia"] },
+  // Egypten (Gustafs önskemål 2026-12-22). Claudes val: boningsnamnen. Flaggan: ankh-korset i mörkblått på guld (Gustafs val)
+  egypt: { flag: `<rect width="24" height="24" fill="#f2c230"/><g fill="none" stroke="#12335c" stroke-width="2.600"><path d="M12 12.500C9 10 7.800 8 7.800 6.200 7.800 3.800 9.700 2.500 12 2.500s4.200 1.300 4.200 3.700c0 1.800-1.200 3.800-4.200 6.300z"/></g><path d="M5.500 12h13v2.800h-13z M10.500 14h3L14 22h-4z" fill="#12335c"/>`,
+    name: "Egypten", cityNames: ["Memfis", "Thebe", "Heliopolis", "Alexandria", "Abydos", "Giza", "Sakkara", "Amarna", "Elefantine", "Edfu",
+      "Dendera", "Luxor", "Karnak", "Tanis", "Avaris", "Sais", "Bubastis", "Hermopolis", "Rosetta", "Kairo"] },
 };
 
 export const civName = id => CIVS[id]?.name ?? "";

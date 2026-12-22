@@ -281,3 +281,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   20 boningsnamn ur mongolrikets historia.
 - Gustafs önskemål 2026-12-22 (v0.718): ny civilisation Bysans (`byzantium`). Flaggan: patriarkalkorset i en ring, guld på purpur
   (Gustafs val). Claudes val: 20 boningsnamn.
+- Gustafs önskemål 2026-12-22 (v0.719): ny civilisation Egypten (`egypt`). Flaggan: ankh-korset i mörkblått på guld (Gustafs val).
+  Claudes val: 20 boningsnamn.
