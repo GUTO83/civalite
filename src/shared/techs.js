@@ -26,7 +26,7 @@ export const ERAS = {
   stone: { name: "Stenåldern" },
   ancient: { name: "Tidiga antiken – bronsåldern" },   // namnet: Gustafs önskemål 2026-12-15 (förut Antiken)
   iron: { name: "Sena antiken – järnåldern" },   // Gustafs önskemål 2026-12-22, regelversion 80
-  medieval: { name: "Medeltiden" },
+  medieval: { name: "Medeltiden" },   // Gustafs önskemål 2026-12-22, regelversion 87: börjar när alla tidigare teknologier är klara (ALL_BEFORE)
   renaissance: { name: "Renässansen" },
   industrial: { name: "Industrialismen" },
   modern: { name: "Moderna tiden" },
@@ -154,6 +154,10 @@ export const techCost = (t, rules = 1) => (rules >= 25 && TECHS[t]?.cost25) || T
 // in i eran först när den är klar (playerEra)
 export const ERA_GATE = { ancient: "bronzeworking", iron: "ironworking" };
 export const ERA_GATE_RULES = 36;
+// Regelversion 87 (Gustafs beslut 2026-12-22): medeltiden har ingen inträdesteknologi; den börjar när spelaren har alla teknologier i
+// alla tidigare eror. Den finns även utan egna teknologier. { eran: första regelversionen }
+export const ALL_BEFORE = { medieval: 87 };
+export const needsAllBefore = (era, rules = 1) => rules >= (ALL_BEFORE[era] ?? Infinity);
 export const techRequires = (t, rules = 1) => {
   // Beridet bågskytte kräver också Pilbåge från version 55 (Gustafs beslut 2026-12-19)
   const own = (rules >= 55 && TECHS[t]?.requires55) || (rules >= 25 && TECHS[t]?.requires25) || TECHS[t]?.requires || [];
@@ -199,10 +203,15 @@ export function eraProgress(known, rules = 1) {
 // först när den är framforskad; den går att forska på när man har ERA_SHARE av eran man är i.
 export function playerEra(known, rules = 1) {
   const progress = eraProgress(known, rules);
-  const withTechs = Object.keys(ERAS).filter(e => progress[e].total > 0);
+  const withTechs = Object.keys(ERAS).filter(e => progress[e].total > 0 || needsAllBefore(e, rules));
   if (rules < ERA_GATE_RULES) return withTechs.find(e => progress[e].have < progress[e].needed) ?? withTechs[withTechs.length - 1];
   let cur = withTechs[0];
   for (const next of withTechs.slice(1)) {
+    if (needsAllBefore(next, rules)) {
+      if (withTechs.slice(0, withTechs.indexOf(next)).some(e => progress[e].have < progress[e].total)) break;
+      cur = next;
+      continue;
+    }
     const gate = ERA_GATE[next];
     if (progress[cur].have < progress[cur].needed || (gate && !known.includes(gate))) break;
     cur = next;

@@ -75,6 +75,8 @@ import { GAME_TEMPOS } from "./players.js";
 //      till andra landrutor som från vattnet annars (Gustafs beslut 2026-12-17; version 45: alla landrutor intill hamnen)
 //  45: hästar ger +1 produktion till boningen om den har minst en, som trä (productionRules i resources.js;
 //      Gustafs beslut 2026-12-17; version 44: hästar gav ingen produktion)
+//  87: ny era Medeltiden, som börjar när spelaren har alla teknologier i de tidigare erorna (ALL_BEFORE i techs.js; Gustafs beslut
+//      2026-12-22). Den har inga teknologier och ingen effekt än; utseende och bonusar är som i antiken
 //  86: distansanfall (bågskytt, även på galärens däck) kan döda civila enheter som står utan försvarare (attackProblem i combat.js;
 //      Gustafs beslut 2026-12-22; version 85: bara stridande enheter och murar kunde beskjutas)
 //  85: galärens hälsa är 15 (maxHp85; Gustafs beslut 2026-12-22; version 84: 10). Högsta hälsan sparas på enheten (unit.maxHp) när den
@@ -181,7 +183,7 @@ import { GAME_TEMPOS } from "./players.js";
 //      första steg med alla poäng kvar (Gustafs önskemål 2026-12-15; version 28: som andra steg)
 //  28: en boning som anläggs av en bosättare med hemboning kostar den hemboningen FOUNDED_FOOD (2) mat per runda så länge båda
 //      har samma ägare (city.founder), och en bosättare kan inte överlåtas till en annan boning (Gustafs beslut 2026-12-15)
-export const RULES_VERSION = 86;
+export const RULES_VERSION = 87;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const UNIT_SIGHT = 2;   // pjäser från regelversion 49 (Gustafs beslut 2026-12-18); boningar ser fortfarande SIGHT

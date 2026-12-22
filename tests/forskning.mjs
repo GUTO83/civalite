@@ -197,3 +197,16 @@ console.log({ games, learned, bad, leaks });
   console.log(`flinta i antiken: bad ${bad}`);
   if (bad) process.exit(1);
 }
+// Regelversion 87 (Gustafs beslut 2026-12-22): medeltiden börjar när alla teknologier i de tidigare erorna är klara
+{
+  const early = ["stone", "ancient", "iron"].flatMap(e => eraTechs(e, 87)), wrong = [];
+  if (playerEra(early, 87) !== "medieval") wrong.push("alla klara ska ge medeltiden");
+  if (playerEra(early, 86) !== "iron") wrong.push("version 86 har ingen medeltid");
+  // saknas en enda, i vilken era som helst, är man inte framme
+  for (const t of early) if (playerEra(early.filter(x => x !== t), 87) === "medieval") wrong.push(`medeltiden utan ${t}`);
+  if (playerEra([], 87) !== "stone") wrong.push("start i stenåldern");
+  if (availableTechs(early, 87).length) wrong.push("inga teknologier kvar att forska på");
+  for (const w of wrong) console.log("FEL:", w);
+  console.log(`medeltiden: bad ${wrong.length}`);
+  if (wrong.length) process.exit(1);
+}

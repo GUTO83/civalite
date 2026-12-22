@@ -122,3 +122,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   Kostnaderna (Pakter 40, Järnsmide 60) är Claudes förslag. Pågående spel lyfts inte än (Gustaf): vänta tills teknologierna ger något.
 - Gustafs beslut 2026-12-22 (v0.738, regelversion 81): ny teknologi Mönstring (`muster`) i tidiga antiken, tom tills vidare, symbol fälttecken.
   Kostnad 40 är Claudes förslag. Eran har nu sex teknologier, så Järnsmide kräver 5 av 6.
+- Gustafs beslut 2026-12-22 (v0.751, regelversion 87): ny era Medeltiden (`medieval`), som börjar när spelaren har forskat fram alla teknologier i
+  stenåldern, bronsåldern och järnåldern (`ALL_BEFORE`, `needsAllBefore` i techs.js), alltså inte vid 80 % och utan inträdesteknologi. Den har
+  inga teknologier och ingen effekt än; utseende och bonusar är som i antiken. En ruta välkomnar spelaren. Claudes val: i teknologiträdet står
+  "alla för medeltiden" vid järnåldern, och medeltiden får ingen egen kolumn förrän den har teknologier.
