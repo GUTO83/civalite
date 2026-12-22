@@ -47,6 +47,10 @@ export const CIVS = {
   usa: { flag: `<rect width="24" height="24" fill="#0a1f4d"/><path d="M12.0 4.6L13.82 10.09L19.61 10.13L14.95 13.56L16.7 19.07L12.0 15.7L7.3 19.07L9.05 13.56L4.39 10.13L10.18 10.09z" fill="#ffffff"/>`,
     name: "USA", cityNames: ["Washington", "New York", "Boston", "Philadelphia", "Chicago", "San Francisco", "Los Angeles", "New Orleans", "Atlanta", "Seattle",
       "Denver", "Houston", "Detroit", "Miami", "Baltimore", "Charleston", "St. Louis", "Savannah", "Memphis", "Honolulu"] },
+  // Mongolerna (Gustafs önskemål 2026-12-22). Claudes val: boningsnamnen. Flaggan: en vit sülde (härbanér) på blått (Gustafs val)
+  mongolia: { flag: `<rect width="24" height="24" fill="#1a5f9e"/><g fill="#fff"><path d="M12 2c.6 1.600 1.200 2.800 0 4.600-1.200-1.800-.6-3 0-4.600z"/><path d="M6.800 3.500c0 2 .6 3.600 2.400 4.200h5.600c1.800-.6 2.400-2.200 2.400-4.200-.8 1.400-1.600 2.200-3 2.400v.6h-4.400v-.6c-1.400-.2-2.200-1-3-2.400z"/><rect x="11.300" y="6" width="1.400" height="16"/><ellipse cx="12" cy="9.400" rx="3.600" ry="1.100"/><path d="M8.600 9.800h6.800c.3 3 1 5.200 2.200 7.200l-2.400-1.200-.6 2.600-1.400-2.600-1.200 3-1.200-3-1.400 2.600-.6-2.600L6.4 17c1.200-2 1.900-4.200 2.200-7.200z"/></g>`,
+    name: "Mongolerna", cityNames: ["Karakorum", "Avarga", "Shangdu", "Khanbaliq", "Sarai", "Almalik", "Tabriz", "Samarkand", "Bukhara", "Urgench",
+      "Maragheh", "Soltaniyeh", "Bolghar", "Azaq", "Kashgar", "Besh Baliq", "Emil", "Qayaliq", "Merv", "Herat"] },
 };
 
 export const civName = id => CIVS[id]?.name ?? "";
