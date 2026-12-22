@@ -3,7 +3,7 @@
 // foten, kläderna och flaggorna.
 import * as THREE from "three";
 import { unitLook, settlementLook } from "./looks.js";
-import { COLORS, material, PIECE_STENCIL } from "./palette.js";
+import { COLORS, material, tone, PIECE_STENCIL } from "./palette.js";
 import { horseModel, HORSE_TOP } from "./resources.js";
 import { RESOURCES } from "../../shared/resources.js";
 
@@ -1498,6 +1498,30 @@ const beam = (a, b, color, r = 0.009) => {
   m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.sub(A).normalize());
   return m;
 };
+// Den trampade marken under en boning (Gustafs val 2026-12-22; förut en enfärgad sexkant med skarp kant, som en platta): jorden
+// tonar ut i terrängen med en ojämn kant, skiftar lite i färg och är ljusare i mitten. ruined: sot runt de brända husen.
+// huts: husens platser [x, z, radie]. Genomskinligheten ligger i hörnens färg (r, g, b, a).
+const step = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+const townNoise = (x, z) => 0.5 * Math.sin(x * 7.1 + z * 3.3 + 1) + 0.3 * Math.sin(z * 11.3 - x * 5.2) + 0.2 * Math.sin(x * 17 + z * 13.7 + 2);
+let townMat = null;   // delas mellan boningarna
+function townGround(at, river, fine, huts, ruined) {
+  const geo = conformedHex(0.98, fine ? 20 : 16, at, 0.018, river ? (x, z) => river(x, z) - (RIVER_CLEAR - 0.02) : null, fine ? 12 : 8);
+  const pos = geo.attributes.position, col = new Float32Array(pos.count * 4), c = new THREE.Color();
+  const base = new THREE.Color(tone(ruined ? sooty(C.trampled, 0.2) : C.trampled)), light = new THREE.Color(tone(C.path)), soot = new THREE.Color(tone(charred(C.trampled, 0.75)));
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), z = pos.getZ(i), n = townNoise(x, z), rad = Math.hypot(x, z);
+    c.copy(base).multiplyScalar(0.94 + 0.1 * n);
+    if (ruined) c.lerp(soot, 0.6 * (1 - step(-0.1, 0.14, Math.min(...huts.map(([hx, hz, r]) => Math.hypot(x - hx, z - hz) - r)) + n * 0.06)));
+    else c.lerp(light, 0.35 * (0.5 + 0.5 * townNoise(x * 1.7 + 3, z * 1.7)) * (1 - step(0.1, 0.6, rad)));
+    col.set([c.r, c.g, c.b, 0.96 * (1 - step(0.62, 0.9, rad + n * 0.1)) * (1 - step(0.86, 0.96, rad))], i * 4);
+  }
+  geo.setAttribute("color", new THREE.BufferAttribute(col, 4));
+  townMat ??= material(0xffffff, "ground", { vertexColors: true, transparent: true, depthWrite: false });
+  const m = new THREE.Mesh(geo, townMat);
+  m.renderOrder = 1;   // efter terrängen, före gränser, sken och markeringar
+  m.receiveShadow = true;
+  return m;
+}
 export function makeSettlement(color, ground = null, size = 1, river = null, style = "huts", ruined = false) {
   const g = new THREE.Group();
   const WALLS = ruined ? C.hutWalls.map(c => charred(c, 0.62)) : C.hutWalls, THATCH = C.thatch;
@@ -1509,8 +1533,14 @@ export function makeSettlement(color, ground = null, size = 1, river = null, sty
   // nertrampad mark som följer marken (inte över floden)
   // på en kulle (ojämn mark) finare, annars sticker kullens yta upp genom den (2026-12-19)
   const fine = !!river || [0, 1, 2, 3, 4, 5].some(k => Math.abs(at(...polar(k * Math.PI / 3, 0.75)) - at(0, 0)) > 0.02);
-  const floor = new THREE.Mesh(conformedHex(0.8, fine ? 16 : 8, at, 0.018, river ? (x, z) => river(x, z) - (RIVER_CLEAR - 0.02) : null, fine ? 12 : 4), mat(ruined ? sooty(C.trampled, 0.35) : C.trampled));
-  floor.receiveShadow = true;
+  const count = hutCount(size);
+  const firePos = !river || !wet(0, 0, 0.08) ? [0, 0]
+    : [[0, 0], ...Array.from({ length: 12 }, (_, k) => polar(k * Math.PI / 6, 0.22)), ...Array.from({ length: 12 }, (_, k) => polar(k * Math.PI / 6, 0.34))]
+      .find(([x, z]) => !wet(x, z, 0.08)) ?? [0, 0];
+  const slots = river
+    ? [...HUT_SLOTS, ...HUT_SPARE].filter(([a, r, s, kind]) => { const [x, z] = polar(a, r); return !wet(x, z, (kind === "long" ? 0.24 : 0.18) * s); }).slice(0, count)
+    : HUT_SLOTS.slice(0, count);
+  const floor = townGround(at, river, fine, slots.map(([a, r, s, kind]) => [...polar(a, r), (kind === "long" ? 0.3 : 0.25) * s]), ruined);
   g.add(floor);
   // Huset står på den högsta punkten under sig, så att det inte sjunker in i en sluttning (Gustafs önskemål 2026-12-19), och
   // stengrunden når ned till den lägsta. På plan mark blir det som förut.
@@ -1576,14 +1606,7 @@ export function makeSettlement(color, ground = null, size = 1, river = null, sty
       hut.add(beam([-0.2, 0.3, 0], [0.2, 0.12, 0.02], R, 0.01));                                // takåsen har fallit ned i ena änden
     }
   };
-  const count = hutCount(size);
   // eldstaden: i mitten, eller med en flod på den torra platsen närmast mitten
-  const firePos = !river || !wet(0, 0, 0.08) ? [0, 0]
-    : [[0, 0], ...Array.from({ length: 12 }, (_, k) => polar(k * Math.PI / 6, 0.22)), ...Array.from({ length: 12 }, (_, k) => polar(k * Math.PI / 6, 0.34))]
-      .find(([x, z]) => !wet(x, z, 0.08)) ?? [0, 0];
-  const slots = river
-    ? [...HUT_SLOTS, ...HUT_SPARE].filter(([a, r, s, kind]) => { const [x, z] = polar(a, r); return !wet(x, z, (kind === "long" ? 0.24 : 0.18) * s); }).slice(0, count)
-    : HUT_SLOTS.slice(0, count);
   slots.forEach(([a, r, s, kind], k) => {
     const hut = new THREE.Group();
     const [hx, hz] = polar(a, r);

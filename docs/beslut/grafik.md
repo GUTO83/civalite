@@ -307,3 +307,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs val 2026-12-22 (v0.715): Boskapsskötsel och resursen boskap har samma symbol, ett kohuvud med stora böjda horn.
 - Gustafs val 2026-12-22 (v0.717): armarna är lätt böjda i armbågen i stället för raka (`limb` i models.js, alla figurer med armar). Händer och vapen sitter kvar, armen rörs från axeln som förut.
 - Gustafs val 2026-12-22 (v0.723): kopparutrustningen, tackorna och kopparsymbolen 30 % mörkare (resursfärgen 0x8f5923, förut 0xcd7f32).
+- Gustafs val 2026-12-22 (v0.724): marken under boningar och raserade boningar tonar ut i terrängen med en ojämn kant och skiftar lite i färg (`townGround` i models.js), i stället för en enfärgad sexkant som såg ut som en platta. Raserade: sot runt de brända husen. Bortvalt: trampat bara runt husen med gräs emellan.
