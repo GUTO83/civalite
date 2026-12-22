@@ -25,6 +25,7 @@
 export const ERAS = {
   stone: { name: "Stenåldern" },
   ancient: { name: "Tidiga antiken – bronsåldern" },   // namnet: Gustafs önskemål 2026-12-15 (förut Antiken)
+  iron: { name: "Sena antiken – järnåldern" },   // Gustafs önskemål 2026-12-22, regelversion 80
   medieval: { name: "Medeltiden" },
   renaissance: { name: "Renässansen" },
   industrial: { name: "Industrialismen" },
@@ -35,6 +36,11 @@ export const ERA_SHARE = 0.8;
 
 // Hästhuvudet: samma symbol för alla tre hästteknologierna (Gustafs önskemål 2026-12-19)
 const HORSE_ICON = `<path d="M5 21.5l2.5-8c-1-3 .5-7 4-9l1.5-2 1 2.5c2.5.5 5 2.5 6 5.5l-2 1.5-2.5-1-1.5 2 1.5 8.5z" fill="currentColor"/>`;
+
+// Städ och hammare: samma symbol för Bronssmide och Järnsmide (Gustafs beslut 2026-12-22)
+const SMITH_ICON = `<path d="M2.5 11h13c.5 2 2.5 3 6 3v1.6c-3 0-4.6 1.2-5.2 2.9H14v1.5h3v2.5H6v-2.5h3V18.5H7.5C7 15.5 5 13.5 2.5 13z" fill="currentColor"/>
+      <path d="M5.5 9L12.5 2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+      <rect x="9.6" y="0.3" width="9" height="4.2" rx="0.8" transform="rotate(45 14.1 2.4)" fill="currentColor"/>`;
 
 export const TECHS = {
   // Träarbete: från regelversion 25 kräver den Tidiga redskap och forskas fram (kostnad 12, Claudes förslag); i äldre spel
@@ -107,13 +113,21 @@ export const TECHS = {
   // av stenåldern, och först när den är klar är man i tidiga antiken; de andra i eran kräver den (ERA_GATE). Ingen effekt än;
   // kostnad 36: Claudes förslag (som erans billigaste).
   bronzeworking: { era: "ancient", name: "Bronssmide", cost: 36, requires: [], fromRules: 36,
-    icon: `<path d="M2.5 11h13c.5 2 2.5 3 6 3v1.6c-3 0-4.6 1.2-5.2 2.9H14v1.5h3v2.5H6v-2.5h3V18.5H7.5C7 15.5 5 13.5 2.5 13z" fill="currentColor"/>
-      <path d="M5.5 9L12.5 2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-      <rect x="9.6" y="0.3" width="9" height="4.2" rx="0.8" transform="rotate(45 14.1 2.4)" fill="currentColor"/>` },   // städ och hammare
+    icon: SMITH_ICON },   // städ och hammare
   // forskningsbar från regelversion 24 (Gustafs beslut 2026-12-14); antiken; kostnad 40 (Claudes förslag, mer än stenålderns dyraste)
   masonry: { era: "ancient", name: "Stenhuggning", cost: 40, requires: ["woodworking"], fromRules: 24,
     icon: `<g fill="currentColor"><rect x="2.5" y="14" width="9" height="6" rx="1"/><rect x="12.5" y="14" width="9" height="6" rx="1"/>
       <rect x="7.5" y="7" width="9" height="6" rx="1"/></g>` },   // stenblock
+  // Pakter (Gustafs önskemål 2026-12-22, regelversion 80): ingen effekt än, Gustaf bestämmer senare. Kräver bara Bronssmide (ERA_GATE).
+  // Kostnad 40: Claudes förslag, som Stenhuggning.
+  pacts: { era: "ancient", name: "Pakter", cost: 40, requires: [], fromRules: 80,
+    icon: `<g fill="currentColor"><path d="M1.5 7l4.2-1.6 1.6 8L3 15z"/><path d="M22.5 7l-4.2-1.6-1.6 8L21 15z"/>
+      <path d="M7 7.2l4-1.2 6 1.2.2 6-5.2 5.3c-.8.8-1.8.6-2.4-.1l-3.4-4.6z"/></g>
+      <path d="M12.2 7.2L8.8 10.6c.9 1.3 2.5 1 3.4 0l1-.9 4 4M12 18.2l-2-2.2M14 16.2l-2.2-2.4" fill="none" stroke="rgba(17,27,38,.85)" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>` },   // handslag (Gustafs val 2026-12-22)
+  // Järnsmide (Gustafs önskemål 2026-12-22, regelversion 80): inträdet i sena antiken – järnåldern, som Bronssmide i tidiga antiken.
+  // Går att forska på när man har 80 % av tidiga antiken. Ingen effekt än; kostnad 60: Claudes förslag (mer än bronsålderns dyraste).
+  ironworking: { era: "iron", name: "Järnsmide", cost: 60, requires: [], fromRules: 80,
+    icon: SMITH_ICON },
 };
 
 // Teknologierna varje spelare har från början: Tidiga redskap från regelversion 25 (Gustafs beslut 2026-12-14), förut
@@ -132,7 +146,7 @@ export const playerTechs = (state, seat) => state.techs?.[seat] ?? START_TECHS;
 export const techCost = (t, rules = 1) => (rules >= 25 && TECHS[t]?.cost25) || TECHS[t]?.cost || 0;
 // Regelversion 36 (Gustafs beslut 2026-12-15): erans inträdesteknologi (ERA_GATE) krävs av alla andra i eran, och man går
 // in i eran först när den är klar (playerEra)
-export const ERA_GATE = { ancient: "bronzeworking" };
+export const ERA_GATE = { ancient: "bronzeworking", iron: "ironworking" };
 export const ERA_GATE_RULES = 36;
 export const techRequires = (t, rules = 1) => {
   // Beridet bågskytte kräver också Pilbåge från version 55 (Gustafs beslut 2026-12-19)

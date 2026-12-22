@@ -157,6 +157,23 @@ console.log({ games, learned, bad, leaks });
   console.log(`bronssmide: bad ${bad}`);
   if (bad) process.exit(1);
 }
+// Regelversion 80 (Gustafs önskemål 2026-12-22): sena antiken börjar med Järnsmide, som går att forska på vid 80 % av tidiga antiken
+{
+  let bad = 0;
+  const fail = m => { bad++; console.log("FEL:", m); };
+  const stone = eraTechs("stone", 80), anc = eraTechs("ancient", 80), need = Math.ceil(anc.length * 0.8);
+  if (!anc.includes("pacts") || eraTechs("ancient", 79).includes("pacts") || eraTechs("iron", 79).length) fail("Pakter och järnåldern bara från version 80");
+  const order = ["bronzeworking", ...anc.filter(t => t !== "bronzeworking")];
+  const few = [...stone, ...order.slice(0, need - 1)], enough = [...stone, ...order.slice(0, need)];
+  if (availableTechs(few, 80).includes("ironworking")) fail("Järnsmide före 80 %");
+  if (!availableTechs(enough, 80).includes("ironworking")) fail("Järnsmide efter 80 %");
+  if (availableTechs([...stone, ...anc], 79).includes("ironworking")) fail("Järnsmide i version 79");
+  if (playerEra(enough, 80) !== "ancient" || playerEra([...enough, "ironworking"], 80) !== "iron") fail("eran före och efter Järnsmide");
+  if (availableTechs([...stone.slice(0, 3)], 80).includes("ironworking")) fail("Järnsmide i stenåldern");
+  if (!availableTechs(["earlytools", "woodworking", ...stone.slice(1), "bronzeworking"], 80).includes("pacts")) fail("Pakter efter Bronssmide");
+  console.log(`järnsmide: bad ${bad}`);
+  if (bad) process.exit(1);
+}
 // Flinta försvinner med Bronssmide, och flintyxan med den (Gustafs beslut 2026-12-15)
 {
   let bad = 0;

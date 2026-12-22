@@ -75,6 +75,8 @@ import { GAME_TEMPOS } from "./players.js";
 //      till andra landrutor som från vattnet annars (Gustafs beslut 2026-12-17; version 45: alla landrutor intill hamnen)
 //  45: hästar ger +1 produktion till boningen om den har minst en, som trä (productionRules i resources.js;
 //      Gustafs beslut 2026-12-17; version 44: hästar gav ingen produktion)
+//  80: ny teknologi Pakter i tidiga antiken, utan effekt än (techs.js; Gustafs önskemål 2026-12-22). Den räknas i erans 80 %. Ny era
+//      Sena antiken – järnåldern, som börjar med Järnsmide när man har 80 % av tidiga antiken (ERA_GATE; Gustafs önskemål 2026-12-22)
 //  79: byggnaden Större förråd ger också +2 mat per runda, och en boning på en ruta med färskvatten får +2 mat för sin egen ruta
 //      (cityFoodBonus; Gustafs beslut 2026-12-22; version 78: förrådet bara större, färskvatten utan effekt)
 //  78: en landenhet utan distansanfall kan inte anfalla ett skepp (attackProblem; Gustafs beslut 2026-12-21; version 77: det gick)
@@ -166,7 +168,7 @@ import { GAME_TEMPOS } from "./players.js";
 //      första steg med alla poäng kvar (Gustafs önskemål 2026-12-15; version 28: som andra steg)
 //  28: en boning som anläggs av en bosättare med hemboning kostar den hemboningen FOUNDED_FOOD (2) mat per runda så länge båda
 //      har samma ägare (city.founder), och en bosättare kan inte överlåtas till en annan boning (Gustafs beslut 2026-12-15)
-export const RULES_VERSION = 79;
+export const RULES_VERSION = 80;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const UNIT_SIGHT = 2;   // pjäser från regelversion 49 (Gustafs beslut 2026-12-18); boningar ser fortfarande SIGHT

@@ -116,3 +116,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   knappen Forska under trädet (ändrar v0.382, där ett tryck i trädet startade den direkt); där står också vad teknologin ger.
 - Gustafs önskemål 2026-12-21 (v0.669): i teknologiträdet visar rutorna för nästa eras teknologier kort vad de ger (`SHORT` i researchwindow.js,
   t.ex. "Koppar, spjutman") i stället för "Kräver tidiga antiken …". Trycker man på en står kravet kvar i rutan under trädet. Undertexten är en rad.
+- Gustafs beslut 2026-12-22 (v0.737, regelversion 80): ny teknologi Pakter (`pacts`) i tidiga antiken, tom tills vidare, symbol handslag. Ny era
+  Sena antiken – järnåldern (`iron`), som börjar när Järnsmide (`ironworking`) är framforskat; det går att forska på vid 80 % av tidiga antiken
+  (4 av 5), som Bronssmide. Samma symbol som Bronssmide. Järnsmide har ingen effekt än, och utseende och bonusar är som i tidiga antiken.
+  Kostnaderna (Pakter 40, Järnsmide 60) är Claudes förslag. Pågående spel lyfts inte än (Gustaf): vänta tills teknologierna ger något.

@@ -264,6 +264,7 @@ function announceTechs() {
     // inträdet i en ny era (Bronssmide; Gustafs önskemål 2026-12-18)
     if (t === ERA_GATE.ancient) showNotice("Välkommen till bronsåldern – den tidiga antiken!",
       "Din civilisation har förändrats med nya byggnader, enheter och resurser. Flinta är inte längre en resurs, men det är nu koppar.");
+    if (t === ERA_GATE.iron) showNotice("Välkommen till järnåldern – den sena antiken!", "Din civilisation har gått in i en ny era.");
   }
 }
 // Diplomati som andra riktat mot spelaren sedan förra turen (Gustafs beslut 2026-12-04): en ruta per val,
