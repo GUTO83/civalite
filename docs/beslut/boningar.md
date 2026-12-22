@@ -237,4 +237,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   från en galär som väntat i fem rundor utan hamn.
 - Gustafs beslut 2026-12-22 (v0.734, regelversion 79): Större förråd ger också +2 mat per runda, och en boning på en ruta med färskvatten
   (`hasFreshWater`: flod på rutan, eller intill en sjö eller en flodruta) får +2 mat för sin egen ruta (`cityFoodBonus`). Inte gånger spelets
-  hastighet, som resursernas mat (Claudes val). Pågående spel med äldre version påverkas inte.
+  hastighet, som resursernas mat (Claudes val). KBDT, UXAQ och RMNZ lyftes från 78 till 79 samma dag (Gustafs beslut).
