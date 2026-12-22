@@ -7,7 +7,8 @@
 // flag: flaggan (SVG-innehåll i en ruta 24×24) som fyller civilisationens runda knapp uppe till höger
 // (Gustafs beslut 2026-12-04; Rom har purpur).
 export const CIVS = {
-  sweden: { flag: `<rect width="24" height="24" fill="#006aa7"/><path d="M0 10h24v4H0zM7 0h4v24H7z" fill="#fecc00"/>`,
+  // Sverige: tre guldkronor på mörkblått (Gustafs önskemål 2026-12-22; förut den blågula korsflaggan)
+  sweden: { flag: `<rect width="24" height="24" fill="#0a2a5e"/><g fill="#f2c230" stroke="#f2c230" stroke-width=".5" stroke-linejoin="round"><path transform="translate(7.3 8.7)" d="M-2.9 2.3L-3.5-1.9-1.6-.1 0-2.6 1.6-.1 3.5-1.9 2.9 2.3z"/><path transform="translate(16.7 8.7)" d="M-2.9 2.3L-3.5-1.9-1.6-.1 0-2.6 1.6-.1 3.5-1.9 2.9 2.3z"/><path transform="translate(12 16)" d="M-2.9 2.3L-3.5-1.9-1.6-.1 0-2.6 1.6-.1 3.5-1.9 2.9 2.3z"/></g>`,
     name: "Sverige", cityNames: ["Stockholm", "Göteborg", "Malmö", "Linköping", "Sundsvall", "Jönköping", "Lund", "Visby", "Kalmar", "Luleå",
       "Örebro", "Kiruna", "Nyköping", "Södertälje", "Nynäshamn", "Östersund", "Västerås", "Helsingborg", "Växsjö"] },
   england: { flag: `<rect width="24" height="24" fill="#ffffff"/><path d="M0 10h24v4H0zM10 0h4v24h-4z" fill="#ce1124"/>`,
