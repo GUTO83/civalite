@@ -781,6 +781,13 @@ export function buildResourceProblem(type, balance) {
   return `Kräver 1 ${(resourceInfo(r)?.name ?? r).toLowerCase()} (boningen har ingen ledig)`;
 }
 
+// Resursen ett pågående bygge väntar på, eller null: boningen har ingen ledig kvar (t.ex. när rutan har hamnat i en annan
+// bonings gräns), så bygget blir inte klart förrän den får en igen (endTurn). world = tillståndet eller ägarens vy
+export function buildWaitsFor(world, city, techs = []) {
+  if (!city.build || !buildResourceProblem(city.build, cityResourceBalance(world, withoutBuildClaim(city), techs))) return null;
+  return buildInfo(city.build).needs;
+}
+
 // ---- Arbetare ----
 // En arbetare förädlar en ruta (inom eller utanför gränserna, inte inom någon annans) för en resurs på rutan. Arbetet tar
 // IMPROVE_ROUNDS rundor (räknas när ägaren avslutar turen); när rutan är förädlad är arbetaren

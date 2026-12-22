@@ -14,7 +14,7 @@ import { buildBorders, disposeBorders } from "./render/borders.js";
 import { setLoop, playOnce, updateMotions } from "./render/motions.js";
 import { sleep, glide, stepTo, lunge, shoot, growIn, point, tween } from "./render/animate.js";
 import { reachableTiles, movesLeft, maxMoves, UNIT_TYPES, tileYields, tileMoveCost, hasRiver, hasFreshWater,
-  foundCityProblem, cityYields, cityTerritory, borderOwners, citySize, CITY_NAME_MAX, buildTurnsLeft, speedFactor,
+  foundCityProblem, cityYields, cityTerritory, borderOwners, citySize, CITY_NAME_MAX, buildTurnsLeft, buildWaitsFor, speedFactor,
   improveProblem, IMPROVE_ROUNDS, researchPerRound, maxHp, unitHp, isFortified, fortifyProblem, fortifiesAtOnce, canAct, FORTIFY_BONUS, EQUIPMENT, equipTech, equipProblem, transferTargets, unitStrength, unitRangedStrength, unitHomeCity, resourcesOnTile,
   theUnit, theUnitCap, REPAIR_STEP_RULES, WALL_RULES, wallOf, wallHp, wallMax, wallStrength, BUILDINGS as WALL_INFO, REPAIRS, BARE_CENTER_RULES, freshWaterFood, HARBOR_LINK_RULES, BUREAUCRACY, bureaucracyPer, BUREAUCRACY_RULES, roadProblem, hasRoad, rulesAtLeast, unitBusy, enemyZocTiles, ROAD_ROUNDS, BUILDABLE, buildIcon, buildRequires, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, buildInfo, fortProblem, FORT_ROUNDS, bridgeProblem, destroyFortProblem, razeRelationRisks, improvementOwner, moveRelationRisks, attackRelationRisks, pillageProblem, pillageRelationRisks, isRanged, RELATION_NAMES, diplomacyChoices, diplomacyChoice, diplomacyDelayed, hasPassage, enemyOccupied, isCapital, foundRelationRisks, expandRelationRisks, improvementCity, cityResources, cityFood, unitUpkeep, foundedUpkeep, harborProblem, HARBOR_ROUNDS, destroyHarborProblem, harborShore, harborShores, harborOwner, replacedWall, BUILDINGS, FORT_KINDS, fortKind, BRIDGE_KINDS, bridgeKind } from "../shared/game.js";
 import { attackTargets, predictAttack, predictWall, shooterAt, landerAt, deckArcher, deckFighter, deckChoice, DECK_ATTACK } from "../shared/combat.js";
@@ -1778,7 +1778,8 @@ function buildStatus(city) {
   if (buildInfo(city.build)?.project) return `projekt: ${buildInfo(city.build).name.toLowerCase()}, pågår tills du byter`;
   const pv = shown.data.view;
   const n = buildTurnsLeft(pv.map, city, speed(), enemyTiles(), cityResources({ map: pv.map, cities: pv.cities }, city, pv.techs ?? []), pv.rulesVersion ?? 1, pv.loose?.length);
-  const when = n == null ? "ingen produktion" : n === 1 ? "klar när din nästa tur börjar" : `klar om ${n} rundor`;
+  const waitsFor = buildWaitsFor({ map: pv.map, units: pv.units, cities: pv.cities }, city, pv.techs ?? []);
+  const when = waitsFor ? `väntar på 1 ${(resourceInfo(waitsFor)?.name ?? waitsFor).toLowerCase()}` : n == null ? "ingen produktion" : n === 1 ? "klar när din nästa tur börjar" : `klar om ${n} rundor`;
   return `${REPAIRS[city.build]?.doing.toLowerCase() ?? `bygger ${(buildInfo(city.build)?.name ?? city.build).toLowerCase()}`}, ${when}`;
 }
 

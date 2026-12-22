@@ -6,7 +6,7 @@
 //   Resurser:   vad boningen har (senare: föra över till andra boningar)
 // Fönstret ritas om från grunden varje gång (render); gameview.js håller reda på läget.
 import { cityHarbor, BRIDGE_KINDS, BUILDABLE, BUILDINGS, BUILDING_LIST, PROJECT_LIST, isProject, buildInfo, cityClaims, EQUIPMENT, UNIT_TYPES, buildProblem, cityYields, cityFood, citySize, buildTurnsLeft, cityTiles, unitUpkeep, foundedUpkeep, FOUNDED_FOOD, UNIT_FOOD, FOOD_PER_SIZE, isCapital,
-  growthNeeded, growthOutlook, storeMax, buildExists, cityResourceBalance, cityResources, buildResourceProblem, resourceEffects, withoutBuildClaim, resourceProduction, sizeProduction, REPAIRS, wallWaits, wallWaitText, REPAIR_STEP_RULES, repairLeft, repairOf, wallOf, wallHp, wallMax, wallStrength, WALL_RULES, BUREAUCRACY, BUREAUCRACY_FLOOR, bureaucracyPer, bureaucracyFoodFloor, HARBOR_LINK_RULES, STORE_MAX, STORE_BIG, CITY_FOOD_RULES, cityFoodBonus } from "../shared/game.js";
+  growthNeeded, growthOutlook, storeMax, buildExists, cityResourceBalance, cityResources, buildResourceProblem, buildWaitsFor, resourceEffects, withoutBuildClaim, resourceProduction, sizeProduction, REPAIRS, wallWaits, wallWaitText, REPAIR_STEP_RULES, repairLeft, repairOf, wallOf, wallHp, wallMax, wallStrength, WALL_RULES, BUREAUCRACY, BUREAUCRACY_FLOOR, bureaucracyPer, bureaucracyFoodFloor, HARBOR_LINK_RULES, STORE_MAX, STORE_BIG, CITY_FOOD_RULES, cityFoodBonus } from "../shared/game.js";
 import { resourceInfo } from "../shared/resources.js";
 import { RESOURCE_ICONS } from "./resourceicons.js";
 import { watch as watchIcon } from "./watch.js";
@@ -203,8 +203,12 @@ export function renderCityWindow(root, o) {
     } else if (city.build) {
       const cost = buildInfo(city.build).cost;
       const steps = REPAIRS[city.build] && (o.rulesVersion ?? 1) >= REPAIR_STEP_RULES;   // muren lagas drag för drag: visa dess hälsa
+      // saknas resursen blir bygget inte klart: säg det i stället för att visa rundor (Gustafs beslut 2026-12-22)
+      const waitsFor = buildWaitsFor({ map, units: o.units ?? [], cities: o.cities }, city, o.techs ?? []);
+      const resName = waitsFor ? (resourceInfo(waitsFor)?.name ?? waitsFor).toLowerCase() : "";
       const top = el("div", "cw-row");
-      top.append(el("b", "", REPAIRS[city.build]?.doing ?? `Bygger ${buildInfo(city.build).name.toLowerCase()}`), watch(buildTurnsLeft(map, city, speed, o.blocked, res, o.rulesVersion ?? 1, loose)));
+      top.append(el("b", "", REPAIRS[city.build]?.doing ?? `Bygger ${buildInfo(city.build).name.toLowerCase()}`),
+        waitsFor ? el("span", "cw-lack", `Väntar på 1 ${resName}`) : watch(buildTurnsLeft(map, city, speed, o.blocked, res, o.rulesVersion ?? 1, loose)));
       const bar = el("div", "cw-bar");
       const fill = el("i");
       fill.style.width = `${Math.min(100, (steps ? wallHp(city) / wallMax(city) : stock / cost) * 100)}%`;
@@ -212,6 +216,7 @@ export function renderCityWindow(root, o) {
       const nums = el("div", "cw-row cw-muted");
       nums.append(steps ? el("span", "", `Hälsa ${wallHp(city)} av ${wallMax(city)} · ${num(repairLeft(city))} produktion kvar`) : amount("production", `${num(Math.min(stock, cost))} av ${cost}`), el("span", "", `+${num(y.production)} per runda`));
       now.append(top, bar, nums);
+      if (waitsFor) now.append(el("div", "cw-hint", `Boningen har inte längre någon ledig resurs av den sort bygget kräver (${resName}). Bygget blir klart först när den får 1 ${resName} igen; produktionen sparas.`));
       // avbryta bygget och inte bygga något alls (Gustafs önskemål 2026-12-11)
       if (myTurn) {
         const stop = el("button", "cw-stop", "Avbryt bygget");
@@ -257,7 +262,7 @@ export function renderCityWindow(root, o) {
         } else if (needText) meta.append(el("span", "cw-muted", needText));
         else if (info.production) meta.append(el("span", "cw-muted", `+${info.production} produktion`));   // Redskapsbod
         else if (info.food && (o.rulesVersion ?? 1) >= CITY_FOOD_RULES) meta.append(el("span", "cw-muted", `+${info.food} mat`));   // Större förråd
-        meta.append(watch(city.build === type ? buildTurnsLeft(map, city, speed, o.blocked, res, o.rulesVersion ?? 1, loose) : turns));
+        if (city.build !== type || !buildWaitsFor({ map, units: o.units ?? [], cities: o.cities }, city, o.techs ?? [])) meta.append(watch(turns));
         row.append(name, meta);
         row.addEventListener("click", () => { if (city.build !== type) o.onBuild(type); });
         list.append(row);

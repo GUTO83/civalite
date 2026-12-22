@@ -2,7 +2,7 @@
 // ägarens turer och håller resursen så länge; sedan försvinner det och resursen är ledig. Saknas resursen räknar
 // byggnader och fästningar ned som utrustning gör och rivs.
 import { createGame, foundCity, endTurn, cityTerritory, cityClaims, revokeClaim, cityResourceBalance, GEAR_LOSS_ROUNDS,
-  unitStrength, UNIT_TYPES, buildResourceProblem } from "../src/shared/game.js";
+  unitStrength, UNIT_TYPES, buildResourceProblem, buildWaitsFor, setCityBuild } from "../src/shared/game.js";
 import { START_TECHS } from "../src/shared/techs.js";
 import { gridOf } from "../src/shared/grid.js";
 
@@ -30,6 +30,18 @@ for (let g = 0; g < 30 && games < 10; g++) {
     forts: { [fortT]: { owner: 0, city: id } },
     units: [...st.units.filter(u => u.owner !== 0 || u.type !== "warrior"),
       { id: 700, owner: 0, type: "warrior", ...grid.coord(center), mp: 2, hp: 10, home: id, gear: { flintaxe: { city: id, ready: true } } }] };
+  // ett betalt bygge vars trä försvinner väntar, med produktionen sparad, och blir klart när träet är tillbaka (FOB i UXAQ, 2026-12-22)
+  {
+    const wood = { [woodT]: "wood" }, own = f => ({ ...f, cities: f.cities.map(c => (c.id === id ? { ...c, production: 30 } : c)) });
+    let f = { ...st, forts: {}, improvements: wood, cities: st.cities.map(c => (c.id === id ? { ...c, buildings: [], build: null } : c)) };
+    f = own(setCityBuild(f, 0, id, "palisade").state);
+    const at = () => f.cities.find(c => c.id === id);
+    ok(buildWaitsFor(f, at(), techs) === null, "träet finns: bygget väntar inte");
+    f = round({ ...f, improvements: {} });
+    ok(at().build === "palisade" && at().production >= 30 && buildWaitsFor(f, at(), techs) === "wood", "utan trä väntar bygget");
+    f = round({ ...f, improvements: wood });
+    ok(at().buildings.includes("palisade") && !at().build, "med trä igen blir pallisaden klar");
+  }
   ok(cityClaims(st, city()).length === 3, "tre anspråk: utrustning, pallisad, fästning");
   ok(cityResourceBalance(st, city(), techs).wood?.free === 0, "träet är upptaget");
   // återkalla flintyxan: räknar ned 3 turer, sedan är krigaren en vanlig krigare och flintan ledig
