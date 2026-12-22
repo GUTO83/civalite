@@ -274,3 +274,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   boningsnamn (Kyoto först). Inga egna egenskaper eller utseenden; ingen ny regelversion.
 - Gustafs önskemål 2026-12-22 (v0.701): ny civilisation USA (`usa`). Claudes val: förenklad flagga och 20 boningsnamn (Washington
   först). Inga egna egenskaper eller utseenden.
+- Gustafs önskemål 2026-12-22 (v0.702): USA:s flagga är en vit stjärna på mörkblått.
