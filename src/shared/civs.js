@@ -51,6 +51,10 @@ export const CIVS = {
   mongolia: { flag: `<rect width="24" height="24" fill="#1a5f9e"/><g fill="#fff"><path d="M12 2c.6 1.600 1.200 2.800 0 4.600-1.200-1.800-.6-3 0-4.600z"/><path d="M6.800 3.500c0 2 .6 3.600 2.400 4.200h5.600c1.800-.6 2.400-2.200 2.400-4.200-.8 1.400-1.600 2.200-3 2.400v.6h-4.400v-.6c-1.400-.2-2.200-1-3-2.400z"/><rect x="11.300" y="6" width="1.400" height="16"/><ellipse cx="12" cy="9.400" rx="3.600" ry="1.100"/><path d="M8.600 9.800h6.800c.3 3 1 5.200 2.200 7.200l-2.400-1.200-.6 2.600-1.400-2.600-1.200 3-1.200-3-1.400 2.600-.6-2.600L6.4 17c1.200-2 1.900-4.200 2.200-7.200z"/></g>`,
     name: "Mongolerna", cityNames: ["Karakorum", "Avarga", "Shangdu", "Khanbaliq", "Sarai", "Almalik", "Tabriz", "Samarkand", "Bukhara", "Urgench",
       "Maragheh", "Soltaniyeh", "Bolghar", "Azaq", "Kashgar", "Besh Baliq", "Emil", "Qayaliq", "Merv", "Herat"] },
+  // Bysans (Gustafs önskemål 2026-12-22). Claudes val: boningsnamnen. Flaggan: patriarkalkorset i guld på purpur (Gustafs val)
+  byzantium: { flag: `<rect width="24" height="24" fill="#5b1650"/><circle cx="12" cy="12" r="9.7" fill="none" stroke="#f2c230" stroke-width="1"/><path d="M12 4v16M8.7 8h6.6M6.5 12h11" fill="none" stroke="#f2c230" stroke-width="2"/>`,
+    name: "Bysans", cityNames: ["Konstantinopel", "Thessalonike", "Nikaia", "Trapezunt", "Adrianopel", "Antiokia", "Efesos", "Smyrna", "Nikomedia", "Chalkedon",
+      "Mystras", "Monemvasia", "Korinth", "Aten", "Philippopolis", "Cherson", "Dyrrhachion", "Ikonion", "Amorion", "Attaleia"] },
 };
 
 export const civName = id => CIVS[id]?.name ?? "";

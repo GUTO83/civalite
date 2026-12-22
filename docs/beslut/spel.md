@@ -279,3 +279,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   filosoferar" (bara texten, efter spelarens egen era; words.js).
 - Gustafs önskemål 2026-12-22 (v0.716): ny civilisation Mongolerna (`mongolia`). Flaggan: en vit sülde på blått (Gustafs val). Claudes val:
   20 boningsnamn ur mongolrikets historia.
+- Gustafs önskemål 2026-12-22 (v0.718): ny civilisation Bysans (`byzantium`). Flaggan: patriarkalkorset i en ring, guld på purpur
+  (Gustafs val). Claudes val: 20 boningsnamn.
