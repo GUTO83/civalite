@@ -1,6 +1,6 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-22, main på v0.741, regelversion 83. Pågående spel: KBDT, UXAQ och RMNZ, alla på 79. TPQR raderat 2026-12-22 och 2FPR
+Senast: 2026-12-22, main på v0.742, regelversion 84. Pågående spel: KBDT, UXAQ och RMNZ, alla på 79. TPQR raderat 2026-12-22 och 2FPR
 2026-12-21 (Gustafs beslut).
 
 ## Börja här (överlämnat 2026-12-22)
@@ -37,7 +37,8 @@ civ-egna utseenden, sedan egna enheter och byggnader); mjukare stigar mellan hyd
 **Ändras inte tills vidare, ta inte upp igen** (Gustaf 2026-12-22): hamnar i instängda polarvikar, nattdrag i snittet, 
 animationer på terrängrutor, notiserna på iPhone, gulare hud för östasien (nidbild).
 
-### Gjort 2026-12-22 (v0.714–0.741; detaljer i docs/beslut/)
+### Gjort 2026-12-22 (v0.714–0.742; detaljer i docs/beslut/)
+- v0.742 (regelversion 84): bågskytt på galärens däck skjuter på två rutors håll (strid.md). Pågående spel inte lyfta; inte provat i spelet.
 - v0.740–0.741 (regelversion 82–83): landenheter läker inte ombord på skepp eller i kanot och eka (strid.md). Pågående spel inte lyfta.
 - v0.739: landenheter mindre på land, större ombord på galär och med egen hälsostapel där (grafik.md). Första steget: Gustaf vill göra mer med
   stridande landenheter ombord på galärer.

@@ -83,6 +83,7 @@ export async function shoot(model, to, arrow, parent, token = {}) {
   const DRAW = 700, home = model.position.clone();
   const dir = to.clone().sub(home).setY(0).normalize();
   playOnce(model, "attack", DRAW);
+  model.traverse(o => { if (o.userData.cargo) playOnce(o, "attack", DRAW); });   // bågskytten på galärens däck (2026-12-22)
   // spänn bågen: glid lite bakåt och sjunk ihop
   await tween(DRAW * 0.5, k => model.position.copy(home).addScaledVector(dir, -0.07 * smooth(k)).setY(home.y - 0.02 * smooth(k)), token);
   if (token.stopped) { model.position.copy(home); return; }

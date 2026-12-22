@@ -15,6 +15,21 @@ export const DAMAGE_SPREAD = 1;   // slump: ± så mycket
 
 const isMilitary = u => !!UNIT_TYPES[u.type]?.strength;
 
+// Bågskytten på däck (Gustafs beslut 2026-12-22, regelversion 84): bär galären en bågskytt kan den skjuta med bågskyttens räckvidd,
+// distansstyrka och hälsa. Står målet på vattnet på rutan bredvid anfaller galären själv, med sin egen styrka; mot land bredvid, dit
+// den inte kan gå, skjuter bågskytten (Claudes val). Bågskytten har inget avdrag för vattnet och ingen bonus för häst ombord.
+export const DECK_ARCHER_RULES = 84;
+export const deckArcher = (world, unit) => ((world?.rulesVersion ?? 1) >= DECK_ARCHER_RULES && UNIT_TYPES[unit.type]?.naval
+  ? (world.units ?? []).find(u => u.aboard === unit.id && u.owner === unit.owner && isRanged(u)) ?? null : null);
+// Enheten som skjuter när unit anfaller rutan: bågskytten själv eller den på däck; null = närstrid
+export function shooterAt(world, unit, q, r) {
+  if (isRanged(unit)) return unit;
+  const archer = deckArcher(world, unit);
+  if (!archer) return null;
+  const grid = gridOf(world.map);
+  return grid.dist(unit, { q, r }) === 1 && terrainInfo(world.map.terrain[grid.index(q, r)])?.sea ? null : { ...archer, q: unit.q, r: unit.r };
+}
+
 // Försvarsbonus på en ruta: terrängens plus flodens (0.25 = +25 %)
 export function tileDefense(map, i) {
   const t = map.terrain[i];
@@ -43,7 +58,7 @@ export function wallAt(unit, map, cities = null, forts = null) {
 export const CANOE_DEFENSE = -0.5, CANOE_ATTACK = -0.5;
 // Regelversion 73 (Gustafs beslut 2026-12-21): gäller bara landenheter på vattnet, inte skepp (galären)
 export const inCanoe = (unit, map, rules = 1) => !!terrainInfo(map.terrain[gridOf(map).index(unit.q, unit.r)])?.sea
-  && !(rules >= 73 && UNIT_TYPES[unit.type]?.naval);
+  && unit.aboard == null && !(rules >= 73 && UNIT_TYPES[unit.type]?.naval);
 export const ON_WATER = "På vatten";
 // Regelversion 73 (Gustafs beslut 2026-12-21): ett skepp som anfaller en landenhet på vattnet tar ingen skada, som den som skjuter
 export const shipUnharmed = (world, unit, foe) => (world.rulesVersion ?? 1) >= 73 && !!UNIT_TYPES[unit.type]?.naval && !!foe
@@ -91,7 +106,7 @@ export const antiHorse = (u, foe) => (u?.type === "spearman" && foe?.gear?.horse
 // öken) – rutan där försvararen står, både för en ryttare som försvarar sig där och en som anfaller dit. Floden spelar ingen roll.
 export const OPEN_GROUND = ["field", "tundra", "desert"], HORSE_OPEN = 0.25;
 export const horseOpen = (u, map, battleTile, rules = 1) =>
-  (rules >= 37 && u?.gear?.horse?.ready && OPEN_GROUND.includes(map.terrain[battleTile]) ? HORSE_OPEN : 0);
+  (rules >= 37 && u?.aboard == null && u?.gear?.horse?.ready && OPEN_GROUND.includes(map.terrain[battleTile]) ? HORSE_OPEN : 0);
 // Väntad skada (utan slump): { toDefender, toAttacker }
 export function expectedDamage(attStrength, defStrength) {
   const r = attStrength / Math.max(0.01, defStrength);
@@ -107,6 +122,7 @@ export function predictAttack(world, unit, q, r) {
   const grid = gridOf(world.map), at = grid.index(q, r);
   const { military, civilians } = enemiesAt(world, unit.owner, at);
   if (!military) return { military: null, civilians };
+  const shooter = shooterAt(world, unit, q, r), ranged = !!shooter, fighter = shooter ?? unit;   // bågskytten på däck skjuter för galären
   const side = (u, defending, foe) => {
     const tile = grid.index(u.q, u.r), t = world.map.terrain[tile];
     const city = onCity(u, world.map, world.cities);   // i en boning: som ett fält
@@ -116,20 +132,19 @@ export function predictAttack(world, unit, q, r) {
       { name: "Mot häst", value: antiHorse(u, foe) },
       { name: "Till häst på öppen mark", value: open },
       { name: terrainInfo(t)?.name ?? "Terrängen", value: city ? cityHillDefense(world.map, tile, world.rulesVersion ?? 1) : terrainInfo(t)?.defense ?? 0 },
-      { name: "Flod", value: !city && riverHelps(world.rulesVersion ?? 1, isRanged(unit)) && world.map.rivers?.[tile]?.length ? FEATURES.river?.defense ?? 0 : 0 },
+      { name: "Flod", value: !city && riverHelps(world.rulesVersion ?? 1, ranged) && world.map.rivers?.[tile]?.length ? FEATURES.river?.defense ?? 0 : 0 },
       { name: "Förskansad", value: isFortified(u) ? FORTIFY_BONUS : 0 },
       { name: wallAt(u, world.map, world.cities, world.forts) ?? "", value: wallAt(u, world.map, world.cities, world.forts) ? WALL_DEFENSE : 0 },
       { name: ON_WATER, value: inCanoe(u, world.map, world.rulesVersion ?? 1) ? CANOE_DEFENSE : 0 },
-      { name: "Boning vid flod", value: riverCity(u, world.map, world.cities, world.rulesVersion ?? 1) && riverHelps(world.rulesVersion ?? 1, isRanged(unit)) ? RIVER_CITY_DEFENSE : 0 },
+      { name: "Boning vid flod", value: riverCity(u, world.map, world.cities, world.rulesVersion ?? 1) && riverHelps(world.rulesVersion ?? 1, ranged) ? RIVER_CITY_DEFENSE : 0 },
     ].filter(b => b.value);
     const base = !defending && isRanged(u) ? unitRangedStrength(u, world) : unitStrength(u, world);
     return { unit: u, base, hp: unitHp(u), maxHp: maxHp(u),
       health: 0.5 + 0.5 * (unitHp(u) / maxHp(u)), bonuses,
-      strength: combatStrength(u, world.map, defending, world.cities, world.forts, world.rulesVersion ?? 1, isRanged(unit), world) * (1 + antiHorse(u, foe) + open) };
+      strength: combatStrength(u, world.map, defending, world.cities, world.forts, world.rulesVersion ?? 1, ranged, world) * (1 + antiHorse(u, foe) + open) };
   };
-  const ranged = isRanged(unit);
   const battleTile = grid.index(military.q, military.r);   // striden står på försvararens ruta
-  const attacker = side(unit, false, military), defender = side(military, true, unit);
+  const attacker = side(fighter, false, military), defender = side(military, true, fighter);
   const expected = expectedDamage(attacker.strength, defender.strength);
   const unharmed = ranged || shipUnharmed(world, unit, military);
   if (unharmed) expected.toAttacker = 0;
@@ -144,7 +159,7 @@ export function predictAttack(world, unit, q, r) {
   }
   const range = k => [Math.min(...outcomes.map(o => o[k])), Math.max(...outcomes.map(o => o[k]))];
   const chance = k => outcomes.filter(o => o[k]).reduce((s, o) => s + o.p, 0);
-  return { military, civilians, ranged, unharmed, attacker, defender, expected, outcomes,
+  return { military, civilians, ranged, fighter, unharmed, attacker, defender, expected, outcomes,
     toDefender: range("toDefender"), toAttacker: range("toAttacker"),
     defenderFalls: chance("defenderFalls"), attackerFalls: chance("attackerFalls") };
 }
@@ -171,16 +186,18 @@ function wallDefenses(world, city, ranged) {
 }
 // Anfallarens och murens styrka och den väntade skadan på muren
 function wallFight(world, unit, city) {
-  const bonuses = wallDefenses(world, city, isRanged(unit));
-  const attack = combatStrength(unit, world.map, false, null, null, 1, false, world);
+  const shooter = shooterAt(world, unit, city.q, city.r);
+  const bonuses = wallDefenses(world, city, !!shooter);
+  const attack = combatStrength(shooter ?? unit, world.map, false, null, null, 1, false, world);
   const strength = wallStrength(world, city) * (1 + bonuses.reduce((s, b) => s + b.value, 0));
   return { bonuses, attack, strength, expected: expectedDamage(attack, strength).toDefender };
 }
 // Siffrorna till anfallsrutan när muren är målet
-export function predictWall(world, unit, q, r) {
-  const city = wallTarget(world, unit.owner, gridOf(world.map).index(q, r));
+export function predictWall(world, attackingUnit, q, r) {
+  const city = wallTarget(world, attackingUnit.owner, gridOf(world.map).index(q, r));
   if (!city) return null;
-  const f = wallFight(world, unit, city), damage = damageRolls(world.rulesVersion ?? 1).map(x => Math.max(1, Math.round(f.expected) + x.d));
+  const f = wallFight(world, attackingUnit, city), damage = damageRolls(world.rulesVersion ?? 1).map(x => Math.max(1, Math.round(f.expected) + x.d));
+  const unit = shooterAt(world, attackingUnit, q, r) ?? attackingUnit;
   const base = isRanged(unit) ? unitRangedStrength(unit, world) : unitStrength(unit, world);
   return { city, building: wallOf(city), ranged: isRanged(unit), damage: [Math.min(...damage), Math.max(...damage)],
     attacker: { unit, base, hp: unitHp(unit), maxHp: maxHp(unit), health: 0.5 + 0.5 * (unitHp(unit) / maxHp(unit)), strength: f.attack,
@@ -214,9 +231,9 @@ export function attackProblem(world, unit, q, r) {
   if (movesLeft(unit) <= 0) return `${theUnitCap(unit)} har inga förflyttningspoäng kvar`;
   const grid = gridOf(world.map);
   const dist = grid.dist(unit, { q, r });
-  const ranged = isRanged(unit);
+  const shooter = shooterAt(world, unit, q, r), ranged = !!shooter;
   if (!ranged && dist !== 1) return "Man kan bara anfalla en granne-ruta";
-  if (ranged && (dist < 1 || dist > UNIT_TYPES[unit.type].range)) return "Utom räckhåll";
+  if (ranged && (dist < 1 || dist > UNIT_TYPES[shooter.type].range)) return "Utom räckhåll";
   const i = grid.index(q, r);
   if (ranged && !hasLineOfSight(world.map, grid.index(unit.q, unit.r), i))
     return world.map.terrain[grid.index(unit.q, unit.r)] === "hill" ? "Ingen fri sikt (berg emellan)" : "Ingen fri sikt (kulle, skog eller berg emellan)";
@@ -244,7 +261,8 @@ export function attackTargets(world, unit) {
   const grid = gridOf(world.map);
   const out = new Set();
   if (!isMilitary(unit) || movesLeft(unit) <= 0) return out;
-  const reach = isRanged(unit) ? UNIT_TYPES[unit.type].range : 1;
+  const shooter = isRanged(unit) ? unit : deckArcher(world, unit);
+  const reach = shooter ? UNIT_TYPES[shooter.type].range : 1;
   let ring = [grid.index(unit.q, unit.r)];
   const seen = new Set(ring);
   for (let d = 0; d < reach; d++) {
@@ -291,7 +309,7 @@ export function applyAttack(state, seat, unitId, q, r) {
     return rolls[rolls.length - 1].d;
   };
 
-  const ranged = isRanged(unit);
+  const shooter = shooterAt(state, unit, q, r), ranged = !!shooter, fighter = shooter ?? unit;   // bågskytten på däck skjuter för galären
   // muren och försvararen anfalls var för sig i samma anfall (Gustafs beslut 2026-12-19): muren ger försvararen skydd om den stod när
   // anfallet började, och anfallaren skadas bara av försvararen
   let wall = null;
@@ -299,8 +317,8 @@ export function applyAttack(state, seat, unitId, q, r) {
   let toAttacker = 0, toDefender = 0;
   if (military) {
     const at = grid.index(military.q, military.r), rv = state.rulesVersion ?? 1;
-    const exp = expectedDamage(combatStrength(unit, state.map, false, null, null, 1, false, state) * (1 + antiHorse(unit, military) + horseOpen(unit, state.map, at, rv)),
-      combatStrength(military, state.map, true, state.cities, state.forts, rv, isRanged(unit), state) * (1 + antiHorse(military, unit) + horseOpen(military, state.map, at, rv)));
+    const exp = expectedDamage(combatStrength(fighter, state.map, false, null, null, 1, false, state) * (1 + antiHorse(fighter, military) + horseOpen(fighter, state.map, at, rv)),
+      combatStrength(military, state.map, true, state.cities, state.forts, rv, ranged, state) * (1 + antiHorse(military, fighter) + horseOpen(military, state.map, at, rv)));
     toDefender = Math.max(0, Math.round(exp.toDefender) + roll());
     toAttacker = ranged || shipUnharmed(state, unit, military) ? 0 : Math.max(0, Math.round(exp.toAttacker) + roll());   // den som skjuter (och skeppet mot en båt) skadas inte
     defHp -= toDefender;
@@ -338,6 +356,7 @@ export function applyAttack(state, seat, unitId, q, r) {
       const { raze, fortify, ...rest } = u;
       return { ...rest, hp: defHp, ...(fortify && fortify !== "pending" ? { fortify } : {}) };
     }
+    if (ranged && u.id === fighter.id) return { ...u, mp: 0, acted: true };   // bågskytten på däck har också gjort sitt
     if (moved && u.aboard === unit.id) return { ...u, q: target.q, r: target.r };   // galärens last följer med
     return u;
   });
@@ -361,7 +380,7 @@ export function applyAttack(state, seat, unitId, q, r) {
     event: { type: "attack", seat, payload: {
       attacker: { ...info(unit), from: [unit.q, unit.r] }, at: [target.q, target.r],
       defender: military ? info(military) : null, civilians: shut || (wall && !military) ? [] : civilians.map(info),
-      toAttacker, toDefender, attackerDied, defenderDied: !!military && defenderDied, moved, ranged, seenBy, ...(wall ? { wall } : {}),
+      toAttacker, toDefender, attackerDied, defenderDied: !!military && defenderDied, moved, ranged, ...(ranged && fighter.id !== unit.id ? { shooter: fighter.type } : {}), seenBy, ...(wall ? { wall } : {}),
       ...(military?.raze && !defenderDied ? { razeStopped: true } : {}),
       ...(military?.fortify === "pending" && !defenderDied ? { fortifyStopped: true } : {}),
       // anfall utanför den anfallnas gräns som gör relationen fientlig: den anfallna får en notis (Gustafs önskemål 2026-12-12);

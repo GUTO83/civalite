@@ -75,6 +75,8 @@ import { GAME_TEMPOS } from "./players.js";
 //      till andra landrutor som från vattnet annars (Gustafs beslut 2026-12-17; version 45: alla landrutor intill hamnen)
 //  45: hästar ger +1 produktion till boningen om den har minst en, som trä (productionRules i resources.js;
 //      Gustafs beslut 2026-12-17; version 44: hästar gav ingen produktion)
+//  84: en galär med en bågskytt ombord kan skjuta på upp till två rutors håll med bågskyttens distansstyrka och hälsa (shooterAt i
+//      combat.js; Gustafs beslut 2026-12-22). Mot en enhet på vattnet på rutan bredvid är det galärens egen styrka, som förut
 //  83: en landenhet på en vattenruta (kanot, eka) läker inte heller, inte ens i egen hamn (Gustafs beslut 2026-12-22; version 82: +1
 //      inom egen, väns eller allierads gräns)
 //  82: en landenhet ombord på ett skepp läker inte alls, inte heller i egen hamn; den måste gå i land (Gustafs beslut 2026-12-22;
@@ -174,7 +176,7 @@ import { GAME_TEMPOS } from "./players.js";
 //      första steg med alla poäng kvar (Gustafs önskemål 2026-12-15; version 28: som andra steg)
 //  28: en boning som anläggs av en bosättare med hemboning kostar den hemboningen FOUNDED_FOOD (2) mat per runda så länge båda
 //      har samma ägare (city.founder), och en bosättare kan inte överlåtas till en annan boning (Gustafs beslut 2026-12-15)
-export const RULES_VERSION = 83;
+export const RULES_VERSION = 84;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const UNIT_SIGHT = 2;   // pjäser från regelversion 49 (Gustafs beslut 2026-12-18); boningar ser fortfarande SIGHT

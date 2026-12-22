@@ -219,3 +219,8 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   land. Ändrar lastens +1 från version 53. Skeppet läker som förut. Lasten går fortfarande under med skeppet (Gustaf har frågat, ingen ändring).
 - Gustafs beslut 2026-12-22 (v0.741, regelversion 83): inte heller en landenhet på en vattenruta (kanot, eka) läker, inte ens i egen hamn. Den
   kan inte heller förskansa sig, vilket gällde redan sedan 2026-12-17 i alla spel (`fortifyProblem`).
+- Gustafs beslut 2026-12-22 (v0.742, regelversion 84): en galär med en bågskytt ombord kan skjuta på upp till två rutors håll med bågskyttens
+  distansstyrka (`shooterAt`, `deckArcher` i combat.js; tests/dackskytt.mjs). Mot en enhet på vattnet på rutan bredvid är det galärens egen
+  styrka och närstrid, som förut. Claudes val: bågskyttens hälsa räknas, inget avdrag för vattnet och ingen ryttarbonus ombord; vanliga regler
+  för fri sikt och kullar; galären tar ingen skada; skottet tar både galärens och bågskyttens förflyttning; mot land på rutan bredvid skjuter
+  bågskytten (galären kan inte gå dit); även murar kan beskjutas. Galären försvarar sig med sin egen styrka.
