@@ -48,31 +48,10 @@ const smooth = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a
 const EDGE_N = DIRS.map(([dq, dr]) => { const w = toWorld(dq, dr), l = Math.hypot(w.x, w.z); return [w.x / l, w.z / l]; });
 const EDGE_R = Math.hypot(toWorld(1, 0).x, toWorld(1, 0).z) / 2;
 
-// En sanddyn (Gustafs önskemål 2026-12-19): en låg, böjd rygg längs x, flack mot vinden (−z) och brant i lä (+z), med hornen i lä.
-// Höjden är 1 på krönet och 0 i kanten; längden 2 och bredden ungefär 1 före skalningen
-const DUNE_WIND = 0.5;   // hur dynerna ligger, samma på hela kartan (med lite slump)
-const duneBend = u => 0.3 * u * u;
-function duneGeometry() {
-  const U = 6, across = [[-0.75, 0], [-0.32, 0.6], [0, 1], [0.3, 0]], pos = [], idx = [];
-  for (let a = 0; a <= U; a++) {
-    const u = a / U * 2 - 1, k = 1 - u * u;   // smalnar av och blir lägre mot ändarna
-    for (const [v, h] of across) pos.push(u, h * k, v * Math.sqrt(k) + duneBend(u));
-  }
-  const n = across.length;
-  for (let a = 0; a < U; a++) for (let b = 0; b < n - 1; b++) {
-    const p = a * n + b, q = p + n;
-    idx.push(p, p + 1, q, p + 1, q + 1, q);
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-  g.setIndex(idx);
-  const flat = g.toNonIndexed();
-  flat.computeVertexNormals();
-  return flat;
-}
+// Sanden på ökenrutor ligger i böljande vågor (Gustafs önskemål 2026-12-22; förut enstaka dyner). Vågornas största höjd
+const DUNE_HIGH = 0.06, DUNE_STAND = 0.03;   // figurerna står så högt över marken att sanden i mitten inte når igenom sockeln
 
 const GEO = {
-  dune: duneGeometry(),
   prism: (() => { const g = new THREE.CylinderGeometry(1, 1, 1, 6, 1); g.translate(0, 0.5, 0); return g; })(),
   tuft: (() => { const g = new THREE.ConeGeometry(0.035, 0.12, 4); g.translate(0, 0.06, 0); return g; })(),
   flower: new THREE.IcosahedronGeometry(0.022, 0),
@@ -95,7 +74,7 @@ const MAT = {
   needles: mat(0xffffff),
   leaves: mat(0xffffff),
   mound: mat(0xffffff),
-  dune: mat(0xffffff),
+  duneByVertex: mat(0xffffff, { vertexColors: true }),
   rock: mat(0xffffff),   // färgen kommer från varje sten (multipliceras, så en grå här gjorde kullarnas stenar nästan svarta)
   river: mat(FEATURES.river?.look?.color ?? T.river, { water: true }),
   hillByVertex: mat(0xffffff, { vertexColors: true }),
@@ -218,7 +197,7 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
   let spotsAt = null;   // (sätts nedan, när flodernas linjer finns)
   const touchesLand = i => grid.neighbors(i).some(({ j }) => j !== undefined && isLand(j));
 
-  const tiles = [], waterTiles = [], tufts = [], flowers = [], trunks = [], pinesLow = [], pinesHigh = [], crowns = [], mounds = [], dunes = [], rocks = [], peaks = [];
+  const tiles = [], waterTiles = [], tufts = [], flowers = [], trunks = [], pinesLow = [], pinesHigh = [], crowns = [], mounds = [], rocks = [], peaks = [];
   const hillPos = [], hillCol = [], hillTiles = [];   // kullarnas yta: trianglar, färg per hörn, ruta per hörn
   const roadPos = [], roadCol = [], roadTiles = [];   // vägarna, likadant
   const clouds = [], riverPools = [];
@@ -646,22 +625,48 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
     return out;
   };
 
-  // Sanddyner på en ökenruta: upp till fyra, runt mitten så att pjäser syns, och inte på floden, vägen, resursen eller byggnaden
+  // Sandvågor på en ökenruta: en sammanhängande yta över hela kartan, så att vågorna går i varandra mellan ökenrutor. De
+  // planar ut mot andra rutor, mot floden, vägen, resursen och byggnaden, och lite under pjäserna i mitten
+  const D1 = freq(5), D2 = freq(2.2);
+  const wave = (wx, wz) => {
+    const p = wx * D1 + wz * 13 + 1.6 * Math.sin(wx * D2 + wz * 1.3);
+    const crest = (0.5 + 0.5 * Math.sin(p + 0.6 * Math.cos(p))) ** 1.5;   // flack mot vinden, brantare i lä
+    return crest * (0.8 + 0.2 * Math.sin(wx * D2 - wz * 3.1));
+  };
+  const duneAt = new Map();   // ruta -> höjden över marken i (lx, lz)
+  const dunePos = [], duneCol = [], duneTiles = [];
   const addDunes = (i, x, z, y, color) => {
-    const sp = spotsAt(i), avoid = [{ x: 0, z: 0, r: 0.28 }, ...(map.resources?.[i] ? [{ ...sp.res, r: 0.26 }] : []),
-      ...(builtKind(i) != null ? [{ ...sp.build, r: 0.34 }] : [])];
-    const placed = [];
-    for (let k = 0; k < 240 && placed.length < 4; k++) {
-      const s = 1 - placed.length * 0.12, len = (0.34 + rng() * 0.14) * s, wide = (0.27 + rng() * 0.07) * s, high = (0.08 + rng() * 0.03) * s;
-      const ang = DUNE_WIND + (rng() - 0.5) * 0.5, cx = (rng() * 2 - 1) * 0.72, cz = (rng() * 2 - 1) * 0.72, ca = Math.cos(ang), sa = Math.sin(ang);
-      const pts = [-1, -0.6, -0.2, 0.2, 0.6, 1].flatMap(u => (Math.abs(u) === 1 ? [0] : [-0.75, -0.3, 0.3]).map(v => {
-        const a = u * len, b = (v * Math.sqrt(1 - u * u) + duneBend(u)) * wide;
-        return [cx + a * ca + b * sa, cz - a * sa + b * ca];   // samma vridning som matrix() gör runt y
-      }));
-      if (pts.some(([a, b]) => !inHex(a, b, 0.93) || nearRiver(a, b) || avoid.some(o => Math.hypot(a - o.x, b - o.z) < o.r))) continue;
-      if (placed.some(o => o.some(([a, b]) => pts.some(([c, d]) => Math.hypot(a - c, b - d) < 0.09)))) continue;
-      placed.push(pts);
-      dunes.push({ m: matrix(x + cx, y - 0.002, z + cz, len, high, wide, ang), c: color });
+    const sp = spotsAt(i), river = riverPts.slice();
+    const avoid = [...(map.resources?.[i] ? [{ ...sp.res, r: 0.2 }] : []), ...(builtKind(i) != null ? [{ ...sp.build, r: 0.27 }] : [])];
+    const open = grid.neighbors(i).filter(({ j }) => !(j !== undefined && map.terrain[j] != null && isShown(j)
+      && terrainInfo(map.terrain[j]).look?.decor === "dunes" && !cityTiles.has(j))).map(({ d }) => d);
+    const riverGap = (lx, lz) => river.reduce((m, [px, pz]) => Math.min(m, Math.hypot(lx - px, lz - pz)), Infinity);
+    const height = (lx, lz) => {
+      let m = smooth(RIVER_W / 2 + 0.04, RIVER_W / 2 + 0.18, riverGap(lx, lz));
+      for (const d of open) m *= smooth(0, 0.22, EDGE_R - (lx * EDGE_N[d][0] + lz * EDGE_N[d][1]));
+      for (const o of avoid) m *= smooth(o.r * 0.7, o.r + 0.1, Math.hypot(lx - o.x, lz - o.z));
+      m *= 0.45 + 0.55 * smooth(0.4, 0.62, Math.hypot(lx, lz));
+      return 0.001 + DUNE_HIGH * m * wave(x + lx, z + lz);
+    };
+    duneAt.set(i, height);
+    const base = new THREE.Color(tone(color)), N = 14;
+    const corner = k => [Math.cos(Math.PI / 2 + k * Math.PI / 3), Math.sin(Math.PI / 2 + k * Math.PI / 3)];
+    for (let k = 0; k < 6; k++) {
+      const [ax, az] = corner(k), [bx, bz] = corner(k + 1);
+      const at = (u, v) => [(ax * u + bx * v) / N, (az * u + bz * v) / N];
+      const tri = pts => {
+        if (pts.some(([lx, lz]) => riverGap(lx, lz) < RIVER_W / 2 + 0.03)) return;   // fåran får vara öppen
+        for (const [lx, lz] of pts) {
+          const h = height(lx, lz), light = 0.87 + 0.27 * h / DUNE_HIGH;   // ljusare på krönen, mörkare i dalarna
+          dunePos.push(x + lx, y + h, z + lz);
+          duneCol.push(base.r * light, base.g * light, base.b * light);
+          duneTiles.push(i);
+        }
+      };
+      for (let u = 0; u < N; u++) for (let v = 0; u + v < N; v++) {
+        tri([at(u, v), at(u, v + 1), at(u + 1, v)]);
+        if (u + v < N - 1) tri([at(u + 1, v), at(u, v + 1), at(u + 1, v + 1)]);
+      }
     }
   };
 
@@ -910,7 +915,7 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
     instanced(GEO.pineHigh, MAT.needles, pinesHigh, { receive: true }),
     instanced(GEO.crown, MAT.leaves, crowns, { receive: true }),
     instanced(GEO.mound, MAT.mound, mounds, { receive: true }),
-    instanced(GEO.dune, MAT.dune, dunes, { cast: false, receive: true }),
+    hillMesh(dunePos, duneCol, duneTiles, MAT.duneByVertex, false),
     hillMesh(hillPos, hillCol, hillTiles),
     instanced(GEO.rock, MAT.rock, rocks),
     instanced(GEO.peak, MAT.peak, peaks, { receive: true }),
@@ -982,9 +987,9 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
     const y = (isLand(i) ? LAND_TOP : WATER_TOP) + 0.004;
     for (let k = 0; k < 6; k++) {
       const [ax, az] = corner(k), [bx, bz] = corner(k + 1);
-      if (!riverLines.has(i)) { lines.push(x + ax, y, z + az, x + bx, y, z + bz); continue; }
+      if (!riverLines.has(i) && !duneAt.has(i)) { lines.push(x + ax, y, z + az, x + bx, y, z + bz); continue; }
       // med flod följer linjen fåran där floden går över kanten
-      const S = 12, at = s => { const lx = ax + (bx - ax) * s / S, lz = az + (bz - az) * s / S; return [x + lx, y + channelAt(i, lx, lz).h, z + lz]; };
+      const S = 12, at = s => { const lx = ax + (bx - ax) * s / S, lz = az + (bz - az) * s / S; return [x + lx, y + (duneAt.get(i)?.(lx, lz) ?? channelAt(i, lx, lz).h), z + lz]; };
       for (let s = 0; s < S; s++) lines.push(...at(s), ...at(s + 1));
     }
   }
@@ -1043,6 +1048,7 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
     // en synlig kulle. Används av gränserna, så att de följer kullarna.
     // Figurer: på kullen som om floden inte var där, så att de inte sjunker ner i dalgången (Gustafs önskemål 2026-12-14)
     unitStandAt(i, lx = 0, lz = 0) {
+      if (duneAt.has(i)) return LAND_TOP + DUNE_STAND;
       if (!isHillTile(i)) return standHeight(map.terrain[i] ?? "field");
       const { x, z } = grid.pos(grid.coord(i).q, grid.coord(i).r);
       return LAND_TOP + 0.003 + hillSurface(i, x, z, lx, lz, true);
@@ -1063,6 +1069,7 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
     // flaggans plats vid en förädling på en kulle (x, z från rutans mitt, y = höjden), eller null
     campFlag: i => campTops.get(i) ?? null,
     hillHeight(i, lx, lz) {
+      if (duneAt.has(i)) return LAND_TOP + duneAt.get(i)(lx, lz);   // markeringar och gränser följer sandvågorna
       if (!isHillTile(i)) return null;
       const { x, z } = grid.pos(grid.coord(i).q, grid.coord(i).r);
       return LAND_TOP + 0.003 + hillSurface(i, x, z, lx, lz);

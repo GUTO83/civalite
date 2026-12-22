@@ -278,3 +278,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-21 (v0.687): när en egen landenhet går ombord hoppar den i en hög båge upp på däcket framför seglet och krymper
   till sin däcksstorlek (`jumpAboard` i gameview.js), i stället för att få en kanot och ro ut. Gäller egna drag; uppspelningen av andras
   drag är som förut.
+- Gustafs önskemål 2026-12-22 (v0.694, ändrar 2026-12-19): i stället för enstaka dyner ligger sanden på ökenrutor i böljande vågor
+  (`addDunes` i terrain.js): en sammanhängande yta som går i varandra mellan ökenrutor och planar ut mot andra rutor, flod, väg, resurs
+  och byggnad. Markeringar, gränser och rutnät följer vågorna (`hillHeight`), figurerna står 0,03 högre. Bara utseende.

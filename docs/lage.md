@@ -1,6 +1,6 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-22, main på v0.693, regelversion 78. Pågående spel: KBDT, UXAQ och RMNZ, alla lyfta till 78 (Gustaf 2026-12-21). 2FPR raderat 2026-12-21 (Gustafs beslut).
+Senast: 2026-12-22, main på v0.694, regelversion 78. Pågående spel: KBDT, UXAQ och RMNZ, alla lyfta till 78 (Gustaf 2026-12-21). 2FPR raderat 2026-12-21 (Gustafs beslut).
 
 ## Börja här (överlämnat 2026-12-22)
 Läs bara det här avsnittet; resten av filen är historik, sök i den (grep) vid behov. Inget är halvfärdigt, allt ligger på main.
@@ -11,6 +11,7 @@ Läs bara det här avsnittet; resten av filen är historik, sök i den (grep) vi
   (v0.686), hoppet ombord (v0.687), starkare guldring (v0.688).
 - Erbjudet, obesvarat: hopp ombord även i uppspelningen av andras drag; en guldpil över den markerade enheten om ringen inte räcker.
 - v0.691: minnesläckan i `drawUnits` tätad (docs/prestanda.md).
+- v0.694: sanden i öknen i böljande vågor (grafik.md). Gustaf har inte sagt hur det blev.
 - v0.693: rutorna mitt på skärmen stängdes direkt efter dubbeltryck utanför mitten på iPhone (granssnitt.md). Inte provat på iPhone än.
 - v0.692: servern läser konto, spel och spelare samtidigt (docs/prestanda.md, förslag 3 steg 1). Att göra: mät servertiden efter några dagars
   spel mot siffrorna där, sedan avgör Gustaf om resten är värt det.
