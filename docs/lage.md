@@ -1,6 +1,6 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-22, main på v0.758, regelversion 91. Pågående spel: KBDT på 89, UXAQ och RMNZ på 79. TPQR raderat 2026-12-22 och 2FPR
+Senast: 2026-12-22, main på v0.759, regelversion 91. Pågående spel: KBDT på 91, UXAQ och RMNZ på 79. TPQR raderat 2026-12-22 och 2FPR
 2026-12-21 (Gustafs beslut).
 
 ## Börja här (överlämnat 2026-12-22)
@@ -40,9 +40,9 @@ civ-egna utseenden, sedan egna enheter och byggnader); mjukare stigar mellan hyd
 **Ändras inte tills vidare, ta inte upp igen** (Gustaf 2026-12-22): hamnar i instängda polarvikar, nattdrag i snittet, 
 animationer på terrängrutor, notiserna på iPhone, gulare hud för östasien (nidbild).
 
-### Gjort 2026-12-22 (v0.714–0.758; detaljer i docs/beslut/)
+### Gjort 2026-12-22 (v0.714–0.759; detaljer i docs/beslut/)
 - v0.758 (regelversion 91): teknologin Trebuchet i medeltiden, utan effekt än; gren Belägring → Katapulter → Trebuchet → Kanoner (forskning.md).
-  Pågående spel inte lyfta.
+  KBDT lyft till 91 (Gustaf 2026-12-22), UXAQ och RMNZ inte.
 - v0.757 (regelversion 90): eran Renässansen, börjar med Krut; teknologin Kanoner. Utan effekt än (forskning.md). Pågående spel inte lyfta.
   Fyll på medeltiden innan någon når renässansen: fler teknologier där höjer kravet, och ett lyft spel kan falla tillbaka en era.
 - v0.755 (regelversion 89): teknologierna Belägring (tidiga antiken) och Katapulter (järnåldern), utan effekt än (forskning.md). KBDT lyft
@@ -224,7 +224,7 @@ animationer på terrängrutor, notiserna på iPhone, gulare hud för östasien (
   ~50 dagliga spelare. Erbjudet: se vad anropen består av och minska dem (obesvarat).
 
 ## Pågående spel
-- KBDT (regelversion 84), UXAQ och RMNZ (79). 2FPR raderades 2026-12-21 (Gustafs beslut); var på regelversion 54. FFAP spelades klart och stängdes av vinnaren 2026-12-19. Gustaf har lovat testarna att inte störa dem:
+- KBDT (regelversion 91), UXAQ och RMNZ (79). 2FPR raderades 2026-12-21 (Gustafs beslut); var på regelversion 54. FFAP spelades klart och stängdes av vinnaren 2026-12-19. Gustaf har lovat testarna att inte störa dem:
   regeländringar gäller bara nya spel om han inte ber om att lyfta. Lyft: ändra `rulesVersion` i state och räkna upp `games.version` i samma fråga.
 - SHBN, AA5T, PH2M och lobbyn JP6Y raderades 2026-12-18 samt XRGT och C5TQ 2026-12-19 (Gustafs beslut). Konton och turloggen är kvar.
   Radering via Supabase-kopplingen kräver att Gustaf godkänner en fråga i appen inom två minuter.
