@@ -106,6 +106,8 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   eftersom ingen i de pågående spelen har Bronssmide än.
 - Gustafs önskemål 2026-12-16 (v0.509): teknologiträdet visar också nästa era (låst), så att stenåldersspelare ser tidiga antiken.
   Bronssmide står som "Kräver N av stenåldern", de andra som "Kräver tidiga antiken – bronsåldern". Eror längre fram syns inte.
+- Gustafs önskemål 2026-12-22 (v0.762): teknologiträdet visar alla eror och alla teknologier (senare eror låsta), och raden "x av y · N för …"
+  under erans namn är borttagen. Ersätter "Eror längre fram syns inte" (v0.509).
 - Gustafs önskemål 2026-12-19 (v0.594): välkomstrutan till bronsåldern säger också att flinta inte längre är en resurs men att koppar nu är det.
 - Gustafs önskemål 2026-12-19 (v0.604): Hästtämjning, Hästridning och Beridet bågskytte har samma symbol, bara ett hästhuvud.
 - Gustafs beslut 2026-12-19 (v0.614, regelversion 55): Beridet bågskytte kräver Pilbåge utöver Hästridning (`requires55`). Pågående

@@ -1,7 +1,7 @@
 // Forskningsfönstret (knappen uppe till vänster): vad spelaren forskar på och hur långt det
 // kommit, och valen (teknologier spelaren kan forska på nu).
 // Ritas om från grunden varje gång; gameview.js håller reda på om det är öppet.
-import { TECHS, ERAS, availableTechs, techName, eraProgress, techRequires, techCost, eraAllowed, playerEra, ERA_GATE, ERA_GATE_RULES } from "../shared/techs.js";
+import { TECHS, ERAS, availableTechs, techName, eraProgress, techRequires, techCost, eraAllowed, ERA_GATE, ERA_GATE_RULES } from "../shared/techs.js";
 import { RESOURCES } from "../shared/resources.js";
 import { researchTurnsLeft, UNIT_TYPES, BUILDABLE, BUILDINGS, BUILDING_LIST, buildRequires } from "../shared/game.js";
 import { watch as watchIcon } from "./watch.js";
@@ -29,15 +29,14 @@ const watch = n => watchIcon(n, "ingen forskning");
 
 // Teknologiträdet (Gustafs önskemål 2026-12-13): kolumner efter hur många steg in i trädet teknologin ligger, en linje
 // från varje krav. Klar (grön), forskar (guld), går att välja nu (ljus) eller låst (dov). Bara teknologier som finns i spelet.
-// Erorna (Gustafs plan 2026-12-14) står bredvid varandra, var och en med namn och hur många av dess teknologier man har
-// (och hur många som krävs för nästa era, 80 %); kolumnerna räknas inom eran.
+// Erorna (Gustafs plan 2026-12-14) står bredvid varandra, var och en med sitt namn; kolumnerna räknas inom eran.
 // Tryck på en teknologi markerar den, kraven ett led bak, det den leder till ett led fram och linjerna emellan (Gustafs önskemål
 // 2026-12-19); under trädet står vad den ger, med knappen för att forska på den. Placeringen: techlayout.js.
 let treeOpen = false, treeSel = null;
 const treeScroll = { x: 0, y: 0 };   // fönstret ritas om från grunden: behåll var man var i trädet
 const placed = new Map();            // uträknade placeringar
-const NODE_W = 150, NODE_H = 56, GAP_X = 42, GAP_Y = 12, ERA_GAP = 70, HEAD_H = 46;
-// Kort om vad en teknologi i nästa era ger, på dess ruta i trädet i stället för "Kräver …" (Gustafs önskemål 2026-12-21).
+const NODE_W = 150, NODE_H = 56, GAP_X = 42, GAP_Y = 12, ERA_GAP = 70, HEAD_H = 30;
+// Kort om vad en teknologi i en senare era ger, på dess ruta i trädet i stället för "Kräver …" (Gustafs önskemål 2026-12-21).
 // Får plats på en rad; annars unlocksText.
 const SHORT = { horsearchery: "Beridna bågskyttar", bronzeworking: "Koppar, spjutman", masonry: "Sten, ringmur", sailing: "Galär",
   canoebuilding: "Kustvatten, sjöar", bridgebuilding: "Broar över floder", roadbuilding: "Vägar", horseriding: "Häst till krigare", flintknapping: "Flinta, flintyxa" };
@@ -45,14 +44,10 @@ const shortText = (t, rules) => SHORT[t] ?? unlocksText(t, rules) ?? "";
 
 function techTree(o) {
   const rules = o.rulesVersion ?? 1;
-  const all = Object.keys(TECHS).filter(t => TECHS[t].available !== false && (TECHS[t].fromRules ?? 1) <= rules);
-  // teknologier i en senare era än ens egen syns inte (regelversion 30; Gustafs önskemål 2026-12-15), utom nästa era, som
-  // syns låst så att man ser vad som väntar (Gustafs önskemål 2026-12-16: synliggör antiken)
+  // alla eror och alla teknologier i spelets regelversion syns, även senare eror (låsta; Gustafs önskemål 2026-12-22)
+  const list = Object.keys(TECHS).filter(t => TECHS[t].available !== false && (TECHS[t].fromRules ?? 1) <= rules);
   const ix = e => Object.keys(ERAS).indexOf(e);
-  const nextEra = ix(playerEra(o.techs, rules)) + 1;
-  const list = all.filter(t => o.techs.includes(t) || eraAllowed(t, o.techs, rules) || ix(TECHS[t].era) <= nextEra);
   const eras = Object.keys(ERAS).filter(e => list.some(t => TECHS[t].era === e));
-  const laterEra = e => all.some(t => Object.keys(ERAS).indexOf(TECHS[t].era) > Object.keys(ERAS).indexOf(e));
   // låst av eran: inträdesteknologin kräver en andel av eran före (regelversion 36), de andra själva eran
   const eraLockText = t => {
     const prev = Object.keys(ERAS)[ix(TECHS[t].era) - 1];
@@ -88,15 +83,11 @@ function techTree(o) {
   const area = el("div", "tt-area");
   area.style.width = `${W}px`; area.style.height = `${H}px`;
   // erornas rubriker och bakgrund
-  const progress = eraProgress(o.techs, rules);
   eras.forEach((e, k) => {
     const x0 = colX(eraStart[e]) - 12, last = k + 1 < eras.length ? eraStart[eras[k + 1]] - 1 : cols.length - 1;
     const band = el("div", "tt-era");
     band.style.left = `${x0}px`; band.style.width = `${colX(last) + NODE_W + 12 - x0}px`; band.style.height = `${H + 8}px`;
-    const p = progress[e];
-    // regelversion 36: "· 11 för Bronssmide" – nästa era börjar med sin inträdesteknologi
-    const gate = rules >= ERA_GATE_RULES ? ERA_GATE[Object.keys(ERAS)[Object.keys(ERAS).indexOf(e) + 1]] : null;
-    band.append(el("b", "", ERAS[e].name), el("small", "", `${p.have} av ${p.total}` + (laterEra(e) ? ` · ${p.needed} för ${gate ? techName(gate) : "nästa era"}` : "")));
+    band.append(el("b", "", ERAS[e].name));
     area.append(band);
   });
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
