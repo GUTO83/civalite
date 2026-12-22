@@ -209,3 +209,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs beslut 2026-12-21 (v0.678, regelversion 77): ett steg in i en egen boning kostar som ett fält (1), oavsett terrängen under den (i KBDT kom
   en krigare med 1 kvar inte in i York på skog). En ny boning gör sin ruta till ett fält: skog, tundra och öken försvinner, en kulle och en flod
   blir kvar (resurs, förädling, fästning, bro och lämning försvann redan). Boningar anlagda före regelversion 77 behåller sin terräng.
+- Gustafs önskemål 2026-12-22 (v0.712): finns flera vägar till samma ruta tar enheten den som lämnar mest förflyttning kvar, sedan den som
+  har extrasteget kvar, sedan den kortaste och sist den som följer vägen mest (`betterRoute` i game.js, testet `vagval.mjs`). Förut
+  avgjorde slumpen vid lika poäng. Ingen ny regelversion (tar bort en nackdel, inga nya spärrar).

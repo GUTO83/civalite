@@ -2328,6 +2328,15 @@ export function enemyZocTiles(world, unit) {
 export const SHIP_LOAD_MOVES = 1;
 // Regelversion 68 (Gustafs beslut 2026-12-20): förflyttningen landenheten måste ha kvar för att gå ombord via egen hamn
 export const BOARD_MOVES = 1;
+// Vilken väg till samma ruta som är bäst (Gustafs önskemål 2026-12-22): den som lämnar mest förflyttning kvar, sedan den som
+// har extrasteget kvar, sedan den kortaste och sist den som följer vägen mest (onRoad: antal steg från väg till väg)
+const extraLeft = s => (s.bonus || s.zoc || s.stop || !s.viaRiver ? 0 : 1);
+function betterRoute(a, b) {
+  if (a.left !== b.left) return a.left > b.left;
+  if (extraLeft(a) !== extraLeft(b)) return extraLeft(a) > extraLeft(b);
+  if (a.path.length !== b.path.length) return a.path.length < b.path.length;
+  return a.onRoad > b.onRoad;
+}
 export function reachableTiles(world, unit, opts = {}) {
   const grid = gridOf(world.map);
   const civilian = !!UNIT_TYPES[unit.type]?.civilian;
@@ -2468,11 +2477,12 @@ export function reachableTiles(world, unit, opts = {}) {
       const viaRiver = (!hasRiver(world.map, j) || alongRiver(world.map, cur.i, d) || roadLike(j)) && !embarks(cur.i, j);
       const { q, r } = grid.coord(j);
       const step = { i: j, q, r, left, bonus, viaRiver, path: [...cur.path, [q, r]], ...(inZoc && !blockZoc ? { zoc: true } : {}),
-        ...(afloat || aboard || landed ? { stop: true } : {}), ...(aboard ? { board: carrierAt(j).id } : {}), ...(foreignCities.has(j) ? { capture: true } : {}) };
+        ...(afloat || aboard || landed ? { stop: true } : {}), ...(aboard ? { board: carrierAt(j).id } : {}), ...(foreignCities.has(j) ? { capture: true } : {}),
+        onRoad: (cur.onRoad ?? 0) + (roadLike(cur.i) && roadLike(j) ? 1 : 0) };
       if (cur.i === startIdx) direct.set(j, step);
       const old = best.get(j);
       if (old?.board != null && step.board == null && rulesAtLeast(world, 70)) continue;   // kan den gå ombord gör den det
-      if (old && !(step.board != null && old.board == null && rulesAtLeast(world, 70)) && (old.left > left || (old.left === left && (!old.bonus || bonus) && (old.viaRiver || !viaRiver)))) continue;
+      if (old && !(step.board != null && old.board == null && rulesAtLeast(world, 70)) && !betterRoute(step, old)) continue;
       if (foreignCities.has(j)) { best.set(j, step); continue; }   // in i boningen, inte igenom
       best.set(j, step);
       queue.push(step);
