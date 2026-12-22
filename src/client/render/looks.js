@@ -46,7 +46,7 @@ const PEOPLES = {
   french: { skin: 0xe8bd96, hair: [0x9a6b3e, 0x865a33], civs: ["france", "usa"] },
   mediterranean: { skin: 0xcf9e70, hair: [0x3f2a1b, 0x1f1814], civs: ["rome", "greece", "spain", "byzantium"] },
   middleEast: { skin: 0xc08d60, hair: [0x1f1814, 0x38251a], civs: ["ottoman"] },
-  africa: { skin: 0x7b5031, hair: [0x14100d], civs: ["egypt", "zulu"] },
+  africa: { skin: 0x8b5d3b, hair: [0x14100d], civs: ["egypt", "zulu"] },
   eastAsia: { skin: 0xe8c48a, hair: [0x17130f], civs: ["china", "japan"] },
   steppe: { skin: 0xc9955f, hair: [0x17130f], civs: ["mongolia"] },
   mesoamerica: { skin: 0xa9683f, hair: [0x17130f], civs: ["aztec"] },

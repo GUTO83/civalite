@@ -1,12 +1,12 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-22, main på v0.732, regelversion 78. Pågående spel: KBDT, UXAQ och RMNZ, alla på 78. TPQR raderat 2026-12-22 och 2FPR
+Senast: 2026-12-22, main på v0.733, regelversion 78. Pågående spel: KBDT, UXAQ och RMNZ, alla på 78. TPQR raderat 2026-12-22 och 2FPR
 2026-12-21 (Gustafs beslut).
 
 ## Börja här (överlämnat 2026-12-22)
 Läs bara det här avsnittet; resten av filen är historik, sök i den (grep) vid behov. All kod ligger på main.
 
-**Nästa uppgift:** ingen bestämd, (bilden på förstörda utvinningar är struken, Gustaf 2026-12-22).
+**Nästa uppgift:** ingen bestämd (bilden på förstörda utvinningar är struken, Gustaf 2026-12-22).
 
 **Så arbetar Gustaf** (utöver CLAUDE.md)
 - En chatt per område: småsaker i samma område tas i samma chatt, ny chatt vid byte av område. Förra chatten: civilisationer, flaggor och utseende.
@@ -17,6 +17,7 @@ Läs bara det här avsnittet; resten av filen är historik, sök i den (grep) vi
 **Kamerareglagen på iPhone:** fungerar sedan v0.731 (Gustaf 2026-12-22).
 
 **Gustaf har inte sagt hur det blev**
+- v0.733 ljusare hud för zuluerna och Egypten (Gustafs val efter provbild): inte sett i spelet.
 - v0.732 kartan ut i kanterna på iPhone: inte sett av Gustaf.
 - v0.724 marken under boningar, v0.725 flodkanten i öknen, v0.726 hud- och hårfärg: valda efter provbild, inte kommenterade i spelet.
 - v0.696 vattnet (vågor och strandskum): inte sett i spelet. Skummets brytning vid flodmynningar har ingen sett.

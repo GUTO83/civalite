@@ -316,3 +316,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   att följa kullen uppåt (ersätter dalgången, även i boningar: v0.467). `VALLEY_IN`/`VALLEY_OUT`/`wall` i terrain.js; väggen lutar mindre än
   kameran ser nedåt, så att vattnet syns. Bron spänner från kant till kant, gruvor och stenbrott står i kullens höjd, eldstaden på
   den högsta torra platsen. Kullrutor med flod är dubbelt så fint delade (fyra gånger så många trianglar, inte mätt på iPhone).
+- v0.733 (Gustafs val efter provbild 2026-12-22): huden i gruppen africa (zuluerna och Egypten) lite ljusare, 0x8b5d3b (förut 0x7b5031).
