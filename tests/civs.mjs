@@ -13,3 +13,10 @@ for (const [id, c] of Object.entries(CIVS)) {
   }
 }
 console.log(`civs: ${Object.keys(CIVS).length} civilisationer, OK`);
+
+// varje civilisation hör till en folkgrupp (hud- och hårfärg, looks.js), och en enhet behåller sin hårnyans
+{
+  const { peopleLook } = await import("../src/client/render/looks.js");
+  for (const id of Object.keys(CIVS)) if (!peopleLook(id, 1)) throw new Error(`${id} saknar folkgrupp i PEOPLES (looks.js)`);
+  if (peopleLook("sweden", 5).hair !== peopleLook("sweden", 5).hair) throw new Error("hårnyansen ändras");
+}

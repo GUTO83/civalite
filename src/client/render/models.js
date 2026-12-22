@@ -2,7 +2,7 @@
 // och är ungefär 0,6 hög; placera den på rutans standHeight. Spelarens färg syns på
 // foten, kläderna och flaggorna.
 import * as THREE from "three";
-import { unitLook, settlementLook } from "./looks.js";
+import { unitLook, settlementLook, peopleLook } from "./looks.js";
 import { COLORS, material, tone, PIECE_STENCIL } from "./palette.js";
 import { horseModel, HORSE_TOP } from "./resources.js";
 import { RESOURCES } from "../../shared/resources.js";
@@ -13,7 +13,9 @@ export const UNIT_TYPES = ["settler", "warrior", "archer", "horseman", "spearman
 // färger och material i palette.js
 const mat = color => Object.assign(material(color, "figure"), PIECE_STENCIL);   // märks så att gränser inte går igenom
 const F = COLORS.figure, C = COLORS.city;
-const SKIN = F.skin, WOOD = F.wood, DARK = F.dark, METAL = F.metal, CLOTH = F.cloth;
+// hud och hår: sätts av makeUnit efter civilisationens folkgrupp medan figuren byggs (peopleLook i looks.js); null = figurens vanliga hårfärg
+let SKIN = F.skin, HAIR_OF = null;
+const WOOD = F.wood, DARK = F.dark, METAL = F.metal, CLOTH = F.cloth;
 
 function part(geo, color, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) {
   const m = new THREE.Mesh(geo, mat(color));
@@ -332,7 +334,7 @@ function figure(color, { x = 0, z = 0, hat = null } = {}) {
 // Grottmänniskan (krigare, med klubba eller flintyxa) med ett vapen i höger hand (handtaget nedtill vid y = 0)
 function caveman(color, weapon) {
   const g = new THREE.Group();
-  const FUR = F.fur, HAIR = F.hair;
+  const FUR = F.fur, HAIR = HAIR_OF ?? F.hair;
   g.add(joint("legL", -0.038, 0.21, 0, part(cyl(0.04, 0.046, 0.14, 6), SKIN, 0, -0.07, 0)));   // bara ben, led i höften
   g.add(joint("legR", 0.038, 0.21, 0, part(cyl(0.04, 0.046, 0.14, 6), SKIN, 0, -0.07, 0)));
   g.add(part(cyl(0.085, 0.115, 0.1, 7), FUR, 0, 0.2, 0));                              // pälshöftskynke
@@ -662,7 +664,7 @@ function swordsman(color, weapon = null, copper = false) {
   g.add(copper ? part(cyl(0.092, 0.084, 0.12, 8), TUNIC, 0, 0.345, 0) : torso(TUNIC, 0.084, 0.102, 0.285, 0.442));
   g.add(part(cyl(0.035, 0.04, 0.03, 6), SKIN, 0, 0.44, 0));                           // hals
   g.add(part(ico(0.066), SKIN, 0, 0.485, 0));                                         // huvud
-  const hair = part(ico(0.07), HAIR_DARK, 0, 0.505, -0.012);                          // kort hår
+  const hair = part(ico(0.07), HAIR_OF ?? HAIR_DARK, 0, 0.505, -0.012);                          // kort hår
   hair.scale.set(1, 0.72, 1);
   if (copper) { hair.scale.set(0.9, 0.6, 0.9); hair.position.set(0, 0.49, -0.006); }   // ryms under hjälmen
   g.add(hair);
@@ -704,7 +706,7 @@ function ancientArcher(color) {
   g.add(chestStrap(LEATHER, 0.026, 0.302, 0.42, 1, 0.08, 0.098, 0.285, 0.442));           // kogerrem över bröstet
   g.add(part(cyl(0.035, 0.04, 0.03, 6), SKIN, 0, 0.44, 0));                           // hals
   g.add(part(ico(0.066), SKIN, 0, 0.485, 0));                                         // huvud
-  const hair = part(ico(0.07), HAIR_DARK, 0, 0.505, -0.012);
+  const hair = part(ico(0.07), HAIR_OF ?? HAIR_DARK, 0, 0.505, -0.012);
   hair.scale.set(1, 0.72, 1);
   g.add(hair);
   g.add(part(cyl(0.069, 0.069, 0.018, 10), color, 0, 0.51, 0));                       // pannband
@@ -762,7 +764,7 @@ const BUILDERS = {
     g.add(joint("armR", 0.084, 0.352, 0, ...limb(hand, 0.028, SKIN, [0.02, -0.02, -0.008]),
       joint("bow", ...hand, bow, part(cyl(0.004, 0.004, 0.32, 3), CLOTH, 0, 0, -R))));   // båge och sträng
     g.add(part(cyl(0.035, 0.03, 0.18, 6), F.quiver, -0.06, 0.34, -0.08, 0.3, 0, 0.2));  // koger
-    const hair = part(ico(0.074), F.hair, 0, 0.455, -0.016);   // rufsigt brunt hår som krigarens (Gustafs önskemål 2026-12-21)
+    const hair = part(ico(0.074), HAIR_OF ?? F.hair, 0, 0.455, -0.016);   // rufsigt brunt hår som krigarens (Gustafs önskemål 2026-12-21)
     hair.scale.set(1.05, 0.85, 1);
     g.add(hair);
     return [g];
@@ -849,7 +851,8 @@ function horse() {
 
 // civ: spelarens civilisation (looks.js, CIV_LOOKS), för civilisationsspecifikt utseende
 // era: ägarens era (vyns eras) – krigaren i tidiga antiken och senare har tunika, svärd och sköld (Gustafs önskemål 2026-12-15)
-export function makeUnit(type, color, gear = {}, civ = null, era = null) {
+// id: enhetens nummer, som väljer hårnyans
+export function makeUnit(type, color, gear = {}, civ = null, era = null, id = 0) {
   const look = unitLook(type, civ);
   const root = new THREE.Group();
   const foot = base(color);
@@ -883,7 +886,10 @@ export function makeUnit(type, color, gear = {}, civ = null, era = null) {
     const ancient = era && era !== "stone";   // tidiga antiken och senare (Gustafs önskemål 2026-12-15)
     const build = type === "warrior" && ancient ? "swordsman" : type === "archer" && ancient ? "ancientArcher"
       : type === "warrior" && gear.flintaxe ? "axeman" : look.build ?? type;
+    const people = peopleLook(civ, id);
+    SKIN = people?.skin ?? F.skin; HAIR_OF = people?.hair ?? null;
     const parts = (BUILDERS[build] ?? BUILDERS.warrior)(color, gear);
+    SKIN = F.skin; HAIR_OF = null;
     for (const p of parts) { p.position.y += 0.07; p.name ||= "body"; }
     if (gear.horse) {
       // till häst: underkroppen (benen) kapas och ryttaren sitter med höften på hästryggen (Gustafs beslut 2026-12-05)

@@ -38,6 +38,28 @@ export const CIV_LOOKS = {
   rome: {},
 };
 
+// Hudfärg och hårfärg per folkgrupp (Gustafs val 2026-12-22): skin = hudton, hair = hårnyanser; varje enhet får en av dem efter
+// sitt nummer och behåller den. Bara färger, samma figurer för alla.
+const PEOPLES = {
+  nordic: { skin: 0xf0c8a6, hair: [0xe3bf6a, 0xcfa650], civs: ["sweden", "vikings"] },
+  english: { skin: 0xf2caad, hair: [0xb5522a, 0x9c4322], civs: ["england"] },
+  french: { skin: 0xe8bd96, hair: [0x9a6b3e, 0x865a33], civs: ["france", "usa"] },
+  mediterranean: { skin: 0xcf9e70, hair: [0x3f2a1b, 0x1f1814], civs: ["rome", "greece", "spain", "byzantium"] },
+  middleEast: { skin: 0xc08d60, hair: [0x1f1814, 0x38251a], civs: ["ottoman"] },
+  africa: { skin: 0x7b5031, hair: [0x14100d], civs: ["egypt", "zulu"] },
+  eastAsia: { skin: 0xe8c48a, hair: [0x17130f], civs: ["china", "japan"] },
+  steppe: { skin: 0xc9955f, hair: [0x17130f], civs: ["mongolia"] },
+  mesoamerica: { skin: 0xa9683f, hair: [0x17130f], civs: ["aztec"] },
+};
+const PEOPLE_OF = Object.fromEntries(Object.values(PEOPLES).flatMap(p => p.civs.map(c => [c, p])));
+// Färgerna för enheten med numret id i civilisationen civ; null utan civilisation (standardfärgerna i palette.js)
+export function peopleLook(civ, id = 0) {
+  const p = PEOPLE_OF[civ];
+  if (!p) return null;
+  const n = [...String(id ?? 0)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
+  return { skin: p.skin, hair: p.hair[n % p.hair.length] };
+}
+
 // Standardutseendet för boningar
 export const SETTLEMENT_LOOK = { build: "huts" };
 
