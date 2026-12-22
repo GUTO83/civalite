@@ -128,7 +128,7 @@ const ONE = {
     const g = new THREE.Group();
     const body = new THREE.Mesh(bar, material(color, "shine"));
     body.position.y = 0.018; body.castShadow = true;
-    const top = new THREE.Mesh(shine, material(0xf0b47a, "shine"));
+    const top = new THREE.Mesh(shine, material(0xa87e55, "shine"));
     top.position.y = 0.036;
     g.add(body, top);
     return g;

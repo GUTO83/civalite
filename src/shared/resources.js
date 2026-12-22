@@ -115,7 +115,7 @@ export const RESOURCES = {
     revealedBy: "bronzeworking",
     cityProduction: 1,
     improvement: "copperMine",
-    look: { model: "ingots", color: 0xcd7f32 },
+    look: { model: "ingots", color: 0x905923 },
   },
 };
 

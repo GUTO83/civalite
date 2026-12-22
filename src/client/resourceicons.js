@@ -24,7 +24,7 @@ export const RESOURCE_ICONS = {
       <path d="M7 7.5Q12 4 17 7.5L15.5 17c1.2.8 1 4.5-3.5 4.5S7.3 17.8 8.5 17z" fill="#a8734c"/>
       <g fill="#2a1b12"><circle cx="9.8" cy="11" r="1.1"/><circle cx="14.2" cy="11" r="1.1"/><circle cx="10.5" cy="18.5" r="1"/><circle cx="13.5" cy="18.5" r="1"/></g>`),
   // två staplade tackor i bronsmedaljens färg (koppar)
-  copper: SVG(`<path d="M3.5 20.5l1.6-4.5h7.8l1.6 4.5z" fill="#a8652a"/><path d="M10 20.5l1.6-4.5h7.8l1.6 4.5z" fill="#cd7f32"/>
-    <path d="M6.6 15l1.6-4.5h7.6l1.6 4.5z" fill="#e0a060"/><path d="M8.2 10.5h7.6" stroke="#f3c48a" stroke-width="1"/>`),
+  copper: SVG(`<path d="M3.5 20.5l1.6-4.5h7.8l1.6 4.5z" fill="#76471d"/><path d="M10 20.5l1.6-4.5h7.8l1.6 4.5z" fill="#905923"/>
+    <path d="M6.6 15l1.6-4.5h7.6l1.6 4.5z" fill="#9d7043"/><path d="M8.2 10.5h7.6" stroke="#aa8961" stroke-width="1"/>`),
   fish: SVG(`<path d="M3 12c3-4.5 8.5-5.5 13-2.5l4.5-3v11l-4.5-3C11.5 17.5 6 16.5 3 12z" fill="#c9d6de"/><circle cx="7.5" cy="11.2" r="1" fill="#2a3640"/>`),
 };
