@@ -447,7 +447,7 @@ async function loadGameView() {
     onDisband: unitId => play("disband", { unitId }),
     onImprove: (unitId, resource) => play("improve", { unitId, resource }),
     onSetResearch: tech => play("set_research", { tech }),
-    onAttack: (unitId, q, r) => play("attack", { unitId, q, r }),
+    onAttack: (unitId, q, r, shoot = false) => play("attack", { unitId, q, r, ...(shoot ? { shoot } : {}) }),   // shoot: bågskytten på galärens däck
     onChooseCapture: choice => play("choose_capture", { choice }),
     onFortify: unitId => play("fortify", { unitId }),
     onSkip: unitId => play("skip", { unitId }),

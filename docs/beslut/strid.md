@@ -219,7 +219,9 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   land. Ändrar lastens +1 från version 53. Skeppet läker som förut. Lasten går fortfarande under med skeppet (Gustaf har frågat, ingen ändring).
 - Gustafs beslut 2026-12-22 (v0.741, regelversion 83): inte heller en landenhet på en vattenruta (kanot, eka) läker, inte ens i egen hamn. Den
   kan inte heller förskansa sig, vilket gällde redan sedan 2026-12-17 i alla spel (`fortifyProblem`).
-- Gustafs beslut 2026-12-22 (v0.742, regelversion 84): en galär med en bågskytt ombord skjuter på två rutors håll med bågskyttens
-  distansstyrka (`shooterAt`, `deckArcher` i combat.js; tests/dackskytt.mjs). På rutan bredvid är det alltid närstrid med galärens
-  egen styrka, så en enhet på land bredvid når den inte (v0.743; i v0.742 sköt bågskytten på den). Claudes val: bågskyttens hälsa räknas, inget avdrag för vattnet och ingen ryttarbonus ombord; vanliga regler
+- Gustafs beslut 2026-12-22 (v0.742, regelversion 84): en galär med en bågskytt ombord kan skjuta på upp till två rutors håll med
+  bågskyttens
+  distansstyrka (`shooterAt`, `deckArcher` i combat.js; tests/dackskytt.mjs). Mot en enhet på vattnet på rutan bredvid
+  väljer man i anfallsrutan: Galären anfaller (närstrid, egen styrka, förvalt) eller Bågskytten skjuter (`deckChoice`; v0.744). På land bredvid
+  skjuter alltid bågskytten, för dit kan galären inte gå. Claudes val: bågskyttens hälsa räknas, inget avdrag för vattnet och ingen ryttarbonus ombord; vanliga regler
   för fri sikt och kullar; galären tar ingen skada; skottet tar både galärens och bågskyttens förflyttning; även murar kan beskjutas. Galären försvarar sig med sin egen styrka.

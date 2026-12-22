@@ -17,7 +17,7 @@ import { reachableTiles, movesLeft, maxMoves, UNIT_TYPES, tileYields, tileMoveCo
   foundCityProblem, cityYields, cityTerritory, borderOwners, citySize, CITY_NAME_MAX, buildTurnsLeft, speedFactor,
   improveProblem, IMPROVE_ROUNDS, researchPerRound, maxHp, unitHp, isFortified, fortifyProblem, fortifiesAtOnce, canAct, FORTIFY_BONUS, EQUIPMENT, equipTech, equipProblem, transferTargets, unitStrength, unitRangedStrength, unitHomeCity, resourcesOnTile,
   theUnit, theUnitCap, REPAIR_STEP_RULES, WALL_RULES, wallOf, wallHp, wallMax, wallStrength, BUILDINGS as WALL_INFO, REPAIRS, BARE_CENTER_RULES, freshWaterFood, HARBOR_LINK_RULES, BUREAUCRACY, bureaucracyPer, BUREAUCRACY_RULES, roadProblem, hasRoad, rulesAtLeast, unitBusy, enemyZocTiles, ROAD_ROUNDS, BUILDABLE, buildIcon, buildRequires, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, buildInfo, fortProblem, FORT_ROUNDS, bridgeProblem, destroyFortProblem, razeRelationRisks, improvementOwner, moveRelationRisks, attackRelationRisks, pillageProblem, pillageRelationRisks, isRanged, RELATION_NAMES, diplomacyChoices, diplomacyChoice, diplomacyDelayed, hasPassage, enemyOccupied, isCapital, foundRelationRisks, expandRelationRisks, improvementCity, cityResources, cityFood, unitUpkeep, foundedUpkeep, harborProblem, HARBOR_ROUNDS, destroyHarborProblem, harborShore, harborShores, harborOwner, replacedWall, BUILDINGS, FORT_KINDS, fortKind, BRIDGE_KINDS, bridgeKind } from "../shared/game.js";
-import { attackTargets, predictAttack, predictWall, shooterAt, deckArcher } from "../shared/combat.js";
+import { attackTargets, predictAttack, predictWall, shooterAt, deckArcher, deckChoice } from "../shared/combat.js";
 import { renderAttackWindow, renderWallAttack } from "./attackwindow.js";
 import { terrainInfo, FEATURES, isSea } from "../shared/terrain.js";
 import { resourceInfo, tileResources, RESOURCES, resourceVisible } from "../shared/resources.js";
@@ -46,7 +46,7 @@ let cityTab = "overview";  // fliken i boningens fönster: "overview", "producti
 let researchOpen = false;  // forskningsfönstret är öppet
 let alertOpen = false;     // listan med det som väntar på spelaren (utropstecknet under timglaset) är öppen
 
-let pendingAttack = null;   // { unitId, q, r } – anfall som väntar på att spelaren bekräftar
+let pendingAttack = null;   // { unitId, q, r, shoot } – anfall som väntar på att spelaren bekräftar
 
 // Åt vilket håll figurerna står vända efter att ha gått eller anfallit ("spel:enhet" -> vinkel).
 // Bara i den här webbläsarfliken; nya figurer och efter omladdning står de vända mot kameran.
@@ -880,6 +880,7 @@ function drawSelection() {
       }
       // fiender på granne-rutor som figuren kan anfalla: röd ram
       shown.attacks = attackTargets(world, unit);
+      shown.world = world;
       for (const i of shown.attacks) { const { q, r } = shown.grid.coord(i), p = tilePos(q, r); marks.add(makeTileMark("attack", p.x, p.z, tileGroundAt(i))); }
     }
   }
@@ -1255,7 +1256,7 @@ function drawHud() {
   if (maxHp(unit)) details.push(Object.assign(document.createElement("span"), { textContent: `Hälsa ${unitHp(unit)} av ${maxHp(unit)} · styrka ${unitStrength(unit, shown.data.view)}`
     + (isRanged(unit) ? ` · distans ${unitRangedStrength(unit, shown.data.view)} (räckvidd ${ut.range})` : "") }));
   const deck = deckArcher(pv, unit);   // bågskytt på däck (regelversion 84)
-  if (deck) details.push(Object.assign(document.createElement("span"), { textContent: `Bågskytten ombord skjuter: distans ${unitRangedStrength(deck, pv)} på ${UNIT_TYPES[deck.type].range} rutors håll` }));
+  if (deck) details.push(Object.assign(document.createElement("span"), { textContent: `Bågskytten ombord skjuter: distans ${unitRangedStrength(deck, pv)} (räckvidd ${UNIT_TYPES[deck.type].range})` }));
   // sjöenheter: lastkapacitet (Gustafs önskemål 2026-12-17)
   if (ut?.naval) {
     const aboard = pv.units.filter(u => u.aboard === unit.id);
@@ -1264,7 +1265,7 @@ function drawHud() {
   }
   if (pendingAttack?.unitId === unit.id && !replaying) showAttackWindow(unit); else if (!$("attackWindow").hidden) $("attackWindow").hidden = true;
   details.push(hint);
-  if (myTurn() && shown.attacks?.size) details.push(Object.assign(document.createElement("span"), { className: "hint", textContent: (usingMouse ? "Högerklicka" : "Tryck") + (isRanged(unit) ? " på en röd ruta för att skjuta – bågskytten tar ingen skada." : deck ? " på en röd ruta för att anfalla. På två rutors håll skjuter bågskytten utan att galären skadas; på rutan bredvid anfaller galären själv." : " på en röd ruta för att anfalla.") }));
+  if (myTurn() && shown.attacks?.size) details.push(Object.assign(document.createElement("span"), { className: "hint", textContent: (usingMouse ? "Högerklicka" : "Tryck") + (isRanged(unit) ? " på en röd ruta för att skjuta – bågskytten tar ingen skada." : deck ? " på en röd ruta för att anfalla. Bågskytten skjuter utan att galären skadas; mot ett skepp eller en båt på rutan bredvid väljer du om galären eller bågskytten anfaller." : " på en röd ruta för att anfalla.") }));
   // Lilla rutan: typen och hemboningen (med en infosymbol) samt knapparna, varje knapp med sin egen
   // infosymbol (Gustafs beslut 2026-12-04). Förklaringar utan knapp hamnar i den stora rutan.
   hideInfoPop();
@@ -1410,7 +1411,10 @@ function showAttackWindow(unit) {
   const { q, r } = pendingAttack;
   const world = { map: pv.map, units: pv.units, cities: pv.cities, forts: pv.map?.forts, rulesVersion: pv.rulesVersion, eras: pv.eras };
   const wall = predictWall(world, unit, q, r);   // en mur som står tar anfallet (regelversion 60)
-  const prediction = predictAttack(world, unit, q, r);   // eras: +1 styrka från tidiga antiken
+  // bågskytt på däck och ett mål på vattnet på rutan bredvid: spelaren väljer vem som anfaller (Gustafs beslut 2026-12-22)
+  const deck = deckChoice(shown.world ?? world, unit, q, r);
+  const shoot = !!deck?.shoot && (pendingAttack.shoot ?? !deck.melee);
+  const prediction = predictAttack(world, unit, q, r, shoot);   // eras: +1 styrka från tidiga antiken
   for (const side of [prediction.attacker, prediction.defender, wall?.defender])   // "Boning vid flod" med ordet för ägarens era
     for (const b of side?.bonuses ?? []) b.name = placeText(b.name, side.unit?.owner ?? wall?.city.owner);
   const enemy = prediction.military ?? (wall ? { owner: wall.city.owner } : prediction.civilians[0]);
@@ -1426,8 +1430,8 @@ function showAttackWindow(unit) {
       // vilka som står på rutan, för "Du förstörde …" efteråt (Gustafs önskemål 2026-12-13)
       const targets = wall && !military ? [] : [military, ...(prediction.civilians ?? [])].filter(Boolean).map(u => ({ id: u.id, type: u.type, owner: u.owner, home: u.home }));
       shown.attackFrom = { unitId: a.unitId, hp: unitHp(unit), enemy: military?.id ?? null, enemyType: military?.type, targets };
-      lungeOwn(a.unitId, a.q, a.r);
-      actions.onAttack(a.unitId, a.q, a.r);
+      lungeOwn(a.unitId, a.q, a.r, shoot);
+      actions.onAttack(a.unitId, a.q, a.r, shoot);
     };
     // varna först om anfallet försämrar relationen (Gustafs beslut 2026-12-05)
     const risks = attackRelationRisks(shown.data.view, shown.data.seat, a.q, a.r, relationNow);
@@ -1452,6 +1456,8 @@ function showAttackWindow(unit) {
     myColor: colorOf(unit.owner), theirColor: colorOf(enemy.owner),
     cityName: (c => (c && c.owner !== unit.owner ? c.name : null))(cityAt(q, r)),
     wall, wallName: wall ? WALL_INFO[wall.building].name : null,
+    choices: deck?.melee && deck.shoot ? [["Galären anfaller", false], ["Bågskytten skjuter", true]].map(([label, value]) => ({ label, on: value === shoot,
+      pick: () => { if (pendingAttack) { pendingAttack.shoot = value; showAttackWindow(unit); } } })) : null,
     onAttack,
     onCancel: cancelAttack,
   });
@@ -2822,7 +2828,7 @@ async function jumpAboard(model, ship, token) {
 
 // Anfall: figuren gör ett utfall mot fienden och tillbaka (en bågskytt skjuter en pil) medan
 // servern räknar ut striden
-async function lungeOwn(unitId, q, r) {
+async function lungeOwn(unitId, q, r, byArcher = false) {   // byArcher: bågskytten på galärens däck skjuter
   const model = shown.pieces?.children.find(m => m.userData.unitId === unitId);
   if (shown.marks) view.scene.remove(shown.marks);
   $("unitPanel").hidden = true;
@@ -2830,7 +2836,7 @@ async function lungeOwn(unitId, q, r) {
   walking = { pending: null };
   const target = nearX(standPoint([q, r]), model.position.x);
   const unit = shown.data.view.units.find(u => u.id === unitId);
-  if (unit && shooterAt(shown.data.view, unit, q, r)) await shoot(model, target, makeArrow(), view.scene);
+  if (unit && shooterAt(shown.data.view, unit, q, r, byArcher)) await shoot(model, target, makeArrow(), view.scene);
   else await lunge(model, target);
   headings.set(headingKey(unitId), model.rotation.y);   // står kvar vänd mot fienden
   const pending = walking.pending;

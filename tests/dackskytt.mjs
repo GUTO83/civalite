@@ -1,9 +1,9 @@
-// Bågskytt på galärens däck (Gustafs beslut 2026-12-22, regelversion 84): galären skjuter på två rutors håll med bågskyttens styrka;
-// på rutan bredvid är det alltid närstrid med galärens egen styrka
+// Bågskytt på galärens däck (Gustafs beslut 2026-12-22, regelversion 84): galären skjuter på upp till två rutors håll med bågskyttens
+// styrka; mot en enhet på vattnet på rutan bredvid väljer man mellan att skjuta och närstrid med galärens egen styrka
 import assert from "node:assert/strict";
 import { createGame, unitStrength, unitRangedStrength, unitHp } from "../src/shared/game.js";
 import { gridOf } from "../src/shared/grid.js";
-import { applyAttack, attackProblem, attackTargets, predictAttack, predictWall } from "../src/shared/combat.js";
+import { applyAttack, attackProblem, attackTargets, predictAttack, predictWall, deckChoice } from "../src/shared/combat.js";
 
 const st0 = createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 11 });
 const g = gridOf(st0.map), mid = g.index(8, 6), at = g.coord(mid);
@@ -59,8 +59,23 @@ for (const type of ["galley", "warrior"]) {
   assert.deepEqual(p.expected, old.expected);
   assert.ok(!attack(st, near).event.payload.ranged);
 }
-// rutan bredvid, på land: närstrid, och dit kan galären inte gå
-for (const v of [83, 84]) assert.ok(!can(game(foe("warrior", nearLand), { v }), nearLand), `v${v}: galären når inte land bredvid`);
+// samma mål, men spelaren väljer att bågskytten skjuter
+for (const type of ["galley", "warrior"]) {
+  const st = game(foe(type, near)), { q, r } = g.coord(near), p = predictAttack(st, st.units[0], q, r, true);
+  assert.deepEqual(deckChoice(st, st.units[0], q, r), { melee: true, shoot: true });
+  assert.ok(p.ranged && p.unharmed && p.fighter.type === "archer" && p.attacker.base === unitRangedStrength(st.units[1], st));
+  const { state, event } = applyAttack(st, 0, 1, q, r, true);
+  assert.ok(event.payload.ranged && event.payload.shooter === "archer" && unitHp(state.units[0]) === 10 && !event.payload.moved);
+}
+// inget val: två rutor bort, på land, utan bågskytt eller i version 83; shoot utan bågskytt ändrar inget
+for (const [st, i] of [[game(foe("galley", far)), far], [game(foe("warrior", nearLand)), nearLand], [game(foe("galley", near), { cargo: "warrior" }), near], [game(foe("galley", near), { v: 83 }), near]])
+  assert.equal(deckChoice(st, st.units[0], ...Object.values(g.coord(i))), null);
+{ const st = game(foe("galley", near), { cargo: "warrior" }), { q, r } = g.coord(near); assert.ok(!applyAttack(st, 0, 1, q, r, true).event.payload.ranged, "utan bågskytt"); }
+// civila i en båt bredvid: bara galären kan
+{ const st = game(foe("worker", near)), { q, r } = g.coord(near); assert.deepEqual(deckChoice(st, st.units[0], q, r), { melee: true, shoot: false }); }
+// rutan bredvid, på land: galären kan inte gå dit, så bågskytten skjuter
+assert.ok(predict(game(foe("warrior", nearLand)), nearLand).fighter.type === "archer" && can(game(foe("warrior", nearLand)), nearLand));
+assert.ok(!can(game(foe("warrior", nearLand), { v: 83 }), nearLand), "v83: galären når inte land");
 // en boning med mur: bågskytten skjuter på muren
 {
   const cities = [{ id: 9, owner: 1, name: "X", ...g.coord(farLand), size: 1, territory: [farLand], buildings: ["palisade"] }], st = game(null, { cities }), { q, r } = g.coord(farLand);

@@ -15,18 +15,27 @@ export const DAMAGE_SPREAD = 1;   // slump: ± så mycket
 
 const isMilitary = u => !!UNIT_TYPES[u.type]?.strength;
 
-// Bågskytten på däck (Gustafs beslut 2026-12-22, regelversion 84): bär galären en bågskytt skjuter den på två rutors håll med
-// bågskyttens distansstyrka och hälsa. På rutan bredvid är det alltid närstrid med galärens egen styrka, så land bredvid når den inte
-// (den kan inte gå dit). Bågskytten har inget avdrag för vattnet och ingen bonus för häst ombord.
+// Bågskytten på däck (Gustafs beslut 2026-12-22, regelversion 84): bär galären en bågskytt kan den skjuta på upp till två rutors håll
+// med bågskyttens distansstyrka och hälsa. Står målet på vattnet på rutan bredvid väljer spelaren (deckChoice): närstrid med galärens
+// egen styrka, eller att bågskytten skjuter (shoot = true). Mot land bredvid, dit galären inte kan gå, skjuter alltid bågskytten.
+// Bågskytten har inget avdrag för vattnet och ingen bonus för häst ombord.
 export const DECK_ARCHER_RULES = 84;
 export const deckArcher = (world, unit) => ((world?.rulesVersion ?? 1) >= DECK_ARCHER_RULES && UNIT_TYPES[unit.type]?.naval
   ? (world.units ?? []).find(u => u.aboard === unit.id && u.owner === unit.owner && isRanged(u)) ?? null : null);
 // Enheten som skjuter när unit anfaller rutan: bågskytten själv eller den på däck; null = närstrid
-export function shooterAt(world, unit, q, r) {
+// shoot: spelaren har valt att bågskytten på däck ska skjuta på en enhet på vattnet på rutan bredvid
+export function shooterAt(world, unit, q, r, shoot = false) {
   if (isRanged(unit)) return unit;
   const archer = deckArcher(world, unit);
   if (!archer) return null;
-  return gridOf(world.map).dist(unit, { q, r }) <= 1 ? null : { ...archer, q: unit.q, r: unit.r };
+  const grid = gridOf(world.map), beside = grid.dist(unit, { q, r }) <= 1 && terrainInfo(world.map.terrain[grid.index(q, r)])?.sea;
+  return beside && !shoot ? null : { ...archer, q: unit.q, r: unit.r };
+}
+
+// Sätten att anfalla en enhet på vattnet på rutan bredvid när galären har en bågskytt ombord: { melee, shoot } (true = går), annars null
+export function deckChoice(world, unit, q, r) {
+  if (!deckArcher(world, unit) || shooterAt(world, unit, q, r)) return null;
+  return { melee: !attackProblem(world, unit, q, r), shoot: !attackProblem(world, unit, q, r, true) };
 }
 
 // Försvarsbonus på en ruta: terrängens plus flodens (0.25 = +25 %)
@@ -117,11 +126,11 @@ export function expectedDamage(attStrength, defStrength) {
 // båda hållen och oberoende för de två sidorna). Fiendens hälsa syns (playerView skickar den);
 // saknas den är figuren oskadd.
 // Ger { military: null, civilians } om det bara står civila på rutan.
-export function predictAttack(world, unit, q, r) {
+export function predictAttack(world, unit, q, r, shoot = false) {
   const grid = gridOf(world.map), at = grid.index(q, r);
   const { military, civilians } = enemiesAt(world, unit.owner, at);
   if (!military) return { military: null, civilians };
-  const shooter = shooterAt(world, unit, q, r), ranged = !!shooter, fighter = shooter ?? unit;   // bågskytten på däck skjuter för galären
+  const shooter = shooterAt(world, unit, q, r, shoot), ranged = !!shooter, fighter = shooter ?? unit;   // bågskytten på däck skjuter för galären
   const side = (u, defending, foe) => {
     const tile = grid.index(u.q, u.r), t = world.map.terrain[tile];
     const city = onCity(u, world.map, world.cities);   // i en boning: som ett fält
@@ -224,13 +233,13 @@ export function hasLineOfSight(map, from, to) {
 }
 
 // Varför figuren inte kan anfalla rutan, eller null om det går
-export function attackProblem(world, unit, q, r) {
+export function attackProblem(world, unit, q, r, shoot = false) {
   if (!isMilitary(unit)) return "Bara stridande enheter kan anfalla";
   if (unit.aboard != null) return `${theUnitCap(unit)} är ombord på en galär`;
   if (movesLeft(unit) <= 0) return `${theUnitCap(unit)} har inga förflyttningspoäng kvar`;
   const grid = gridOf(world.map);
   const dist = grid.dist(unit, { q, r });
-  const shooter = shooterAt(world, unit, q, r), ranged = !!shooter;
+  const shooter = shooterAt(world, unit, q, r, shoot), ranged = !!shooter;
   if (!ranged && dist !== 1) return "Man kan bara anfalla en granne-ruta";
   if (ranged && (dist < 1 || dist > UNIT_TYPES[shooter.type].range)) return "Utom räckhåll";
   const i = grid.index(q, r);
@@ -267,7 +276,7 @@ export function attackTargets(world, unit) {
   for (let d = 0; d < reach; d++) {
     const next = [];
     for (const i of ring) for (const { j } of grid.neighbors(i)) if (j !== undefined && !seen.has(j)) { seen.add(j); next.push(j); }
-    for (const j of next) { const { q, r } = grid.coord(j); if (!attackProblem(world, unit, q, r)) out.add(j); }
+    for (const j of next) { const { q, r } = grid.coord(j); if (!attackProblem(world, unit, q, r) || (shooter && shooter !== unit && !attackProblem(world, unit, q, r, true))) out.add(j); }
     ring = next;
   }
   return out;
@@ -276,11 +285,12 @@ export function attackTargets(world, unit) {
 // Anfallet. Ger nytt tillstånd och en händelse (med vilka andra spelare som såg det).
 // Vid närstrid mot en annan spelares boning: faller försvararen går anfallaren in, och först då väljer
 // spelaren att ta över eller rasera den (state.pendingCapture, chooseCapture i game.js; Gustafs beslut 2026-12-04)
-export function applyAttack(state, seat, unitId, q, r) {
+// shoot: se shooterAt
+export function applyAttack(state, seat, unitId, q, r, shoot = false) {
   if (state.currentSeat !== seat) throw new Error("Det är inte din tur");
   const unit = state.units.find(u => u.id === unitId);
   if (!unit || unit.owner !== seat) throw new Error("Det är inte din enhet");
-  const problem = attackProblem(state, unit, q, r);
+  const problem = attackProblem(state, unit, q, r, shoot);
   if (problem) throw new Error(problem);
 
   const grid = gridOf(state.map);
@@ -308,7 +318,7 @@ export function applyAttack(state, seat, unitId, q, r) {
     return rolls[rolls.length - 1].d;
   };
 
-  const shooter = shooterAt(state, unit, q, r), ranged = !!shooter, fighter = shooter ?? unit;   // bågskytten på däck skjuter för galären
+  const shooter = shooterAt(state, unit, q, r, shoot), ranged = !!shooter, fighter = shooter ?? unit;   // bågskytten på däck skjuter för galären
   // muren och försvararen anfalls var för sig i samma anfall (Gustafs beslut 2026-12-19): muren ger försvararen skydd om den stod när
   // anfallet började, och anfallaren skadas bara av försvararen
   let wall = null;

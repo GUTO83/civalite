@@ -106,6 +106,20 @@ export function renderAttackWindow(root, o) {
     body.append(el("p", "cw-hint", `Civila enheter kan inte försvara sig: de förstörs och din ${o.attackerName.toLowerCase()} går in på rutan.`));
   } else {
     const ratio = p.attacker.strength / p.defender.strength, v = verdict(ratio, p.ranged);
+    // bågskytt på galärens däck: vem som anfaller (Gustafs beslut 2026-12-22); siffrorna under följer valet
+    if (o.choices) {
+      const pick = el("div", "aw-pick");
+      pick.setAttribute("role", "group");
+      pick.setAttribute("aria-label", "Vem som anfaller");
+      for (const c of o.choices) {
+        const b = el("button", c.on ? "on" : "", c.label);
+        b.type = "button";
+        b.setAttribute("aria-pressed", String(c.on));
+        b.addEventListener("click", e => { e.stopPropagation(); if (!c.on) c.pick(); });
+        pick.append(b);
+      }
+      body.append(pick);
+    }
     // sidorna bredvid varandra
     const sides = el("div", "aw-sides");
     sides.append(
