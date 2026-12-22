@@ -637,7 +637,12 @@ const readyGear = u => Object.fromEntries(Object.entries(u?.gear ?? {}).filter((
 // hiddenCities: boningar som anläggs i uppspelningen och visas först då.
 function drawUnits(hidden = null, hiddenCities = null) {
   const { view: pv } = shown.data;
-  if (shown.pieces) view.scene.remove(shown.pieces);
+  // släpp de gamla pjäsernas former ur grafikminnet, annars växer det för varje omritning (rättat 2026-12-22). Former som delas
+  // med något som fortfarande syns laddas upp igen av three när de ritas nästa gång
+  if (shown.pieces) {
+    view.scene.remove(shown.pieces);
+    shown.pieces.traverse(o => { if (o.isInstancedMesh) o.dispose(); o.geometry?.dispose(); });
+  }
   const pieces = new THREE.Group();
   for (const c of pv.cities) if (!hiddenCities?.has(c.id)) pieces.add(placeSettlement(c));
   // ruiner efter raserade boningar: boningen som den såg ut, men utbränd (Gustafs önskemål 2026-12-21; äldre ruiner saknar

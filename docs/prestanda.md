@@ -21,13 +21,13 @@ Inte orsaken: dagens ändringar (v0.650–0.665). v0.649 gav samma tider, både 
 2. **Servern:** minst sex anrop i följd per drag: `auth.getUser`, `accountFor`, `games`, `game_players`, spara `games`, spara `game_events`
    (fler vid avslutad tur). Funktionen svarar från eu-central-1 (Frankfurt), databasen ligger i eu-north-1 (Stockholm). Enstaka anrop tar
    flera sekunder, troligen kallstart efter en paus eller en ny version (inte bekräftat).
-3. **Minnesläcka (bekräftad, äldre än v0.649):** `drawUnits` tar bort `shown.pieces` ur scenen men släpper inte geometrierna (`dispose`).
-   KBDT med hela kartan synlig: ca 1 300 nya geometrier per omritning, 0,1 → 1,3 GB på 120 omritningar. Spelet kan därför bli segare ju
-   längre sidan är öppen. Tills det är rättat: ladda om sidan.
+3. **Minnesläcka (rättad i v0.691, 2026-12-22):** `drawUnits` tog bort `shown.pieces` ur scenen men släppte inte geometrierna (`dispose`).
+   KBDT med hela kartan synlig: ca 1 300 nya geometrier per omritning, 0,1 → 1,3 GB på 120 omritningar. Spelet kunde därför bli segare ju
+   längre sidan var öppen.
 
 ### Förslag, i ordning (inga regler eller utseenden ändras, ingen ny regelversion)
-1. Täta läckan: `shown.pieces.traverse(o => o.geometry?.dispose())` när de gamla pjäserna tas bort i `drawUnits`. Provat i en kopia:
-   192 geometrier i stället för över 11 000, och dragen tog lika lång tid. Utseendet är inte kontrollerat efteråt.
+1. Täta läckan: `shown.pieces.traverse(o => o.geometry?.dispose())` när de gamla pjäserna tas bort i `drawUnits`. **Gjort i v0.691.**
+   Prov med ett litet spel, 20 omritningar: 214 geometrier hela tiden (förut 403 → 4 183), och bilden var identisk pixel för pixel.
 2. Spara flodernas former mellan omritningar och räkna bara om rutor som ändrats (och deras grannar). Inte provat.
 3. Kör databasanrop samtidigt där de inte beror på varandra, och kontrollera inloggningen utan anrop om det går. Inte provat.
 
