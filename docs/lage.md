@@ -1,6 +1,6 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-22, main på v0.730, regelversion 78. Pågående spel: KBDT, UXAQ och RMNZ, alla på 78. TPQR raderat 2026-12-22 och 2FPR
+Senast: 2026-12-22, main på v0.731, regelversion 78. Pågående spel: KBDT, UXAQ och RMNZ, alla på 78. TPQR raderat 2026-12-22 och 2FPR
 2026-12-21 (Gustafs beslut).
 
 ## Börja här (överlämnat 2026-12-22)
@@ -15,9 +15,8 @@ Läs bara det här avsnittet; resten av filen är historik, sök i den (grep) vi
 - Provbilder: huvudlös Chrome finns (/usr/bin/google-chrome), se "Provbilder" nedan och tests/oppna-spel.mjs.
 
 **Öppen felrapport** (Gustaf 2026-12-22): "Reglagen funkar inte på iPhone när man tippar telefonen"
-- v0.729 rättade att kamerareglagen täckte kugghjulet och reglaget för mat/produktion på tvären. Inte bekräftat av Gustaf på iPhone.
-- Vrid och vinkla fungerade i provet (Chrome, simulerad pekskärm) både på tvären och efter att telefonen vridits tillbaka. Svarar de
-  ändå inte på hans iPhone är det ett annat fel: fråga vilket reglage det gäller, och om han kör i Safari eller från hemskärmen.
+- v0.729 flyttade reglagen på tvären, men de svarade ändå inte på Gustafs iPhone (2026-12-22). v0.731: egen kod följer fingret i
+  stället för webbläsarens reglage. Provat i Chrome (simulerad pekskärm), inte bekräftat på iPhone. Orsaken i Safari är en trolig gissning.
 
 **Gustaf har inte sagt hur det blev**
 - v0.724 marken under boningar, v0.725 flodkanten i öknen, v0.726 hud- och hårfärg: valda efter provbild, inte kommenterade i spelet.

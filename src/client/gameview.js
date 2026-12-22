@@ -2297,17 +2297,38 @@ let dialActive = null;
 function setupCamDials() {
   $("camDials").hidden = false;
   const turn = $("camTurn"), tilt = $("camTilt");
-  for (const inp of [turn, tilt]) {
-    inp.addEventListener("pointerdown", () => { dialActive = inp; });
-    inp.addEventListener("pointerup", () => { dialActive = null; });
-    inp.addEventListener("pointercancel", () => { dialActive = null; });
-    inp.addEventListener("change", () => { dialActive = null; });
-  }
+  for (const inp of [turn, tilt]) followFinger(inp);
   turn.addEventListener("input", () => view.setOrbit({ azimuth: Number(turn.value) / DEG }));
   tilt.addEventListener("input", () => {
     const o = view.getOrbit();   // 100 = mest uppifrån, 0 = lägst
     view.setOrbit({ polar: o.maxPolar - (Number(tilt.value) / 100) * (o.maxPolar - o.minPolar) });
   });
+}
+// Fingret följs här och inte av webbläsarens eget reglage: Safari på iPhone klarar inte säkert ett reglage som
+// är vridet på högkant (Gustafs felrapport 2026-12-22). Hela ytan runt reglaget går att dra i.
+function followFinger(inp) {
+  const dial = inp.closest(".dial"), KNOB = 16;
+  let id = null, grab = 0;
+  const min = Number(inp.min), max = Number(inp.max);
+  const track = () => { const r = inp.getBoundingClientRect(); return { bottom: r.bottom - KNOB / 2, len: r.height - KNOB }; };
+  const knobY = () => { const t = track(); return t.bottom - t.len * (Number(inp.value) - min) / (max - min); };
+  const move = y => {
+    const t = track();
+    inp.value = String(min + (max - min) * Math.min(1, Math.max(0, (t.bottom - (y - grab)) / t.len)));
+    inp.dispatchEvent(new Event("input"));
+  };
+  dial.addEventListener("touchstart", e => e.preventDefault(), { passive: false });   // inget eget drag eller klick i Safari
+  dial.addEventListener("pointerdown", e => {
+    if (id !== null) return;
+    e.preventDefault();
+    id = e.pointerId; dialActive = inp;
+    dial.setPointerCapture(id);
+    grab = e.clientY - knobY();
+    if (Math.abs(grab) > 24) { grab = 0; move(e.clientY); }   // tryck en bit från knoppen: den hoppar dit
+  });
+  dial.addEventListener("pointermove", e => { if (e.pointerId === id) move(e.clientY); });
+  const end = e => { if (e.pointerId === id) { id = null; dialActive = null; } };
+  for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) dial.addEventListener(type, end);
 }
 function syncCamDials() {
   const o = view.getOrbit();

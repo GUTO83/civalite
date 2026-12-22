@@ -273,10 +273,11 @@
     .camdials:not([hidden]) { left: 60px; grid-auto-flow: column; gap: 6px; }
     #gameView .unitpanel { left: 160px; max-width: min(440px, calc(100vw - 172px)); }
   }
-  .dial { position: relative; display: block; width: 40px; height: 150px; color: #e9eef2; font-size: 16px; }
+  .dial { position: relative; display: block; width: 40px; height: 150px; color: #e9eef2; font-size: 16px;
+    touch-action: none; user-select: none; -webkit-user-select: none; }   /* fingret följs av followFinger i gameview.js */
   .dial span { position: absolute; top: 0; left: 0; right: 0; text-align: center; line-height: 18px; }
   .dial input { position: absolute; left: 50%; top: calc(50% + 10px); width: 122px; height: 32px; margin: 0;
-    transform: translate(-50%, -50%) rotate(-90deg); accent-color: var(--gold); touch-action: none; }
+    transform: translate(-50%, -50%) rotate(-90deg); accent-color: var(--gold); pointer-events: none; }
   /* mörkblå timglasknapp med vitt timglas (Gustafs önskemål 2026-12-06; förut guld, en stund grå) */
   .turnbtn { width: 58px; height: 58px; display: grid; place-items: center; padding: 0; border-radius: 50%; background: #1f3f6e; color: #fff;
     box-shadow: 0 4px 0 #11233d, 0 10px 20px rgba(6, 28, 46, .35); transition: transform .08s, box-shadow .08s; }
@@ -618,7 +619,7 @@
 </script>
 </head>
 <body>
-<div class="version" id="version">v0.730</div>
+<div class="version" id="version">v0.731</div>
 <section id="start" class="sea">
   <div class="start-inner">
     <svg id="startArt" class="art" role="img" aria-label="En ö med fält, skogar, kullar och berg"></svg>

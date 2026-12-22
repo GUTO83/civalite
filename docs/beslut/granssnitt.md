@@ -35,6 +35,8 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   vinklas kameran uppåt/nedåt (`#camDials`, `setOrbit`/`getOrbit`). Reglagen följer kameran.
   På tvären (pekskärm, högst 500 px hög) står de bredvid varandra till höger om kugghjulet och inforutan börjar till höger om dem;
   förut täckte de kugghjulet och reglaget för mat/produktion (Gustafs felrapport 2026-12-22, v0.729).
+  v0.731: fingret följs av egen kod (`followFinger` i gameview.js), inte av webbläsarens vridna range-reglage, som inte svarade på
+  Gustafs iPhone på tvären. Hela ytan runt reglaget går att dra i; ett tryck en bit från knoppen flyttar den dit.
 - Mobil: inforutan (figur/ruta) ligger längst ned i fönstret; knappen "Spela upp igen" sitter mitt på höger kant (Gustafs beslut 2026-12-03).
 - Inforutan (Gustafs beslut 2026-12-03): när man markerar en figur eller ruta visar den lilla inforutan
   bara vad det är (figurtyp, terräng eller boningens namn) – för figurer står handlingsknapparna kvar.
