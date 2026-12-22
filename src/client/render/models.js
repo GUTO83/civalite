@@ -37,12 +37,19 @@ function joint(name, x, y, z, ...parts) {
   return j;
 }
 
-// En arm från axeln (origo) till handen: axelkula, arm längs linjen mellan dem och hand
-function limb(to, r, shoulder) {
-  const end = new THREE.Vector3(...to), len = end.length();
-  const arm = part(cyl(r * 0.86, r * 0.72, len, 5), SKIN, ...end.clone().multiplyScalar(0.5).toArray());
-  arm.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), end.clone().normalize());
-  return [part(ico(r), shoulder, 0, 0, 0), arm, part(ico(r * 0.88), SKIN, ...to)];
+// En arm från axeln (origo) till handen: axelkula (utelämnas om shoulder är null), överarm, armbåge, underarm och hand.
+// elbow: hur långt armbågen ligger från den raka linjen mellan axel och hand, så att armen är lätt böjd (Gustafs val 2026-12-22)
+function limb(to, r, shoulder, elbow) {
+  const from = new THREE.Vector3(), end = new THREE.Vector3(...to);
+  const bend = end.clone().multiplyScalar(0.5).add(new THREE.Vector3(...elbow));
+  const bone = (p, q, r0, r1) => {
+    const d = q.clone().sub(p), m = part(cyl(r0, r1, d.length(), 6), SKIN, ...p.clone().add(q).multiplyScalar(0.5).toArray());
+    m.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), d.normalize());
+    return m;
+  };
+  return [...(shoulder != null ? [part(ico(r), shoulder, 0, 0, 0)] : []),
+    bone(from, bend, r * 0.88, r * 0.78), part(ico(r * 0.82), SKIN, ...bend.toArray()), bone(bend, end, r * 0.8, r * 0.66),
+    part(ico(r * 0.9), SKIN, ...to)];
 }
 
 // Fot i spelarens färg med en ljus kant, så att det syns vems pjäsen är
@@ -334,9 +341,7 @@ function caveman(color, weapon) {
   g.add(chestStrap(color, 0.034, 0.272, 0.402, -1, 0.078, 0.103, 0.245, 0.424));              // rem över bröstet
   // vänster arm: fäst i axeln (överänden inne i bålen) och hänger lite utåt, med en hand
   g.add(joint("armL", -0.088, 0.392, 0,                                                // led i axeln
-    part(ico(0.03), SKIN, 0, 0, 0),                                                     // axel
-    part(cyl(0.026, 0.022, 0.15, 5), SKIN, -0.014, -0.072, 0, 0, 0, -0.18),             // vänster arm
-    part(ico(0.026), SKIN, -0.028, -0.149, 0)));                                        // hand
+    ...limb([-0.034, -0.142, 0.03], 0.03, SKIN, [-0.014, 0, -0.02])));
   g.add(part(ico(0.068), SKIN, 0, 0.465, 0));                                          // huvud
   const hair = part(ico(0.078), HAIR, 0, 0.49, -0.018);                                // rufsigt hår
   hair.scale.set(1.05, 0.85, 1);
@@ -348,8 +353,7 @@ function caveman(color, weapon) {
   club.rotation.z = -0.32;
   // höger arm med knytnäven och klubban, led i högra axeln
   g.add(joint("armR", 0.097, 0.402, 0.028,
-    part(cyl(0.028, 0.024, 0.14, 5), SKIN, 0.138 - 0.097, 0.345 - 0.402, 0, 0, 0, 0.63),   // höger arm mot klubban
-    part(ico(0.03), SKIN, 0.18 - 0.097, 0.29 - 0.402, 0.034 - 0.028),                     // knytnäve runt handtaget
+    ...limb([0.083, -0.112, 0.006], 0.032, null, [0.008, -0.008, -0.025]),
     club));
   return [g];
 }
@@ -673,9 +677,7 @@ function swordsman(color, weapon = null, copper = false) {
   shield.rotation.y = 0;   // rakt ut åt sidan (Gustafs önskemål 2026-12-15)
   shield.position.set(-0.052, -0.13, 0.02);
   g.add(joint("armL", -0.092, 0.405, 0,
-    part(ico(0.03), TUNIC, 0, 0, 0),                                                    // ärm
-    part(cyl(0.025, 0.021, 0.14, 5), SKIN, -0.014, -0.07, 0.01, 0, 0, -0.2),
-    part(ico(0.025), SKIN, -0.03, -0.14, 0.02),
+    ...limb([-0.03, -0.14, 0.03], 0.03, TUNIC, [-0.005, 0, -0.022]),
     shield));
   const sword = weapon ?? swordWeapon(copper);
   sword.position.set(0.168 - 0.097, 0.252 - 0.402, 0.034 - 0.028);
@@ -683,9 +685,7 @@ function swordsman(color, weapon = null, copper = false) {
   if (weapon) sword.rotation.z = -0.08;
   else sword.rotation.set(0.6, Math.PI / 2, -0.12, "ZXY");
   g.add(joint("armR", 0.097, 0.405, 0.028,
-    part(ico(0.03), TUNIC, 0, 0, 0),
-    part(cyl(0.027, 0.023, 0.14, 5), SKIN, 0.138 - 0.097, 0.345 - 0.402, 0, 0, 0, 0.63),
-    part(ico(0.029), SKIN, 0.18 - 0.097, 0.29 - 0.402, 0.034 - 0.028),
+    ...limb([0.083, -0.112, 0.006], 0.031, TUNIC, [0.008, -0.008, -0.025]),
     sword));
   return [g];
 }
@@ -709,8 +709,7 @@ function ancientArcher(color) {
   g.add(hair);
   g.add(part(cyl(0.069, 0.069, 0.018, 10), color, 0, 0.51, 0));                       // pannband
   // armarna hänger som krigarens; bågen hålls vid höger sida
-  g.add(joint("armL", -0.092, 0.405, 0, part(ico(0.03), TUNIC, 0, 0, 0),
-    part(cyl(0.025, 0.021, 0.14, 5), SKIN, -0.014, -0.07, 0.01, 0, 0, -0.2), part(ico(0.025), SKIN, -0.03, -0.14, 0.02)));
+  g.add(joint("armL", -0.092, 0.405, 0, ...limb([-0.03, -0.14, 0.03], 0.03, TUNIC, [-0.014, 0, -0.02])));
   // sammansatt båge med svängda ändar (bakåt, bort från skytten), strängen rak mellan ändarna
   const pts = [[-0.012, -0.17], [0.022, -0.145], [0.04, -0.08], [0.046, 0], [0.04, 0.08], [0.022, 0.145], [-0.012, 0.17]]
     .map(([z, y]) => new THREE.Vector3(0, y, z));
@@ -721,7 +720,7 @@ function ancientArcher(color) {
   // handen håller om greppet, och bågen följer armen (Gustafs önskemål 2026-12-19)
   const hand = [0.03, -0.062, 0.145];   // armen sträckt framåt, bågen framför kroppen (2026-12-19)
   bow.position.z = -0.046;
-  g.add(joint("armR", 0.092, 0.405, 0, ...limb(hand, 0.03, TUNIC),
+  g.add(joint("armR", 0.092, 0.405, 0, ...limb(hand, 0.03, TUNIC, [0.02, -0.02, -0.008]),
     joint("bow", ...hand, bow, part(cyl(0.003, 0.003, 0.34, 3), CLOTH, 0, 0, -0.058))));
   // koger på ryggen med pilar
   const quiver = new THREE.Group();
@@ -754,13 +753,13 @@ const BUILDERS = {
     lap.name = "lap"; lap.visible = false;
     g.add(lap);
     // armar (Gustafs önskemål 2026-12-19): axlar i hudfärg, armen rakt ut från axeln, och höger hand håller om bågens grepp
-    g.add(joint("armL", -0.084, 0.352, 0, ...limb([-0.03, -0.132, 0.012], 0.028, SKIN)));
+    g.add(joint("armL", -0.084, 0.352, 0, ...limb([-0.03, -0.132, 0.03], 0.028, SKIN, [-0.014, 0, -0.02])));
     // bågen med strängen i en led i greppet, så att den följer handen och kan siktas (motions.js)
     const bow = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.012, 4, 10, Math.PI), mat(WOOD)), R = 0.16;
     bow.rotation.set(0, Math.PI / 2, Math.PI / 2); bow.castShadow = true;   // lodrät, bågen buktar framåt (+z), strängen bakom
     bow.position.z = -R;
     const hand = [0.034, -0.058, 0.138];   // armen sträckt framåt, bågen framför kroppen (2026-12-19)
-    g.add(joint("armR", 0.084, 0.352, 0, ...limb(hand, 0.028, SKIN),
+    g.add(joint("armR", 0.084, 0.352, 0, ...limb(hand, 0.028, SKIN, [0.02, -0.02, -0.008]),
       joint("bow", ...hand, bow, part(cyl(0.004, 0.004, 0.32, 3), CLOTH, 0, 0, -R))));   // båge och sträng
     g.add(part(cyl(0.035, 0.03, 0.18, 6), F.quiver, -0.06, 0.34, -0.08, 0.3, 0, 0.2));  // koger
     const hair = part(ico(0.074), F.hair, 0, 0.455, -0.016);   // rufsigt brunt hår som krigarens (Gustafs önskemål 2026-12-21)
@@ -809,7 +808,7 @@ const BUILDERS = {
     dust.position.set(0.14, 0.04, 0.2);
     dust.name = "dust";
     g.add(dust);
-    g.add(part(cyl(0.024, 0.02, 0.13, 5), SKIN, 0.105, 0.3, 0.02, 0, 0, 0.5));             // arm mot skaftet
+    g.add(joint("arm", 0.074, 0.357, 0.02, ...limb([0.062, -0.114, 0], 0.028, null, [0.008, -0.008, -0.025])));   // arm mot skaftet
     // överkroppen (allt utom benen och dammet) i en led vid höften, så att han kan luta sig när han hugger (motions.js)
     const body = new THREE.Group();
     body.name = "body";
