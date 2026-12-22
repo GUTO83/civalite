@@ -1,24 +1,41 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-22, main på v0.696, regelversion 78. Pågående spel: KBDT, UXAQ och RMNZ, alla lyfta till 78 (Gustaf 2026-12-21). 2FPR raderat 2026-12-21 (Gustafs beslut).
+Senast: 2026-12-22, main på v0.697, regelversion 78. Pågående spel: KBDT, UXAQ och RMNZ, alla på 78. TPQR raderat 2026-12-22 och 2FPR
+2026-12-21 (Gustafs beslut).
 
 ## Börja här (överlämnat 2026-12-22)
 Läs bara det här avsnittet; resten av filen är historik, sök i den (grep) vid behov. Inget är halvfärdigt, allt ligger på main.
-- Ny arbetsregel i CLAUDE.md (v0.689): skriv en rad om uppgiften och vilken modell/ansträngning som passar innan arbetet börjar; stanna om den
-  inställda är för svag eller onödigt stark.
-- En chatt per område (Gustaf 2026-12-22): småsaker i samma område tas i samma chatt, ny chatt vid byte av område.
-- Inte sett i webbläsaren av Claude, och Gustaf har inte sagt hur det blev: resurser bort från floden (v0.685), landenheten framför seglet
-  (v0.686), hoppet ombord (v0.687), starkare guldring (v0.688).
-- Erbjudet, obesvarat: hopp ombord även i uppspelningen av andras drag; en guldpil över den markerade enheten om ringen inte räcker.
+
+**Så arbetar Gustaf** (utöver CLAUDE.md)
+- En chatt per område: småsaker i samma område tas i samma chatt, ny chatt vid byte av område. Förra chatten: småfel och terrängens utseende.
+- Utseende: han väljer gärna bland förslag. Först korta förslag i text, sedan provbilder av alternativen i en samlad bild med rubriker
+  (provritat i en kopia utanför repot, spelet ändras först när han valt).
+- Provbilder: huvudlös Chrome finns (/usr/bin/google-chrome), se "Provbilder" nedan och tests/oppna-spel.mjs.
+
+**Gustaf har inte sagt hur det blev**
+- v0.696 vattnet (vågor och strandskum): inte sett i spelet. Skummets brytning vid flodmynningar har ingen sett.
+- v0.695 fälten (färgfläckar): inte sett i spelet.
+- v0.693 popup vid dubbeltryck på iPhone: inte provat på iPhone, orsaken är en trolig gissning.
+- v0.685–0.688: resurser bort från floden, landenheten framför seglet, hoppet ombord, starkare guldring.
+
+**Att följa upp**
+- Servertiden efter v0.692: mät efter några dagars spel mot siffrorna i docs/prestanda.md (förslag 3), sedan avgör Gustaf om steg 2 och 3.
+- Stora kartor: ritningstiden är inte mätt efter v0.694–0.696 (öken, fält och vatten har fler trianglar). Gäller särskilt iPhone.
+
+**Erbjudet, obesvarat:** hopp ombord även i uppspelningen av andras drag; guldpil över den markerade enheten om ringen inte räcker;
+notisknapp i lobbyn; markering för boningar utan förbindelse; fler stadsnamn per civ.
+
+**Ändras inte tills vidare, ta inte upp igen** (Gustaf 2026-12-22): hamnar i instängda polarvikar, nattdrag i snittet, sötvatten utan
+effekt (Gustaf har det på sin egen lista), animationer på terrängrutor.
+
+### Gjort 2026-12-22 (v0.689–0.696; detaljer i docs/beslut/)
+- v0.689: ny regel i CLAUDE.md om modell och ansträngning innan arbetet börjar.
 - v0.691: minnesläckan i `drawUnits` tätad (docs/prestanda.md).
-- v0.696: vattnet har stilla vågor och strandskum (grafik.md). Gustaf har inte sett det i spelet än.
-- v0.695: fälten har mjuka färgfläckar i stället för grästuvor (grafik.md).
+- v0.692: servern läser konto, spel och spelare samtidigt (docs/prestanda.md, förslag 3 steg 1).
+- v0.693: rutorna mitt på skärmen stängs inte av iPhones klick efter dubbeltryck (granssnitt.md).
 - v0.694: sanden i öknen i böljande vågor (grafik.md). Gustaf: bättre.
-- v0.693: rutorna mitt på skärmen stängdes direkt efter dubbeltryck utanför mitten på iPhone (granssnitt.md). Inte provat på iPhone än.
-- v0.692: servern läser konto, spel och spelare samtidigt (docs/prestanda.md, förslag 3 steg 1). Att göra: mät servertiden efter några dagars
-  spel mot siffrorna där, sedan avgör Gustaf om resten är värt det.
-- Ändras inte tills vidare, ta inte upp igen (Gustaf 2026-12-22): hamnar i instängda polarvikar, nattdrag i snittet, sötvatten utan
-  effekt (Gustaf har det på sin egen lista), animationer på terrängrutor.
+- v0.695: fälten har mjuka färgfläckar i stället för grästuvor (grafik.md).
+- v0.696: vattnet har stilla vågor och strandskum (grafik.md).
 
 ### Gjort 2026-12-19–20 (v0.636–0.649; detaljer i docs/beslut/)
 - v0.636–0.641: murar lagas drag för drag (v62), "figur" ersatt med enhetens namn (tests/enhetsnamn.mjs), stenar på kullar i kullens färg.
@@ -74,10 +91,7 @@ Läs bara det här avsnittet; resten av filen är historik, sök i den (grep) vi
 - v0.688: starkare guldring runt den markerade enheten (granssnitt.md).
 - Prestanda: analys av seghet i docs/prestanda.md (2026-12-20). Gustaf: främst långsamt wifi, 5G går bra; inget ändrat. Där finns en bekräftad
   minnesläcka i `drawUnits` och förslag på åtgärder, inte beslutade.
-- Öppen fråga: hamnar i instängda polvikar (kustvatten utan väg till havet, 87 på 200 provkartor) – spärra?
-- Öppet från Gustaf: färskvatten ger ingen effekt trots texten "bra för en boning" – Claude föreslog +1 mat (ny regelversion) eller ta bort
-  texten; inget svar. KBDT (Toll83/Test1, Ses imorgon) visade "Inget snitt än" eftersom alla drag gjordes 22–07; Claude frågade om nattdrag
-  ska räknas ändå; inget svar. Obesvarade erbjudanden: notisknapp i lobbyn, markering för boningar utan förbindelse, fler stadsnamn per civ.
+- Frågorna om polvikar, färskvatten, nattdrag och erbjudandena härifrån: se "Börja här" (2026-12-22).
 
 ### Gjort 2026-12-19 (v0.565–0.649; detaljer i docs/beslut/)
 - Gränssnitt och spel: tider som 5m/2h/1d, väntetid och snitt i "Väntar på", natten 22–07 räknas inte i snittet (LAN party räknar allt), rutor
