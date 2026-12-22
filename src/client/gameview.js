@@ -1047,7 +1047,16 @@ function answerButtons(pr, done) {
     return b;
   });
 }
-$("dialogWindow").addEventListener("click", e => { if (e.target === e.currentTarget) closeDialog(); });
+// En ruta mitt på skärmen stängs av ett tryck utanför, men bara om trycket också började där. iPhone skickar ett eget klick strax
+// efter dubbeltrycket som öppnade rutan, och det hamnade på bakgrunden och stängde den igen (rättat 2026-12-22)
+let pressedOn = null;
+addEventListener("pointerdown", e => { pressedOn = e.target; }, true);
+function closeOnBackdrop(id, close) {
+  const win = $(id);
+  win.addEventListener("click", e => { if (e.target === win && pressedOn === win) close(); });
+}
+
+closeOnBackdrop("dialogWindow", closeDialog);
 addEventListener("keydown", e => { if (e.key === "Escape" && dialogSeat != null) closeDialog(); });
 
 // Smiley för relationen: färg och mun från glad (allierade) till arg (krig)
@@ -1444,7 +1453,7 @@ function cancelAttack() {
   $("attackWindow").hidden = true;
   if (shown) drawHud();
 }
-$("attackWindow").addEventListener("click", e => { if (e.target === e.currentTarget) cancelAttack(); });
+closeOnBackdrop("attackWindow", cancelAttack);
 addEventListener("keydown", e => { if (e.key === "Escape" && pendingAttack) cancelAttack(); });
 // Förskansning: status och knapp för en egen figur som kan strida
 function fortifyControls(unit) {
@@ -1997,7 +2006,7 @@ $("researchBtn").addEventListener("click", () => {
   if (researchOpen) { cityPanelId = null; renamingId = null; }
   drawHud();
 });
-$("researchWindow").addEventListener("click", e => { if (e.target === e.currentTarget) closeResearchWindow(); });
+closeOnBackdrop("researchWindow", closeResearchWindow);
 $("turnAlert").addEventListener("click", () => { if (!shown) return; alertOpen = !alertOpen; drawHud(); });
 // Egna figurer med rörelsepoäng kvar, i fast ordning (samma som det gröna skenet)
 // Avsluta runda (Gustafs önskemål 2026-12-12): inställningen "när allt som kan göras har gåtts igenom" (sparas i webbläsaren,
@@ -2076,7 +2085,7 @@ function closeCityWindow() {
   drawHud();
 }
 // Esc eller ett tryck utanför fönstret stänger det
-$("cityWindow").addEventListener("click", e => { if (e.target === e.currentTarget) closeCityWindow(); });
+closeOnBackdrop("cityWindow", closeCityWindow);
 addEventListener("keydown", e => { if (e.key === "Escape" && cityPanelId != null && !$("cityWindow").hidden) closeCityWindow(); });
 
 // Fält för att döpa en egen boning. Enter sparar, Esc ångrar.
@@ -2269,7 +2278,7 @@ function closeInfoWindow() {
   infoFor = null;
   $("infoWindow").hidden = true;
 }
-$("infoWindow").addEventListener("click", e => { if (e.target === e.currentTarget) closeInfoWindow(); });
+closeOnBackdrop("infoWindow", closeInfoWindow);
 addEventListener("keydown", e => { if (e.key === "Escape" && infoFor) closeInfoWindow(); });
 
 // ---- Klick på kartan ----
