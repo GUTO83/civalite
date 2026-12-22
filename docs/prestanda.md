@@ -42,3 +42,18 @@ Inte orsaken: dagens ändringar (v0.650–0.665). v0.649 gav samma tider, både 
   `renderer.info.memory.geometries` och `performance.memory` för minnet. Nya rutor härmades genom att ta bort rutor ur `explored`.
   Bromsningen: `Emulation.setCPUThrottlingRate` 4 via CDP, en grov motsvarighet till en mobil. Profilen: `Profiler` via CDP.
 - Inte mätt: en riktig mobil, grafikkortets tid och nätet.
+
+## Hackig bild på iPhone 16, 2026-12-22 (v0.735–0.736)
+Mätt med spelens riktiga `state` i huvudlös Chrome (402 x 874, processorn bromsad 4 gånger), inte på en iPhone.
+Tiderna är javascript per bild och varierar mellan körningar; anrop och trianglar är exakta.
+
+| | KBDT: ritanrop, trianglar, tid | UXAQ: ritanrop, trianglar, tid |
+|---|---|---|
+| v0.649 | 2 187, 194 000 | 1 685, 376 000 |
+| v0.693 | 2 312, 198 000 | 1 688, 381 000 |
+| v0.696 (öken, fält, vatten) | 2 314, 340 000 | 1 689, 456 000 |
+| v0.735 (även kullar, v0.728) | 2 370, 386 000, 64–82 ms | 1 776, 559 000, 39–45 ms |
+| v0.736 (utan skuggor) | 481, 255 000, 29 ms | 408, 324 000, 19 ms |
+
+Kvar om det ändå hackar: glesare trianglar i vatten, öken och fält (provbild först). Färre bilder per sekund när inget händer provades i
+v0.244 och togs bort av Gustaf i v0.259 (grafik.md).

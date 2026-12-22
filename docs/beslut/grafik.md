@@ -317,3 +317,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   kameran ser nedåt, så att vattnet syns. Bron spänner från kant till kant, gruvor och stenbrott står i kullens höjd, eldstaden på
   den högsta torra platsen. Kullrutor med flod är dubbelt så fint delade (fyra gånger så många trianglar, inte mätt på iPhone).
 - v0.733 (Gustafs val efter provbild 2026-12-22): huden i gruppen africa (zuluerna och Egypten) lite ljusare, 0x8b5d3b (förut 0x7b5031).
+- Gustafs beslut 2026-12-22 (v0.736, efter provbild): inga skuggor, för att spelet hackade på hans iPhone 16. `SHADOWS` i scene.js; true ger
+  tillbaka dem. Mätningen: docs/prestanda.md.

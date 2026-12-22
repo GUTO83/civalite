@@ -22,9 +22,13 @@ export async function startRenderer(waits = START_WAITS) {
   throw Object.assign(new Error("webbläsaren kunde inte starta 3D-grafiken. Stäng webbläsaren helt och öppna spelet igen."), { plain: true });
 }
 
+// Skuggorna är borttagna (Gustafs beslut 2026-12-22, för mjukare bild på mobilen): de stod för fyra av fem ritanrop per bild.
+// true ger tillbaka dem; figurernas och terrängens castShadow/receiveShadow finns kvar men gör inget så länge detta är false.
+const SHADOWS = false;
+
 export function createScene(container, renderer) {
   renderer.setPixelRatio(Math.min(1.5, window.devicePixelRatio || 1));
-  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.enabled = SHADOWS;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   container.appendChild(renderer.domElement);
 
@@ -88,7 +92,7 @@ export function createScene(container, renderer) {
 
   scene.add(new THREE.HemisphereLight(S.skyLight, S.groundLight, 1.25));
   const sun = new THREE.DirectionalLight(S.sun, 2.3);
-  sun.castShadow = true;
+  sun.castShadow = SHADOWS;
   sun.shadow.mapSize.set(2048, 2048);
   sun.shadow.bias = -0.0004;
   sun.shadow.normalBias = 0.03;
@@ -216,7 +220,7 @@ export function createScene(container, renderer) {
     const reach = camera.position.distanceTo(controls.target) * Math.max(1, camera.aspect) * 1.1 + 3;
     renderer.autoClear = false;
     renderer.shadowMap.autoUpdate = false;
-    renderer.shadowMap.needsUpdate = true;
+    renderer.shadowMap.needsUpdate = SHADOWS;
     renderer.clear();
     renderer.render(scene, camera);
     // en bakgrundsfärg får three.js att rensa bilden vid varje ritning, så den tas bort under

@@ -1,6 +1,6 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-22, main på v0.735, regelversion 79. Pågående spel: KBDT, UXAQ och RMNZ, alla på 79. TPQR raderat 2026-12-22 och 2FPR
+Senast: 2026-12-22, main på v0.736, regelversion 79. Pågående spel: KBDT, UXAQ och RMNZ, alla på 79. TPQR raderat 2026-12-22 och 2FPR
 2026-12-21 (Gustafs beslut).
 
 ## Börja här (överlämnat 2026-12-22)
@@ -17,6 +17,7 @@ Läs bara det här avsnittet; resten av filen är historik, sök i den (grep) vi
 **Kamerareglagen på iPhone:** fungerar sedan v0.731 (Gustaf 2026-12-22).
 
 **Gustaf har inte sagt hur det blev**
+- v0.736 skuggorna borttagna för att spelet hackade på hans iPhone 16 (docs/prestanda.md): inte bekräftat att det blev mjukare.
 - v0.733 ljusare hud för zuluerna och Egypten (Gustafs val efter provbild): inte sett i spelet.
 - v0.732 kartan ut i kanterna på iPhone: inte sett av Gustaf.
 - v0.724 marken under boningar, v0.725 flodkanten i öknen, v0.726 hud- och hårfärg: valda efter provbild, inte kommenterade i spelet.
@@ -36,7 +37,7 @@ civ-egna utseenden, sedan egna enheter och byggnader); mjukare stigar mellan hyd
 **Ändras inte tills vidare, ta inte upp igen** (Gustaf 2026-12-22): hamnar i instängda polarvikar, nattdrag i snittet, 
 animationer på terrängrutor, notiserna på iPhone, gulare hud för östasien (nidbild).
 
-### Gjort 2026-12-22 (v0.714–0.735; detaljer i docs/beslut/)
+### Gjort 2026-12-22 (v0.714–0.736; detaljer i docs/beslut/)
 - v0.734 (regelversion 79): Större förråd och färskvatten ger +2 mat var (boningar.md). KBDT, UXAQ och RMNZ lyfta till 79.
 - v0.714: rörelseljuset lyser inte genom botten på kanot och eka. v0.715: kohuvud som symbol för Boskapsskötsel och Boskap.
 - v0.716–0.722: nya civilisationer Mongolerna, Bysans, Egypten, Grekland (16 totalt); Sverige tre kronor, Spanien med vapen (civs.js).
