@@ -170,6 +170,24 @@ function makeBoat() {
   return g;
 }
 
+// Bryggan vid en bro (Gustafs val 2026-12-22): en träbrygga (vid stenbro i sten) från stranden ut i floden, parallell med
+// bron, med ett tvärdäck längst ut. (dx, dz) pekar mot stranden, length är dit, wy är vattenytan.
+function makeJetty(dx, dz, length, wy, stone) {
+  const g = new THREE.Group(), dy = wy + 0.04;
+  const deck = material(stone ? T.stoneBridge : T.bridge, "figure"), post = material(stone ? T.stoneBridgeRail : T.bridgeRail, "figure");
+  const box = (w, h, d, u, v, y, m) => {   // u: längs bryggan mot stranden, v: tvärs
+    const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
+    b.position.set(dx * u - dz * v, y, dz * u + dx * v);
+    b.rotation.y = -Math.atan2(dz, dx);
+    b.castShadow = true; b.userData.ownGeometry = true; g.add(b);
+  };
+  for (let u = 0.028; u <= length; u += 0.022) box(0.0205, 0.012, 0.064, u, 0, dy, deck);
+  for (const u of [length / 2, length - 0.008]) for (const v of [-0.034, 0.034]) box(0.016, 0.1, 0.016, u, v, dy - 0.025, post);
+  for (let v = -0.055; v <= 0.056; v += 0.022) box(0.055, 0.012, 0.0205, 0.006, v, dy + 0.001, deck);
+  for (const v of [-0.06, 0.06]) box(0.017, 0.11, 0.017, -0.016, v, dy - 0.02, post);
+  return g;
+}
+
 // Dunklets ton: det man inte ser just nu blir mörkare och lite blåare
 const FOG_TINT = new THREE.Color(...T.fogTint), WHITE = new THREE.Color(1, 1, 1);
 const darkMats = new Map();
@@ -873,20 +891,38 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
         if (toward.length) addRoadPatch(x, z, roadMid, rnd, { surf });
         else for (const end of [segs[0][0], segs[0].at(-1)]) addRoadPatch(x, z, end, rnd, { surf });
       }
-      // en liten roddbåt på floden bredvid bron (Gustafs beslut 2026-12-05): punkten på floden en bit från vägen,
-      // närmast mitten; båten ligger längs floden
-      if (roadHere && lines && !broken) {   // ingen båt vid en förstörd bro
-        let best = null;
-        for (const pts of lines) for (let k = 0; k < pts.length - 1; k++) {
-          const [px, pz] = pts[k], gap = distToLines(segs, px, pz), r = Math.hypot(px, pz);
-          if (gap < 0.2 || gap > 0.45 || r > 0.7) continue;
-          const score = Math.abs(gap - 0.27) + r * 0.3;
-          if (!best || score < best.score) best = { px, pz, ang: Math.atan2(pts[k + 1][1] - pz, pts[k + 1][0] - px), score };
+      // en brygga tätt intill bron och en liten roddbåt en bit ut (båten: Gustafs beslut 2026-12-05, bryggan: 2026-12-22):
+      // punkter på floden en viss bit från vägen, nära rutans mitt; båten ligger längs floden
+      if (roadHere && lines && !broken) {   // varken båt eller brygga vid en förstörd bro
+        const spot = (want, near = null) => {
+          let best = null;
+          for (const pts of lines) for (let k = 0; k < pts.length - 1; k++) for (let f = 0; f < 1; f += 0.2) {
+            const px = pts[k][0] + (pts[k + 1][0] - pts[k][0]) * f, pz = pts[k][1] + (pts[k + 1][1] - pts[k][1]) * f;
+            const gap = distToLines(segs, px, pz), r = Math.hypot(px, pz);
+            if (gap < 0.12 || gap > 0.5 || r > 0.75) continue;
+            if (near && Math.hypot(px - near.px, pz - near.pz) > 0.3) continue;   // båten på samma sida av bron
+            const score = Math.abs(gap - want) + r * 0.05;
+            if (!best || score < best.score) best = { px, pz, ang: Math.atan2(pts[k + 1][1] - pz, pts[k + 1][0] - px), score };
+          }
+          return best;
+        };
+        const jetty = bridgeSeg && spot(0.2), boatAt = spot(jetty ? 0.39 : 0.27, jetty);
+        if (jetty) {
+          const [ax, az] = bridgeSeg[0], [bx, bz] = bridgeSeg[bridgeSeg.length - 1], l = Math.hypot(bx - ax, bz - az) || 1;
+          let dx = (bx - ax) / l, dz = (bz - az) / l;
+          const nx = -Math.sin(jetty.ang), nz = Math.cos(jetty.ang);   // tvärs över floden
+          const toCentre = nx * jetty.px + nz * jetty.pz > 0 ? -1 : 1;   // stranden mot rutans mitt
+          if ((dx * nx + dz * nz) * toCentre < 0) { dx = -dx; dz = -dz; }
+          const length = 0.125 / Math.max(0.65, Math.abs(dx * nx + dz * nz));   // snett över floden: längre till stranden
+          const pier = makeJetty(dx, dz, length, WATER_LEVEL + waterSurf(jetty.px, jetty.pz), stoneBridge(i));
+          pier.position.set(x + jetty.px, 0, z + jetty.pz);
+          pier.traverse(o => { o.userData.fogTile = i; });
+          group.add(pier);
         }
-        if (best) {
+        if (boatAt) {
           const boat = makeBoat();
-          boat.position.set(x + best.px, WATER_LEVEL + waterSurf(best.px, best.pz) + 0.004, z + best.pz);
-          boat.rotation.y = -best.ang;
+          boat.position.set(x + boatAt.px, WATER_LEVEL + waterSurf(boatAt.px, boatAt.pz) + 0.004, z + boatAt.pz);
+          boat.rotation.y = -boatAt.ang;
           boat.userData.fogTile = i;
           group.add(boat);
         }
