@@ -1,18 +1,30 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-22, main på v0.759, regelversion 91. Pågående spel: KBDT på 91, UXAQ och RMNZ på 79. TPQR raderat 2026-12-22 och 2FPR
+Senast: 2026-12-22, main på v0.760, regelversion 91. Pågående spel: KBDT på 91, UXAQ och RMNZ på 79. TPQR raderat 2026-12-22 och 2FPR
 2026-12-21 (Gustafs beslut).
 
 ## Börja här (överlämnat 2026-12-22)
 Läs bara det här avsnittet; resten av filen är historik, sök i den (grep) vid behov. All kod ligger på main.
 
-**Nästa uppgift** (Gustaf 2026-12-22, med skärmbild): ”Gör övergången från kustvatten till hav lite mindre bred – det är svårt
-att se att det är hav när det är kustvatten på vardera sidor.” Inget är ändrat än. Grafik: visa bildförslag och vänta på hans ja.
-Var: `BLEND_P` (och `BLEND_R`) i `addWater`, src/client/render/terrain.js; högre `BLEND_P` ger smalare övergång. Nu 1,9 (v0.710,
-då han valde bort en smalare). Visa en havsruta med kustvatten på båda sidor, några värden bredvid varandra. Passar Sonnet.
+**Nästa uppgift: inte bestämd, fråga Gustaf.** Claudes förslag, obesvarat: bestäm vad Belägring ska ge (t.ex. en murbräcka som är stark mot
+murar men svag mot enheter), eftersom den blir klar först i KBDT. Regeländring: ny regelversion (92), passar Opus.
+
+**Tomma teknologier** (byggda 2026-12-22, utan effekt; src/shared/techs.js, docs/beslut/forskning.md)
+- Tidiga antiken: Pakter, Mönstring, Belägring. Järnåldern: Järnsmide, Katapulter. Medeltiden: Riddarskap, Trebuchet. Renässansen: Krut, Kanoner.
+- Järnsmide, Riddarskap och Krut är inträden till sina eror (`ERA_GATE`, 80 % av eran före). Gren: Stenhuggning → Belägring → Katapulter →
+  Trebuchet → Kanoner. Järnåldern, medeltiden och renässansen har ingen egen bonus eller eget utseende än.
+- Kostnaderna från Belägring och framåt är Claudes förslag; Gustaf har sett dem men inte kommenterat dem.
+- Pakter: Gustaf vill att allianser i en senare regelversion bara ska gå att göra när Pakter är framforskad, och att man då också kan förklara krig
+  mot en spelare tillsammans med andra. Bygg det inte förrän han ber om det. Han avbröt även en platshållartext på Pakter ("glöm det så länge").
+- Ny teknologi i en era höjer 80 %-kravet för nästa: kolla före lyft av spel att ingen faller tillbaka en era (`playerEra`).
+- Symboler till teknologier: visa 3–4 förslag i en bild, stort och i 26 px på mörk bakgrund, och vänta på hans val.
+
+**Pausat** (Gustaf 2026-12-22: "avvakta med det"): smalare övergång från kustvatten till hav, för att havet är svårt att se med kustvatten på båda
+sidor. Var: `BLEND_P` (och `BLEND_R`) i `addWater`, src/client/render/terrain.js; högre `BLEND_P` ger smalare övergång. Nu 1,9 (v0.710, då han
+valde bort en smalare). Visa en havsruta med kustvatten på båda sidor, några värden bredvid varandra. Passar Sonnet.
 
 **Så arbetar Gustaf** (utöver CLAUDE.md)
-- En chatt per område: småsaker i samma område tas i samma chatt, ny chatt vid byte av område. Förra chatten: civilisationer, flaggor och utseende.
+- En chatt per område: småsaker i samma område tas i samma chatt, ny chatt vid byte av område. Förra chatten: teknologier och eror.
 - Utseende: han väljer gärna bland förslag. Först korta förslag i text, sedan provbilder av alternativen i en samlad bild med rubriker
   (provritat i en kopia utanför repot, spelet ändras först när han valt).
 - Provbilder: huvudlös Chrome finns (/usr/bin/google-chrome), se "Provbilder" nedan och tests/oppna-spel.mjs.
@@ -20,6 +32,7 @@ då han valde bort en smalare). Visa en havsruta med kustvatten på båda sidor,
 **Kamerareglagen på iPhone:** fungerar sedan v0.731 (Gustaf 2026-12-22).
 
 **Gustaf har inte sagt hur det blev**
+- v0.750–0.758: skott på civila, nya eror, teknologier, symboler och välkomstrutor: testade i koden, inte sedda i spelet av Claude.
 - v0.736 skuggorna borttagna för att spelet hackade på hans iPhone 16 (docs/prestanda.md): inte bekräftat att det blev mjukare.
 - v0.733 ljusare hud för zuluerna och Egypten (Gustafs val efter provbild): inte sett i spelet.
 - v0.732 kartan ut i kanterna på iPhone: inte sett av Gustaf.
@@ -40,7 +53,7 @@ civ-egna utseenden, sedan egna enheter och byggnader); mjukare stigar mellan hyd
 **Ändras inte tills vidare, ta inte upp igen** (Gustaf 2026-12-22): hamnar i instängda polarvikar, nattdrag i snittet, 
 animationer på terrängrutor, notiserna på iPhone, gulare hud för östasien (nidbild).
 
-### Gjort 2026-12-22 (v0.714–0.759; detaljer i docs/beslut/)
+### Gjort 2026-12-22 (v0.714–0.760; detaljer i docs/beslut/)
 - v0.758 (regelversion 91): teknologin Trebuchet i medeltiden, utan effekt än; gren Belägring → Katapulter → Trebuchet → Kanoner (forskning.md).
   KBDT lyft till 91 (Gustaf 2026-12-22), UXAQ och RMNZ inte.
 - v0.757 (regelversion 90): eran Renässansen, börjar med Krut; teknologin Kanoner. Utan effekt än (forskning.md). Pågående spel inte lyfta.
