@@ -440,7 +440,7 @@ export function mustExpand() {
   // obesvarad allianskallelse: visa frågan igen (måste besvaras under turen)
   if ((shown?.data?.view?.calls ?? []).length) { askedCalls.clear(); announceCalls(); return true; }
   const c = pendingExpand();
-  if (c) { if (expandingCity == null) startExpand(c); return true; }
+  if (c) { startExpand(c); return true; }   // även om valläget redan är igång: kameran tillbaka till boningen
   const i = pendingHarbor();
   if (i == null) return false;
   if (shoringHarbor == null) startShore(i);
@@ -570,6 +570,7 @@ export function showGame(data, { keepCamera = false } = {}) {
   drawSelection();
 
   if (!keepCamera || fresh) {
+    expandingCity = shoringHarbor = null;   // promptExpand börjar om valet och centrerar där (rättat 2026-12-22)
     const mine = pv.units.find(u => u.owner === seat && u.type === "settler") ?? pv.cities.find(c => c.owner === seat)
       ?? pv.units.find(u => u.owner === seat);
     if (mine) { const p = tilePos(mine.q, mine.r); view.lookAt(p.x, p.z, 9); }
