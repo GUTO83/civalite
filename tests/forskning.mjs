@@ -171,6 +171,7 @@ console.log({ games, learned, bad, leaks });
   if (playerEra(enough, 80) !== "ancient" || playerEra([...enough, "ironworking"], 80) !== "iron") fail("eran före och efter Järnsmide");
   if (availableTechs([...stone.slice(0, 3)], 80).includes("ironworking")) fail("Järnsmide i stenåldern");
   if (!availableTechs(["earlytools", "woodworking", ...stone.slice(1), "bronzeworking"], 80).includes("pacts")) fail("Pakter efter Bronssmide");
+  if (eraTechs("ancient", 80).includes("muster") || !eraTechs("ancient", 81).includes("muster") || eraProgress([], 81).ancient.needed !== 5) fail("Mönstring bara från version 81");
   console.log(`järnsmide: bad ${bad}`);
   if (bad) process.exit(1);
 }

@@ -120,3 +120,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   Sena antiken – järnåldern (`iron`), som börjar när Järnsmide (`ironworking`) är framforskat; det går att forska på vid 80 % av tidiga antiken
   (4 av 5), som Bronssmide. Samma symbol som Bronssmide. Järnsmide har ingen effekt än, och utseende och bonusar är som i tidiga antiken.
   Kostnaderna (Pakter 40, Järnsmide 60) är Claudes förslag. Pågående spel lyfts inte än (Gustaf): vänta tills teknologierna ger något.
+- Gustafs beslut 2026-12-22 (v0.738, regelversion 81): ny teknologi Mönstring (`muster`) i tidiga antiken, tom tills vidare, symbol fälttecken.
+  Kostnad 40 är Claudes förslag. Eran har nu sex teknologier, så Järnsmide kräver 5 av 6.

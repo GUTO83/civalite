@@ -124,6 +124,12 @@ export const TECHS = {
     icon: `<g fill="currentColor"><path d="M1.5 7l4.2-1.6 1.6 8L3 15z"/><path d="M22.5 7l-4.2-1.6-1.6 8L21 15z"/>
       <path d="M7 7.2l4-1.2 6 1.2.2 6-5.2 5.3c-.8.8-1.8.6-2.4-.1l-3.4-4.6z"/></g>
       <path d="M12.2 7.2L8.8 10.6c.9 1.3 2.5 1 3.4 0l1-.9 4 4M12 18.2l-2-2.2M14 16.2l-2.2-2.4" fill="none" stroke="rgba(17,27,38,.85)" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>` },   // handslag (Gustafs val 2026-12-22)
+  // Mönstring (Gustafs önskemål 2026-12-22, regelversion 81): ingen effekt än, Gustaf bestämmer senare. Kräver bara Bronssmide
+  // (ERA_GATE). Kostnad 40: Claudes förslag, som Pakter.
+  muster: { era: "ancient", name: "Mönstring", cost: 40, requires: [], fromRules: 81,
+    icon: `<path d="M12 2v20.5M4 5h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+      <path d="M5.5 6v11l3.25-2.5L12 17l3.25-2.5L18.5 17V6z" fill="currentColor"/>
+      <path d="M12 7.8l1 2.1 2.3.3-1.7 1.6.4 2.3-2-1.1-2 1.1.4-2.3-1.7-1.6 2.3-.3z" fill="rgba(17,27,38,.85)"/>` },   // fälttecken (Gustafs val 2026-12-22)
   // Järnsmide (Gustafs önskemål 2026-12-22, regelversion 80): inträdet i sena antiken – järnåldern, som Bronssmide i tidiga antiken.
   // Går att forska på när man har 80 % av tidiga antiken. Ingen effekt än; kostnad 60: Claudes förslag (mer än bronsålderns dyraste).
   ironworking: { era: "iron", name: "Järnsmide", cost: 60, requires: [], fromRules: 80,
