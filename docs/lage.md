@@ -1,18 +1,23 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-22, main på v0.697, regelversion 78. Pågående spel: KBDT, UXAQ och RMNZ, alla på 78. TPQR raderat 2026-12-22 och 2FPR
+Senast: 2026-12-22, main på v0.730, regelversion 78. Pågående spel: KBDT, UXAQ och RMNZ, alla på 78. TPQR raderat 2026-12-22 och 2FPR
 2026-12-21 (Gustafs beslut).
 
 ## Börja här (överlämnat 2026-12-22)
 Läs bara det här avsnittet; resten av filen är historik, sök i den (grep) vid behov. All kod ligger på main.
 
-**Nästa uppgift:** ingen bestämd (bilden på förstörda utvinningar är struken, Gustaf 2026-12-22).
+**Nästa uppgift:** ingen bestämd, men se den öppna felrapporten om kamerareglagen nedan (bilden på förstörda utvinningar är struken, Gustaf 2026-12-22).
 
 **Så arbetar Gustaf** (utöver CLAUDE.md)
 - En chatt per område: småsaker i samma område tas i samma chatt, ny chatt vid byte av område. Förra chatten: civilisationer, flaggor och utseende.
 - Utseende: han väljer gärna bland förslag. Först korta förslag i text, sedan provbilder av alternativen i en samlad bild med rubriker
   (provritat i en kopia utanför repot, spelet ändras först när han valt).
 - Provbilder: huvudlös Chrome finns (/usr/bin/google-chrome), se "Provbilder" nedan och tests/oppna-spel.mjs.
+
+**Öppen felrapport** (Gustaf 2026-12-22): "Reglagen funkar inte på iPhone när man tippar telefonen"
+- v0.729 rättade att kamerareglagen täckte kugghjulet och reglaget för mat/produktion på tvären. Inte bekräftat av Gustaf på iPhone.
+- Vrid och vinkla fungerade i provet (Chrome, simulerad pekskärm) både på tvären och efter att telefonen vridits tillbaka. Svarar de
+  ändå inte på hans iPhone är det ett annat fel: fråga vilket reglage det gäller, och om han kör i Safari eller från hemskärmen.
 
 **Gustaf har inte sagt hur det blev**
 - v0.724 marken under boningar, v0.725 flodkanten i öknen, v0.726 hud- och hårfärg: valda efter provbild, inte kommenterade i spelet.
@@ -38,6 +43,7 @@ effekt (Gustaf har det på sin egen lista), animationer på terrängrutor, notis
 - v0.717: lätt böjda armar. v0.723: mörkare koppar. v0.724: marken under boningar. v0.725: flodkanten i öknen.
 - v0.726: hud- och hårfärg efter folkgrupp (`PEOPLES` i src/client/render/looks.js).
 - v0.728: byggnader i dunkel som terrängen; floder skär rakt genom kullar i en ravin (grafik.md). Gustaf: ser bättre ut (provbild).
+- v0.729: på tvären står kamerareglagen bredvid varandra till höger om kugghjulet (granssnitt.md).
 
 ### Gjort 2026-12-22 (v0.689–0.696; detaljer i docs/beslut/)
 - v0.689: ny regel i CLAUDE.md om modell och ansträngning innan arbetet börjar.
