@@ -21,7 +21,7 @@ const burnColor = c => {
   const col = new THREE.Color(c), hsl = {};
   col.getHSL(hsl);
   // grått (sten, berg, metall) blir sotigt, resten förkolnat; jorden under svedd
-  return (c === B.plot ? col.lerp(SOOT, 0.45) : hsl.s < 0.2 ? col.lerp(SOOT, 0.4) : col.lerp(CHARRED, 0.8)).getHex();
+  return (hsl.s < 0.2 ? col.lerp(SOOT, 0.4) : col.lerp(CHARRED, 0.8)).getHex();
 };
 function part(g, color, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) {
   const m = new THREE.Mesh(g, mat(burnt ? burnColor(color) : color));
@@ -315,7 +315,6 @@ const BUILDINGS = {
   // Stenbrott: ljus bergvägg i terrasser bakom en grusplan, en stapel tillhuggna block och en träkran
   // som lyfter ett block – tydligare på håll än den gamla gropen (Gustafs önskemål 2026-12-17)
   quarry(g) {
-    g.add(part(cyl(0.25, 0.27, 0.014, 9), B.pit, 0, 0.008, 0.02));                     // grusplan
     // bergväggen: tre avsatser, ljusa brutna ytor och mörkare berg ovanpå
     for (const [w, h, d, z, c] of [[0.42, 0.1, 0.16, -0.1, B.cut], [0.34, 0.2, 0.12, -0.15, darker(B.cut, 0.92)],
                                    [0.26, 0.3, 0.08, -0.19, darker(B.cut, 0.84)]])
@@ -385,12 +384,14 @@ const CAMP_R = { mine: 0.33, copperMine: 0.33, quarry: 0.33, pasture: 0.33 };   
 export const campRadius = kind => CAMP_R[kind] ?? 0.4;
 export function makeTerrace(R, groundAt) {
   const N = 14;
-  let height = groundAt(0, 0);
+  let height = groundAt(0, 0), low = height;
   for (let ring = 1; ring <= 4; ring++) for (let k = 0; k < 16; k++) {
     const a = k / 16 * Math.PI * 2, r = R * ring / 4;
-    height = Math.max(height, groundAt(Math.cos(a) * r, Math.sin(a) * r));
+    const h = groundAt(Math.cos(a) * r, Math.sin(a) * r);
+    height = Math.max(height, h); low = Math.min(low, h);
   }
   height += 0.004;
+  if (height - low < 0.03) return { mesh: null, height };   // marken är redan plan: ingen egen yta behövs
   const top = [], foot = [];
   for (let k = 0; k < N; k++) {
     const a = -k / N * Math.PI * 2, r = R * (1 + 0.035 * Math.sin(k * 2.4) + 0.025 * Math.sin(k * 4.1)), c = Math.cos(a), s = Math.sin(a);
@@ -409,8 +410,8 @@ export function makeTerrace(R, groundAt) {
     return m;
   };
   const g = new THREE.Group(), next = k => (k + 1) % N;
-  g.add(mesh(B.pit, top.map((p, k) => [[0, height, 0], p, top[next(k)]])),
-    mesh(B.terrace, top.flatMap((p, k) => [[p, foot[k], foot[next(k)]], [p, foot[next(k)], top[next(k)]]])));
+  g.add(mesh(COLORS.city.trampled, top.map((p, k) => [[0, height, 0], p, top[next(k)]])),
+    mesh(COLORS.city.trampled, top.flatMap((p, k) => [[p, foot[k], foot[next(k)]], [p, foot[next(k)], top[next(k)]]])));
   return { mesh: g, height };
 }
 
@@ -441,7 +442,6 @@ export function makeImprovementMarker(kind, ruined = false) {
   const g = new THREE.Group();
   burnt = ruined;
   try {
-    g.add(part(cyl(0.3, 0.32, 0.012, 10), B.plot, 0, 0.006, 0));   // jordplatta
     (BUILDINGS[kind] ?? BUILDINGS.fallback)(g);
   } finally { burnt = false; }
   g.rotation.y = 0.3;

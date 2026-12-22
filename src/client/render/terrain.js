@@ -8,6 +8,7 @@ import { terrainInfo, isSea, FEATURES } from "../../shared/terrain.js";
 import { resourceInfo } from "../../shared/resources.js";
 import { makeResourceModel, makeImprovementMarker, makeTerrace, campRadius, isMine, MINE_TURN, makeMineOpening } from "./resources.js";
 import { makeFishingBoat, bothSides } from "./models.js";
+import { softGround, step } from "./ground.js";
 import { COLORS, tone, material } from "./palette.js";
 
 const T = COLORS.terrain;   // färger i palette.js
@@ -1078,6 +1079,29 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
     group.add(model);
   }
 
+  // Marken under en utvinning (även utbränd): samma mjuka jord som under boningarna, runt byggnaden
+  // (Gustafs val 2026-12-22; resursen bredvid har ingen egen)
+  const addCampGround = (i, x, z, kind, ruined) => {
+    const hill = isHillTile(i), b = (hill && campAt(i, x, z)) || spotsAt(i).build, lines = riverLines.get(i), inHill = hill && isMine(kind);
+    // en gruva i en kulle: jorden ligger framför öppningen, inte uppe på knölen
+    const main = inHill ? { x: b.x + MINE_SIN * 0.2, z: b.z + MINE_COS * 0.2, r: 0.32 } : { x: b.x, z: b.z, r: campRadius(kind) + 0.02 };
+    const gap = (lx, lz) => Math.hypot(lx - main.x, lz - main.z) - main.r;   // till jordfläckens kant (minus: inne i den)
+    const edge = (lx, lz) => Math.min(...EDGE_N.map(([nx, nz]) => EDGE_R - (lx * nx + lz * nz)));
+    const m = softGround({
+      at: (lx, lz) => (hill ? 0.003 + hillSurface(i, x, z, lx, lz) : (duneAt.get(i)?.(lx, lz) ?? 0) + channelAt(i, lx, lz).h),
+      lift: hill ? 0.018 : 0.007, fine: hill || !!lines, ruined, seed: (i * 0.37) % 6,
+      keep: (lx, lz) => Math.min(0.17 - gap(lx, lz), lines ? distToLines(lines, lx, lz) - RIVER_W / 2 - 0.03 : 1),
+      lightAt: (lx, lz) => 1 - step(-0.3, 0, gap(lx, lz)),
+      cover: (lx, lz, n) => (1 - step(-0.1, 0.12, gap(lx, lz) + n * 0.05)) * step(0.01, 0.1, edge(lx, lz))
+        * (inHill ? 1 - step(0.03, 0.12, mineBump(lx - b.x, lz - b.z)) : 1),
+      sootAt: [[b.x, b.z, 0.2]],
+    });
+    m.position.set(x, LAND_TOP, z);
+    m.userData.fogTile = i;
+    m.userData.ownGeometry = true;   // tas bort med kartan (dispose)
+    group.add(m);
+  };
+
   // Förädlade rutor: en byggnad bredvid resursen (gård, tält med hägn, stuga, stenbrott, gruva)
   const boatBands = new Map();   // ruta → randen i fiskebåtens segel
   const campTops = new Map();   // ruta → där flaggan står på avsatsen
@@ -1103,14 +1127,17 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
     } else if (hill) {
       const c = campAt(i, x, z);
       const terrace = makeTerrace(c.r, (dx, dz) => hillSurface(i, x, z, c.x + dx, c.z + dz));
-      terrace.mesh.position.set(x + c.x, LAND_TOP + 0.003, z + c.z);
-      terrace.mesh.userData.fogTile = i;
-      group.add(terrace.mesh);
+      if (terrace.mesh) {
+        terrace.mesh.position.set(x + c.x, LAND_TOP + 0.003, z + c.z);
+        terrace.mesh.userData.fogTile = i;
+        group.add(terrace.mesh);
+      }
       building.position.set(x + c.x, LAND_TOP + 0.003 + terrace.height, z + c.z);
       campTops.set(i, { x: c.x + 0.14, y: building.position.y, z: c.z - 0.08 });
     }
     building.userData.fogTile = i;
     group.add(building);
+    if (!isSea(t)) addCampGround(i, x, z, kind, ruined);
   }
 
   // Tunna rutnätslinjer på land, så att rutorna går att räkna

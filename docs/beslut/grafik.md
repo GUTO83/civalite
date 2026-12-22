@@ -324,3 +324,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   större ombord på galär (`DECK_SCALE`). I kanot, eka och flotte är de lika stora som förut (`AFLOAT_SCALE` 1,2 av den mindre storleken).
   Enheten ombord har en egen hälsostapel (`addCargoHealthBar`) till vänster om sig; galärens är kvar till höger och är större även vid samma
   hälsa. Stapeln följer enhetens storlek, så i kanot är den oförändrad (8 % högre än galärens; Gustaf har fått frågan, inget beslut).
+- Gustafs val 2026-12-22 (v0.763): utvunna resurser och utbrända utvinningar står på samma mjuka jord som boningarna (`softGround` i render/ground.js,
+  delad med `townGround`; `addCampGround` i terrain.js) i stället för en jordplatta med skarp kant; utbrända har sot. Bara under byggnaden; bortvalt: även
+  under resursen. Stenbrottets grusplan är borttagen, gruvor i kullar har jorden framför öppningen, och avsatsen på kullar ritas bara där marken lutar.

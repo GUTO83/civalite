@@ -5,6 +5,7 @@ import * as THREE from "three";
 import { unitLook, settlementLook, peopleLook } from "./looks.js";
 import { COLORS, material, tone, PIECE_STENCIL } from "./palette.js";
 import { horseModel, HORSE_TOP } from "./resources.js";
+import { conformedHex, softGround, step } from "./ground.js";
 import { RESOURCES } from "../../shared/resources.js";
 
 export { PLAYER_COLORS } from "../../shared/game.js";
@@ -1223,54 +1224,6 @@ const SETTLEMENT_BUILDERS = {
   // tidiga antiken (Gustafs önskemål 2026-12-15): kalkvita hus med tegeltak och ett tempel med kolonner
   classical: (color, ground, size, river, ruined) => makeSettlement(color, ground, size, river, "classical", ruined),
 };
-// Sexkant (spetsen åt +z som rutorna) delad i små trianglar där varje hörn får markens höjd + lift (som hexSurface i markers.js)
-// skip(x, z): trianglar vars mitt ska utelämnas (där en flod rinner genom byn)
-// keep(x, z): > 0 där ytan ska finnas (null: överallt). Trianglar som korsar gränsen klipps längs den (punkten letas fram
-// på kanten), så att kanten mot t.ex. floden blir jämn i stället för taggig (Gustafs önskemål 2026-12-16).
-function conformedHex(r, rings, heightAt, lift, keep = null, perEdge = 4) {
-  const around = 6 * perEdge, xz = [[0, 0]];
-  const pt = (rad, t) => {
-    const k = Math.floor(t) % 6, f = t - Math.floor(t), a0 = Math.PI / 2 + k * Math.PI / 3, a1 = a0 + Math.PI / 3;
-    return [(Math.cos(a0) * (1 - f) + Math.cos(a1) * f) * rad, (Math.sin(a0) * (1 - f) + Math.sin(a1) * f) * rad];
-  };
-  for (let ring = 1; ring <= rings; ring++)
-    for (let n = 0; n < around; n++) xz.push(pt(r * ring / rings, n / perEdge));
-  const v = (ring, n) => (ring === 0 ? 0 : 1 + (ring - 1) * around + (n % around));
-  const val = xz.map(([x, z]) => (keep ? keep(x, z) : 1));
-  const pos = [];
-  const put = ([x, z]) => pos.push(x, heightAt(x, z) + lift, z);
-  // gränspunkten mellan en punkt som finns (a) och en som inte gör det (b)
-  const cut = (a, b) => {
-    let lo = a, hi = b;
-    for (let k = 0; k < 10; k++) {
-      const m = [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2];
-      if (keep(m[0], m[1]) > 0) lo = m; else hi = m;
-    }
-    return lo;
-  };
-  const tri = (p, q, s) => {
-    const ids = [p, q, s], inside = ids.map(i => val[i] > 0), n = inside.filter(Boolean).length;
-    if (n === 3) { ids.forEach(i => put(xz[i])); return; }
-    if (n === 0) return;
-    // vrid så att hörnen behåller sin ordning (samma framsida)
-    const ok = () => (n === 1 ? inside[0] : !inside[2]);   // n 1: A finns; n 2: C finns inte
-    while (!ok()) { ids.push(ids.shift()); inside.push(inside.shift()); }
-    const [A, B, C] = ids.map(i => xz[i]);
-    if (n === 1) { [A, cut(A, B), cut(A, C)].forEach(put); return; }   // bara A finns
-    const ab = cut(A, C), bc = cut(B, C);   // A och B finns, C inte
-    [A, B, bc].forEach(put); [A, bc, ab].forEach(put);
-  };
-  for (let ring = 0; ring < rings; ring++)
-    for (let n = 0; n < around; n++) {
-      if (ring === 0) { tri(0, v(1, n + 1), v(1, n)); continue; }
-      const a = v(ring, n), b = v(ring, n + 1), c = v(ring + 1, n), d = v(ring + 1, n + 1);
-      tri(a, b, c); tri(b, d, c);
-    }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-  geo.computeVertexNormals();
-  return geo;
-}
 // civ: spelarens civilisation (civilisationsspecifikt utseende, looks.js)
 // city.palisade: boningen har en pallisad (trämur runt sig). groundAt(lx, lz): markens höjd i en punkt
 // på rutan i förhållande till boningens mitt (kullar), så att muren står på marken.
@@ -1519,26 +1472,12 @@ const beam = (a, b, color, r = 0.009) => {
 // Den trampade marken under en boning (Gustafs val 2026-12-22; förut en enfärgad sexkant med skarp kant, som en platta): jorden
 // tonar ut i terrängen med en ojämn kant, skiftar lite i färg och är ljusare i mitten. ruined: sot runt de brända husen.
 // huts: husens platser [x, z, radie]. Genomskinligheten ligger i hörnens färg (r, g, b, a).
-const step = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
-const townNoise = (x, z) => 0.5 * Math.sin(x * 7.1 + z * 3.3 + 1) + 0.3 * Math.sin(z * 11.3 - x * 5.2) + 0.2 * Math.sin(x * 17 + z * 13.7 + 2);
-let townMat = null;   // delas mellan boningarna
 function townGround(at, river, fine, huts, ruined) {
-  const geo = conformedHex(0.98, fine ? 20 : 16, at, 0.018, river ? (x, z) => river(x, z) - (RIVER_CLEAR - 0.02) : null, fine ? 12 : 8);
-  const pos = geo.attributes.position, col = new Float32Array(pos.count * 4), c = new THREE.Color();
-  const base = new THREE.Color(tone(ruined ? sooty(C.trampled, 0.2) : C.trampled)), light = new THREE.Color(tone(C.path)), soot = new THREE.Color(tone(charred(C.trampled, 0.75)));
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i), z = pos.getZ(i), n = townNoise(x, z), rad = Math.hypot(x, z);
-    c.copy(base).multiplyScalar(0.94 + 0.1 * n);
-    if (ruined) c.lerp(soot, 0.6 * (1 - step(-0.1, 0.14, Math.min(...huts.map(([hx, hz, r]) => Math.hypot(x - hx, z - hz) - r)) + n * 0.06)));
-    else c.lerp(light, 0.35 * (0.5 + 0.5 * townNoise(x * 1.7 + 3, z * 1.7)) * (1 - step(0.1, 0.6, rad)));
-    col.set([c.r, c.g, c.b, 0.96 * (1 - step(0.62, 0.9, rad + n * 0.1)) * (1 - step(0.86, 0.96, rad))], i * 4);
-  }
-  geo.setAttribute("color", new THREE.BufferAttribute(col, 4));
-  townMat ??= material(0xffffff, "ground", { vertexColors: true, transparent: true, depthWrite: false });
-  const m = new THREE.Mesh(geo, townMat);
-  m.renderOrder = 1;   // efter terrängen, före gränser, sken och markeringar
-  m.receiveShadow = true;
-  return m;
+  return softGround({
+    at, fine, lift: 0.018, keep: river ? (x, z) => river(x, z) - (RIVER_CLEAR - 0.02) : null, ruined, sootAt: huts,
+    lightAt: (x, z) => 1 - step(0.1, 0.6, Math.hypot(x, z)),
+    cover: (x, z, n) => { const rad = Math.hypot(x, z); return (1 - step(0.62, 0.9, rad + n * 0.1)) * (1 - step(0.86, 0.96, rad)); },
+  });
 }
 export function makeSettlement(color, ground = null, size = 1, river = null, style = "huts", ruined = false) {
   const g = new THREE.Group();

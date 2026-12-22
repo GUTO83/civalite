@@ -28,6 +28,8 @@ murar men svag mot enheter), eftersom den blir klar först i KBDT. Regeländring
 **Kamerareglagen på iPhone:** fungerar sedan v0.731 (Gustaf 2026-12-22).
 
 **Gustaf har inte sagt hur det blev**
+- v0.763 mjuk mark under utvinningar, även utbrända: vald efter provbild, inte kommenterad i spelet.
+- v0.762 teknologiträdet visar alla eror, utan raden om antal: inte sett av Claude.
 - v0.761 smalare övergång mellan kustvatten och hav (`BLEND_P` 3,2): vald efter provbild, inte kommenterad i spelet.
 - v0.750–0.758: skott på civila, nya eror, teknologier, symboler och välkomstrutor: testade i koden, inte sedda i spelet av Claude.
 - v0.736 skuggorna borttagna för att spelet hackade på hans iPhone 16 (docs/prestanda.md): inte bekräftat att det blev mjukare.
