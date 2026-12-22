@@ -54,11 +54,15 @@ export const CIVS = {
   // Bysans (Gustafs önskemål 2026-12-22). Claudes val: boningsnamnen. Flaggan: patriarkalkorset i guld på purpur (Gustafs val)
   byzantium: { flag: `<rect width="24" height="24" fill="#5b1650"/><circle cx="12" cy="12" r="9.7" fill="none" stroke="#f2c230" stroke-width="1"/><path d="M12 4v16M8.7 8h6.6M6.5 12h11" fill="none" stroke="#f2c230" stroke-width="2"/>`,
     name: "Bysans", cityNames: ["Konstantinopel", "Thessalonike", "Nikaia", "Trapezunt", "Adrianopel", "Antiokia", "Efesos", "Smyrna", "Nikomedia", "Chalkedon",
-      "Mystras", "Monemvasia", "Korinth", "Aten", "Philippopolis", "Cherson", "Dyrrhachion", "Ikonion", "Amorion", "Attaleia"] },
+      "Mystras", "Monemvasia", "Kaisareia", "Serres", "Philippopolis", "Cherson", "Dyrrhachion", "Ikonion", "Amorion", "Attaleia"] },
   // Egypten (Gustafs önskemål 2026-12-22). Claudes val: boningsnamnen. Flaggan: ankh-korset i mörkblått på guld (Gustafs val)
   egypt: { flag: `<rect width="24" height="24" fill="#f2c230"/><g fill="none" stroke="#12335c" stroke-width="2.600"><path d="M12 12.500C9 10 7.800 8 7.800 6.200 7.800 3.800 9.700 2.500 12 2.500s4.200 1.300 4.200 3.700c0 1.800-1.200 3.800-4.200 6.300z"/></g><path d="M5.500 12h13v2.800h-13z M10.500 14h3L14 22h-4z" fill="#12335c"/>`,
     name: "Egypten", cityNames: ["Memfis", "Thebe", "Heliopolis", "Alexandria", "Abydos", "Giza", "Sakkara", "Amarna", "Elefantine", "Edfu",
       "Dendera", "Luxor", "Karnak", "Tanis", "Avaris", "Sais", "Bubastis", "Hermopolis", "Rosetta", "Kairo"] },
+  // Grekland (Gustafs önskemål 2026-12-22). Claudes val: boningsnamnen. Flaggan: ett antikt tempel i vitt på blått (Gustafs val)
+  greece: { flag: `<rect width="24" height="24" fill="#0d5eaf"/><g transform="translate(12 12) scale(.72) translate(-12 -11.9)"><g fill="#ffffff"><path d="M12 3.800L20 8.400H4z"/><path d="M4.300 8.900h15.4v1.3H4.300z"/><path d="M5.00 10.600h1.500v6.400h-1.500zM7.50 10.600h1.500v6.400h-1.500zM10.00 10.600h1.500v6.400h-1.500zM12.50 10.600h1.500v6.400h-1.500zM15.00 10.600h1.500v6.400h-1.500zM17.50 10.600h1.500v6.400h-1.500z"/><path d="M4.500 17.400h15v1.1h-15zM3.600 18.900h16.8V20H3.600z"/></g><path d="M12 5.300L17 8H7z" fill="#0d5eaf"/><circle cx="12" cy="6.900" r=".8" fill="#ffffff"/></g>`,
+    name: "Grekland", cityNames: ["Aten", "Sparta", "Korinth", "Argos", "Mykene", "Delfi", "Olympia", "Megara", "Rhodos", "Knossos",
+      "Marathon", "Eretria", "Chalkis", "Milet", "Syrakusa", "Epidauros", "Pella", "Patras", "Larissa", "Elis"] },
 };
 
 export const civName = id => CIVS[id]?.name ?? "";

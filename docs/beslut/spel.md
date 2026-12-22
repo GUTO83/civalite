@@ -283,3 +283,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   (Gustafs val). Claudes val: 20 boningsnamn.
 - Gustafs önskemål 2026-12-22 (v0.719): ny civilisation Egypten (`egypt`). Flaggan: ankh-korset i mörkblått på guld (Gustafs val).
   Claudes val: 20 boningsnamn.
+- Gustafs önskemål 2026-12-22 (v0.720): ny civilisation Grekland (`greece`). Flaggan: ett antikt tempel i vitt på blått (Gustafs val).
+  Claudes val: 20 boningsnamn; Bysans Korinth och Aten byttes mot Kaisareia och Serres.
