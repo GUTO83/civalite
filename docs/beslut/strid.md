@@ -225,3 +225,8 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   väljer man i anfallsrutan: Galären anfaller (närstrid, egen styrka, förvalt) eller Bågskytten skjuter (`deckChoice`; v0.744). På land bredvid
   skjuter alltid bågskytten, för dit kan galären inte gå. Claudes val: bågskyttens hälsa räknas, inget avdrag för vattnet och ingen ryttarbonus ombord; vanliga regler
   för fri sikt och kullar; galären tar ingen skada; skottet tar både galärens och bågskyttens förflyttning; även murar kan beskjutas. Galären försvarar sig med sin egen styrka.
+- Gustafs beslut 2026-12-22 (v0.745, regelversion 84): en galär med en krigare eller spjutman ombord kan anfalla land på rutan bredvid. Enheten
+  på däck strider med sin egen styrka och hälsa och sina bonusar som på land, men −25 % ("Från galär", `DECK_ATTACK`; i kanot −50 %); galärens
+  styrka räknas inte (`landerAt`). Som från kanot: enheten tar skadan, går i land om fienden faller, och behöver alla sina poäng. Claudes val:
+  galären tar ingen skada och klarar sig om enheten faller, behöver minst 1 poäng och har 0 kvar efteråt; murar och boningar går att anfalla.
+  Mål på vattnet anfaller galären själv, som förut.

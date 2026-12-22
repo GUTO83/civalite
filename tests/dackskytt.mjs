@@ -84,4 +84,48 @@ assert.ok(!can(game(foe("warrior", nearLand), { v: 83 }), nearLand), "v83: galä
   const { event } = attack(st, farLand);
   assert.ok(event.payload.ranged && event.payload.wall.damage >= w.damage[0] && event.payload.wall.damage <= w.damage[1]);
 }
-console.log("bågskytt på däck: OK");
+
+// Krigare och spjutman på däck (Gustafs beslut 2026-12-22): anfaller land bredvid med sin egen styrka, −25 % från galär
+for (const cargo of ["warrior", "spearman"]) {
+  const st = game(foe("warrior", nearLand), { cargo }), p = predict(st, nearLand), own = st.units[1];
+  assert.ok(can(st, nearLand), `${cargo} från däck`);
+  assert.ok(!p.ranged && !p.unharmed && p.fighter.type === cargo && p.attacker.base === unitStrength(own, st));
+  assert.deepEqual(p.attacker.bonuses, [{ name: "Från galär", value: -0.25 }]);
+  assert.equal(p.attacker.strength, unitStrength(own, st) * 0.75);
+  // samma anfall från kanot: −50 %
+  const canoe = { ...st, units: [{ ...own, aboard: undefined }, st.units[2]] }, { q, r } = g.coord(nearLand);
+  assert.equal(predictAttack(canoe, canoe.units[0], q, r).attacker.strength, unitStrength(own, st) * 0.5);
+  const { state, event } = attack(st, nearLand), ship = state.units.find(u => u.id === 1), man = state.units.find(u => u.id === 2);
+  assert.ok(unitHp(ship) === 10 && ship.mp === 0 && g.index(ship.q, ship.r) === mid, "galären oskadd och kvar");
+  assert.ok(man.mp === 0 && man.aboard === 1 && 10 - unitHp(man) === event.payload.toAttacker, "enheten tog skadan, kvar ombord");
+  assert.ok(event.payload.attacker.id === 2 && event.payload.ship.id === 1);
+}
+{ // fienden faller: enheten går i land, galären stannar
+  const { state, event } = attack(game(foe("warrior", nearLand, { hp: 1 }), { cargo: "warrior" }), nearLand);
+  const man = state.units.find(u => u.id === 2), ship = state.units.find(u => u.id === 1);
+  assert.ok(event.payload.moved && man.aboard === undefined && g.index(man.q, man.r) === nearLand && g.index(ship.q, ship.r) === mid);
+}
+{ // enheten faller: galären klarar sig
+  let died = 0;
+  for (let combats = 0; combats < 40; combats++) {
+    const { state, event } = attack({ ...game(foe("spearman", nearLand), { cargo: "warrior", hp: 1 }), combats }, nearLand);
+    if (event.payload.attackerDied) { died++; assert.ok(!state.units.some(u => u.id === 2) && unitHp(state.units.find(u => u.id === 1)) === 10); }
+  }
+  assert.ok(died, "enheten föll aldrig");
+}
+{ // en boning utan mur: försvararen faller, enheten går in och får välja; med mur: muren tar emot
+  const cities = [{ id: 9, owner: 1, name: "X", ...g.coord(nearLand), size: 1, territory: [nearLand] }];
+  const { state } = attack(game(foe("warrior", nearLand, { hp: 1 }), { cargo: "warrior", cities }), nearLand);
+  assert.ok(state.pendingCapture?.tile === nearLand);
+  const walled = game(null, { cargo: "warrior", cities: [{ ...cities[0], buildings: ["palisade"] }] }), { q, r } = g.coord(nearLand);
+  assert.deepEqual(predictWall(walled, walled.units[0], q, r).attacker.bonuses, [{ name: "Från galär", value: -0.25 }]);
+  assert.equal(unitHp(attack(walled, nearLand).state.units.find(u => u.id === 2)), 10);
+}
+// spjutmannen har sin bonus mot häst, som på land
+assert.ok(predict(game(foe("warrior", nearLand, { gear: { horse: { ready: true } } }), { cargo: "spearman" }), nearLand).attacker.bonuses.some(b => b.name === "Mot häst"));
+// går inte: version 83, galären eller enheten utan förflyttning, två rutor bort, eller mål på vattnet (då strider galären)
+for (const [st, i] of [[game(foe("warrior", nearLand), { cargo: "warrior", v: 83 }), nearLand], [game(foe("warrior", nearLand), { cargo: "warrior", mp: 0 }), nearLand],
+  [game(foe("warrior", farLand), { cargo: "warrior" }), farLand]]) assert.ok(!can(st, i));
+{ const st = game(foe("warrior", nearLand), { cargo: "warrior" }); st.units[1].mp = 1; assert.ok(!can(st, nearLand), "enheten måste ha alla poäng, som från kanot"); }
+assert.equal(predict(game(foe("warrior", near), { cargo: "warrior" }), near).fighter.type, "galley");
+console.log("enheter på däck: OK");

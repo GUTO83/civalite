@@ -76,7 +76,8 @@ import { GAME_TEMPOS } from "./players.js";
 //  45: hästar ger +1 produktion till boningen om den har minst en, som trä (productionRules i resources.js;
 //      Gustafs beslut 2026-12-17; version 44: hästar gav ingen produktion)
 //  84: en galär med en bågskytt ombord kan skjuta på upp till två rutors håll med bågskyttens distansstyrka och hälsa (shooterAt
-//      i combat.js; Gustafs beslut 2026-12-22). Mot en enhet på vattnet på rutan bredvid väljer man: skjuta, eller närstrid som förut
+//      i combat.js; Gustafs beslut 2026-12-22). Mot en enhet på vattnet på rutan bredvid väljer man: skjuta, eller närstrid som förut.
+//      En krigare eller spjutman ombord kan anfalla land på rutan bredvid från galären, med −25 % (landerAt)
 //  83: en landenhet på en vattenruta (kanot, eka) läker inte heller, inte ens i egen hamn (Gustafs beslut 2026-12-22; version 82: +1
 //      inom egen, väns eller allierads gräns)
 //  82: en landenhet ombord på ett skepp läker inte alls, inte heller i egen hamn; den måste gå i land (Gustafs beslut 2026-12-22;
@@ -3072,7 +3073,7 @@ export function replayFor(events, seat) {
       if (p.warTo === seat) out.push({ id: e.id, seat: e.seat, type: "attacked", war: true });   // anfallen inom gränsen: krig
       if (!Array.isArray(p.seenBy) || !p.seenBy.includes(seat)) continue;
       out.push({ id: e.id, seat: e.seat, type: "attack", attacker: p.attacker, at: p.at, defender: p.defender, civilians: p.civilians ?? [],
-        attackerDied: p.attackerDied, defenderDied: p.defenderDied, moved: p.moved, ranged: !!p.ranged, ...(p.wall ? { wall: p.wall } : {}),
+        attackerDied: p.attackerDied, defenderDied: p.defenderDied, moved: p.moved, ranged: !!p.ranged, ...(p.ship ? { ship: p.ship } : {}), ...(p.wall ? { wall: p.wall } : {}),
         // den anfallnas ägare: skadan den egna figuren tog och skadan den gav anfallaren (Gustafs önskemål 2026-12-06)
         ...(p.defender?.owner === seat ? { yourDamage: p.toDefender, dealtDamage: p.toAttacker, ...(p.razeStopped ? { razeStopped: true } : {}), ...(p.fortifyStopped ? { fortifyStopped: true } : {}) } : {}) });
       continue;

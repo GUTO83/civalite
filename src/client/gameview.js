@@ -17,7 +17,7 @@ import { reachableTiles, movesLeft, maxMoves, UNIT_TYPES, tileYields, tileMoveCo
   foundCityProblem, cityYields, cityTerritory, borderOwners, citySize, CITY_NAME_MAX, buildTurnsLeft, speedFactor,
   improveProblem, IMPROVE_ROUNDS, researchPerRound, maxHp, unitHp, isFortified, fortifyProblem, fortifiesAtOnce, canAct, FORTIFY_BONUS, EQUIPMENT, equipTech, equipProblem, transferTargets, unitStrength, unitRangedStrength, unitHomeCity, resourcesOnTile,
   theUnit, theUnitCap, REPAIR_STEP_RULES, WALL_RULES, wallOf, wallHp, wallMax, wallStrength, BUILDINGS as WALL_INFO, REPAIRS, BARE_CENTER_RULES, freshWaterFood, HARBOR_LINK_RULES, BUREAUCRACY, bureaucracyPer, BUREAUCRACY_RULES, roadProblem, hasRoad, rulesAtLeast, unitBusy, enemyZocTiles, ROAD_ROUNDS, BUILDABLE, buildIcon, buildRequires, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, buildInfo, fortProblem, FORT_ROUNDS, bridgeProblem, destroyFortProblem, razeRelationRisks, improvementOwner, moveRelationRisks, attackRelationRisks, pillageProblem, pillageRelationRisks, isRanged, RELATION_NAMES, diplomacyChoices, diplomacyChoice, diplomacyDelayed, hasPassage, enemyOccupied, isCapital, foundRelationRisks, expandRelationRisks, improvementCity, cityResources, cityFood, unitUpkeep, foundedUpkeep, harborProblem, HARBOR_ROUNDS, destroyHarborProblem, harborShore, harborShores, harborOwner, replacedWall, BUILDINGS, FORT_KINDS, fortKind, BRIDGE_KINDS, bridgeKind } from "../shared/game.js";
-import { attackTargets, predictAttack, predictWall, shooterAt, deckArcher, deckChoice } from "../shared/combat.js";
+import { attackTargets, predictAttack, predictWall, shooterAt, landerAt, deckArcher, deckFighter, deckChoice, DECK_ATTACK } from "../shared/combat.js";
 import { renderAttackWindow, renderWallAttack } from "./attackwindow.js";
 import { terrainInfo, FEATURES, isSea } from "../shared/terrain.js";
 import { resourceInfo, tileResources, RESOURCES, resourceVisible } from "../shared/resources.js";
@@ -1263,9 +1263,11 @@ function drawHud() {
     details.push(Object.assign(document.createElement("span"), { textContent: `Last ${aboard.length} av ${ut.cargo ?? 0} landenhet${(ut.cargo ?? 0) === 1 ? "" : "er"}`
       + (aboard.length ? ` (${aboard.map(u => (UNIT_TYPES[u.type]?.name ?? "enhet").toLowerCase()).join(", ")})` : "") }));
   }
+  const landing = deckFighter(pv, unit);   // krigare eller spjutman på däck
+  if (landing) details.push(Object.assign(document.createElement("span"), { textContent: `${theUnitCap(landing)} ombord anfaller land bredvid: styrka ${unitStrength(landing, pv)}, −${-DECK_ATTACK * 100} % från galär` }));
   if (pendingAttack?.unitId === unit.id && !replaying) showAttackWindow(unit); else if (!$("attackWindow").hidden) $("attackWindow").hidden = true;
   details.push(hint);
-  if (myTurn() && shown.attacks?.size) details.push(Object.assign(document.createElement("span"), { className: "hint", textContent: (usingMouse ? "Högerklicka" : "Tryck") + (isRanged(unit) ? " på en röd ruta för att skjuta – bågskytten tar ingen skada." : deck ? " på en röd ruta för att anfalla. Bågskytten skjuter utan att galären skadas; mot ett skepp eller en båt på rutan bredvid väljer du om galären eller bågskytten anfaller." : " på en röd ruta för att anfalla.") }));
+  if (myTurn() && shown.attacks?.size) details.push(Object.assign(document.createElement("span"), { className: "hint", textContent: (usingMouse ? "Högerklicka" : "Tryck") + (isRanged(unit) ? " på en röd ruta för att skjuta – bågskytten tar ingen skada." : deck ? " på en röd ruta för att anfalla. Bågskytten skjuter utan att galären skadas; mot ett skepp eller en båt på rutan bredvid väljer du om galären eller bågskytten anfaller." : landing ? ` på en röd ruta för att anfalla. På land strider ${theUnit(landing)} och går i land om fienden faller.` : " på en röd ruta för att anfalla.") }));
   // Lilla rutan: typen och hemboningen (med en infosymbol) samt knapparna, varje knapp med sin egen
   // infosymbol (Gustafs beslut 2026-12-04). Förklaringar utan knapp hamnar i den stora rutan.
   hideInfoPop();
@@ -1429,7 +1431,8 @@ function showAttackWindow(unit) {
       const military = prediction.military;
       // vilka som står på rutan, för "Du förstörde …" efteråt (Gustafs önskemål 2026-12-13)
       const targets = wall && !military ? [] : [military, ...(prediction.civilians ?? [])].filter(Boolean).map(u => ({ id: u.id, type: u.type, owner: u.owner, home: u.home }));
-      shown.attackFrom = { unitId: a.unitId, hp: unitHp(unit), enemy: military?.id ?? null, enemyType: military?.type, targets };
+      const own = !shoot && landerAt(shown.data.view, unit, a.q, a.r);   // enheten på däck strider: dess skada i beskedet
+      shown.attackFrom = { unitId: own ? own.id : a.unitId, hp: unitHp(own || unit), enemy: military?.id ?? null, enemyType: military?.type, targets };
       lungeOwn(a.unitId, a.q, a.r, shoot);
       actions.onAttack(a.unitId, a.q, a.r, shoot);
     };
@@ -2837,6 +2840,11 @@ async function lungeOwn(unitId, q, r, byArcher = false) {   // byArcher: bågsky
   const target = nearX(standPoint([q, r]), model.position.x);
   const unit = shown.data.view.units.find(u => u.id === unitId);
   if (unit && shooterAt(shown.data.view, unit, q, r, byArcher)) await shoot(model, target, makeArrow(), view.scene);
+  else if (unit && landerAt(shown.data.view, unit, q, r)) {   // enheten på däck gör utfallet, inte skeppet
+    let own = null;
+    model.traverse(o => { if (o.userData.cargo) own ??= o; });
+    if (own) { shown.pieces.attach(own); await lunge(own, target); } else await lunge(model, target);
+  }
   else await lunge(model, target);
   headings.set(headingKey(unitId), model.rotation.y);   // står kvar vänd mot fienden
   const pending = walking.pending;
@@ -2861,7 +2869,7 @@ async function playReplay() {
   token.release = id => { const m = token.kept.get(id); if (m) { m.removeFromParent(); token.kept.delete(id); } };
   // figurer som går eller strider i uppspelningen visas först när det är deras tur
   const involved = list.flatMap(e => (e.type === "move" ? [e.unit.id]
-    : e.type === "attack" ? [e.attacker.id, e.defender?.id, ...(e.civilians ?? []).map(c => c.id)] : []));
+    : e.type === "attack" ? [e.attacker.id, e.ship?.id, e.defender?.id, ...(e.civilians ?? []).map(c => c.id)] : []));
   drawUnits(new Set(involved.filter(id => id != null)), token.hiddenCities);
   drawHud();
 
@@ -2963,8 +2971,12 @@ async function showAttack(ev, token) {
   await glide(point(), view.controls.target.clone(), cam, 500, token, { follow: followCam });
   if (token.stopped) return;
   const shared = ev.defender && ev.civilians?.length;
-  for (const id of [ev.attacker.id, ev.defender?.id, ...(ev.civilians ?? []).map(c => c.id)]) token.release(id);   // kvarstående figurer ersätts
+  for (const id of [ev.attacker.id, ev.ship?.id, ev.defender?.id, ...(ev.civilians ?? []).map(c => c.id)]) token.release(id);   // kvarstående figurer ersätts
+  // anfall från galärens däck (regelversion 84): skeppet står kvar och enheten gör utfallet från däcket
+  const ship = ev.ship ? place(ev.ship, ev.attacker.from) : null;
+  if (ship) { const old = []; ship.traverse(o => { if (o.userData.cargo) old.push(o); }); for (const o of old) o.removeFromParent(); nearX(ship.position, cam.x); }
   const attacker = place(ev.attacker, ev.attacker.from ?? ev.at);
+  if (ship) { setAfloat(attacker, false); putAboard(ship, attacker); ship.updateMatrixWorld(true); view.scene.attach(attacker); }
   const defender = ev.defender ? place(ev.defender, ev.at, shared ? -0.34 : 0) : null;
   const civilians = (ev.civilians ?? []).map(c => place(c, ev.at, ev.defender ? 0.34 : 0));
   for (const m of [attacker, defender, ...civilians]) if (m) nearX(m.position, cam.x);
@@ -2977,6 +2989,7 @@ async function showAttack(ev, token) {
   const fallen = [...(ev.defenderDied || !ev.defender ? [defender] : []), ...(ev.attackerDied ? [attacker] : []),
     ...(ev.defenderDied || !ev.defender) && !ev.ranged ? civilians : []].filter(Boolean);
   await Promise.all(fallen.map(m => sinkAway(m, token)));
+  if (ship && ev.moved && !ev.attackerDied) { attacker.scale.setScalar(unitSize(attacker)); const foot = attacker.getObjectByName("base"); if (foot) foot.visible = true; }
   if (ev.moved && !ev.attackerDied && !token.stopped) await stepTo(attacker, nearX(standPoint(ev.at), attacker.position.x), token);
   // hälsan de har nu (de kan ha tagit skada eller läkt senare, men det är den bästa gissningen)
   for (const m of [attacker, defender]) {
