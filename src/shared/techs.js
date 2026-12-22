@@ -134,6 +134,10 @@ export const TECHS = {
   // Går att forska på när man har 80 % av tidiga antiken. Ingen effekt än; kostnad 60: Claudes förslag (mer än bronsålderns dyraste).
   ironworking: { era: "iron", name: "Järnsmide", cost: 60, requires: [], fromRules: 80,
     icon: SMITH_ICON },
+  // Riddarskap (Gustafs önskemål 2026-12-22, regelversion 88): medeltidens första teknologi, ingen effekt än. Kostnad 80: Claudes förslag.
+  // Symbol: riddarhjälm (Gustafs val 2026-12-22)
+  chivalry: { era: "medieval", name: "Riddarskap", cost: 80, requires: [], fromRules: 88,
+    icon: `<path d="M5 5.5Q12 .5 19 5.5V15q-1 5.500-7 7.500Q6 20.500 5 15z" fill="currentColor"/><path d="M6.300 9.800h4.700M13 9.800h4.700" stroke="rgba(17,27,38,.85)" stroke-width="1.700" stroke-linecap="round"/><path d="M12 3.500V21" stroke="rgba(17,27,38,.85)" stroke-width="1.100"/><g fill="rgba(17,27,38,.85)"><circle cx="8.500" cy="14" r=".8"/><circle cx="8.500" cy="17" r=".8"/><circle cx="15.500" cy="14" r=".8"/><circle cx="15.500" cy="17" r=".8"/></g>` },
 };
 
 // Teknologierna varje spelare har från början: Tidiga redskap från regelversion 25 (Gustafs beslut 2026-12-14), förut

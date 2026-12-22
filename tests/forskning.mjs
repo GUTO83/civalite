@@ -206,6 +206,10 @@ console.log({ games, learned, bad, leaks });
   for (const t of early) if (playerEra(early.filter(x => x !== t), 87) === "medieval") wrong.push(`medeltiden utan ${t}`);
   if (playerEra([], 87) !== "stone") wrong.push("start i stenåldern");
   if (availableTechs(early, 87).length) wrong.push("inga teknologier kvar att forska på");
+  // Riddarskap (regelversion 88): går att forska på först i medeltiden, och är man klar är man kvar där
+  if (availableTechs(early, 88).join() !== "chivalry") wrong.push("Riddarskap ska vara enda valet i medeltiden");
+  if (availableTechs(early.slice(0, -1), 88).includes("chivalry")) wrong.push("Riddarskap före medeltiden");
+  if (playerEra([...early, "chivalry"], 88) !== "medieval") wrong.push("kvar i medeltiden efter Riddarskap");
   for (const w of wrong) console.log("FEL:", w);
   console.log(`medeltiden: bad ${wrong.length}`);
   if (wrong.length) process.exit(1);

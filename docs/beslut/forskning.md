@@ -126,3 +126,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   stenåldern, bronsåldern och järnåldern (`ALL_BEFORE`, `needsAllBefore` i techs.js), alltså inte vid 80 % och utan inträdesteknologi. Den har
   inga teknologier och ingen effekt än; utseende och bonusar är som i antiken. En ruta välkomnar spelaren. Claudes val: i teknologiträdet står
   "alla för medeltiden" vid järnåldern, och medeltiden får ingen egen kolumn förrän den har teknologier.
+- Gustafs beslut 2026-12-22 (v0.752, regelversion 88): medeltidens första teknologi Riddarskap (`chivalry`), tom tills vidare, symbol riddarhjälm
+  (hans val bland fyra). Går att forska på så fort man är i medeltiden. Kostnad 80 är Claudes förslag.
