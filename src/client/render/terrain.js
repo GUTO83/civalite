@@ -7,7 +7,7 @@ import { makeRng } from "../../shared/rng.js";
 import { terrainInfo, isSea, FEATURES } from "../../shared/terrain.js";
 import { resourceInfo } from "../../shared/resources.js";
 import { makeResourceModel, makeImprovementMarker, makeTerrace, campRadius, isMine, MINE_TURN, makeMineOpening } from "./resources.js";
-import { makeFishingBoat } from "./models.js";
+import { makeFishingBoat, bothSides } from "./models.js";
 import { COLORS, tone, material } from "./palette.js";
 
 const T = COLORS.terrain;   // färger i palette.js
@@ -1054,6 +1054,7 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
   }
 
   // Förädlade rutor: en byggnad bredvid resursen (gård, tält med hägn, stuga, stenbrott, gruva)
+  const boatBands = new Map();   // ruta → randen i fiskebåtens segel
   const campTops = new Map();   // ruta → där flaggan står på avsatsen
   const builtTiles = [...Object.keys(map.improvements ?? {}), ...Object.keys(map.pillaged ?? {}).filter(k => !map.improvements?.[k])];
   for (const k of builtTiles) {
@@ -1067,6 +1068,7 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
     const b = spotsAt(i).build;   // bort från en flod
     building.position.set(x + b.x, standHeight(t), z + b.z);
     if (b !== BUILD_AT) campTops.set(i, { x: b.x + 0.14, y: standHeight(t), z: b.z - 0.08 });   // flaggan följer med
+    if (kind === "boat" && !ruined) boatBands.set(i, building.getObjectByName("band"));
     // på en kulle: på en avsats i kullen (campAt; Gustafs önskemål 2026-12-19; förut på den lägsta punkten,
     // så att byggnaden sjönk in i kullen)
     if (inHill) {
@@ -1177,6 +1179,15 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
     riverWidth: RIVER_W,
     // flaggans plats vid en förädling på en kulle (x, z från rutans mitt, y = höjden), eller null
     campFlag: i => campTops.get(i) ?? null,
+    // Fiskebåtens rand i ägarens färg, även i dunkel. Ger false om rutan inte har någon fiskebåt
+    paintBoat: (i, color) => {
+      const band = boatBands.get(i);
+      if (!band) return false;
+      const dark = band.userData.litMaterial && band.material !== band.userData.litMaterial;
+      band.userData.litMaterial = bothSides(color);
+      band.material = dark ? darkMaterial(band.userData.litMaterial) : band.userData.litMaterial;
+      return true;
+    },
     hillHeight(i, lx, lz) {
       if (duneAt.has(i)) return LAND_TOP + duneAt.get(i)(lx, lz);   // markeringar och gränser följer sandvågorna
       if (!isHillTile(i)) return null;

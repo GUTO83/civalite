@@ -664,6 +664,7 @@ function drawUnits(hidden = null, hiddenCities = null) {
     const i = Number(k), owner = improvementOwner(owners, i);
     // på vattnet bara fiskebåten (Gustafs önskemål 2026-12-09)
     if (owner == null || pv.map.terrain[i] == null || (terrainInfo(pv.map.terrain[i])?.sea && resourceInfo(pv.map.improvements[k])?.improvement !== "boat")) continue;
+    if (shown.terrain.paintBoat(i, colorOf(owner))) continue;   // fiskebåten: randen i seglet i stället för en flagga (Gustafs önskemål 2026-12-22)
     const { q, r } = gridOf(pv.map).coord(i), { x, z } = tilePos(q, r), lx = 0.36, lz = -0.42;
     const camp = shown.terrain.campFlag(i), h = shown.terrain.hillHeight(i, lx, lz), flag = makeFlag(colorOf(owner));
     flag.position.set(x + (camp?.x ?? lx), camp?.y ?? h ?? standY(q, r), z + (camp?.z ?? lz));

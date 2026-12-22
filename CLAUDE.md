@@ -21,13 +21,15 @@ Struktur, terräng, driftsättning i detalj och nästa steg: README.md (läs bar
   Sonnet: utseende, texter, knappar, animationer, tydliga fel. Opus: regelversioner, strid, kartgenerering, svåra fel, prestanda.
 - Spara förbrukning: korta svar, skriv inte ut hela filer, få skärmbilder, inga extra prov i
   Node/jsdom vid små ändringar i utseende och text.
-  Inga skärmbilder (huvudlös Chrome) om Gustaf inte ber om det, eller en enda när ett utseende ska godkännas.
+  Inga skärmbilder (huvudlös Chrome) om Gustaf inte ber om det, utom bildförslagen när grafik ändras (se Grafik nedan).
   Läs smala utdrag (grep/sed -n) i stället för hela filer; vänta in Actions i samma kommando som pushen.
   En chatt per funktion: lämna över via docs/lage.md när en funktion är klar.
 - Sjösättning (Gustafs beslut 2026-12-02): när testerna går igenom läggs ändringen direkt på main
   utan att fråga. Räkna upp versionen (`id="version"` i index.html, v0.196 → v0.197 …) i varje
   commit, vänta in GitHub Actions (`gh run list`) och säg vilken version som ska synas.
   Radering av data och annat som inte går att ångra: fråga först.
+- Grafik (Gustafs beslut 2026-12-22): visa alltid ett bildförslag och vänta på hans ja innan en ändring i grafiken läggs på main,
+  även små ändringar. Gäller före regeln om sjösättning utan att fråga.
 - Regelversion (Gustafs beslut 2026-12-09): allt går till main, även regeländringar, men en regeländring som
   skulle störa pågående spel gäller bara spel med ny regelversion. Höj `RULES_VERSION` i src/shared/game.js
   (skriv vad versionen innebär i kommentaren där) och skydda det nya med `rulesAtLeast(state, N)`; äldre spel

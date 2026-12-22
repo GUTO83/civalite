@@ -87,6 +87,9 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   (`makeFishingBoat` i render/models.js) med nätkorgen kvar, i alla eror. Claudes val: brun insida, inte spelarens färg (flaggan
   visar ägaren); mast och segel borta; en förstörd är svedd och utan korg.
 - Gustafs önskemål 2026-12-22 (v0.707): fiskets eka har också ett litet segel och ett nät ut över sidan.
+- Gustafs val 2026-12-22 (v0.708, ersätter v0.707): fiskebåten omritad: ekan med bredsidan mot kameran, ett trekantigt segel diagonalt ut
+  över relingen, ett nät med flöten ut i vattnet och en korg med fångst. Förstörd: avbruten och sjunken, bara för och akter sticker upp.
+  Ingen flagga: randen i seglet har ägarens färg (`paintBoat` i terrain.js).
 - Gustafs beslut 2026-12-05 (v0.191): en liten flagga i ägarens färg står bredvid förädlingens byggnad på varje förädlad ruta (tunn stång
   med en vimpel; `makeFlag` i models.js). Ägaren är boningen rutan ger sin resurs till (`improvementOwner`); andra spelares flaggor syns
   också. Följer kullar.

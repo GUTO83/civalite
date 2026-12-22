@@ -114,39 +114,98 @@ function canoeBase(eka = false, color = null) {
   g.add(outer, inner, rim);
   return g;
 }
-// Fiskebåten på en utvunnen fisk (Gustafs önskemål 2026-12-22): samma eka som stridande enheter har från tidiga antiken,
-// med ett litet segel, en nätkorg och ett nät ut över sidan. ruined: svedd, utan segel, korg och nät. Insidans material delas mellan båtarna, så att dunklet inte sparar ett nytt per karta.
-let fishInside = null;
-export function makeFishingBoat(ruined = false) {
-  const g = canoeBase(true), inner = g.children[1];
-  inner.material.dispose();
-  fishInside ??= Object.assign(material(EKA.inside, "figure").clone(), { side: THREE.BackSide });
-  inner.material = fishInside;
-  const bar = (w, h, d, color, x, y, z) => { const m = part(new THREE.BoxGeometry(w, h, d), color, x, y, z); g.add(m); return m; };
-  if (ruined) bar(0.014, 0.12, 0.014, F.wood, 0, 0.13, -0.04).rotation.z = 0.35;   // avbränd mast
-  else {
-    bar(0.012, 0.27, 0.012, F.wood, 0, 0.2, -0.04);         // mast
-    bar(0.15, 0.01, 0.01, F.wood, 0, 0.31, -0.028);         // rå
-    bar(0.135, 0.13, 0.006, 0xeae3cf, 0, 0.237, -0.026);    // segel
-    g.add(part(new THREE.CylinderGeometry(0.045, 0.038, 0.055, 6), COLORS.building.hay, 0, 0.055, 0.12));   // nätkorg
-    // nätet: från relingen ut i vattnet, maskor av smala trådar med flöten längst ut
-    const net = new THREE.Group();
-    const thread = (w, d, x, z) => net.add(part(new THREE.BoxGeometry(w, 0.005, d), 0xd8cfae, x, 0, z));
-    for (let k = 0; k <= 4; k++) thread(0.17, 0.005, 0.085, -0.1 + k * 0.05);
-    for (let k = 0; k <= 4; k++) thread(0.005, 0.2, 0.005 + k * 0.042, 0);
-    for (let k = 0; k <= 2; k++) net.add(part(new THREE.BoxGeometry(0.022, 0.018, 0.022), COLORS.building.hay, 0.17, 0.004, -0.1 + k * 0.1));
-    net.position.set(0.11, 0.075, -0.02);
-    net.rotation.z = -0.38;
-    g.add(net);
+// Fiskebåten på en utvunnen fisk (Gustafs önskemål 2026-12-22): samma eka som stridande enheter har från tidiga antiken, med ett
+// buktande snedsegel längs båten, en korg med fångst och ett nät som hänger från relingen ut i vattnet, där flöten håller det
+// i en båge. Seglet står diagonalt ut över relingen. Ligger med bredsidan mot kameran, så att segel och nät syns. ruined: svedd,
+// avbruten på mitten och sjunken, så att bara för och akter sticker upp ur vattnet.
+const FISHING = { sail: 0xf0e4cc, band: 0xcdb98a, net: 0xe6d9b4, float: 0xd9782f, fish: 0xc3d0d6 };
+const twoSided = new Map();   // delas mellan båtarna, så att dunklet inte sparar nya material för varje karta
+export const bothSides = color => twoSided.get(color) ?? twoSided.set(color, Object.assign(material(color, "figure").clone(), { side: THREE.DoubleSide })).get(color);
+// Yta av ett rutnät: at(u, v) ger punkten, u och v från 0 till 1
+function sheet(at, nu, nv, color, u0 = 0, u1 = 1, v0 = 0, v1 = 1) {
+  const pos = [], idx = [];
+  for (let i = 0; i <= nu; i++) for (let k = 0; k <= nv; k++) pos.push(...at(u0 + (u1 - u0) * i / nu, v0 + (v1 - v0) * k / nv).toArray());
+  for (let i = 0; i < nu; i++) for (let k = 0; k < nv; k++) {
+    const q = i * (nv + 1) + k;
+    idx.push(q, q + nv + 1, q + 1, q + 1, q + nv + 1, q + nv + 2);
   }
-  g.traverse(m => {
-    if (!m.isMesh) return;
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  return new THREE.Mesh(geo, bothSides(color));
+}
+const rod = (from, to, r, color) => {
+  const d = to.clone().sub(from), m = part(new THREE.CylinderGeometry(r * 0.8, r, d.length(), 6), color);
+  m.position.copy(from).addScaledVector(d, 0.5);
+  m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
+  return m;
+};
+export function makeFishingBoat(ruined = false) {
+  const g = new THREE.Group(), V = (x, y, z) => new THREE.Vector3(x, y, z);
+  const addHull = () => {
+    const hull = canoeBase(true);
+    hull.children[1].material.dispose();
+    hull.children[1].material = bothSides(EKA.inside);
+    g.add(hull);
+    return hull;
+  };
+  if (ruined) {   // två lutande skrov: resten av vart och ett ligger under vattenytan
+    const bow = addHull(), stern = addHull();
+    bow.rotation.set(-0.8, 0.15, 0.14, "YXZ"); bow.position.set(0.02, -0.155, 0.06);
+    stern.rotation.set(0.75, -0.25, -0.2, "YXZ"); stern.position.set(-0.02, -0.12, -0.06);
+  } else {
+    addHull();
+    g.add(part(new THREE.BoxGeometry(0.2, 0.012, 0.05), EKA.rim, 0, 0.075, -0.13));   // toft
+    // mast och ett trekantigt segel: halsen i fören, skotet vid aktern, toppen vid masten
+    const swing = p => p.sub(V(0, 0, 0.06)).applyAxisAngle(V(0, 1, 0), 0.6).add(V(0, 0, 0.06));   // seglet vridet kring masten
+    const tack = swing(V(0, 0.17, 0.29)), top = swing(V(0, 0.6, 0.02)), clew = swing(V(0, 0.18, -0.27));
+    g.add(rod(V(0, 0, 0.06), V(0, 0.56, 0.06), 0.011, F.wood));
+    g.add(rod(tack.clone().lerp(top, -0.06), tack.clone().lerp(top, 1.06), 0.009, F.wood));   // rå längs förkanten
+    const sail = (u, v) => {   // u: från rån till akterkanten, v: nedifrån och upp
+      const p = tack.clone().lerp(clew, u).lerp(top, v);
+      p.x += 0.1 * Math.sin(Math.PI * u) * Math.sin(Math.PI * Math.min(1, v * 0.8 + 0.2)) + 0.012;
+      return p;
+    };
+    g.add(sheet(sail, 10, 4, FISHING.sail, 0, 1, 0, 0.3), sheet(sail, 10, 3, FISHING.band, 0, 1, 0.3, 0.48), sheet(sail, 10, 6, FISHING.sail, 0, 1, 0.48, 1));
+    // korg med fångst i fören
+    g.add(part(new THREE.CylinderGeometry(0.055, 0.043, 0.07, 8), COLORS.building.hay, 0, 0.07, 0.15));
+    for (const [x, z, ry] of [[-0.018, 0.14, 0.4], [0.016, 0.165, 1.5], [0.012, 0.13, 2.5]]) {
+      const f = part(new THREE.IcosahedronGeometry(0.026, 0), FISHING.fish, x, 0.112, z, 0, ry, 0);
+      f.scale.set(0.55, 0.55, 1.4);
+      g.add(f);
+    }
+    // nätet: u längs relingen, v från relingen ut till flötena; trådarna går på snedden i rutor
+    const net = (u, v) => {
+      const a = (u - 0.5) * 2.3, r = 0.13 + 0.3 * v;
+      return V(-(0.02 + r * Math.cos(a * (0.35 + 0.65 * v))), 0.012 + 0.09 * (1 - v) ** 3, 0.02 + 0.06 * v + (0.1 + 0.24 * v) * Math.sin(a));
+    };
+    const N = 8, R = 5, S = 3, pos = [], up = V(0, 1, 0);
+    for (let k = -R; k < N + R; k++) for (const dir of [1, -1]) for (let i = 0; i < R * S; i++) {
+      const u0 = (k + dir * i / S) / N, u1 = (k + dir * (i + 1) / S) / N;
+      if (Math.min(u0, u1) < -1e-6 || Math.max(u0, u1) > 1 + 1e-6) continue;
+      const p = net(u0, i / S / R), q = net(u1, (i + 1) / S / R), o = q.clone().sub(p).cross(up).setLength(0.0042);
+      const [A, B, C, D] = [p.clone().add(o), q.clone().add(o), q.clone().sub(o), p.clone().sub(o)];
+      for (const c of [A, B, C, A, C, D]) pos.push(c.x, c.y, c.z);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    geo.computeVertexNormals();
+    g.add(new THREE.Mesh(geo, bothSides(FISHING.net)));
+    const edge = Array.from({ length: 21 }, (_, i) => net(i / 20, 1));
+    g.add(part(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(edge), 40, 0.007, 5), FISHING.net));
+    for (let i = 0; i <= 8; i++) { const p = net(i / 8, 1); g.add(part(new THREE.IcosahedronGeometry(0.021, 1), FISHING.float, p.x, 0.016, p.z)); }
+  }
+  if (ruined) g.traverse(m => { if (m.isMesh) m.material = m.material.side === THREE.DoubleSide ? bothSides(0x2f2a25) : material(0x2f2a25, "figure"); });
+  const out = mergeByMaterial(g);   // en mesh per färg: få ritanrop
+  g.traverse(m => m.geometry?.dispose());
+  for (const m of out.children) {
     m.userData.ownGeometry = true;   // tas bort med kartan
-    if (ruined) m.material = material(0x2f2a25, "figure");
-  });
-  g.scale.setScalar(1.15);   // som de stridande enheternas till havs
-  g.rotation.y = 0.3;
-  return g;
+    if (m.material === bothSides(FISHING.band)) m.name = "band";   // randen: ägarens färg (paintBoat i terrain.js)
+  }
+  out.scale.setScalar(1.15);   // som de stridande enheternas till havs
+  out.rotation.y = 1.15;
+  return out;
 }
 // En stridande enhet i kanoten: sockel, ben och häst döljs och bålen sänks ned i stocken (och tillbaka i land)
 function seatInCanoe(model, afloat) {
