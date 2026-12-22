@@ -319,3 +319,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - v0.733 (Gustafs val efter provbild 2026-12-22): huden i gruppen africa (zuluerna och Egypten) lite ljusare, 0x8b5d3b (förut 0x7b5031).
 - Gustafs beslut 2026-12-22 (v0.736, efter provbild): inga skuggor, för att spelet hackade på hans iPhone 16. `SHADOWS` i scene.js; true ger
   tillbaka dem. Mätningen: docs/prestanda.md.
+- Gustafs beslut 2026-12-22 (v0.739, efter provbild): alla landenheter 10 % mindre på land (`LAND_SIZE` 1,17 i models.js; skeppen 1,3), och 25 %
+  större ombord på galär (`DECK_SCALE`). I kanot, eka och flotte är de lika stora som förut (`AFLOAT_SCALE` 1,2 av den mindre storleken).
+  Enheten ombord har en egen hälsostapel (`addCargoHealthBar`) till vänster om sig; galärens är kvar till höger och är större även vid samma
+  hälsa. Stapeln följer enhetens storlek, så i kanot är den oförändrad (8 % högre än galärens; Gustaf har fått frågan, inget beslut).

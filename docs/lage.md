@@ -1,6 +1,6 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-22, main på v0.738, regelversion 81. Pågående spel: KBDT, UXAQ och RMNZ, alla på 79. TPQR raderat 2026-12-22 och 2FPR
+Senast: 2026-12-22, main på v0.739, regelversion 81. Pågående spel: KBDT, UXAQ och RMNZ, alla på 79. TPQR raderat 2026-12-22 och 2FPR
 2026-12-21 (Gustafs beslut).
 
 ## Börja här (överlämnat 2026-12-22)
@@ -37,7 +37,9 @@ civ-egna utseenden, sedan egna enheter och byggnader); mjukare stigar mellan hyd
 **Ändras inte tills vidare, ta inte upp igen** (Gustaf 2026-12-22): hamnar i instängda polarvikar, nattdrag i snittet, 
 animationer på terrängrutor, notiserna på iPhone, gulare hud för östasien (nidbild).
 
-### Gjort 2026-12-22 (v0.714–0.738; detaljer i docs/beslut/)
+### Gjort 2026-12-22 (v0.714–0.739; detaljer i docs/beslut/)
+- v0.739: landenheter mindre på land, större ombord på galär och med egen hälsostapel där (grafik.md). Första steget: Gustaf vill göra mer med
+  stridande landenheter ombord på galärer.
 - v0.738 (regelversion 81): teknologin Mönstring i tidiga antiken, utan effekt än (forskning.md). Pågående spel inte lyfta.
 - v0.737 (regelversion 80): Pakter och eran Sena antiken – järnåldern med Järnsmide, båda utan effekt än (forskning.md). Pågående spel
   ligger kvar på 79; Gustaf vill vänta med att lyfta dem.

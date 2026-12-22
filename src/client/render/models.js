@@ -247,12 +247,16 @@ function seatInCanoe(model, afloat) {
 // (Gustafs önskemål 2026-12-21; förut bakom masten)
 // galären 0,99 och sedan 10 % mindre, 0,891, som alla enheter till havs (Gustafs önskemål 2026-12-20); enheten på däck krymper med skeppet
 const GALLEY_SCALE = 0.891;
+// Storleken på en hel figur: skeppen 1,3 och landenheterna 10 % mindre, 1,17 (Gustafs önskemål 2026-12-22; förut 1,3 för alla)
+const SHIP_SIZE = 1.3, LAND_SIZE = 1.17;
+export const unitSize = model => (model.userData.naval ? SHIP_SIZE : LAND_SIZE);
+const DECK_SCALE = 0.72 / 0.99 * 1.25;   // 25 % större på däck (Gustafs önskemål 2026-12-22)
 export function putAboard(ship, unit) {
   const deck = ship.getObjectByName("ship");
   const foot = unit.getObjectByName("base");
   if (!deck) return;
   if (foot) foot.visible = false;
-  const k = 0.72 / 0.99;
+  const k = DECK_SCALE;
   unit.scale.setScalar(k);
   unit.position.set(0, 0.13 - 0.07 * k, 0.27);   // seglet buktar ut till z ≈ 0,12
   unit.rotation.set(0, 0, 0);
@@ -863,9 +867,9 @@ export function makeUnit(type, color, gear = {}, civ = null, era = null, id = 0)
     foot.visible = false;
     const ship = makeGalley(color);
     ship.name = "ship";
-    ship.scale.setScalar(1.12 * GALLEY_SCALE / 1.3);
+    ship.scale.setScalar(1.12 * GALLEY_SCALE / SHIP_SIZE);
     root.add(ship);
-    root.scale.setScalar(1.3);
+    root.scale.setScalar(SHIP_SIZE);
     Object.assign(root.userData, { type, civ, era, naval: true });
     return root;
   }
@@ -926,7 +930,7 @@ export function makeUnit(type, color, gear = {}, civ = null, era = null, id = 0)
     }
   }
   if (gear.horse) { const h = horse(); h.position.y = HORSE_LIFT; root.add(h); }
-  root.scale.setScalar(1.3);
+  root.scale.setScalar(LAND_SIZE);
   root.userData.type = type;
   root.userData.civ = civ;
   root.userData.era = era;
@@ -991,7 +995,7 @@ export function addWallBar(root, hp, max) {
   return bar;
 }
 export function addHealthBar(model, hp, max) {
-  model.getObjectByName("health")?.removeFromParent();
+  model.children.find(o => o.name === "health")?.removeFromParent();   // bara figurens egen, inte lastens på däck
   const pct = Math.max(0, Math.min(100, Math.round(100 * hp / max)));
   const bar = new THREE.Sprite(hpMaterial(pct));
   const W = 0.085, SIDE = 0.4;   // bredd, och hur långt till höger om figurens mitt (i bilden)
@@ -1001,6 +1005,14 @@ export function addHealthBar(model, hp, max) {
   bar.renderOrder = 10;
   bar.name = "health";
   model.add(bar);
+  return bar;
+}
+// Hälsan för enheten på galärens däck (Gustafs önskemål 2026-12-22): till vänster, tätt intill enheten, så att den inte krockar med
+// galärens egen stapel till höger. Stapeln krymper med enheten, så galärens är alltid störst (Gustafs önskemål 2026-12-22)
+export function addCargoHealthBar(model, hp, max) {
+  const bar = addHealthBar(model, hp, max), SIDE = 0.2;
+  bar.position.set(0, 0.32, 0);
+  bar.center.set(0.5 + SIDE / bar.scale.x, 0.5);
   return bar;
 }
 

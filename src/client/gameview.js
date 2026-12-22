@@ -8,7 +8,7 @@ import * as THREE from "three";
 import { DIRS as HEX_DIRS } from "../shared/hex.js";
 import { createScene, startRenderer } from "./render/scene.js";
 import { buildTerrain, makeSelectionRing, LAND_TOP, surfaceHeight } from "./render/terrain.js";
-import { makeUnit, setAfloat, putAboard, makeDust, addTorch, makeCityPiece, makePalisade, makeStoneWall, makeHarbor, makeHarborWreck, makePillageRuins, makeFlag, makeNamePlate, PLATE_OUT, addHealthBar, addWallBar, addStrengthBadge, addFortifyShield, animateShields, onModelsLoaded, makeArrow, PLAYER_COLORS } from "./render/models.js";
+import { makeUnit, unitSize, setAfloat, putAboard, makeDust, addTorch, makeCityPiece, makePalisade, makeStoneWall, makeHarbor, makeHarborWreck, makePillageRuins, makeFlag, makeNamePlate, PLATE_OUT, addHealthBar, addCargoHealthBar, addWallBar, addStrengthBadge, addFortifyShield, animateShields, onModelsLoaded, makeArrow, PLAYER_COLORS } from "./render/models.js";
 import { makeTileMark, makeLandingArrow, makeFootRing, pulseFootRing, makeMoveGlow, pulseMoveGlow } from "./render/markers.js";
 import { buildBorders, disposeBorders } from "./render/borders.js";
 import { setLoop, playOnce, updateMotions } from "./render/motions.js";
@@ -753,7 +753,7 @@ function drawUnits(hidden = null, hiddenCities = null) {
       const dx = shared ? (n === 0 ? -0.34 : 0.34) : 0;
       model.position.set(x + dx, unitY(u.q, u.r, dx, shared ? 0.1 : 0), z + (shared ? 0.1 : 0));
       if (onWater([u.q, u.r])) setAfloat(model, true);   // arbetare på kustvattnet står i en liten båt
-      if (shared) model.scale.multiplyScalar(onWater([u.q, u.r]) && !model.userData.naval ? 0.72 : 0.8);   // till havs 10 % mindre även i delad ruta
+      if (shared) model.scale.multiplyScalar(0.8);   // landenheter på vatten: samma storlek som förut (0,72 × 1,3 ≈ 0,8 × 1,17)
       else afloatSize(model, onWater([u.q, u.r]));
       // dit den senast gick eller anföll (unit.facing från servern), annars framsidan (+z) mot kameran
       model.rotation.y = u.facing ?? headings.get(headingKey(u.id)) ?? (u.id % 5 - 2) * 0.15;
@@ -806,11 +806,12 @@ function buildChosen(c, type, go) {
   } else go();
 }
 // En landenhet ensam på en vattenruta sitter i båten och ser därför mindre ut: den görs 20 % större där
-// (Gustafs önskemål 2026-12-18), sedan 10 % mindre, 1,08 (Gustafs önskemål 2026-12-20). Skeppens storlek: GALLEY_SCALE i models.js.
-const AFLOAT_SCALE = 1.08;
+// (Gustafs önskemål 2026-12-18), sedan 10 % mindre, 1,08 (Gustafs önskemål 2026-12-20).
+// Nu 1,2 av den mindre storleken på land (LAND_SIZE): i kanot, eka och flotte är enheten lika stor som förut (Gustafs beslut 2026-12-22). Skeppens storlek: GALLEY_SCALE i models.js.
+const AFLOAT_SCALE = 1.2;
 function afloatSize(model, water) {
   if (model.userData.naval) return;
-  model.scale.setScalar(1.3 * (water ? AFLOAT_SCALE : 1));
+  model.scale.setScalar(unitSize(model) * (water ? AFLOAT_SCALE : 1));
 }
 // Stjärnan på skylten. Andras säte: bara det servern säger – reglernas reserv (äldsta boningen) gissade fel när man inte sett
 // alla den andras boningar (rättat 2026-12-20)
@@ -2740,6 +2741,7 @@ function addCargo(ship, shipId) {
   for (const c of shown.data.view.units.filter(x => x.aboard === shipId)) {
     const m = makeUnit(c.type, colorOf(c.owner), readyGear(c), civOf(c.owner), shown.data.view.eras?.[c.owner], c.id);
     setLoop(m, "idle", c.id);
+    if (maxHp(c)) addCargoHealthBar(m, unitHp(c), maxHp(c));
     m.traverse(o => { o.userData.unitId = shipId; o.userData.tileIndex = tileIndex(c.q, c.r); });
     m.userData.cargo = true;
     m.userData.cargoId = c.id;   // walkOwn hittar enheten när den landsätts
@@ -2768,7 +2770,7 @@ async function walkOwn(unitId, path) {
   if (!model || path.length < 2) return;
   const token = {};
   walking = { pending: null };
-  model.scale.setScalar(1.3);   // full storlek om den delade ruta
+  model.scale.setScalar(unitSize(model));   // full storlek om den delade ruta
   for (let n = 1; n < path.length; n++) {
     const step = path[n], float = onWater(path[n - 1]) && onWater(step);   // vatten till vatten: flyter
     const ship = n === path.length - 1 && !onWater(path[n - 1]) ? boardingShip(unitId, step) : null;
