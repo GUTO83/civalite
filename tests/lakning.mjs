@@ -35,5 +35,16 @@ for (const [rel, want] of [["war", 0], ["hostile", 0], ["neutral", 1], ["friendl
   ok(healed({ v: 59, ...galley, owner: 1, rel, harbor: true }) === (want > 1 ? 1 : 0), `v59: galär, ${rel}`);
 }
 ok(healed({ v: 59, ...warrior, owner: 0, rel: "war", fortify: true }) === 2, "v59: hemma under krig som förut");
+// regelversion 82 (Gustafs beslut 2026-12-22): en landenhet ombord på ett skepp läker inte, inte heller i egen hamn; skeppet som förut
+const aboard = (v, harbor) => {
+  const st = { ...st0, rulesVersion: v, currentSeat: 0, cities: [{ id: 9, owner: 0, name: "X", ...grid.coord(center), size: 1, territory: [center, sea] }],
+    ...(harbor ? { harbors: { [sea]: { city: 9 } } } : {}),
+    units: [{ id: 1, owner: 0, type: "galley", ...grid.coord(sea), mp: 1, hp: 4 }, { id: 2, owner: 0, type: "warrior", aboard: 1, ...grid.coord(sea), mp: 1, hp: 4 }] };
+  const after = endTurn(st, 0).state.units;
+  return [1, 2].map(id => unitHp(after.find(u => u.id === id)) - 4).join();
+};
+ok(aboard(82, false) === "1,0" && aboard(82, true) === "2,0", `v82 ombord: ${aboard(82, false)} ${aboard(82, true)}`);
+ok(aboard(81, false) === "1,1" && aboard(81, true) === "2,1", `v81 ombord: ${aboard(81, false)} ${aboard(81, true)}`);
+ok(healed({ v: 82, ...warrior, owner: 0 }) === 1, "v82: på land som förut");
 console.log(`läkning: ${checks} kontroller, bad ${bad}`);
 process.exitCode = bad ? 1 : 0;

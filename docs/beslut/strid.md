@@ -215,3 +215,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   murbygge står still den rundan, som tidigare.
 - Gustafs beslut 2026-12-21 (v0.680, regelversion 78): en landenhet utan distansanfall (krigare, spjutman), även i båt, kan inte anfalla ett
   skepp (`attackProblem`). Bågskyttar och skepp kan det som förut.
+- Gustafs beslut 2026-12-22 (v0.740, regelversion 82): en landenhet ombord på ett skepp läker inte alls, inte heller i egen hamn; den måste gå i
+  land. Ändrar lastens +1 från version 53. Skeppet läker som förut. Lasten går fortfarande under med skeppet (Gustaf har frågat, ingen ändring).
