@@ -138,3 +138,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs beslut 2026-12-22 (v0.757, regelversion 90): ny era Renässansen (`renaissance`), som börjar när Krut (`gunpowder`, symbol kruttunna) är
   framforskat; går att forska på vid 80 % av medeltiden (i dag Riddarskap). I eran finns också Kanoner (`cannons`, symbol kanon), som kräver Krut.
   Eran och båda teknologierna är tomma tills vidare. Kostnaderna 100 och 110 är Claudes förslag.
+- Gustafs beslut 2026-12-22 (v0.758, regelversion 91): ny teknologi Trebuchet (`trebuchet`) i medeltiden, kräver Katapulter, och Kanoner kräver
+  Trebuchet (`requires91`). Grenen blir Stenhuggning → Belägring → Katapulter → Trebuchet → Kanoner. Tom tills vidare, symbol laddad trebuchet med
+  motvikt (hans val). Kostnad 90 är Claudes förslag. Krut kräver nu 2 av 2 i medeltiden.

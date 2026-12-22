@@ -12,6 +12,7 @@
 //   cost25    kostnaden i spel med regelversion 25 eller senare, om den skiljer sig (techCost)
 //   requires25  kraven i spel med regelversion 25 eller senare, om de skiljer sig (techRequires)
 //   requires55  samma för regelversion 55 eller senare
+//   requires91  samma för regelversion 91 eller senare
 //   available false = finns men går inte att forska på än (kommer senare)
 //   fromRules   går bara att forska på i spel med minst den regelversionen (RULES_VERSION i game.js)
 //   effect    vad teknologin låter spelaren göra, utöver resurser (visas i forskningsfönstret)
@@ -147,13 +148,17 @@ export const TECHS = {
   // Symbol: riddarhjälm (Gustafs val 2026-12-22)
   chivalry: { era: "medieval", name: "Riddarskap", cost: 80, requires: [], fromRules: 88,
     icon: `<path d="M5 5.5Q12 .5 19 5.5V15q-1 5.500-7 7.500Q6 20.500 5 15z" fill="currentColor"/><path d="M6.300 9.800h4.700M13 9.800h4.700" stroke="rgba(17,27,38,.85)" stroke-width="1.700" stroke-linecap="round"/><path d="M12 3.500V21" stroke="rgba(17,27,38,.85)" stroke-width="1.100"/><g fill="rgba(17,27,38,.85)"><circle cx="8.500" cy="14" r=".8"/><circle cx="8.500" cy="17" r=".8"/><circle cx="15.500" cy="14" r=".8"/><circle cx="15.500" cy="17" r=".8"/></g>` },
+  // Trebuchet (Gustafs önskemål 2026-12-22, regelversion 91): kräver Katapulter (och Riddarskap, ERA_GATE). Ingen effekt än; kostnad 90:
+  // Claudes förslag. Symbol: laddad trebuchet med motvikt (Gustafs val 2026-12-22)
+  trebuchet: { era: "medieval", name: "Trebuchet", cost: 90, requires: ["catapults"], fromRules: 91,
+    icon: `<path d="M3 21.500h18.500" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/><path d="M8.500 21l5-13.500 5 13.500M10.700 15.500h5.600" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linejoin="round"/><path d="M2.500 16.500L18.500 3.500" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M15.600 4.600h6.400l-.7 6h-5z" fill="currentColor"/><path d="M15.800 7.200h6" stroke="rgba(17,27,38,.85)" stroke-width="1"/><circle cx="13.500" cy="7.600" r="1.500" fill="currentColor" stroke="rgba(17,27,38,.85)" stroke-width=".8"/><circle cx="3.800" cy="18.300" r="1.900" fill="currentColor"/>` },
   // Krut (Gustafs beslut 2026-12-22, regelversion 90): inträdet i renässansen, som Riddarskap i medeltiden. Går att forska på när man har
   // 80 % av medeltiden. Ingen effekt än; kostnad 100: Claudes förslag.
   // Symbol: kruttunna (Gustafs val 2026-12-22)
   gunpowder: { era: "renaissance", name: "Krut", cost: 100, requires: [], fromRules: 90,
     icon: `<path d="M4.500 8.500h12q2.600 6.500 0 13h-12q-2.600-6.500 0-13z" fill="currentColor"/><path d="M3.500 12h14M3.500 18h14" stroke="rgba(17,27,38,.85)" stroke-width="1.400"/><path d="M10.500 8.500C10.500 4.500 13 3.500 16.500 4.500" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round"/><path d="M19.6 1.5999999999999996v1.600M19.6 6.0v1.600M16.6 4.6h1.600M21.0 4.6h1.600M17.6 2.5999999999999996l1 1M21.6 2.5999999999999996l-1 1M21.6 6.6l-1-1" stroke="currentColor" stroke-width="1.100" stroke-linecap="round"/>` },
-  // Kanoner (Gustafs önskemål 2026-12-22, regelversion 90): kräver bara Krut (ERA_GATE). Ingen effekt än; kostnad 110: Claudes förslag.
-  cannons: { era: "renaissance", name: "Kanoner", cost: 110, requires: [], fromRules: 90,
+  // Kanoner (Gustafs önskemål 2026-12-22, regelversion 90): kräver Krut (ERA_GATE), från regelversion 91 också Trebuchet. Ingen effekt än; kostnad 110: Claudes förslag.
+  cannons: { era: "renaissance", name: "Kanoner", cost: 110, requires: [], requires91: ["trebuchet"], fromRules: 90,
     icon: `<g transform="rotate(-20 9 13)"><path d="M3.500 8.800L21 10v5.400L3.500 16.600q-2.500-3.900 0-7.800z" fill="currentColor"/><path d="M20 9h2.400v7.400H20z" fill="currentColor"/><circle cx="1.500" cy="12.700" r="1.300" fill="currentColor"/><path d="M8 9v7.400M15.500 9.500v6.400" stroke="rgba(17,27,38,.85)" stroke-width="1"/></g><circle cx="9.500" cy="17.800" r="4.700" fill="currentColor" stroke="rgba(17,27,38,.85)" stroke-width="1.200"/><path d="M9.500 14v7.600M5.700 17.800h7.600" stroke="rgba(17,27,38,.85)" stroke-width="1.100"/><circle cx="9.500" cy="17.800" r="1.300" fill="currentColor"/>` },
 };
 
@@ -177,7 +182,7 @@ export const ERA_GATE = { ancient: "bronzeworking", iron: "ironworking", medieva
 export const ERA_GATE_RULES = 36;
 export const techRequires = (t, rules = 1) => {
   // Beridet bågskytte kräver också Pilbåge från version 55 (Gustafs beslut 2026-12-19)
-  const own = (rules >= 55 && TECHS[t]?.requires55) || (rules >= 25 && TECHS[t]?.requires25) || TECHS[t]?.requires || [];
+  const own = (rules >= 91 && TECHS[t]?.requires91) || (rules >= 55 && TECHS[t]?.requires55) || (rules >= 25 && TECHS[t]?.requires25) || TECHS[t]?.requires || [];
   const gate = rules >= ERA_GATE_RULES ? ERA_GATE[TECHS[t]?.era] : null;
   return gate && gate !== t && !own.includes(gate) ? [...own, gate] : own;
 };

@@ -1,6 +1,6 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-22, main på v0.757, regelversion 90. Pågående spel: KBDT på 89, UXAQ och RMNZ på 79. TPQR raderat 2026-12-22 och 2FPR
+Senast: 2026-12-22, main på v0.758, regelversion 91. Pågående spel: KBDT på 89, UXAQ och RMNZ på 79. TPQR raderat 2026-12-22 och 2FPR
 2026-12-21 (Gustafs beslut).
 
 ## Börja här (överlämnat 2026-12-22)
@@ -40,7 +40,9 @@ civ-egna utseenden, sedan egna enheter och byggnader); mjukare stigar mellan hyd
 **Ändras inte tills vidare, ta inte upp igen** (Gustaf 2026-12-22): hamnar i instängda polarvikar, nattdrag i snittet, 
 animationer på terrängrutor, notiserna på iPhone, gulare hud för östasien (nidbild).
 
-### Gjort 2026-12-22 (v0.714–0.757; detaljer i docs/beslut/)
+### Gjort 2026-12-22 (v0.714–0.758; detaljer i docs/beslut/)
+- v0.758 (regelversion 91): teknologin Trebuchet i medeltiden, utan effekt än; gren Belägring → Katapulter → Trebuchet → Kanoner (forskning.md).
+  Pågående spel inte lyfta.
 - v0.757 (regelversion 90): eran Renässansen, börjar med Krut; teknologin Kanoner. Utan effekt än (forskning.md). Pågående spel inte lyfta.
   Fyll på medeltiden innan någon når renässansen: fler teknologier där höjer kravet, och ett lyft spel kan falla tillbaka en era.
 - v0.755 (regelversion 89): teknologierna Belägring (tidiga antiken) och Katapulter (järnåldern), utan effekt än (forskning.md). KBDT lyft

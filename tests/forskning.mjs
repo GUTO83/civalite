@@ -239,3 +239,16 @@ console.log({ games, learned, bad, leaks });
   console.log(`renässansen: bad ${wrong.length}`);
   if (wrong.length) process.exit(1);
 }
+// Regelversion 91 (Gustafs önskemål 2026-12-22): Trebuchet i medeltiden, och Krut kräver den också
+{
+  const medieval = [...["stone", "ancient", "iron"].flatMap(e => eraTechs(e, 91)), "chivalry"], wrong = [];
+  if (eraTechs("medieval", 90).includes("trebuchet")) wrong.push("Trebuchet bara från version 91");
+  if (availableTechs(medieval.slice(0, -1), 91).includes("trebuchet")) wrong.push("Trebuchet före Riddarskap");
+  if (availableTechs(medieval, 91).join() !== "trebuchet") wrong.push("bara Trebuchet efter Riddarskap");
+  if (availableTechs([...medieval, "trebuchet"], 91).join() !== "gunpowder") wrong.push("Krut efter Trebuchet");
+  if (availableTechs(medieval.filter(t => t !== "catapults"), 91).includes("trebuchet") || !techRequires("trebuchet", 91).includes("catapults")) wrong.push("Trebuchet utan Katapulter");
+  if (techRequires("cannons", 90).includes("trebuchet") || !techRequires("cannons", 91).includes("trebuchet") || !techRequires("cannons", 91).includes("gunpowder")) wrong.push("Kanoners krav");
+  for (const w of wrong) console.log("FEL:", w);
+  console.log(`trebuchet: bad ${wrong.length}`);
+  if (wrong.length) process.exit(1);
+}
