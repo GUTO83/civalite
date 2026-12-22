@@ -602,6 +602,16 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
     const dirt = front ? Math.max(town, smooth(0.08, 0.14, front.f) * (1 - smooth(0.3, 0.42, front.f)) * (1 - smooth(0.1, 0.2, Math.abs(front.w)))) : town;
     return [h, bankColor(i, lx, lz, dirt ? rgb.map((c, n2) => c + (TRAMPLED_RGB[n2] - c) * dirt) : rgb)];
   });
+  // Fälten: mjuka fläckar i ljusare och mörkare grönt, som går i varandra mellan rutorna (Gustafs val 2026-12-22, förut grästuvor)
+  const GREENS = [0x76a048, 0x8fb85b, 0x9cc264, 0xb4d176].map(c => new THREE.Color(tone(c)).toArray());
+  const G1 = freq(2.3), G2 = freq(4.1), G3 = freq(7.7);
+  const fieldColor = (wx, wz) => {
+    const n = 0.5 * Math.sin(wx * G1 + wz * 1.7 + 1.5 * Math.sin(wz * 1.1)) + 0.3 * Math.sin(wx * G2 - wz * 3.3) + 0.2 * Math.sin(wx * G3 + wz * 6.1);
+    const v = Math.max(0, Math.min(1, 0.5 + 0.62 * n)) * (GREENS.length - 1), k = Math.min(GREENS.length - 2, Math.floor(v));
+    return GREENS[k].map((c, m) => c + (GREENS[k + 1][m] - c) * (v - k));
+  };
+  const addField = (i, cx, cz) => addSurface(i, cx, cz, riverLines.has(i) ? RIVER_DETAIL : 6,
+    (lx, lz) => [channelAt(i, lx, lz).h, bankColor(i, lx, lz, fieldColor(cx + lx, cz + lz))]);
   // Platt mark med flod: rutans färg, och fåran där floden går
   const addRiverLand = (i, cx, cz, color) => {
     const rgb = new THREE.Color(tone(color)).toArray();
@@ -725,7 +735,8 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
           riverRibbon, riverTiles, WATER_LEVEL, inCity && look.decor === "hills" ? 6 : 1);
         riverPts.push(...pts);
       }
-      if (look.decor !== "hills") addRiverLand(i, x, z, landColor);   // kullar får fåran i addHill
+      if (look.decor === "grass") addField(i, x, z);
+      else if (look.decor !== "hills") addRiverLand(i, x, z, landColor);   // kullar får fåran i addHill
       // källan är en rund prick som floden rinner ut ur; där flera flöden möts en pöl som binder ihop
       if (ends.length !== 2) {
         const pr = RIVER_W * (ends.length === 1 ? 0.8 : 0.55);
@@ -833,14 +844,13 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
 
     // på en boningsruta står bara boningen: ingen dekor (Gustafs beslut 2026-12-03). Kullens yta ritas ändå, annars blir det
     // glipor och raka kanter mot kullarna bredvid (fel rättat 2026-12-19)
+    if (look.decor === "grass" && !hasRiver) addField(i, x, z);   // även runt byn på en boningsruta
     if (cityTiles.has(i)) {
       if (look.decor === "hills") addHill(i, x, z);
       continue;
     }
     if (look.decor === "grass") {
-      for (const [dx, dz] of spots(7, 0.3, 0.88))
-        tufts.push({ m: matrix(x + dx, y, z + dz, 0.8 + rng() * 0.6, 0.7 + rng() * 0.8, 0.8 + rng() * 0.6, rng() * 6), c: pick(T.grass) });
-      for (const [dx, dz] of spots(rng() < 0.5 ? 2 : 0, 0.35, 0.85))
+      for (const [dx, dz] of spots(rng() < 0.6 ? 5 : 0, 0.35, 0.85))
         flowers.push({ m: matrix(x + dx, y + 0.03, z + dz), c: pick(T.flowers) });
     } else if (look.decor === "dunes") {
       addDunes(i, x, z, y, landColor);

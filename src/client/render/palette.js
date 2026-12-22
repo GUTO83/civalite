@@ -21,7 +21,6 @@ export const COLORS = {
   },
   // terrängens detaljer (terrain.js)
   terrain: {
-    grass: [0x9ccb60, 0xa8d56a, 0xb3dc74],   // tuvorna på fälten, ljusare (Gustafs önskemål 2026-12-19)
     flowers: [0xf4e27a, 0xffffff, 0xe9a0c8],
     trunk: 0x6b4a2c,
     boat: 0x7a5233, boatInner: 0x5a3b22, oar: 0xa07a4e,   // liten roddbåt bredvid en bro

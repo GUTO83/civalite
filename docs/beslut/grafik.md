@@ -281,3 +281,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-22 (v0.694, ändrar 2026-12-19): i stället för enstaka dyner ligger sanden på ökenrutor i böljande vågor
   (`addDunes` i terrain.js): en sammanhängande yta som går i varandra mellan ökenrutor och planar ut mot andra rutor, flod, väg, resurs
   och byggnad. Markeringar, gränser och rutnät följer vågorna (`hillHeight`), figurerna står 0,03 högre. Bara utseende.
+- Gustafs val 2026-12-22 (v0.695): fälten har bara färg: grästuvorna (trianglarna) borta, marken har mjuka fläckar i fyra gröna
+  toner som går i varandra mellan rutorna (`addField` i terrain.js), och några blommor. Valt bland fyra provbilder.
