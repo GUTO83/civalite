@@ -75,6 +75,8 @@ import { GAME_TEMPOS } from "./players.js";
 //      till andra landrutor som från vattnet annars (Gustafs beslut 2026-12-17; version 45: alla landrutor intill hamnen)
 //  45: hästar ger +1 produktion till boningen om den har minst en, som trä (productionRules i resources.js;
 //      Gustafs beslut 2026-12-17; version 44: hästar gav ingen produktion)
+//  90: ny era Renässansen, som börjar med den nya teknologin Krut när man har 80 % av medeltiden (ERA_GATE i techs.js; Gustafs beslut
+//      2026-12-22), och teknologin Kanoner i renässansen. Ingen effekt än; utseende och bonusar är som i antiken
 //  89: nya teknologier utan effekt än (techs.js; Gustafs önskemål 2026-12-22): Belägring i tidiga antiken (kräver Stenhuggning) och
 //      Katapulter i järnåldern (kräver Belägring). De räknas i erornas 80 %: Järnsmide kräver 6 av 7 (förut 5 av 6), Riddarskap 2 av 2 (förut
 //      1 av 1). Lyfts ett spel hit där någon har Riddarskap men inte Katapulter faller den spelaren tillbaka till järnåldern (playerEra)
@@ -187,7 +189,7 @@ import { GAME_TEMPOS } from "./players.js";
 //      första steg med alla poäng kvar (Gustafs önskemål 2026-12-15; version 28: som andra steg)
 //  28: en boning som anläggs av en bosättare med hemboning kostar den hemboningen FOUNDED_FOOD (2) mat per runda så länge båda
 //      har samma ägare (city.founder), och en bosättare kan inte överlåtas till en annan boning (Gustafs beslut 2026-12-15)
-export const RULES_VERSION = 89;
+export const RULES_VERSION = 90;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const UNIT_SIGHT = 2;   // pjäser från regelversion 49 (Gustafs beslut 2026-12-18); boningar ser fortfarande SIGHT

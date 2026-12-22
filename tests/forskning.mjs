@@ -227,3 +227,15 @@ console.log({ games, learned, bad, leaks });
   console.log(`belägring: bad ${wrong.length}`);
   if (wrong.length) process.exit(1);
 }
+// Regelversion 90 (Gustafs beslut 2026-12-22): renässansen börjar med Krut, som kräver medeltiden (Riddarskap)
+{
+  const iron = ["stone", "ancient", "iron"].flatMap(e => eraTechs(e, 90)), medieval = [...iron, "chivalry"], wrong = [];
+  if (eraTechs("renaissance", 89).length || availableTechs(medieval, 89).length) wrong.push("Krut bara från version 90");
+  if (availableTechs(iron, 90).includes("gunpowder")) wrong.push("Krut före Riddarskap");
+  if (playerEra(medieval, 90) !== "medieval" || availableTechs(medieval, 90).join() !== "gunpowder") wrong.push("Krut efter Riddarskap");
+  if (playerEra([...medieval, "gunpowder"], 90) !== "renaissance") wrong.push("Krut ska ge renässansen");
+  if (availableTechs([...medieval, "gunpowder"], 90).join() !== "cannons") wrong.push("Kanoner efter Krut");
+  for (const w of wrong) console.log("FEL:", w);
+  console.log(`renässansen: bad ${wrong.length}`);
+  if (wrong.length) process.exit(1);
+}

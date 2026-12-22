@@ -27,7 +27,7 @@ export const ERAS = {
   ancient: { name: "Tidiga antiken – bronsåldern" },   // namnet: Gustafs önskemål 2026-12-15 (förut Antiken)
   iron: { name: "Sena antiken – järnåldern" },   // Gustafs önskemål 2026-12-22, regelversion 80
   medieval: { name: "Medeltiden" },   // Gustafs önskemål 2026-12-22, regelversion 88: börjar med Riddarskap (ERA_GATE)
-  renaissance: { name: "Renässansen" },
+  renaissance: { name: "Renässansen" },   // Gustafs önskemål 2026-12-22, regelversion 90: börjar med Krut (ERA_GATE)
   industrial: { name: "Industrialismen" },
   modern: { name: "Moderna tiden" },
   future: { name: "Framtiden" },
@@ -147,6 +147,14 @@ export const TECHS = {
   // Symbol: riddarhjälm (Gustafs val 2026-12-22)
   chivalry: { era: "medieval", name: "Riddarskap", cost: 80, requires: [], fromRules: 88,
     icon: `<path d="M5 5.5Q12 .5 19 5.5V15q-1 5.500-7 7.500Q6 20.500 5 15z" fill="currentColor"/><path d="M6.300 9.800h4.700M13 9.800h4.700" stroke="rgba(17,27,38,.85)" stroke-width="1.700" stroke-linecap="round"/><path d="M12 3.500V21" stroke="rgba(17,27,38,.85)" stroke-width="1.100"/><g fill="rgba(17,27,38,.85)"><circle cx="8.500" cy="14" r=".8"/><circle cx="8.500" cy="17" r=".8"/><circle cx="15.500" cy="14" r=".8"/><circle cx="15.500" cy="17" r=".8"/></g>` },
+  // Krut (Gustafs beslut 2026-12-22, regelversion 90): inträdet i renässansen, som Riddarskap i medeltiden. Går att forska på när man har
+  // 80 % av medeltiden. Ingen effekt än; kostnad 100: Claudes förslag.
+  // Symbol: kruttunna (Gustafs val 2026-12-22)
+  gunpowder: { era: "renaissance", name: "Krut", cost: 100, requires: [], fromRules: 90,
+    icon: `<path d="M4.500 8.500h12q2.600 6.500 0 13h-12q-2.600-6.500 0-13z" fill="currentColor"/><path d="M3.500 12h14M3.500 18h14" stroke="rgba(17,27,38,.85)" stroke-width="1.400"/><path d="M10.500 8.500C10.500 4.500 13 3.500 16.500 4.500" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round"/><path d="M19.6 1.5999999999999996v1.600M19.6 6.0v1.600M16.6 4.6h1.600M21.0 4.6h1.600M17.6 2.5999999999999996l1 1M21.6 2.5999999999999996l-1 1M21.6 6.6l-1-1" stroke="currentColor" stroke-width="1.100" stroke-linecap="round"/>` },
+  // Kanoner (Gustafs önskemål 2026-12-22, regelversion 90): kräver bara Krut (ERA_GATE). Ingen effekt än; kostnad 110: Claudes förslag.
+  cannons: { era: "renaissance", name: "Kanoner", cost: 110, requires: [], fromRules: 90,
+    icon: `<g transform="rotate(-20 9 13)"><path d="M3.500 8.800L21 10v5.400L3.500 16.600q-2.500-3.900 0-7.800z" fill="currentColor"/><path d="M20 9h2.400v7.400H20z" fill="currentColor"/><circle cx="1.500" cy="12.700" r="1.300" fill="currentColor"/><path d="M8 9v7.400M15.500 9.500v6.400" stroke="rgba(17,27,38,.85)" stroke-width="1"/></g><circle cx="9.500" cy="17.800" r="4.700" fill="currentColor" stroke="rgba(17,27,38,.85)" stroke-width="1.200"/><path d="M9.500 14v7.600M5.700 17.800h7.600" stroke="rgba(17,27,38,.85)" stroke-width="1.100"/><circle cx="9.500" cy="17.800" r="1.300" fill="currentColor"/>` },
 };
 
 // Teknologierna varje spelare har från början: Tidiga redskap från regelversion 25 (Gustafs beslut 2026-12-14), förut
@@ -165,7 +173,7 @@ export const playerTechs = (state, seat) => state.techs?.[seat] ?? START_TECHS;
 export const techCost = (t, rules = 1) => (rules >= 25 && TECHS[t]?.cost25) || TECHS[t]?.cost || 0;
 // Regelversion 36 (Gustafs beslut 2026-12-15): erans inträdesteknologi (ERA_GATE) krävs av alla andra i eran, och man går
 // in i eran först när den är klar (playerEra)
-export const ERA_GATE = { ancient: "bronzeworking", iron: "ironworking", medieval: "chivalry" };
+export const ERA_GATE = { ancient: "bronzeworking", iron: "ironworking", medieval: "chivalry", renaissance: "gunpowder" };
 export const ERA_GATE_RULES = 36;
 export const techRequires = (t, rules = 1) => {
   // Beridet bågskytte kräver också Pilbåge från version 55 (Gustafs beslut 2026-12-19)

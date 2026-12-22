@@ -135,3 +135,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs beslut 2026-12-22 (v0.755, regelversion 89): två nya teknologier, tomma tills vidare: Belägring (`siege`) i tidiga antiken, kräver
   Stenhuggning, symbol murbräcka; Katapulter (`catapults`) i järnåldern, kräver Belägring, symbol katapult (hans val). Kostnaderna 48 och 70 är
   Claudes förslag. Järnsmide kräver nu 6 av 7 och Riddarskap 2 av 2.
+- Gustafs beslut 2026-12-22 (v0.757, regelversion 90): ny era Renässansen (`renaissance`), som börjar när Krut (`gunpowder`, symbol kruttunna) är
+  framforskat; går att forska på vid 80 % av medeltiden (i dag Riddarskap). I eran finns också Kanoner (`cannons`, symbol kanon), som kräver Krut.
+  Eran och båda teknologierna är tomma tills vidare. Kostnaderna 100 och 110 är Claudes förslag.
