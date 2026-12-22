@@ -235,3 +235,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs beslut 2026-12-21 (v0.676, regelversion 76): ett bygge som avbryts när förutsättningen försvunnit förlorar sin produktion, som när ägaren
   själv byter eller avbryter. Version 72–75: produktionen fanns kvar (Claudes val), vilket i KBDT gav York en ringmur på en runda med produktion
   från en galär som väntat i fem rundor utan hamn.
+- Gustafs beslut 2026-12-22 (v0.734, regelversion 79): Större förråd ger också +2 mat per runda, och en boning på en ruta med färskvatten
+  (`hasFreshWater`: flod på rutan, eller intill en sjö eller en flodruta) får +2 mat för sin egen ruta (`cityFoodBonus`). Inte gånger spelets
+  hastighet, som resursernas mat (Claudes val). Pågående spel med äldre version påverkas inte.

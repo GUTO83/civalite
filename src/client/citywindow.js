@@ -6,7 +6,7 @@
 //   Resurser:   vad boningen har (senare: föra över till andra boningar)
 // Fönstret ritas om från grunden varje gång (render); gameview.js håller reda på läget.
 import { cityHarbor, BRIDGE_KINDS, BUILDABLE, BUILDINGS, BUILDING_LIST, PROJECT_LIST, isProject, buildInfo, cityClaims, EQUIPMENT, UNIT_TYPES, buildProblem, cityYields, cityFood, citySize, buildTurnsLeft, cityTiles, unitUpkeep, foundedUpkeep, FOUNDED_FOOD, UNIT_FOOD, FOOD_PER_SIZE, isCapital,
-  growthNeeded, growthOutlook, storeMax, buildExists, cityResourceBalance, cityResources, buildResourceProblem, resourceEffects, withoutBuildClaim, resourceProduction, sizeProduction, REPAIRS, wallWaits, wallWaitText, REPAIR_STEP_RULES, repairLeft, repairOf, wallOf, wallHp, wallMax, wallStrength, WALL_RULES, BUREAUCRACY, BUREAUCRACY_FLOOR, bureaucracyPer, bureaucracyFoodFloor, HARBOR_LINK_RULES, STORE_MAX, STORE_BIG } from "../shared/game.js";
+  growthNeeded, growthOutlook, storeMax, buildExists, cityResourceBalance, cityResources, buildResourceProblem, resourceEffects, withoutBuildClaim, resourceProduction, sizeProduction, REPAIRS, wallWaits, wallWaitText, REPAIR_STEP_RULES, repairLeft, repairOf, wallOf, wallHp, wallMax, wallStrength, WALL_RULES, BUREAUCRACY, BUREAUCRACY_FLOOR, bureaucracyPer, bureaucracyFoodFloor, HARBOR_LINK_RULES, STORE_MAX, STORE_BIG, CITY_FOOD_RULES, cityFoodBonus } from "../shared/game.js";
 import { resourceInfo } from "../shared/resources.js";
 import { RESOURCE_ICONS } from "./resourceicons.js";
 import { watch as watchIcon } from "./watch.js";
@@ -256,6 +256,7 @@ export function renderCityWindow(root, o) {
           meta.append(miss);
         } else if (needText) meta.append(el("span", "cw-muted", needText));
         else if (info.production) meta.append(el("span", "cw-muted", `+${info.production} produktion`));   // Redskapsbod
+        else if (info.food && (o.rulesVersion ?? 1) >= CITY_FOOD_RULES) meta.append(el("span", "cw-muted", `+${info.food} mat`));   // Större förråd
         meta.append(watch(city.build === type ? buildTurnsLeft(map, city, speed, o.blocked, res, o.rulesVersion ?? 1, loose) : turns));
         row.append(name, meta);
         row.addEventListener("click", () => { if (city.build !== type) o.onBuild(type); });
@@ -314,6 +315,11 @@ export function renderCityWindow(root, o) {
     const title = el("span", "amount");
     title.append(icon("food"), el("span", "", "Mat"));
     top.append(title, el("span", "", `${num(food.produced)} per runda`));
+    // varav från färskvatten och Större förråd (regelversion 79)
+    const extra = cityFoodBonus(map, city, o.rulesVersion ?? 1);
+    const extraText = [extra.water ? `+${extra.water} från färskvatten` : "", extra.buildings ? `+${extra.buildings} från större förråd` : ""].filter(Boolean).join(", ");
+    const extraRow = extraText ? el("div", "cw-row cw-muted") : null;
+    if (extraRow) extraRow.append(el("span", "", "varav"), el("span", "", extraText));
     const bar = el("div", "cw-foodbar");
     const total = Math.max(food.produced, food.eaten, 1);
     const eaten = el("i", "eaten");
@@ -360,7 +366,7 @@ export function renderCityWindow(root, o) {
       : out.kind === "shrink" ? (out.rounds === 1 ? "Krymper när din nästa tur börjar – maten räcker inte" : `Krymper om ${out.rounds} rundor – maten räcker inte`)
       : food.surplus < 0 ? "Maten räcker inte, men storlek 1 är minst" : "Står still – inget överskott";
     if (full) {
-      foodBox.append(top, bar, legend, ...storeParts, growRow, growBar, el("div", ["shrink", "starve", "draw"].includes(out.kind) ? "cw-lack" : "cw-muted", growText));
+      foodBox.append(top, ...(extraRow ? [extraRow] : []), bar, legend, ...storeParts, growRow, growBar, el("div", ["shrink", "starve", "draw"].includes(out.kind) ? "cw-lack" : "cw-muted", growText));
       body.append(foodBox);
     } else foodBox.append(top, bar, legend);
 
@@ -448,7 +454,7 @@ function buildingText(b, city, o) {
     const hp = (o.rulesVersion ?? 1) >= WALL_RULES ? ` Hälsa ${wallHp(city)} av ${wallMax(city)}, styrka ${wallStrength(o, city)}.` : "";
     return `${info.name}: en mur runt boningen som skyddar den mot anfall; ett anfall träffar muren och försvararen var för sig.${hp} En ny mur ersätter den som står.${held}`;
   }
-  if (b === "granary") return `${info.name}: matförrådet rymmer ${STORE_BIG} i stället för ${STORE_MAX}, så att boningen klarar längre perioder av brist på mat.${held}`;
+  if (b === "granary") return `${info.name}: matförrådet rymmer ${STORE_BIG} i stället för ${STORE_MAX}, så att boningen klarar längre perioder av brist på mat.${(o.rulesVersion ?? 1) >= CITY_FOOD_RULES ? ` Ger också +${info.food} mat per runda.` : ""}${held}`;
   if (b === "toolshed") return `${info.name}: +${info.production} produktion per runda.${held}`;
   return (info?.name ?? b) + "." + held;
 }

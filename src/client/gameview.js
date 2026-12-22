@@ -16,7 +16,7 @@ import { sleep, glide, stepTo, lunge, shoot, growIn, point, tween } from "./rend
 import { reachableTiles, movesLeft, maxMoves, UNIT_TYPES, tileYields, tileMoveCost, hasRiver, hasFreshWater,
   foundCityProblem, cityYields, cityTerritory, borderOwners, citySize, CITY_NAME_MAX, buildTurnsLeft, speedFactor,
   improveProblem, IMPROVE_ROUNDS, researchPerRound, maxHp, unitHp, isFortified, fortifyProblem, fortifiesAtOnce, canAct, FORTIFY_BONUS, EQUIPMENT, equipTech, equipProblem, transferTargets, unitStrength, unitRangedStrength, unitHomeCity, resourcesOnTile,
-  theUnit, theUnitCap, REPAIR_STEP_RULES, WALL_RULES, wallOf, wallHp, wallMax, wallStrength, BUILDINGS as WALL_INFO, REPAIRS, BARE_CENTER_RULES, HARBOR_LINK_RULES, BUREAUCRACY, bureaucracyPer, BUREAUCRACY_RULES, roadProblem, hasRoad, rulesAtLeast, unitBusy, enemyZocTiles, ROAD_ROUNDS, BUILDABLE, buildIcon, buildRequires, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, buildInfo, fortProblem, FORT_ROUNDS, bridgeProblem, destroyFortProblem, razeRelationRisks, improvementOwner, moveRelationRisks, attackRelationRisks, pillageProblem, pillageRelationRisks, isRanged, RELATION_NAMES, diplomacyChoices, diplomacyChoice, diplomacyDelayed, hasPassage, enemyOccupied, isCapital, foundRelationRisks, expandRelationRisks, improvementCity, cityResources, cityFood, unitUpkeep, foundedUpkeep, harborProblem, HARBOR_ROUNDS, destroyHarborProblem, harborShore, harborShores, harborOwner, replacedWall, BUILDINGS, FORT_KINDS, fortKind, BRIDGE_KINDS, bridgeKind } from "../shared/game.js";
+  theUnit, theUnitCap, REPAIR_STEP_RULES, WALL_RULES, wallOf, wallHp, wallMax, wallStrength, BUILDINGS as WALL_INFO, REPAIRS, BARE_CENTER_RULES, freshWaterFood, HARBOR_LINK_RULES, BUREAUCRACY, bureaucracyPer, BUREAUCRACY_RULES, roadProblem, hasRoad, rulesAtLeast, unitBusy, enemyZocTiles, ROAD_ROUNDS, BUILDABLE, buildIcon, buildRequires, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, buildInfo, fortProblem, FORT_ROUNDS, bridgeProblem, destroyFortProblem, razeRelationRisks, improvementOwner, moveRelationRisks, attackRelationRisks, pillageProblem, pillageRelationRisks, isRanged, RELATION_NAMES, diplomacyChoices, diplomacyChoice, diplomacyDelayed, hasPassage, enemyOccupied, isCapital, foundRelationRisks, expandRelationRisks, improvementCity, cityResources, cityFood, unitUpkeep, foundedUpkeep, harborProblem, HARBOR_ROUNDS, destroyHarborProblem, harborShore, harborShores, harborOwner, replacedWall, BUILDINGS, FORT_KINDS, fortKind, BRIDGE_KINDS, bridgeKind } from "../shared/game.js";
 import { attackTargets, predictAttack, predictWall } from "../shared/combat.js";
 import { renderAttackWindow, renderWallAttack } from "./attackwindow.js";
 import { terrainInfo, FEATURES, isSea } from "../shared/terrain.js";
@@ -1950,15 +1950,16 @@ function yieldMaterial(food, prod, res = []) {
   yieldMats.set(key, mat);
   return mat;
 }
-// en boplats ruta ger inget från regelversion 57
+// en boplats ruta ger inget från regelversion 57, utom maten av färskvatten från 79 (freshWaterFood)
 const bareCenter = (pv, i) => rulesAtLeast(pv, BARE_CENTER_RULES) && pv.cities.some(c => gridOf(pv.map).index(c.q, c.r) === i);
+const freshText = (pv, i) => { const n = freshWaterFood(pv.map, i, pv.rulesVersion ?? 1); return n ? `en boning här får +${n} mat` : "bra för en boning"; };
 function drawYields(pv) {
   if (shown?.yields) { view.scene.remove(shown.yields); shown.yields = null; }
   if (!yieldsOn || !pv || !shown?.terrain) return;
   const grid = gridOf(pv.map), group = new THREE.Group();
   pv.map.terrain.forEach((t, i) => {
     if (t == null) return;
-    const { food, production } = bareCenter(pv, i) ? { food: 0, production: 0 } : tileYields(pv.map, i);
+    const { food, production } = bareCenter(pv, i) ? { food: freshWaterFood(pv.map, i, pv.rulesVersion ?? 1), production: 0 } : tileYields(pv.map, i);
     // alla resurser spelaren känner till, även trä som följer av terrängen (Gustafs önskemål 2026-12-19)
     const res = resourcesOnTile(pv, i, pv.techs).filter(r => RESOURCE_ICONS[r]);
     if (!food && !production && !res.length) return;
@@ -2174,7 +2175,7 @@ function showTileInfo(panel, i) {
     { textContent: terrainInfo(t).name + (features.length ? ` med ${features.join(" och ")}` : "") + (titleRes.length ? ` · ${titleRes.join(", ")}` : "") });
   kids.push(title);
   const y = tileYields(pv.map, i);
-  kids.push(line(bareCenter(pv, i) ? "Rutan ger varken mat eller produktion" : `${y.food} mat · ${y.production} produktion`));
+  kids.push(line(bareCenter(pv, i) ? (freshWaterFood(pv.map, i, pv.rulesVersion ?? 1) ? `${freshWaterFood(pv.map, i, pv.rulesVersion ?? 1)} mat av färskvatten` : "Rutan ger varken mat eller produktion") : `${y.food} mat · ${y.production} produktion`));
   if (inside) kids.push(line(inside));
   if (harbor) {
     const hCity = pv.cities.find(c => c.id === harbor.city);
@@ -2202,8 +2203,8 @@ function showTileInfo(panel, i) {
   if (hasRoad(pv, i)) kids.push(line(river ? `${BRIDGE_KINDS[bridgeKind(pv.map.bridges?.[i])].name}: räknas som väg; längs vägen kostar ett steg som ett fält, plus ett steg till` : "Väg: längs vägen kostar ett steg som ett fält, plus ett steg till", "hint"));
   if (river) kids.push(line("Längs floden går det som på ett vanligt fält", "hint"));
   if (terrainInfo(t).freshWater) kids.push(line("Ger färskvatten åt rutorna runt omkring", "hint"));
-  else if (river) kids.push(line(`Färskvatten (bra för en boning) · floden ger +${Math.round((FEATURES.river.defense ?? 0) * 100)} % försvar`, "hint"));
-  else if (cost != null && hasFreshWater(pv.map, i)) kids.push(line("Färskvatten (bra för en boning)", "hint"));
+  else if (river) kids.push(line(`Färskvatten (${freshText(pv, i)}) · floden ger +${Math.round((FEATURES.river.defense ?? 0) * 100)} % försvar`, "hint"));
+  else if (cost != null && hasFreshWater(pv.map, i)) kids.push(line(`Färskvatten (${freshText(pv, i)})`, "hint"));
   // figurerna som syns på rutan (egna först); tryck på figuren själv för att välja den
   const { q, r } = shown.grid.coord(i);
   const here = pv.units.filter(u => u.q === q && u.r === r).sort((a, b) => (b.owner === shown.data.seat) - (a.owner === shown.data.seat));

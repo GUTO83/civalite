@@ -1,6 +1,6 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-22, main på v0.733, regelversion 78. Pågående spel: KBDT, UXAQ och RMNZ, alla på 78. TPQR raderat 2026-12-22 och 2FPR
+Senast: 2026-12-22, main på v0.734, regelversion 79. Pågående spel: KBDT, UXAQ och RMNZ, alla på 78. TPQR raderat 2026-12-22 och 2FPR
 2026-12-21 (Gustafs beslut).
 
 ## Börja här (överlämnat 2026-12-22)
@@ -33,8 +33,8 @@ Läs bara det här avsnittet; resten av filen är historik, sök i den (grep) vi
 notisknapp i lobbyn; markering för boningar utan förbindelse; fler stadsnamn per civ; klädfärger per civ (nästa steg i
 civ-egna utseenden, sedan egna enheter och byggnader); mjukare stigar mellan hyddorna; armar på arbetaren (har en) och bosättaren (har inga).
 
-**Ändras inte tills vidare, ta inte upp igen** (Gustaf 2026-12-22): hamnar i instängda polarvikar, nattdrag i snittet, sötvatten utan
-effekt (Gustaf har det på sin egen lista), animationer på terrängrutor, notiserna på iPhone, gulare hud för östasien (nidbild).
+**Ändras inte tills vidare, ta inte upp igen** (Gustaf 2026-12-22): hamnar i instängda polarvikar, nattdrag i snittet, 
+animationer på terrängrutor, notiserna på iPhone, gulare hud för östasien (nidbild).
 
 ### Gjort 2026-12-22 (v0.714–0.726; detaljer i docs/beslut/)
 - v0.714: rörelseljuset lyser inte genom botten på kanot och eka. v0.715: kohuvud som symbol för Boskapsskötsel och Boskap.

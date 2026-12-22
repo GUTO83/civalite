@@ -75,6 +75,8 @@ import { GAME_TEMPOS } from "./players.js";
 //      till andra landrutor som från vattnet annars (Gustafs beslut 2026-12-17; version 45: alla landrutor intill hamnen)
 //  45: hästar ger +1 produktion till boningen om den har minst en, som trä (productionRules i resources.js;
 //      Gustafs beslut 2026-12-17; version 44: hästar gav ingen produktion)
+//  79: byggnaden Större förråd ger också +2 mat per runda, och en boning på en ruta med färskvatten får +2 mat för sin egen ruta
+//      (cityFoodBonus; Gustafs beslut 2026-12-22; version 78: förrådet bara större, färskvatten utan effekt)
 //  78: en landenhet utan distansanfall kan inte anfalla ett skepp (attackProblem; Gustafs beslut 2026-12-21; version 77: det gick)
 //  77: ett steg in i en egen boning kostar som ett fält (1), oavsett terrängen; en ny boning gör sin ruta till fält, utom kulle (flod
 //      blir kvar) (stepCost, foundCity; Gustafs beslut 2026-12-21; version 76: rutans terräng, t.ex. skog 2)
@@ -164,7 +166,7 @@ import { GAME_TEMPOS } from "./players.js";
 //      första steg med alla poäng kvar (Gustafs önskemål 2026-12-15; version 28: som andra steg)
 //  28: en boning som anläggs av en bosättare med hemboning kostar den hemboningen FOUNDED_FOOD (2) mat per runda så länge båda
 //      har samma ägare (city.founder), och en bosättare kan inte överlåtas till en annan boning (Gustafs beslut 2026-12-15)
-export const RULES_VERSION = 78;
+export const RULES_VERSION = 79;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const UNIT_SIGHT = 2;   // pjäser från regelversion 49 (Gustafs beslut 2026-12-18); boningar ser fortfarande SIGHT
@@ -242,7 +244,8 @@ export const BUILDINGS = {
       <path d="M2.5 11.5h19M2.5 17h19" stroke="currentColor" stroke-width="1.6" opacity=".55"/>` },   // spetsade stockar
   // Större förråd (Gustafs önskemål 2026-12-10): matförrådet rymmer STORE_BIG i stället för STORE_MAX. Finns från start
   // men bara i spel med matförråd (rules: regelversion 5). Kostnaden är Claudes förslag, som pallisaden.
-  granary: { name: "Större förråd", cost: 30, needs: "wood", rules: 5, requires: "agriculture", requiresRules: 25,
+  granary: { name: "Större förråd", cost: 30, needs: "wood", rules: 5, food: 2,   // food: mat per runda från regelversion 79
+    requires: "agriculture", requiresRules: 25,
     icon: `<path d="M3 10l9-6 9 6v11H3z" fill="currentColor"/><path d="M7 21v-6h10v6" fill="none" stroke="rgba(17,27,38,.75)" stroke-width="1.6"/>
       <path d="M7 18h10" stroke="rgba(17,27,38,.75)" stroke-width="1.4"/>` },   // bod med dörr
   // Redskapsbod (Gustafs önskemål 2026-12-13): +2 produktion per runda (production; inte gånger hastigheten), kräver ingen
@@ -496,12 +499,20 @@ export const sizeProduction = (city, rules = 1) => (rules >= SIZE_PRODUCTION_RUL
 export const PRODUCTION_RESOURCE_RULES = 33;
 export const resourceProduction = (resources, rules = 1) => (rules < PRODUCTION_RESOURCE_RULES ? [] : Object.entries(resources ?? {})
   .filter(([r, n]) => n > 0 && resourceInfo(r)?.cityProduction && rules >= (resourceInfo(r).productionRules ?? 0)).map(([r]) => ({ resource: r, production: resourceInfo(r).cityProduction })));
+// Regelversion 79 (Gustafs beslut 2026-12-22): mat per runda som boningen får av byggnader (Större förråd, BUILDINGS.food) och av att
+// dess egen ruta har färskvatten (hasFreshWater). Som resursernas mat: inte gånger spelets hastighet.
+export const CITY_FOOD_RULES = 79, FRESH_WATER_FOOD = 2;
+export const freshWaterFood = (map, i, rules = 1) => (rules >= CITY_FOOD_RULES && hasFreshWater(map, i) ? FRESH_WATER_FOOD : 0);
+export const buildingFood = (city, rules = 1) => (rules >= CITY_FOOD_RULES ? (city.buildings ?? []).reduce((sum, b) => sum + (BUILDINGS[b]?.food ?? 0), 0) : 0);
+export const cityFoodBonus = (map, city, rules = 1) => ({ water: freshWaterFood(map, gridOf(map).index(city.q, city.r), rules), buildings: buildingFood(city, rules) });
 // loose: antal boningar hos ägaren utan förbindelse med sätet (looseCities), byråkratin
 export function cityYields(map, city, speed = 1, resources = null, blocked = null, rules = 1, loose = 0) {
   const center = gridOf(map).index(city.q, city.r);
   let food = 0, production = 0;
   for (const [r, n] of Object.entries(resources ?? {})) food += (resourceInfo(r)?.cityFood ?? 0) * n;
   food += PROJECTS[city.build]?.food ?? 0;   // projektet Samla mat
+  const extra = cityFoodBonus(map, city, rules);   // färskvatten och Större förråd (regelversion 79)
+  food += extra.water + extra.buildings;
   const bare = rules >= BARE_CENTER_RULES;
   for (const i of cityTiles(map, city)) {
     if (blocked?.has(i) || (bare && i === center)) continue;
