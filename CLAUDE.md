@@ -24,6 +24,8 @@ Struktur, terräng, driftsättning i detalj och nästa steg: README.md (läs bar
   Inga skärmbilder (huvudlös Chrome) om Gustaf inte ber om det, utom bildförslagen när grafik ändras (se Grafik nedan).
   Läs smala utdrag (grep/sed -n) i stället för hela filer; vänta in Actions i samma kommando som pushen.
   En chatt per funktion: lämna över via docs/lage.md när en funktion är klar.
+  Vid överlämning: ge Gustaf startmeningen till nästa chatt, med skrivrättighet (Gustafs önskemål 2026-12-22): "Lägg till repot
+  GUTO83/civalite med skrivrättighet (push). Läs CLAUDE.md och avsnittet "Börja här" i docs/lage.md."
 - Sjösättning (Gustafs beslut 2026-12-02): när testerna går igenom läggs ändringen direkt på main
   utan att fråga. Räkna upp versionen (`id="version"` i index.html, v0.196 → v0.197 …) i varje
   commit, vänta in GitHub Actions (`gh run list`) och säg vilken version som ska synas.
