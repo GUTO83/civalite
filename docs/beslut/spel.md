@@ -286,3 +286,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-22 (v0.720): ny civilisation Grekland (`greece`). Flaggan: ett antikt tempel i vitt på blått (Gustafs val).
   Claudes val: 20 boningsnamn; Bysans Korinth och Aten byttes mot Kaisareia och Serres.
 - Gustafs önskemål 2026-12-22 (v0.721): Sveriges flagga är tre enkla guldkronor på mörkblått i stället för korsflaggan.
+- Gustafs val 2026-12-22 (v0.722): Spaniens flagga har en förenklad vapensköld (krona, fyrdelad sköld, två pelare) på ränderna.

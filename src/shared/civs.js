@@ -21,7 +21,15 @@ export const CIVS = {
   china: { flag: `<rect width="24" height="24" fill="#de2910"/><path d="M6 3.2l1.2 3.6h3.8l-3.1 2.2 1.2 3.6L6 10.4 2.9 12.6l1.2-3.6L1 6.8h3.8z" fill="#ffde00"/>`
       + `<g fill="#ffde00"><circle cx="13" cy="3.5" r="1"/><circle cx="15.5" cy="6.5" r="1"/><circle cx="15.5" cy="10" r="1"/><circle cx="13" cy="13" r="1"/></g>`,
     name: "Kina", cityNames: ["Chang'an", "Luoyang", "Beijing", "Nanjing", "Kaifeng", "Hangzhou", "Suzhou", "Chengdu", "Guangzhou", "Yangzhou"] },
-  spain: { flag: `<rect width="24" height="24" fill="#aa151b"/><rect y="6" width="24" height="12" fill="#f1bf00"/>`,
+  // Spanien: ränderna med en förenklad vapensköld (Gustafs val 2026-12-22)
+  spain: { flag: `<rect width="24" height="24" fill="#aa151b"/><rect y="6" width="24" height="12" fill="#f1bf00"/><g transform="translate(9.5 12)">
+<path d="M-2.6-3.6L-2.9-5.6-1.4-4.6 0-5.9 1.4-4.6 2.9-5.6 2.6-3.6z" fill="#aa151b"/>
+<path d="M-3-3h6V1.5Q3 4.3 0 4.8-3 4.3-3 1.5z" fill="#fff"/>
+<path d="M-3-3H0V.6h-3z M0 .6h3v.9Q3 4.3 0 4.8z" fill="#aa151b"/>
+<path d="M-2.3-.2V-1.8h.5v.5h.3v-.5h.6v.5h.3v-.5h.5V-.2z" fill="#f1bf00"/>
+<path d="M.6-2.2h1.8v.7l-.5.3.6 1.4H.7l.5-1.3-.6-.5z" fill="#aa151b"/>
+<path d="M-3-3h6V1.5Q3 4.3 0 4.8-3 4.3-3 1.5z" fill="none" stroke="#6b0f12" stroke-width=".4"/>
+<g fill="#fff" stroke="#6b0f12" stroke-width=".3"><path d="M-5-2.8h1.1v7h-1.1zM3.900-2.8H5v7H3.900z"/></g></g>`,
     name: "Spanien", cityNames: ["Madrid", "Toledo", "Sevilla", "Córdoba", "Granada", "Valencia", "Barcelona", "Salamanca", "Zaragoza", "Burgos"] },
   zulu: { flag: `<rect width="24" height="24" fill="#2f6b3a"/><path d="M4 21L20 3M4 3l16 18" stroke="#d9c7a1" stroke-width="1.4"/>`
       + `<ellipse cx="12" cy="12" rx="5" ry="8.5" fill="#f4efe4" stroke="#3a2a1c" stroke-width="1"/><path d="M12 3.5v17" stroke="#3a2a1c" stroke-width="1.2"/>`
