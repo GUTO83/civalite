@@ -29,7 +29,11 @@ Inte orsaken: dagens ändringar (v0.650–0.665). v0.649 gav samma tider, både 
 1. Täta läckan: `shown.pieces.traverse(o => o.geometry?.dispose())` när de gamla pjäserna tas bort i `drawUnits`. **Gjort i v0.691.**
    Prov med ett litet spel, 20 omritningar: 214 geometrier hela tiden (förut 403 → 4 183), och bilden var identisk pixel för pixel.
 2. Spara flodernas former mellan omritningar och räkna bara om rutor som ändrats (och deras grannar). Inte provat.
-3. Kör databasanrop samtidigt där de inte beror på varandra, och kontrollera inloggningen utan anrop om det går. Inte provat.
+3. Kör databasanrop samtidigt där de inte beror på varandra, och kontrollera inloggningen utan anrop om det går.
+   **Steg 1 gjort i v0.692 (2026-12-22):** spel och spelare hämtas i ett anrop (`loadGame`), samtidigt som kontot (`loadEarly`, `takeGame`);
+   sex anrop i rad blev fyra steg. Före: median 0,60 s, p75 0,99 s, p95 3,2 s (1 709 POST av alla slag, dygnet före 2026-12-22 kl. 03).
+   Kvar, inte beslutat: steg 2 inloggningen utan anrop (en spärrad inloggning kan gälla tills den löper ut), steg 3 spara draget och
+   händelserna i en databasfunktion (allt eller inget; bara samtidigt räcker inte, då kan händelser loggas för nekade drag).
 
 ### Så mättes det
 - Servern: Supabase-loggarna, `function_edge_logs`, `execution_time_ms` för POST. Drag skildes från hämtningar på

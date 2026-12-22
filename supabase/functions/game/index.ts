@@ -132,16 +132,32 @@ async function createGameAction(userId: string, body: any, playerName: string) {
   return { code: game.code };
 }
 
+// Spelet och spelarna hämtas i ett anrop (2026-12-22, docs/prestanda.md)
 async function loadGame(codeInput: unknown) {
   const code = String(codeInput ?? "").trim().toUpperCase();
-  const { data: game, error } = await db.from("games")
-    .select("id, code, status, settings, state, turn, current_seat, created_by, version, turn_started_at").eq("code", code).maybeSingle();
+  const { data, error } = await db.from("games")
+    .select("id, code, status, settings, state, turn, current_seat, created_by, version, turn_started_at, game_players(seat, name, color, civ, user_id, seen)")
+    .eq("code", code).order("seat", { referencedTable: "game_players" }).maybeSingle();
   if (error) throw error;
-  if (!game) throw new UserError("Det finns inget spel med koden " + code, 404);
-  const { data: players, error: pErr } = await db.from("game_players")
-    .select("seat, name, color, civ, user_id, seen").eq("game_id", game.id).order("seat");
-  if (pErr) throw pErr;
+  if (!data) throw new UserError("Det finns inget spel med koden " + code, 404);
+  const { game_players: players, ...game } = data;
   return { game, players };
+}
+
+// Spelet börjar hämtas samtidigt som spelarkontot. Åtgärden tar det med takeGame, först när kontot är klart; bara en gång,
+// så att ett nytt försök läser om spelet
+const early = new WeakMap<object, ReturnType<typeof loadGame>>();
+function loadEarly(body: any) {
+  if (typeof body?.code !== "string") return;
+  const game = loadGame(body.code);
+  game.catch(() => {});   // felet visas när åtgärden tar spelet
+  early.set(body, game);
+}
+function takeGame(body: any) {
+  const game = early.get(body);
+  if (!game) return loadGame(body?.code);
+  early.delete(body);
+  return game;
 }
 
 // Snittid per drag i spelet för varje spelare (Gustafs önskemål 2026-12-18): { konto: { seconds, count } }. Loggen ändras bara när
@@ -189,7 +205,7 @@ const publicGame = (game: any, players: any[], times: Record<string, any> = {}) 
 });
 
 async function getGameAction(userId: string, body: any) {
-  const { game, players } = await loadGame(body?.code);
+  const { game, players } = await takeGame(body);
   const me = players.find(p => p.user_id === userId);
   // Den som inte är med får bara veta om det går att gå med; den som värden just kickat får veta det en gång
   if (!me) {
@@ -211,7 +227,7 @@ async function getGameAction(userId: string, body: any) {
 
 // Rutor och uppspelningar som spelaren fått visade, så att de inte kommer igen på en annan enhet (Gustafs önskemål 2026-12-19)
 async function markSeenAction(userId: string, body: any) {
-  const { game, players } = await loadGame(body?.code);
+  const { game, players } = await takeGame(body);
   const me = players.find(p => p.user_id === userId);
   if (!me) throw new UserError("Du är inte med i det här spelet", 403);
   const { error } = await db.from("game_players").update({ seen: mergeSeen(me.seen, body?.seen) }).eq("game_id", game.id).eq("user_id", userId);
@@ -244,7 +260,7 @@ async function isBanned(gameId: string, userId: string) {
 // Gå med i ett spel som väntar på spelare (lobbyn). Får den första lediga platsen.
 async function joinGameAction(userId: string, body: any, playerName: string) {
   for (let attempt = 0; attempt < 3; attempt++) {
-    const { game, players } = await loadGame(body?.code);
+    const { game, players } = await takeGame(body);
     if (players.some(p => p.user_id === userId)) return { code: game.code };
     if (game.status !== "lobby") throw new UserError("Spelet har redan börjat");
     if (await isBanned(game.id, userId)) throw new UserError("Värden har kickat dig, så du kan inte gå med i det här spelet igen", 403);
@@ -277,7 +293,7 @@ async function joinGameAction(userId: string, body: any, playerName: string) {
 async function chooseCivAction(userId: string, body: any) {
   const civ = String(body?.civ ?? "");
   if (!CIVS[civ as keyof typeof CIVS]) throw new UserError("Okänd civilisation");
-  const { game, players } = await loadGame(body?.code);
+  const { game, players } = await takeGame(body);
   const me = players.find(p => p.user_id === userId);
   if (!me) throw new UserError("Du är inte med i det här spelet", 403);
   if (game.status !== "lobby") throw new UserError("Spelet har redan börjat");
@@ -294,7 +310,7 @@ async function chooseCivAction(userId: string, body: any) {
 async function chooseColorAction(userId: string, body: any) {
   const color = String(body?.color ?? "");
   if (!PLAYER_COLORS.includes(color)) throw new UserError("Okänd färg");
-  const { game, players } = await loadGame(body?.code);
+  const { game, players } = await takeGame(body);
   const me = players.find(p => p.user_id === userId);
   if (!me) throw new UserError("Du är inte med i det här spelet", 403);
   if (game.status !== "lobby") throw new UserError("Spelet har redan börjat");
@@ -370,7 +386,7 @@ async function accountLogoutAction(authId: string) {
 
 // Värden startar spelet med dem som gått med. Därefter kan ingen fler gå med.
 async function startGameAction(userId: string, body: any) {
-  const { game } = await loadGame(body?.code);
+  const { game } = await takeGame(body);
   if (game.created_by !== userId) throw new UserError("Bara den som skapade spelet kan starta det", 403);
   if (game.status !== "lobby") throw new UserError("Spelet har redan börjat");
 
@@ -569,7 +585,7 @@ async function saveState(game: any, state: any, events: any[]) {
 // Gemensamt för alla drag: kontrollera att spelet pågår och att spelaren är med,
 // kör regeln, spara och svara med spelarens nya vy.
 async function playAction(userId: string, body: any, rule: (state: any, seat: number) => { state: any; event: any }, capture = false) {
-  const { game, players } = await loadGame(body?.code);
+  const { game, players } = await takeGame(body);
   const me = players.find(p => p.user_id === userId);
   if (!me) throw new UserError("Du är inte med i det här spelet", 403);
   if (game.status !== "active") throw new UserError(game.status === "lobby" ? "Spelet har inte börjat än" : "Spelet är slut");
@@ -645,7 +661,7 @@ async function turnTimesFor(accountId: string) {
 // Värden kickar en spelare ur lobbyn (Gustafs önskemål 2026-12-14): platsen blir ledig och den kickade får beskedet
 // "Du har blivit kickad av värden" nästa gång spelet hämtas (game_kicks).
 async function kickPlayerAction(userId: string, body: any) {
-  const { game, players } = await loadGame(body?.code);
+  const { game, players } = await takeGame(body);
   if (game.created_by !== userId) throw new UserError("Bara värden kan kicka en spelare", 403);
   if (game.status !== "lobby") throw new UserError("Spelet har redan börjat");
   const p = players.find(x => x.seat === Number(body?.seat));
@@ -668,7 +684,7 @@ async function kickPlayerAction(userId: string, body: any) {
 async function playerInfoAction(userId: string, body: any) {
   let p = { user_id: userId };
   if (body?.code != null) {
-    const { players } = await loadGame(body.code);
+    const { players } = await takeGame(body);
     const found = players.find(x => x.seat === Number(body?.seat));
     if (!found) throw new UserError("Ingen spelare på den platsen", 404);
     p = found;
@@ -753,7 +769,7 @@ const endTurnAction = (userId: string, body: any) =>
 
 // Vinnaren trycker OK i vinstrutan: det avslutade spelet raderas helt (Gustafs beslut 2026-12-05)
 async function closeGameAction(userId: string, body: any) {
-  const { game, players } = await loadGame(body?.code);
+  const { game, players } = await takeGame(body);
   const me = players.find(p => p.user_id === userId);
   if (!me) throw new UserError("Du är inte med i det här spelet", 403);
   if (game.status !== "finished" || game.state?.winner !== me.seat) throw new UserError("Bara vinnaren kan stänga ett avslutat spel", 403);
@@ -818,6 +834,7 @@ Deno.serve(async (req) => {
       case "account_login": return json(await accountLoginAction(authId, body));
       case "account_logout": return json(await accountLogoutAction(authId));
     }
+    loadEarly(body);
     const account = await accountFor(authId);
     if (!account) return json({ error: "Logga in med ditt spelarkonto", needLogin: true }, 403);
     const userId = account.id;
