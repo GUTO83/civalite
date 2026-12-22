@@ -95,6 +95,17 @@ function canoeHull(w, d, l, shape = canoeShape) {
   geo.computeVertexNormals();
   return geo;
 }
+// Osynligt lock i relingens höjd: skriver bara djup, ritat före det gröna skenet (renderOrder 1 mot 2), så att skenet
+// under båten inte lyser upp genom botten. Det som redan är ritat (båten och figuren) påverkas inte.
+const LID_MAT = new THREE.MeshBasicMaterial({ colorWrite: false, transparent: true, side: THREE.DoubleSide });
+function canoeLid(pts) {
+  const geo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, CANOE_Y, 0), ...pts]);
+  geo.setIndex(pts.flatMap((_, k) => [0, 1 + k, 1 + (k + 1) % pts.length]));
+  const lid = new THREE.Mesh(geo, LID_MAT);
+  lid.renderOrder = 1;
+  lid.name = "lid";
+  return lid;
+}
 const EKA = { hull: 0x7a5232, inside: 0x5a3b22, rim: 0x8e6442 };   // ekan: kortare och brun
 // Insidan i spelarens färg, så att man ser vems båten är (Gustafs önskemål 2026-12-21; förut brun). Ekan lika stor som kanoten
 // men med sin egen form (samma dag; förut kortare och bredare, EKA.len 0,33).
@@ -111,7 +122,7 @@ function canoeBase(eka = false, color = null) {
     pts.push(shape(Math.cos(a), 0, Math.sin(a), W - CANOE_WALL / 2, 0, L - CANOE_WALL / 2));
   }
   const rim = part(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 64, CANOE_WALL * 0.62, 6, true), eka ? EKA.rim : F.raftEnd);
-  g.add(outer, inner, rim);
+  g.add(outer, inner, rim, canoeLid(pts));
   return g;
 }
 // Fiskebåten på en utvunnen fisk (Gustafs önskemål 2026-12-22): samma eka som stridande enheter har från tidiga antiken, med ett

@@ -40,6 +40,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   i bilden; inte arbetare och nybyggare). Hälsostapeln är en enda stapel (inte tre rutor) vars fyllda höjd är hälsan och som
   sjunker när figuren tar skada (grön, gul under 2/3, röd under 1/3). Egna figurer med minst 1 förflyttningspoäng kvar på
   ens egen tur har ett lätt pulserande grönt sken under sig (`makeMoveGlow` i markers.js).
+  Ligger enheten i kanot eller eka lyser skenet inte genom botten: ett osynligt lock i relingens höjd (`canoeLid` i models.js).
 - Gustafs beslut 2026-12-04: bågskytten utan mössa, och bågen riktad framåt (buktar åt figurens framsida, strängen bakom).
 - Gustafs beslut 2026-12-04: på sikt ska vissa enheter och boningar ha civilisationsspecifikt utseende; motorn tar höjd för det.
   `CIV_LOOKS` i render/looks.js (per civilisation: `units` som ersätter fält i UNIT_LOOKS, `settlement` för boningen; tomma nu),
