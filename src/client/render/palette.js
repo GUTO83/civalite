@@ -37,6 +37,7 @@ export const COLORS = {
     river: 0x4fa3c7,                              // om FEATURES.river.look.color saknas
     road: 0x8a7148, bridge: 0x7d5c3a, bridgeRail: 0x5a3f26,             // vägar (grus) och broar (trä)
     stoneBridge: 0xa49d94, stoneBridgeRail: 0x878078,                    // stenbroar: samma form i stenfärg (2026-12-18)
+    shallowWater: 0x8fe0e4, foam: 0xf2fbfd,   // grunt vatten och skum vid stranden (2026-12-22)
     waterFallback: 0x3c8fbf, landFallback: 0x9a9a8e,   // om en terrängtyp saknar färger
     gridLines: 0x1d2a14,
     unexplored: [0xe3d5b4, 0xdccdab, 0xe8dbbd], unexploredGlow: 0x5e5444,

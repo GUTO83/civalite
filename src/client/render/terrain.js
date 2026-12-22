@@ -75,6 +75,7 @@ const MAT = {
   leaves: mat(0xffffff),
   mound: mat(0xffffff),
   duneByVertex: mat(0xffffff, { vertexColors: true }),
+  waterByVertex: mat(0xffffff, { water: true, vertexColors: true }),
   rock: mat(0xffffff),   // färgen kommer från varje sten (multipliceras, så en grå här gjorde kullarnas stenar nästan svarta)
   river: mat(FEATURES.river?.look?.color ?? T.river, { water: true }),
   hillByVertex: mat(0xffffff, { vertexColors: true }),
@@ -107,10 +108,11 @@ function instanced(geo, material, items, { cast = true, receive = false } = {}) 
 
 const tmp = new THREE.Object3D();
 // Kullarnas sammanhängande yta som en mesh, med färg per hörn (sten mot gräs i kanterna)
-function hillMesh(pos, col, tiles, material = MAT.hillByVertex, cast = true) {
+function hillMesh(pos, col, tiles, material = MAT.hillByVertex, cast = true, index = null) {
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+  if (index) g.setIndex(index);
   g.computeVertexNormals();
   const mesh = new THREE.Mesh(g, material);
   mesh.receiveShadow = true;
@@ -680,6 +682,53 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
     }
   };
 
+  // Vattnet (Gustafs val 2026-12-22): stilla vågor med ljusare kammar och skum längs stränderna; sjöar nästan släta, kustvatten
+  // med små vågor, havet med längre och högre. Rutor mot land delas finare, så att skumranden blir skarp. [våglängd i x, i z,
+  // höjd, hur mycket kammen ljusnar]
+  const WAVES = { lake: [freq(5), 15, 0.003, 0.14], coast: [freq(4), 10, 0.007, 0.22], water: [freq(2.6), 6, 0.012, 0.3] };
+  const W1 = freq(2.1), W2 = freq(3.4), W3 = freq(11);
+  const waterAt = new Map();   // ruta -> vågornas höjd över vattenytan i (lx, lz), för rutnätet
+  const wPos = [], wCol = [], wIdx = [], wTiles = [];
+  const addWater = (i, x, z, t, color) => {
+    const [kx, kz, high, lift] = WAVES[t] ?? WAVES.water;
+    const crest = (wx, wz) => {
+      const p = wx * kx + wz * kz + 1.4 * Math.sin(wx * W1 + wz * 1.6);
+      return Math.max(0, (0.5 + 0.5 * Math.sin(p)) ** 3 * (0.55 + 0.45 * Math.sin(wx * W2 - wz * 2.7)));
+    };
+    const height = (lx, lz) => 0.002 + high * crest(x + lx, z + lz);
+    waterAt.set(i, height);
+    // kanterna mot land; en flod som rinner ut där (landrutans riktning tillbaka) bryter skummet mitt på kanten
+    const land = grid.neighbors(i).filter(({ j }) => j !== undefined && isLand(j) && isShown(j))
+      .map(({ d, j }) => ({ d, mouth: !!map.rivers?.[j]?.includes((d + 3) % 6) }));
+    const shore = (lx, lz) => land.reduce((best, { d, mouth }) => {
+      const [nx, nz] = EDGE_N[d], u = Math.max(-0.5, Math.min(0.5, lz * nx - lx * nz));
+      const dist = Math.hypot(lx - nx * EDGE_R + nz * u, lz - nz * EDGE_R - nx * u);
+      return Math.min(best, dist + (mouth ? 0.2 * (1 - smooth(0.08, 0.2, Math.abs(u))) : 0));
+    }, Infinity);
+    const base = new THREE.Color(tone(color)), shallow = new THREE.Color(tone(T.shallowWater)), foam = new THREE.Color(tone(T.foam));
+    const N = land.length ? 12 : 7, first = wPos.length / 3, at = new Map();
+    const e1 = [0, 1], e2 = [-SQ3 / 2, 0.5];   // två hörn i sexkanten spänner upp ett trekantsnät
+    for (let a = -N; a <= N; a++) for (let b = Math.max(-N, -a - N); b <= Math.min(N, -a + N); b++) {
+      const lx = (a * e1[0] + b * e2[0]) / N, lz = (a * e1[1] + b * e2[1]) / N, wx = x + lx, wz = z + lz;
+      const c = base.clone().multiplyScalar(0.93 + lift * 1.6 * crest(wx, wz));
+      if (land.length) {
+        const d = shore(lx, lz) + 0.025 * Math.sin(wx * W3 + wz * 9);
+        c.lerp(shallow, 0.6 * (1 - smooth(0.04, 0.48, d)));
+        c.lerp(foam, 0.9 * (1 - smooth(0.04, 0.11, d)) + 0.3 * smooth(0.14, 0.18, d) * (1 - smooth(0.19, 0.24, d)));
+      }
+      at.set(`${a},${b}`, first + at.size);
+      wPos.push(wx, WATER_TOP + height(lx, lz), wz);
+      wCol.push(c.r, c.g, c.b);
+      wTiles.push(i);
+    }
+    for (let a = -N; a <= N; a++) for (let b = -N; b <= N; b++) {
+      const p = at.get(`${a},${b}`), q = at.get(`${a + 1},${b}`), r = at.get(`${a},${b + 1}`), u = at.get(`${a + 1},${b + 1}`);
+      if (q === undefined || r === undefined) continue;
+      if (p !== undefined) wIdx.push(p, r, q);
+      if (u !== undefined) wIdx.push(q, r, u);
+    }
+  };
+
   for (let i = 0; i < grid.count; i++) {
     const h = grid.coord(i);
     const t = map.terrain[i];
@@ -692,7 +741,9 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
     if (isSea(t)) {
       // kartor med kustvatten (version 4): havet är alltid mörkblått; äldre kartor: klarblått intill land
       const kind = (map.mapVersion ?? 0) < 4 && touchesLand(i) ? "shallow" : "deep";
-      waterTiles.push({ i, m: matrix(x, -0.3, z, 1, WATER_TOP + 0.3, 1), c: pick(look[kind] ?? [T.waterFallback]) });
+      const waterColor = pick(look[kind] ?? [T.waterFallback]);
+      waterTiles.push({ i, m: matrix(x, -0.3, z, 1, WATER_TOP + 0.3, 1), c: waterColor });
+      addWater(i, x, z, t, waterColor);
       continue;
     }
     const hasRiver = !!map.rivers?.[i]?.length;
@@ -926,6 +977,7 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
     instanced(GEO.crown, MAT.leaves, crowns, { receive: true }),
     instanced(GEO.mound, MAT.mound, mounds, { receive: true }),
     hillMesh(dunePos, duneCol, duneTiles, MAT.duneByVertex, false),
+    hillMesh(wPos, wCol, wTiles, MAT.waterByVertex, false, wIdx),
     hillMesh(hillPos, hillCol, hillTiles),
     instanced(GEO.rock, MAT.rock, rocks),
     instanced(GEO.peak, MAT.peak, peaks, { receive: true }),
@@ -997,9 +1049,9 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
     const y = (isLand(i) ? LAND_TOP : WATER_TOP) + 0.004;
     for (let k = 0; k < 6; k++) {
       const [ax, az] = corner(k), [bx, bz] = corner(k + 1);
-      if (!riverLines.has(i) && !duneAt.has(i)) { lines.push(x + ax, y, z + az, x + bx, y, z + bz); continue; }
+      if (!riverLines.has(i) && !duneAt.has(i) && !waterAt.has(i)) { lines.push(x + ax, y, z + az, x + bx, y, z + bz); continue; }
       // med flod följer linjen fåran där floden går över kanten
-      const S = 12, at = s => { const lx = ax + (bx - ax) * s / S, lz = az + (bz - az) * s / S; return [x + lx, y + (duneAt.get(i)?.(lx, lz) ?? channelAt(i, lx, lz).h), z + lz]; };
+      const S = 12, at = s => { const lx = ax + (bx - ax) * s / S, lz = az + (bz - az) * s / S; return [x + lx, y + ((duneAt.get(i) ?? waterAt.get(i))?.(lx, lz) ?? channelAt(i, lx, lz).h), z + lz]; };
       for (let s = 0; s < S; s++) lines.push(...at(s), ...at(s + 1));
     }
   }

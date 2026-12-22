@@ -283,3 +283,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   och byggnad. Markeringar, gränser och rutnät följer vågorna (`hillHeight`), figurerna står 0,03 högre. Bara utseende.
 - Gustafs val 2026-12-22 (v0.695): fälten har bara färg: grästuvorna (trianglarna) borta, marken har mjuka fläckar i fyra gröna
   toner som går i varandra mellan rutorna (`addField` i terrain.js), och några blommor. Valt bland fyra provbilder.
+- Gustafs val 2026-12-22 (v0.696): vattenrutorna har stilla vågor och strandskum (`addWater` i terrain.js): ljusare vågkammar,
+  nästan slätt på sjöar, små vågor på kustvatten, längre på havet; mot land ljusare grunt vatten och en skumrand, bruten vid flodmynningar.
+  Valt bland provbilder. Animationer på terrängrutor avvaktar (Gustaf); havet är fortfarande stilla (2026-12-03).
