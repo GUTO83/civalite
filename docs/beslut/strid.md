@@ -217,3 +217,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   skepp (`attackProblem`). Bågskyttar och skepp kan det som förut.
 - Gustafs beslut 2026-12-22 (v0.740, regelversion 82): en landenhet ombord på ett skepp läker inte alls, inte heller i egen hamn; den måste gå i
   land. Ändrar lastens +1 från version 53. Skeppet läker som förut. Lasten går fortfarande under med skeppet (Gustaf har frågat, ingen ändring).
+- Gustafs beslut 2026-12-22 (v0.741, regelversion 83): inte heller en landenhet på en vattenruta (kanot, eka) läker, inte ens i egen hamn. Den
+  kan inte heller förskansa sig, vilket gällde redan sedan 2026-12-17 i alla spel (`fortifyProblem`).

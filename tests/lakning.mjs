@@ -1,6 +1,6 @@
 // Läkning (Gustafs beslut 2026-12-18, regelversion 53): skepp läker +2 i en egen hamn, och alla enheter läker inom vänligt
 // sinnades och allierades gränser som inom den egna. Version 52: inget av det.
-import { createGame, endTurn, unitHp } from "../src/shared/game.js";
+import { createGame, endTurn, unitHp, fortifyProblem } from "../src/shared/game.js";
 import { gridOf } from "../src/shared/grid.js";
 import { isSea } from "../src/shared/terrain.js";
 let checks = 0, bad = 0;
@@ -46,5 +46,11 @@ const aboard = (v, harbor) => {
 ok(aboard(82, false) === "1,0" && aboard(82, true) === "2,0", `v82 ombord: ${aboard(82, false)} ${aboard(82, true)}`);
 ok(aboard(81, false) === "1,1" && aboard(81, true) === "2,1", `v81 ombord: ${aboard(81, false)} ${aboard(81, true)}`);
 ok(healed({ v: 82, ...warrior, owner: 0 }) === 1, "v82: på land som förut");
+// regelversion 83 (Gustafs beslut 2026-12-22): en landenhet i kanot eller eka läker inte, inte ens i egen hamn; och kan inte förskansa sig
+const canoe = { type: "warrior", tile: sea, owner: 0 };
+ok(healed({ v: 83, ...canoe }) === 0 && healed({ v: 83, ...canoe, harbor: true }) === 0, "v83: i kanot");
+ok(healed({ v: 82, ...canoe }) === 1, "v82: i kanot +1 inom gränsen");
+ok(healed({ v: 83, ...warrior, owner: 0 }) === 1 && healed({ v: 83, ...galley, owner: 0, harbor: true }) === 2, "v83: på land och skepp som förut");
+ok(/till havs/.test(fortifyProblem({ id: 1, owner: 0, type: "warrior", ...grid.coord(sea), mp: 2, hp: 4 }, { ...st0, units: [] }) ?? ""), "förskansning i kanot");
 console.log(`läkning: ${checks} kontroller, bad ${bad}`);
 process.exitCode = bad ? 1 : 0;
