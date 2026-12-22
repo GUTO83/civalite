@@ -7,6 +7,7 @@ import { makeRng } from "../../shared/rng.js";
 import { terrainInfo, isSea, FEATURES } from "../../shared/terrain.js";
 import { resourceInfo } from "../../shared/resources.js";
 import { makeResourceModel, makeImprovementMarker, makeTerrace, campRadius, isMine, MINE_TURN, makeMineOpening } from "./resources.js";
+import { makeFishingBoat } from "./models.js";
 import { COLORS, tone, material } from "./palette.js";
 
 const T = COLORS.terrain;   // färger i palette.js
@@ -1062,7 +1063,7 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
     const { q, r: row } = grid.coord(i);
     const { x, z } = grid.pos(q, row);
     const hill = terrainInfo(t).look?.decor === "hills", inHill = hill && isMine(kind);
-    const building = inHill ? makeMineOpening(ruined) : makeImprovementMarker(kind, ruined);
+    const building = kind === "boat" ? makeFishingBoat(ruined) : inHill ? makeMineOpening(ruined) : makeImprovementMarker(kind, ruined);
     const b = spotsAt(i).build;   // bort från en flod
     building.position.set(x + b.x, standHeight(t), z + b.z);
     if (b !== BUILD_AT) campTops.set(i, { x: b.x + 0.14, y: standHeight(t), z: b.z - 0.08 });   // flaggan följer med

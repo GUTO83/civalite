@@ -371,18 +371,6 @@ const BUILDINGS = {
     g.add(part(box(0.14, 0.04, 0.05), B.fence, -0.06, 0.02, -0.06));
     g.add(part(box(0.12, 0.006, 0.035), 0x5c9fc4, -0.06, 0.042, -0.06));
   },
-  // Fiskebåt (fisk, Gustafs önskemål 2026-12-09): skrov, mast med segel och en nätkorg; ligger på vattnet utan jordplatta
-  boat(g) {
-    g.add(part(box(0.16, 0.06, 0.4), B.logs, 0, 0.02, 0));                                // skrov
-    g.add(part(box(0.12, 0.012, 0.34), darker(B.logs, 0.8), 0, 0.054, 0));                // durk
-    g.add(part(cyl(0.0, 0.08, 0.1, 4), B.logs, 0, 0.02, 0.24, Math.PI / 2, Math.PI / 4, 0));   // för
-    if (burnt) g.add(part(cyl(0.008, 0.008, 0.14, 4), B.fence, 0, 0.12, -0.02, 0, 0, 0.35));   // avbränd mast, seglet borta
-    else {
-      g.add(part(cyl(0.008, 0.008, 0.3, 4), B.fence, 0, 0.2, -0.02));                     // mast
-      g.add(part(box(0.006, 0.16, 0.13), 0xeae3cf, 0.012, 0.22, -0.08));                  // segel
-    }
-    g.add(part(cyl(0.035, 0.03, 0.04, 6), B.hay, -0.03, 0.075, 0.12));                    // nätkorg
-  },
   // Reserv: ett enkelt staket
   fallback(g) {
     fence(g, -0.15, 0, 0.15, 0);
@@ -453,7 +441,7 @@ export function makeImprovementMarker(kind, ruined = false) {
   const g = new THREE.Group();
   burnt = ruined;
   try {
-    if (kind !== "boat") g.add(part(cyl(0.3, 0.32, 0.012, 10), B.plot, 0, 0.006, 0));   // jordplatta (inte på vattnet)
+    g.add(part(cyl(0.3, 0.32, 0.012, 10), B.plot, 0, 0.006, 0));   // jordplatta
     (BUILDINGS[kind] ?? BUILDINGS.fallback)(g);
   } finally { burnt = false; }
   g.rotation.y = 0.3;

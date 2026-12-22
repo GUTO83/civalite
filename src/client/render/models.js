@@ -114,6 +114,24 @@ function canoeBase(eka = false, color = null) {
   g.add(outer, inner, rim);
   return g;
 }
+// Fiskebåten på en utvunnen fisk (Gustafs önskemål 2026-12-22): samma eka som stridande enheter har från tidiga antiken,
+// med en nätkorg. ruined: svedd. Insidans material delas mellan båtarna, så att dunklet inte sparar ett nytt per karta.
+let fishInside = null;
+export function makeFishingBoat(ruined = false) {
+  const g = canoeBase(true), inner = g.children[1];
+  inner.material.dispose();
+  fishInside ??= Object.assign(material(EKA.inside, "figure").clone(), { side: THREE.BackSide });
+  inner.material = fishInside;
+  g.add(part(new THREE.CylinderGeometry(0.045, 0.038, 0.055, 6), COLORS.building.hay, 0, 0.055, 0.1));   // nätkorg
+  for (const m of g.children) {
+    m.userData.ownGeometry = true;   // tas bort med kartan
+    if (ruined) m.material = material(0x2f2a25, "figure");
+  }
+  if (ruined) g.remove(g.children[3]);   // korgen är borta
+  g.scale.setScalar(1.15);   // som de stridande enheternas till havs
+  g.rotation.y = 0.3;
+  return g;
+}
 // En stridande enhet i kanoten: sockel, ben och häst döljs och bålen sänks ned i stocken (och tillbaka i land)
 function seatInCanoe(model, afloat) {
   const seat = model.userData.seat;
