@@ -115,19 +115,35 @@ function canoeBase(eka = false, color = null) {
   return g;
 }
 // Fiskebåten på en utvunnen fisk (Gustafs önskemål 2026-12-22): samma eka som stridande enheter har från tidiga antiken,
-// med en nätkorg. ruined: svedd. Insidans material delas mellan båtarna, så att dunklet inte sparar ett nytt per karta.
+// med ett litet segel, en nätkorg och ett nät ut över sidan. ruined: svedd, utan segel, korg och nät. Insidans material delas mellan båtarna, så att dunklet inte sparar ett nytt per karta.
 let fishInside = null;
 export function makeFishingBoat(ruined = false) {
   const g = canoeBase(true), inner = g.children[1];
   inner.material.dispose();
   fishInside ??= Object.assign(material(EKA.inside, "figure").clone(), { side: THREE.BackSide });
   inner.material = fishInside;
-  g.add(part(new THREE.CylinderGeometry(0.045, 0.038, 0.055, 6), COLORS.building.hay, 0, 0.055, 0.1));   // nätkorg
-  for (const m of g.children) {
+  const bar = (w, h, d, color, x, y, z) => { const m = part(new THREE.BoxGeometry(w, h, d), color, x, y, z); g.add(m); return m; };
+  if (ruined) bar(0.014, 0.12, 0.014, F.wood, 0, 0.13, -0.04).rotation.z = 0.35;   // avbränd mast
+  else {
+    bar(0.012, 0.27, 0.012, F.wood, 0, 0.2, -0.04);         // mast
+    bar(0.15, 0.01, 0.01, F.wood, 0, 0.31, -0.028);         // rå
+    bar(0.135, 0.13, 0.006, 0xeae3cf, 0, 0.237, -0.026);    // segel
+    g.add(part(new THREE.CylinderGeometry(0.045, 0.038, 0.055, 6), COLORS.building.hay, 0, 0.055, 0.12));   // nätkorg
+    // nätet: från relingen ut i vattnet, maskor av smala trådar med flöten längst ut
+    const net = new THREE.Group();
+    const thread = (w, d, x, z) => net.add(part(new THREE.BoxGeometry(w, 0.005, d), 0xd8cfae, x, 0, z));
+    for (let k = 0; k <= 4; k++) thread(0.17, 0.005, 0.085, -0.1 + k * 0.05);
+    for (let k = 0; k <= 4; k++) thread(0.005, 0.2, 0.005 + k * 0.042, 0);
+    for (let k = 0; k <= 2; k++) net.add(part(new THREE.BoxGeometry(0.022, 0.018, 0.022), COLORS.building.hay, 0.17, 0.004, -0.1 + k * 0.1));
+    net.position.set(0.11, 0.075, -0.02);
+    net.rotation.z = -0.38;
+    g.add(net);
+  }
+  g.traverse(m => {
+    if (!m.isMesh) return;
     m.userData.ownGeometry = true;   // tas bort med kartan
     if (ruined) m.material = material(0x2f2a25, "figure");
-  }
-  if (ruined) g.remove(g.children[3]);   // korgen är borta
+  });
   g.scale.setScalar(1.15);   // som de stridande enheternas till havs
   g.rotation.y = 0.3;
   return g;
