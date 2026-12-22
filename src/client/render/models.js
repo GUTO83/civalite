@@ -116,8 +116,8 @@ function canoeBase(eka = false, color = null) {
 }
 // Fiskebåten på en utvunnen fisk (Gustafs önskemål 2026-12-22): samma eka som stridande enheter har från tidiga antiken, med ett
 // buktande snedsegel längs båten, en korg med fångst och ett nät som hänger från relingen ut i vattnet, där flöten håller det
-// i en båge. Seglet står diagonalt ut över relingen. Ligger med bredsidan mot kameran, så att segel och nät syns. ruined: svedd,
-// avbruten på mitten och sjunken, så att bara för och akter sticker upp ur vattnet.
+// i en båge. Seglet står diagonalt ut över relingen. Ligger med bredsidan mot kameran, så att segel och nät syns. ruined:
+// avbruten på mitten och sjunken, så att bara för och akter sticker upp ur vattnet, med några små vrakdelar som flyter intill.
 const FISHING = { sail: 0xf0e4cc, band: 0xcdb98a, net: 0xe6d9b4, float: 0xd9782f, fish: 0xc3d0d6 };
 const twoSided = new Map();   // delas mellan båtarna, så att dunklet inte sparar nya material för varje karta
 export const bothSides = color => twoSided.get(color) ?? twoSided.set(color, Object.assign(material(color, "figure").clone(), { side: THREE.DoubleSide })).get(color);
@@ -154,6 +154,10 @@ export function makeFishingBoat(ruined = false) {
     const bow = addHull(), stern = addHull();
     bow.rotation.set(-0.8, 0.15, 0.14, "YXZ"); bow.position.set(0.02, -0.155, 0.06);
     stern.rotation.set(0.75, -0.25, -0.2, "YXZ"); stern.position.set(-0.02, -0.12, -0.06);
+    for (const [x, z, ry, w, l, c] of [[-0.2, 0.06, 0.7, 0.034, 0.17, EKA.hull], [-0.27, -0.13, -0.5, 0.028, 0.11, EKA.rim], [0.17, 0.02, 1.9, 0.03, 0.13, EKA.hull]])
+      g.add(part(new THREE.BoxGeometry(w, 0.018, l), c, x, 0.008, z, 0.05, ry, 0.08));   // brädor
+    g.add(rod(V(-0.34, 0.01, 0.13), V(-0.14, 0.014, 0.2), 0.011, F.wood));   // en bit av masten
+    g.add(part(new THREE.IcosahedronGeometry(0.021, 1), FISHING.float, -0.33, 0.012, 0.01));   // ett flöte
   } else {
     addHull();
     g.add(part(new THREE.BoxGeometry(0.2, 0.012, 0.05), EKA.rim, 0, 0.075, -0.13));   // toft
@@ -196,7 +200,6 @@ export function makeFishingBoat(ruined = false) {
     g.add(part(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(edge), 40, 0.007, 5), FISHING.net));
     for (let i = 0; i <= 8; i++) { const p = net(i / 8, 1); g.add(part(new THREE.IcosahedronGeometry(0.021, 1), FISHING.float, p.x, 0.016, p.z)); }
   }
-  if (ruined) g.traverse(m => { if (m.isMesh) m.material = m.material.side === THREE.DoubleSide ? bothSides(0x2f2a25) : material(0x2f2a25, "figure"); });
   const out = mergeByMaterial(g);   // en mesh per färg: få ritanrop
   g.traverse(m => m.geometry?.dispose());
   for (const m of out.children) {

@@ -677,6 +677,7 @@ function drawUnits(hidden = null, hiddenCities = null) {
     if (pv.map.improvements?.[k]) continue;
     const i = Number(k), { q, r } = gridOf(pv.map).coord(i), { x, z } = tilePos(q, r), base = standY(q, r);
     const camp = shown.terrain.campFlag(i), building = pv.map.resources?.[k] ? { ox: camp?.x ?? 0.22, oz: camp?.z ?? -0.34 } : null;
+    if (building && terrainInfo(pv.map.terrain[i])?.sea) continue;   // fiskebåten har sjunkit: vraket räcker, ingen rök (Gustafs önskemål 2026-12-22)
     const ruin = makePillageRuins(i, (lx, lz) => { const h = shown.terrain.hillHeight(i, lx, lz); return h == null ? 0 : h - base; }, building);
     ruin.position.set(x, base, z);
     ruin.traverse(o => { o.userData.tileIndex = i; });
