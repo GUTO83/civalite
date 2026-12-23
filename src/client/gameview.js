@@ -25,6 +25,7 @@ import { TECHS, techName, availableTechs, techCost, ERA_GATE } from "../shared/t
 import { useCityWords, placeText } from "./words.js";
 import { renderResearchWindow, unlocksText } from "./researchwindow.js";
 import { renderCityWindow } from "./citywindow.js";
+import { unitInfoLines } from "./unitinfo.js";
 import { gridOf } from "../shared/grid.js";
 import { civName, CIVS } from "../shared/civs.js";
 
@@ -1248,22 +1249,12 @@ function drawHud() {
   if (shoringHarbor != null && !replaying && shorePanel(panel)) return;
   if (!unit && !replaying && selectedTile != null) { showTileInfo(panel, selectedTile); return; }
   if (!unit) { panel.hidden = true; return; }
-  const left = movesLeft(unit), max = maxMoves(unit);
   const title = document.createElement("b");
   title.textContent = UNIT_TYPES[unit.type]?.name ?? unit.type;
-  const mp = document.createElement("span");
-  mp.textContent = `Förflyttning ${moves(left)} av ${max}`;
-  const hint = document.createElement("span");
-  hint.className = "hint";
-  hint.textContent = !myTurn() ? "Du kan flytta när det är din tur."
-    : left <= 0 ? "Har gått klart den här rundan."
-    : shown.reach.size ? (usingMouse ? "Högerklicka" : "Tryck") + " på en markerad ruta för att gå dit." : "Kan inte gå någonstans härifrån.";
   // Lilla inforutan visar bara typen (och knapparna); resten i den centrerade rutan vid dubbelklick
   // (Gustafs beslut 2026-12-03)
-  const details = [mp];
+  const details = unitInfoLines(unit, pv);   // egenskaper och vad enheten kan göra (Gustafs önskemål 2026-12-23)
   const ut = UNIT_TYPES[unit.type];
-  if (maxHp(unit)) details.push(Object.assign(document.createElement("span"), { textContent: `Hälsa ${unitHp(unit)} av ${maxHp(unit)} · styrka ${unitStrength(unit, shown.data.view)}`
-    + (isRanged(unit) ? ` · distans ${unitRangedStrength(unit, shown.data.view)} (räckvidd ${ut.range})` : "") }));
   const deck = deckArcher(pv, unit);   // bågskytt på däck (regelversion 84)
   if (deck) details.push(Object.assign(document.createElement("span"), { textContent: `Bågskytten ombord skjuter: distans ${unitRangedStrength(deck, pv)} (räckvidd ${UNIT_TYPES[deck.type].range})` }));
   // sjöenheter: lastkapacitet (Gustafs önskemål 2026-12-17)
@@ -1275,7 +1266,6 @@ function drawHud() {
   const landing = deckFighter(pv, unit);   // krigare eller spjutman på däck
   if (landing) details.push(Object.assign(document.createElement("span"), { textContent: `${theUnitCap(landing)} ombord anfaller land bredvid: styrka ${unitStrength(landing, pv)}, −${-DECK_ATTACK * 100} % från galär` }));
   if (pendingAttack?.unitId === unit.id && !replaying) showAttackWindow(unit); else if (!$("attackWindow").hidden) $("attackWindow").hidden = true;
-  details.push(hint);
   if (myTurn() && shown.attacks?.size) details.push(Object.assign(document.createElement("span"), { className: "hint", textContent: (usingMouse ? "Högerklicka" : "Tryck") + (isRanged(unit) ? " på en röd ruta för att skjuta – bågskytten tar ingen skada." : deck ? " på en röd ruta för att anfalla. Bågskytten skjuter utan att galären skadas; mot ett skepp eller en båt på rutan bredvid väljer du om galären eller bågskytten anfaller." : landing ? ` på en röd ruta för att anfalla. På land strider ${theUnit(landing)} och går i land om fienden faller.` : " på en röd ruta för att anfalla.") }));
   // Lilla rutan: typen och hemboningen (med en infosymbol) samt knapparna, varje knapp med sin egen
   // infosymbol (Gustafs beslut 2026-12-04). Förklaringar utan knapp hamnar i den stora rutan.

@@ -16,3 +16,10 @@ for (const f of files) readFileSync(new URL(f, root), "utf8").split("\n").forEac
 const ev = { id: 1, seat: 0, type: "raze", payload: { unitType: "spearman", kind: "fort", tile: 5, at: [0, 0], owner: 1 } };
 assert.equal(replayFor([ev], 1)[0].unitType, "spearman");
 console.log("enhetsnamn: OK");
+// Rutan vid dubbelklick: varje enhetstyp har fakta och en beskrivning av vad den kan (Gustafs önskemål 2026-12-23)
+const { unitStats, unitAbilities } = await import("../src/client/unitinfo.js");
+for (const type of Object.keys(UNIT_TYPES)) {
+  const stats = unitStats({ type, owner: 0, home: 1, mp: 0 }, { rulesVersion: 91, eras: ["stone"] });
+  assert.ok(stats.length >= 3 && stats.every(([n, v]) => n && !/undefined|NaN|null/.test(String(v))), `fakta om ${type}`);
+  assert.ok(unitAbilities(type, 91).length >= 2, `vad ${type} kan göra`);
+}

@@ -228,3 +228,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-23 (v0.768): lilla inforutan visar rörelsepoängen kvar / från början direkt under enhetens namn, bara för egna enheter: grönt = alla
   kvar, gult = delvis använda, rött = slut. Står enheten på en flod eller väg räknas extrasteget som en poäng till (`moveStatus`): en bosättare
   på en flod har 3/3 (Claudes tolkning).
+- Gustafs önskemål 2026-12-23 (v0.769): rutan vid dubbelklick på en enhet säger inget om rörelsepoäng kvar eller om enheten har gått klart. I stället visar
+  den enhetens egenskaper (hälsa, styrka, räckvidd, förflyttning, sikt, utrustning, mat) och vad en sådan enhet kan göra (src/client/unitinfo.js).
+  Ändras reglerna för en enhet ska texterna där ändras också.
