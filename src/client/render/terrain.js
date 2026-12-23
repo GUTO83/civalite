@@ -51,8 +51,8 @@ const smooth = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a
 const EDGE_N = DIRS.map(([dq, dr]) => { const w = toWorld(dq, dr), l = Math.hypot(w.x, w.z); return [w.x / l, w.z / l]; });
 const EDGE_R = Math.hypot(toWorld(1, 0).x, toWorld(1, 0).z) / 2;
 
-// Sanden på ökenrutor ligger i böljande vågor (Gustafs önskemål 2026-12-22; förut enstaka dyner). Vågornas största höjd
-const DUNE_HIGH = 0.06, DUNE_STAND = 0.03;   // figurerna står så högt över marken att sanden i mitten inte når igenom sockeln
+// Sanden på ökenrutor ligger i långa åsar (Gustafs val 2026-12-23). Åsarnas största höjd
+const DUNE_HIGH = 0.15, DUNE_STAND = 0.04;   // figurerna står så högt över marken att sanden i mitten inte når igenom sockeln
 
 const GEO = {
   prism: (() => { const g = new THREE.CylinderGeometry(1, 1, 1, 6, 1); g.translate(0, 0.5, 0); return g; })(),
@@ -684,13 +684,23 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
     const dirt = front ? Math.max(town, smooth(0.08, 0.14, front.f) * (1 - smooth(0.3, 0.42, front.f)) * (1 - smooth(0.1, 0.2, Math.abs(front.w)))) : town;
     return [h, bankColor(i, lx, lz, dirt ? rgb.map((c, n2) => c + (TRAMPLED_RGB[n2] - c) * dirt) : rgb)];
   });
-  // Fälten: mjuka fläckar i ljusare och mörkare grönt, som går i varandra mellan rutorna (Gustafs val 2026-12-22, förut grästuvor)
-  const GREENS = [0x76a048, 0x8fb85b, 0x9cc264, 0xb4d176].map(c => new THREE.Color(tone(c)).toArray());
-  const G1 = freq(2.3), G2 = freq(4.1), G3 = freq(7.7);
+  // Mjukt brus utan riktning, 0–1, som går ihop runt jorden: size = ungefärlig storlek på fläckarna, k = vilket brus
+  const softNoise = (size, k, lean = 0) => {
+    const n = wrapW ? Math.max(1, Math.round(wrapW / size)) : 0, sx = wrapW ? wrapW / n : size;
+    const at = (a, b) => { const s = Math.sin((n ? ((a % n) + n) % n : a) * 127.1 + b * 311.7 + k * 74.7) * 43758.5453; return s - Math.floor(s); };
+    const ease = t => t * t * t * (t * (t * 6 - 15) + 10);
+    return (wx, wz) => {
+      const u = (wx + lean * wz) / sx, v = wz / size, a = Math.floor(u), b = Math.floor(v), p = ease(u - a), q = ease(v - b);
+      return (at(a, b) * (1 - p) + at(a + 1, b) * p) * (1 - q) + (at(a, b + 1) * (1 - p) + at(a + 1, b + 1) * p) * q;
+    };
+  };
+  // Fälten: stora, lugna fläckar i två gröna toner utan riktning, så att de inte liknar vattnets vågor (Gustafs val 2026-12-23; förut
+  // fyra toner i avlånga stråk)
+  const FIELD_LO = new THREE.Color(tone(0x86b154)).toArray(), FIELD_HI = new THREE.Color(tone(0xa6cc6c)).toArray();
+  const patchBig = softNoise(1.6, 11, 0.5), patchSmall = softNoise(0.75, 12, -0.4);
   const fieldColor = (wx, wz) => {
-    const n = 0.5 * Math.sin(wx * G1 + wz * 1.7 + 1.5 * Math.sin(wz * 1.1)) + 0.3 * Math.sin(wx * G2 - wz * 3.3) + 0.2 * Math.sin(wx * G3 + wz * 6.1);
-    const v = Math.max(0, Math.min(1, 0.5 + 0.62 * n)) * (GREENS.length - 1), k = Math.min(GREENS.length - 2, Math.floor(v));
-    return GREENS[k].map((c, m) => c + (GREENS[k + 1][m] - c) * (v - k));
+    const t = smooth(0.25, 0.75, 0.65 * patchBig(wx, wz) + 0.35 * patchSmall(wx, wz));
+    return FIELD_LO.map((c, m) => c + (FIELD_HI[m] - c) * t);
   };
   // Mjuka övergångar mellan terräng av olika slag: nära en kant tonas marken mot grannens färg. Vikterna räknas från hur nära punkten ligger
   // varje ruta, så att båda rutorna får samma färg på kanten och hörnen där tre möts går ihop
@@ -698,12 +708,12 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
   const landColorOf = j => { const { q, r } = grid.coord(j), first = makeRng((Math.imul(q, 73856093) ^ Math.imul(r, 19349663) ^ decoSalt) >>> 0)(), c = terrainInfo(map.terrain[j]).look?.colors ?? [T.landFallback]; return c[Math.floor(first * c.length)]; };
   const decorOf = j => terrainInfo(map.terrain[j]).look?.decor;
   const isOpenLand = j => j !== undefined && map.terrain[j] != null && isShown(j) && !isSea(map.terrain[j]);
-  const flatRgb = new Map();
+  const flatRgb = new Map(), SAND_FLAT = 0.98;   // sandens ljus mellan åsarna
   const baseAt = (j, wx, wz) => {
     const kind = decorOf(j);
     if (kind === "grass") return fieldColor(wx, wz);
     if (kind === "hills") { const k = 1 + 0.05 * hillNoise(wx, wz); return HILL_GRASS.map(c => c * k); }
-    if (!flatRgb.has(j)) { const c = new THREE.Color(tone(landColorOf(j))).toArray(); flatRgb.set(j, kind === "dunes" ? c.map(v => v * 0.87) : c); }
+    if (!flatRgb.has(j)) { const c = new THREE.Color(tone(landColorOf(j))).toArray(); flatRgb.set(j, kind === "dunes" ? c.map(v => v * SAND_FLAT) : c); }
     return flatRgb.get(j);
   };
   const blendNear = new Map();
@@ -803,13 +813,21 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
     return out;
   };
 
-  // Sandvågor på en ökenruta: en sammanhängande yta över hela kartan, så att vågorna går i varandra mellan ökenrutor. De
-  // planar ut mot andra rutor, mot floden, vägen, resursen och byggnaden, och lite under pjäserna i mitten
-  const D1 = freq(5), D2 = freq(2.2);
-  const wave = (wx, wz) => {
-    const p = wx * D1 + wz * 13 + 1.6 * Math.sin(wx * D2 + wz * 1.3);
-    const crest = (0.5 + 0.5 * Math.sin(p + 0.6 * Math.cos(p))) ** 1.5;   // flack mot vinden, brantare i lä
-    return crest * (0.8 + 0.2 * Math.sin(wx * D2 - wz * 3.1));
+  // Öknen: få, långa sandåsar med skarp rygg, flacka mot vinden och branta i lä, på tvären mot vattnets vågor (Gustafs val 2026-12-23;
+  // förut täta vågor). En sammanhängande yta över hela kartan, så att åsarna går i varandra mellan ökenrutor. De planar ut mot andra
+  // rutor, mot floden, vägen, resursen och byggnaden, och under pjäserna i mitten. Ger [höjd 0–1, skugga: + i lä, − mot ryggen]
+  const R1 = freq(4.48) / (2 * Math.PI), R2 = freq(0.6), R3 = freq(1), RIDGE = 0.68, duneSize = softNoise(1.3, 21);
+  const ridgeAt = (wx, wz) => { const p = wx * R1 + (-wz * 0.5 + 0.34 * Math.sin(wz * 1.7 + wx * R2) + 0.13 * Math.sin(wz * 4.1 - wx * R3)) * 1.15; return p - Math.floor(p); };
+  // Punkten flyttad till ryggen om den ligger närmare än near, så att trianglarnas kanter följer den (annars blir ryggen taggig)
+  const toRidge = (wx, wz, near) => {
+    const d = ridgeAt(wx, wz) - RIDGE, e = 0.01, gx = (ridgeAt(wx + e, wz) - RIDGE - d) / e, gz = (ridgeAt(wx, wz + e) - RIDGE - d) / e, g = Math.hypot(gx, gz);
+    return g < 0.2 || g > 5 || Math.abs(d) / g > near ? [0, 0] : [-d * gx / g ** 2, -d * gz / g ** 2];
+  };
+  const ridge = (wx, wz) => {
+    const t = ridgeAt(wx, wz);
+    const size = 0.55 + 0.45 * duneSize(wx, wz), h = t < RIDGE ? t / RIDGE : (1 - t) / (1 - RIDGE);
+    const lee = smooth(RIDGE, RIDGE + 0.04, t);
+    return [size * h ** 1.5, size * (lee * smooth(0, 0.35, h) - (1 - lee) * h * h * 0.5)];
   };
   const duneAt = new Map();   // ruta -> höjden över marken i (lx, lz)
   const dunePos = [], duneCol = [], duneTiles = [];
@@ -825,30 +843,39 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
       if (lines) m *= smooth(CH_TOP - 0.04, CH_TOP + 0.14, distToLines(lines, lx, lz));   // vågorna börjar ovanför slänten
       for (const d of open) m *= smooth(0, 0.22, EDGE_R - (lx * EDGE_N[d][0] + lz * EDGE_N[d][1]));
       for (const o of avoid) m *= smooth(o.r * 0.7, o.r + 0.1, Math.hypot(lx - o.x, lz - o.z));
-      m *= 0.45 + 0.55 * smooth(0.4, 0.62, Math.hypot(lx, lz));
-      return 0.001 + DUNE_HIGH * m * wave(x + lx, z + lz);
+      m *= 0.2 + 0.8 * smooth(0.44, 0.72, Math.hypot(lx * 0.72, lz));   // två pjäser står bredvid varandra
+      return 0.001 + DUNE_HIGH * m * ridge(x + lx, z + lz)[0];
     };
     duneAt.set(i, height);
-    const base = new THREE.Color(tone(color)), N = 14;
-    const sand = h => { const light = 0.87 + 0.27 * h / DUNE_HIGH; return [base.r * light, base.g * light, base.b * light]; };   // ljusare på krönen, mörkare i dalarna
+    const base = new THREE.Color(tone(color)), N = 16;
+    // mörkare i lä, ljusare upp mot ryggen; platt sand har ingen skugga
+    const sand = (h, lx, lz) => {
+      const s = ridge(x + lx, z + lz)[1] * Math.min(1, h / 0.03), light = SAND_FLAT - (s > 0 ? 0.32 : 0.24) * s;
+      return [base.r * light, base.g * light, base.b * light];
+    };
     // med flod: sanden, slänten och fåran är en enda yta, så att kanten blir mjuk (rättat 2026-12-22; förut hoppade sanden över hela
     // trianglar vid floden, och kanten blev ett sågblad). Dubbelt så fin delning, så att hörnen möter grannrutans sand.
     if (lines) {
       addSurface(i, x, z, 2 * N, (lx, lz) => {
         const h = height(lx, lz);
-        return [h - 0.003 + channelAt(i, lx, lz).h, bankColor(i, lx, lz, blendAt(i, x, z, lx, lz, sand(h)))];
+        return [h - 0.003 + channelAt(i, lx, lz).h, bankColor(i, lx, lz, blendAt(i, x, z, lx, lz, sand(h, lx, lz)))];
       });
       return;
     }
     const corner = k => [Math.cos(Math.PI / 2 + k * Math.PI / 3), Math.sin(Math.PI / 2 + k * Math.PI / 3)];
     for (let k = 0; k < 6; k++) {
       const [ax, az] = corner(k), [bx, bz] = corner(k + 1);
-      const at = (u, v) => [(ax * u + bx * v) / N, (az * u + bz * v) / N];
+      const at = (u, v) => {
+        const lx = (ax * u + bx * v) / N, lz = (az * u + bz * v) / N;
+        if (u + v >= N - 1) return [lx, lz];   // rutans kant måste möta grannens
+        const [mx, mz] = toRidge(x + lx, z + lz, 0.42 / N);
+        return [lx + mx, lz + mz];
+      };
       const tri = pts => {
         for (const [lx, lz] of pts) {
           const h = height(lx, lz);
           dunePos.push(x + lx, y + h, z + lz);
-          duneCol.push(...blendAt(i, x, z, lx, lz, sand(h)));
+          duneCol.push(...blendAt(i, x, z, lx, lz, sand(h, lx, lz)));
           duneTiles.push(i);
         }
       };

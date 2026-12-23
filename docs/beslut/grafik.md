@@ -359,3 +359,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   Skum vid kanten där den kommer ned, och där floder rinner ut i sjö eller hav. På en boningsruta: ingen grotta. Bron går en bit nedströms öppningen.
   Floder som bara rinner igenom en kulle skär igenom den som förut. Nej till: klippa som sticker upp ur kullen, rak kant, svart öppning.
 - Gustafs önskemål 2026-12-23 (v0.805): floderna har sjöarnas ljusblå färg (sötvatten), även vattenfallen (`FEATURES.river.look.color`).
+- Gustafs val 2026-12-23 (v0.820, efter två omgångar provbilder; ändrar v0.694 och v0.695): fält, öken och vatten såg snarlika ut, alla med vågor. Vattnet är som
+  förut. Fälten har stora, lugna fläckar i två gröna toner utan riktning (`fieldColor`, `softNoise`). Öknen har få, långa sandåsar med skarp rygg och skugga i lä
+  (`ridge`; ytans punkter flyttas till ryggen, `toRidge`), låga i rutans mitt så att figurernas socklar går fria. Förkastat i första omgången: enfärgade fält, tuvor,
+  kantiga ängslappar, små månformade dyner, sten och kaktus, sprucken mark.
