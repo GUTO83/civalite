@@ -815,6 +815,28 @@ export function improveProblem(world, unit, resource, techs = []) {
   return null;
 }
 
+// Rutorna inom ett visst avstånd där arbetaren kan utvinna något (Gustafs önskemål 2026-12-23, efter spelares synpunkter): ruta -> resurserna.
+// Samma regler som improveProblem, som om arbetaren stod där med poäng kvar. Inte rutan den står på (där finns knapparna), och inte rutor
+// som redan utvinns eller där en annan egen arbetare håller på. world som i improveProblem, även spelarens vy.
+export const EXTRACT_RANGE = 3;
+export function extractableTiles(world, unit, techs = [], range = EXTRACT_RANGE) {
+  const out = new Map();
+  if (unit?.type !== "worker") return out;
+  const grid = gridOf(world.map), improvements = world.improvements ?? world.map.improvements ?? {};
+  const foreign = new Set((world.foreignBorders ?? []).filter(b => b.owner !== unit.owner).flatMap(b => b.tiles));
+  const busy = new Set((world.units ?? []).filter(u => u.id !== unit.id && u.work?.resource).map(u => u.work.tile));
+  for (let i = 0; i < grid.count; i++) {
+    const t = world.map.terrain[i], { q, r } = grid.coord(i);
+    if (t == null || improvements[i] || foreign.has(i) || busy.has(i)) continue;
+    const d = grid.dist(unit, { q, r });
+    if (d === 0 || d > range) continue;
+    const there = { ...unit, q, r, mp: 1, work: undefined };
+    const res = resourcesOnTile(world, i, techs).filter(x => !improveProblem(world, there, x, techs));
+    if (res.length) out.set(i, res);
+  }
+  return out;
+}
+
 // Arbetaren börjar förädla sin ruta (och har sedan gått klart den här rundan)
 export function startImprove(state, seat, unitId, resource) {
   if (state.currentSeat !== seat) throw new Error("Det är inte din tur");

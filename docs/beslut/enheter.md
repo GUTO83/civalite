@@ -212,3 +212,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-22 (v0.712): finns flera vägar till samma ruta tar enheten den som lämnar mest förflyttning kvar, sedan den som
   har extrasteget kvar, sedan den kortaste och sist den som följer vägen mest (`betterRoute` i game.js, testet `vagval.mjs`). Förut
   avgjorde slumpen vid lika poäng. Ingen ny regelversion (tar bort en nackdel, inga nya spärrar).
+- Gustafs önskemål 2026-12-23 (v0.806, efter spelares synpunkt att det är svårt att se vad en arbetare kan göra; efter provbild): med en egen arbetare vald på sin tur visas vita brickor
+  med resursens symbol på rutor inom tre rutor (`EXTRACT_RANGE`) där den kan utvinna något (`extractableTiles` i game.js, `extractMaterial` i gameview.js). Resursen ska vara framforskad.
+  Brickan försvinner när rutan utvinns och kommer tillbaka om utvinningen förstörs, även med ruinerna kvar. Inte på arbetarens egen ruta, inom andras gränser eller där en annan
+  arbetare håller på. Avståndet är fågelvägen.

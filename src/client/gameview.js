@@ -13,7 +13,7 @@ import { makeTileMark, makeLandingArrow, makeFootRing, pulseFootRing, makeMoveGl
 import { buildBorders, disposeBorders } from "./render/borders.js";
 import { setLoop, playOnce, updateMotions } from "./render/motions.js";
 import { sleep, glide, stepTo, lunge, shoot, growIn, point, tween } from "./render/animate.js";
-import { reachableTiles, movesLeft, maxMoves, moveStatus, newUnit, UNIT_TYPES, tileYields, tileMoveCost, hasRiver, hasFreshWater,
+import { extractableTiles, reachableTiles, movesLeft, maxMoves, moveStatus, newUnit, UNIT_TYPES, tileYields, tileMoveCost, hasRiver, hasFreshWater,
   foundCityProblem, cityYields, cityTerritory, borderOwners, citySize, CITY_NAME_MAX, buildTurnsLeft, buildWaitsFor, speedFactor,
   improveProblem, IMPROVE_ROUNDS, researchPerRound, maxHp, unitHp, isFortified, fortifyProblem, fortifiesAtOnce, canAct, FORTIFY_BONUS, EQUIPMENT, equipTech, equipProblem, transferTargets, unitStrength, unitRangedStrength, unitHomeCity, resourcesOnTile,
   theUnit, theUnitCap, REPAIR_STEP_RULES, WALL_RULES, wallOf, wallHp, wallMax, wallStrength, BUILDINGS as WALL_INFO, REPAIRS, BARE_CENTER_RULES, freshWaterFood, HARBOR_LINK_RULES, BUREAUCRACY, bureaucracyPer, BUREAUCRACY_RULES, roadProblem, hasRoad, rulesAtLeast, unitBusy, enemyZocTiles, ROAD_ROUNDS, BUILDABLE, buildIcon, buildRequires, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, buildInfo, fortProblem, FORT_ROUNDS, bridgeProblem, destroyFortProblem, razeRelationRisks, improvementOwner, moveRelationRisks, attackRelationRisks, pillageProblem, pillageRelationRisks, isRanged, RELATION_NAMES, diplomacyChoices, diplomacyChoice, diplomacyDelayed, hasPassage, enemyOccupied, isCapital, foundRelationRisks, expandRelationRisks, improvementCity, cityResources, cityFood, unitUpkeep, foundedUpkeep, harborProblem, HARBOR_ROUNDS, destroyHarborProblem, harborShore, harborShores, harborOwner, replacedWall, BUILDINGS, FORT_KINDS, fortKind, BRIDGE_KINDS, bridgeKind } from "../shared/game.js";
@@ -894,6 +894,15 @@ function drawSelection() {
         const t = shown.grid.coord(i), p = tilePos(t.q, t.r), s = tilePos(unit.q, unit.r);
         marks.add(makeTileMark("reach", p.x, p.z, tileGroundAt(i)));
         marks.add(makeLandingArrow(p.x, p.z, s.x - p.x, s.z - p.z, tileGroundAt(i)));
+      }
+      // vald arbetare: vita symboler på rutorna i närheten där den kan utvinna en resurs (Gustafs önskemål 2026-12-23)
+      for (const [i, res] of extractableTiles(pv, unit, pv.techs)) {
+        const { q, r } = shown.grid.coord(i), p = tilePos(q, r), mat = extractMaterial(res), s = new THREE.Sprite(mat);
+        s.scale.set(EXTRACT_SIZE * mat.userData.aspect, EXTRACT_SIZE, 1);
+        s.position.set(p.x, shown.terrain.standAt(i) + 0.5, p.z);
+        s.renderOrder = 7;
+        s.raycast = () => {};   // ett tryck gäller rutan
+        marks.add(s);
       }
       // fiender på granne-rutor som figuren kan anfalla: röd ram
       shown.attacks = attackTargets(world, unit);
@@ -1982,6 +1991,27 @@ function yieldMaterial(food, prod, res = []) {
   mat.userData.aspect = canvas.width / canvas.height;
   mat.userData.rows = rows.length + (resRow ? 1 : 0);
   yieldMats.set(key, mat);
+  return mat;
+}
+// Vit bricka med resursens symbol, som i avkastningsläget och boningens fönster, på rutor där den valda arbetaren kan utvinna den (drawSelection).
+// Två resurser på rutan: två brickor bredvid varandra (Gustafs val 2026-12-23)
+const EXTRACT_SIZE = 0.5, extractMats = new Map();
+function extractMaterial(res) {
+  const list = res.filter(r => RESOURCE_ICONS[r]), key = list.join("+");
+  if (extractMats.has(key)) return extractMats.get(key);
+  const S = 128, canvas = Object.assign(document.createElement("canvas"), { width: S * Math.max(1, list.length), height: S }), ctx = canvas.getContext("2d");
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  for (const [k, name] of list.entries()) {
+    ctx.fillStyle = "#fff"; ctx.strokeStyle = "rgba(14, 22, 31, .8)"; ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.arc(k * S + S / 2, S / 2, S / 2 - 8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    const img = new Image();
+    img.onload = () => { ctx.drawImage(img, k * S + 24, 24, S - 48, S - 48); tex.needsUpdate = true; };
+    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(RESOURCE_ICONS[name].replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" '));
+  }
+  const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false });
+  mat.userData.aspect = canvas.width / S;
+  extractMats.set(key, mat);
   return mat;
 }
 // en boplats ruta ger inget från regelversion 57, utom maten av färskvatten från 79 (freshWaterFood)

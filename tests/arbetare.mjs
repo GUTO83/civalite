@@ -111,3 +111,24 @@ for (let g = 0; g < 60; g++) {
 }
 console.log({ games, improved, cancelled, outsideDone, bad });
 if (outsideDone < 10) { console.log("för få fall utanför gränsen"); bad++; }
+
+// Rutorna där en vald arbetare kan utvinna något, inom tre rutor (Gustafs önskemål 2026-12-23)
+{
+  const assert = (await import("node:assert/strict")).default, { extractableTiles, createGame, foundCity } = await import("../src/shared/game.js"), { gridOf } = await import("../src/shared/grid.js");
+  let st = createGame({ settings: { shape: "pangea", size: "medium", players: 2 }, seed: 4711 });
+  st = foundCity(st, 0, st.units.find(u => u.owner === 0 && u.type === "settler").id).state;
+  const c = st.cities[0], g = gridOf(st.map), at = d => [...Array(g.count).keys()].filter(i => g.dist(g.coord(i), c) === d);
+  const [two, near] = at(2), [three] = at(3), [four] = at(4), terrain = st.map.terrain.map(() => "field");
+  const map = { ...st.map, terrain, rivers: {}, resources: { [two]: "wheat", [near]: "wheat", [three]: "wheat", [four]: "wheat" } };
+  const w = { ...st.units[0], id: 77, owner: 0, type: "worker", q: c.q, r: c.r, home: c.id, mp: 0 }, world = { ...st, map, units: [w], improvements: {} };
+  const tiles = (over = {}, unit = w, techs = ["agriculture"]) => [...extractableTiles({ ...world, ...over }, unit, techs).keys()].sort((a, b) => a - b);
+  const sorted = l => [...l].sort((a, b) => a - b);
+  assert.deepEqual(tiles(), sorted([two, near, three]));                                       // inte fyra rutor bort; även utan poäng kvar
+  assert.deepEqual(tiles({}, w, []), []);                                                       // inte framforskat
+  assert.deepEqual(tiles({ improvements: { [two]: "wheat" } }), sorted([near, three]));         // utvinns redan
+  assert.deepEqual(tiles({ improvements: {}, pillaged: { [two]: "wheat" }, map: { ...map, pillaged: { [two]: "wheat" } } }), sorted([two, near, three]));   // förstörd: symbolen tillbaka fast ruinerna ligger kvar
+  assert.deepEqual(tiles({ foreignBorders: [{ owner: 1, tiles: [near] }] }), sorted([two, three]));   // annan spelares gräns
+  assert.deepEqual(tiles({ units: [w, { ...w, id: 78, work: { tile: three, resource: "wheat", left: 2 } }] }), sorted([two, near]));   // en annan arbetare är där
+  assert.deepEqual(tiles({}, { ...w, ...g.coord(two) }).includes(two), false);                  // inte rutan den står på
+  assert.deepEqual(tiles({}, { ...w, type: "warrior" }), []);
+}
