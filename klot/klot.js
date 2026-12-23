@@ -180,7 +180,7 @@ function refresh() {
 const NAMES = { settler: "Bosättare", worker: "Arbetare", warrior: "Krigare", archer: "Bågskytt", horseman: "Ryttare", spearman: "Spjutkrigare" };
 function panel(text = "") {
   const u = unit(), left = view.units.filter(x => x.owner === SEAT && x.mp > 0);
-  $("turn").textContent = `Runda ${state.turn ?? 1} · medelstor karta`;
+  $("turn").textContent = `Runda ${state.turn ?? 1} · medelstor karta · test 3`;
   $("info").textContent = text || (u ? `${NAMES[u.type] ?? u.type}: ${reach.size ? "tryck på en ljus ruta för att gå dit" : "ingen förflyttning kvar"}` : left.length ? "Tryck på en av dina enheter. Dra snurrar, nyp zoomar." : "Alla enheter har gått. Avsluta turen.");
   $("found").hidden = !(u?.type === "settler" && !foundCityProblem(view, u));
   $("next").hidden = !left.some(x => x.id !== selected);
@@ -257,6 +257,7 @@ $("end").addEventListener("click", () => run(() => {
 // ---- Kameran: nära lutar den mot horisonten, långt ut ses hela klotet rakt framifrån ----
 const half = () => Math.atan(Math.tan(FOV * Math.PI / 360) * Math.min(1, camera.aspect)), farDist = () => 1.14 * (R + 0.3) / Math.sin(half()) - R;
 const NEAR = 5;
+const PACE = 0.6;   // hur mycket klotet snurrar när man drar: 1 = marken följer fingret (Gustafs önskemål 2026-12-23: lugnare)
 function place() {
   const far = farDist(), k = Math.max(0, Math.min(1, (cam.dist - NEAR) / (far * 0.75 - NEAR))), tilt = 0.82 * (1 - k * k * (3 - 2 * k));
   const up = AZ.clone().applyQuaternion(cam.turn), east = AX.clone().applyQuaternion(cam.turn), south = AY.clone().applyQuaternion(cam.turn).negate(), focus = up.clone().multiplyScalar(R);
@@ -291,9 +292,11 @@ stage.addEventListener("pointermove", e => {
   if (fingers.size > 1) { moved = 99; if (before > 10 && spread() > 10) { zoom(before / spread()); const t = angle() - was2; roll(AZ, Math.atan2(Math.sin(t), Math.cos(t))); } return; }   // nyp zoomar, vrid snurrar
   if (moved < 8) return;
   cam.to = null;
-  const k = 2 * Math.tan(FOV * Math.PI / 360) * cam.dist / stage.clientHeight / R, a = -dx * k, b = -dy * k;
+  const k = 2 * Math.tan(FOV * Math.PI / 360) * cam.dist / stage.clientHeight / R, a = -dx * k * PACE, b = -dy * k * PACE;
   roll(AY, a); roll(AX, b);
   cam.vx = 0.6 * cam.vx + 0.4 * a / dt; cam.vy = 0.6 * cam.vy + 0.4 * b / dt; cam.last = e.timeStamp;
+  const fast = Math.hypot(cam.vx, cam.vy);
+  if (fast > 1.2) { cam.vx *= 1.2 / fast; cam.vy *= 1.2 / fast; }   // ett snabbt svep ska inte få klotet att rusa
 });
 stage.addEventListener("pointerup", e => { if (!fingers.delete(e.pointerId)) return; if (moved < 8 && !fingers.size) { if (!busy) tap(e.clientX, e.clientY); } else if (e.timeStamp - (cam.last ?? 0) > 80 || fingers.size) cam.vx = cam.vy = 0; });
 stage.addEventListener("pointercancel", e => fingers.delete(e.pointerId));
@@ -312,7 +315,7 @@ renderer.setAnimationLoop(now => {
     if (cam.turn.angleTo(cam.to.turn) + Math.abs(cam.to.dist - cam.dist) / 20 < 0.002) cam.to = null;
   } else if (!fingers.size && (cam.vx || cam.vy)) {
     roll(AY, cam.vx * dt); roll(AX, cam.vy * dt);
-    const s = Math.exp(-3.2 * dt);
+    const s = Math.exp(-5 * dt);
     cam.vx *= s; cam.vy *= s;
     if (Math.hypot(cam.vx, cam.vy) < 0.005) cam.vx = cam.vy = 0;
   }
