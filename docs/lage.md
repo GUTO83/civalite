@@ -1,10 +1,23 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-23, main på v0.803, regelversion 92. Pågående spel: UXAQ, RMNZ och WDSP, alla lyfta till 92 (Gustaf 2026-12-23); KBDT raderat samma dag. TPQR raderat 2026-12-22 och 2FPR
+Senast: 2026-12-23, main på v0.808, regelversion 92. Pågående spel: UXAQ, RMNZ och WDSP, alla lyfta till 92 (Gustaf 2026-12-23); KBDT raderat samma dag. TPQR raderat 2026-12-22 och 2FPR
 2026-12-21 (Gustafs beslut).
 
-## Börja här (överlämnat 2026-12-22)
-Läs bara det här avsnittet; resten av filen är historik, sök i den (grep) vid behov. All kod ligger på main.
+## Börja här (överlämnat 2026-12-23)
+Läs bara det här avsnittet; resten av filen är historik, sök i den (grep) vid behov. All kod ligger på main. Inget är påbörjat eller halvfärdigt.
+
+**Förra chatten** (v0.784–0.807, mest grafik; detaljer i docs/beslut/grafik.md, granssnitt.md, enheter.md och karta.md)
+- Boningens fönster: flikar med symboler, Enheter, minimera, Översikt med klickbara rader, byggnadernas korta texter, resurser som lediga/alla (v0.807).
+- Skuggor: fasta, även från stillastående enheter; inga under molnen. Gränslinjer: bakom träd och berg, på vattenytan.
+- Berg: fyra formationer som går in i varandra (mountains.js). Floder börjar i grottor på berg (vattenfall, bara nya kartor) och kullar. Floder i sjöarnas färg.
+- Mjuka övergångar mellan terräng (v0.804). Regelversion 92: berg ger +1 produktion.
+- Vald arbetare: vita brickor visar var den kan utvinna (v0.806), efter synpunkter från spelare.
+
+**Erbjudet i förra chatten, obesvarat**
+- Samma fasta mörkbruna färg i grottorna på berg och kullar, oberoende av solen (bergets är mörkare). Han sa att det ser tillräckligt bra ut: gör det bara om han ber om det.
+- Dölja arbetarens brickor när kartans resursläge är på, annars syns symbolerna dubbelt.
+- Grenen `vattenfall` på GitHub har bara gamla varianter och kan raderas: fråga först.
+- Nedlagt av Gustaf som för komplext: floder högt uppe på kullar som de rinner igenom. Föreslå det inte igen.
 
 **Pågår: balansering, del för del** (Gustaf 2026-12-23). Analysen (simulering med reglerna, UXAQ och KBDT): en arbetare har inget att göra förrän
 rätt teknologi är klar (0 av 450 startplatser), första utvinningen började runda 29–44; forskningen går från 6 rundor per teknologi (runda 1–25)
@@ -27,22 +40,26 @@ beroende på storleken. Inför den inte förrän han säger till. Ny regelversio
 - Symboler till teknologier: visa 3–4 förslag i en bild, stort och i 26 px på mörk bakgrund, och vänta på hans val.
 
 **Så arbetar Gustaf** (utöver CLAUDE.md)
-- En chatt per område: småsaker i samma område tas i samma chatt, ny chatt vid byte av område. Förra chatten: teknologier och eror.
+- En chatt per område: småsaker i samma område tas i samma chatt, ny chatt vid byte av område. Förra chatten: grafik (berg, floder, skuggor) och boningens fönster.
 - Utseende: han väljer gärna bland förslag. Först korta förslag i text, sedan provbilder av alternativen i en samlad bild med rubriker
   (provritat i en kopia utanför repot, spelet ändras först när han valt).
-- Provbilder: huvudlös Chrome finns (/usr/bin/google-chrome), se "Provbilder" nedan och tests/oppna-spel.mjs.
+- Provbilder: huvudlös Chrome finns (/usr/bin/google-chrome), se "Provbilder" nedan och tests/oppna-spel.mjs. Så gjordes de i förra chatten: kopiera index.html och src till /tmp, lägg
+  `globalThis.VIEW = view;` efter `shown.pieces = pieces;` i kopians gameview.js, öppna ett påhittat spel med en kopia av oppna-spel.mjs (SPELROT = kopian), rikta med `VIEW.lookAt(x, z, avstånd)` och
+  `VIEW.setOrbit({ azimuth, polar })` och ta skärmbild. Dunklet stängs av genom att byta `const dim = t => t >= 0` mot `const dim = t => false` i kopians terrain.js. Visa nu och förslag bredvid varandra.
+- Vänta på Actions med en gräns för hur länge, och visa vad som händer: han frågade om jag hakat upp mig när en väntan aldrig tog slut. Sidans bygge kan vara märkt med förra commiten.
 
 **Kamerareglagen på iPhone:** fungerar sedan v0.731 (Gustaf 2026-12-22).
 
 **Gustaf har inte sagt hur det blev**
-- v0.798 kartan byggs om snabbare när rutor upptäcks (prestanda.md): fråga om det fortfarande hackar på iPhone. Förslag annars: rita om skuggorna först när enheten står, och bygg bara om ändrade rutor.
-- v0.801 nya berg och v0.802 vattenfall på berg (bara nya kartor): valda efter provbild, inte kommenterade i spelet.
+- v0.798: hackandet när rutor upptäcks har upphört (Gustaf 2026-12-23). Efter det har v0.801–0.805 lagt till trianglar (berg, övergångar, floder): fråga om det fortfarande går mjukt på iPhone.
+  Förslag om det hackar: rita om skuggorna först när enheten står still, och bygg bara om ändrade rutor (prestanda.md).
+- v0.801–0.805 berg, vattenfall, övergångar och floder på kullar: valda efter provbild, inte kommenterade i spelet. Vattenfallen syns först i ett nytt spel.
+- v0.806 arbetarens brickor: inte kommenterade i spelet.
 - v0.764–0.765 "Väntar på 1 trä" i boningsfönstret, och rutor när ett bygge står still (resurs saknas, eller anfall under murbygge): testade i koden, inte sedda i spelet.
 - v0.781 plattorna tillbaka under boningar och utvinningar, med lite mjuk kant: vald efter provbild, inte kommenterad i spelet.
 - v0.762 teknologiträdet visar alla eror, utan raden om antal: inte sett av Claude.
 - v0.761 smalare övergång mellan kustvatten och hav (`BLEND_P` 3,2): vald efter provbild, inte kommenterad i spelet.
 - v0.750–0.758: skott på civila, nya eror, teknologier, symboler och välkomstrutor: testade i koden, inte sedda i spelet av Claude.
-- v0.787 fasta skuggor tillbaka, v0.790 även från stillastående enheter (borta sedan v0.736 för att spelet hackade på hans iPhone 16): fråga om det är mjukt på iPhone.
 - v0.733 ljusare hud för zuluerna och Egypten (Gustafs val efter provbild): inte sett i spelet.
 - v0.732 kartan ut i kanterna på iPhone: inte sett av Gustaf.
 - v0.724 marken under boningar, v0.725 flodkanten i öknen, v0.726 hud- och hårfärg: valda efter provbild, inte kommenterade i spelet.
