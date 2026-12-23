@@ -337,3 +337,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   avläsning per bildpunkt. Mätningen: docs/prestanda.md.
 - Gustafs beslut 2026-12-23 (v0.790, efter provbild): enheter som står på en ruta kastar samma fasta skugga som byggnader och terräng, även på sin egen platta.
   Ingen skugga medan de går, anfaller eller spelas upp (`setStanding` i models.js, `loosen` i gameview.js). Nej till en enkel mjuk skugga som följer med.
+- Gustafs beslut 2026-12-23 (v0.796, efter provbild): gränslinjerna hamnar bakom träd och berg, som bakom enheter. Träden och bergen märks med `PIECE_STENCIL` och ritas
+  efter marken (`standing` i terrain.js), så att en skymd trädtopp inte ger hål i linjen på en kulle. Linjen har ingen djuptest och sjunker inte ned i vatten eller kullar.

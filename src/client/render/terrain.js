@@ -9,7 +9,7 @@ import { resourceInfo } from "../../shared/resources.js";
 import { makeResourceModel, makeImprovementMarker, makeTerrace, campRadius, isMine, MINE_TURN, makeMineOpening } from "./resources.js";
 import { makeFishingBoat, bothSides } from "./models.js";
 import { groundPlate, plateColor, step, townCover } from "./ground.js";
-import { COLORS, tone, material } from "./palette.js";
+import { COLORS, tone, material, PIECE_STENCIL } from "./palette.js";
 
 const T = COLORS.terrain;   // färger i palette.js
 
@@ -72,9 +72,10 @@ const MAT = {
   waterTile: mat(0xffffff, { water: true }),   // vattenrutor blänker i solen som floderna (Gustafs beslut 2026-12-05)
   tuft: mat(0xffffff),
   flower: mat(0xffffff),
-  trunk: mat(T.trunk),
-  needles: mat(0xffffff),
-  leaves: mat(0xffffff),
+  // träd och berg märker sina bildpunkter som figurerna, så att gränslinjerna hamnar bakom dem (Gustafs önskemål 2026-12-23)
+  trunk: mat(T.trunk, PIECE_STENCIL),
+  needles: mat(0xffffff, PIECE_STENCIL),
+  leaves: mat(0xffffff, PIECE_STENCIL),
   mound: mat(0xffffff),
   duneByVertex: mat(0xffffff, { vertexColors: true }),
   waterByVertex: mat(0xffffff, { water: true, vertexColors: true }),
@@ -83,7 +84,7 @@ const MAT = {
   hillByVertex: mat(0xffffff, { vertexColors: true }),
   roadByVertex: mat(0xffffff, { vertexColors: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
   riverByVertex: mat(FEATURES.river?.look?.color ?? T.river, { water: true, vertexColors: true }),
-  peak: mat(0xffffff),
+  peak: mat(0xffffff, PIECE_STENCIL),
   // det outforskade lyser lite av sig självt, så att sidorna inte blir mörka som klippor
   cloud: mat(0xffffff, { roughness: 1, emissive: T.unexploredGlow }),
 };
@@ -1042,6 +1043,8 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
 
   // Synliga rutor i egna instanslistor, land och vatten (vattnet med blankare yta); items[instans].i är
   // rutans index (för klick)
+  // Träd och berg ritas efter marken och kullarna: annars märker de även bildpunkter där en kulle sedan skymmer dem, och gränsen får hål
+  const standing = mesh => { mesh.renderOrder = 0.5; return mesh; };
   const tileMesh = instanced(GEO.prism, MAT.tile, tiles, { cast: false, receive: true });
   const waterMesh = instanced(GEO.prism, MAT.waterTile, waterTiles, { cast: false, receive: true });
   tileMesh.userData.items = tiles;
@@ -1050,16 +1053,16 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
     tileMesh, waterMesh,
     instanced(GEO.tuft, MAT.tuft, tufts, { cast: false, receive: true }),
     instanced(GEO.flower, MAT.flower, flowers, { cast: false }),
-    instanced(GEO.trunk, MAT.trunk, trunks),
-    instanced(GEO.pineLow, MAT.needles, pinesLow, { receive: true }),
-    instanced(GEO.pineHigh, MAT.needles, pinesHigh, { receive: true }),
-    instanced(GEO.crown, MAT.leaves, crowns, { receive: true }),
+    standing(instanced(GEO.trunk, MAT.trunk, trunks)),
+    standing(instanced(GEO.pineLow, MAT.needles, pinesLow, { receive: true })),
+    standing(instanced(GEO.pineHigh, MAT.needles, pinesHigh, { receive: true })),
+    standing(instanced(GEO.crown, MAT.leaves, crowns, { receive: true })),
     instanced(GEO.mound, MAT.mound, mounds, { receive: true }),
     hillMesh(dunePos, duneCol, duneTiles, MAT.duneByVertex, false),
     hillMesh(wPos, wCol, wTiles, MAT.waterByVertex, false, wIdx),
     hillMesh(hillPos, hillCol, hillTiles),
     instanced(GEO.rock, MAT.rock, rocks),
-    instanced(GEO.peak, MAT.peak, peaks, { receive: true }),
+    standing(instanced(GEO.peak, MAT.peak, peaks, { receive: true })),
     riverMesh(riverRibbon, riverTiles),
     hillMesh(roadPos, roadCol, roadTiles, MAT.roadByVertex, false),
     instanced(GEO.riverPool, MAT.river, riverPools, { cast: false, receive: true }),
