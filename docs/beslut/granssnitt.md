@@ -246,3 +246,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   rubriken Resurser i Översikt, lika stor som de andra symbolerna (v0.777, Gustafs val). Bortvalt: säck, trälåda, kristaller, kruka; vete, hjorthorn, koppar och flinta i korgen.
 - Gustafs önskemål 2026-12-23 (v0.779): flikarna Mat, Produktion, Forskning och Resurser i boningens fönster visar sina symboler i stället för namnen (namnet
   finns som `title` och för skärmläsare). Översikt behåller texten (Claudes val, ingen symbol finns). Fliken Resurser har fått rubriken Resurser.
+- Gustafs önskemål 2026-12-23 (v0.780): boningens fönster ligger alltid överst på skärmen, centrerat i sidled, och växer nedåt med innehållet, så att flikarna
+  står still när man byter flik. Andra fönster är centrerade som förut.

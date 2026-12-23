@@ -314,6 +314,8 @@
   /* på mobilen: rutan ryms i den synliga delen av skärmen (dvh, inte Safaris 100vh) och går att rulla upp och ned (Gustafs önskemål 2026-12-06) */
   .citywin { overflow-y: auto; overscroll-behavior: contain; padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom)); }
   .citywin[hidden] { display: none; }
+  /* boningens fönster alltid överst, och växer nedåt med innehållet (Gustafs önskemål 2026-12-23) */
+  #cityWindow { align-items: start; }
   .cw-box { width: min(520px, 100%); max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y; background: rgba(17, 27, 38, .96); border: 1px solid var(--line);
     border-radius: 16px; box-shadow: 0 18px 50px rgba(0, 0, 0, .45); color: var(--ink); }
   .cw-head { display: flex; align-items: center; gap: 10px; padding: 16px 16px 10px 20px; }
@@ -665,7 +667,7 @@
 </script>
 </head>
 <body>
-<div class="version" id="version">v0.779</div>
+<div class="version" id="version">v0.780</div>
 <section id="start" class="sea">
   <div class="start-inner">
     <svg id="startArt" class="art" role="img" aria-label="En ö med fält, skogar, kullar och berg"></svg>
