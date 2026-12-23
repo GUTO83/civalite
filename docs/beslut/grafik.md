@@ -342,3 +342,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Rättat 2026-12-23 (v0.797, efter provbild): mörka springor tvärs över floden mitt på rutan och vid kanten. Vattenbandets ändar skärs av vinkelrätt mot flodens riktning (`addRibbon`).
 - Gustafs önskemål 2026-12-23 (v0.797, efter provbild): gränslinjerna följer flodens slänter ned till vattenytan och ligger på vågornas yta på vattenrutor, aldrig under
   vattnet (`borderHeight` i terrain.js; finare delning där, `SEG_WATER` i borders.js).
+- Gustafs önskemål 2026-12-23 (v0.799, efter provbild): ingen skugga under molnen över outforskat område; alla andra skuggor är kvar.

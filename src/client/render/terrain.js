@@ -1078,7 +1078,8 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
     riverMesh(riverRibbon, riverTiles),
     hillMesh(roadPos, roadCol, roadTiles, MAT.roadByVertex, false),
     instanced(GEO.riverPool, MAT.river, riverPools, { cast: false, receive: true }),
-    instanced(GEO.prism, MAT.cloud, clouds, { cast: false, receive: true }),
+    // molnen över outforskat område kastar ingen skugga (Gustafs önskemål 2026-12-23). Med VSM kastar allt som tar emot skugga också en, därför receive: false
+    instanced(GEO.prism, MAT.cloud, clouds, { cast: false, receive: false }),
   );
 
   // Resurser: en liten modell uppe till vänster på rutan (mitten är för pjäserna)
