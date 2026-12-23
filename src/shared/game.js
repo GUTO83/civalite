@@ -1311,8 +1311,17 @@ export function startFortify(state, seat, unitId) {
 // (på en flodruta, eller på väg/boning med väg/boning intill). Allt som kräver förflyttning kvar (anlägga boning, förädla,
 // bygga, förskansa, förstöra, utrusta, stå över) går då också (Gustafs önskemål 2026-12-15, sett i GPA9). Anfall kräver poäng.
 export function canAct(world, unit) {
-  if (movesLeft(unit) > 0) return true;
-  if (unit.riverStep || unit.viaRiver === false || !world?.map) return false;
+  return movesLeft(unit) > 0 || (!unit.riverStep && unit.viaRiver !== false && onRoute(world, unit));
+}
+// Rörelsepoängen som inforutan visar (Gustafs önskemål 2026-12-23): { left, max }. Extrasteget räknas som en poäng till när
+// enheten står vid en flod eller väg där det går att använda, och är borta ur left när det är använt eller spärrat.
+export function moveStatus(world, unit) {
+  const extra = !UNIT_TYPES[unit.type]?.naval && onRoute(world, unit) ? 1 : 0;
+  return { left: movesLeft(unit) + (extra && !unit.riverStep && unit.viaRiver !== false ? 1 : 0), max: maxMoves(unit) + extra };
+}
+// Står enheten där extrasteget finns: på en flodruta, eller på väg/boning med väg/boning intill
+function onRoute(world, unit) {
+  if (!world?.map) return false;
   const grid = gridOf(world.map), i = grid.index(unit.q, unit.r);
   if (world.map.rivers?.[i]?.length) return true;
   const roads = roadsOf(world), roadLike = j => !!roads[j] || (world.cities ?? []).some(c => grid.index(c.q, c.r) === j);

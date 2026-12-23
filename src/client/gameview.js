@@ -13,7 +13,7 @@ import { makeTileMark, makeLandingArrow, makeFootRing, pulseFootRing, makeMoveGl
 import { buildBorders, disposeBorders } from "./render/borders.js";
 import { setLoop, playOnce, updateMotions } from "./render/motions.js";
 import { sleep, glide, stepTo, lunge, shoot, growIn, point, tween } from "./render/animate.js";
-import { reachableTiles, movesLeft, maxMoves, UNIT_TYPES, tileYields, tileMoveCost, hasRiver, hasFreshWater,
+import { reachableTiles, movesLeft, maxMoves, moveStatus, UNIT_TYPES, tileYields, tileMoveCost, hasRiver, hasFreshWater,
   foundCityProblem, cityYields, cityTerritory, borderOwners, citySize, CITY_NAME_MAX, buildTurnsLeft, buildWaitsFor, speedFactor,
   improveProblem, IMPROVE_ROUNDS, researchPerRound, maxHp, unitHp, isFortified, fortifyProblem, fortifiesAtOnce, canAct, FORTIFY_BONUS, EQUIPMENT, equipTech, equipProblem, transferTargets, unitStrength, unitRangedStrength, unitHomeCity, resourcesOnTile,
   theUnit, theUnitCap, REPAIR_STEP_RULES, WALL_RULES, wallOf, wallHp, wallMax, wallStrength, BUILDINGS as WALL_INFO, REPAIRS, BARE_CENTER_RULES, freshWaterFood, HARBOR_LINK_RULES, BUREAUCRACY, bureaucracyPer, BUREAUCRACY_RULES, roadProblem, hasRoad, rulesAtLeast, unitBusy, enemyZocTiles, ROAD_ROUNDS, BUILDABLE, buildIcon, buildRequires, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, buildInfo, fortProblem, FORT_ROUNDS, bridgeProblem, destroyFortProblem, razeRelationRisks, improvementOwner, moveRelationRisks, attackRelationRisks, pillageProblem, pillageRelationRisks, isRanged, RELATION_NAMES, diplomacyChoices, diplomacyChoice, diplomacyDelayed, hasPassage, enemyOccupied, isCapital, foundRelationRisks, expandRelationRisks, improvementCity, cityResources, cityFood, unitUpkeep, foundedUpkeep, harborProblem, HARBOR_ROUNDS, destroyHarborProblem, harborShore, harborShores, harborOwner, replacedWall, BUILDINGS, FORT_KINDS, fortKind, BRIDGE_KINDS, bridgeKind } from "../shared/game.js";
@@ -1282,6 +1282,15 @@ function drawHud() {
   hideInfoPop();
   panelHints.length = 0;
   const kids = [title];
+  // rörelsepoängen kvar / från början: grönt = alla kvar, gult = delvis använda, rött = slut (Gustafs önskemål 2026-12-23)
+  if (unit.owner === shown.data.seat) {
+    const { left: now, max: all } = moveStatus(pv, unit), line = document.createElement("span");
+    line.className = "mpline " + (now <= 1e-6 ? "none" : now >= all - 1e-6 ? "full" : "part");
+    line.textContent = `${moves(now)}/${moves(all)}`;
+    line.title = `${moves(now)} av ${moves(all)} rörelsepoäng kvar`;
+    line.setAttribute("aria-label", line.title);
+    kids.push(line);
+  }
   const home = pv.cities.find(c => c.id === (unit.work?.city ?? unit.home));
   if (home) {
     const row = document.createElement("span");

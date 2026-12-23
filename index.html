@@ -152,6 +152,10 @@
     font: italic 700 11px/1 Georgia, serif; display: inline-grid; place-items: center;
     background: transparent; color: var(--gold); border: 1px solid rgba(241, 193, 91, .8); }
   :is(.unitpanel, .dialog) .act .infodot { position: absolute; top: 4px; right: 6px; color: #1d1a12; border-color: rgba(29, 26, 18, .6); }
+  .mpline { font-weight: 700; font-variant-numeric: tabular-nums; }
+  .mpline.full { color: #7ddc83; }
+  .mpline.part { color: #f6cf4f; }
+  .mpline.none { color: #ff8078; }
   .infopop { position: fixed; z-index: 60; padding: 10px 12px; border-radius: 10px; background: var(--panel); color: var(--ink);
     border: 1px solid var(--line); box-shadow: 0 6px 20px rgba(0, 0, 0, .45); font-size: 14px; line-height: 1.35; white-space: pre-line; }
   .unitpanel .sub { margin-top: 8px; font-weight: 600; color: var(--gold); }
@@ -641,7 +645,7 @@
 </script>
 </head>
 <body>
-<div class="version" id="version">v0.767</div>
+<div class="version" id="version">v0.768</div>
 <section id="start" class="sea">
   <div class="start-inner">
     <svg id="startArt" class="art" role="img" aria-label="En ö med fält, skogar, kullar och berg"></svg>

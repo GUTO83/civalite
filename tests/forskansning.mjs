@@ -1,6 +1,6 @@
 // Förskansning: bara figurer som kan strida, tar turen, blir klar vid turslut, +25 % i försvar,
 // syns för andra först när den är klar, bryts när figuren går eller anfaller.
-import { createGame, endTurn, playerView, applyMove, startFortify, fortifyProblem, canAct, foundCityProblem, isFortified, FORTIFY_BONUS, reachableTiles } from "../src/shared/game.js";
+import { createGame, endTurn, playerView, applyMove, startFortify, fortifyProblem, canAct, moveStatus, maxMoves, foundCityProblem, isFortified, FORTIFY_BONUS, reachableTiles } from "../src/shared/game.js";
 import { applyAttack, combatStrength, tileDefense } from "../src/shared/combat.js";
 import { gridOf } from "../src/shared/grid.js";
 
@@ -118,6 +118,13 @@ for (let g = 0; g < 20; g++) {
     if (!reachableTiles(st, w).size) continue;
     river++;
     ok(canAct(st, w), "extrasteget kvar räknas inte");
+    // rörelsepoängen i inforutan: extrasteget är en poäng till vid flod och väg
+    const m = maxMoves(w), shows = (u, left, max) => { const s = moveStatus(st, u); return s.left === left && s.max === max; };
+    ok(shows({ ...w, mp: m }, m + 1, m + 1), "alla poäng kvar vid flod/väg");
+    ok(shows({ ...w, mp: 0 }, 1, m + 1), "bara extrasteget kvar");
+    ok(shows({ ...w, mp: 0, riverStep: true }, 0, m + 1) && shows({ ...w, mp: 0, viaRiver: false }, 0, m + 1), "extrasteget använt eller spärrat");
+    { const bare = { ...st, map: { ...st.map, rivers: {}, roads: {} }, roads: {}, cities: [] }, s = moveStatus(bare, { ...w, mp: 1 });
+      ok(s.left === 1 && s.max === m, "utan flod och väg bara enhetens egna poäng"); }
     ok(!canAct(st, { ...w, riverStep: true }), "extrasteget använt räknas ändå");
     // bosättare och arbetare: samma sak (Gustafs önskemål 2026-12-15)
     const s = { ...w, id: 78, type: "settler" };

@@ -225,3 +225,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   inte stänger dem.
 - Gustafs beslut 2026-12-22 (v0.747, efter provbild): rutorna man väljer bland när gränsen växer, och när en hamns brygga placeras, är vita som
   rutorna en enhet kan gå till (markeringen "reach"; förut gula).
+- Gustafs önskemål 2026-12-23 (v0.768): lilla inforutan visar rörelsepoängen kvar / från början direkt under enhetens namn, bara för egna enheter: grönt = alla
+  kvar, gult = delvis använda, rött = slut. Står enheten på en flod eller väg räknas extrasteget som en poäng till (`moveStatus`): en bosättare
+  på en flod har 3/3 (Claudes tolkning).
