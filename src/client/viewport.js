@@ -1,5 +1,5 @@
 // iPhone: när telefonen vridits på tvären och tillbaka slutade boningens fönster svara på tryck (Gustafs felrapport 2026-12-23).
-// På höjden börjar sidan under statusraden, på tvären går den ända ut i kanterna. Trolig orsak (inte prövad på iPhone): Safari
+// På höjden börjar sidan under statusraden, på tvären går den ända ut i kanterna. Trolig orsak (omräkningen hjälpte på hans iPhone): Safari
 // ritar rätt efteråt men läser av trycken efter det gamla läget. Här tvingas skärmens mått och alla rutors läge att räknas om.
 const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 
