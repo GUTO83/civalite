@@ -1597,6 +1597,14 @@ export function researchPerRound(cities, seat, speed = 1, loose = 0, rules = 1) 
     - mine.reduce((sum, c) => sum + bureaucracyCost(citySize(c) * speed + project(c), loose, BUREAUCRACY_FLOOR, bureaucracyPer(rules)), 0));
 }
 
+// En bonings del av forskningen per runda: invånarna, projektet (Byäldste tänker) och byråkratins avdrag. Summan av alla egna
+// boningars total är researchPerRound.
+export function cityResearch(city, speed = 1, loose = 0, rules = 1) {
+  const size = round1(citySize(city) * speed), project = PROJECTS[city.build]?.research ?? 0;
+  const bureaucracy = bureaucracyCost(citySize(city) * speed + project, loose, BUREAUCRACY_FLOOR, bureaucracyPer(rules));
+  return { size, project, bureaucracy, total: round1(citySize(city) * speed + project - bureaucracy) };
+}
+
 // Hur många gånger spelaren ska avsluta sin tur innan teknologin är klar, eller null om aldrig
 // rules: spelets regelversion (kostnaden kan bero på den, techCost)
 export function researchTurnsLeft(research, tech, perRound, rules = 1) {

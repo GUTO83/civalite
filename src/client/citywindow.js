@@ -5,9 +5,11 @@
 //   Produktion: pågående bygge med förlopp, och valen med kostnad och hur lång tid de tar
 //   Resurser:   vad boningen har (senare: föra över till andra boningar)
 // Fönstret ritas om från grunden varje gång (render); gameview.js håller reda på läget.
-import { cityHarbor, BRIDGE_KINDS, BUILDABLE, BUILDINGS, BUILDING_LIST, PROJECT_LIST, isProject, buildInfo, cityClaims, EQUIPMENT, UNIT_TYPES, buildProblem, cityYields, cityFood, citySize, buildTurnsLeft, cityTiles, unitUpkeep, foundedUpkeep, FOUNDED_FOOD, UNIT_FOOD, FOOD_PER_SIZE, isCapital,
+import { cityResearch, researchPerRound, researchTurnsLeft, PROJECTS, cityHarbor, BRIDGE_KINDS, BUILDABLE, BUILDINGS, BUILDING_LIST, PROJECT_LIST, isProject, buildInfo, cityClaims, EQUIPMENT, UNIT_TYPES, buildProblem, cityYields, cityFood, citySize, buildTurnsLeft, cityTiles, unitUpkeep, foundedUpkeep, FOUNDED_FOOD, UNIT_FOOD, FOOD_PER_SIZE, isCapital,
   growthNeeded, growthOutlook, storeMax, buildExists, cityResourceBalance, cityResources, buildResourceProblem, buildWaitsFor, resourceEffects, withoutBuildClaim, resourceProduction, sizeProduction, REPAIRS, wallWaits, wallWaitText, REPAIR_STEP_RULES, repairLeft, repairOf, wallOf, wallHp, wallMax, wallStrength, WALL_RULES, BUREAUCRACY, BUREAUCRACY_FLOOR, bureaucracyPer, bureaucracyFoodFloor, HARBOR_LINK_RULES, STORE_MAX, STORE_BIG, CITY_FOOD_RULES, cityFoodBonus } from "../shared/game.js";
 import { resourceInfo } from "../shared/resources.js";
+import { TECHS, techName, techCost } from "../shared/techs.js";
+import { unlocksText } from "./researchwindow.js";
 import { RESOURCE_ICONS } from "./resourceicons.js";
 import { watch as watchIcon } from "./watch.js";
 const watch = n => watchIcon(n, "ingen produktion");
@@ -20,6 +22,9 @@ const ICONS = {
     <ellipse cx="8.7" cy="14.6" rx="1.9" ry="3" transform="rotate(-38 8.7 14.6)"/><ellipse cx="15.3" cy="14.6" rx="1.9" ry="3" transform="rotate(38 15.3 14.6)"/></g></svg>`,
   production: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20.5l8.5-8.5" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/>
     <path d="M10.2 6.6l4.6-3.3 6.4 6.4-3.3 4.6-2.2-2.2-1.3 1.3-2.9-2.9 1.3-1.3z" fill="currentColor"/></svg>`,
+  // samma flaska som på forskningsknappen (index.html)
+  research: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v6.2L4.8 18.4A1.8 1.8 0 0 0 6.4 21h11.2a1.8 1.8 0 0 0 1.6-2.6L14 9.2V3" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/>
+    <path d="M7.2 15h9.6l2 3.6a.9.9 0 0 1-.8 1.4H6a.9.9 0 0 1-.8-1.4z" fill="currentColor" opacity=".55"/></svg>`,
 };
 const num = n => String(n).replace(".", ",");
 function el(tag, cls = "", text = "") {
@@ -98,7 +103,7 @@ export function renderCityWindow(root, o) {
   // Flikar
   const tabs = el("div", "cw-tabs");
   tabs.setAttribute("role", "tablist");
-  for (const [id, label] of [["overview", "Översikt"], ["food", "Mat"], ["production", "Produktion"], ["resources", "Resurser"]]) {
+  for (const [id, label] of [["overview", "Översikt"], ["food", "Mat"], ["production", "Produktion"], ["research", "Forskning"], ["resources", "Resurser"]]) {
     const b = el("button", id === tab ? "on" : "", label);
     b.type = "button";
     b.setAttribute("role", "tab");
@@ -140,6 +145,7 @@ export function renderCityWindow(root, o) {
     return grid;
   };
   const stock = city.production ?? 0;
+  const science = cityResearch(city, speed, loose, o.rulesVersion ?? 1);   // boningens del av forskningen
   if (tab === "resources") {
     // Senare: föra över resurser till andra boningar (Gustafs beslut 2026-12-03); än så länge bara vad boningen har
     body.append(resourceGrid());
@@ -181,6 +187,35 @@ export function renderCityWindow(root, o) {
       body.append(list);
       body.append(el("div", "cw-hint", "Återkallar du ett anspråk blir resursen ledig om 3 rundor; då försvinner utrustningen eller enheten, eller rivs byggnaden. Enheter, fästningar och broar återkallas där de är: tryck på Se."));
     }
+  } else if (tab === "research") {
+    // vad boningen bidrar med, och vad spelaren forskar på (Gustafs önskemål 2026-12-23)
+    const facts = el("div", "cw-facts"), title = el("span", "amount");
+    const line = (cls, name, value, valueCls = "") => { const r = el("div", `cw-row${cls}`); r.append(typeof name === "string" ? el("span", "", name) : name, el("span", valueCls, value)); facts.append(r); };
+    title.append(icon("research"), el("span", "", "Forskning"));
+    line("", title, `${num(science.total)} per runda`);
+    line(" cw-muted", `invånare (storlek ${citySize(city)})`, `+${num(science.size)}`);
+    if (science.project) line(" cw-muted", PROJECTS[city.build].name, `+${num(science.project)}`);
+    if (science.bureaucracy) line(" cw-muted", "byråkrati", `−${num(science.bureaucracy)}`, "cw-lack");
+    const all = researchPerRound(o.cities ?? [], city.owner, speed, loose, o.rulesVersion ?? 1);
+    if (own.length > 1) line("", "Alla dina boningar", `${num(all)} per runda`);
+    body.append(facts);
+    const { tech, points = 0 } = o.research ?? {}, now = el("div", "cw-now");
+    if (tech && TECHS[tech]) {
+      const cost = techCost(tech, o.rulesVersion ?? 1), top = el("div", "cw-row"), bar = el("div", "cw-bar research"), fill = el("i"), nums = el("div", "cw-row cw-muted");
+      top.append(el("b", "", `Forskar på ${techName(tech)}`), watchIcon(researchTurnsLeft({ points }, tech, all, o.rulesVersion ?? 1), "ingen forskning"));
+      fill.style.width = `${Math.min(100, (points / cost) * 100)}%`;
+      bar.append(fill);
+      nums.append(el("span", "", `${num(Math.min(points, cost))} av ${cost}`), el("span", "", unlocksText(tech, o.rulesVersion ?? 1)));
+      now.append(top, bar, nums);
+    } else now.append(el("b", "", "Forskar inte på något"));
+    body.append(now);
+    if (o.onResearch) {
+      const open = el("button", "tt-open", "Öppna forskningen");
+      open.type = "button";
+      open.addEventListener("click", o.onResearch);
+      body.append(open);
+    }
+    body.append(el("div", "cw-hint", "Varje invånare ger 1 forskning per runda. Forskningen från alla dina boningar läggs ihop."));
   } else if (tab === "production") {
     // hur mycket boningen producerar (Gustafs önskemål 2026-12-21)
     const per = el("div", "cw-facts"), perRow = el("div", "cw-row"), perTitle = el("span", "amount");
@@ -390,6 +425,10 @@ export function renderCityWindow(root, o) {
     const prodLoss = y.bureaucracy ? el("div", "cw-row cw-muted") : null;
     if (prodLoss) prodLoss.append(el("span", "", "byråkrati"), el("span", "cw-lack", `−${num(y.bureaucracy)}`));
     facts.append(prodRow, ...(prodSize ? [prodSize] : []), ...(prodFrom ? [prodFrom] : []), ...(prodLoss ? [prodLoss] : []));
+    const sciRow = el("div", "cw-row"), sciTitle = el("span", "amount");   // boningens forskning (Gustafs önskemål 2026-12-23)
+    sciTitle.append(icon("research"), el("span", "", "Forskning"));
+    sciRow.append(sciTitle, el("span", "", `${num(science.total)} per runda`));
+    facts.append(sciRow);
     if ((o.rulesVersion ?? 1) >= WALL_RULES && wallOf(city)) {   // murens hälsa och styrka
       const row = el("div", "cw-row"), hp = wallHp(city);
       row.append(el("span", "", BUILDINGS[wallOf(city)].name), el("span", hp ? "" : "cw-lack", hp ? `Hälsa ${hp} av ${wallMax(city)} · styrka ${wallStrength(o, city)}` : "Nedslagen"));

@@ -233,3 +233,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   Ändras reglerna för en enhet ska texterna där ändras också.
 - Gustafs önskemål 2026-12-23 (v0.770, ändrar v0.768): lilla inforutan för en enhet visar i ordning namnet, "Står på fält med flod" (skog och öken:
   "i") och "Rörelsepoäng: 3 / 2". Extrasteget vid flod och väg räknas bara i täljaren; nämnaren är enhetens egna poäng.
+- Gustafs önskemål 2026-12-23 (v0.771): boningens fönster har en rad för boningens forskning i Översikt och en flik Forskning (mellan Produktion och
+  Resurser): boningens del (`cityResearch`), alla boningars summa, pågående forskning och en knapp till forskningsfönstret. Invånare × spelets hastighet.

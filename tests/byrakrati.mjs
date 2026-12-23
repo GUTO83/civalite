@@ -1,7 +1,7 @@
 // Byråkrati och sammanknutna boningar (Gustafs beslut 2026-12-19, regelversion 56): varje boning utan förbindelse med sätet
 // ger −1 mat, produktion och forskning i alla ägarens boningar, aldrig under 1. Version 55 och äldre: inget.
 import assert from "node:assert/strict";
-import { createGame, foundCity, endTurn, playerView, looseCities, bureaucracyCost, cityYields, cityFood, researchPerRound, growthOutlook } from "../src/shared/game.js";
+import { createGame, foundCity, endTurn, playerView, looseCities, bureaucracyCost, cityYields, cityFood, researchPerRound, cityResearch, growthOutlook } from "../src/shared/game.js";
 import { gridOf } from "../src/shared/grid.js";
 
 assert.deepEqual([[5, 0], [5, 2], [5, 9], [1, 3], [0.5, 3], [-2, 3]].map(([a, n]) => bureaucracyCost(a, n)), [0, 2, 4, 0, 0, 0]);
@@ -61,6 +61,11 @@ assert.deepEqual(loose([seat0, far], { river: path.slice(0, 7), roads: [path[6],
   }
   assert.equal(researchPerRound(st.cities, 0, 1, n), 3 * (4 - 2));
   assert.equal(researchPerRound(st.cities, 0, 1, 50), 3);   // 1 per boning
+  // boningarnas delar (fliken Forskning) blir tillsammans spelarens forskning, med och utan projekt och byråkrati
+  for (const rules of [55, 56, 64, 91]) for (const loose of [0, 1, 2, 50]) for (const build of [null, "elderThinks"]) {
+    const mine = st.cities.filter(c => c.owner === 0).map((c, k) => (k ? c : { ...c, build }));
+    assert.equal(mine.reduce((sum, c) => sum + cityResearch(c, 1, loose, rules).total, 0), researchPerRound(mine, 0, 1, loose, rules));
+  }
   assert.equal(researchPerRound(st.cities.map(c => ({ ...c, size: 1 })), 0, 1, n), 3);
   // byråkratin ger aldrig svält, och lindrar inte en brist som redan finns
   const big = { ...far, size: 1, territory: path.slice(5, 9) };
