@@ -259,3 +259,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   utvinner (inte vidare); går inte att avsluta medan mottagaren använder resursen (utrustning står kvar utan resurs, så den kunde annars användas dubbelt).
   Bryts förbindelsen står vägen still från ägarens nästa tur och resursen är tillbaka hos avsändaren, tills förbindelsen finns igen (`checkTrades`).
   Tas en av boningarna upphör handeln. Symbolen (två pilar) är Claudes val.
+- Gustafs önskemål 2026-12-23 (v0.815): i fliken Handel väljer man själv vad som skickas. Förut visades de lediga resurserna som symboler vid boningen, så det såg
+  ut som att de skickades av sig själva. Nu väljer man boning under "Skicka till" och ställer in antalet per resurs med − och +. "Tar emot" visar bara; det
+  ändras hos avsändaren. Reglerna är oförändrade: inget skickas utan att spelaren valt det.

@@ -819,7 +819,7 @@ export function cityResources(world, city, techs = []) {
   return out;
 }
 // Det boningen själv utvinner, utan handel
-function localResources(world, city, techs = []) {
+export function localResources(world, city, techs = []) {
   const out = {};
   const improvements = world.improvements ?? world.map.improvements ?? {};
   // boningarna för äldre rutor utan improvedFor (boningen själv är alltid med)
