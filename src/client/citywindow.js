@@ -234,7 +234,7 @@ export function renderCityWindow(root, o) {
     for (let k = mine.length; k < (unitCap ?? 0); k++) list.append(el("div", "cw-empty", "Ledig plats"));
     body.append(list.childElementCount ? list : el("div", "cw-hint", "Inga enheter har boningen som hemboning."));
     if (mine.length) body.append(el("div", "cw-hint", "Tryck på en enhet för att visa den på kartan."));
-    if (unitCap != null) body.append(el("div", "cw-hint", `${mine.length > unitCap ? "Boningen har fler enheter än den kan hålla. De får vara kvar, men den kan inte få nya. " : ""}Plats för en enhet till vid storlek ${2 * unitCap - 3}.`));
+    if (unitCap != null) body.append(el("div", "cw-hint", `${mine.length > unitCap ? "Boningen har fler enheter än den kan hålla. De får vara kvar, men den kan inte få nya, och krymper boningen försvinner en slumpad enhet. " : ""}Plats för en enhet till vid storlek ${2 * unitCap - 3}.`));
   } else if (tab === "research") {
     // bara vad boningen bidrar med: teknologierna hör till civilisationen, inte till en boning (Gustafs beslut 2026-12-23)
     const facts = el("div", "cw-facts"), title = el("span", "amount");
@@ -465,7 +465,8 @@ export function renderCityWindow(root, o) {
       storeBar.append(storeFill);
       storeParts.push(storeRow, storeBar);
     }
-    const loss = out.unit ? "en enhet från boningen försvinner" : "boningen krymper";
+    const loss = out.unit ? "en enhet från boningen försvinner"
+      : unitCap != null && size > 1 && homeUnits.length > maxUnits({ size: size - 1 }) ? "boningen krymper och en slumpad enhet försvinner" : "boningen krymper";
     const growText = out.kind === "grow" ? (out.rounds === 1 ? "Växer när din nästa tur börjar" : `Växer om ${out.rounds} rundor`)
       : out.kind === "draw" ? `Brist på mat – förrådet räcker ${out.rounds === 1 ? "1 runda" : `${out.rounds} rundor`}, sedan en varningsrunda innan ${loss}`
       : out.kind === "starve" && out.rounds === 2 ? `Brist på mat och förrådet räcker inte – består bristen ${loss} om 2 rundor`

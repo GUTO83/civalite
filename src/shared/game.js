@@ -195,7 +195,7 @@ import { GAME_TEMPOS } from "./players.js";
 //      har samma ägare (city.founder), och en bosättare kan inte överlåtas till en annan boning (Gustafs beslut 2026-12-15)
 //  93: enheter kostar ingen mat (unitUpkeep); i stället håller en boning högst 3 enheter vid storlek 1, 4 vid 3, 5 vid 5 och så
 //      vidare (maxUnits). Full boning kan inte börja bygga eller ta emot en enhet, och ett pågående bygge väntar; enheter över
-//      taket får vara kvar. Vid svält försvinner inga enheter, boningen krymper (Gustafs beslut 2026-12-23; version 92: 1 mat var)
+//      taket får vara kvar. Vid svält krymper boningen; har den då fler enheter än taket försvinner en slumpad (Gustafs beslut 2026-12-23; version 92: 1 mat var)
 export const RULES_VERSION = 93;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
@@ -1711,7 +1711,7 @@ export function growthOutlook(map, city, speed = 1, resources = null, blocked = 
 
 // Rundor tills boningen krymper av matbrist när förrådet räknas med, eller null om den inte gör det (inget underskott, eller storlek 1).
 // Som i feedCity utan enheter: förrådet tar slut, sedan en varningstur, sedan krymper boningen. Att enheter i dag försvinner före
-// räknas inte med (Gustafs önskemål 2026-12-23); från regelversion 93 försvinner inga enheter.
+// räknas inte med (Gustafs önskemål 2026-12-23); från regelversion 93 försvinner en enhet först när boningen krymper.
 export function shrinkRounds(city, surplus) {
   if (surplus >= 0 || citySize(city) <= 1) return null;
   if (city.store == null) return Math.floor((city.food ?? 0) / -surplus) + 1;   // före regelversion 5: inget förråd
@@ -2910,12 +2910,19 @@ export function endTurn(state, seat) {
     let grown;
     if (rulesAtLeast(state, 5)) {
       const homed = next.units.filter(u => u.home === c.id && u.owner === c.owner);
-      const { dies, shrank, starving, ...fed } = feedCity(c, surplus, homed.length > 0 && !rulesAtLeast(state, UNIT_CAP_RULES));   // regelversion 93: enheter svälter inte
+      const { dies, shrank, starving, ...fed } = feedCity(c, surplus, homed.length > 0 && !rulesAtLeast(state, UNIT_CAP_RULES));   // regelversion 93: boningen krymper direkt
       if (dies) {
         const victim = homed[(((state.turn ?? 0) * 7919 + c.id * 104729 + (state.decoSalt ?? 0)) >>> 0) % homed.length];
         next.units = next.units.filter(u => u.id !== victim.id);
         starved.push({ cityId: c.id, name: c.name, unitType: victim.type });
-      } else if (shrank) starved.push({ cityId: c.id, name: c.name, shrank: true });
+      } else if (shrank) {
+        // regelversion 93 (Gustafs beslut 2026-12-23): har den krympta boningen fler enheter än taket försvinner en slumpad.
+        // Ett skepp med last lottas inte (Claudes val: annars blir lasten kvar ute på vattnet)
+        const pool = rulesAtLeast(state, UNIT_CAP_RULES) && homed.length > maxUnits(fed) ? homed.filter(u => !next.units.some(x => x.aboard === u.id)) : [];
+        const lost = pool.length ? pool[(((state.turn ?? 0) * 7919 + c.id * 104729 + (state.decoSalt ?? 0)) >>> 0) % pool.length] : null;
+        if (lost) next.units = next.units.filter(u => u.id !== lost.id);
+        starved.push({ cityId: c.id, name: c.name, shrank: true, ...(lost ? { unitType: lost.type } : {}) });
+      }
       grown = { ...fed, starving };
     } else if (surplus < 0) {
       const homed = next.units.filter(u => u.home === c.id && u.owner === c.owner);

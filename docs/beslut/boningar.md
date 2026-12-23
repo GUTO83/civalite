@@ -248,5 +248,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   efter storlek (`maxUnits`): 3 vid storlek 1, 4 vid 3, 5 vid 5. Alla enheter med boningen som hemboning räknas, även arbetare, bosättare och skepp.
   Översikt och fliken Enheter visar antal/högsta antal, och Enheter har en tom rad per ledig plats.
   Claudes val: fortsätter med en till vid 7, 9 …; en full boning kan inte börja bygga en enhet eller få en överlåten (`unitRoomProblem`); blir den full
-  under ett bygge väntar bygget med sparad produktion och ägaren får en ruta en gång (`city.crowded`); enheter över taket (boningen krympte, eller
-  enheter från en förlorad boning) får vara kvar; vid svält försvinner inga enheter, boningen krymper efter varningsturen.
+  under ett bygge väntar bygget med sparad produktion och ägaren får en ruta en gång (`city.crowded`); enheter över taket (spelet lyftes, eller
+  enheter från en förlorad boning) får vara kvar tills boningen krymper. Vid svält krymper boningen efter varningsturen.
+- Gustafs beslut 2026-12-23 (v0.811, i regelversion 93; inget spel låg på 93 än): krymper en boning och då har fler enheter än taket försvinner en
+  slumpad enhet, en per krympning. Ägaren får besked i samma ruta. Claudes val: ett skepp med last lottas inte.

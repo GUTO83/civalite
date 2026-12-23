@@ -28,10 +28,19 @@ ok(!replayFor([{ id: 2, ...second.event }], 0).some(e => e.type === "stalled"), 
 st = round({ ...second.state, units: second.state.units.filter(u => u.id !== 5000) });
 ok(cityUnits(st.units, c).length === 3 && st.cities[0].build == null && !st.cities[0].crowded, "klart när det finns plats");
 ok(cityUnits(round(filled(3, 92, building)).units, c).length === 4, "v92: bygget blir klart");
-// fler än taket: enheterna är kvar, även vid svält, då boningen krymper i stället
+// svält: boningen krymper, och har den då fler enheter än taket försvinner en slumpad enhet (Gustafs beslut 2026-12-23)
 const hungry = { size: 3, store: 0, starving: true, territory: [gridOf(start.map).index(c.q, c.r)] };
-st = round(filled(8, 93, { ...hungry, size: 9 }));
-ok(cityUnits(st.units, c).length === 8 && st.cities[0].size === 8, `svält: ${cityUnits(st.units, c).length} enheter, storlek ${st.cities[0].size}`);
+for (const [n, size, left] of [[7, 9, 6], [6, 9, 6], [6, 8, 6], [9, 8, 8], [5, 7, 5], [6, 7, 5]]) {
+  const r = endTurn(endTurn(filled(n, 93, { ...hungry, size }), 0).state, 1), note = replayFor([{ id: 3, ...r.event }], 0).find(e => e.type === "starved");
+  ok(cityUnits(r.state.units, c).length === left && r.state.cities[0].size === size - 1, `svält ${size}, ${n} enheter: ${cityUnits(r.state.units, c).length} kvar, storlek ${r.state.cities[0].size}`);
+  ok(note?.shrank && note.unitType === (left < n ? "worker" : null), "ägaren får veta om en enhet försvann");
+}
+// ett skepp med last lottas inte
+{ const s = filled(4, 93, { ...hungry, size: 3 }), units = s.units.map(u => (u.id >= 5000 && u.id < 5003 ? { ...u, type: "galley", hp: 15 } : u));
+  st = round({ ...s, units: [...units, ...[0, 1, 2].map(k => ({ id: 7000 + k, owner: 0, type: "archer", q: c.q, r: c.r, mp: 2, hp: 10, aboard: 5000 + k }))] });
+  ok(!st.units.some(u => u.id === 5003) && [5000, 5001, 5002].every(id => st.units.some(u => u.id === id)), "lastade skepp är kvar"); }
+// växer eller står boningen still är enheter över taket kvar
+ok(cityUnits(round(filled(8, 93)).units, c).length === 8, "över taket utan att krympa");
 st = round(filled(8, 92, { ...hungry, size: 9 }));
 ok(cityUnits(st.units, c).length === 7 && st.cities[0].size === 9, "v92: en enhet svälter");
 // överlåta till en full boning

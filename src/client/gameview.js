@@ -383,7 +383,7 @@ function announceDiplomacy() {
       continue;
     }
     if (e.type === "starved") {   // matbrist (Gustafs beslut 2026-12-06)
-      showNotice(e.shrank ? `${e.name} har krympt av brist på mat.` : `Brist på mat i ${e.name}: en ${(UNIT_TYPES[e.unitType]?.name ?? "enhet").toLowerCase()} har försvunnit.`);
+      showNotice(e.shrank ? `${e.name} har krympt av brist på mat.${e.unitType ? ` Den har inte längre plats för alla sina enheter: en ${(UNIT_TYPES[e.unitType]?.name ?? "enhet").toLowerCase()} har försvunnit.` : ""}` : `Brist på mat i ${e.name}: en ${(UNIT_TYPES[e.unitType]?.name ?? "enhet").toLowerCase()} har försvunnit.`);
       continue;
     }
     if (e.type === "razing" && (e.kind === "bridge" || e.kind === "fort" || e.kind === "harbor")) {   // din bro, träfästning eller hamn

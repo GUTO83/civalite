@@ -1,6 +1,6 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-23, main på v0.810, regelversion 93. Pågående spel: UXAQ, RMNZ och WDSP, alla på 92 (Gustaf 2026-12-23); KBDT raderat samma dag. TPQR raderat 2026-12-22 och 2FPR
+Senast: 2026-12-23, main på v0.811, regelversion 93. Pågående spel: UXAQ, RMNZ och WDSP, alla på 92 (Gustaf 2026-12-23); KBDT raderat samma dag. TPQR raderat 2026-12-22 och 2FPR
 2026-12-21 (Gustafs beslut).
 
 ## Börja här (överlämnat 2026-12-23)
@@ -26,7 +26,7 @@ Del 1: Gustaf sa nej till att börja med Träarbete och till att arbetaren räck
 Belägring: föreslå det inte igen. Obesvarat: ett arbete utan teknologi, t.ex. odla upp ett fält för +1 mat.
 Del 2, obesvarat: dyrare eror och +10 % forskningskostnad per boning utöver den första.
 
-**Regelversion 93** (v0.810, Gustaf 2026-12-23): enheter kostar ingen mat, boningen har ett högsta antal enheter efter storlek (docs/beslut/boningar.md).
+**Regelversion 93** (v0.810–0.811, Gustaf 2026-12-23): enheter kostar ingen mat, boningen har ett högsta antal enheter efter storlek (docs/beslut/boningar.md).
 Vila för arbetare, bosättare och sjöenheter (v0.809, docs/beslut/strid.md).
 
 **Tomma teknologier** (byggda 2026-12-22, utan effekt; src/shared/techs.js, docs/beslut/forskning.md)
