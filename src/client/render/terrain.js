@@ -78,6 +78,8 @@ const MAT = {
   leaves: mat(0xffffff, PIECE_STENCIL),
   mound: mat(0xffffff),
   duneByVertex: mat(0xffffff, { vertexColors: true }),
+  fallByVertex: mat(0xffffff, { water: true, vertexColors: true, ...PIECE_STENCIL }),   // vattenfall på berg: gränslinjer hamnar bakom
+  peakByVertex: mat(0xffffff, { vertexColors: true, ...PIECE_STENCIL }),   // berget med rännan där fallet rinner
   waterByVertex: mat(0xffffff, { water: true, vertexColors: true }),
   rock: mat(0xffffff),   // färgen kommer från varje sten (multipliceras, så en grå här gjorde kullarnas stenar nästan svarta)
   river: mat(FEATURES.river?.look?.color ?? T.river, { water: true }),
@@ -235,6 +237,8 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
   const roadPos = [], roadCol = [], roadTiles = [];   // vägarna, likadant
   const clouds = [], riverPools = [];
   const riverRibbon = [];   // trianglar (x, y, z) för alla floders vattenband, ritas som en enda mesh
+  const cliffPos = [], cliffCol = [], cliffTiles = [];
+  const fallPos = [], fallCol = [], fallTiles = [];   // vattenfall där en flod börjar på ett berg
   const riverTiles = [];    // rutan för varje hörn i riverRibbon (för dunklet)
   // Floden på en ruta: mjuka kurvor från en punkt nära mitten ut till mitten av kanten mot varje
   // riktning den går. Kurvan går in vinkelrätt mot kanten, så att den möter grannrutans flod jämnt.
@@ -661,6 +665,97 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
     clouds.push({ m: matrix(x, -0.3, z, 1, CLOUD_TOP + 0.3, 1), c: pick(T.unexplored) });
   };
 
+  // Floden börjar på ett berg (Gustafs önskemål 2026-12-23): ett vattenfall en bit upp på bergets sida mot kanten floden går ut genom,
+  // lika brett hela vägen och insänkt i en ränna i berget.
+  // Bergstoppen är en femkantig kon med en sida rakt mot kanten; axis = konens mitt, dir = åt vilket håll fallet vetter (lokalt)
+  const FALL = { r: 0.62, back: 0.2, top: 0.58, sink: 0.1, y: 1.15, w: 0.1, deep: 0.1, water: 0.055 };   // w: halva bredden, deep: rännans djup, water: hur djupt vattnet ligger
+  const fallAt = ([ex, ez]) => {
+    const l = Math.hypot(ex, ez), dir = [ex / l, ez / l], axis = [-dir[0] * FALL.back, -dir[1] * FALL.back];
+    const foot = FALL.r * Math.cos(Math.PI / 5);   // konens fot, från dess mitt
+    return { dir, axis, foot, pool: [axis[0] + dir[0] * (foot - 0.02), axis[1] + dir[1] * (foot - 0.02)] };
+  };
+  const addFall = (x, z, f, peaks, mounds) => {
+    const { dir, axis, foot } = f, side = [-dir[1], dir[0]], phi = Math.atan2(dir[0], dir[1]), y0 = LAND_TOP - FALL.sink, H = FALL.y + FALL.sink;
+    const V = globalThis.FALLV ?? "A";
+    if (V === "B" || V === "C") return addCascade(x, z, f, peaks, mounds, V);
+    const cap = (ax, az, r, h, ry, base) => { const k = 0.32; peaks.push({ m: matrix(x + ax, base + h * (1 - k), z + az, r * k * 1.04, h * k, r * k * 1.04, ry), c: T.snowCap }); };
+    for (const s of [-1, 1]) {   // en lägre topp på var sida, bakom fallet
+      const a = phi + s * (1.75 + rng() * 0.35), d = 0.42 + rng() * 0.08, ax = Math.sin(a) * d, az = Math.cos(a) * d;
+      const r = 0.36 + rng() * 0.08, h = 0.6 + rng() * 0.25, ry = rng() * 6;
+      peaks.push({ m: matrix(x + ax, LAND_TOP, z + az, r, h, r, ry), c: pick(T.mountain) });
+      cap(ax, az, r, h, ry, LAND_TOP);
+    }
+    cap(axis[0], axis[1], FALL.r, H, phi - Math.PI / 5, y0);
+    // en punkt på bergssidan mot kanten: u = höjd (0 foten, 1 toppen), w = åt sidan, out = ut från berget
+    const at = (u, w, out = 0) => { const r = foot * (1 - u) + out; return [x + axis[0] + dir[0] * r + side[0] * w, y0 + H * u, z + axis[1] + dir[1] * r + side[1] * w]; };
+    const rock = new THREE.Color(tone(pick(T.mountain))), inside = rock.clone().multiplyScalar(0.72);
+    const cliff = (c, ...pts) => { for (const v of pts) { cliffPos.push(...v); cliffCol.push(c.r, c.g, c.b); cliffTiles.push(curTile); } };
+    // den högsta toppen: de fyra andra sidorna, och sidan mot kanten med ett hål för rännan
+    const apex = at(1, 0), corner = k => { const a = phi + Math.PI / 5 + k * Math.PI * 0.4; return [x + axis[0] + Math.sin(a) * FALL.r, y0, z + axis[1] + Math.cos(a) * FALL.r]; };
+    for (let k = 0; k < 4; k++) cliff(rock, apex, corner(k), corner(k + 1));
+    const half = FALL.r * Math.sin(Math.PI / 5), W = V === "D" ? 0.115 : FALL.w, U = V === "D" ? 0.36 : 0.36, DEEP = V === "D" ? 0.22 : FALL.deep;
+    const rim = [[0, -W], [U - 0.05, -W], [U, -W * 0.55], [U, W * 0.55], [U - 0.05, W], [0, W]];   // rännans kant, lätt rundad upptill
+    const L = at(0, -half), R = at(0, half), e = rim.map(([u, w]) => at(u, w)), q = rim.map(([u, w]) => at(u, w, -DEEP));
+    cliff(rock, L, e[1], e[0]); cliff(rock, L, apex, e[1]); cliff(rock, apex, e[2], e[1]); cliff(rock, apex, e[3], e[2]); cliff(rock, apex, e[4], e[3]); cliff(rock, apex, R, e[4]); cliff(rock, R, e[5], e[4]);
+    for (let k = 0; k < 5; k++) { cliff(inside, e[k], e[k + 1], q[k + 1]); cliff(inside, e[k], q[k + 1], q[k]); }   // rännans väggar och tak
+    if (V === "D") { const dark = rock.clone().multiplyScalar(0.3); cliff(dark, q[0], q[1], q[4]); cliff(dark, q[0], q[4], q[5]); cliff(dark, q[1], q[2], q[3]); cliff(dark, q[1], q[3], q[4]); }
+    // vattnet i rännan, med ljusare stråk nedåt
+    const water = new THREE.Color(tone(FEATURES.river?.look?.color ?? T.river)), foam = new THREE.Color(tone(T.foam));
+    const ROWS = 9, COLS = 6, low = (WATER_LEVEL - y0) / H, streak = Array.from({ length: COLS }, () => rng());
+    const pt = V === "D" ? (row, col) => {   // vattnet kommer ut ur grottan på en hylla och faller sedan
+      const c = col / COLS * 2 - 1, U2 = 0.17, k = Math.max(0, (row - 3) / (ROWS - 3)), a = at(U2 + (low - U2) * k, c * W, 0.012 * (1 - c * c) - 0.02);
+      const back = Math.max(0, 3 - row) / 3 * 0.17; return [a[0] - dir[0] * back, a[1], a[2] - dir[1] * back]; }
+      : (row, col) => { const c = col / COLS * 2 - 1; return at(U + (low - U) * row / ROWS, c * W, 0.012 * (1 - c * c) - FALL.water); };
+    for (let row = 0; row < ROWS; row++) for (let col = 0; col < COLS; col++) {
+      const A = pt(row, col), B = pt(row, col + 1), C = pt(row + 1, col + 1), D = pt(row + 1, col);
+      fallPos.push(...A, ...C, ...D, ...A, ...B, ...C);
+      const t = row / ROWS, white = Math.min(1, 0.1 + 0.5 * (streak[col] > 0.5 ? 1 : 0.2) * (0.5 + 0.5 * t) + 0.45 * t ** 3 + rng() * 0.08);
+      const c = water.clone().lerp(foam, white);
+      for (let v = 0; v < 6; v++) { fallCol.push(c.r, c.g, c.b); fallTiles.push(curTile); }
+    }
+    // skum där vattnet slår ned
+    for (const w of [-0.075, -0.035, 0.005, 0.045, 0.08]) {
+      const [px, , pz] = at(low, w, -0.03 + rng() * 0.05), r = 0.022 + rng() * 0.018;
+      mounds.push({ m: matrix(px, WATER_LEVEL, pz, r * 1.3, r * 0.7, r * 1.3, rng() * 6), c: T.foam });
+    }
+  };
+
+  // Fallet över en klippavsats (B) eller i trappsteg (C), med topparna vid sidan om och bakom
+  const addCascade = (x, z, f, peaks, mounds, V) => {
+    const { dir } = f, side = [-dir[1], dir[0]], phi = Math.atan2(dir[0], dir[1]), W = 0.1, G = LAND_TOP;
+    const P = (out, w, y) => [x + dir[0] * out + side[0] * w, y, z + dir[1] * out + side[1] * w];
+    const top = (out, w, r, h) => { const k = 0.32, ry = rng() * 6, X = x + dir[0] * out + side[0] * w, Z = z + dir[1] * out + side[1] * w;
+      peaks.push({ m: matrix(X, G, Z, r, h, r, ry), c: pick(T.mountain) }, { m: matrix(X, G + h * (1 - k), Z, r * k * 1.04, h * k, r * k * 1.04, ry), c: T.snowCap }); };
+    if (V === "B") { top(-0.02, -0.42, 0.4, 0.95 + rng() * 0.1); top(-0.06, 0.42, 0.38, 0.75 + rng() * 0.1); top(-0.42, 0.02, 0.42, 1.1); }
+    else { top(-0.44, -0.02, 0.44, 1.15); top(-0.08, -0.46, 0.36, 0.8); top(-0.1, 0.46, 0.36, 0.92); }
+    const line = V === "B" ? [[-0.34, 0.36], [0.1, 0.34], [0.17, 0.32], [0.23, 0.2], [0.27, -0.056]]
+      : [[-0.34, 0.41], [-0.06, 0.4], [-0.02, 0.27], [0.1, 0.26], [0.14, 0.13], [0.24, 0.12], [0.28, -0.056]];
+    const rock = new THREE.Color(tone(pick(T.mountain))), c2 = rock.clone().multiplyScalar(0.86);
+    const quad = (c, A, B, C, D) => { for (const v of [A, B, C, A, C, D]) { cliffPos.push(...v); cliffCol.push(c.r, c.g, c.b); cliffTiles.push(curTile); } };
+    // klippan: bankar på båda sidor om vattnet, som sluttar ned mot marken
+    const jag = line.map(() => [rng() * 0.05, rng() * 0.05]);
+    const sec = line.map(([o, h], n) => { const b = Math.max(0.02, h + 0.05), fw = o + 0.02; return [-1, 1].map((s, m) => [P(fw + 0.04 * (h < 0 ? 0 : 1), s * (0.24 + 0.35 * Math.max(0, h) + jag[n][m]), G - 0.06), P(fw, s * (0.16 + jag[n][m] * 0.5), G + b), P(fw, s * W, G + b), P(o, s * W, G + h - 0.05)]); });
+    for (let n = 0; n + 1 < sec.length; n++) for (let m = 0; m < 2; m++) for (let k = 0; k < 3; k++) {
+      const a = sec[n][m], b = sec[n + 1][m], q = [a[k], a[k + 1], b[k + 1], b[k]];
+      quad(k === 2 ? c2 : rock, ...(m === 1 ? [q[0], q[3], q[2], q[1]] : q));
+    }
+    const last = sec.at(-1); for (let m = 0; m < 2; m++) { const [a, b, c, d] = last[m]; quad(rock, ...(m === 1 ? [a, d, c, b] : [a, b, c, d])); }
+    const water = new THREE.Color(tone(FEATURES.river?.look?.color ?? T.river)), foam = new THREE.Color(tone(T.foam)), COLS = 6, streak = Array.from({ length: COLS }, () => rng());
+    for (let n = 0; n + 1 < line.length; n++) {
+      const [o0, h0] = line[n], [o1, h1] = line[n + 1], steep = (h0 - h1) > (o1 - o0), rows = steep ? 4 : 1;
+      for (let i = 0; i < rows; i++) for (let col = 0; col < COLS; col++) {
+        const at = (k, c) => P(o0 + (o1 - o0) * k, (c / COLS * 2 - 1) * W, G + h0 + (h1 - h0) * k);
+        const A = at(i / rows, col), B = at(i / rows, col + 1), C = at((i + 1) / rows, col + 1), D = at((i + 1) / rows, col);
+        fallPos.push(...A, ...C, ...D, ...A, ...B, ...C);
+        const c = water.clone().lerp(foam, steep ? Math.min(1, 0.25 + (streak[col] > 0.5 ? 0.35 : 0.08) + 0.3 * (i + 1) / rows + rng() * 0.1) : 0.04);
+        for (let v = 0; v < 6; v++) { fallCol.push(c.r, c.g, c.b); fallTiles.push(curTile); }
+      }
+    }
+    for (const [o, h] of V === "C" ? [[0.0, 0.265], [0.16, 0.125], [0.29, -0.056]] : [[0.29, -0.056]]) for (const w of [-0.075, -0.035, 0.005, 0.045, 0.08]) {
+      const r = 0.02 + rng() * 0.016, [px, , pz] = P(o + rng() * 0.03, w, 0); mounds.push({ m: matrix(px, G + h, pz, r * 1.3, r * 0.7, r * 1.3, rng() * 6), c: T.foam });
+    }
+  };
+
   // Slumpar punkter i en ring runt mitten, så att pjäser i mitten syns
   const spots = (n, minR, maxR) => {
     const out = [];
@@ -831,8 +926,10 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
     const dirs = map.rivers?.[i] ?? [];
     if (dirs.length) {
       const off = 0.08 + rng() * 0.1, oa = rng() * Math.PI * 2;
-      const mid = [Math.cos(oa) * off, Math.sin(oa) * off];
       const ends = dirs.map(edgeMid);
+      // på ett berg börjar floden vid foten av ett vattenfall (addFall)
+      const fall = look.decor === "peaks" ? fallAt(ends[0]) : null;
+      const mid = fall ? fall.pool : [Math.cos(oa) * off, Math.sin(oa) * off];
       // riktningen genom mitten: från första kanten mot den andra (eller mot den enda kanten)
       const through = ends.length >= 2 ? [ends[1][0] - ends[0][0], ends[1][1] - ends[0][1]] : [ends[0][0] - mid[0], ends[0][1] - mid[1]];
       const tl = Math.hypot(...through) || 1, tan = [through[0] / tl, through[1] / tl];
@@ -842,7 +939,7 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
         // tangenten i mitten pekar mot den här kanten (för den första kanten bakåt längs genomgången)
         const t = ends.length === 2 ? (n === 0 ? [-tan[0], -tan[1]] : tan) : [ex - mid[0], ez - mid[1]].map(v => v / (Math.hypot(ex - mid[0], ez - mid[1]) || 1));
         dirsAt.push([t, [ex, ez]]);
-        const k1 = 0.2 + rng() * 0.08, k2 = 0.22 + rng() * 0.1;
+        const k1 = fall ? 0.14 : 0.2 + rng() * 0.08, k2 = fall ? 0.16 : 0.22 + rng() * 0.1;
         const pts = [], steps = 10;
         for (let s = 0; s <= steps; s++) pts.push(bezier(mid, [mid[0] + t[0] * k1, mid[1] + t[1] * k1], [ex + inward[0] * k2, ez + inward[1] * k2], [ex, ez], s / steps));
         return pts;
@@ -1031,6 +1128,7 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
         mounds.push({ m: matrix(x + dx, y, z + dz, r, 0.1 + rng() * 0.08, r * (0.8 + rng() * 0.4), rng() * 6), c: pick(T.ice) });
       }
     } else if (look.decor === "peaks") {
+      if (hasRiver) { addFall(x, z, fallAt(edgeMid(map.rivers[i][0])), peaks, mounds); continue; }
       const n = 2 + Math.floor(rng() * 2);
       for (const [dx, dz] of [[0, 0], ...spots(n - 1, 0.35, 0.55)]) {
         const r = 0.42 + rng() * 0.18, hgt = 0.75 + rng() * 0.45, ry = rng() * 6;
@@ -1076,6 +1174,7 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
     instanced(GEO.rock, MAT.rock, rocks),
     standing(instanced(GEO.peak, MAT.peak, peaks, { receive: true })),
     riverMesh(riverRibbon, riverTiles),
+    ...(fallPos.length ? [standing(hillMesh(cliffPos, cliffCol, cliffTiles, MAT.peakByVertex)), standing(hillMesh(fallPos, fallCol, fallTiles, MAT.fallByVertex, false))] : []),
     hillMesh(roadPos, roadCol, roadTiles, MAT.roadByVertex, false),
     instanced(GEO.riverPool, MAT.river, riverPools, { cast: false, receive: true }),
     // molnen över outforskat område kastar ingen skugga (Gustafs önskemål 2026-12-23). Med VSM kastar allt som tar emot skugga också en, därför receive: false
