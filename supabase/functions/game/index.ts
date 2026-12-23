@@ -22,7 +22,7 @@
 //   attack      { code, unitId, q, r }                   -> samma som get_game   (anfall en fiende på en granne-ruta)
 //   expand_border { code, cityId, q, r }                 -> samma som get_game   (boningen utökar sin gräns med rutan)
 //   build_road  { code, unitId, kind? }                  -> samma som get_game   (arbetaren börjar bygga väg på sin ruta; kind "stone": stenbro)
-//   fortify     { code, unitId }                         -> samma som get_game   (figuren förskansar sig; klar vid turslut)
+//   fortify     { code, unitId }                         -> samma som get_game   (figuren förskansar sig eller vilar; klar när ägarens nästa tur börjar)
 //   skip        { code, unitId }                         -> samma som get_game   (stå över: alla förflyttningspoäng går åt)
 //   diplomacy   { code, other, choice }                  -> samma som get_game   (val i dialogrutan; ändrar relationen)
 //   respond     { code, proposalId, accept }             -> samma som get_game   (svar på en begäran i diplomatin)

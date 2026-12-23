@@ -236,3 +236,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   stridande enheter och murar). Claudes val: de dör alltid av ett skott, som i närstrid; står en stridande enhet på rutan tar den skottet och de
   civila klarar sig, även om den faller; bakom en mur som står träffas muren; bågskytten går inte in på rutan; gäller även bågskytten på galärens
   däck. Som i närstrid visas ingen anfallsruta, bara varningen om relationen blir sämre.
+- Gustafs önskemål 2026-12-23 (v0.809, ändrar v0.529): arbetare, bosättare och sjöenheter kan "Vila": som förskansning (samma `unit.fortify` och
+  serveråtgärd, tar turen, bryts när enheten går eller börjar arbeta, galären läker som förskansad) men utan försvarsbonus (`onlyRests`, `isResting`).
+  Landenheter på vattenrutor kan varken förskansa sig eller vila. Claudes val: ingen sköld (den betyder försvarsbonus) och inget dammoln; ingen ny
+  regelversion (bara ett nytt val, gäller även pågående spel).

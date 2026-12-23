@@ -1,6 +1,6 @@
 // Förskansning: bara figurer som kan strida, tar turen, blir klar vid turslut, +25 % i försvar,
 // syns för andra först när den är klar, bryts när figuren går eller anfaller.
-import { createGame, endTurn, playerView, applyMove, startFortify, fortifyProblem, canAct, moveStatus, maxMoves, foundCityProblem, isFortified, FORTIFY_BONUS, reachableTiles } from "../src/shared/game.js";
+import { createGame, endTurn, playerView, applyMove, startFortify, fortifyProblem, canAct, moveStatus, maxMoves, foundCityProblem, isFortified, FORTIFY_BONUS, reachableTiles, isResting, unitBusy } from "../src/shared/game.js";
 import { applyAttack, combatStrength, tileDefense } from "../src/shared/combat.js";
 import { gridOf } from "../src/shared/grid.js";
 
@@ -36,8 +36,13 @@ for (let g = 0; g < 20; g++) {
   games++;
   let { state } = s;
   // vem som kan förskansa sig
-  ok(fortifyProblem(unit(state, 3)) !== null, "en arbetare kan inte förskansa sig");
-  expectError(() => startFortify(state, 0, 3), "civil figur");
+  // arbetare vilar: samma sak utan försvarsbonus (Gustafs önskemål 2026-12-23)
+  ok(fortifyProblem(unit(state, 3)) === null, "en arbetare kan vila");
+  const rested = unit(startFortify(state, 0, 3).state, 3);
+  ok(rested.fortify && rested.mp === 0 && unitBusy(rested), "vilan tar turen");
+  for (const type of ["worker", "settler", "galley"]) for (const f of [{ fortify: "done" }, { fortified: true }])
+    ok(isResting({ type, ...f }) && !isFortified({ type, ...f }), `${type} vilar utan bonus`);
+  ok(fortifyProblem({ ...unit(state, 3), work: { left: 1 } }, state) !== null, "en arbetare som arbetar kan inte vila");
   expectError(() => startFortify(state, 0, 2), "någon annans figur");
   expectError(() => startFortify(state, 1, 2), "inte ens tur");
   expectError(() => startFortify({ ...state, units: state.units.map(u => (u.id === 1 ? { ...u, mp: 0 } : u)) }, 0, 1), "utan förflyttning");

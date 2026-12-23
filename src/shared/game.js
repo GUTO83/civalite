@@ -847,7 +847,7 @@ export function startImprove(state, seat, unitId, resource) {
   const tile = gridOf(state.map).index(unit.q, unit.r);
   // resursen går till arbetarens hemboning (äldre arbetare utan hemboning: boningen vars gräns rutan ligger inom)
   const city = unit.home ?? state.cities.find(c => c.owner === seat && cityTerritory(state.map, c).includes(tile))?.id ?? null;
-  const units = state.units.map(u => (u.id === unitId ? { ...u, mp: 0, riverStep: true, work: { tile, resource, left: IMPROVE_ROUNDS, city } } : u));
+  const units = state.units.map(u => (u.id === unitId ? { ...awake(u), mp: 0, riverStep: true, work: { tile, resource, left: IMPROVE_ROUNDS, city } } : u));
   return { state: { ...state, units }, event: { type: "improve_start", seat, payload: { unitId, tile, resource } } };
 }
 
@@ -957,7 +957,7 @@ export function startRoad(state, seat, unitId, kind = "wood") {
   const tile = gridOf(state.map).index(unit.q, unit.r);
   // bro: trät (stenen) tas i anspråk i hemboningen redan nu
   const bridge = hasRiver(state.map, tile) ? { bridge: true, city: unitHomeCity(state, unit).id, ...(kind === "stone" ? { kind } : {}) } : {};
-  const units = state.units.map(u => (u.id === unitId ? { ...u, mp: 0, riverStep: true, work: { tile, road: true, left: ROAD_ROUNDS, ...bridge } } : u));
+  const units = state.units.map(u => (u.id === unitId ? { ...awake(u), mp: 0, riverStep: true, work: { tile, road: true, left: ROAD_ROUNDS, ...bridge } } : u));
   return { state: { ...state, units }, event: { type: "road_start", seat, payload: { unitId, tile } } };
 }
 
@@ -1053,7 +1053,7 @@ export function startFort(state, seat, unitId, kind = "wood") {
   const problem = fortProblem(state, unit, playerTechs(state, seat), kind);
   if (problem) throw new Error(problem);
   const tile = gridOf(state.map).index(unit.q, unit.r), city = unitHomeCity(state, unit).id;
-  const units = state.units.map(u => (u.id === unitId ? { ...u, mp: 0, riverStep: true, work: { tile, fort: true, left: FORT_ROUNDS, city, ...(kind === "stone" ? { kind } : {}) } } : u));
+  const units = state.units.map(u => (u.id === unitId ? { ...awake(u), mp: 0, riverStep: true, work: { tile, fort: true, left: FORT_ROUNDS, city, ...(kind === "stone" ? { kind } : {}) } } : u));
   return { state: { ...state, units }, event: { type: "fort_start", seat, payload: { unitId, tile } } };
 }
 
@@ -1125,7 +1125,7 @@ export function startHarbor(state, seat, unitId) {
   if (problem) throw new Error(problem);
   const tile = gridOf(state.map).index(unit.q, unit.r);
   const city = state.cities.find(c => cityTerritory(state.map, c).includes(tile)).id;
-  const units = state.units.map(u => (u.id === unitId ? { ...u, mp: 0, riverStep: true, work: { tile, harbor: true, left: HARBOR_ROUNDS, city } } : u));
+  const units = state.units.map(u => (u.id === unitId ? { ...awake(u), mp: 0, riverStep: true, work: { tile, harbor: true, left: HARBOR_ROUNDS, city } } : u));
   return { state: { ...state, units }, event: { type: "harbor_start", seat, payload: { unitId, tile } } };
 }
 
@@ -1136,19 +1136,24 @@ export function startHarbor(state, seat, unitId) {
 // figuren rör sig eller anfaller. unit.fortify: "pending" (börjat) eller "done" (förskansad).
 // Andra spelare ser bara färdig förskansning (fortified i vyn).
 export const FORTIFY_BONUS = 0.25;
-export const isFortified = u => u.fortify === "done" || u.fortified === true;
+// Arbetare, bosättare och sjöenheter vilar i stället (Gustafs önskemål 2026-12-23): samma sak (unit.fortify), men utan
+// försvarsbonus och sköld. Ingen ny regelversion: det är bara ett nytt val.
+export const onlyRests = u => !UNIT_TYPES[u.type]?.strength || !!UNIT_TYPES[u.type]?.naval;
+export const isResting = u => onlyRests(u) && (u.fortify === "done" || u.fortified === true);
+export const isFortified = u => !onlyRests(u) && (u.fortify === "done" || u.fortified === true);
+// En arbetare som börjar arbeta vilar inte längre
+const awake = ({ fortify, ...rest }) => rest;
 
-// Varför figuren inte kan förskansa sig, eller null om det går
+// Varför figuren inte kan förskansa sig (eller vila), eller null om det går
 // world (spelet eller vyn): med extrasteget längs flod eller väg kvar går det också att förskansa sig (canAct)
 export function fortifyProblem(unit, world = null) {
-  if (!UNIT_TYPES[unit.type]?.strength) return "Bara stridande enheter kan förskansa sig";
-  // Gustafs beslut 2026-12-17; ingen ny regelversion (ingen galär var förskansad)
-  if (UNIT_TYPES[unit.type]?.naval) return "Sjöenheter kan inte förskansa sig";
-  // inte heller landenheter på vattnet (kanot, eka eller ombord på galären; Gustafs beslut 2026-12-17, ingen ny regelversion:
+  const rest = onlyRests(unit);
+  // inte landenheter på vattnet (kanot, eka eller ombord på galären; Gustafs beslut 2026-12-17, ingen ny regelversion:
   // det stoppar bara nya förskansningar)
-  if (world?.map && isSea(world.map.terrain[gridOf(world.map).index(unit.q, unit.r)])) return "Enheter till havs kan inte förskansa sig";
-  if (unit.fortify === "done") return `${theUnitCap(unit)} är redan förskansad`;
-  if (unit.fortify === "pending") return `${theUnitCap(unit)} förskansar sig redan`;
+  if (!UNIT_TYPES[unit.type]?.naval && world?.map && isSea(world.map.terrain[gridOf(world.map).index(unit.q, unit.r)])) return `Landenheter till havs kan inte ${rest ? "vila" : "förskansa sig"}`;
+  if (unit.work) return `${theUnitCap(unit)} arbetar`;
+  if (unit.fortify === "done") return `${theUnitCap(unit)} ${rest ? "vilar redan" : "är redan förskansad"}`;
+  if (unit.fortify === "pending") return `${theUnitCap(unit)} ${rest ? "vilar redan" : "förskansar sig redan"}`;
   if (!canAct(world, unit)) return `${theUnitCap(unit)} har inga förflyttningspoäng kvar`;
   return null;
 }

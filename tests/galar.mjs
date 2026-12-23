@@ -57,9 +57,10 @@ for (let seed = 1; seed < 120 && cases < 3; seed++) {
   if (!gal) continue;
   st = { ...st, currentSeat: 0, units: st.units.map(u => (u.id === gal.id ? { ...u, mp: 3 } : u)) };
   ok(![...reachableTiles(st, gal).keys()].some(i => !isSea(T[i])), "galären ska bara gå på vatten");
-  ok(fortifyProblem(st.units.find(u => u.id === gal.id), st) === "Sjöenheter kan inte förskansa sig", "galären kan inte förskansa sig");
+  ok(fortifyProblem({ ...st.units.find(u => u.id === gal.id), mp: 3 }, st) === null, "galären kan vila");
   // inte heller en landenhet på vattnet (Gustafs beslut 2026-12-17); på land går det
-  ok(fortifyProblem({ id: 601, owner: 0, type: "warrior", ...g.coord(coast), mp: 2, hp: 10 }, st) === "Enheter till havs kan inte förskansa sig", "krigare på vattnet kan inte förskansa sig");
+  ok(fortifyProblem({ id: 601, owner: 0, type: "warrior", ...g.coord(coast), mp: 2, hp: 10 }, st) === "Landenheter till havs kan inte förskansa sig", "krigare på vattnet kan inte förskansa sig");
+  ok(fortifyProblem({ id: 603, owner: 0, type: "worker", ...g.coord(coast), mp: 2 }, st) === "Landenheter till havs kan inte vila", "arbetare på vattnet kan inte vila");
   ok(fortifyProblem({ id: 602, owner: 0, type: "warrior", ...g.coord(land), mp: 2, hp: 10 }, st) === null, "krigare på land kan förskansa sig");
   // regelversion 44 (Gustafs beslut 2026-12-17): galären kostar ingen mat; före 44 och från 51 (2026-12-18) 1 mat som andra enheter
   {

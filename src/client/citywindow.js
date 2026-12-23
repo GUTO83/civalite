@@ -5,7 +5,7 @@
 //   Produktion: pågående bygge med förlopp, och valen med kostnad och hur lång tid de tar
 //   Resurser:   vad boningen har (senare: föra över till andra boningar)
 // Fönstret ritas om från grunden varje gång (render); gameview.js håller reda på läget.
-import { buildIcon, unitHp, maxHp, cityResearch, PROJECTS, cityHarbor, BRIDGE_KINDS, BUILDABLE, BUILDINGS, BUILDING_LIST, PROJECT_LIST, isProject, buildInfo, cityClaims, EQUIPMENT, UNIT_TYPES, buildProblem, cityYields, cityFood, citySize, buildTurnsLeft, cityTiles, unitUpkeep, foundedUpkeep, FOUNDED_FOOD, UNIT_FOOD, FOOD_PER_SIZE, isCapital,
+import { buildIcon, onlyRests, unitHp, maxHp, cityResearch, PROJECTS, cityHarbor, BRIDGE_KINDS, BUILDABLE, BUILDINGS, BUILDING_LIST, PROJECT_LIST, isProject, buildInfo, cityClaims, EQUIPMENT, UNIT_TYPES, buildProblem, cityYields, cityFood, citySize, buildTurnsLeft, cityTiles, unitUpkeep, foundedUpkeep, FOUNDED_FOOD, UNIT_FOOD, FOOD_PER_SIZE, isCapital,
   growthNeeded, growthOutlook, shrinkRounds, storeMax, buildExists, cityResourceBalance, cityResources, buildResourceProblem, buildWaitsFor, resourceEffects, withoutBuildClaim, resourceProduction, sizeProduction, REPAIRS, wallWaits, wallWaitText, REPAIR_STEP_RULES, repairLeft, repairOf, wallOf, wallHp, wallMax, wallStrength, WALL_RULES, BUREAUCRACY, BUREAUCRACY_FLOOR, bureaucracyPer, bureaucracyFoodFloor, HARBOR_LINK_RULES, STORE_MAX, STORE_BIG, CITY_FOOD_RULES, cityFoodBonus } from "../shared/game.js";
 import { resourceInfo } from "../shared/resources.js";
 import { buildingShort } from "./unitinfo.js";
@@ -550,7 +550,7 @@ const looseNames = o => {
 // Vad en enhet håller på med, och var den är, i listan över boningens enheter
 const unitDoing = u => (u.work ? (u.work.road ? (u.work.bridge ? "Bygger bro" : "Bygger väg") : u.work.fort ? "Bygger fästning" : u.work.harbor ? "Bygger hamn"
   : u.work.resource ? `Utvinner ${(resourceInfo(u.work.resource)?.name ?? u.work.resource).toLowerCase()}` : "Arbetar")
-  : u.raze ? "Förstör" : u.fortify === "done" ? "Förskansad" : u.fortify === "pending" ? "Förskansar sig" : u.aboard != null ? "Ombord på ett skepp" : "");
+  : u.raze ? "Förstör" : u.fortify && onlyRests(u) ? "Vilar" : u.fortify === "done" ? "Förskansad" : u.fortify === "pending" ? "Förskansar sig" : u.aboard != null ? "Ombord på ett skepp" : "");
 const unitWhere = (grid, city, u) => { const d = grid.dist(city, u); return d === 0 ? "I boningen" : `${d} ${d === 1 ? "ruta" : "rutor"} bort`; };
 // Infotexten om byråkratin (regelversion 56, Gustafs beslut 2026-12-19)
 const bureaucracyText = o => [

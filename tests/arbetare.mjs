@@ -39,6 +39,8 @@ for (let g = 0; g < 60; g++) {
   const warrior = state.units.find(u => u.owner === 0 && u.type === "warrior");
   if (!improveProblem(state, warrior, res)) bad++;
 
+  // en arbetare som vilar slutar vila när den börjar arbeta
+  if ("fortify" in startImprove({ ...state, units: state.units.map(u => (u.id === worker.id ? { ...u, fortify: "done" } : u)) }, 0, worker.id, res).state.units.find(u => u.id === worker.id)) { bad++; console.log("vilar under arbetet"); }
   state = startImprove(state, 0, worker.id, res).state;
   const w = state.units.find(u => u.id === worker.id);
   if (w.mp !== 0 || w.work?.left !== IMPROVE_ROUNDS || w.work.tile !== tile) { bad++; console.log("fel start", w); }

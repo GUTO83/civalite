@@ -21,7 +21,7 @@ export function unitStats(unit, pv) {
 const pct = `+${Math.round(FORTIFY_BONUS * 100)} %`;
 const LAND_FIGHTER = [`Kan förskansa sig och får ${pct} i försvar tills den går eller anfaller.`,
   "Kan förstöra andra spelares utvinningar, broar och fästningar."];
-const CIVIL = "Kan inte strida. Låt en stridande enhet stå på samma ruta som skydd.";
+const CIVIL = "Kan vila på land, utan försvarsbonus. Kan inte strida. Låt en stridande enhet stå på samma ruta som skydd.";
 const ABILITIES = {
   settler: () => [`Anlägger en ny boning och förbrukas då. Det måste vara minst ${CITY_MIN_DIST - 1} rutor emellan boningarna.`, CIVIL],
   worker: () => [`Utvinner resurser åt sin hemboning på ${IMPROVE_ROUNDS} rundor och förbrukas då. Varje resurs kräver sin teknologi.`,
@@ -35,7 +35,7 @@ const ABILITIES = {
     "Är svag i närstrid och behöver skydd.", ...LAND_FIGHTER, "Kan utrustas med häst (+1 förflyttning) när du har Beridet bågskytte."],
   galley: rules => ["Går bara på vatten, även ute på havet.", `Bär ${UNIT_TYPES.galley.cargo} landenhet på däck och kan landsätta den.`,
     ...(rules >= 84 ? ["En bågskytt på däck kan skjuta därifrån, och en krigare eller spjutman kan anfalla land bredvid."] : []),
-    "Anfaller skepp och andra enheter på vattnet på rutan bredvid."],
+    "Anfaller skepp och andra enheter på vattnet på rutan bredvid.", "Kan vila: läker som en förskansad enhet men får ingen försvarsbonus."],
 };
 export const unitAbilities = (type, rules = 1) => ABILITIES[type]?.(rules) ?? [];
 

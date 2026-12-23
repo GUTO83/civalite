@@ -15,7 +15,7 @@ import { setLoop, playOnce, updateMotions } from "./render/motions.js";
 import { sleep, glide, stepTo, lunge, shoot, growIn, point, tween } from "./render/animate.js";
 import { extractableTiles, reachableTiles, movesLeft, maxMoves, moveStatus, newUnit, UNIT_TYPES, tileYields, tileMoveCost, hasRiver, hasFreshWater,
   foundCityProblem, cityYields, cityTerritory, borderOwners, citySize, CITY_NAME_MAX, buildTurnsLeft, buildWaitsFor, speedFactor,
-  improveProblem, IMPROVE_ROUNDS, researchPerRound, maxHp, unitHp, isFortified, fortifyProblem, fortifiesAtOnce, canAct, FORTIFY_BONUS, EQUIPMENT, equipTech, equipProblem, transferTargets, unitStrength, unitRangedStrength, unitHomeCity, resourcesOnTile,
+  improveProblem, IMPROVE_ROUNDS, researchPerRound, maxHp, unitHp, isFortified, isResting, onlyRests, fortifyProblem, fortifiesAtOnce, canAct, FORTIFY_BONUS, EQUIPMENT, equipTech, equipProblem, transferTargets, unitStrength, unitRangedStrength, unitHomeCity, resourcesOnTile,
   theUnit, theUnitCap, REPAIR_STEP_RULES, WALL_RULES, wallOf, wallHp, wallMax, wallStrength, BUILDINGS as WALL_INFO, REPAIRS, BARE_CENTER_RULES, freshWaterFood, HARBOR_LINK_RULES, BUREAUCRACY, bureaucracyPer, BUREAUCRACY_RULES, roadProblem, hasRoad, rulesAtLeast, unitBusy, enemyZocTiles, ROAD_ROUNDS, BUILDABLE, buildIcon, buildRequires, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, buildInfo, fortProblem, FORT_ROUNDS, bridgeProblem, destroyFortProblem, razeRelationRisks, improvementOwner, moveRelationRisks, attackRelationRisks, pillageProblem, pillageRelationRisks, isRanged, RELATION_NAMES, diplomacyChoices, diplomacyChoice, diplomacyDelayed, hasPassage, enemyOccupied, isCapital, foundRelationRisks, expandRelationRisks, improvementCity, cityResources, cityFood, unitUpkeep, foundedUpkeep, harborProblem, HARBOR_ROUNDS, destroyHarborProblem, harborShore, harborShores, harborOwner, replacedWall, BUILDINGS, FORT_KINDS, fortKind, BRIDGE_KINDS, bridgeKind } from "../shared/game.js";
 import { attackTargets, predictAttack, predictWall, shooterAt, landerAt, deckArcher, deckFighter, deckChoice, DECK_ATTACK } from "../shared/combat.js";
 import { renderAttackWindow, renderWallAttack } from "./attackwindow.js";
@@ -758,7 +758,7 @@ function drawUnits(hidden = null, hiddenCities = null) {
       if (UNIT_TYPES[u.type]?.strength) addStrengthBadge(model, isRanged(u) ? unitRangedStrength(u, pv) : unitStrength(u, pv));
       if (isFortified(u)) addFortifyShield(model, colorOf(u.owner));   // förskansad: sköld, syns för alla
       // arbetar eller förskansar sig: dammoln runt foten, syns för alla som ser figuren (Gustafs önskemål 2026-12-06)
-      if (u.work || u.working || u.fortify === "pending" || u.fortifying) model.add(makeDust(Number(String(u.id).replace(/\D/g, "")) || 0));
+      if (u.work || u.working || ((u.fortify === "pending" || u.fortifying) && !onlyRests(u))) model.add(makeDust(Number(String(u.id).replace(/\D/g, "")) || 0));
       const { x, z } = tilePos(u.q, u.r);
       const shared = list.length > 1;
       const dx = shared ? (n === 0 ? -0.34 : 0.34) : 0;
@@ -1313,7 +1313,7 @@ function drawHud() {
   const acts = canAct(pv, unit);   // poäng kvar eller extrasteget längs flod/väg (Gustafs önskemål 2026-12-15)
   if (unit.type === "settler" && myTurn() && acts) kids.push(...foundCityControls(unit));
   if (unit.type === "worker") kids.push(...workerControls(unit));
-  if (UNIT_TYPES[unit.type]?.strength) kids.push(...fortifyControls(unit));
+  kids.push(...(onlyRests(unit) ? restControls(unit) : fortifyControls(unit)));
   if (UNIT_TYPES[unit.type]?.strength) kids.push(...equipControls(unit));
   if (UNIT_TYPES[unit.type]?.strength) kids.push(...pillageControls(unit));
   kids.push(...bridgeControls(unit));
@@ -1518,6 +1518,19 @@ function fortifyControls(unit) {
   const now = fortifiesAtOnce(shown.data.view, unit);   // på en egen boning (regelversion 39)
   return [withInfo(btn, now ? `+${pct} % i försvar. Tar ${theUnit(unit)}s tur; på boningen gäller förskansningen och skölden direkt.`
     : `+${pct} % i försvar. Tar ${theUnit(unit)}s tur; förskansningen och skölden kommer när din nästa tur börjar. Anfalls ${theUnit(unit)} innan dess avbryts förskansningen.`)];
+}
+// Vila: arbetare, bosättare och sjöenheter (Gustafs önskemål 2026-12-23); som förskansning men utan försvarsbonus
+function restControls(unit) {
+  if (unit.fortify) { panelHints.push(`Vilan bryts när ${theUnit(unit)} går eller gör något annat.`); return [Object.assign(document.createElement("span"), { textContent: "Vilar" })]; }
+  if (!myTurn() || fortifyProblem(unit, shown.data.view)) return [];
+  const btn = Object.assign(document.createElement("button"), { type: "button", className: "primary", textContent: "Vila" });
+  btn.addEventListener("click", () => {
+    if (!actions || replaying || walking) return;
+    btn.disabled = true;
+    actions.onFortify(unit.id);
+  });
+  return [withInfo(btn, `Tar ${theUnit(unit)}s tur. Enheten står kvar tills du ger den något annat att göra, och räknas inte bland dem som har förflyttning kvar.`
+    + `${maxHp(unit) ? " Den läker som en förskansad enhet." : ""} Ger ingen försvarsbonus.`)];
 }
 // Förstöra en annan spelares förädling på rutan (Gustafs beslut 2026-12-05); varnar först om relationen blir sämre
 function pillageControls(unit) {
@@ -2328,7 +2341,7 @@ function showTileInfo(panel, i) {
   const here = pv.units.filter(u => u.q === q && u.r === r).sort((a, b) => (b.owner === shown.data.seat) - (a.owner === shown.data.seat));
   for (const u of here) {
     const whose = u.owner === shown.data.seat ? "din" : playerLabel(u.owner);
-    kids.push(line(`${UNIT_TYPES[u.type]?.name ?? "Enhet"}, ${whose}${isFortified(u) ? " – förskansad" : ""}`, "hint"));
+    kids.push(line(`${UNIT_TYPES[u.type]?.name ?? "Enhet"}, ${whose}${isFortified(u) ? " – förskansad" : isResting(u) ? " – vilar" : ""}`, "hint"));
   }
   if (!pv.visible.includes(i)) kids.push(line("Utom synhåll just nu", "hint"));
   // lilla inforutan: bara vad det är (boningens namn eller terrängen); resten vid dubbelklick
@@ -3007,7 +3020,7 @@ async function playReplay() {
       if (ev.attackerDied) text += ", och anfallaren föll";
       else if (ev.dealtDamage > 0) text += `, anfallaren tog ${ev.dealtDamage}`;
       if (ev.razeStopped) text += " – förstörelsen avbröts";
-      if (ev.fortifyStopped) text += " – förskansningen avbröts";
+      if (ev.fortifyStopped) text += onlyRests(ev.defender) ? " – vilan avbröts" : " – förskansningen avbröts";
       if (ev.wall && ev.defender) text += `. ${WALL_INFO[ev.wall.building].name}en i ${ev.wall.city} ${wallHurt}`;
       $("replayText").textContent = text + count;
       await showAttack(ev, token);
