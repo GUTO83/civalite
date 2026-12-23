@@ -351,10 +351,9 @@
   .cw-unit .cw-claim-icon svg { width: 26px; height: 26px; }
   .cw-tabs { display: flex; gap: 4px; padding: 0 16px; border-bottom: 1px solid var(--line); }
   .cw-tabs button { min-height: 44px; padding: 0 14px; border-radius: 8px 8px 0 0; color: var(--muted); border-bottom: 2px solid transparent; }
-  /* symboler i stället för namn, utom för Översikt (Gustafs önskemål 2026-12-23) */
+  /* symboler i stället för namn (Gustafs önskemål 2026-12-23) */
   .cw-tabs { padding: 0 12px; gap: 2px; }
   .cw-tabs button { flex: 1 1 0; display: inline-grid; place-items: center; padding: 0 5px; }
-  .cw-tabs button:first-child { flex: 1.4 1 0; }
   .cw-tabs .ico { width: 26px; height: 26px; opacity: .6; }
   .cw-tabs button.on .ico, .cw-tabs button:hover .ico { opacity: 1; }
   /* muspekaren över en rad i Översikt: symbolen för radens flik lyser (Gustafs önskemål 2026-12-23) */
@@ -372,6 +371,7 @@
   .ico.production { color: #e8894c; }
   .ico.research { color: #6fa8dc; }
   .ico.units { color: #b59be8; }
+  .ico.overview { color: #d8e1e7; }
   .ico.trade { color: #6cc9ae; }
   .cw-reshead { display: flex; align-items: center; gap: 4px; }
   .amount { display: inline-flex; align-items: center; gap: 4px; }
@@ -701,7 +701,7 @@
 </script>
 </head>
 <body>
-<div class="version" id="version">v0.816</div>
+<div class="version" id="version">v0.817</div>
 <section id="start" class="sea">
   <div class="start-inner">
     <svg id="startArt" class="art" role="img" aria-label="En ö med fält, skogar, kullar och berg"></svg>

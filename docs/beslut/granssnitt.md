@@ -273,3 +273,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-23 (v0.807): siffran på boningens resurser är lediga/alla (1/1 när inget är taget, 0/1 när den är i anspråk), förut i anspråk/alla. Röd när inget är ledigt.
 - Gustafs felrapport 2026-12-23 (v0.813): på iPhone slutade boningens fönster svara när telefonen vridits på tvären och tillbaka. Efter en vridning räknas
   skärmens mått och rutornas läge om (`watchRotation` i viewport.js, bara iPhone och iPad). Felet gick inte att få fram i Chrome; på Gustafs iPhone fungerar det efter rättningen.
+- Gustafs önskemål 2026-12-23 (v0.817, efter provbild): fliken Översikt i boningens fönster har en symbol i stället för text: en stad i siluett, två hus med ett
+  torn emellan (hans val bland fyra), ljust gråvit.

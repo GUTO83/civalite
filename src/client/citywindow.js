@@ -22,6 +22,10 @@ const ICONS = {
     <g transform="translate(2.9 2.85) scale(.82)" fill="currentColor"><g mask="url(#unitsGap)" opacity=".6"><circle cx="5" cy="8" r="2.85"/><path d="M0.6 21.5c0-5.8 1.4-9.3 4.4-9.3s4.4 3.5 4.4 9.3z"/><circle cx="19" cy="8" r="2.85"/><path d="M14.6 21.5c0-5.8 1.4-9.3 4.4-9.3s4.4 3.5 4.4 9.3z"/></g>
     <circle cx="12" cy="5.3" r="3.5"/><path d="M6.700 21.500c0-6.700 2-10.600 5.300-10.600s5.300 3.900 5.300 10.600z"/></g></svg>`,
   resources: RESOURCES_ICON,
+  // Översikt: en stad i siluett, två hus med ett torn emellan (Gustafs val bland fyra 2026-12-23); fönster och port är hål
+  overview: `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M1 21V13.500L4 10.500L7 13.500V21zM3.200 15.300V17.300H4.800V15.300z
+    M7.700 21V7.500H7V4.500H8.500V5.700H9.700V4.500H11.300V5.700H12.500V4.500H14V7.500H13.300V21H11.500V17.500a1 1 0 0 0-2 0V21zM9.900 10.300V11.500a.6.6 0 0 0 1.200 0V10.300a.6.6 0 0 0-1.200 0z
+    M14 21V12L18.500 8L23 12V21zM17.400 14V16.600H19.600V14z"/></svg>`,
   // två pilar åt var sitt håll (Claudes val)
   trade: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8.200h16M14.200 3.400L19 8.200l-4.800 4.800M21 15.800H5M9.800 11L5 15.800l4.800 4.800" fill="none" stroke="currentColor" stroke-width="2.300" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
   food: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22V8" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/>
@@ -122,10 +126,12 @@ export function renderCityWindow(root, o) {
   const tabs = el("div", "cw-tabs");
   tabs.setAttribute("role", "tablist");
   for (const [id, label] of [["overview", "Översikt"], ["food", "Mat"], ["units", "Enheter"], ["production", "Produktion"], ["research", "Forskning"], ["resources", "Resurser"], ...(trading ? [["trade", "Handel"]] : [])]) {
-    // symbolen i stället för namnet, utom för Översikt som ingen symbol har (Gustafs önskemål 2026-12-23)
-    const kind = id === "overview" ? null : id, b = el("button", id === tab ? "on" : "", kind ? "" : label);
+    // symbolen i stället för namnet (Gustafs önskemål 2026-12-23)
+    const b = el("button", id === tab ? "on" : "");
     b.dataset.tab = id;
-    if (kind) { b.append(icon(kind)); b.title = label; b.setAttribute("aria-label", label); }
+    b.append(icon(id));
+    b.title = label;
+    b.setAttribute("aria-label", label);
     b.type = "button";
     b.setAttribute("role", "tab");
     b.setAttribute("aria-selected", String(id === tab));
