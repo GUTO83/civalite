@@ -1,6 +1,6 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-23, main på v0.766, regelversion 91. Pågående spel: UXAQ och RMNZ på 79 (KBDT raderat 2026-12-23). TPQR raderat 2026-12-22 och 2FPR
+Senast: 2026-12-23, main på v0.767, regelversion 91. Pågående spel: UXAQ och RMNZ på 79 (KBDT raderat 2026-12-23). TPQR raderat 2026-12-22 och 2FPR
 2026-12-21 (Gustafs beslut).
 
 ## Börja här (överlämnat 2026-12-22)
@@ -8,8 +8,9 @@ Läs bara det här avsnittet; resten av filen är historik, sök i den (grep) vi
 
 **Pågår: balansering, del för del** (Gustaf 2026-12-23). Analysen (simulering med reglerna, UXAQ och KBDT): en arbetare har inget att göra förrän
 rätt teknologi är klar (0 av 450 startplatser), första utvinningen började runda 29–44; forskningen går från 6 rundor per teknologi (runda 1–25)
-till 2,3 (runda 25–50). Gjort: järnåldern och framåt dolda (v0.766, `HIDDEN_ERAS`).
-Del 1, obesvarat: A börja med Träarbete, B arbetaren räcker till två utvinningar, C ett arbete utan teknologi (A och B föreslagna; regelversion 92).
+till 2,3 (runda 25–50). Gjort: järnåldern och framåt dolda (v0.766, `HIDDEN_ERAS`); trädet visar alla åtta erorna, tomma efter bronsåldern (v0.767).
+Del 1: Gustaf sa nej till att börja med Träarbete och till att arbetaren räcker till två utvinningar, och nej till att dölja Pakter, Mönstring och
+Belägring: föreslå det inte igen. Obesvarat: ett arbete utan teknologi, t.ex. odla upp ett fält för +1 mat.
 Del 2, obesvarat: dyrare eror och +10 % forskningskostnad per boning utöver den första.
 
 **Tomma teknologier** (byggda 2026-12-22, utan effekt; src/shared/techs.js, docs/beslut/forskning.md)

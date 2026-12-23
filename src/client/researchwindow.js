@@ -44,10 +44,10 @@ const shortText = (t, rules) => SHORT[t] ?? unlocksText(t, rules) ?? "";
 
 function techTree(o) {
   const rules = o.rulesVersion ?? 1;
-  // alla eror och alla teknologier i spelets regelversion syns, även senare eror (låsta; Gustafs önskemål 2026-12-22)
+  // alla eror syns, också de som inte har några teknologier än: då bara erans namn (Gustafs beslut 2026-12-23)
   const list = Object.keys(TECHS).filter(t => TECHS[t].available !== false && (TECHS[t].fromRules ?? 1) <= rules);
   const ix = e => Object.keys(ERAS).indexOf(e);
-  const eras = Object.keys(ERAS).filter(e => list.some(t => TECHS[t].era === e));
+  const eras = Object.keys(ERAS);
   // låst av eran: inträdesteknologin kräver en andel av eran före (regelversion 36), de andra själva eran
   const eraLockText = t => {
     const prev = Object.keys(ERAS)[ix(TECHS[t].era) - 1];
@@ -66,7 +66,7 @@ function techTree(o) {
   for (const e of eras) {
     eraStart[e] = cols.length;
     const own = list.filter(t => TECHS[t].era === e);
-    const n = Math.max(...own.map(t => depth[t])) + 1;
+    const n = Math.max(0, ...own.map(t => depth[t])) + 1;   // en tom era får en tom kolumn
     for (let c = 0; c < n; c++) cols.push(own.filter(t => depth[t] === c));
   }
   const colOf = t => eraStart[TECHS[t].era] + depth[t];

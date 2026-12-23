@@ -146,3 +146,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs beslut 2026-12-23 (v0.766), tills vidare: järnåldern, medeltiden och renässansen är dolda (`HIDDEN_ERAS` i techs.js). De syns inte i
   teknologiträdet och går inte att forska på; tidiga antiken – bronsåldern är sista eran. Koden är kvar: ta bort eran ur listan för att visa den igen.
   Ingen ny regelversion behövdes, inget spel låg på 80 eller högre.
+- Gustafs beslut 2026-12-23 (v0.767): teknologiträdet visar alla åtta erorna, från Stenåldern till Framtiden. Eror utan synliga teknologier (allt efter
+  bronsåldern) är tomma med bara namnet. Upplysningen mellan renässansen och industrialismen övervägdes men togs inte med.
