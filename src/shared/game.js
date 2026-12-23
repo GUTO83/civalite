@@ -1858,7 +1858,7 @@ export const HEAL = 1, HEAL_HOME = 2, HEAL_CITY = 3;
 export const HEAL_HOME_4 = 1, HEAL_CITY_4 = 2;
 export const healAmounts = state => (rulesAtLeast(state, 4) ? { city: HEAL_CITY_4, home: HEAL_HOME_4 } : { city: HEAL_CITY, home: HEAL_HOME });
 // En ny enhet av en typ, med full förflyttning och hälsa
-const newUnit = (id, owner, type, q, r, rules = 1) => {
+export const newUnit = (id, owner, type, q, r, rules = 1) => {
   const own = rules >= 85 ? UNIT_TYPES[type].maxHp85 : null, hp = own ?? UNIT_TYPES[type].maxHp;
   return { id, owner, type, q, r, mp: UNIT_TYPES[type].moves, ...(hp ? { hp } : {}), ...(own ? { maxHp: own } : {}) };
 };

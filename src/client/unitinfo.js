@@ -1,7 +1,8 @@
-// Fakta om en enhet i rutan vid dubbelklick (Gustafs önskemål 2026-12-23): dess egenskaper, och vad en sådan enhet kan göra.
+// Fakta om en enhet eller byggnad i rutan vid dubbelklick på kartan och vid infosymbolen i boningens fönster (Gustafs önskemål 2026-12-23): dess egenskaper, och vad en sådan enhet kan göra.
 // Inget om turen just nu: rörelsepoängen som är kvar står i den lilla inforutan. Texterna ska följa reglerna i src/shared/.
 import { UNIT_TYPES, EQUIPMENT, FORTIFY_BONUS, UNIT_SIGHT, UNIT_FOOD, CITY_MIN_DIST, IMPROVE_ROUNDS, ROAD_ROUNDS, isRanged, maxHp, unitHp, maxMoves,
-  unitStrength, unitRangedStrength } from "../shared/game.js";
+  unitStrength, unitRangedStrength, BUILDINGS, WALLS, WALL_RULES, REPAIR_STEP_RULES, CITY_FOOD_RULES, STORE_MAX, STORE_BIG, wallMax, wallStrength } from "../shared/game.js";
+import { resourceInfo } from "../shared/resources.js";
 
 // [rubrik, värde] i den ordning de visas. pv: spelarens vy (era och regelversion påverkar styrkan)
 export function unitStats(unit, pv) {
@@ -38,18 +39,46 @@ const ABILITIES = {
 };
 export const unitAbilities = (type, rules = 1) => ABILITIES[type]?.(rules) ?? [];
 
-// Innehållet som HTML-element: egenskaperna som rader, sedan en lista med vad enheten kan göra
-export function unitInfoLines(unit, pv) {
+// Byggnaderna. pv: spelarens vy; owner: vems boning (murens styrka beror på eran)
+export function buildingStats(type, pv, owner) {
+  const b = BUILDINGS[type], rules = pv.rulesVersion ?? 1, out = [["Kostnad", `${b.cost} produktion`]];
+  if (WALLS.includes(type) && rules >= WALL_RULES) { const own = { owner, buildings: [type] }; out.push(["Hälsa", wallMax(own)], ["Styrka", wallStrength(pv, own)]); }
+  if (b.production) out.push(["Produktion", `+${b.production} per runda`]);
+  if (b.food && rules >= CITY_FOOD_RULES) out.push(["Mat", `+${b.food} per runda`]);
+  if (type === "granary") out.push(["Matförråd", `${STORE_BIG} i stället för ${STORE_MAX}`]);
+  if (b.needs) out.push(["Tar i anspråk", `1 ${(resourceInfo(b.needs)?.name ?? b.needs).toLowerCase()}`]);
+  return out;
+}
+// Kort under namnet i listan: "+2 produktion per runda", "Hälsa 10 · styrka 3"
+export function buildingShort(type, pv, owner) {
+  const v = Object.fromEntries(buildingStats(type, pv, owner));
+  if (v.Hälsa) return `Hälsa ${v.Hälsa} · styrka ${v.Styrka}`;
+  if (WALLS.includes(type)) return "Skyddar boningen vid anfall";
+  return [v.Produktion?.replace(" per", " produktion per"), v.Mat?.replace(" per", " mat per"), v.Matförråd ? `Förråd ${v.Matförråd}` : null].filter(Boolean).join(" · ");
+}
+export function buildingAbilities(type, rules = 1) {
+  if (WALLS.includes(type)) return rules >= WALL_RULES
+    ? ["Skyddar boningen: ett anfall träffar muren och försvararen var för sig.", "En nedslagen mur ger inget skydd, men kan repareras.",
+      "En boning har bara en mur. En ny ersätter den som står.", ...(rules >= 69 ? ["Har boningen just anfallits står arbetet på muren still en runda."] : [])]
+    : ["Skyddar boningen vid anfall."];
+  if (type === "granary") return ["Boningen klarar längre perioder av brist på mat.", ...(rules >= CITY_FOOD_RULES ? ["Maten den ger hjälper boningen att växa."] : [])];
+  if (type === "toolshed") return ["Allt boningen bygger blir klart snabbare.", "Kräver ingen resurs."];
+  return [];
+}
+export const buildingInfoLines = (type, pv, owner) => infoLines(buildingStats(type, pv, owner), "Det här gör byggnaden", buildingAbilities(type, pv.rulesVersion ?? 1));
+
+export const unitInfoLines = (unit, pv) => infoLines(unitStats(unit, pv), "Det här kan enheten", unitAbilities(unit.type, pv.rulesVersion ?? 1));
+// Innehållet som HTML-element: egenskaperna som rader, sedan en lista med vad enheten eller byggnaden gör
+function infoLines(stats, title, can) {
   const el = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls, textContent: text ?? "" });
   const facts = el("div", "cw-facts");
-  for (const [name, value] of unitStats(unit, pv)) {
+  for (const [name, value] of stats) {
     const row = el("div", "cw-row");
     row.append(el("span", "cw-muted", name), el("b", "", String(value)));
     facts.append(row);
   }
-  const can = unitAbilities(unit.type, pv.rulesVersion ?? 1);
   if (!can.length) return [facts];
   const list = el("ul", "unitcan");
   list.append(...can.map(t => el("li", "", t)));
-  return [facts, el("b", "unitcan-title", "Det här kan enheten"), list];
+  return [facts, el("b", "unitcan-title", title), list];
 }

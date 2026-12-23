@@ -77,6 +77,26 @@ try {
       attempt("samma spel igen", () => V.showGame(games[0], { keepCamera: true }));
       attempt("byte till annat spel", () => V.showGame(games[1]));
       attempt("tillbaka", () => V.showGame(games[0]));
+      // boningens fönster: flikarna, och infosymbolerna i Produktion som öppnar en faktaruta (Gustafs önskemål 2026-12-23)
+      attempt("boningens fönster", () => {
+        const must = (c, why) => { if (!c) throw new Error(why); }, $ = id => document.getElementById(id);
+        document.querySelector(".citybadge").click();
+        must(!$("cityWindow").hidden, "fönstret öppnades inte");
+        const picks = [...document.querySelectorAll("#cityWindow .cw-pick")], seen = [];
+        for (let k = 0; k < picks.length; k++) {
+          document.querySelectorAll("#cityWindow .cw-pick .infodot")[k].click();
+          must(!$("infoWindow").hidden && $("infoWindow").querySelector(".cw-facts .cw-row"), "faktarutan saknas");
+          const [name, title] = [picks[k].querySelector(".cw-name span").textContent, $("infoWindow").querySelector("h2").textContent];
+          must(name === title, `${name} visar ${title}`);
+          seen.push(name);
+          dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+          must($("infoWindow").hidden && !$("cityWindow").hidden, "Esc ska bara stänga faktarutan");
+        }
+        must(seen.length >= 3, `för få val: ${seen}`);
+        for (let k = 0; k < 5; k++) document.querySelectorAll("#cityWindow .cw-tabs button")[k].click();
+        dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+        must($("cityWindow").hidden, "Esc stängde inte boningens fönster");
+      });
       document.getElementById("yieldSwitch").click();
       await new Promise(r => setTimeout(r, 300));   // några bildrutor: fel i ritningen kommer som sidfel
       return { errors, opened };
@@ -87,5 +107,5 @@ try {
   }
 } finally { await browser.close(); server.close(); }
 assert.deepEqual(problems, []);
-assert.equal(opened, 16);
+assert.equal(opened, 20);
 console.log("spel öppnade i webbläsaren:", opened);

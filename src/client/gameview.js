@@ -13,7 +13,7 @@ import { makeTileMark, makeLandingArrow, makeFootRing, pulseFootRing, makeMoveGl
 import { buildBorders, disposeBorders } from "./render/borders.js";
 import { setLoop, playOnce, updateMotions } from "./render/motions.js";
 import { sleep, glide, stepTo, lunge, shoot, growIn, point, tween } from "./render/animate.js";
-import { reachableTiles, movesLeft, maxMoves, moveStatus, UNIT_TYPES, tileYields, tileMoveCost, hasRiver, hasFreshWater,
+import { reachableTiles, movesLeft, maxMoves, moveStatus, newUnit, UNIT_TYPES, tileYields, tileMoveCost, hasRiver, hasFreshWater,
   foundCityProblem, cityYields, cityTerritory, borderOwners, citySize, CITY_NAME_MAX, buildTurnsLeft, buildWaitsFor, speedFactor,
   improveProblem, IMPROVE_ROUNDS, researchPerRound, maxHp, unitHp, isFortified, fortifyProblem, fortifiesAtOnce, canAct, FORTIFY_BONUS, EQUIPMENT, equipTech, equipProblem, transferTargets, unitStrength, unitRangedStrength, unitHomeCity, resourcesOnTile,
   theUnit, theUnitCap, REPAIR_STEP_RULES, WALL_RULES, wallOf, wallHp, wallMax, wallStrength, BUILDINGS as WALL_INFO, REPAIRS, BARE_CENTER_RULES, freshWaterFood, HARBOR_LINK_RULES, BUREAUCRACY, bureaucracyPer, BUREAUCRACY_RULES, roadProblem, hasRoad, rulesAtLeast, unitBusy, enemyZocTiles, ROAD_ROUNDS, BUILDABLE, buildIcon, buildRequires, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, buildInfo, fortProblem, FORT_ROUNDS, bridgeProblem, destroyFortProblem, razeRelationRisks, improvementOwner, moveRelationRisks, attackRelationRisks, pillageProblem, pillageRelationRisks, isRanged, RELATION_NAMES, diplomacyChoices, diplomacyChoice, diplomacyDelayed, hasPassage, enemyOccupied, isCapital, foundRelationRisks, expandRelationRisks, improvementCity, cityResources, cityFood, unitUpkeep, foundedUpkeep, harborProblem, HARBOR_ROUNDS, destroyHarborProblem, harborShore, harborShores, harborOwner, replacedWall, BUILDINGS, FORT_KINDS, fortKind, BRIDGE_KINDS, bridgeKind } from "../shared/game.js";
@@ -25,7 +25,7 @@ import { TECHS, techName, availableTechs, techCost, ERA_GATE } from "../shared/t
 import { useCityWords, placeText } from "./words.js";
 import { renderResearchWindow, unlocksText } from "./researchwindow.js";
 import { renderCityWindow } from "./citywindow.js";
-import { unitInfoLines } from "./unitinfo.js";
+import { unitInfoLines, buildingInfoLines } from "./unitinfo.js";
 import { gridOf } from "../shared/grid.js";
 import { civName, CIVS } from "../shared/civs.js";
 
@@ -1226,6 +1226,13 @@ function drawHud() {
       },
       onRename: () => { renamingId = openCity.id; drawHud(); },
       onInfo: toggleInfoPop,
+      // infosymbolen i Produktion: samma ruta som vid dubbelklick på enheten på kartan, och en likadan för byggnader (Gustafs önskemål 2026-12-23)
+      onFacts: type => {
+        hideInfoPop();
+        const unit = UNIT_TYPES[type] ? { ...newUnit(0, seat, type, openCity.q, openCity.r, pv.rulesVersion ?? 1), home: openCity.id } : null;
+        infoFor = "facts:" + type;
+        showInfoWindow((UNIT_TYPES[type] ?? BUILDINGS[type]).name, unit ? unitInfoLines(unit, pv) : buildingInfoLines(type, pv, seat), infoFor);
+      },
       onRevoke: claim => { if (actions && !replaying && !walking) actions.onRevoke(openCity.id, claim); },
       // Se (Gustafs önskemål 2026-12-21): stäng fönstret och visa enheten eller rutan som håller resursen; där kan den återkallas
       onShow: claim => {
@@ -2119,7 +2126,8 @@ function closeCityWindow() {
 }
 // Esc eller ett tryck utanför fönstret stänger det
 closeOnBackdrop("cityWindow", closeCityWindow);
-addEventListener("keydown", e => { if (e.key === "Escape" && cityPanelId != null && !$("cityWindow").hidden) closeCityWindow(); });
+addEventListener("keydown", e => { if (e.key === "Escape" && cityPanelId != null && !$("cityWindow").hidden && $("infoWindow").hidden) closeCityWindow();   // en faktaruta ovanpå stängs först
+});
 
 // Fält för att döpa en egen boning. Enter sparar, Esc ångrar.
 function renameForm(city) {

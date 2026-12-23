@@ -235,3 +235,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   "i") och "Rörelsepoäng: 3 / 2". Extrasteget vid flod och väg räknas bara i täljaren; nämnaren är enhetens egna poäng.
 - Gustafs önskemål 2026-12-23 (v0.771): boningens fönster har en rad för boningens forskning i Översikt och en flik Forskning (mellan Produktion och
   Resurser): boningens del (`cityResearch`), alla boningars summa, pågående forskning och en knapp till forskningsfönstret. Invånare × spelets hastighet.
+- Gustafs önskemål 2026-12-23 (v0.772): i fliken Produktion står vad en byggnad ger under namnet, och varje enhet och byggnad har infosymbolen framför
+  namnet. Den öppnar för enheter samma ruta som dubbelklick på kartan (en ny enhet från boningen), för byggnader en likadan (`buildingInfoLines`).

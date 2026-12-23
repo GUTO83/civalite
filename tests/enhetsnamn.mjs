@@ -23,3 +23,13 @@ for (const type of Object.keys(UNIT_TYPES)) {
   assert.ok(stats.length >= 3 && stats.every(([n, v]) => n && !/undefined|NaN|null/.test(String(v))), `fakta om ${type}`);
   assert.ok(unitAbilities(type, 91).length >= 2, `vad ${type} kan göra`);
 }
+// Byggnaderna har motsvarande ruta och en kort rad i listan
+const { buildingStats, buildingShort, buildingAbilities } = await import("../src/client/unitinfo.js");
+const { BUILDING_LIST } = await import("../src/shared/game.js");
+for (const rules of [54, 79, 91]) for (const b of BUILDING_LIST) {
+  const pv = { rulesVersion: rules, eras: ["ancient"], techs: [], cities: [] };
+  assert.ok(buildingStats(b, pv, 0).every(([n, v]) => n && !/undefined|NaN|null/.test(String(v))), `fakta om ${b}`);
+  assert.ok(buildingShort(b, pv, 0).length > 5 && !/undefined|NaN/.test(buildingShort(b, pv, 0)), `kort om ${b}`);
+  assert.ok(buildingAbilities(b, rules).length, `vad ${b} gör`);
+}
+assert.equal(buildingShort("toolshed", { rulesVersion: 91 }, 0), "+2 produktion per runda");

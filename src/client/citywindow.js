@@ -10,6 +10,7 @@ import { cityResearch, researchPerRound, researchTurnsLeft, PROJECTS, cityHarbor
 import { resourceInfo } from "../shared/resources.js";
 import { TECHS, techName, techCost } from "../shared/techs.js";
 import { unlocksText } from "./researchwindow.js";
+import { buildingShort } from "./unitinfo.js";
 import { RESOURCE_ICONS } from "./resourceicons.js";
 import { watch as watchIcon } from "./watch.js";
 const watch = n => watchIcon(n, "ingen produktion");
@@ -279,7 +280,9 @@ export function renderCityWindow(root, o) {
         const row = el("button", "cw-choice" + (city.build === type ? " on" : "") + (lack || waits ? " locked" : ""));
         row.type = "button";
         row.disabled = !myTurn || !!lack || waits;
-        const name = el("span", "cw-name", info.name);
+        const name = el("span", "cw-name"), building = REPAIRS[type]?.repairs ?? (BUILDINGS[type] ? type : null);
+        name.append(el("span", "", info.name));
+        if (building && !REPAIRS[type]) name.append(el("small", "", buildingShort(building, o, city.owner)));   // vad byggnaden ger (Gustafs önskemål 2026-12-23)
         const turns = buildTurnsLeft(map, { ...city, build: type }, speed, o.blocked, res, o.rulesVersion ?? 1, loose);
         const meta = el("span", "cw-meta");
         const needs = info.needs;
@@ -295,12 +298,16 @@ export function renderCityWindow(root, o) {
           miss.setAttribute("aria-label", lack);
           meta.append(miss);
         } else if (needText) meta.append(el("span", "cw-muted", needText));
-        else if (info.production) meta.append(el("span", "cw-muted", `+${info.production} produktion`));   // Redskapsbod
-        else if (info.food && (o.rulesVersion ?? 1) >= CITY_FOOD_RULES) meta.append(el("span", "cw-muted", `+${info.food} mat`));   // Större förråd
         if (city.build !== type || !buildWaitsFor({ map, units: o.units ?? [], cities: o.cities }, city, o.techs ?? [])) meta.append(watch(turns));
         row.append(name, meta);
         row.addEventListener("click", () => { if (city.build !== type) o.onBuild(type); });
-        list.append(row);
+        // infosymbolen framför namnet: en egen knapp ovanpå raden, så att den går att trycka på även när raden är låst
+        const pick = el("div", "cw-pick"), dot = el("button", "infodot", "i");
+        dot.type = "button";
+        dot.setAttribute("aria-label", `Om ${info.name.toLowerCase()}`);
+        dot.addEventListener("click", e => { e.stopPropagation(); o.onFacts?.(building ?? type); });
+        pick.append(row, dot);
+        list.append(pick);
       }
       return list;
     };
