@@ -497,12 +497,21 @@ export function renderCityWindow(root, o) {
     }
     if (full) return finish();
     if (link.childElementCount) body.append(link);
-    // Resurser som en rad i samma lista som produktion och forskning (Gustafs önskemål 2026-12-23), med det boningen har under
+    // Resurser som en rad i samma lista som produktion och forskning, med symbolerna för det boningen har på raden, utan antal (Gustafs önskemål 2026-12-23)
     const resRow = go("resources", "cw-row"), resTitle = el("span", "amount");
     resTitle.append(icon("resources"), el("span", "", "Resurser"));
-    resRow.append(resTitle, el("span", "cw-muted", have.length ? "" : "Inga än"));
+    const resIcons = el("span", have.length ? "cw-resline" : "cw-muted", have.length ? "" : "Inga än");
+    for (const [r] of have) {
+      const pic = el("span"), name = resourceInfo(r)?.name ?? r;
+      pic.innerHTML = RESOURCE_ICONS[r] ?? "";
+      pic.title = name;
+      pic.setAttribute("role", "img");
+      pic.setAttribute("aria-label", name);
+      resIcons.append(pic);
+    }
+    resRow.append(resTitle, resIcons);
     facts.append(resRow);
-    body.append(foodBox, facts, ...(have.length ? [resourceGrid()] : []), ...(wall.childElementCount ? [wall] : []));
+    body.append(foodBox, facts, ...(wall.childElementCount ? [wall] : []));
     // byggnaderna, en per rad; tryck: vad den gör (Gustafs önskemål 2026-12-21)
     if (city.buildings?.length) {
       body.append(el("div", "cw-sub", "Byggnader"));

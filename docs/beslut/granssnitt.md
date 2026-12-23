@@ -262,3 +262,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   brist under "−2 underskott": "Minskar om 7 rundor" (`shrinkRounds`: förrådet, en varningstur, sedan krymper boningen). Att enheter i dag försvinner före räknas inte med.
 - Gustafs önskemål 2026-12-23 (v0.791): i boningens Översikt är Mat (med stapeln), Enheter, Produktion, Forskning och Resurser inramade knappar som öppnar
   sin flik (`go` i citywindow.js). Infosymbolen vid Konsumtion är borta där och finns kvar i fliken Mat. Murens rad har ingen flik: utan ram, under resurserna.
+- Gustafs önskemål 2026-12-23 (v0.792): i Översikt står boningens resurser som små symboler på raden Resurser, utan antal och anspråk. De siffrorna, namnen och
+  vad resursen ger finns i fliken Resurser.
