@@ -231,3 +231,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-23 (v0.769): rutan vid dubbelklick på en enhet säger inget om rörelsepoäng kvar eller om enheten har gått klart. I stället visar
   den enhetens egenskaper (hälsa, styrka, räckvidd, förflyttning, sikt, utrustning, mat) och vad en sådan enhet kan göra (src/client/unitinfo.js).
   Ändras reglerna för en enhet ska texterna där ändras också.
+- Gustafs önskemål 2026-12-23 (v0.770, ändrar v0.768): lilla inforutan för en enhet visar i ordning namnet, "Står på fält med flod" (skog och öken:
+  "i") och "Rörelsepoäng: 3 / 2". Extrasteget vid flod och väg räknas bara i täljaren; nämnaren är enhetens egna poäng.

@@ -1313,11 +1313,11 @@ export function startFortify(state, seat, unitId) {
 export function canAct(world, unit) {
   return movesLeft(unit) > 0 || (!unit.riverStep && unit.viaRiver !== false && onRoute(world, unit));
 }
-// Rörelsepoängen som inforutan visar (Gustafs önskemål 2026-12-23): { left, max }. Extrasteget räknas som en poäng till när
-// enheten står vid en flod eller väg där det går att använda, och är borta ur left när det är använt eller spärrat.
+// Rörelsepoängen som inforutan visar (Gustafs önskemål 2026-12-23): { left, max }. Kan extrasteget användas där enheten
+// står (vid en flod eller väg) är left en mer, max är alltid enhetens egna poäng: 3 / 2 för en bosättare på en flod.
 export function moveStatus(world, unit) {
   const extra = !UNIT_TYPES[unit.type]?.naval && onRoute(world, unit) ? 1 : 0;
-  return { left: movesLeft(unit) + (extra && !unit.riverStep && unit.viaRiver !== false ? 1 : 0), max: maxMoves(unit) + extra };
+  return { left: movesLeft(unit) + (extra && !unit.riverStep && unit.viaRiver !== false ? 1 : 0), max: maxMoves(unit) };
 }
 // Står enheten där extrasteget finns: på en flodruta, eller på väg/boning med väg/boning intill
 function onRoute(world, unit) {

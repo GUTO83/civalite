@@ -1272,13 +1272,18 @@ function drawHud() {
   hideInfoPop();
   panelHints.length = 0;
   const kids = [title];
-  // rörelsepoängen kvar / från början: grönt = alla kvar, gult = delvis använda, rött = slut (Gustafs önskemål 2026-12-23)
+  // vad enheten står på: "Står på fält med flod" (Gustafs önskemål 2026-12-23)
+  const under = tileIndex(unit.q, unit.r), ground = pv.map.terrain[under];
+  if (ground != null) kids.push(Object.assign(document.createElement("span"), { className: "standsline",
+    textContent: `Står ${["forest", "desert"].includes(ground) ? "i" : "på"} ${terrainWithFeatures(under).toLowerCase()}` }));
+  // rörelsepoängen kvar / enhetens egna, med extrasteget vid flod och väg som en till i täljaren: grönt = inget använt, gult = delvis
+  // använda, rött = slut (Gustafs önskemål 2026-12-23)
   if (unit.owner === shown.data.seat) {
-    const { left: now, max: all } = moveStatus(pv, unit), line = document.createElement("span");
-    line.className = "mpline " + (now <= 1e-6 ? "none" : now >= all - 1e-6 ? "full" : "part");
-    line.textContent = `${moves(now)}/${moves(all)}`;
-    line.title = `${moves(now)} av ${moves(all)} rörelsepoäng kvar`;
-    line.setAttribute("aria-label", line.title);
+    const { left: now, max: all } = moveStatus(pv, unit), line = document.createElement("span"), num = document.createElement("b");
+    line.className = "mpline " + (now <= 1e-6 ? "none" : movesLeft(unit) >= all - 1e-6 ? "full" : "part");
+    num.textContent = `${moves(now)} / ${moves(all)}`;
+    line.append("Rörelsepoäng: ", num);
+    if (now > all) line.title = "Ett extra steg längs floden eller vägen är inräknat.";
     kids.push(line);
   }
   const home = pv.cities.find(c => c.id === (unit.work?.city ?? unit.home));
@@ -2148,6 +2153,13 @@ function playerLabel(owner) {
 }
 
 // Rutinfo: boningen på rutan, terräng, flod, vad rutan ger och vad det kostar att gå dit
+// Terrängen en enhet står på: "Fält", "Fält med väg", "Fält med flod och träbro"
+function terrainWithFeatures(i) {
+  const { view: pv } = shown.data, river = hasRiver(pv.map, i), { q, r } = shown.grid.coord(i);
+  const road = !cityAt(q, r) && hasRoad(pv, i) ? (river ? BRIDGE_KINDS[bridgeKind(pv.map.bridges?.[i])].name.replace(" & brygga", "").toLowerCase() : "väg") : null;
+  const features = [river ? "flod" : null, road].filter(Boolean);
+  return terrainInfo(pv.map.terrain[i]).name + (features.length ? ` med ${features.join(" och ")}` : "");
+}
 function showTileInfo(panel, i) {
   const { view: pv } = shown.data;
   const t = pv.map.terrain[i];
