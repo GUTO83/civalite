@@ -5,11 +5,9 @@
 //   Produktion: pågående bygge med förlopp, och valen med kostnad och hur lång tid de tar
 //   Resurser:   vad boningen har (senare: föra över till andra boningar)
 // Fönstret ritas om från grunden varje gång (render); gameview.js håller reda på läget.
-import { cityResearch, researchPerRound, researchTurnsLeft, PROJECTS, cityHarbor, BRIDGE_KINDS, BUILDABLE, BUILDINGS, BUILDING_LIST, PROJECT_LIST, isProject, buildInfo, cityClaims, EQUIPMENT, UNIT_TYPES, buildProblem, cityYields, cityFood, citySize, buildTurnsLeft, cityTiles, unitUpkeep, foundedUpkeep, FOUNDED_FOOD, UNIT_FOOD, FOOD_PER_SIZE, isCapital,
+import { cityResearch, PROJECTS, cityHarbor, BRIDGE_KINDS, BUILDABLE, BUILDINGS, BUILDING_LIST, PROJECT_LIST, isProject, buildInfo, cityClaims, EQUIPMENT, UNIT_TYPES, buildProblem, cityYields, cityFood, citySize, buildTurnsLeft, cityTiles, unitUpkeep, foundedUpkeep, FOUNDED_FOOD, UNIT_FOOD, FOOD_PER_SIZE, isCapital,
   growthNeeded, growthOutlook, storeMax, buildExists, cityResourceBalance, cityResources, buildResourceProblem, buildWaitsFor, resourceEffects, withoutBuildClaim, resourceProduction, sizeProduction, REPAIRS, wallWaits, wallWaitText, REPAIR_STEP_RULES, repairLeft, repairOf, wallOf, wallHp, wallMax, wallStrength, WALL_RULES, BUREAUCRACY, BUREAUCRACY_FLOOR, bureaucracyPer, bureaucracyFoodFloor, HARBOR_LINK_RULES, STORE_MAX, STORE_BIG, CITY_FOOD_RULES, cityFoodBonus } from "../shared/game.js";
 import { resourceInfo } from "../shared/resources.js";
-import { TECHS, techName, techCost } from "../shared/techs.js";
-import { unlocksText } from "./researchwindow.js";
 import { buildingShort } from "./unitinfo.js";
 import { RESOURCE_ICONS } from "./resourceicons.js";
 import { watch as watchIcon } from "./watch.js";
@@ -189,7 +187,7 @@ export function renderCityWindow(root, o) {
       body.append(el("div", "cw-hint", "Återkallar du ett anspråk blir resursen ledig om 3 rundor; då försvinner utrustningen eller enheten, eller rivs byggnaden. Enheter, fästningar och broar återkallas där de är: tryck på Se."));
     }
   } else if (tab === "research") {
-    // vad boningen bidrar med, och vad spelaren forskar på (Gustafs önskemål 2026-12-23)
+    // bara vad boningen bidrar med: teknologierna hör till civilisationen, inte till en boning (Gustafs beslut 2026-12-23)
     const facts = el("div", "cw-facts"), title = el("span", "amount");
     const line = (cls, name, value, valueCls = "") => { const r = el("div", `cw-row${cls}`); r.append(typeof name === "string" ? el("span", "", name) : name, el("span", valueCls, value)); facts.append(r); };
     title.append(icon("research"), el("span", "", "Forskning"));
@@ -197,26 +195,8 @@ export function renderCityWindow(root, o) {
     line(" cw-muted", `invånare (storlek ${citySize(city)})`, `+${num(science.size)}`);
     if (science.project) line(" cw-muted", PROJECTS[city.build].name, `+${num(science.project)}`);
     if (science.bureaucracy) line(" cw-muted", "byråkrati", `−${num(science.bureaucracy)}`, "cw-lack");
-    const all = researchPerRound(o.cities ?? [], city.owner, speed, loose, o.rulesVersion ?? 1);
-    if (own.length > 1) line("", "Alla dina boningar", `${num(all)} per runda`);
     body.append(facts);
-    const { tech, points = 0 } = o.research ?? {}, now = el("div", "cw-now");
-    if (tech && TECHS[tech]) {
-      const cost = techCost(tech, o.rulesVersion ?? 1), top = el("div", "cw-row"), bar = el("div", "cw-bar research"), fill = el("i"), nums = el("div", "cw-row cw-muted");
-      top.append(el("b", "", `Forskar på ${techName(tech)}`), watchIcon(researchTurnsLeft({ points }, tech, all, o.rulesVersion ?? 1), "ingen forskning"));
-      fill.style.width = `${Math.min(100, (points / cost) * 100)}%`;
-      bar.append(fill);
-      nums.append(el("span", "", `${num(Math.min(points, cost))} av ${cost}`), el("span", "", unlocksText(tech, o.rulesVersion ?? 1)));
-      now.append(top, bar, nums);
-    } else now.append(el("b", "", "Forskar inte på något"));
-    body.append(now);
-    if (o.onResearch) {
-      const open = el("button", "tt-open", "Öppna forskningen");
-      open.type = "button";
-      open.addEventListener("click", o.onResearch);
-      body.append(open);
-    }
-    body.append(el("div", "cw-hint", "Varje invånare ger 1 forskning per runda. Forskningen från alla dina boningar läggs ihop."));
+    body.append(el("div", "cw-hint", "Varje invånare ger 1 forskning per runda."));
   } else if (tab === "production") {
     // hur mycket boningen producerar (Gustafs önskemål 2026-12-21)
     const per = el("div", "cw-facts"), perRow = el("div", "cw-row"), perTitle = el("span", "amount");

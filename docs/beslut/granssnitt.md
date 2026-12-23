@@ -237,3 +237,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   Resurser): boningens del (`cityResearch`), alla boningars summa, pågående forskning och en knapp till forskningsfönstret. Invånare × spelets hastighet.
 - Gustafs önskemål 2026-12-23 (v0.772): i fliken Produktion står vad en byggnad ger under namnet, och varje enhet och byggnad har infosymbolen framför
   namnet. Den öppnar för enheter samma ruta som dubbelklick på kartan (en ny enhet från boningen), för byggnader en likadan (`buildingInfoLines`).
+- Gustafs beslut 2026-12-23 (v0.773, ändrar v0.771): fliken Forskning i boningens fönster visar bara boningens eget bidrag. Teknologier hör till
+  civilisationen och ska inte synas i en boning, så pågående forskning, knappen till forskningsfönstret och summan för alla boningar är borttagna.

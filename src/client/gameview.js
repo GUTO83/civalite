@@ -1209,7 +1209,6 @@ function drawHud() {
       city: openCity, map: pv.map, units: pv.units.filter(u => u.owner === seat), blocked: enemyTiles(), cities: pv.cities, harbors: pv.harbors, loose: pv.loose, eras: pv.eras,
       onCapital: id => { if (actions && !replaying && !walking) actions.onSetCapital(id); }, speed: speed(), techs: pv.techs, rulesVersion: pv.rulesVersion, color: colorOf(seat), myTurn: myTurn(), tab: cityTab,
       renameForm: renamingId === openCity.id && myTurn() ? renameForm(openCity) : null,
-      research, onResearch: () => { researchOpen = true; cityPanelId = null; renamingId = null; drawHud(); },
       onTab: t => { cityTab = t; renamingId = null; drawHud(); },
       onClose: closeCityWindow,
       onBuild: type => {   // stängs direkt när man valt
