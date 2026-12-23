@@ -4,6 +4,7 @@ import * as THREE from "three";
 import { toWorld, DIRS } from "../../shared/hex.js";
 import { gridOf } from "../../shared/grid.js";
 import { makeRng } from "../../shared/rng.js";
+import { mountainFaces, splitSnow, facesHeight } from "./mountains.js";
 import { terrainInfo, isSea, FEATURES } from "../../shared/terrain.js";
 import { resourceInfo } from "../../shared/resources.js";
 import { makeResourceModel, makeImprovementMarker, makeTerrace, campRadius, isMine, MINE_TURN, makeMineOpening } from "./resources.js";
@@ -63,7 +64,6 @@ const GEO = {
   crown: (() => { const g = new THREE.IcosahedronGeometry(0.16, 0); g.translate(0, 0.3, 0); return g; })(),
   mound: (() => { const g = new THREE.IcosahedronGeometry(1, 1); g.translate(0, -0.25, 0); return g; })(),
   rock: new THREE.DodecahedronGeometry(0.07, 0),
-  peak: (() => { const g = new THREE.ConeGeometry(1, 1, 5); g.translate(0, 0.5, 0); return g; })(),
   riverPool: new THREE.CylinderGeometry(1, 1, 1, 10),
 };
 
@@ -72,19 +72,19 @@ const MAT = {
   waterTile: mat(0xffffff, { water: true }),   // vattenrutor blänker i solen som floderna (Gustafs beslut 2026-12-05)
   tuft: mat(0xffffff),
   flower: mat(0xffffff),
-  // träd och berg märker sina bildpunkter som figurerna, så att gränslinjerna hamnar bakom dem (Gustafs önskemål 2026-12-23)
+  // träden märker sina bildpunkter som figurerna, så att gränslinjerna hamnar bakom dem (Gustafs önskemål 2026-12-23)
   trunk: mat(T.trunk, PIECE_STENCIL),
   needles: mat(0xffffff, PIECE_STENCIL),
   leaves: mat(0xffffff, PIECE_STENCIL),
   mound: mat(0xffffff),
   duneByVertex: mat(0xffffff, { vertexColors: true }),
+  peakByVertex: mat(0xffffff, { vertexColors: true }),
   waterByVertex: mat(0xffffff, { water: true, vertexColors: true }),
   rock: mat(0xffffff),   // färgen kommer från varje sten (multipliceras, så en grå här gjorde kullarnas stenar nästan svarta)
   river: mat(FEATURES.river?.look?.color ?? T.river, { water: true }),
   hillByVertex: mat(0xffffff, { vertexColors: true }),
   roadByVertex: mat(0xffffff, { vertexColors: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
   riverByVertex: mat(FEATURES.river?.look?.color ?? T.river, { water: true, vertexColors: true }),
-  peak: mat(0xffffff, PIECE_STENCIL),
   // det outforskade lyser lite av sig självt, så att sidorna inte blir mörka som klippor
   cloud: mat(0xffffff, { roughness: 1, emissive: T.unexploredGlow }),
 };
@@ -230,7 +230,7 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
   let spotsAt = null;   // (sätts nedan, när flodernas linjer finns)
   const touchesLand = i => grid.neighbors(i).some(({ j }) => j !== undefined && isLand(j));
 
-  const tiles = [], waterTiles = [], tufts = [], flowers = [], trunks = [], pinesLow = [], pinesHigh = [], crowns = [], mounds = [], rocks = [], peaks = [];
+  const tiles = [], waterTiles = [], tufts = [], flowers = [], trunks = [], pinesLow = [], pinesHigh = [], crowns = [], mounds = [], rocks = [];
   const hillPos = [], hillCol = [], hillTiles = [];   // kullarnas yta: trianglar, färg per hörn, ruta per hörn
   const roadPos = [], roadCol = [], roadTiles = [];   // vägarna, likadant
   const clouds = [], riverPools = [];
@@ -661,6 +661,32 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
     clouds.push({ m: matrix(x, -0.3, z, 1, CLOUD_TOP + 0.3, 1), c: pick(T.unexplored) });
   };
 
+  // Bergen (mountains.js): bergsrutor intill varandra växer ihop till en kedja
+  const peakPos = [], peakCol = [], peakTiles = [], peakFaces = new Map();
+  const isPeakTile = j => j !== undefined && terrainInfo(map.terrain[j]).look?.decor === "peaks" && isShown(j);
+  const facesOf = i => {
+    if (!peakFaces.has(i)) { const nb = []; for (const { d, j } of grid.neighbors(i)) nb[d] = isPeakTile(j) ? j : null; peakFaces.set(i, mountainFaces(i, { salt: decoSalt, neighbor: d => nb[d] ?? null })); }
+    return peakFaces.get(i);
+  };
+  // rutans berg och grannarnas, som sticker in över kanten (för gränslinjernas höjd)
+  const nearFaces = new Map();
+  const facesNear = i => {
+    if (!nearFaces.has(i)) nearFaces.set(i, [...facesOf(i), ...grid.neighbors(i).filter(n => isPeakTile(n.j)).flatMap(({ d, j }) => {
+      const o = toWorld(...DIRS[d]); return facesOf(j).map(f => ({ p: f.p.map(([x, y, z]) => [x + o.x, y, z + o.z]) })); })]);
+    return nearFaces.get(i);
+  };
+  const ROCKS = T.mountain.map(c => new THREE.Color(tone(c)).toArray()), SNOW = new THREE.Color(tone(T.snowCap)).toArray();
+  const addMountain = (i, x, z) => {
+    for (const face of facesOf(i)) {
+      const rgb = ROCKS[Math.floor(rng() * ROCKS.length)], light = 0.95 + rng() * 0.1;
+      for (const [p, snow] of splitSnow(face)) for (const [px, py, pz] of p) {
+        peakPos.push(x + px, LAND_TOP + 0.002 + py, z + pz);
+        peakCol.push(...(snow ? SNOW : rgb.map(c => c * light)));
+        peakTiles.push(i);
+      }
+    }
+  };
+
   // Slumpar punkter i en ring runt mitten, så att pjäser i mitten syns
   const spots = (n, minR, maxR) => {
     const out = [];
@@ -1031,14 +1057,7 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
         mounds.push({ m: matrix(x + dx, y, z + dz, r, 0.1 + rng() * 0.08, r * (0.8 + rng() * 0.4), rng() * 6), c: pick(T.ice) });
       }
     } else if (look.decor === "peaks") {
-      const n = 2 + Math.floor(rng() * 2);
-      for (const [dx, dz] of [[0, 0], ...spots(n - 1, 0.35, 0.55)]) {
-        const r = 0.42 + rng() * 0.18, hgt = 0.75 + rng() * 0.45, ry = rng() * 6;
-        peaks.push({ m: matrix(x + dx, y, z + dz, r, hgt, r, ry), c: pick(T.mountain) });
-        // snötopp: en mindre kon med samma spets
-        const k = 0.32;
-        peaks.push({ m: matrix(x + dx, y + hgt * (1 - k), z + dz, r * k * 1.04, hgt * k, r * k * 1.04, ry), c: T.snowCap });
-      }
+      addMountain(i, x, z);
     }
   }
 
@@ -1055,7 +1074,7 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
 
   // Synliga rutor i egna instanslistor, land och vatten (vattnet med blankare yta); items[instans].i är
   // rutans index (för klick)
-  // Träd och berg ritas efter marken och kullarna: annars märker de även bildpunkter där en kulle sedan skymmer dem, och gränsen får hål
+  // Träden ritas efter marken och kullarna: annars märker de även bildpunkter där en kulle sedan skymmer dem, och gränsen får hål
   const standing = mesh => { mesh.renderOrder = 0.5; return mesh; };
   const tileMesh = instanced(GEO.prism, MAT.tile, tiles, { cast: false, receive: true });
   const waterMesh = instanced(GEO.prism, MAT.waterTile, waterTiles, { cast: false, receive: true });
@@ -1074,7 +1093,7 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
     hillMesh(wPos, wCol, wTiles, MAT.waterByVertex, false, wIdx),
     hillMesh(hillPos, hillCol, hillTiles),
     instanced(GEO.rock, MAT.rock, rocks),
-    standing(instanced(GEO.peak, MAT.peak, peaks, { receive: true })),
+    hillMesh(peakPos, peakCol, peakTiles, MAT.peakByVertex),
     riverMesh(riverRibbon, riverTiles),
     hillMesh(roadPos, roadCol, roadTiles, MAT.roadByVertex, false),
     instanced(GEO.riverPool, MAT.river, riverPools, { cast: false, receive: true }),
@@ -1267,11 +1286,17 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
     // Gränslinjernas höjd: marken med flodens slänter, men aldrig under vattenytan; på vattenrutor vågornas yta. null: platt mark
     borderHeight(i, lx, lz) {
       if (waterAt.has(i)) return WATER_TOP + waterAt.get(i)(lx, lz);
+      if (isPeakTile(i)) {   // över en bergskam: mellan medelhöjden och den högsta punkten runt om, så att linjen inte hoppar över varje klippa men syns
+        let sum = 0, high = 0;
+        for (let k = 0; k < 9; k++) { const a = k * Math.PI / 4, r = k ? 0.16 : 0, h = facesHeight(facesNear(i), lx + Math.cos(a) * r, lz + Math.sin(a) * r); sum += h; high = Math.max(high, h); }
+        const own = facesHeight(facesNear(i), lx, lz), k = Math.min(1, own / 0.2);   // vid foten: marken
+        return LAND_TOP + 0.002 + own + (0.35 * sum / 9 + 0.65 * high - own) * k;
+      }
       const h = this.hillHeight(i, lx, lz);
       if (!riverLines.has(i)) return h;
       return Math.max(WATER_LEVEL, isHillTile(i) ? h : (h ?? LAND_TOP) + channelAt(i, lx, lz).h);   // kullens höjd har redan fåran med sig
     },
-    hasWater: i => waterAt.has(i) || riverLines.has(i),
+    hasDetail: i => waterAt.has(i) || riverLines.has(i) || isPeakTile(i),
     hillHeight(i, lx, lz) {
       if (duneAt.has(i)) return LAND_TOP + duneAt.get(i)(lx, lz);   // markeringar och gränser följer sandvågorna
       if (!isHillTile(i)) return null;

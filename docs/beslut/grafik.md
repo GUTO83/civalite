@@ -343,3 +343,9 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-23 (v0.797, efter provbild): gränslinjerna följer flodens slänter ned till vattenytan och ligger på vågornas yta på vattenrutor, aldrig under
   vattnet (`borderHeight` i terrain.js; finare delning där, `SEG_WATER` i borders.js).
 - Gustafs önskemål 2026-12-23 (v0.799, efter provbild): ingen skugga under molnen över outforskat område; alla andra skuggor är kvar.
+- Gustafs beslut 2026-12-23 (v0.801, efter provbild): bergen har fyra formationer som slumpas per ruta (Topp, Tvillingar, Kam, Nålar; `FORMS` i mountains.js). Bergsrutor intill
+  varandra går in i varandra: toppar av samma slag står på skarven och i hörnen där tre möts. Nej till Massiv (platt topp) och till kammar som väggar mellan rutorna.
+  Bara utseende, slumpen kommer från rutans läge (gäller även pågående spel).
+- v0.801: gränslinjerna har djuptest igen, men räknas 0,22 närmare kameran (`BIAS` i borders.js): berg och kullar framför skymmer dem, men de sjunker aldrig ned i marken
+  eller vattnet. Över en bergskedja följer de bergets höjd, utjämnad (`borderHeight`). Träd och enheter skymmer med stencil som förut; bergen använder inte längre stencil.
+- Parkerat på grenen `vattenfall`: floder som börjar på berg (B klyfta med avsats, C trappsteg, D källgrotta). Reglerna för nya kartor är inte ändrade än.

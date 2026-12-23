@@ -25,17 +25,29 @@ const LIFT = 0.014;       // så högt över marken
 const DASH_W = 0.065;     // skiljelinjens halva bredd (andel av rutans radie; 0,03 → 0,045 → 0,065, Gustafs önskemål 2026-12-06 och 2026-12-10)
 const DASHES = 9;         // streck och mellanrum längs en kant (udda: streck i båda ändar)
 const mats = new Map();
+// Djuptesten räknar bandet som BIAS närmare kameran än det är: då skyms det av berg och kullar som står framför, men sjunker aldrig
+// ned i marken, vattnet eller kullen det ligger på (Gustafs önskemål 2026-12-23)
+const BIAS = 0.22;
+const nearer = m => {
+  m.onBeforeCompile = s => {
+    s.vertexShader = s.vertexShader.replace("#include <project_vertex>", `#include <project_vertex>
+      vec4 near4 = projectionMatrix * vec4(mvPosition.xyz * (1.0 - ${BIAS.toFixed(2)} / max(length(mvPosition.xyz), 1.0)), 1.0);
+      gl_Position.z = near4.z / near4.w * gl_Position.w;`);
+  };
+  m.customProgramCacheKey = () => "border";
+  return m;
+};
 const borderMat = (color, opacity = 0.9) => {
   const key = `${color}|${opacity}`;
-  if (!mats.has(key)) mats.set(key, new THREE.MeshBasicMaterial({ color, transparent: true, opacity, side: THREE.DoubleSide,
-    depthWrite: false, depthTest: false,
+  if (!mats.has(key)) mats.set(key, nearer(new THREE.MeshBasicMaterial({ color, transparent: true, opacity, side: THREE.DoubleSide,
+    depthWrite: false,
     stencilWrite: true, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc,   // inte där en figur syns
-    stencilFail: THREE.KeepStencilOp, stencilZFail: THREE.KeepStencilOp, stencilZPass: THREE.KeepStencilOp }));
+    stencilFail: THREE.KeepStencilOp, stencilZFail: THREE.KeepStencilOp, stencilZPass: THREE.KeepStencilOp })));
   return mats.get(key);
 };
 
 // areas: [{ tiles: [rutindex], color, owner }]. hillHeight(i, lx, lz): kullens höjd i en punkt på rutan
-// eller null (terrain.borderHeight). fine(i): rutan har flod eller vatten (terrain.hasWater). Ger en Group; ta bort den med disposeBorders.
+// eller null (terrain.borderHeight). fine(i): rutan har flod, vatten eller berg (terrain.hasDetail). Ger en Group; ta bort den med disposeBorders.
 export function buildBorders(map, grid, areas, hillHeight = null, fine = () => false) {
   const group = new THREE.Group();
   // vilket område (index i areas) varje ruta hör till, för att se om grannen är en annan egen boning

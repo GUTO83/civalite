@@ -636,7 +636,7 @@ function drawBorders(hiddenCities = null) {
   const areas = pv.cities.filter(c => !hiddenCities?.has(c.id)).map(c => ({ tiles: cityTerritory(pv.map, c), color: colorOf(c.owner), owner: c.owner }));
   // andras gränser där boningen själv inte är utforskad
   for (const b of pv.foreignBorders ?? []) areas.push({ tiles: b.tiles, color: colorOf(b.owner), owner: b.owner });
-  shown.borders = buildBorders(pv.map, shown.grid, areas, (i, lx, lz) => shown.terrain.borderHeight(i, lx, lz), shown.terrain.hasWater);
+  shown.borders = buildBorders(pv.map, shown.grid, areas, (i, lx, lz) => shown.terrain.borderHeight(i, lx, lz), shown.terrain.hasDetail);
   view.scene.add(shown.borders);
 }
 
