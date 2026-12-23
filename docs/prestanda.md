@@ -68,4 +68,6 @@ jämföra med varandra. Ritanropen är exakta. Inte mätt på en iPhone.
 | Fasta, PCFSoft | 495 | 145 ms |
 | Fasta, VSM (valt) | 495 | 127 ms |
 
+Sedan v0.790 kastar även stillastående enheter skugga: skuggorna ritas om en gång när en enhet börjar röra sig och en gång när den står igen.
+
 Hackar det på mobilen: sänk `sun.shadow.mapSize` (2048), eller stäng av med `renderer.shadowMap.enabled = false` i scene.js.

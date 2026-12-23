@@ -334,4 +334,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   (`townAt` i terrain.js, `townCover` i ground.js), och en flodruta med boning delas tre gånger finare även på platt mark (`riverDetail`).
 - Gustafs beslut 2026-12-23 (v0.787, efter provbild; ersätter v0.736): fasta skuggor från träd, hus, byggnader och annat som står still. De ritas en gång och sedan
   bara när något fast ändras (`shadowsChanged` i scene.js, `fixedKey` i gameview.js), och ändras inte när kameran vrids. VSM i stället för PCFSoft: en
-  avläsning per bildpunkt. Enheterna kastar ingen skugga. Mätningen: docs/prestanda.md.
+  avläsning per bildpunkt. Mätningen: docs/prestanda.md.
+- Gustafs beslut 2026-12-23 (v0.790, efter provbild): enheter som står på en ruta kastar samma fasta skugga som byggnader och terräng, även på sin egen platta.
+  Ingen skugga medan de går, anfaller eller spelas upp (`setStanding` i models.js, `loosen` i gameview.js). Nej till en enkel mjuk skugga som följer med.

@@ -8,7 +8,7 @@ import * as THREE from "three";
 import { DIRS as HEX_DIRS } from "../shared/hex.js";
 import { createScene, startRenderer } from "./render/scene.js";
 import { buildTerrain, makeSelectionRing, LAND_TOP, surfaceHeight } from "./render/terrain.js";
-import { makeUnit, unitSize, setAfloat, putAboard, makeDust, addTorch, makeCityPiece, makePalisade, makeStoneWall, makeHarbor, makeHarborWreck, makePillageRuins, makeFlag, makeNamePlate, PLATE_OUT, addHealthBar, addCargoHealthBar, addWallBar, addStrengthBadge, addFortifyShield, animateShields, onModelsLoaded, makeArrow, PLAYER_COLORS } from "./render/models.js";
+import { setStanding, makeUnit, unitSize, setAfloat, putAboard, makeDust, addTorch, makeCityPiece, makePalisade, makeStoneWall, makeHarbor, makeHarborWreck, makePillageRuins, makeFlag, makeNamePlate, PLATE_OUT, addHealthBar, addCargoHealthBar, addWallBar, addStrengthBadge, addFortifyShield, animateShields, onModelsLoaded, makeArrow, PLAYER_COLORS } from "./render/models.js";
 import { makeTileMark, makeLandingArrow, makeFootRing, pulseFootRing, makeMoveGlow, pulseMoveGlow } from "./render/markers.js";
 import { buildBorders, disposeBorders } from "./render/borders.js";
 import { setLoop, playOnce, updateMotions } from "./render/motions.js";
@@ -490,7 +490,7 @@ export function showGame(data, { keepCamera = false } = {}) {
     setupPicking();
     // arbetare som förädlar svingar hackan, ringen runt den markerade pjäsen pulserar, och
     // boningarnas produktionsknappar följer kameran
-    onModelsLoaded(() => { if (shown && !replaying && !walking) { drawUnits(); drawSelection(); } });   // looks.js: modellfil klar
+    onModelsLoaded(() => { if (shown) shown.fixedKey = null; if (shown && !replaying && !walking) { drawUnits(); drawSelection(); } });   // looks.js: modellfil klar
     setupCamDials();
     view.onFrame((dt, t) => {
       placeNamePlates();
@@ -772,7 +772,7 @@ function drawUnits(hidden = null, hiddenCities = null) {
       if (u.owner === shown.data.seat && myTurn() && movesLeft(u) > 0) model.add(makeMoveGlow(model.userData.groundAt));   // egna med poäng kvar: grönt sken (andras syns inte)
       model.traverse(o => { o.userData.unitId = u.id; o.userData.tileIndex = tileIndex(u.q, u.r); });
       addCargo(model, u.id);
-      model.traverse(o => { o.castShadow = false; });   // även båten, facklan och lasten: skuggorna är fasta
+      setStanding(model, true);   // står stilla: fast skugga, även från båten, facklan och lasten
       pieces.add(model);
     });
   }
@@ -780,7 +780,8 @@ function drawUnits(hidden = null, hiddenCities = null) {
   shown.pieces = pieces;
   // skuggorna ritas om bara när det som står fast har ändrats (terrängen: fitToMap)
   const fixed = JSON.stringify([shown.code, pv.cities.filter(c => !hiddenCities?.has(c.id)).map(c => [c.id, citySize(c), c.buildings, wallHp(c) === 0, pv.eras?.[c.owner]]),
-    pv.ruins, pv.map.forts, pv.map.wrecks, pv.map.improvements]);
+    pv.ruins, pv.map.forts, pv.map.wrecks, pv.map.improvements,
+    pv.units.filter(u => !hidden?.has(u.id)).map(u => [u.id, u.q, u.r, u.facing ?? headings.get(headingKey(u.id)), u.type, u.aboard, Object.keys(readyGear(u)), !!(u.work || u.working), !!(u.raze || u.razing)])]);
   if (fixed !== shown.fixedKey) { shown.fixedKey = fixed; view.shadowsChanged(); }
 }
 
@@ -2841,6 +2842,13 @@ function standPoint([q, r]) {
   return new THREE.Vector3(x, unitY(q, r), z);
 }
 
+// Enheten börjar röra sig: den fasta skuggan tas bort (en omritning); drawUnits ger den en ny när den står på sin ruta
+function loosen(model) {
+  setStanding(model, false);
+  shown.fixedKey = null;
+  view.shadowsChanged();
+}
+
 // Egen enhet går vägen den valt, medan servern tar emot draget. Svaret från servern
 // visas när enheten gått klart (eller direkt om något gick fel och den står kvar).
 async function walkOwn(unitId, path) {
@@ -2855,6 +2863,7 @@ async function walkOwn(unitId, path) {
   if (!model || path.length < 2) return;
   const token = {};
   walking = { pending: null };
+  loosen(model);
   model.scale.setScalar(unitSize(model));   // full storlek om den delade ruta
   for (let n = 1; n < path.length; n++) {
     const step = path[n], float = onWater(path[n - 1]) && onWater(step);   // vatten till vatten: flyter
@@ -2911,6 +2920,7 @@ async function lungeOwn(unitId, q, r, byArcher = false) {   // byArcher: bågsky
   $("unitPanel").hidden = true;
   if (!model) return;
   walking = { pending: null };
+  loosen(model);
   const target = nearX(standPoint([q, r]), model.position.x);
   const unit = shown.data.view.units.find(u => u.id === unitId);
   if (unit && shooterAt(shown.data.view, unit, q, r, byArcher)) await shoot(model, target, makeArrow(), view.scene);

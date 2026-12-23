@@ -859,8 +859,19 @@ function horse() {
 // id: enhetens nummer, som väljer hårnyans
 export function makeUnit(...args) {
   const root = buildUnit(...args);
-  root.traverse(o => { o.castShadow = false; });   // skuggorna är fasta, och enheterna går omkring (scene.js)
+  root.getObjectByName("base")?.traverse(o => { o.userData.onBase = true; });
+  setStanding(root, false);
   return root;
+}
+// Enhetens skugga (Gustafs beslut 2026-12-23): står den på en ruta kastar den samma fasta skugga som byggnader och terräng (scene.js).
+// Medan den går, anfaller eller spelas upp har den ingen skugga.
+export function setStanding(root, stands) {
+  root.traverse(o => {
+    if (!o.isMesh) return;
+    o.userData.casts ??= o.castShadow;
+    o.castShadow = stands && o.userData.casts;
+    if (o.userData.onBase) o.receiveShadow = stands;   // figurens skugga syns på dess egen platta
+  });
 }
 function buildUnit(type, color, gear = {}, civ = null, era = null, id = 0) {
   const look = unitLook(type, civ);

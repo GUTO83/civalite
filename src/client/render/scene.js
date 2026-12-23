@@ -24,7 +24,7 @@ export async function startRenderer(waits = START_WAITS) {
 
 // Fasta skuggor (Gustafs beslut 2026-12-23): ritas en gång och sedan bara när något fast på kartan har ändrats (shadowsChanged), inte i
 // varje bild som före v0.736, då de stod för fyra av fem ritanrop. VSM: skuggans mjuka kant räknas ut när den ritas, så att varje bildpunkt
-// bara behöver läsa skuggan en gång. Enheterna kastar ingen skugga (makeUnit i models.js): den skulle ligga kvar när de går.
+// bara behöver läsa skuggan en gång. Enheter som står på en ruta räknas med; de som rör sig har ingen skugga (setStanding i models.js).
 
 export function createScene(container, renderer) {
   renderer.setPixelRatio(Math.min(1.5, window.devicePixelRatio || 1));
