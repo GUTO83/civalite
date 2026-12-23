@@ -260,10 +260,13 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
   };
   // Ett vattenband längs punkterna (lokala), med bredd w(t) (t = 0..1 längs bandet), överallt i vattnets höjd: genom en kulle
   // skär floden rakt igenom (Gustafs önskemål 2026-12-22, förut följde den kullen uppåt)
-  const addRibbon = (x, z, pts, w) => {
+  // ends: flodens riktning i första och sista punkten. Ändarna skärs av vinkelrätt mot den, så att två band möts utan springa mitt på
+  // rutan och vid kanten (rättat 2026-12-23; förut togs riktningen från sista biten, som var lite sned)
+  const addRibbon = (x, z, pts, w, ends) => {
+    const last = pts.length - 1;
     for (let k = 0; k < pts.length - 1; k++) {
       const side = (n, [ax, az], [bx, bz]) => {
-        const dx = bx - ax, dz = bz - az, len = Math.hypot(dx, dz) || 1, h = w(n / (pts.length - 1)) / 2;
+        const [dx, dz] = n === 0 ? ends[0] : n === last ? ends[1] : [bx - ax, bz - az], len = Math.hypot(dx, dz) || 1, h = w(n / last) / 2;
         return [-dz / len * h, dx / len * h];
       };
       const a = pts[k], b = pts[k + 1];
@@ -826,10 +829,12 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
       // riktningen genom mitten: från första kanten mot den andra (eller mot den enda kanten)
       const through = ends.length >= 2 ? [ends[1][0] - ends[0][0], ends[1][1] - ends[0][1]] : [ends[0][0] - mid[0], ends[0][1] - mid[1]];
       const tl = Math.hypot(...through) || 1, tan = [through[0] / tl, through[1] / tl];
+      const dirsAt = [];   // riktningen i varje linjes ändar
       const lines = ends.map(([ex, ez], n) => {
         const inward = [-ex / Math.hypot(ex, ez), -ez / Math.hypot(ex, ez)];   // från kanten in mot mitten
         // tangenten i mitten pekar mot den här kanten (för den första kanten bakåt längs genomgången)
         const t = ends.length === 2 ? (n === 0 ? [-tan[0], -tan[1]] : tan) : [ex - mid[0], ez - mid[1]].map(v => v / (Math.hypot(ex - mid[0], ez - mid[1]) || 1));
+        dirsAt.push([t, [ex, ez]]);
         const k1 = 0.2 + rng() * 0.08, k2 = 0.22 + rng() * 0.1;
         const pts = [], steps = 10;
         for (let s = 0; s <= steps; s++) pts.push(bezier(mid, [mid[0] + t[0] * k1, mid[1] + t[1] * k1], [ex + inward[0] * k2, ez + inward[1] * k2], [ex, ez], s / steps));
@@ -840,8 +845,8 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
       // ut mot kanten vidgas floden till vanlig bredd och stranden smalnar av, så att floden möter grannrutan som vanligt
       // (v0.452: stranden är fårans slänter i byns färg)
       const inCity = cityTiles.has(i);
-      for (const pts of lines) {
-        addRibbon(x, z, pts, inCity ? t => cityWidth(t) * RIVER_WATER_W / RIVER_W : () => RIVER_WATER_W);
+      for (const [n, pts] of lines.entries()) {
+        addRibbon(x, z, pts, inCity ? t => cityWidth(t) * RIVER_WATER_W / RIVER_W : () => RIVER_WATER_W, dirsAt[n]);
         riverPts.push(...pts);
       }
       if (look.decor === "grass") addField(i, x, z);
@@ -1251,6 +1256,14 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
       band.material = dark ? darkMaterial(band.userData.litMaterial) : band.userData.litMaterial;
       return true;
     },
+    // Gränslinjernas höjd: marken med flodens slänter, men aldrig under vattenytan; på vattenrutor vågornas yta. null: platt mark
+    borderHeight(i, lx, lz) {
+      if (waterAt.has(i)) return WATER_TOP + waterAt.get(i)(lx, lz);
+      const h = this.hillHeight(i, lx, lz);
+      if (!riverLines.has(i)) return h;
+      return Math.max(WATER_LEVEL, isHillTile(i) ? h : (h ?? LAND_TOP) + channelAt(i, lx, lz).h);   // kullens höjd har redan fåran med sig
+    },
+    hasWater: i => waterAt.has(i) || riverLines.has(i),
     hillHeight(i, lx, lz) {
       if (duneAt.has(i)) return LAND_TOP + duneAt.get(i)(lx, lz);   // markeringar och gränser följer sandvågorna
       if (!isHillTile(i)) return null;

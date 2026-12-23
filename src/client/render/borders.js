@@ -20,6 +20,7 @@ const cornerNeighbors = DIRS.map(dir => {
   return [-Math.PI / 3, Math.PI / 3].map(o => DIRS.findIndex(e => angDiff(angleOf(e), a + o) < 0.1));
 });
 const SEG = 6;            // varje kant delas i så många bitar, så att bandet kan följa kullarna
+const SEG_WATER = 24;     // finare vid floder och vatten, så att bandet följer slänten ned till vattenytan
 const LIFT = 0.014;       // så högt över marken
 const DASH_W = 0.065;     // skiljelinjens halva bredd (andel av rutans radie; 0,03 → 0,045 → 0,065, Gustafs önskemål 2026-12-06 och 2026-12-10)
 const DASHES = 9;         // streck och mellanrum längs en kant (udda: streck i båda ändar)
@@ -34,8 +35,8 @@ const borderMat = (color, opacity = 0.9) => {
 };
 
 // areas: [{ tiles: [rutindex], color, owner }]. hillHeight(i, lx, lz): kullens höjd i en punkt på rutan
-// eller null (terrain.hillHeight). Ger en Group; ta bort den med disposeBorders.
-export function buildBorders(map, grid, areas, hillHeight = null) {
+// eller null (terrain.borderHeight). fine(i): rutan har flod eller vatten (terrain.hasWater). Ger en Group; ta bort den med disposeBorders.
+export function buildBorders(map, grid, areas, hillHeight = null, fine = () => false) {
   const group = new THREE.Group();
   // vilket område (index i areas) varje ruta hör till, för att se om grannen är en annan egen boning
   const areaOf = new Map();
@@ -78,8 +79,9 @@ export function buildBorders(map, grid, areas, hillHeight = null) {
           return [vx + ox / len * (1 - BORDER_IN), vz + oz / len * (1 - BORDER_IN)];
         };
         const [ix0, iz0] = inner([ax, az], 0), [ix1, iz1] = inner([bx, bz], 1);
-        for (let s = 0; s < SEG; s++) {
-          const u0 = s / SEG, u1 = (s + 1) / SEG;
+        const seg = fine(i) ? SEG_WATER : SEG;
+        for (let s = 0; s < seg; s++) {
+          const u0 = s / seg, u1 = (s + 1) / seg;
           const ex = u => ax + (bx - ax) * u, ez = u => az + (bz - az) * u;
           const ix = u => ix0 + (ix1 - ix0) * u, iz = u => iz0 + (iz1 - iz0) * u;
           const A = point(ex(u0), ez(u0)), B = point(ex(u1), ez(u1));

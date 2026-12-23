@@ -339,3 +339,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   Ingen skugga medan de går, anfaller eller spelas upp (`setStanding` i models.js, `loosen` i gameview.js). Nej till en enkel mjuk skugga som följer med.
 - Gustafs beslut 2026-12-23 (v0.796, efter provbild): gränslinjerna hamnar bakom träd och berg, som bakom enheter. Träden och bergen märks med `PIECE_STENCIL` och ritas
   efter marken (`standing` i terrain.js), så att en skymd trädtopp inte ger hål i linjen på en kulle. Linjen har ingen djuptest och sjunker inte ned i vatten eller kullar.
+- Rättat 2026-12-23 (v0.797, efter provbild): mörka springor tvärs över floden mitt på rutan och vid kanten. Vattenbandets ändar skärs av vinkelrätt mot flodens riktning (`addRibbon`).
+- Gustafs önskemål 2026-12-23 (v0.797, efter provbild): gränslinjerna följer flodens slänter ned till vattenytan och ligger på vågornas yta på vattenrutor, aldrig under
+  vattnet (`borderHeight` i terrain.js; finare delning där, `SEG_WATER` i borders.js).
