@@ -266,3 +266,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   ledig. Är alla i anspråk upphör den (`bonusResources`): byggnader, broar, fästningar, utrustning, pågående bygge och det som skickas. Gäller alla boningar,
   även utan handel. En skickad resurs räknas som i anspråk hos avsändaren (Resurser visar lediga/alla, och "Skickas" med Ändra) och som mottagarens egen
   hos mottagaren. Mat från vilt, vete, fisk och boskap följer den resurs som skickas, en för en.
+- Gustafs beslut 2026-12-23 (v0.818, regelversion 97): det tar en runda att sätta igång en handelsväg (`pending` i `city.trades`). Resursen är i anspråk hos
+  avsändaren direkt, men mottagaren får den först när ägarens nästa tur har börjat; mat och produktion därifrån räknas från turen efter. Claudes val: en väg
+  som är på väg går att ångra direkt, och en bruten väg som får förbindelse igen startar utan ny väntan.

@@ -202,7 +202,9 @@ import { GAME_TEMPOS } from "./players.js";
 //  96: trä, flinta och andra resurser med produktionsbonus (cityProduction) ger den bara om boningen har minst en ledig; är alla i
 //      anspråk (byggnader, broar, fästningar, utrustning, pågående bygge eller skickade till en annan boning) upphör bonusen
 //      (bonusResources; Gustafs beslut 2026-12-23; version 95: även i anspråk)
-export const RULES_VERSION = 96;
+//  97: en ny handelsväg tar en runda att sätta igång (pending i city.trades): resursen är i anspråk hos avsändaren direkt men kommer
+//      fram först när ägarens nästa tur har börjat (Gustafs beslut 2026-12-23; version 96: direkt)
+export const RULES_VERSION = 97;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const UNIT_SIGHT = 2;   // pjäser från regelversion 49 (Gustafs beslut 2026-12-18); boningar ser fortfarande SIGHT
@@ -703,8 +705,8 @@ export function looseCities(state, seat) {
 
 // ---- Handel (Gustafs beslut 2026-12-23, regelversion 94) ----
 // En handelsväg skickar 1 av en resurs från en egen boning till en annan som den har förbindelse med (som till sätet: väg, flod
-// eller hamn). Den sparas hos avsändaren: city.trades = [{ to, resource, cut? }], och gäller tills den avslutas. Claudes val: den
-// gäller direkt, kostar inget och antalet begränsas bara av lediga resurser; bara resurser boningen själv utvinner kan skickas.
+// eller hamn). Den sparas hos avsändaren: city.trades = [{ to, resource, cut?, pending? }], och gäller tills den avslutas. Från
+// regelversion 97 tar den en runda att sätta igång (pending). Claudes val: den kostar inget och antalet begränsas bara av lediga resurser; bara resurser boningen själv utvinner kan skickas.
 // Bryts förbindelsen står den still (cut) från ägarens nästa tur och resursen är tillbaka hos avsändaren tills den finns igen.
 export const TRADE_RULES = 94;
 // Vilka egna boningar som hänger ihop: { boningens id: grupp }, samma grupp = förbindelse. Räknas på servern (vyn: links)
@@ -718,15 +720,17 @@ export function cityLinks(state, seat) {
   return out;
 }
 const linksOf = (world, seat) => world.links ?? cityLinks(world, seat);
-// Avsändarens handelsvägar med active: resursen kommer fram (inte bruten, mottagaren finns kvar och resursen räcker)
+export const TRADE_START_RULES = 97;
+// Avsändarens handelsvägar med taken: resursen är i anspråk (inte bruten, mottagaren finns kvar och resursen räcker), och active: den
+// kommer fram (en ny väg är på väg första rundan)
 function sentTrades(world, city, techs) {
   if (!city.trades?.length) return [];
   const left = localResources(world, city, techs);
   return city.trades.map(t => {
     const there = (world.cities ?? []).some(c => c.id === t.to && c.owner === city.owner);
-    const active = there && !t.cut && (left[t.resource] ?? 0) > 0;
-    if (active) left[t.resource]--;
-    return { from: city.id, ...t, active };
+    const taken = there && !t.cut && (left[t.resource] ?? 0) > 0;
+    if (taken) left[t.resource]--;
+    return { from: city.id, ...t, taken, active: taken && !t.pending };
   });
 }
 // Alla handelsvägar till och från boningen. world = tillståndet eller ägarens vy
@@ -757,7 +761,7 @@ export function startTrade(state, seat, cityId, toId, resource) {
   const from = state.cities.find(c => c.id === cityId && c.owner === seat), to = state.cities.find(c => c.id === toId && c.owner === seat);
   const problem = tradeProblem(state, from, to, resource ?? "", playerTechs(state, seat));
   if (problem) throw new Error(problem);
-  const cities = state.cities.map(c => (c.id === cityId ? { ...c, trades: [...(c.trades ?? []), { to: toId, resource }] } : c));
+  const cities = state.cities.map(c => (c.id === cityId ? { ...c, trades: [...(c.trades ?? []), { to: toId, resource, ...(rulesAtLeast(state, TRADE_START_RULES) ? { pending: true } : {}) }] } : c));
   return { state: { ...state, cities }, event: { type: "trade_start", seat, payload: { cityId, toId, resource } } };
 }
 // Varför handelsvägen inte kan avslutas, eller null: mottagaren använder resursen. (Utrustning och byggnader står kvar fast resursen
@@ -785,7 +789,7 @@ function checkTrades(state, seat) {
   if (!state.cities.some(c => c.owner === seat && c.trades?.length)) return state;
   const links = cityLinks(state, seat);
   return { ...state, cities: state.cities.map(c => (c.owner !== seat || !c.trades?.length ? c
-    : withTrades(c, c.trades.filter(t => links[t.to] != null).map(({ to, resource }) => ({ to, resource, ...(links[to] !== links[c.id] ? { cut: true } : {}) }))))) };
+    : withTrades(c, c.trades.filter(t => links[t.to] != null).map(({ cut: _c, ...t }) => ({ ...t, ...(links[t.to] !== links[c.id] ? { cut: true } : {}) }))))) };
 }
 
 // ---- Boningens resurser (Gustafs beslut) ----
@@ -816,8 +820,8 @@ export function improvementCity(world, i) {
 // Boningens resurser med handeln inräknad: det den utvinner, utan det den skickar, med det den tar emot
 export function cityResources(world, city, techs = []) {
   const out = localResources(world, city, techs);
-  for (const t of cityTrades(world, city, techs)) if (t.active) {
-    if (t.to === city.id) out[t.resource] = (out[t.resource] ?? 0) + 1;
+  for (const t of cityTrades(world, city, techs)) if (t.taken) {
+    if (t.to === city.id) { if (t.active) out[t.resource] = (out[t.resource] ?? 0) + 1; }
     else if (!--out[t.resource]) delete out[t.resource];
   }
   return out;
@@ -874,7 +878,7 @@ export function cityResourceBalance(world, city, techs = []) {
   const total = cityResources(world, city, techs);
   const used = resourcesInUse(world.units ?? [], city, world.forts ?? world.map?.forts, world.bridges ?? world.map?.bridges);
   // det som skickas till en annan boning är boningens egna, i anspråk (Gustafs beslut 2026-12-23)
-  for (const t of cityTrades(world, city, techs)) if (t.active && t.from === city.id) {
+  for (const t of cityTrades(world, city, techs)) if (t.taken && t.from === city.id) {
     total[t.resource] = (total[t.resource] ?? 0) + 1;
     used[t.resource] = (used[t.resource] ?? 0) + 1;
   }
@@ -3199,6 +3203,9 @@ export function endTurn(state, seat) {
   }
   // förskansning blir klar när ägarens nästa tur börjar (Gustafs beslut 2026-12-04, tidigare vid turslut)
   next.units = next.units.map(u => (u.owner === p && u.fortify === "pending" ? { ...u, fortify: "done" } : u));
+  // nya handelsvägar är i gång när ägarens nästa tur börjat; den turens mat och produktion är redan räknad utan dem (regelversion 97)
+  next.cities = next.cities.map(c => (c.owner === p && c.trades?.some(t => t.pending && !t.cut)
+    ? { ...c, trades: c.trades.map(t => (t.cut ? t : (({ pending: _p, ...rest }) => rest)(t))) } : c));
   // sätet flyttar när ägarens nästa tur börjar, som förskansningen (Gustafs beslut 2026-12-06: tar en tur)
   if (next.cities.some(c => c.owner === p && c.capitalPending))
     next.cities = next.cities.map(c => (c.owner !== p ? c : (({ capital, capitalPending, ...rest }) => (c.capitalPending ? { ...rest, capital: true } : rest))(c)));

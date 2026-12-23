@@ -6,7 +6,7 @@
 //   Resurser:   vad boningen har
 //   Handel:     resurser till och från andra egna boningar (regelversion 94)
 // Fönstret ritas om från grunden varje gång (render); gameview.js håller reda på läget.
-import { FREE_BONUS_RULES, localResources, TRADE_RULES, cityTrades, tradableResources, tradeProblem, endTradeProblem, UNIT_CAP_RULES, maxUnits, cityUnits, unitRoomProblem, buildWaitsForRoom, buildIcon, onlyRests, unitHp, maxHp, cityResearch, PROJECTS, cityHarbor, BRIDGE_KINDS, BUILDABLE, BUILDINGS, BUILDING_LIST, PROJECT_LIST, isProject, buildInfo, cityClaims, EQUIPMENT, UNIT_TYPES, buildProblem, cityYields, cityFood, citySize, buildTurnsLeft, cityTiles, unitUpkeep, foundedUpkeep, FOUNDED_FOOD, UNIT_FOOD, FOOD_PER_SIZE, isCapital,
+import { TRADE_START_RULES, FREE_BONUS_RULES, localResources, TRADE_RULES, cityTrades, tradableResources, tradeProblem, endTradeProblem, UNIT_CAP_RULES, maxUnits, cityUnits, unitRoomProblem, buildWaitsForRoom, buildIcon, onlyRests, unitHp, maxHp, cityResearch, PROJECTS, cityHarbor, BRIDGE_KINDS, BUILDABLE, BUILDINGS, BUILDING_LIST, PROJECT_LIST, isProject, buildInfo, cityClaims, EQUIPMENT, UNIT_TYPES, buildProblem, cityYields, cityFood, citySize, buildTurnsLeft, cityTiles, unitUpkeep, foundedUpkeep, FOUNDED_FOOD, UNIT_FOOD, FOOD_PER_SIZE, isCapital,
   growthNeeded, growthOutlook, shrinkRounds, storeMax, buildExists, cityResourceBalance, bonusResources, buildResourceProblem, buildWaitsFor, resourceEffects, withoutBuildClaim, resourceProduction, sizeProduction, REPAIRS, wallWaits, wallWaitText, REPAIR_STEP_RULES, repairLeft, repairOf, wallOf, wallHp, wallMax, wallStrength, WALL_RULES, BUREAUCRACY, BUREAUCRACY_FLOOR, bureaucracyPer, bureaucracyFoodFloor, HARBOR_LINK_RULES, STORE_MAX, STORE_BIG, CITY_FOOD_RULES, cityFoodBonus } from "../shared/game.js";
 import { resourceInfo } from "../shared/resources.js";
 import { buildingShort } from "./unitinfo.js";
@@ -187,7 +187,7 @@ export function renderCityWindow(root, o) {
   // handelsvägarna till och från boningen (Gustafs önskemål 2026-12-23)
   const trades = trading ? cityTrades(world, city, techs) : [];
   const tradeCount = () => {
-    const n = el("span", trades.some(t => !t.active) ? "cw-lack" : "", String(trades.length));
+    const n = el("span", trades.some(t => !t.taken) ? "cw-lack" : "", String(trades.length));
     n.title = trades.length === 1 ? "1 handelsväg" : `${trades.length} handelsvägar`;
     return n;
   };
@@ -222,10 +222,11 @@ export function renderCityWindow(root, o) {
         const can = tradableResources(world, city, techs), mine = localResources(world, city, techs), list = el("div", "cw-facts");
         const kinds = [...new Set([...Object.keys(mine), ...sentTo(to).map(t => t.resource)])], hints = new Set();
         for (const r of kinds) {
-          const now = sentTo(to).filter(t => t.resource === r), stuck = now.filter(t => !t.active), name = resLabel(r).toLowerCase();
-          const why = stuck.length || !now.length ? null : endTradeProblem(world, now[0], techs);
+          const now = sentTo(to).filter(t => t.resource === r), stuck = now.filter(t => !t.taken), fresh = now.filter(t => t.taken && t.pending).length, name = resLabel(r).toLowerCase();
+          const why = now.some(t => !t.active) || !now.length ? null : endTradeProblem(world, now[0], techs);
           const row = el("div", "cw-row"), left = el("span", "cw-claim"), label = el("span", "cw-name");
           label.append(el("span", "", resLabel(r)), el("small", stuck.length ? "cw-lack" : "", stuck.length ? (stuck[0].cut ? "Står still: ingen förbindelse" : "Står still: resursen saknas") : can[r] ? `${can[r]} ${can[r] === 1 ? "ledig" : "lediga"} här` : "Ingen ledig här"));
+          if (fresh) label.append(el("small", "", `${fresh === now.length ? "" : `${fresh} `}på väg, framme nästa runda`));
           left.append(resPic(r), label);
           const step = (sign, text, off, end) => {
             const b = el("button", "cw-step", sign);
@@ -243,7 +244,7 @@ export function renderCityWindow(root, o) {
           row.append(left, side);
           list.append(row);
         }
-        if (kinds.length) body.append(list, ...[...hints].map(t => el("div", "cw-hint", t)), el("div", "cw-hint", `Välj med − och + hur många som ska skickas. Det som skickas är i anspråk${(o.rulesVersion ?? 1) >= FREE_BONUS_RULES ? "; är ingen ledig kvar ger resursen ingen produktionsbonus här" : ""}.`));
+        if (kinds.length) body.append(list, ...[...hints].map(t => el("div", "cw-hint", t)), el("div", "cw-hint", `Välj med − och + hur många som ska skickas.${(o.rulesVersion ?? 1) >= TRADE_START_RULES ? " Det tar en runda innan en ny handelsväg är i gång." : ""} Det som skickas är i anspråk${(o.rulesVersion ?? 1) >= FREE_BONUS_RULES ? "; är ingen ledig kvar ger resursen ingen produktionsbonus här" : ""}.`));
         else body.append(el("div", "cw-hint", "Boningen utvinner inga egna resurser än, så den har inget att skicka."));
       } else body.append(el("div", "cw-hint", "Ingen annan boning har förbindelse hit. Det som behövs är väg, flod eller hamnar."));
     }
@@ -252,7 +253,7 @@ export function renderCityWindow(root, o) {
       for (const t of got) {
         const row = el("div", "cw-row"), left = el("span", "cw-claim");
         left.append(resPic(t.resource), `1 ${resLabel(t.resource).toLowerCase()}`);
-        row.append(left, el("span", t.active ? "cw-muted" : "cw-lack", `från ${cityName(t.from)}${t.active ? "" : t.cut ? ", ingen förbindelse" : ", resursen saknas"}`));
+        row.append(left, el("span", t.taken ? "cw-muted" : "cw-lack", `från ${cityName(t.from)}${t.active ? "" : t.taken ? ", framme nästa runda" : t.cut ? ", ingen förbindelse" : ", resursen saknas"}`));
         list.append(row);
       }
       body.append(el("div", "cw-sub", "Tar emot"), list, el("div", "cw-hint", "Det ändras i den boning som skickar."));
@@ -262,7 +263,7 @@ export function renderCityWindow(root, o) {
     body.append(resourceHead(), resourceGrid());
     // skickat till andra boningar (regelversion 94): räknas som i anspråk, ändras i fliken Handel
     const away = new Map();
-    for (const t of trades) if (t.active && t.from === city.id) { const k = `${t.to} ${t.resource}`; away.set(k, { ...t, n: (away.get(k)?.n ?? 0) + 1 }); }
+    for (const t of trades) if (t.taken && t.from === city.id) { const k = `${t.to} ${t.resource}`; away.set(k, { ...t, n: (away.get(k)?.n ?? 0) + 1 }); }
     if (away.size) {
       const list = el("div", "cw-facts");
       for (const t of away.values()) {

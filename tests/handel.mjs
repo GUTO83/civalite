@@ -45,6 +45,21 @@ ok(prod(v(both, 96), 1) === prod(v(g, 96), 1) - 1 && prod(v(both, 96), 2) === pr
 ok(prod(v(claim(t, 2), 96), 2) === prod(v(g, 96), 2) && prod(v(claim(t, 2), 95), 2) === prod(v(g, 95), 2) + 1, "mottagaren använder det: ingen bonus, i version 95 kvar");
 ok(prod(v(claim(claim(g, 1), 1), 96), 1) === prod(v(g, 96), 1), "ett av två använt hemma");
 { const s = v(both, 96), after = endTurn(endTurn(s, 0).state, 1).state; ok(at(after, 1).production - (at(s, 1).production ?? 0) === prod(s, 1, 1), "turens slut räknar likadant"); }
+// regelversion 97 (Gustafs beslut 2026-12-23): en ny handelsväg tar en runda att sätta igång
+{
+  const step = s => endTurn(endTurn(s, 0).state, 1).state, made = (a, b, id) => at(b, id).production - (at(a, id).production ?? 0);
+  const g2 = v({ ...g, cities: g.cities.filter(c => c.id !== 3) }, 97);   // utan den lösa boningen: byråkratin skulle äta upp bonusen
+  const s0 = startTrade(startTrade(g2, 0, 1, 2, "wood").state, 0, 1, 2, "wood").state, s1 = step(s0), s2 = step(s1);
+  ok(at(s0, 1).trades.every(x => x.pending) && !at(startTrade(v(g, 96), 0, 1, 2, "wood").state, 1).trades[0].pending, "på väg, i version 96 direkt");
+  ok(bal(s0, 1) === '{"total":2,"used":2,"free":0}' && wood(s0, 2) === 0, "i anspråk hos avsändaren men inte framme");
+  ok(wood(s1, 2) === 2 && !at(s1, 1).trades.some(x => x.pending), "framme när nästa tur börjat");
+  // jämfört med samma rundor utan handel (boningarna växer under tiden): avsändaren tappar bonusen direkt, mottagaren får den rundan efter
+  const n0 = g2, n1 = step(n0), n2 = step(n1), diff = [[1, 0], [1, 1], [2, 0], [2, 1]].map(([id, k]) => made([s0, s1][k], [s1, s2][k], id) - made([n0, n1][k], [n1, n2][k], id));
+  ok(diff.join() === "-1,-1,0,1", `bonusen räknas från turen efter: ${diff}`);
+  ok(!("trades" in at(endTrade(endTrade(s0, 0, 1, 2, "wood").state, 0, 1, 2, "wood").state, 1)), "går att ångra direkt");
+  const cut = step({ ...s0, roads: {} }), again = step({ ...cut, roads: s0.roads });
+  ok(at(cut, 1).trades.every(x => x.cut && x.pending) && wood(cut, 1) === 2 && wood(again, 2) === 2, "bruten medan den är på väg");
+}
 // upptagen hos avsändaren: kan inte skickas
 const held = game({ cities: g.cities.map(c => (c.id === 1 ? { ...c, buildClaim: "wood" } : c)) });
 ok(tradableResources(held, at(held, 1), T).wood === 1, "bara lediga går att skicka");
