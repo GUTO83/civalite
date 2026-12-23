@@ -346,6 +346,7 @@
     50% { filter: drop-shadow(0 0 6px #ffd766); box-shadow: 0 0 16px 7px rgba(255, 215, 102, .55); } }
   @media (prefers-reduced-motion: reduce) { #cityMin .cw-min svg { animation: none; box-shadow: 0 0 12px 5px rgba(255, 215, 102, .45); } }
   .cw-unit { justify-content: flex-start; padding: 8px 14px; }
+  .cw-empty { display: grid; place-items: center; min-height: 56px; border: 1px dashed var(--line); border-radius: 12px; color: var(--muted); }
   .cw-unit .cw-name { flex: 1; text-align: left; }
   .cw-unit .cw-claim-icon svg { width: 26px; height: 26px; }
   .cw-tabs { display: flex; gap: 4px; padding: 0 16px; border-bottom: 1px solid var(--line); }
@@ -689,7 +690,7 @@
 </script>
 </head>
 <body>
-<div class="version" id="version">v0.809</div>
+<div class="version" id="version">v0.810</div>
 <section id="start" class="sea">
   <div class="start-inner">
     <svg id="startArt" class="art" role="img" aria-label="En ö med fält, skogar, kullar och berg"></svg>

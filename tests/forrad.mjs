@@ -67,7 +67,7 @@ for (let g = 0; g < 60; g++) {
   // andra ser inte vad enheten använder
   for (const u of playerView(st, 1).units) if ("uses" in u) leaks++;
   // allt trä i anspråk: kan inte väljas
-  const all = { ...st, currentSeat: 0, units: [...st.units, ...Array.from({ length: wood - 1 }, (_, k) => ({ ...made[0], id: 900 + k }))] };
+  const all = { ...st, rulesVersion: 92, currentSeat: 0, units: [...st.units, ...Array.from({ length: wood - 1 }, (_, k) => ({ ...made[0], id: 900 + k }))] };
   ok(cityResourceBalance(all, all.cities[0], START_TECHS).wood.free === 0, "inget trä ledigt");
   expectError(() => setCityBuild(all, 0, city.id, "testare"), "inget ledigt trä");
   // enheten dör: trät blir ledigt igen

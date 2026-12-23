@@ -45,7 +45,7 @@ for (let g = 0; g < 40; g++) {
   // (Gustafs beslut 2026-12-04: samlingen sker när ägarens nästa tur börjar, alltså när spelare 2 avslutat sin tur)
   res = endTurn(state, 0); events.push({ id: id++, ...res.event }); state = res.state;
   res = endTurn(state, 1); events.push({ id: id++, ...res.event }); state = { ...res.state, currentSeat: 1 };
-  const surplus1 = y.food - 2 - unitUpkeep(state.units, state.cities[0]);   // invånarna äter 2 mat per storlek och enheterna 1 var; storlek 1 behöver 15 för att växa
+  const surplus1 = y.food - 2 - unitUpkeep(state.units, state.cities[0], state.rulesVersion);   // invånarna äter 2 mat per storlek och enheterna 1 var före regelversion 93; storlek 1 behöver 15 för att växa
   // regelversion 5: överskottet fyller förrådet (högst STORE_MAX) först, resten går till tillväxten
   const toStore = Math.min(STORE_MAX, Math.max(0, surplus1)), rest = Math.max(0, surplus1) - toStore;
   const want = rest >= 15 ? rest - 15 : rest;

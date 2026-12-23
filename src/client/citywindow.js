@@ -5,7 +5,7 @@
 //   Produktion: pågående bygge med förlopp, och valen med kostnad och hur lång tid de tar
 //   Resurser:   vad boningen har (senare: föra över till andra boningar)
 // Fönstret ritas om från grunden varje gång (render); gameview.js håller reda på läget.
-import { buildIcon, onlyRests, unitHp, maxHp, cityResearch, PROJECTS, cityHarbor, BRIDGE_KINDS, BUILDABLE, BUILDINGS, BUILDING_LIST, PROJECT_LIST, isProject, buildInfo, cityClaims, EQUIPMENT, UNIT_TYPES, buildProblem, cityYields, cityFood, citySize, buildTurnsLeft, cityTiles, unitUpkeep, foundedUpkeep, FOUNDED_FOOD, UNIT_FOOD, FOOD_PER_SIZE, isCapital,
+import { UNIT_CAP_RULES, maxUnits, cityUnits, unitRoomProblem, buildWaitsForRoom, buildIcon, onlyRests, unitHp, maxHp, cityResearch, PROJECTS, cityHarbor, BRIDGE_KINDS, BUILDABLE, BUILDINGS, BUILDING_LIST, PROJECT_LIST, isProject, buildInfo, cityClaims, EQUIPMENT, UNIT_TYPES, buildProblem, cityYields, cityFood, citySize, buildTurnsLeft, cityTiles, unitUpkeep, foundedUpkeep, FOUNDED_FOOD, UNIT_FOOD, FOOD_PER_SIZE, isCapital,
   growthNeeded, growthOutlook, shrinkRounds, storeMax, buildExists, cityResourceBalance, cityResources, buildResourceProblem, buildWaitsFor, resourceEffects, withoutBuildClaim, resourceProduction, sizeProduction, REPAIRS, wallWaits, wallWaitText, REPAIR_STEP_RULES, repairLeft, repairOf, wallOf, wallHp, wallMax, wallStrength, WALL_RULES, BUREAUCRACY, BUREAUCRACY_FLOOR, bureaucracyPer, bureaucracyFoodFloor, HARBOR_LINK_RULES, STORE_MAX, STORE_BIG, CITY_FOOD_RULES, cityFoodBonus } from "../shared/game.js";
 import { resourceInfo } from "../shared/resources.js";
 import { buildingShort } from "./unitinfo.js";
@@ -160,7 +160,14 @@ export function renderCityWindow(root, o) {
     return grid;
   };
   const resourceHead = () => { const h = el("div", "cw-sub cw-reshead"); h.append(icon("resources"), el("span", "", "Resurser")); return h; };
-  const homeUnits = (o.units ?? []).filter(u => u.home === city.id && u.owner === city.owner);   // boningens enheter
+  const homeUnits = cityUnits(o.units, city);   // boningens enheter
+  // regelversion 93: antal/högsta antal (Gustafs önskemål 2026-12-23), rött om boningen har fler än den kan hålla
+  const unitCap = (o.rulesVersion ?? 1) >= UNIT_CAP_RULES ? maxUnits(city) : null;
+  const unitCount = () => {
+    const n = el("span", unitCap != null && homeUnits.length > unitCap ? "cw-lack" : "", unitCap != null ? `${homeUnits.length}/${unitCap}` : String(homeUnits.length));
+    if (unitCap != null) n.title = `${homeUnits.length} av högst ${unitCap} enheter`;
+    return n;
+  };
   const stock = city.production ?? 0;
   const science = cityResearch(city, speed, loose, o.rulesVersion ?? 1);   // boningens del av forskningen
   if (tab === "resources") {
@@ -209,7 +216,7 @@ export function renderCityWindow(root, o) {
     const grid = gridOf(map), mine = homeUnits;
     const head = el("div", "cw-facts"), row = el("div", "cw-row"), title = el("span", "amount");
     title.append(icon("units"), el("span", "", "Enheter"));
-    row.append(title, el("span", "", String(mine.length)));
+    row.append(title, unitCount());
     head.append(row);
     body.append(head);
     const list = el("div", "cw-choices");
@@ -223,8 +230,11 @@ export function renderCityWindow(root, o) {
       b.addEventListener("click", () => o.onUnit?.(u.id));
       list.append(b);
     }
-    body.append(mine.length ? list : el("div", "cw-hint", "Inga enheter har boningen som hemboning."));
+    // en tom rad för varje enhet boningen har plats för (Gustafs önskemål 2026-12-23)
+    for (let k = mine.length; k < (unitCap ?? 0); k++) list.append(el("div", "cw-empty", "Ledig plats"));
+    body.append(list.childElementCount ? list : el("div", "cw-hint", "Inga enheter har boningen som hemboning."));
     if (mine.length) body.append(el("div", "cw-hint", "Tryck på en enhet för att visa den på kartan."));
+    if (unitCap != null) body.append(el("div", "cw-hint", `${mine.length > unitCap ? "Boningen har fler enheter än den kan hålla. De får vara kvar, men den kan inte få nya. " : ""}Plats för en enhet till vid storlek ${2 * unitCap - 3}.`));
   } else if (tab === "research") {
     // bara vad boningen bidrar med: teknologierna hör till civilisationen, inte till en boning (Gustafs beslut 2026-12-23)
     const facts = el("div", "cw-facts"), title = el("span", "amount");
@@ -270,10 +280,11 @@ export function renderCityWindow(root, o) {
       const steps = REPAIRS[city.build] && (o.rulesVersion ?? 1) >= REPAIR_STEP_RULES;   // muren lagas drag för drag: visa dess hälsa
       // saknas resursen blir bygget inte klart: säg det i stället för att visa rundor (Gustafs beslut 2026-12-22)
       const waitsFor = buildWaitsFor({ map, units: o.units ?? [], cities: o.cities }, city, o.techs ?? []);
+      const noRoom = !waitsFor && buildWaitsForRoom(o, city);   // full boning (regelversion 93)
       const resName = waitsFor ? (resourceInfo(waitsFor)?.name ?? waitsFor).toLowerCase() : "";
       const top = el("div", "cw-row");
       top.append(el("b", "", REPAIRS[city.build]?.doing ?? `Bygger ${buildInfo(city.build).name.toLowerCase()}`),
-        waitsFor ? el("span", "cw-lack", `Väntar på 1 ${resName}`) : watch(buildTurnsLeft(map, city, speed, o.blocked, res, o.rulesVersion ?? 1, loose)));
+        waitsFor ? el("span", "cw-lack", `Väntar på 1 ${resName}`) : noRoom ? el("span", "cw-lack", "Väntar på plats") : watch(buildTurnsLeft(map, city, speed, o.blocked, res, o.rulesVersion ?? 1, loose)));
       const bar = el("div", "cw-bar");
       const fill = el("i");
       fill.style.width = `${Math.min(100, (steps ? wallHp(city) / wallMax(city) : stock / cost) * 100)}%`;
@@ -282,6 +293,7 @@ export function renderCityWindow(root, o) {
       nums.append(steps ? el("span", "", `Hälsa ${wallHp(city)} av ${wallMax(city)} · ${num(repairLeft(city))} produktion kvar`) : amount("production", `${num(Math.min(stock, cost))} av ${cost}`), el("span", "", `+${num(y.production)} per runda`));
       now.append(top, bar, nums);
       if (waitsFor) now.append(el("div", "cw-hint", `Boningen har inte längre någon ledig resurs av den sort bygget kräver (${resName}). Bygget blir klart först när den får 1 ${resName} igen; produktionen sparas.`));
+      if (noRoom) now.append(el("div", "cw-hint", `${unitRoomProblem(o, city)}. Bygget blir klart först när det finns plats; produktionen sparas.`));
       // avbryta bygget och inte bygga något alls (Gustafs önskemål 2026-12-11)
       if (myTurn) {
         const stop = el("button", "cw-stop", "Avbryt bygget");
@@ -306,9 +318,10 @@ export function renderCityWindow(root, o) {
         const info = buildInfo(type);
         const lack = city.build === type ? null : buildResourceProblem(type, balance);   // saknar en resurs
         const waits = city.build !== type && wallWaits(city, type, o.rulesVersion ?? 1);   // nyss anfallen: inget arbete på muren
-        const row = el("button", "cw-choice" + (city.build === type ? " on" : "") + (lack || waits ? " locked" : ""));
+        const full = city.build !== type && UNIT_TYPES[type] && !!unitRoomProblem(o, city);   // ingen plats för fler enheter
+        const row = el("button", "cw-choice" + (city.build === type ? " on" : "") + (lack || waits || full ? " locked" : ""));
         row.type = "button";
-        row.disabled = !myTurn || !!lack || waits;
+        row.disabled = !myTurn || !!lack || waits || full;
         const name = el("span", "cw-name"), building = REPAIRS[type]?.repairs ?? (BUILDINGS[type] ? type : null);
         name.append(el("span", "", info.name));
         if (building && !REPAIRS[type]) name.append(el("small", "", buildingShort(building, o, city.owner)));   // vad byggnaden ger (Gustafs önskemål 2026-12-23)
@@ -341,6 +354,7 @@ export function renderCityWindow(root, o) {
       return list;
     };
     body.append(el("div", "cw-sub", "Enheter"), choices(BUILDABLE));
+    if (unitRoomProblem(o, city)) body.append(el("div", "cw-hint", `${unitRoomProblem(o, city)}. Upplös eller överlåt en enhet, eller låt boningen växa.`));
     body.append(el("div", "cw-sub", "Byggnader"));
     const buildings = BUILDING_LIST.filter(b => !(city.buildings ?? []).includes(b) && buildExists(b, o));   // o.rulesVersion: spelets regelversion
     const canBuild = buildings.filter(b => !buildProblem(b, o.techs ?? [], o));
@@ -471,7 +485,7 @@ export function renderCityWindow(root, o) {
     // hur många enheter som har boningen som hemboning, mellan Mat och Produktion (Gustafs önskemål 2026-12-23)
     const unitRow = hint("units", "cw-row"), unitTitle = el("span", "amount");
     unitTitle.append(icon("units"), el("span", "", "Enheter"));
-    unitRow.append(unitTitle, el("span", "", String(homeUnits.length)));
+    unitRow.append(unitTitle, unitCount());
     facts.append(unitRow, prodRow);   // uppdelningen (varav …) står i fliken Produktion (Gustafs önskemål 2026-12-23)
     const sciRow = hint("research", "cw-row"), sciTitle = el("span", "amount");   // boningens forskning (Gustafs önskemål 2026-12-23)
     sciTitle.append(icon("research"), el("span", "", "Forskning"));
@@ -580,8 +594,8 @@ function consumptionText(city, o, unitFood, daughterFood, bureaucracy = 0) {
   const daughters = (o.cities ?? []).filter(c => c.founder === city.id && c.owner === city.owner);
   if (daughterFood) lines.push(`• Boningar som dess bosättare anlagt: ${daughterFood} (${FOUNDED_FOOD} var: ${daughters.map(c => c.name).join(", ")})`);
   if (bureaucracy) lines.push(`• Byråkrati: ${num(bureaucracy)} (${looseNames(o)} saknar förbindelse med sätet)`);
-  lines.push("", "Så kan du minska bristen:", ...(bureaucracy ? [`• Knyt samman boningarna med sätet med ${(o.rulesVersion ?? 1) >= HARBOR_LINK_RULES ? "väg, flod eller hamnar" : "väg eller flod"}.`] : []), "• Upplös enheter du inte behöver.",
-    "• Överlåt en enhet till en annan egen boning (ställ den inom dess gräns; inte bosättare).",
+  lines.push("", "Så kan du minska bristen:", ...(bureaucracy ? [`• Knyt samman boningarna med sätet med ${(o.rulesVersion ?? 1) >= HARBOR_LINK_RULES ? "väg, flod eller hamnar" : "väg eller flod"}.`] : []), ...(unitFood ? ["• Upplös enheter du inte behöver.",
+    "• Överlåt en enhet till en annan egen boning (ställ den inom dess gräns; inte bosättare)."] : []),
     "• Utöka gränsen till rutor som ger mycket mat när boningen får utöka den.",
     "• Förädla vilt och vete inom gränsen (+1 mat var).",
     "• Välj projektet Samla mat (+2 mat per runda).");

@@ -1,6 +1,6 @@
 // Fakta om en enhet eller byggnad i rutan vid dubbelklick på kartan och vid infosymbolen i boningens fönster (Gustafs önskemål 2026-12-23): dess egenskaper, och vad en sådan enhet kan göra.
 // Inget om turen just nu: rörelsepoängen som är kvar står i den lilla inforutan. Texterna ska följa reglerna i src/shared/.
-import { UNIT_TYPES, EQUIPMENT, FORTIFY_BONUS, UNIT_SIGHT, UNIT_FOOD, CITY_MIN_DIST, IMPROVE_ROUNDS, ROAD_ROUNDS, isRanged, maxHp, unitHp, maxMoves,
+import { UNIT_TYPES, UNIT_CAP_RULES, EQUIPMENT, FORTIFY_BONUS, UNIT_SIGHT, UNIT_FOOD, CITY_MIN_DIST, IMPROVE_ROUNDS, ROAD_ROUNDS, isRanged, maxHp, unitHp, maxMoves,
   unitStrength, unitRangedStrength, BUILDINGS, WALLS, WALL_RULES, REPAIR_STEP_RULES, CITY_FOOD_RULES, STORE_MAX, STORE_BIG, wallMax, wallStrength } from "../shared/game.js";
 import { resourceInfo } from "../shared/resources.js";
 
@@ -14,7 +14,7 @@ export function unitStats(unit, pv) {
   if ((pv.rulesVersion ?? 1) >= 49) out.push(["Ser", `${UNIT_SIGHT} rutor`]);
   const gear = Object.entries(unit.gear ?? {}).filter(([g, v]) => v?.ready && EQUIPMENT[g]).map(([g]) => EQUIPMENT[g].name);
   if (gear.length) out.push(["Utrustning", gear.join(", ")]);
-  if (unit.home != null) out.push(["Kostar hemboningen", `${UNIT_FOOD} mat per runda`]);
+  if (unit.home != null && (pv.rulesVersion ?? 1) < UNIT_CAP_RULES) out.push(["Kostar hemboningen", `${UNIT_FOOD} mat per runda`]);
   return out;
 }
 

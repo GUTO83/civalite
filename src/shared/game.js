@@ -193,7 +193,10 @@ import { GAME_TEMPOS } from "./players.js";
 //      första steg med alla poäng kvar (Gustafs önskemål 2026-12-15; version 28: som andra steg)
 //  28: en boning som anläggs av en bosättare med hemboning kostar den hemboningen FOUNDED_FOOD (2) mat per runda så länge båda
 //      har samma ägare (city.founder), och en bosättare kan inte överlåtas till en annan boning (Gustafs beslut 2026-12-15)
-export const RULES_VERSION = 92;
+//  93: enheter kostar ingen mat (unitUpkeep); i stället håller en boning högst 3 enheter vid storlek 1, 4 vid 3, 5 vid 5 och så
+//      vidare (maxUnits). Full boning kan inte börja bygga eller ta emot en enhet, och ett pågående bygge väntar; enheter över
+//      taket får vara kvar. Vid svält försvinner inga enheter, boningen krymper (Gustafs beslut 2026-12-23; version 92: 1 mat var)
+export const RULES_VERSION = 93;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const UNIT_SIGHT = 2;   // pjäser från regelversion 49 (Gustafs beslut 2026-12-18); boningar ser fortfarande SIGHT
@@ -601,8 +604,20 @@ export function feedCity(city, surplus, hasUnits) {
 // hemboning (startenheterna) kostar inget.
 export const UNIT_FOOD = 1;
 // rules: spelets regelversion; i 44–50 kostar sjöenheter ingen mat, annars 1 som andra (Gustafs beslut 2026-12-18)
-export const unitUpkeep = (units, city, rules = 1) => (units ?? [])
-  .filter(u => u.home === city.id && u.owner === city.owner && !(rules >= 44 && rules < 51 && UNIT_TYPES[u.type]?.naval)).length * UNIT_FOOD;
+export const unitUpkeep = (units, city, rules = 1) => (rules >= UNIT_CAP_RULES ? 0 : (units ?? [])
+  .filter(u => u.home === city.id && u.owner === city.owner && !(rules >= 44 && rules < 51 && UNIT_TYPES[u.type]?.naval)).length * UNIT_FOOD);
+// Regelversion 93 (Gustafs beslut 2026-12-23): högsta antal enheter efter boningens storlek: 3 vid storlek 1, sedan en till vid 3, 5, 7 …
+export const UNIT_CAP_RULES = 93;
+export const maxUnits = city => 3 + Math.floor((citySize(city) - 1) / 2);
+export const cityUnits = (units, city) => (units ?? []).filter(u => u.home === city.id && u.owner === city.owner);
+// Varför boningen inte kan få en enhet till, eller null. world: spelet eller ägarens vy (units, rulesVersion)
+export function unitRoomProblem(world, city) {
+  if (!rulesAtLeast(world, UNIT_CAP_RULES)) return null;
+  const n = cityUnits(world.units, city).length, max = maxUnits(city);
+  return n >= max ? `${city.name} håller redan ${n} av högst ${max} enheter` : null;
+}
+// Står det pågående bygget av en enhet still för att boningen är full?
+export const buildWaitsForRoom = (world, city) => !!UNIT_TYPES[city.build] && !!unitRoomProblem(world, city);
 // Regelversion 28 (Gustafs beslut 2026-12-15): varje boning som anlagts av en bosättare från boningen (city.founder) kostar
 // den FOUNDED_FOOD mat per runda, för alltid, så länge båda har samma ägare. city.founder sätts bara från version 28.
 export const FOUNDED_FOOD = 2;
@@ -862,7 +877,7 @@ export function transferProblem(world, unit, cityId) {
   // regelversion 28 (Gustafs beslut 2026-12-15): bosättaren hör till boningen som byggde den
   if (unit.type === "settler" && rulesAtLeast(world, 28)) return "En bosättare kan inte överlåtas";
   if (!cityTerritory(world.map, city).includes(gridOf(world.map).index(unit.q, unit.r))) return `Enheten måste stå inom ${city.name}s gräns`;
-  return null;
+  return unitRoomProblem(world, city);
 }
 // De egna boningar enheten kan överlåtas till där den står
 export const transferTargets = (world, unit) => (world.cities ?? []).filter(c => !transferProblem(world, unit, c.id));
@@ -1696,7 +1711,7 @@ export function growthOutlook(map, city, speed = 1, resources = null, blocked = 
 
 // Rundor tills boningen krymper av matbrist när förrådet räknas med, eller null om den inte gör det (inget underskott, eller storlek 1).
 // Som i feedCity utan enheter: förrådet tar slut, sedan en varningstur, sedan krymper boningen. Att enheter i dag försvinner före
-// räknas inte med (Gustafs önskemål 2026-12-23: enheterna ska snart inte kosta mat).
+// räknas inte med (Gustafs önskemål 2026-12-23); från regelversion 93 försvinner inga enheter.
 export function shrinkRounds(city, surplus) {
   if (surplus >= 0 || citySize(city) <= 1) return null;
   if (city.store == null) return Math.floor((city.food ?? 0) / -surplus) + 1;   // före regelversion 5: inget förråd
@@ -1826,6 +1841,8 @@ export function setCityBuild(state, seat, cityId, build) {
   // det egna pågående byggets anspråk släpps när man byter, så det räknas som ledigt här
   const lack = build != null ? buildResourceProblem(build, cityResourceBalance(state, withoutBuildClaim(city), playerTechs(state, seat))) : null;
   if (lack) throw new Error(lack);
+  const full = UNIT_TYPES[build] && city.build !== build ? unitRoomProblem(state, city) : null;
+  if (full) throw new Error(full);
   // byter man eller avbryter ett pågående bygge går produktionen förlorad och nästa bygge börjar från noll
   // (Gustafs beslut 2026-12-05); väljer man något när boningen inte bygger något finns produktionen kvar
   const reset = city.build != null && city.build !== (build ?? null);
@@ -2893,7 +2910,7 @@ export function endTurn(state, seat) {
     let grown;
     if (rulesAtLeast(state, 5)) {
       const homed = next.units.filter(u => u.home === c.id && u.owner === c.owner);
-      const { dies, shrank, starving, ...fed } = feedCity(c, surplus, homed.length > 0);
+      const { dies, shrank, starving, ...fed } = feedCity(c, surplus, homed.length > 0 && !rulesAtLeast(state, UNIT_CAP_RULES));   // regelversion 93: enheter svälter inte
       if (dies) {
         const victim = homed[(((state.turn ?? 0) * 7919 + c.id * 104729 + (state.decoSalt ?? 0)) >>> 0) % homed.length];
         next.units = next.units.filter(u => u.id !== victim.id);
@@ -2935,6 +2952,10 @@ export function endTurn(state, seat) {
     if (lacks && !c.lacking) stalled.push({ cityId: c.id, name: c.name, build: city.build, resource: buildInfo(city.build).needs });
     else if (!lacks && paused && city.build) stalled.push({ cityId: c.id, name: c.name, build: city.build, attacked: true });
     if (lacks) city.lacking = true; else delete city.lacking;
+    // regelversion 93: full boning – en enhet blir inte klar förrän det finns plats; en ruta till ägaren när väntan börjar
+    const crowded = buildWaitsForRoom(next, city);
+    if (crowded && !lacks && !c.crowded) stalled.push({ cityId: c.id, name: c.name, build: city.build, full: true });
+    if (crowded) city.crowded = true; else delete city.crowded;
     if (REPAIRS[city.build]) {   // muren lagad: full hälsa igen
       if (rulesAtLeast(state, REPAIR_STEP_RULES)) {
         if (!paused) city = repairWall(city);
@@ -2953,7 +2974,7 @@ export function endTurn(state, seat) {
       city = { ...withoutBuildClaim(city), buildings: [...(city.buildings ?? []).filter(b => b !== old), city.build], production: leftover(), build: null,
         ...(old && city.buildingLoss ? { buildingLoss: loss } : {}) };
       if (WALLS.includes(built.at(-1).building)) { const { wallHp: _hp, wallHit: _hit, ...whole } = city; city = whole; }   // en ny mur är hel
-    } else if (cost != null && city.production >= cost && !lacks) {
+    } else if (cost != null && city.production >= cost && !lacks && !crowded) {
       // ett skepp byggs i boningens hamn (Gustafs beslut 2026-12-16); utan hamn (eller med något i vägen) väntar det
       const at = UNIT_TYPES[city.build]?.naval ? harborSpot(next, city) : placeForNewUnit(next, city, city.build);
       if (at) {
@@ -3135,7 +3156,7 @@ export function endTurn(state, seat) {
 //    | { id, seat, type: "captured", name, choice }   (bara till den som förlorade boningen)
 //    | { id, seat, type: "resigned", kicked? }   (en spelare har gett upp eller kickats)
 //    | { id, seat, type: "improved", resource, city, tile }   (egen arbetare har förädlat klart en ruta)
-//    | { id, seat, type: "stalled", name, build, resource? | attacked? }   (eget bygge står still)
+//    | { id, seat, type: "stalled", name, build, resource? | attacked? | full? }   (eget bygge står still)
 //    | { id, seat, type: "pillaged", resource, at }   (bara till ägaren av den förstörda utvinningen; seat = den som förstörde)
 //    | { id, seat, type: "razing", ...(p.unitType ? { unitType: p.unitType } : {}), resource, at }     (bara till ägaren: en figur har börjat bränna utvinningen)
 //    | { id, seat, type: "attack", attacker, at, defender, civilians, attackerDied, defenderDied, moved, yourDamage?, dealtDamage? }].
@@ -3171,7 +3192,7 @@ export function replayFor(events, seat) {
       // ett bygge som avbröts när förutsättningen försvann (regelversion 72)
       if (p.nextSeat === seat) for (const x of p.cancelled ?? []) out.push({ id: e.id, seat: e.seat, type: "cancelled", name: x.name, build: x.build, why: x.why, lost: !!x.lost });
       // ett bygge som står still: en resurs saknas eller boningen har anfallits (Gustafs önskemål 2026-12-22)
-      if (p.nextSeat === seat) for (const x of p.stalled ?? []) out.push({ id: e.id, seat: e.seat, type: "stalled", name: x.name, build: x.build, ...(x.attacked ? { attacked: true } : { resource: x.resource }) });
+      if (p.nextSeat === seat) for (const x of p.stalled ?? []) out.push({ id: e.id, seat: e.seat, type: "stalled", name: x.name, build: x.build, ...(x.attacked ? { attacked: true } : x.full ? { full: true } : { resource: x.resource }) });
       if (p.nextSeat === seat) for (const x of p.starved ?? []) out.push({ id: e.id, seat: e.seat, type: "starved", name: x.name, unitType: x.unitType ?? null, shrank: !!x.shrank });
       // en förstörelse som blev klar: ägaren får veta det (Gustafs önskemål 2026-12-07; den förstörande är nextSeat)
       for (const x of p.razed ?? []) if (x.kind === "improvement" && x.owner === seat) razedNote(e, x);

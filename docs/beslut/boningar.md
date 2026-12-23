@@ -244,3 +244,9 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-22 (v0.765): en ruta när turen börjar om ett bygge står still (`stalled` i turslutets händelse): när det börjar vänta på en
   resurs (en gång, `city.lacking`), och varje gång ett murbygge eller en reparation står still efter ett anfall. Inga regler ändras, så det gäller alla spel.
 - Gustafs beslut 2026-12-23 (v0.802, regelversion 92): en bergsruta innanför gränsen ger +1 produktion, även utan flod (`laterProduction` i terrain.js, `tileYields`). Alla pågående spel lyfts till 92.
+- Gustafs beslut 2026-12-23 (v0.810, regelversion 93, ändrar v0.220): enheter kostar ingen mat. I stället håller en boning ett högsta antal enheter
+  efter storlek (`maxUnits`): 3 vid storlek 1, 4 vid 3, 5 vid 5. Alla enheter med boningen som hemboning räknas, även arbetare, bosättare och skepp.
+  Översikt och fliken Enheter visar antal/högsta antal, och Enheter har en tom rad per ledig plats.
+  Claudes val: fortsätter med en till vid 7, 9 …; en full boning kan inte börja bygga en enhet eller få en överlåten (`unitRoomProblem`); blir den full
+  under ett bygge väntar bygget med sparad produktion och ägaren får en ruta en gång (`city.crowded`); enheter över taket (boningen krympte, eller
+  enheter från en förlorad boning) får vara kvar; vid svält försvinner inga enheter, boningen krymper efter varningsturen.

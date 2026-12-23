@@ -74,6 +74,7 @@ for (let g = 0; g < 20 && games < 10; g++) {
 // hela turer i regelversion 5: förrådet töms, en varningstur, sedan en enhet per tur
 for (let g = 0; g < 20; g++) {
   let state = createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 3300 + g });
+  state = { ...state, rulesVersion: 92 };   // från 93 kostar enheter ingen mat (enhetstak.mjs)
   if (state.rulesVersion < 5) { bad++; break; }
   const settler = state.units.find(u => u.owner === 0 && u.type === "settler");
   state = foundCity(state, 0, settler.id).state;

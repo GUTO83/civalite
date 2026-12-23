@@ -14,7 +14,7 @@ import { buildBorders, disposeBorders } from "./render/borders.js";
 import { setLoop, playOnce, updateMotions } from "./render/motions.js";
 import { sleep, glide, stepTo, lunge, shoot, growIn, point, tween } from "./render/animate.js";
 import { extractableTiles, reachableTiles, movesLeft, maxMoves, moveStatus, newUnit, UNIT_TYPES, tileYields, tileMoveCost, hasRiver, hasFreshWater,
-  foundCityProblem, cityYields, cityTerritory, borderOwners, citySize, CITY_NAME_MAX, buildTurnsLeft, buildWaitsFor, speedFactor,
+  foundCityProblem, cityYields, cityTerritory, borderOwners, citySize, CITY_NAME_MAX, buildTurnsLeft, buildWaitsFor, buildWaitsForRoom, speedFactor,
   improveProblem, IMPROVE_ROUNDS, researchPerRound, maxHp, unitHp, isFortified, isResting, onlyRests, fortifyProblem, fortifiesAtOnce, canAct, FORTIFY_BONUS, EQUIPMENT, equipTech, equipProblem, transferTargets, unitStrength, unitRangedStrength, unitHomeCity, resourcesOnTile,
   theUnit, theUnitCap, REPAIR_STEP_RULES, WALL_RULES, wallOf, wallHp, wallMax, wallStrength, BUILDINGS as WALL_INFO, REPAIRS, BARE_CENTER_RULES, freshWaterFood, HARBOR_LINK_RULES, BUREAUCRACY, bureaucracyPer, BUREAUCRACY_RULES, roadProblem, hasRoad, rulesAtLeast, unitBusy, enemyZocTiles, ROAD_ROUNDS, BUILDABLE, buildIcon, buildRequires, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, buildInfo, fortProblem, FORT_ROUNDS, bridgeProblem, destroyFortProblem, razeRelationRisks, improvementOwner, moveRelationRisks, attackRelationRisks, pillageProblem, pillageRelationRisks, isRanged, RELATION_NAMES, diplomacyChoices, diplomacyChoice, diplomacyDelayed, hasPassage, enemyOccupied, isCapital, foundRelationRisks, expandRelationRisks, improvementCity, cityResources, cityFood, unitUpkeep, foundedUpkeep, harborProblem, HARBOR_ROUNDS, destroyHarborProblem, harborShore, harborShores, harborOwner, replacedWall, BUILDINGS, FORT_KINDS, fortKind, BRIDGE_KINDS, bridgeKind } from "../shared/game.js";
 import { attackTargets, predictAttack, predictWall, shooterAt, landerAt, deckArcher, deckFighter, deckChoice, DECK_ATTACK } from "../shared/combat.js";
@@ -378,6 +378,7 @@ function announceDiplomacy() {
       const what = (buildInfo(e.build)?.name ?? e.build).toLowerCase(), res = (resourceInfo(e.resource)?.name ?? e.resource ?? "").toLowerCase();
       if (e.attacked) showNotice(`${e.name} har anfallits`, REPAIRS[e.build] ? "Reparationen av muren står still den här rundan. Den fortsätter nästa runda, om boningen inte anfalls igen."
         : `Bygget av ${what} står still den här rundan. Det fortsätter nästa runda, om boningen inte anfalls igen.`);
+      else if (e.full) showNotice(`${e.name} har inte plats för fler enheter`, `Bygget av ${what} blir klart först när boningen har plats: när den har vuxit, eller när en av dess enheter upplöses, förbrukas eller överlåts. Produktionen sparas så länge, men går förlorad om du byter bygge.`);
       else showNotice(`Bygget i ${e.name} väntar på ${res}`, `Boningen har inte längre någon ledig resurs av den sort som ${what} kräver (${res}). Bygget blir klart först när boningen får 1 ${res} igen. Produktionen sparas så länge, men går förlorad om du byter bygge.`);
       continue;
     }
@@ -1169,7 +1170,7 @@ function drawHud() {
     warnings.push({ text: `${c.name} producerar inget`, todo: true, open: () => { openCityProduction(c, true); } });
   for (const c of pv.cities.filter(c => c.owner === seat && c.expand > 0))
     warnings.push({ text: `${c.name} kan utöka sin gräns`, open: () => { startExpand(c); } });
-  // brist på mat (Gustafs beslut 2026-12-06): består den när nästa tur börjar försvinner en enhet eller boningen krymper
+  // brist på mat (Gustafs beslut 2026-12-06): består den försvinner en enhet (före regelversion 93) eller krymper boningen
   for (const c of pv.cities.filter(c => c.owner === seat)) {
     const res = cityResources({ map: pv.map, cities: pv.cities }, c, pv.techs ?? []);
     const { surplus } = cityFood(pv.map, c, speed(), res, enemyTiles(), unitUpkeep(pv.units, c, pv.rulesVersion ?? 1) + foundedUpkeep(pv.cities, c, pv.rulesVersion ?? 1), pv.loose?.length, pv.rulesVersion ?? 1);
@@ -1718,7 +1719,7 @@ function transferControls(unit) {
   const { view: pv } = shown.data;
   const out = [];
   // överlåta till en annan egen boning vars gräns enheten står inom (Gustafs beslut 2026-12-04; alla enheter och tar draget 2026-12-05)
-  if (myTurn()) for (const c of transferTargets({ map: pv.map, cities: pv.cities, rulesVersion: pv.rulesVersion }, unit)) {
+  if (myTurn()) for (const c of transferTargets({ map: pv.map, cities: pv.cities, units: pv.units, rulesVersion: pv.rulesVersion }, unit)) {
     const btn = Object.assign(document.createElement("button"), { type: "button", className: "primary", textContent: `Överlåt till ${c.name}` });
     btn.addEventListener("click", () => {
       if (!actions || replaying || walking) return;
@@ -1819,7 +1820,7 @@ function buildStatus(city) {
   const pv = shown.data.view;
   const n = buildTurnsLeft(pv.map, city, speed(), enemyTiles(), cityResources({ map: pv.map, cities: pv.cities }, city, pv.techs ?? []), pv.rulesVersion ?? 1, pv.loose?.length);
   const waitsFor = buildWaitsFor({ map: pv.map, units: pv.units, cities: pv.cities }, city, pv.techs ?? []);
-  const when = waitsFor ? `väntar på 1 ${(resourceInfo(waitsFor)?.name ?? waitsFor).toLowerCase()}` : n == null ? "ingen produktion" : n === 1 ? "klar när din nästa tur börjar" : `klar om ${n} rundor`;
+  const when = waitsFor ? `väntar på 1 ${(resourceInfo(waitsFor)?.name ?? waitsFor).toLowerCase()}` : buildWaitsForRoom(pv, city) ? "väntar på plats" : n == null ? "ingen produktion" : n === 1 ? "klar när din nästa tur börjar" : `klar om ${n} rundor`;
   return `${REPAIRS[city.build]?.doing.toLowerCase() ?? `bygger ${(buildInfo(city.build)?.name ?? city.build).toLowerCase()}`}, ${when}`;
 }
 
