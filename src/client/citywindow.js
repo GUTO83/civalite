@@ -104,7 +104,9 @@ export function renderCityWindow(root, o) {
   const tabs = el("div", "cw-tabs");
   tabs.setAttribute("role", "tablist");
   for (const [id, label] of [["overview", "Översikt"], ["food", "Mat"], ["production", "Produktion"], ["research", "Forskning"], ["resources", "Resurser"]]) {
-    const b = el("button", id === tab ? "on" : "", label);
+    // symbolen i stället för namnet, utom för Översikt som ingen symbol har (Gustafs önskemål 2026-12-23)
+    const kind = id === "overview" ? null : id, b = el("button", id === tab ? "on" : "", kind ? "" : label);
+    if (kind) { b.append(icon(kind)); b.title = label; b.setAttribute("aria-label", label); }
     b.type = "button";
     b.setAttribute("role", "tab");
     b.setAttribute("aria-selected", String(id === tab));
@@ -144,11 +146,12 @@ export function renderCityWindow(root, o) {
     }
     return grid;
   };
+  const resourceHead = () => { const h = el("div", "cw-sub cw-reshead"); h.append(icon("resources"), el("span", "", "Resurser")); return h; };
   const stock = city.production ?? 0;
   const science = cityResearch(city, speed, loose, o.rulesVersion ?? 1);   // boningens del av forskningen
   if (tab === "resources") {
     // Senare: föra över resurser till andra boningar (Gustafs beslut 2026-12-03); än så länge bara vad boningen har
-    body.append(resourceGrid());
+    body.append(resourceHead(), resourceGrid());
     // det som tagit resurserna i anspråk, med Återkalla (Gustafs beslut 2026-12-05)
     const claims = cityClaims({ map, units: o.units ?? [] }, city);
     if (claims.length) {
@@ -446,9 +449,7 @@ export function renderCityWindow(root, o) {
     grows.setAttribute("aria-label", grows.title);
     foodRow.append(foodBox, grows);
     body.append(foodRow, facts);
-    const resHead = el("div", "cw-sub cw-reshead");
-    resHead.append(icon("resources"), el("span", "", "Resurser"));
-    body.append(resHead, resourceGrid());
+    body.append(resourceHead(), resourceGrid());
     // byggnaderna, en per rad; tryck: vad den gör (Gustafs önskemål 2026-12-21)
     if (city.buildings?.length) {
       body.append(el("div", "cw-sub", "Byggnader"));
