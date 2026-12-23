@@ -102,7 +102,7 @@ export function openSettings() {
   const canResign = d.game.status === "active" && !d.view.eliminated?.includes(d.seat) && !replaying;
   const main = () => {
     // när rundan får avslutas (Gustafs önskemål 2026-12-12); trycket växlar läget
-    const endLabel = () => endTurnWhenDone() ? "När allt som kan göras har gåtts igenom" : "Oavsett om det finns saker att göra";
+    const endLabel = () => endTurnWhenDone() ? "Allt som kan göras har gåtts igenom" : "Oavsett om det finns saker att göra";
     // blå, med en pil längst till höger som på en rullgardinsmeny (Gustafs önskemål 2026-12-12)
     const endBtn = btn(endLabel(), "endmode", () => { setEndTurnWhenDone(!endTurnWhenDone()); endBtn.textContent = endLabel(); });
     const endNote = Object.assign(document.createElement("p"), { className: "hint", textContent: "Avsluta runda kan göras när:" });
