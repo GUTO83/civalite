@@ -1,6 +1,6 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-23, main på v0.813, regelversion 94. Pågående spel: WDSP på 94 (lyft från 92), UXAQ och RMNZ kvar på 92 tills Gustaf säger till (2026-12-23); KBDT raderat samma dag. TPQR raderat 2026-12-22 och 2FPR
+Senast: 2026-12-23, main på v0.814, regelversion 95. Pågående spel: WDSP på 94 (lyft från 92), UXAQ och RMNZ kvar på 92 tills Gustaf säger till (2026-12-23); KBDT raderat samma dag. TPQR raderat 2026-12-22 och 2FPR
 2026-12-21 (Gustafs beslut).
 
 ## Börja här (överlämnat 2026-12-23)
@@ -24,7 +24,8 @@ rätt teknologi är klar (0 av 450 startplatser), första utvinningen började r
 till 2,3 (runda 25–50). Gjort: järnåldern och framåt dolda (v0.766, `HIDDEN_ERAS`); trädet visar alla åtta erorna, tomma efter bronsåldern (v0.767).
 Del 1: Gustaf sa nej till att börja med Träarbete och till att arbetaren räcker till två utvinningar, och nej till att dölja Pakter, Mönstring och
 Belägring: föreslå det inte igen. Obesvarat: ett arbete utan teknologi, t.ex. odla upp ett fält för +1 mat.
-Del 2, obesvarat: dyrare eror och +10 % forskningskostnad per boning utöver den första.
+Del 2: dyrare senare teknologier (regelversion 95, v0.814). Räcker det inte: +10 % forskningskostnad per boning utöver den första (förslag, obesvarat). De dolda eror
+som kommer efter tidiga antiken måste göras dyrare innan de visas igen.
 
 **Regelversion 93** (v0.810–0.811, Gustaf 2026-12-23): enheter kostar ingen mat, boningen har ett högsta antal enheter efter storlek (docs/beslut/boningar.md).
 **Regelversion 94** (v0.812): handel med resurser mellan egna boningar med förbindelse, flik och rad i Översikt (docs/beslut/boningar.md). Med andra spelare: inte beslutat.

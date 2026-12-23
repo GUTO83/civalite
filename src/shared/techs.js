@@ -10,6 +10,7 @@
 //             storlek, gånger spelets hastighet – se game.js, researchPerRound)
 //   requires  teknologier spelaren måste ha innan den kan forska på den här
 //   cost25    kostnaden i spel med regelversion 25 eller senare, om den skiljer sig (techCost)
+//   cost95    samma för regelversion 95 eller senare
 //   requires25  kraven i spel med regelversion 25 eller senare, om de skiljer sig (techRequires)
 //   requires55  samma för regelversion 55 eller senare
 //   requires91  samma för regelversion 91 eller senare
@@ -56,11 +57,11 @@ export const TECHS = {
       <path d="M3 12h17.5M20.5 12l-3.2-2.6M20.5 12l-3.2 2.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>` },   // pilbåge
   // Hästar (Gustafs beslut 2026-12-04): Hästtämjning visar hästarna och låter arbetare förädla dem;
   // Hästridning ger krigare häst, Beridet bågskytte ger bågskyttar häst (game.js, EQUIPMENT)
-  horsetaming: { era: "stone", name: "Hästtämjning", cost: 20, requires: ["hunting"],
+  horsetaming: { era: "stone", name: "Hästtämjning", cost: 20, cost95: 35, requires: ["hunting"],
     icon: HORSE_ICON },   // hästhuvud
-  horseriding: { era: "stone", name: "Hästridning", cost: 28, requires: ["horsetaming"], effect: "häst till krigare (+1 förflyttning)",
+  horseriding: { era: "stone", name: "Hästridning", cost: 28, cost95: 60, requires: ["horsetaming"], effect: "häst till krigare (+1 förflyttning)",
     icon: HORSE_ICON },
-  horsearchery: { era: "ancient", name: "Beridet bågskytte", cost: 36, cost25: 44, requires: ["horseriding"], requires55: ["horseriding", "archery"], effect: "häst till bågskyttar (+1 förflyttning)",
+  horsearchery: { era: "ancient", name: "Beridet bågskytte", cost: 36, cost25: 44, cost95: 110, requires: ["horseriding"], requires55: ["horseriding", "archery"], effect: "häst till bågskyttar (+1 förflyttning)",
     icon: HORSE_ICON },
   // gömd 2026-12-04 tills fisk kunde utvinnas; tillbaka 2026-12-09 (Gustafs önskemål)
   // Tidiga redskap (Gustafs beslut 2026-12-14, regelversion 25): teknologin man har från start; ger Redskapsbod.
@@ -68,25 +69,25 @@ export const TECHS = {
     icon: `<path d="M6 20l8-8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
       <path d="M11.5 5.5l3-2 6 6-2 3z" fill="currentColor"/>` },   // stenhammare
   // Pilbåge (Gustafs beslut 2026-12-14, regelversion 25): ger Bågskytt (förut Jakt). Kostnad 20: Claudes förslag.
-  archery: { era: "stone", name: "Pilbåge", cost: 20, requires: ["hunting"], fromRules: 25,
+  archery: { era: "stone", name: "Pilbåge", cost: 20, cost95: 28, requires: ["hunting"], fromRules: 25,
     icon: `<path d="M5 19L19 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
       <path d="M19 5l-5 .8M19 5l-.8 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
       <path d="M5 19l1-3.5M5 19l3.5-1M7.5 16.5l1-3.5M7.5 16.5l3.5-1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>` },   // pil
   // Kanotbygge (Gustafs beslut 2026-12-14, regelversion 25): stridande enheter går på kustvatten och sjöar, inte hav
   // (game.js, unitMoveCost). Kostnad 24: Claudes förslag.
-  canoebuilding: { era: "stone", name: "Kanotbygge", cost: 24, requires: ["woodworking", "fishing"], fromRules: 25,
+  canoebuilding: { era: "stone", name: "Kanotbygge", cost: 24, cost95: 45, requires: ["woodworking", "fishing"], fromRules: 25,
     effect: "stridande enheter kan gå på kustvatten och sjöar",
     icon: `<path d="M2 12h20c-1.5 4-5 6-10 6S3.5 16 2 12z" fill="currentColor"/>
       <path d="M15 4l-4 13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M10.5 15.5l-1 3.5 2.5-.5z" fill="currentColor"/>` },   // kanot med paddel
   // Segling (Gustafs önskemål 2026-12-14, regelversion 25): antiken, kräver Träarbete och Kanotbygge. Ingen effekt än;
   // kostnad 48: Claudes förslag.
-  sailing: { era: "ancient", name: "Segling", cost: 48, requires: ["woodworking", "canoebuilding"], fromRules: 25,
+  sailing: { era: "ancient", name: "Segling", cost: 48, cost95: 110, requires: ["woodworking", "canoebuilding"], fromRules: 25,
     icon: `<path d="M12 3v14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
       <path d="M13 4c4 3 5.5 7 5.5 11H13z" fill="currentColor"/><path d="M11 7v8H6.5c0-3 1.5-6 4.5-8z" fill="currentColor"/>
       <path d="M3 18h18c-1.5 2.5-4 3.5-9 3.5S4.5 20.5 3 18z" fill="currentColor"/>` },   // segelbåt
   // Boskapsskötsel (Gustafs önskemål 2026-12-14, regelversion 25): boskap syns och kan förädlas, som vilt. Krav (Jakt) och
   // kostnad (20) är Claudes förslag.
-  husbandry: { era: "stone", name: "Boskapsskötsel", cost: 20, requires: ["hunting"], fromRules: 25,
+  husbandry: { era: "stone", name: "Boskapsskötsel", cost: 20, cost95: 35, requires: ["hunting"], fromRules: 25,
     icon: `<path d="M8 8.5C3.5 9 1 6.5 2 2c1 3 3.2 4 7 4zM16 8.5c4.5.5 7-2 6-6.5-1 3-3.2 4-7 4z" fill="currentColor"/>
       <path d="M7.5 10.5L3 11c.8 2 2.6 3 5 2.6zM16.5 10.5l4.5.5c-.8 2-2.6 3-5 2.6z" fill="currentColor"/>
       <path d="M7 7.5Q12 4 17 7.5L15.5 17c1.2.8 1 4.5-3.5 4.5S7.3 17.8 8.5 17z" fill="currentColor"/>
@@ -94,7 +95,7 @@ export const TECHS = {
   fishing: { era: "stone", name: "Fiske", cost: 16, requires: ["woodworking"], requires25: ["earlytools"],
     icon: `<path d="M2.5 12c3.5-6 11-6.5 15-0.2-4 6.3-11.5 5.8-15 .2z" fill="currentColor"/>
       <path d="M17 11.8l4.5-4v8.4z" fill="currentColor"/>` },   // fisk
-  agriculture: { era: "stone", name: "Jordbruk", cost: 20, requires: ["woodworking"], requires25: ["hunting"],
+  agriculture: { era: "stone", name: "Jordbruk", cost: 20, cost95: 28, requires: ["woodworking"], requires25: ["hunting"],
     icon: `<path d="M12 22V8" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/>
       <g fill="currentColor"><ellipse cx="12" cy="4.6" rx="2.1" ry="3.1"/>
       <ellipse cx="8.7" cy="9.4" rx="1.9" ry="3" transform="rotate(-38 8.7 9.4)"/><ellipse cx="15.3" cy="9.4" rx="1.9" ry="3" transform="rotate(38 15.3 9.4)"/>
@@ -107,33 +108,33 @@ export const TECHS = {
   roadbuilding: { era: "stone", name: "Vägbygge", cost: 24, requires: ["woodworking"], requires25: ["earlytools"], effect: "arbetare kan bygga vägar",
     icon: `<path d="M9 2.5L5 21.5M15 2.5l4 19" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
       <path d="M12 3.5v3M12 10.5v3M12 17.5v3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>` },   // väg
-  bridgebuilding: { era: "stone", name: "Brobygge", cost: 32, requires: ["roadbuilding"], requires25: ["roadbuilding", "woodworking"], effect: "broar och bryggor vid floder: enheter går till och från floden utan att stanna (längs vägen kostar steget som på ett fält), och boningar nära floder blir lättare att förbinda",
+  bridgebuilding: { era: "stone", name: "Brobygge", cost: 32, cost95: 55, requires: ["roadbuilding"], requires25: ["roadbuilding", "woodworking"], effect: "broar och bryggor vid floder: enheter går till och från floden utan att stanna (längs vägen kostar steget som på ett fält), och boningar nära floder blir lättare att förbinda",
     icon: `<path d="M2.5 8.5h19V15H18c-.8-3-2.8-4.5-6-4.5S6.8 12 6 15H2.5z" fill="currentColor"/>
       <path d="M2 19c2.5-1.5 5-1.5 7 0s4.5 1.5 7 0 4.5-1.5 6 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>` },   // enkel valvbro över vatten (Gustafs önskemål 2026-12-13)
   // Bronssmide (Gustafs beslut 2026-12-15, regelversion 36): inträdet i tidiga antiken – går att forska på när man har 80 %
   // av stenåldern, och först när den är klar är man i tidiga antiken; de andra i eran kräver den (ERA_GATE). Ingen effekt än;
   // kostnad 36: Claudes förslag (som erans billigaste).
-  bronzeworking: { era: "ancient", name: "Bronssmide", cost: 36, requires: [], fromRules: 36,
+  bronzeworking: { era: "ancient", name: "Bronssmide", cost: 36, cost95: 80, requires: [], fromRules: 36,
     icon: SMITH_ICON },   // städ och hammare
   // forskningsbar från regelversion 24 (Gustafs beslut 2026-12-14); antiken; kostnad 40 (Claudes förslag, mer än stenålderns dyraste)
-  masonry: { era: "ancient", name: "Stenhuggning", cost: 40, requires: ["woodworking"], fromRules: 24,
+  masonry: { era: "ancient", name: "Stenhuggning", cost: 40, cost95: 90, requires: ["woodworking"], fromRules: 24,
     icon: `<g fill="currentColor"><rect x="2.5" y="14" width="9" height="6" rx="1"/><rect x="12.5" y="14" width="9" height="6" rx="1"/>
       <rect x="7.5" y="7" width="9" height="6" rx="1"/></g>` },   // stenblock
   // Pakter (Gustafs önskemål 2026-12-22, regelversion 80): ingen effekt än, Gustaf bestämmer senare. Kräver bara Bronssmide (ERA_GATE).
   // Kostnad 40: Claudes förslag, som Stenhuggning.
-  pacts: { era: "ancient", name: "Pakter", cost: 40, requires: [], fromRules: 80,
+  pacts: { era: "ancient", name: "Pakter", cost: 40, cost95: 90, requires: [], fromRules: 80,
     icon: `<g fill="currentColor"><path d="M1.5 7l4.2-1.6 1.6 8L3 15z"/><path d="M22.5 7l-4.2-1.6-1.6 8L21 15z"/>
       <path d="M7 7.2l4-1.2 6 1.2.2 6-5.2 5.3c-.8.8-1.8.6-2.4-.1l-3.4-4.6z"/></g>
       <path d="M12.2 7.2L8.8 10.6c.9 1.3 2.5 1 3.4 0l1-.9 4 4M12 18.2l-2-2.2M14 16.2l-2.2-2.4" fill="none" stroke="rgba(17,27,38,.85)" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>` },   // handslag (Gustafs val 2026-12-22)
   // Mönstring (Gustafs önskemål 2026-12-22, regelversion 81): ingen effekt än, Gustaf bestämmer senare. Kräver bara Bronssmide
   // (ERA_GATE). Kostnad 40: Claudes förslag, som Pakter.
-  muster: { era: "ancient", name: "Mönstring", cost: 40, requires: [], fromRules: 81,
+  muster: { era: "ancient", name: "Mönstring", cost: 40, cost95: 90, requires: [], fromRules: 81,
     icon: `<path d="M12 2v20.5M4 5h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
       <path d="M5.5 6v11l3.25-2.5L12 17l3.25-2.5L18.5 17V6z" fill="currentColor"/>
       <path d="M12 7.8l1 2.1 2.3.3-1.7 1.6.4 2.3-2-1.1-2 1.1.4-2.3-1.7-1.6 2.3-.3z" fill="rgba(17,27,38,.85)"/>` },   // fälttecken (Gustafs val 2026-12-22)
   // Belägring (Gustafs önskemål 2026-12-22, regelversion 89): kräver Stenhuggning. Ingen effekt än; kostnad 48: Claudes förslag, som Segling.
   // Symbol: murbräcka (Gustafs val 2026-12-22)
-  siege: { era: "ancient", name: "Belägring", cost: 48, requires: ["masonry"], fromRules: 89,
+  siege: { era: "ancient", name: "Belägring", cost: 48, cost95: 120, requires: ["masonry"], fromRules: 89,
     icon: `<path d="M12 2.500L21.500 9H2.500z" fill="currentColor"/><path d="M5.500 9v9M18.500 9v9" stroke="currentColor" stroke-width="1.700"/><path d="M9 9v4M15 9v4" stroke="currentColor" stroke-width="1"/><path d="M4.500 13.700H21" stroke="currentColor" stroke-width="2.800"/><path d="M5 11.700v4L.8 14.900v-2.400z" fill="currentColor"/><path d="M3.500 18h17" stroke="currentColor" stroke-width="1.800" stroke-linecap="round"/><circle cx="7" cy="20.2" r="2.4" fill="currentColor"/><circle cx="7" cy="20.2" r="0.77" fill="rgba(17,27,38,.85)"/><circle cx="17" cy="20.2" r="2.4" fill="currentColor"/><circle cx="17" cy="20.2" r="0.77" fill="rgba(17,27,38,.85)"/>` },
   // Järnsmide (Gustafs önskemål 2026-12-22, regelversion 80): inträdet i sena antiken – järnåldern, som Bronssmide i tidiga antiken.
   // Går att forska på när man har 80 % av tidiga antiken. Ingen effekt än; kostnad 60: Claudes förslag (mer än bronsålderns dyraste).
@@ -180,7 +181,8 @@ export const playerTechs = (state, seat) => state.techs?.[seat] ?? START_TECHS;
 // En teknologis krav i spelets regelversion: från version 25 kräver Jakt, Fiske, Flintarbete och Vägbygge Tidiga redskap
 // i stället för Träarbete, Jordbruk kräver Jakt, och Brobygge kräver både Vägbygge och Träarbete (Gustafs beslut 2026-12-14)
 // En teknologis kostnad i spelets regelversion (Beridet bågskytte: 44 från version 25, Gustafs beslut 2026-12-14)
-export const techCost = (t, rules = 1) => (rules >= 25 && TECHS[t]?.cost25) || TECHS[t]?.cost || 0;
+// Regelversion 95 (Gustafs beslut 2026-12-23): de senare i stenåldern och hela tidiga antiken är dyrare (cost95)
+export const techCost = (t, rules = 1) => (rules >= 95 && TECHS[t]?.cost95) || (rules >= 25 && TECHS[t]?.cost25) || TECHS[t]?.cost || 0;
 // Regelversion 36 (Gustafs beslut 2026-12-15): erans inträdesteknologi (ERA_GATE) krävs av alla andra i eran, och man går
 // in i eran först när den är klar (playerEra)
 export const ERA_GATE = { ancient: "bronzeworking", iron: "ironworking", medieval: "chivalry", renaissance: "gunpowder" };

@@ -198,7 +198,8 @@ import { GAME_TEMPOS } from "./players.js";
 //      taket får vara kvar. Vid svält krymper boningen; har den då fler enheter än taket försvinner en slumpad (Gustafs beslut 2026-12-23; version 92: 1 mat var)
 //  94: handel – en boning kan skicka resurser till en annan egen boning som den har förbindelse med (city.trades, startTrade;
 //      Gustafs beslut 2026-12-23; version 93: ingen handel)
-export const RULES_VERSION = 94;
+//  95: senare teknologier i stenåldern och alla i tidiga antiken kostar mer (cost95 i techs.js; Gustafs beslut 2026-12-23)
+export const RULES_VERSION = 95;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const UNIT_SIGHT = 2;   // pjäser från regelversion 49 (Gustafs beslut 2026-12-18); boningar ser fortfarande SIGHT

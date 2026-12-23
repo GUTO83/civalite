@@ -108,6 +108,17 @@ console.log({ games, learned, bad, leaks });
   if (bad) process.exit(1);
 }
 
+// Regelversion 95 (Gustafs beslut 2026-12-23): senare teknologier dyrare, de första i stenåldern som förut
+{
+  const same = ["woodworking", "hunting", "fishing", "flintknapping", "roadbuilding"];
+  for (const t of Object.keys(TECHS).filter(t => ["stone", "ancient"].includes(TECHS[t].era))) {
+    const [was, now] = [techCost(t, 94), techCost(t, 95)];
+    if (same.includes(t) || t === "earlytools" ? now !== was : now < was * 1.3) { bad++; console.log("fel kostnad", t, was, now); }
+    for (const r of techRequires(t, 95)) if (techCost(r, 95) > now) { bad++; console.log(`${t} är billigare än ${r}, som den kräver`); }
+  }
+  if (techCost("bronzeworking", 95) !== 80 || techCost("bronzeworking", 94) !== 36) { bad++; console.log("Bronssmide"); }
+  if (bad) process.exit(1);
+}
 // Beridet bågskytte (Gustafs beslut 2026-12-14): antiken, kostar 44 från regelversion 25, 36 i äldre spel
 {
   if (TECHS.horsearchery.era !== "ancient" || techCost("horsearchery", 25) !== 44 || techCost("horsearchery", 24) !== 36) { bad++; console.log("fel kostnad/era"); }

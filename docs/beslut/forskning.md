@@ -148,3 +148,8 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   Ingen ny regelversion behövdes, inget spel låg på 80 eller högre.
 - Gustafs beslut 2026-12-23 (v0.767): teknologiträdet visar alla åtta erorna, från Stenåldern till Framtiden. Eror utan synliga teknologier (allt efter
   bronsåldern) är tomma med bara namnet. Upplysningen mellan renässansen och industrialismen övervägdes men togs inte med.
+- Gustafs beslut 2026-12-23 (v0.814, regelversion 95): forskningen gick för fort senare i spelet (UXAQ: cirka 5,5 rundor per teknologi till runda 30, sedan 2–3).
+  Den enkla lösningen först: senare teknologier i stenåldern och alla i tidiga antiken är dyrare (`cost95`). Talen är Claudes förslag, uträknade för 4–6 rundor
+  per teknologi med spelarnas takt i UXAQ. Oförändrade: Träarbete 12, Jakt 16, Fiske 16, Flintarbete 20, Vägbygge 24. Pilbåge och Jordbruk 20 → 28, Hästtämjning
+  och Boskapsskötsel 20 → 35, Kanotbygge 24 → 45, Brobygge 32 → 55, Hästridning 28 → 60, Bronssmide 36 → 80, Stenhuggning, Pakter och Mönstring 40 → 90,
+  Beridet bågskytte 44 → 110, Segling 48 → 110, Belägring 48 → 120. De dolda erorna (60–110) måste höjas innan de visas igen.
