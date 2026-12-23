@@ -3,6 +3,20 @@
 import { createGame, foundCity, endTurn, cityTerritory, setResearch, playerView, researchPerRound, researchTurnsLeft, researchOffer } from "../src/shared/game.js";
 import { TECHS, START_TECHS, availableTechs, ERAS, eraProgress, playerEra, eraTechs, techCost, techRequires } from "../src/shared/techs.js";
 import { RESOURCES } from "../src/shared/resources.js";
+import { TECHS as ALL_TECHS, HIDDEN_ERAS } from "../src/shared/techs.js";
+import * as techRules from "../src/shared/techs.js";
+
+// Dolda eror (Gustafs beslut 2026-12-23): inget efter tidiga antiken syns eller går att forska på
+{
+  const shown = ["stone", "ancient"].flatMap(e => techRules.eraTechs(e, 91)), wrong = [];
+  if (HIDDEN_ERAS.some(e => techRules.eraTechs(e, 91).length)) wrong.push("dold era har teknologier");
+  if (techRules.availableTechs(shown, 91).length || techRules.playerEra(shown, 91) !== "ancient") wrong.push("tidiga antiken ska vara sista eran");
+  for (const w of wrong) console.log("FEL:", w);
+  if (wrong.length) process.exitCode = 1;
+  console.log(`dolda eror: bad ${wrong.length}`);
+}
+// resten av testet provar också de dolda erorna, så att de fungerar när de visas igen
+for (const t of Object.values(ALL_TECHS)) if (HIDDEN_ERAS.includes(t.era)) delete t.available;
 
 let games = 0, learned = 0, bad = 0, leaks = 0;
 const expectError = (fn, why) => { try { fn(); bad++; console.log("borde ha nekats:", why); } catch { /* rätt */ } };

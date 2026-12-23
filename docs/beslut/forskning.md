@@ -143,3 +143,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs beslut 2026-12-22 (v0.758, regelversion 91): ny teknologi Trebuchet (`trebuchet`) i medeltiden, kräver Katapulter, och Kanoner kräver
   Trebuchet (`requires91`). Grenen blir Stenhuggning → Belägring → Katapulter → Trebuchet → Kanoner. Tom tills vidare, symbol laddad trebuchet med
   motvikt (hans val). Kostnad 90 är Claudes förslag. Krut kräver nu 2 av 2 i medeltiden.
+- Gustafs beslut 2026-12-23 (v0.766), tills vidare: järnåldern, medeltiden och renässansen är dolda (`HIDDEN_ERAS` i techs.js). De syns inte i
+  teknologiträdet och går inte att forska på; tidiga antiken – bronsåldern är sista eran. Koden är kvar: ta bort eran ur listan för att visa den igen.
+  Ingen ny regelversion behövdes, inget spel låg på 80 eller högre.

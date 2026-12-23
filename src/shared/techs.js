@@ -162,6 +162,11 @@ export const TECHS = {
     icon: `<g transform="rotate(-20 9 13)"><path d="M3.500 8.800L21 10v5.400L3.500 16.600q-2.500-3.900 0-7.800z" fill="currentColor"/><path d="M20 9h2.400v7.400H20z" fill="currentColor"/><circle cx="1.500" cy="12.700" r="1.300" fill="currentColor"/><path d="M8 9v7.400M15.500 9.500v6.400" stroke="rgba(17,27,38,.85)" stroke-width="1"/></g><circle cx="9.500" cy="17.800" r="4.700" fill="currentColor" stroke="rgba(17,27,38,.85)" stroke-width="1.200"/><path d="M9.500 14v7.600M5.700 17.800h7.600" stroke="rgba(17,27,38,.85)" stroke-width="1.100"/><circle cx="9.500" cy="17.800" r="1.300" fill="currentColor"/>` },
 };
 
+// Dolda eror (Gustafs beslut 2026-12-23, tills vidare): teknologierna finns kvar i koden men syns inte och går inte att forska på,
+// så tidiga antiken – bronsåldern är den sista eran. Ta bort eran här för att visa den igen.
+export const HIDDEN_ERAS = ["iron", "medieval", "renaissance"];
+for (const t of Object.values(TECHS)) if (HIDDEN_ERAS.includes(t.era)) t.available = false;
+
 // Teknologierna varje spelare har från början: Tidiga redskap från regelversion 25 (Gustafs beslut 2026-12-14), förut
 // Träarbete. START_TECHS är de äldre spelens (och används när ett spel saknar teknologier).
 export const START_TECHS = ["woodworking"];
