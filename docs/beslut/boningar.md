@@ -252,3 +252,10 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   enheter från en förlorad boning) får vara kvar tills boningen krymper. Vid svält krymper boningen efter varningsturen.
 - Gustafs beslut 2026-12-23 (v0.811, i regelversion 93; inget spel låg på 93 än): krymper en boning och då har fler enheter än taket försvinner en
   slumpad enhet, en per krympning. Ägaren får besked i samma ruta. Claudes val: ett skepp med last lottas inte.
+- Gustafs beslut 2026-12-23 (v0.812, regelversion 94): handel. En boning kan skicka resurser till en annan egen boning som den har förbindelse med
+  (väg, flod eller hamnar, som till sätet; `cityLinks`). Egen flik Handel, och rad i Översikt med antal handelsvägar (till och från boningen).
+  Ingen handelsman behövs (ändrar 2026-12-03). Sparas hos avsändaren: `city.trades` = [{ to, resource, cut? }]; `startTrade`, `endTrade`, serveråtgärd `trade`.
+  Claudes val: 1 resurs per handelsväg; gäller direkt, tills den avslutas; kostar inget, inget högsta antal; bara lediga resurser som boningen själv
+  utvinner (inte vidare); går inte att avsluta medan mottagaren använder resursen (utrustning står kvar utan resurs, så den kunde annars användas dubbelt).
+  Bryts förbindelsen står vägen still från ägarens nästa tur och resursen är tillbaka hos avsändaren, tills förbindelsen finns igen (`checkTrades`).
+  Tas en av boningarna upphör handeln. Symbolen (två pilar) är Claudes val.

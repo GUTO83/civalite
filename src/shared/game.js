@@ -196,7 +196,9 @@ import { GAME_TEMPOS } from "./players.js";
 //  93: enheter kostar ingen mat (unitUpkeep); i stället håller en boning högst 3 enheter vid storlek 1, 4 vid 3, 5 vid 5 och så
 //      vidare (maxUnits). Full boning kan inte börja bygga eller ta emot en enhet, och ett pågående bygge väntar; enheter över
 //      taket får vara kvar. Vid svält krymper boningen; har den då fler enheter än taket försvinner en slumpad (Gustafs beslut 2026-12-23; version 92: 1 mat var)
-export const RULES_VERSION = 93;
+//  94: handel – en boning kan skicka resurser till en annan egen boning som den har förbindelse med (city.trades, startTrade;
+//      Gustafs beslut 2026-12-23; version 93: ingen handel)
+export const RULES_VERSION = 94;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const UNIT_SIGHT = 2;   // pjäser från regelversion 49 (Gustafs beslut 2026-12-18); boningar ser fortfarande SIGHT
@@ -651,9 +653,10 @@ export const bureaucracyCost = (amount, loose = 0, floor = BUREAUCRACY_FLOOR, pe
 // från en egen boning intill den, eller på väg till rutan som bryggan går ut från (harborShore). Claudes val: bara egna hamnar räknas, och
 // främmande skepp bryter inte förbindelsen.
 export const HARBOR_LINK_RULES = 63;
-export function connectedTiles(state, seat) {
+// start: boningen man räknar från (sätet om inget anges)
+export function connectedTiles(state, seat, start = null) {
   const grid = gridOf(state.map), roads = roadsOf(state);
-  const own = state.cities.filter(c => c.owner === seat), capital = own.find(c => isCapital(state.cities, c));
+  const own = state.cities.filter(c => c.owner === seat), capital = start ?? own.find(c => isCapital(state.cities, c));
   if (!capital) return new Set();
   const tileOf = c => grid.index(c.q, c.r);
   const ownTiles = new Set(own.map(tileOf)), foreign = new Set(state.cities.filter(c => c.owner !== seat).map(tileOf));
@@ -693,11 +696,98 @@ export function looseCities(state, seat) {
   return own.filter(c => !linked.has(grid.index(c.q, c.r))).map(c => c.id);
 }
 
+// ---- Handel (Gustafs beslut 2026-12-23, regelversion 94) ----
+// En handelsväg skickar 1 av en resurs från en egen boning till en annan som den har förbindelse med (som till sätet: väg, flod
+// eller hamn). Den sparas hos avsändaren: city.trades = [{ to, resource, cut? }], och gäller tills den avslutas. Claudes val: den
+// gäller direkt, kostar inget och antalet begränsas bara av lediga resurser; bara resurser boningen själv utvinner kan skickas.
+// Bryts förbindelsen står den still (cut) från ägarens nästa tur och resursen är tillbaka hos avsändaren tills den finns igen.
+export const TRADE_RULES = 94;
+// Vilka egna boningar som hänger ihop: { boningens id: grupp }, samma grupp = förbindelse. Räknas på servern (vyn: links)
+export function cityLinks(state, seat) {
+  const own = state.cities.filter(c => c.owner === seat), grid = gridOf(state.map), out = {};
+  for (const c of own) {
+    if (out[c.id] != null) continue;
+    const linked = connectedTiles(state, seat, c);
+    for (const d of own) if (linked.has(grid.index(d.q, d.r))) out[d.id] ??= c.id;
+  }
+  return out;
+}
+const linksOf = (world, seat) => world.links ?? cityLinks(world, seat);
+// Avsändarens handelsvägar med active: resursen kommer fram (inte bruten, mottagaren finns kvar och resursen räcker)
+function sentTrades(world, city, techs) {
+  if (!city.trades?.length) return [];
+  const left = localResources(world, city, techs);
+  return city.trades.map(t => {
+    const there = (world.cities ?? []).some(c => c.id === t.to && c.owner === city.owner);
+    const active = there && !t.cut && (left[t.resource] ?? 0) > 0;
+    if (active) left[t.resource]--;
+    return { from: city.id, ...t, active };
+  });
+}
+// Alla handelsvägar till och från boningen. world = tillståndet eller ägarens vy
+export const cityTrades = (world, city, techs = []) => (world.cities ?? []).filter(c => c.owner === city.owner && c.trades?.length)
+  .flatMap(c => sentTrades(world, c, techs)).filter(t => t.from === city.id || t.to === city.id);
+// Resurserna boningen kan skicka: { resurs: antal } – lediga, och utvunna av boningen själv (inte det som andra skickat hit)
+export function tradableResources(world, city, techs = []) {
+  const local = localResources(world, city, techs), out = {};
+  for (const t of city.trades ?? []) local[t.resource] = (local[t.resource] ?? 0) - 1;   // även brutna vägar: de kommer i gång igen
+  for (const [r, b] of Object.entries(cityResourceBalance(world, city, techs))) {
+    const n = Math.min(b.free, local[r] ?? 0);
+    if (n > 0) out[r] = n;
+  }
+  return out;
+}
+// Varför boningen from inte kan skicka resursen till boningen to, eller null (resource null: bara om de kan handla)
+export function tradeProblem(world, from, to, resource = null, techs = []) {
+  if (!rulesAtLeast(world, TRADE_RULES)) return "Handel finns inte i det här spelet";
+  if (!from || !to || from.owner !== to.owner) return "Det är inte din boning";
+  if (from.id === to.id) return "En boning kan inte handla med sig själv";
+  const links = linksOf(world, from.owner);
+  if (links[from.id] == null || links[from.id] !== links[to.id]) return `${from.name} och ${to.name} saknar förbindelse`;
+  if (resource != null && !tradableResources(world, from, techs)[resource]) return `${from.name} har ingen ledig ${(resourceInfo(resource)?.name ?? resource).toLowerCase()} att skicka`;
+  return null;
+}
+export function startTrade(state, seat, cityId, toId, resource) {
+  if (state.currentSeat !== seat) throw new Error("Det är inte din tur");
+  const from = state.cities.find(c => c.id === cityId && c.owner === seat), to = state.cities.find(c => c.id === toId && c.owner === seat);
+  const problem = tradeProblem(state, from, to, resource ?? "", playerTechs(state, seat));
+  if (problem) throw new Error(problem);
+  const cities = state.cities.map(c => (c.id === cityId ? { ...c, trades: [...(c.trades ?? []), { to: toId, resource }] } : c));
+  return { state: { ...state, cities }, event: { type: "trade_start", seat, payload: { cityId, toId, resource } } };
+}
+// Varför handelsvägen inte kan avslutas, eller null: mottagaren använder resursen. (Utrustning och byggnader står kvar fast resursen
+// försvinner, så annars kunde samma resurs användas i flera boningar.) En väg som står still går alltid att avsluta.
+export function endTradeProblem(world, trade, techs = []) {
+  if (!trade.active) return null;
+  const to = world.cities.find(c => c.id === trade.to);
+  return (cityResourceBalance(world, to, techs)[trade.resource]?.free ?? 0) < 1 ? `${to.name} har tagit resursen i anspråk` : null;
+}
+export function endTrade(state, seat, cityId, toId, resource) {
+  if (state.currentSeat !== seat) throw new Error("Det är inte din tur");
+  const from = state.cities.find(c => c.id === cityId && c.owner === seat), techs = playerTechs(state, seat);
+  const list = from ? sentTrades(state, from, techs) : [], same = list.filter(t => t.to === toId && t.resource === resource);
+  if (!same.length) throw new Error("Handelsvägen finns inte");
+  const trade = same.find(t => !t.active) ?? same.at(-1);
+  const problem = endTradeProblem(state, trade, techs);
+  if (problem) throw new Error(problem);
+  const at = list.indexOf(trade);
+  const cities = state.cities.map(c => (c.id === cityId ? withTrades(c, c.trades.filter((_, k) => k !== at)) : c));
+  return { state: { ...state, cities }, event: { type: "trade_end", seat, payload: { cityId, toId, resource } } };
+}
+const withTrades = ({ trades: _t, ...c }, trades) => (trades.length ? { ...c, trades } : c);
+// När spelarens tur börjar: vägar till boningar hen inte har kvar försvinner, och de utan förbindelse står still (cut)
+function checkTrades(state, seat) {
+  if (!state.cities.some(c => c.owner === seat && c.trades?.length)) return state;
+  const links = cityLinks(state, seat);
+  return { ...state, cities: state.cities.map(c => (c.owner !== seat || !c.trades?.length ? c
+    : withTrades(c, c.trades.filter(t => links[t.to] != null).map(({ to, resource }) => ({ to, resource, ...(links[to] !== links[c.id] ? { cut: true } : {}) }))))) };
+}
+
 // ---- Boningens resurser (Gustafs beslut) ----
 // Varje ruta som en arbetare förädlat för en resurs ger 1 av resursen till arbetarens hemboning
 // (den boning som byggde arbetaren, unit.home), så länge rutan är förädlad (inget samlas per runda;
-// två förädlade skogsrutor = 2 trä). Resurser hör till en boning; att flytta dem mellan boningar ska
-// kräva en handelsman (kommer senare). state.improvements: { rutindex: resurs }; state.improvedFor:
+// två förädlade skogsrutor = 2 trä). Resurser hör till en boning; från regelversion 94 kan de skickas till en annan egen
+// boning (handel ovan). state.improvements: { rutindex: resurs }; state.improvedFor:
 // { rutindex: boningens id } (map.improvements / map.improvedFor i spelarens vy). Rutor utan
 // improvedFor (äldre spel, arbetare utan hemboning) räknas till boningen vars gräns de ligger inom.
 // Vissa enheter (och senare byggnader) kräver 1 av en resurs (`needs` i UNIT_TYPES): de kan bara
@@ -718,7 +808,17 @@ export function improvementCity(world, i) {
   if (inside) return inside.id;
   return (world.improvedFor ?? world.map.improvedFor ?? {})[i] ?? null;
 }
+// Boningens resurser med handeln inräknad: det den utvinner, utan det den skickar, med det den tar emot
 export function cityResources(world, city, techs = []) {
+  const out = localResources(world, city, techs);
+  for (const t of cityTrades(world, city, techs)) if (t.active) {
+    if (t.to === city.id) out[t.resource] = (out[t.resource] ?? 0) + 1;
+    else if (!--out[t.resource]) delete out[t.resource];
+  }
+  return out;
+}
+// Det boningen själv utvinner, utan handel
+function localResources(world, city, techs = []) {
   const out = {};
   const improvements = world.improvements ?? world.map.improvements ?? {};
   // boningarna för äldre rutor utan improvedFor (boningen själv är alltid med)
@@ -2362,6 +2462,7 @@ export function playerView(state, seat) {
         .map(t => ({ seat: t, relation: (state.met?.[s] ?? []).includes(t) ? relationBetween(state, s, t) : null })) })),
     // egna boningar utan förbindelse med sätet (id); räknas här eftersom floden kan gå genom outforskad mark
     ...(rulesAtLeast(state, BUREAUCRACY_RULES) ? { loose: looseCities(state, seat) } : {}),
+    ...(rulesAtLeast(state, TRADE_RULES) ? { links: cityLinks(state, seat) } : {}),   // vilka egna boningar som kan handla
     eliminated: state.eliminated ?? [],   // spelare som är ute (har förlorat alla boningar)
     resigned: state.resigned ?? [],       // av dem: de som gett upp
     kick: kickVotesFor(state, seat),      // omröstningar om att kicka en spelare
@@ -2677,7 +2778,7 @@ export function captureCity(state, seat, ti, choice) {
     if (n) captured.revoked = n;
   }
   if (choice === "take") {
-    next.cities = state.cities.map(c => (c.id !== city.id ? c : (({ capital, capitalPending, buildClaim: _bc, wallHit: _wh, ...rest }) => ({ ...rest, owner: seat, build: null, production: 0, expand: 0 }))(c)));
+    next.cities = state.cities.map(c => (c.id !== city.id ? c : (({ capital, capitalPending, buildClaim: _bc, wallHit: _wh, trades: _tr, ...rest }) => ({ ...rest, owner: seat, build: null, production: 0, expand: 0 }))(c)));
   } else {
     // regelversion 21 (Gustafs önskemål 2026-12-13): boningens utvinningar förstörs också (ruiner på rutorna, som när en
     // utvinning bränns). Vilka som hörde till den räknas innan den försvinner.
@@ -2892,6 +2993,7 @@ export function endTurn(state, seat) {
   // och forskningen räknas för spelaren som står på tur (p), så att resultaten syns först då och inte direkt när
   // föregående spelare avslutar sin tur. Förskansning och läkning hör till turens slut (seat) och sker nedan.
   const p = nextSeat;
+  state = checkTrades(state, p);   // handelsvägar som brutits eller kommit i gång igen (regelversion 94)
   // boningarna samlar, och byggen som är betalda blir klara (om det finns plats för enheten)
   let next = { ...state, units: [...state.units], cities: [] };
   const built = [], starved = [], cancelled = [], stalled = [];   // stalled: byggen som står still (en ruta till ägaren, ändrar inga regler)

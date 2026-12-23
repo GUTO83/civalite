@@ -123,6 +123,30 @@ try {
         dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
         must($("cityWindow").hidden, "Esc stängde inte boningens fönster");
       });
+      // fliken Handel (regelversion 94): två egna boningar med förbindelse och en resurs att skicka
+      attempt("handel", () => {
+        const must = (c, why) => { if (!c) throw new Error(why); }, g = structuredClone(games.find(x => x.game.code === "AAAA")), pv = g.view, a = pv.cities[0];
+        pv.cities[0] = { ...a, trades: [{ to: 901, resource: "wood" }, { to: 901, resource: "stone" }] };
+        pv.cities.push({ ...a, id: 901, name: "Konstantinopel", r: a.r + 2, capital: false, territory: [] }, { ...a, id: 902, name: "Annan", r: a.r - 2, capital: false, territory: [] });
+        pv.links = { [a.id]: 1, 901: 1, 902: 2 };
+        const land = a.territory;
+        pv.techs = [...pv.techs, "earlytools", "woodworking"];
+        for (const i of land) { pv.map.terrain[i] = "forest"; pv.map.improvements[i] = "wood"; }
+        pv.map.amounts = Object.fromEntries(land.map(i => [i, 2]));
+        g.game.code = "CCCC";
+        V.showGame(g);
+        document.querySelector(".citybadge").click();
+        document.querySelector("#cityWindow .cw-tabs button").click();   // Översikt
+        const row = document.querySelector("#cityWindow [data-hint=trade]");
+        must(row?.lastChild.textContent === "2", "antalet handelsvägar i Översikt");
+        row.click();
+        const win = document.getElementById("cityWindow"), box = win.querySelector(".cw-box");
+        must(win.querySelector(".cw-tabs .on").dataset.tab === "trade", "fliken Handel öppnades inte");
+        must(win.querySelectorAll(".cw-revoke").length === 2 && /Resursen saknas/.test(win.textContent), "handelsvägarna visas inte");
+        must(box.scrollWidth <= box.clientWidth, `fönstret är för brett: ${box.scrollWidth} av ${box.clientWidth}`);
+        must(win.querySelector(".cw-sendres") && /Ingen förbindelse/.test(win.textContent), "ny handelsväg");
+        V.showGame(games[1]); V.showGame(games[0]);
+      });
       document.getElementById("yieldSwitch").click();
       await new Promise(r => setTimeout(r, 300));   // några bildrutor: fel i ritningen kommer som sidfel
       return { errors, opened };
@@ -133,5 +157,5 @@ try {
   }
 } finally { await browser.close(); server.close(); }
 assert.deepEqual(problems, []);
-assert.equal(opened, 20);
+assert.equal(opened, 24);
 console.log("spel öppnade i webbläsaren:", opened);

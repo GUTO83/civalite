@@ -3,9 +3,10 @@
 //               invånarna äter, resten = överskottet) och tillväxten, produktion per runda, vad
 //               som byggs och boningens resurser som ikoner (förädlade rutor)
 //   Produktion: pågående bygge med förlopp, och valen med kostnad och hur lång tid de tar
-//   Resurser:   vad boningen har (senare: föra över till andra boningar)
+//   Resurser:   vad boningen har
+//   Handel:     resurser till och från andra egna boningar (regelversion 94)
 // Fönstret ritas om från grunden varje gång (render); gameview.js håller reda på läget.
-import { UNIT_CAP_RULES, maxUnits, cityUnits, unitRoomProblem, buildWaitsForRoom, buildIcon, onlyRests, unitHp, maxHp, cityResearch, PROJECTS, cityHarbor, BRIDGE_KINDS, BUILDABLE, BUILDINGS, BUILDING_LIST, PROJECT_LIST, isProject, buildInfo, cityClaims, EQUIPMENT, UNIT_TYPES, buildProblem, cityYields, cityFood, citySize, buildTurnsLeft, cityTiles, unitUpkeep, foundedUpkeep, FOUNDED_FOOD, UNIT_FOOD, FOOD_PER_SIZE, isCapital,
+import { TRADE_RULES, cityTrades, tradableResources, tradeProblem, endTradeProblem, UNIT_CAP_RULES, maxUnits, cityUnits, unitRoomProblem, buildWaitsForRoom, buildIcon, onlyRests, unitHp, maxHp, cityResearch, PROJECTS, cityHarbor, BRIDGE_KINDS, BUILDABLE, BUILDINGS, BUILDING_LIST, PROJECT_LIST, isProject, buildInfo, cityClaims, EQUIPMENT, UNIT_TYPES, buildProblem, cityYields, cityFood, citySize, buildTurnsLeft, cityTiles, unitUpkeep, foundedUpkeep, FOUNDED_FOOD, UNIT_FOOD, FOOD_PER_SIZE, isCapital,
   growthNeeded, growthOutlook, shrinkRounds, storeMax, buildExists, cityResourceBalance, cityResources, buildResourceProblem, buildWaitsFor, resourceEffects, withoutBuildClaim, resourceProduction, sizeProduction, REPAIRS, wallWaits, wallWaitText, REPAIR_STEP_RULES, repairLeft, repairOf, wallOf, wallHp, wallMax, wallStrength, WALL_RULES, BUREAUCRACY, BUREAUCRACY_FLOOR, bureaucracyPer, bureaucracyFoodFloor, HARBOR_LINK_RULES, STORE_MAX, STORE_BIG, CITY_FOOD_RULES, cityFoodBonus } from "../shared/game.js";
 import { resourceInfo } from "../shared/resources.js";
 import { buildingShort } from "./unitinfo.js";
@@ -21,6 +22,8 @@ const ICONS = {
     <g transform="translate(2.9 2.85) scale(.82)" fill="currentColor"><g mask="url(#unitsGap)" opacity=".6"><circle cx="5" cy="8" r="2.85"/><path d="M0.6 21.5c0-5.8 1.4-9.3 4.4-9.3s4.4 3.5 4.4 9.3z"/><circle cx="19" cy="8" r="2.85"/><path d="M14.6 21.5c0-5.8 1.4-9.3 4.4-9.3s4.4 3.5 4.4 9.3z"/></g>
     <circle cx="12" cy="5.3" r="3.5"/><path d="M6.700 21.500c0-6.700 2-10.600 5.300-10.600s5.300 3.900 5.300 10.600z"/></g></svg>`,
   resources: RESOURCES_ICON,
+  // två pilar åt var sitt håll (Claudes val)
+  trade: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8.200h16M14.200 3.400L19 8.200l-4.800 4.800M21 15.800H5M9.800 11L5 15.800l4.800 4.800" fill="none" stroke="currentColor" stroke-width="2.300" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
   food: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22V8" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/>
     <g fill="currentColor"><ellipse cx="12" cy="4.6" rx="2.1" ry="3.1"/>
     <ellipse cx="8.7" cy="9.4" rx="1.9" ry="3" transform="rotate(-38 8.7 9.4)"/><ellipse cx="15.3" cy="9.4" rx="1.9" ry="3" transform="rotate(38 15.3 9.4)"/>
@@ -50,7 +53,9 @@ const whenText = n => (n == null ? "ingen produktion" : n === 1 ? "klar när din
  *   units: spelarens enheter (för resurser som de tagit i anspråk)
  */
 export function renderCityWindow(root, o) {
-  const { city, map, speed, myTurn, tab } = o;
+  const { city, map, speed, myTurn } = o;
+  const trading = (o.rulesVersion ?? 1) >= TRADE_RULES;   // handel (regelversion 94)
+  const tab = o.tab === "trade" && !trading ? "overview" : o.tab;
   const box = el("div", "cw-box");
   box.setAttribute("role", "dialog");
   box.setAttribute("aria-label", city.name);
@@ -115,7 +120,7 @@ export function renderCityWindow(root, o) {
   // Flikar
   const tabs = el("div", "cw-tabs");
   tabs.setAttribute("role", "tablist");
-  for (const [id, label] of [["overview", "Översikt"], ["food", "Mat"], ["units", "Enheter"], ["production", "Produktion"], ["research", "Forskning"], ["resources", "Resurser"]]) {
+  for (const [id, label] of [["overview", "Översikt"], ["food", "Mat"], ["units", "Enheter"], ["production", "Produktion"], ["research", "Forskning"], ["resources", "Resurser"], ...(trading ? [["trade", "Handel"]] : [])]) {
     // symbolen i stället för namnet, utom för Översikt som ingen symbol har (Gustafs önskemål 2026-12-23)
     const kind = id === "overview" ? null : id, b = el("button", id === tab ? "on" : "", kind ? "" : label);
     b.dataset.tab = id;
@@ -170,8 +175,72 @@ export function renderCityWindow(root, o) {
   };
   const stock = city.production ?? 0;
   const science = cityResearch(city, speed, loose, o.rulesVersion ?? 1);   // boningens del av forskningen
-  if (tab === "resources") {
-    // Senare: föra över resurser till andra boningar (Gustafs beslut 2026-12-03); än så länge bara vad boningen har
+  // handelsvägarna till och från boningen (Gustafs önskemål 2026-12-23); world som i vyn, för reglerna i game.js
+  const world = { map, units: o.units ?? [], cities: o.cities, rulesVersion: o.rulesVersion, links: o.links }, techs = o.techs ?? [];
+  const trades = trading ? cityTrades(world, city, techs) : [];
+  const tradeCount = () => {
+    const n = el("span", trades.some(t => !t.active) ? "cw-lack" : "", String(trades.length));
+    n.title = trades.length === 1 ? "1 handelsväg" : `${trades.length} handelsvägar`;
+    return n;
+  };
+  const cityName = id => o.cities.find(c => c.id === id)?.name ?? "";
+  const resPic = r => { const s = el("span", "cw-claim-icon"); s.innerHTML = RESOURCE_ICONS[r] ?? ""; return s; };
+  const resLabel = r => resourceInfo(r)?.name ?? r;
+  if (tab === "trade") {
+    const top = el("div", "cw-facts"), line = el("div", "cw-row"), title = el("span", "amount");
+    title.append(icon("trade"), el("span", "", "Handelsvägar"));
+    line.append(title, tradeCount());
+    top.append(line);
+    body.append(top);
+    const section = (heading, mine, where) => {
+      if (!mine.length) return;
+      const list = el("div", "cw-facts");
+      for (const t of mine) {
+        const row = el("div", "cw-row"), left = el("span", "cw-claim"), side = el("span", "cw-claim-right"), why = endTradeProblem(world, t, techs);
+        left.append(resPic(t.resource), `1 ${resLabel(t.resource).toLowerCase()} ${where(t)}`);
+        if (!t.active) side.append(el("span", "cw-lack", t.cut ? "Förbindelsen bruten" : "Resursen saknas"));
+        const b = el("button", "cw-revoke", "Avsluta");
+        b.type = "button";
+        b.disabled = !myTurn || !!why;
+        if (why) b.title = why;
+        b.addEventListener("click", () => { b.disabled = true; o.onTrade?.(t.from, t.to, t.resource, true); });
+        side.append(b);
+        row.append(left, side);
+        list.append(row);
+        if (why) list.append(el("div", "cw-hint", `${why}. Återkalla det först, så går handelsvägen att avsluta.`));
+      }
+      body.append(el("div", "cw-sub", heading), list);
+    };
+    section("Skickar", trades.filter(t => t.from === city.id), t => `till ${cityName(t.to)}`);
+    section("Tar emot", trades.filter(t => t.to === city.id), t => `från ${cityName(t.from)}`);
+    // ny handelsväg: en rad per egen boning, med en knapp för varje resurs som går att skicka
+    const others = own.filter(c => c.id !== city.id), can = tradableResources(world, city, techs);
+    body.append(el("div", "cw-sub", "Ny handelsväg"));
+    if (!others.length) body.append(el("div", "cw-hint", "Du behöver minst en boning till för att kunna handla."));
+    else if (!Object.keys(can).length) body.append(el("div", "cw-hint", "Boningen har ingen ledig resurs att skicka. Bara resurser den själv utvinner går att skicka."));
+    else {
+      const list = el("div", "cw-facts");
+      for (const c of others) {
+        const row = el("div", "cw-row"), side = el("span", "cw-claim-right cw-send");
+        if (tradeProblem(world, city, c)) side.append(el("span", "cw-muted", "Ingen förbindelse"));
+        else for (const r of Object.keys(can)) {
+          const b = el("button", "cw-sendres");
+          b.type = "button";
+          b.disabled = !myTurn;
+          b.title = `Skicka 1 ${resLabel(r).toLowerCase()} till ${c.name}`;
+          b.setAttribute("aria-label", b.title);
+          b.append(resPic(r));
+          b.addEventListener("click", () => { b.disabled = true; o.onTrade?.(city.id, c.id, r, false); });
+          side.append(b);
+        }
+        row.append(el("span", "", c.name), side);
+        list.append(row);
+      }
+      body.append(list, el("div", "cw-hint", `Tryck på en resurs för att skicka 1 av den. Lediga: ${Object.entries(can).map(([r, n]) => `${n} ${resLabel(r).toLowerCase()}`).join(", ")}.`));
+    }
+    body.append(el("div", "cw-hint", "Boningarna måste ha förbindelse: väg, flod eller hamnar. Bryts den står handelsvägen still tills förbindelsen finns igen."));
+    if (!myTurn) body.append(el("div", "cw-hint", "Du kan ändra handeln när det är din tur."));
+  } else if (tab === "resources") {
     body.append(resourceHead(), resourceGrid());
     // det som tagit resurserna i anspråk, med Återkalla (Gustafs beslut 2026-12-05)
     const claims = cityClaims({ map, units: o.units ?? [] }, city);
@@ -527,6 +596,12 @@ export function renderCityWindow(root, o) {
     }
     resRow.append(resTitle, resIcons);
     facts.append(resRow);
+    if (trading) {   // antal handelsvägar (Gustafs önskemål 2026-12-23), rött om någon står still
+      const row = hint("trade", "cw-row"), title = el("span", "amount");
+      title.append(icon("trade"), el("span", "", "Handel"));
+      row.append(title, tradeCount());
+      facts.append(row);
+    }
     body.append(foodBox, facts);
     // byggnaderna, en per rad; tryck: vad den gör (Gustafs önskemål 2026-12-21). Gul infosymbol först, och till höger samma korta text som
     // när man väljer vad som ska byggas (Gustafs önskemål 2026-12-23)

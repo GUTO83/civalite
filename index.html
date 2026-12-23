@@ -372,6 +372,7 @@
   .ico.production { color: #e8894c; }
   .ico.research { color: #6fa8dc; }
   .ico.units { color: #b59be8; }
+  .ico.trade { color: #6cc9ae; }
   .cw-reshead { display: flex; align-items: center; gap: 4px; }
   .amount { display: inline-flex; align-items: center; gap: 4px; }
   .cw-food { display: grid; gap: 6px; }
@@ -420,6 +421,9 @@
   .cw-building .cw-claim-icon { color: var(--gold); }
   .cw-claim-icon svg { width: 20px; height: 20px; display: block; }
   .cw-warn { color: #e8833a; font-size: 13px; }
+  .cw-send { flex-wrap: wrap; justify-content: flex-end; }
+  .cw-sendres { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; }
+  .cw-sendres .cw-claim-icon svg { width: 26px; height: 26px; }
   .cw-revoke { padding: 4px 10px; font-size: 13px; }
   .cw-res-missing { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #d8352b;
     box-shadow: 0 0 0 2px rgba(216, 53, 43, .35); }
@@ -690,7 +694,7 @@
 </script>
 </head>
 <body>
-<div class="version" id="version">v0.811</div>
+<div class="version" id="version">v0.812</div>
 <section id="start" class="sea">
   <div class="start-inner">
     <svg id="startArt" class="art" role="img" aria-label="En ö med fält, skogar, kullar och berg"></svg>

@@ -1,0 +1,68 @@
+// Handel (regelversion 94, Gustafs beslut 2026-12-23): 1 av en resurs per handelsväg, från en egen boning till en annan med förbindelse
+import { createGame, foundCity, endTurn, playerView, startTrade, endTrade, tradeProblem, tradableResources, cityTrades, cityLinks, cityResources, cityResourceBalance, captureCity } from "../src/shared/game.js";
+import { gridOf } from "../src/shared/grid.js";
+let checks = 0, bad = 0;
+const ok = (c, m) => { checks++; if (!c) { bad++; console.log("fel:", m); } };
+const fails = fn => { try { fn(); return ""; } catch (e) { return e.message; } };
+// en karta av bara fält; tre boningar på rad, väg mellan de två första och utvunnet trä intill den första
+let st = createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 7100 });
+for (const s of [0, 1]) st = foundCity({ ...st, currentSeat: s }, s, st.units.find(u => u.owner === s && u.type === "settler").id).state;
+const grid = gridOf(st.map), step = (i, d) => grid.neighbors(i).find(x => x.d === d)?.j;
+const line = (from, n) => { const out = [from]; while (out.length < n) out.push(step(out.at(-1), 0)); return out; };
+const start = [...Array(grid.count).keys()].find(i => { try { return line(i, 9).every(j => grid.edgeDist(j) > 2); } catch { return false; } });
+const path = line(start, 9), side = grid.neighbors(path[0]).filter(x => x.j !== path[1]).map(x => x.j);
+const proto = st.cities.find(c => c.owner === 0), enemy = st.cities.find(c => c.owner === 1);
+const city = (id, i, more = {}) => ({ ...proto, id, name: `B${id}`, ...grid.coord(i), capital: false, size: 2, store: 0, food: 0, territory: [i], ...more });
+const game = (more = {}) => ({ ...st, currentSeat: 0, amountSalt: null, units: st.units.filter(u => u.owner === 1), rulesVersion: 94,
+  map: { ...st.map, terrain: st.map.terrain.map((_, i) => (side.slice(0, 2).includes(i) ? "forest" : "field")), rivers: {}, resources: {} },
+  roads: Object.fromEntries(path.slice(1, 4).map(i => [i, 1])), improvements: Object.fromEntries(side.slice(0, 2).map(i => [i, "wood"])), improvedFor: {},
+  techs: [["earlytools", "woodworking"], ["earlytools", "woodworking"]],
+  cities: [city(1, path[0], { capital: true, territory: [path[0], ...side.slice(0, 2)] }), city(2, path[4]), city(3, path[8]), enemy], ...more });
+const T = ["earlytools", "woodworking"], wood = (s, id) => cityResources(s, s.cities.find(c => c.id === id), T).wood ?? 0, at = (s, id) => s.cities.find(c => c.id === id);
+let g = game();
+ok(wood(g, 1) === 2 && wood(g, 2) === 0, `utgångsläget: ${wood(g, 1)} och ${wood(g, 2)} trä`);
+const links = cityLinks(g, 0);
+ok(links[1] === links[2] && links[3] !== links[1], "förbindelserna");
+// starta
+ok(/förbindelse/.test(fails(() => startTrade(g, 0, 1, 3, "wood"))), "utan förbindelse");
+ok(/ingen ledig/.test(fails(() => startTrade(g, 0, 2, 1, "wood"))), "utan resurs");
+ok(fails(() => startTrade(g, 0, 1, 1, "wood")) && fails(() => startTrade(g, 0, 1, enemy.id, "wood")) && fails(() => startTrade(g, 1, 1, 2, "wood")), "sig själv, andras boningar och fel tur");
+ok(fails(() => startTrade({ ...g, rulesVersion: 93 }, 0, 1, 2, "wood")), "v93: ingen handel");
+let t = startTrade(g, 0, 1, 2, "wood").state;
+ok(wood(t, 1) === 1 && wood(t, 2) === 1 && cityTrades(t, at(t, 1), T).length === 1 && cityTrades(t, at(t, 2), T)[0].active, "1 trä flyttat");
+ok(!tradableResources(t, at(t, 2), T).wood, "mottaget trä kan inte skickas vidare");
+const both = startTrade(t, 0, 1, 2, "wood").state;
+ok(wood(both, 1) === 0 && wood(both, 2) === 2 && !("wood" in cityResources(both, at(both, 1), T)), "två vägar med samma resurs");
+ok(/ingen ledig/.test(fails(() => startTrade(both, 0, 1, 2, "wood"))), "slut på trä");
+// upptagen hos avsändaren: kan inte skickas
+const held = game({ cities: g.cities.map(c => (c.id === 1 ? { ...c, buildClaim: "wood" } : c)) });
+ok(tradableResources(held, at(held, 1), T).wood === 1, "bara lediga går att skicka");
+// vyn ger samma svar som servern, och andra ser inte handeln
+const pv = playerView(t, 0), w = { map: pv.map, units: pv.units, cities: pv.cities, rulesVersion: pv.rulesVersion, links: pv.links };
+ok(cityResources(w, at(pv, 2), T).wood === 1 && tradeProblem(w, at(pv, 1), at(pv, 2), "wood", T) === null && tradeProblem(w, at(pv, 1), at(pv, 3), null, T), "vyn");
+ok(!JSON.stringify(playerView({ ...t, explored: [t.explored[0], [...Array(grid.count).keys()]] }, 1).cities).includes("trades"), "motståndaren ser inte handeln");
+ok(!("links" in playerView({ ...t, rulesVersion: 93 }, 0)), "v93: inga links i vyn");
+// avsluta: inte när mottagaren använder resursen
+const used = { ...t, cities: t.cities.map(c => (c.id === 2 ? { ...c, buildClaim: "wood" } : c)) };
+ok(/tagit resursen i anspråk/.test(fails(() => endTrade(used, 0, 1, 2, "wood"))), "använd resurs kan inte tas tillbaka");
+const ended = endTrade(t, 0, 1, 2, "wood").state;
+ok(wood(ended, 1) === 2 && wood(ended, 2) === 0 && !("trades" in at(ended, 1)), "avslutad");
+ok(at(endTrade(both, 0, 1, 2, "wood").state, 1).trades.length === 1, "bara en avslutas");
+ok(fails(() => endTrade(ended, 0, 1, 2, "wood")) && fails(() => endTrade(t, 1, 1, 2, "wood")), "finns inte, fel tur");
+// förbindelsen bryts: vägen står still från ägarens nästa tur och kommer i gång igen
+const round = s => endTurn(endTurn(s, 0).state, 1).state;
+ok(wood(round(t), 2) === 1 && !at(round(t), 1).trades[0].cut, "står kvar över turen");
+const broken = round({ ...t, roads: {} });
+ok(at(broken, 1).trades[0].cut && wood(broken, 1) === 2 && wood(broken, 2) === 0, "bruten");
+ok(wood(round({ ...broken, roads: t.roads }), 2) === 1, "i gång igen");
+ok(!fails(() => endTrade(broken, 0, 1, 2, "wood")), "bruten väg går att avsluta");
+// resursen tar slut hos avsändaren
+const lost = { ...t, improvements: {} };
+ok(wood(lost, 1) === 0 && wood(lost, 2) === 0 && !cityTrades(lost, at(lost, 2), T)[0].active, "resursen saknas");
+// en boning tas över: inget kommer fram, och vägen försvinner när ägarens tur börjar
+const taken = captureCity({ ...t, currentSeat: 1 }, 1, path[4], "take").state;
+ok(wood(taken, 1) === 2 && wood(taken, 2) === 0, "övertagen mottagare");
+ok(!("trades" in at(endTurn(taken, 1).state, 1)), "vägen till en förlorad boning försvinner");
+const from = captureCity({ ...t, currentSeat: 1 }, 1, path[0], "take").state;
+ok(!("trades" in at(from, 1)) && wood(from, 2) === 0, "övertagen avsändare");
+console.log(`handel: ${checks} kontroller, bad ${bad}`);

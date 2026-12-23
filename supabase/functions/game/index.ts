@@ -28,6 +28,7 @@
 //   respond     { code, proposalId, accept }             -> samma som get_game   (svar på en begäran i diplomatin)
 //   answer_call { code, callId, accept }                 -> samma som get_game   (hedra alliansen: krig mot den allierades fiende)
 //   move: { code, unitId, q, r, choice? }  choice "take"/"raze" när figuren går in i en annan spelares boning
+//   trade       { code, cityId, toId, resource, end? }   -> samma som get_game   (handelsväg till en annan egen boning; end: avsluta den)
 //   transfer    { code, unitId, cityId }                 -> samma som get_game   (arbetaren får boningen som hemboning)
 //   equip       { code, unitId, item }                   -> samma som get_game   (flintyxa eller häst; tar 1 av resursen från hemboningen)
 //   set_research { code, tech }                          -> samma som get_game   (vad spelaren forskar på, eller null)
@@ -67,7 +68,7 @@
 
 import { createClient } from "npm:@supabase/supabase-js@2.119.1";
 import webpush from "npm:web-push@3.6.7";
-import { createGame, checkSettings, applyMove, foundCity, renameCity, setCityBuild, setCapital, cancelWork, disbandUnit, startImprove, startRoad, startFortify, skipUnit, pillage, startFort, startHarbor, chooseHarborShore, destroyBridge, destroyFort, destroyHarbor, revokeClaim, equipUnit, transferUnit, applyDiplomacy, respondProposal, answerCall, chooseCapture, resign, voteKick, settleKicks, expandBorder, setResearch, endTurn, updateContacts, playerView, replayFor, REPLAY_TYPES, PLAYER_COLORS } from "../../../src/shared/game.js";
+import { createGame, checkSettings, applyMove, foundCity, renameCity, setCityBuild, setCapital, startTrade, endTrade, cancelWork, disbandUnit, startImprove, startRoad, startFortify, skipUnit, pillage, startFort, startHarbor, chooseHarborShore, destroyBridge, destroyFort, destroyHarbor, revokeClaim, equipUnit, transferUnit, applyDiplomacy, respondProposal, answerCall, chooseCapture, resign, voteKick, settleKicks, expandBorder, setResearch, endTurn, updateContacts, playerView, replayFor, REPLAY_TYPES, PLAYER_COLORS } from "../../../src/shared/game.js";
 import { CIVS } from "../../../src/shared/civs.js";
 import { cleanPlayerName, DEFAULT_TEMPO, turnSeconds, gameTurnTime, playerStats, mergeSeen } from "../../../src/shared/players.js";
 import { applyAttack } from "../../../src/shared/combat.js";
@@ -760,6 +761,8 @@ const respondAction = (userId: string, body: any) =>
   playAction(userId, body, (state, seat) => respondProposal(state, seat, Number(body?.proposalId), body?.accept === true));
 const answerCallAction = (userId: string, body: any) =>
   playAction(userId, body, (state, seat) => answerCall(state, seat, Number(body?.callId), body?.accept === true));
+const tradeAction = (userId: string, body: any) =>
+  playAction(userId, body, (state, seat) => (body?.end ? endTrade : startTrade)(state, seat, Number(body?.cityId), Number(body?.toId), String(body?.resource ?? "")));
 const transferAction = (userId: string, body: any) =>
   playAction(userId, body, (state, seat) => transferUnit(state, seat, Number(body?.unitId), Number(body?.cityId)));
 const equipAction = (userId: string, body: any) =>
@@ -868,6 +871,7 @@ Deno.serve(async (req) => {
       case "destroy_fort": return json(await destroyFortAction(userId, body));
       case "destroy_harbor": return json(await destroyHarborAction(userId, body));
       case "equip": return json(await equipAction(userId, body));
+      case "trade": return json(await tradeAction(userId, body));
       case "transfer": return json(await transferAction(userId, body));
       case "diplomacy": return json(await diplomacyAction(userId, body));
       case "respond": return json(await respondAction(userId, body));

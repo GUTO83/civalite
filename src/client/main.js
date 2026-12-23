@@ -453,6 +453,7 @@ async function loadGameView() {
     onSkip: unitId => play("skip", { unitId }),
     onPillage: unitId => play("pillage", { unitId }),
     onEquip: (unitId, item) => play("equip", { unitId, item }),
+    onTrade: (cityId, toId, resource, end = false) => play("trade", { cityId, toId, resource, ...(end ? { end } : {}) }),
     onTransfer: (unitId, cityId) => play("transfer", { unitId, cityId }),
     onDiplomacy: (other, choice) => play("diplomacy", { other, choice }),
     onRespond: (proposalId, accept) => play("respond", { proposalId, accept }),

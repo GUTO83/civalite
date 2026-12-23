@@ -43,7 +43,7 @@ let selectedTile = null;   // vald ruta (rutinfo), när ingen enhet är vald
 let foundingAt = null;     // ruta där spelaren just anlägger en boning: visa den när servern svarat
 let renamingId = null;     // egen boning vars namn spelaren håller på att ändra
 let cityPanelId = null;    // egen boning vars fönster är öppet (dubbelklick på boningen)
-let cityTab = "overview";  // fliken i boningens fönster: "overview", "food", "units", "production", "research" eller "resources"
+let cityTab = "overview";  // fliken i boningens fönster: "overview", "food", "units", "production", "research", "resources" eller "trade"
 let cityMin = null;        // minimerat boningsfönster: { code, id }, bara översta raden syns (Gustafs önskemål 2026-12-23)
 let researchOpen = false;  // forskningsfönstret är öppet
 let alertOpen = false;     // listan med det som väntar på spelaren (utropstecknet under timglaset) är öppen
@@ -1225,7 +1225,8 @@ function drawHud() {
   if (openCity) {
     panel.hidden = true;
     renderCityWindow(win, {
-      city: openCity, map: pv.map, units: pv.units.filter(u => u.owner === seat), blocked: enemyTiles(), cities: pv.cities, harbors: pv.harbors, loose: pv.loose, eras: pv.eras,
+      city: openCity, map: pv.map, units: pv.units.filter(u => u.owner === seat), blocked: enemyTiles(), cities: pv.cities, harbors: pv.harbors, loose: pv.loose, links: pv.links, eras: pv.eras,
+      onTrade: (from, to, resource, end) => { if (actions && !replaying && !walking) actions.onTrade(from, to, resource, end); },
       onCapital: id => { if (actions && !replaying && !walking) actions.onSetCapital(id); }, speed: speed(), techs: pv.techs, rulesVersion: pv.rulesVersion, color: colorOf(seat), myTurn: myTurn(), tab: cityTab,
       renameForm: renamingId === openCity.id && myTurn() ? renameForm(openCity) : null,
       onTab: t => { cityTab = t; renamingId = null; drawHud(); },
