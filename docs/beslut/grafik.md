@@ -332,3 +332,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   och lite rundade hörn (`groundPlate` i render/ground.js). Stenbrottet har grus i mitten. Gruvor i kullar har ingen platta.
 - Fel rättat 2026-12-23 (v0.785, godkänt efter provbild): taggig, grön kant längs floden genom en boning. Marken mellan plattan och vattnet har plattans färg
   (`townAt` i terrain.js, `townCover` i ground.js), och en flodruta med boning delas tre gånger finare även på platt mark (`riverDetail`).
+- Gustafs beslut 2026-12-23 (v0.787, efter provbild; ersätter v0.736): fasta skuggor från träd, hus, byggnader och annat som står still. De ritas en gång och sedan
+  bara när något fast ändras (`shadowsChanged` i scene.js, `fixedKey` i gameview.js), och ändras inte när kameran vrids. VSM i stället för PCFSoft: en
+  avläsning per bildpunkt. Enheterna kastar ingen skugga. Mätningen: docs/prestanda.md.

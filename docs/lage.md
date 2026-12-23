@@ -40,7 +40,7 @@ beroende på storleken. Inför den inte förrän han säger till. Ny regelversio
 - v0.762 teknologiträdet visar alla eror, utan raden om antal: inte sett av Claude.
 - v0.761 smalare övergång mellan kustvatten och hav (`BLEND_P` 3,2): vald efter provbild, inte kommenterad i spelet.
 - v0.750–0.758: skott på civila, nya eror, teknologier, symboler och välkomstrutor: testade i koden, inte sedda i spelet av Claude.
-- v0.736 skuggorna borttagna för att spelet hackade på hans iPhone 16 (docs/prestanda.md): inte bekräftat att det blev mjukare.
+- v0.787 fasta skuggor tillbaka (borta sedan v0.736 för att spelet hackade på hans iPhone 16): fråga om det är mjukt på iPhone.
 - v0.733 ljusare hud för zuluerna och Egypten (Gustafs val efter provbild): inte sett i spelet.
 - v0.732 kartan ut i kanterna på iPhone: inte sett av Gustaf.
 - v0.724 marken under boningar, v0.725 flodkanten i öknen, v0.726 hud- och hårfärg: valda efter provbild, inte kommenterade i spelet.

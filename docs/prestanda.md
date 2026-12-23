@@ -57,3 +57,15 @@ Tiderna är javascript per bild och varierar mellan körningar; anrop och triang
 
 Kvar om det ändå hackar: glesare trianglar i vatten, öken och fält (provbild först). Färre bilder per sekund när inget händer provades i
 v0.244 och togs bort av Gustaf i v0.259 (grafik.md).
+
+## Fasta skuggor, 2026-12-23 (v0.787)
+Påhittat stort spel (7 boningar, 8 utvinningar, 8 enheter) i huvudlös Chrome, 430 x 800, grafiken räknad av processorn (swiftshader): tiderna går bara att
+jämföra med varandra. Ritanropen är exakta. Inte mätt på en iPhone.
+
+| | Ritanrop per bild | Tid per bild |
+|---|---|---|
+| Utan skuggor (v0.736–0.786) | 495 | 107 ms |
+| Fasta, PCFSoft | 495 | 145 ms |
+| Fasta, VSM (valt) | 495 | 127 ms |
+
+Hackar det på mobilen: sänk `sun.shadow.mapSize` (2048), eller stäng av med `renderer.shadowMap.enabled = false` i scene.js.

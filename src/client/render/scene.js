@@ -22,14 +22,17 @@ export async function startRenderer(waits = START_WAITS) {
   throw Object.assign(new Error("webbläsaren kunde inte starta 3D-grafiken. Stäng webbläsaren helt och öppna spelet igen."), { plain: true });
 }
 
-// Skuggorna är borttagna (Gustafs beslut 2026-12-22, för mjukare bild på mobilen): de stod för fyra av fem ritanrop per bild.
-// true ger tillbaka dem; figurernas och terrängens castShadow/receiveShadow finns kvar men gör inget så länge detta är false.
-const SHADOWS = false;
+// Fasta skuggor (Gustafs beslut 2026-12-23): ritas en gång och sedan bara när något fast på kartan har ändrats (shadowsChanged), inte i
+// varje bild som före v0.736, då de stod för fyra av fem ritanrop. VSM: skuggans mjuka kant räknas ut när den ritas, så att varje bildpunkt
+// bara behöver läsa skuggan en gång. Enheterna kastar ingen skugga (makeUnit i models.js): den skulle ligga kvar när de går.
 
 export function createScene(container, renderer) {
   renderer.setPixelRatio(Math.min(1.5, window.devicePixelRatio || 1));
-  renderer.shadowMap.enabled = SHADOWS;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.VSMShadowMap;
+  renderer.shadowMap.autoUpdate = false;
+  let shadowsDirty = true;
+  renderer.domElement.addEventListener("webglcontextrestored", () => { shadowsDirty = true; });   // grafikminnet tömt, t.ex. i bakgrunden på mobilen
   container.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
@@ -92,7 +95,7 @@ export function createScene(container, renderer) {
 
   scene.add(new THREE.HemisphereLight(S.skyLight, S.groundLight, 1.25));
   const sun = new THREE.DirectionalLight(S.sun, 2.3);
-  sun.castShadow = SHADOWS;
+  sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
   sun.shadow.bias = -0.0004;
   sun.shadow.normalBias = 0.03;
@@ -128,7 +131,8 @@ export function createScene(container, renderer) {
   controls.addEventListener("change", clampTarget);
 
   // Anpassar ljus och skuggor till kartans storlek
-  function fitToMap(extent) {
+  // half: halva kartans bredd och djup { x, z }
+  function fitToMap(extent, half = { x: extent, z: extent }) {
     bounds = extent;
     // hur långt man kan zooma ut, och dimma som tonar havet mot himlen bortom det
     controls.maxDistance = extent * 3.2;
@@ -136,8 +140,16 @@ export function createScene(container, renderer) {
     scene.fog.far = scene.fog.near * 2.4;
     const e = extent + 2, sc = sun.shadow.camera;
     sun.position.set(-0.55 * e, 1.2 * e, 0.6 * e);
-    Object.assign(sc, { left: -e, right: e, top: e, bottom: -e, near: 0.5, far: e * 4 });
+    // skuggkameran ligger rätt mot kartans sidor och sitter tätt runt den, så att upplösningen räcker längre
+    sc.up.set(0, 0, -1);
+    sc.position.copy(sun.position);
+    sc.lookAt(0, 0, 0);
+    sc.updateMatrixWorld();
+    const toLight = sc.matrixWorld.clone().invert(), box = new THREE.Box3(), corner = new THREE.Vector3();
+    for (const x of [-1, 1]) for (const y of [0, 1.6]) for (const z of [-1, 1]) box.expandByPoint(corner.set(x * (half.x + 1), y, z * (half.z + 1)).applyMatrix4(toLight));
+    Object.assign(sc, { left: box.min.x, right: box.max.x, bottom: box.min.y, top: box.max.y, near: Math.max(0.1, -box.max.z - 1), far: 1 - box.min.z });
     sc.updateProjectionMatrix();
+    shadowsDirty = true;
   }
 
   // Karta som går runt öster–väster: { width (ett varv i världen), halfZ }, eller null
@@ -219,8 +231,6 @@ export function createScene(container, renderer) {
     // ungefär hur långt åt sidan kameran ser, med marginal
     const reach = camera.position.distanceTo(controls.target) * Math.max(1, camera.aspect) * 1.1 + 3;
     renderer.autoClear = false;
-    renderer.shadowMap.autoUpdate = false;
-    renderer.shadowMap.needsUpdate = SHADOWS;
     renderer.clear();
     renderer.render(scene, camera);
     // en bakgrundsfärg får three.js att rensa bilden vid varje ritning, så den tas bort under
@@ -246,14 +256,14 @@ export function createScene(container, renderer) {
     if (wrap) wrapCamera();
     controls.update();
     for (const f of frameHooks) f(dt, time.value);
+    if (shadowsDirty) { renderer.shadowMap.needsUpdate = true; shadowsDirty = false; }
     if (wrap) renderWrapped();
     else {
       renderer.autoClear = true;
-      renderer.shadowMap.autoUpdate = true;
       renderer.render(scene, camera);
     }
   });
 
-  return { THREE, renderer, scene, camera, controls, fitToMap, setWrap, lookAt, panTo, getOrbit, setOrbit, onFrame: f => frameHooks.push(f),
+  return { shadowsChanged: () => { shadowsDirty = true; }, THREE, renderer, scene, camera, controls, fitToMap, setWrap, lookAt, panTo, getOrbit, setOrbit, onFrame: f => frameHooks.push(f),
     get wrapWidth() { return wrap?.width ?? 0; } };
 }

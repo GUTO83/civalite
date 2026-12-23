@@ -520,7 +520,7 @@ export function showGame(data, { keepCamera = false } = {}) {
     const revealed = new Set(pv.map.terrain.map((t, i) => (t == null ? -1 : i)).filter(i => i >= 0));
     const terrain = buildTerrain(pv.map, { revealed, decoSalt: pv.decoSalt, cityTiles: new Set(cityTiles) });
     view.scene.add(terrain.group);
-    view.fitToMap(terrain.extent);
+    view.fitToMap(terrain.extent, gridOf(pv.map).half);
     // längre ut än förut (Gustafs önskemål 2026-12-07: 18 → 28); molnbandet runt kartan är bredare och dimman
     // tonar det bortersta mot himlen, så att molnens kant inte syns
     view.controls.maxDistance = 28;
@@ -772,11 +772,16 @@ function drawUnits(hidden = null, hiddenCities = null) {
       if (u.owner === shown.data.seat && myTurn() && movesLeft(u) > 0) model.add(makeMoveGlow(model.userData.groundAt));   // egna med poäng kvar: grönt sken (andras syns inte)
       model.traverse(o => { o.userData.unitId = u.id; o.userData.tileIndex = tileIndex(u.q, u.r); });
       addCargo(model, u.id);
+      model.traverse(o => { o.castShadow = false; });   // även båten, facklan och lasten: skuggorna är fasta
       pieces.add(model);
     });
   }
   view.scene.add(pieces);
   shown.pieces = pieces;
+  // skuggorna ritas om bara när det som står fast har ändrats (terrängen: fitToMap)
+  const fixed = JSON.stringify([shown.code, pv.cities.filter(c => !hiddenCities?.has(c.id)).map(c => [c.id, citySize(c), c.buildings, wallHp(c) === 0, pv.eras?.[c.owner]]),
+    pv.ruins, pv.map.forts, pv.map.wrecks, pv.map.improvements]);
+  if (fixed !== shown.fixedKey) { shown.fixedKey = fixed; view.shadowsChanged(); }
 }
 
 // Sidorna (0–5, som i makePalisade) där en väg går ut ur rutan: mot grannar med väg, och från en vägruta även

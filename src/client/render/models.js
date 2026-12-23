@@ -857,7 +857,12 @@ function horse() {
 // civ: spelarens civilisation (looks.js, CIV_LOOKS), för civilisationsspecifikt utseende
 // era: ägarens era (vyns eras) – krigaren i tidiga antiken och senare har tunika, svärd och sköld (Gustafs önskemål 2026-12-15)
 // id: enhetens nummer, som väljer hårnyans
-export function makeUnit(type, color, gear = {}, civ = null, era = null, id = 0) {
+export function makeUnit(...args) {
+  const root = buildUnit(...args);
+  root.traverse(o => { o.castShadow = false; });   // skuggorna är fasta, och enheterna går omkring (scene.js)
+  return root;
+}
+function buildUnit(type, color, gear = {}, civ = null, era = null, id = 0) {
   const look = unitLook(type, civ);
   const root = new THREE.Group();
   const foot = base(color);
