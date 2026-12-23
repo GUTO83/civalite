@@ -4,7 +4,7 @@
 import * as THREE from "three";
 import { createGame, playerView, reachableTiles, applyMove, foundCity, foundCityProblem, endTurn, setCityBuild, citySize, PLAYER_COLORS } from "../src/shared/game.js";
 import { gridOf } from "../src/shared/grid.js";
-import { makeUnit, makeCityPiece, unitSize, onModelsLoaded, setAfloat } from "../src/client/render/models.js";
+import { makeUnit, makeCityPiece, PLATE_OUT, unitSize, onModelsLoaded, setAfloat } from "../src/client/render/models.js";
 import { setLoop, updateMotions } from "../src/client/render/motions.js";
 
 const $ = id => document.getElementById(id), stage = $("stage");
@@ -20,7 +20,15 @@ scene.add(sun, new THREE.HemisphereLight(0xe6f1ff, 0x5b6650, 1.35));
 
 let state, view, grid, P, R, ground = null, tileOf = [], pieces = new THREE.Group(), marks = new THREE.Group(), models = new Map();
 let selected = null, reach = new Map(), busy = false;
-const cam = { lon: 0, lat: 0, dist: 10, vx: 0, vy: 0, to: null };
+// Kamerans läge är en fri vridning (turn): dess z pekar på punkten i mitten av bilden, y uppåt i bilden. Så går klotet att rulla åt alla håll,
+// även rakt över polerna. vx, vy: farten när man släppt; to: dit kameran är på väg.
+const cam = { turn: new THREE.Quaternion(), dist: 10, vx: 0, vy: 0, to: null };
+const AX = new THREE.Vector3(1, 0, 0), AY = new THREE.Vector3(0, 1, 0), AZ = new THREE.Vector3(0, 0, 1), spin = new THREE.Quaternion();
+const roll = (axis, angle) => cam.turn.multiply(spin.setFromAxisAngle(axis, angle)).normalize();
+const facing = (lon, lat) => {   // vridningen med platsen i mitten och norr uppåt
+  const up = new THREE.Vector3(...sphere(lon, lat, 1)), east = new THREE.Vector3(Math.cos(lon), 0, -Math.sin(lon));
+  return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(east, new THREE.Vector3().crossVectors(up, east), up));
+};
 scene.add(pieces, marks);
 
 // ---- Kartans plats på klotet ----
@@ -40,6 +48,7 @@ function stand(model, x, z, h, scale = 1) {
   model.position.copy(up).multiplyScalar(R + h);
   model.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(east, up, south));
   model.scale.setScalar(scale * sizeAt(z));
+  model.userData.level = model.quaternion.clone();
 }
 
 // ---- Marken: en enda yta ----
@@ -121,7 +130,7 @@ function buildPieces() {
     const i = grid.index(c.q, c.r), p = tilePos(i), root = makeCityPiece({ id: c.id, name: c.name, size: citySize(c), capital: true }, colorOf(c.owner)), holder = new THREE.Group();
     holder.add(root);
     stand(holder, p.x, p.z, heightOf(i));
-    holder.userData.tile = i;
+    Object.assign(holder.userData, { tile: i, plate: root.userData.plate });
     pieces.add(holder);
   }
   for (const u of view.units) { const i = grid.index(u.q, u.r); if (visible.has(i)) byTile.set(i, [...(byTile.get(i) ?? []), u]); }
@@ -133,7 +142,7 @@ function buildPieces() {
     setLoop(model, "idle", u.id);
     holder.add(model);
     stand(holder, p.x + (many ? (n ? 0.36 : -0.36) : 0), p.z + (many ? 0.1 : 0), heightOf(i));
-    holder.userData = { tile: i, unit: u.id };
+    Object.assign(holder.userData, { tile: i, unit: u.id });
     pieces.add(holder);
     models.set(u.id, holder);
   });
@@ -184,8 +193,7 @@ function select(id, fly = false) {
   if (u && fly) { const p = tilePos(grid.index(u.q, u.r)); flyTo(p.x, p.z); }
 }
 function flyTo(x, z, dist = Math.min(cam.dist, 11)) {
-  const lon = P.lon(x);
-  cam.to = { lon: lon + 2 * Math.PI * Math.round((cam.lon - lon) / (2 * Math.PI)), lat: P.lat(z), dist };
+  cam.to = { turn: facing(P.lon(x), P.lat(z)), dist };
   cam.vx = cam.vy = 0;
 }
 const run = async f => { if (busy) return; busy = true; try { await f(); } catch (e) { panel(e.message); } finally { busy = false; } };
@@ -224,11 +232,16 @@ function newWorld(seed = Math.floor(Math.random() * 1e6)) {
   selected = null;
   look();
   const first = view.units.find(u => u.owner === SEAT && u.type === "settler") ?? view.units.find(u => u.owner === SEAT), p = tilePos(grid.index(first.q, first.r));
-  Object.assign(cam, { lon: P.lon(p.x) - 2.2, lat: 0.2, dist: farDist(), vx: 0, vy: 0, to: null });
+  Object.assign(cam, { turn: facing(P.lon(p.x) - 2.2, 0.2), dist: farDist(), vx: 0, vy: 0, to: null });
   refresh();
   setTimeout(() => { flyTo(p.x, p.z, 11); select(first.id); }, 700);
 }
 $("world").addEventListener("click", () => run(() => { all = !all; $("world").textContent = all ? "Visa bara det kända" : "Visa hela världen"; refresh(); }));
+$("north").addEventListener("click", () => {   // samma plats i mitten, men med norr uppåt
+  const up = AZ.clone().applyQuaternion(cam.turn);
+  cam.to = { turn: facing(Math.atan2(up.x, up.z), Math.asin(Math.max(-1, Math.min(1, up.y)))), dist: cam.dist };
+  cam.vx = cam.vy = 0;
+});
 $("again").addEventListener("click", () => run(() => newWorld()));
 $("next").addEventListener("click", () => { const left = view.units.filter(u => u.owner === SEAT && u.mp > 0), k = left.findIndex(u => u.id === selected); select(left[(k + 1) % left.length]?.id ?? null, true); });
 $("found").addEventListener("click", () => run(() => { state = foundCity(state, SEAT, selected).state; selected = null; refresh(); }));
@@ -246,29 +259,41 @@ const half = () => Math.atan(Math.tan(FOV * Math.PI / 360) * Math.min(1, camera.
 const NEAR = 5;
 function place() {
   const far = farDist(), k = Math.max(0, Math.min(1, (cam.dist - NEAR) / (far * 0.75 - NEAR))), tilt = 0.82 * (1 - k * k * (3 - 2 * k));
-  const up = new THREE.Vector3(...sphere(cam.lon, cam.lat, 1)), east = new THREE.Vector3(Math.cos(cam.lon), 0, -Math.sin(cam.lon)), south = new THREE.Vector3().crossVectors(east, up), focus = up.clone().multiplyScalar(R);
+  const up = AZ.clone().applyQuaternion(cam.turn), east = AX.clone().applyQuaternion(cam.turn), south = AY.clone().applyQuaternion(cam.turn).negate(), focus = up.clone().multiplyScalar(R);
   camera.position.copy(focus).addScaledVector(up, cam.dist * Math.cos(tilt)).addScaledVector(south, cam.dist * Math.sin(tilt));
   camera.up.copy(south).negate();
   camera.lookAt(focus);
+  // figurer och namnskyltar vänds mot den som tittar, hur klotet än ligger
+  const e = new THREE.Vector3(), z = new THREE.Vector3();
+  for (const h of pieces.children) {
+    e.copy(AX).applyQuaternion(h.userData.level); z.copy(AZ).applyQuaternion(h.userData.level);
+    const a = Math.atan2(south.dot(e), south.dot(z));
+    if (h.userData.unit != null) h.quaternion.copy(h.userData.level).multiply(spin.setFromAxisAngle(AY, a));
+    else if (h.userData.plate) { h.userData.plate.position.set(PLATE_OUT * Math.sin(a), 0.1, PLATE_OUT * Math.cos(a)); h.userData.plate.rotation.y = a; }
+  }
+  // "Norr uppåt" visas när klotet ligger snett
+  const north = new THREE.Vector3(0, 1, 0).addScaledVector(up, -up.y);
+  $("north").hidden = north.length() < 0.05 || north.normalize().dot(south) < -0.95;
   sun.position.copy(up).multiplyScalar(3).addScaledVector(east, -2).addScaledVector(south, -0.6);
 }
 const fingers = new Map();
 let moved = 0;
+const angle = () => { const p = [...fingers.values()]; return Math.atan2(p[1].y - p[0].y, p[1].x - p[0].x); };
 const spread = () => { const p = [...fingers.values()]; return p.length > 1 ? Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) : 0; };
 const zoom = f => { cam.dist = Math.max(NEAR, Math.min(farDist() * 1.25, cam.dist * f)); cam.to = null; };
 stage.addEventListener("pointerdown", e => { if (e.isPrimary) { fingers.clear(); moved = 0; } if (fingers.size > 1) return; fingers.set(e.pointerId, { x: e.clientX, y: e.clientY, t: e.timeStamp }); cam.vx = cam.vy = 0; try { stage.setPointerCapture(e.pointerId); } catch {} });
 stage.addEventListener("pointermove", e => {
   const was = fingers.get(e.pointerId);
   if (!was) return;
-  const before = spread(), dx = e.clientX - was.x, dy = e.clientY - was.y, dt = Math.max(1, e.timeStamp - was.t) / 1000;
+  const before = spread(), was2 = fingers.size > 1 ? angle() : 0, dx = e.clientX - was.x, dy = e.clientY - was.y, dt = Math.max(1, e.timeStamp - was.t) / 1000;
   fingers.set(e.pointerId, { x: e.clientX, y: e.clientY, t: e.timeStamp });
   moved += Math.hypot(dx, dy);
-  if (fingers.size > 1) { moved = 99; if (before > 10 && spread() > 10) zoom(before / spread()); return; }
+  if (fingers.size > 1) { moved = 99; if (before > 10 && spread() > 10) { zoom(before / spread()); const t = angle() - was2; roll(AZ, Math.atan2(Math.sin(t), Math.cos(t))); } return; }   // nyp zoomar, vrid snurrar
   if (moved < 8) return;
   cam.to = null;
-  const k = 2 * Math.tan(FOV * Math.PI / 360) * cam.dist / stage.clientHeight / R, a = dx * k / Math.max(0.3, Math.cos(cam.lat)), b = dy * k;
-  cam.lon -= a; cam.lat += b;
-  cam.vx = 0.6 * cam.vx - 0.4 * a / dt; cam.vy = 0.6 * cam.vy + 0.4 * b / dt; cam.last = e.timeStamp;
+  const k = 2 * Math.tan(FOV * Math.PI / 360) * cam.dist / stage.clientHeight / R, a = -dx * k, b = -dy * k;
+  roll(AY, a); roll(AX, b);
+  cam.vx = 0.6 * cam.vx + 0.4 * a / dt; cam.vy = 0.6 * cam.vy + 0.4 * b / dt; cam.last = e.timeStamp;
 });
 stage.addEventListener("pointerup", e => { if (!fingers.delete(e.pointerId)) return; if (moved < 8 && !fingers.size) { if (!busy) tap(e.clientX, e.clientY); } else if (e.timeStamp - (cam.last ?? 0) > 80 || fingers.size) cam.vx = cam.vy = 0; });
 stage.addEventListener("pointercancel", e => fingers.delete(e.pointerId));
@@ -282,10 +307,15 @@ renderer.setAnimationLoop(now => {
   last = now;
   if (cam.to) {
     const f = 1 - Math.exp(-4.5 * dt);
-    for (const k of ["lon", "lat", "dist"]) cam[k] += (cam.to[k] - cam[k]) * f;
-    if (Math.abs(cam.to.lon - cam.lon) + Math.abs(cam.to.lat - cam.lat) + Math.abs(cam.to.dist - cam.dist) / 20 < 0.002) cam.to = null;
-  } else if (!fingers.size) { cam.lon += cam.vx * dt; cam.lat += cam.vy * dt; const s = Math.exp(-3.2 * dt); cam.vx *= s; cam.vy *= s; }
-  cam.lat = Math.max(-1.35, Math.min(1.35, cam.lat));
+    cam.turn.slerp(cam.to.turn, f);
+    cam.dist += (cam.to.dist - cam.dist) * f;
+    if (cam.turn.angleTo(cam.to.turn) + Math.abs(cam.to.dist - cam.dist) / 20 < 0.002) cam.to = null;
+  } else if (!fingers.size && (cam.vx || cam.vy)) {
+    roll(AY, cam.vx * dt); roll(AX, cam.vy * dt);
+    const s = Math.exp(-3.2 * dt);
+    cam.vx *= s; cam.vy *= s;
+    if (Math.hypot(cam.vx, cam.vy) < 0.005) cam.vx = cam.vy = 0;
+  }
   place();
   updateMotions(dt, now / 1000);
   renderer.render(scene, camera);
@@ -295,4 +325,4 @@ renderer.setAnimationLoop(now => {
 onModelsLoaded(() => { if (!busy) buildPieces(); });
 size();
 newWorld(Number(new URLSearchParams(location.search).get("seed")) || undefined);
-globalThis.KLOT = { cam, get view() { return view; }, get reach() { return reach; }, select, tilePos, at, camera };   // för provkörning
+globalThis.KLOT = { cam, get view() { return view; }, get reach() { return reach; }, select, tilePos, at, camera, facing };   // för provkörning
