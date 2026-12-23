@@ -262,3 +262,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-23 (v0.815): i fliken Handel väljer man själv vad som skickas. Förut visades de lediga resurserna som symboler vid boningen, så det såg
   ut som att de skickades av sig själva. Nu väljer man boning under "Skicka till" och ställer in antalet per resurs med − och +. "Tar emot" visar bara; det
   ändras hos avsändaren. Reglerna är oförändrade: inget skickas utan att spelaren valt det.
+- Gustafs beslut 2026-12-23 (v0.816, regelversion 96, ändrar v0.472): produktionsbonusen från en resurs (+1, `cityProduction`) kräver att boningen har minst en
+  ledig. Är alla i anspråk upphör den (`bonusResources`): byggnader, broar, fästningar, utrustning, pågående bygge och det som skickas. Gäller alla boningar,
+  även utan handel. En skickad resurs räknas som i anspråk hos avsändaren (Resurser visar lediga/alla, och "Skickas" med Ändra) och som mottagarens egen
+  hos mottagaren. Mat från vilt, vete, fisk och boskap följer den resurs som skickas, en för en.

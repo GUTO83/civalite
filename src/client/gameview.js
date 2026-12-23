@@ -16,7 +16,7 @@ import { sleep, glide, stepTo, lunge, shoot, growIn, point, tween } from "./rend
 import { extractableTiles, reachableTiles, movesLeft, maxMoves, moveStatus, newUnit, UNIT_TYPES, tileYields, tileMoveCost, hasRiver, hasFreshWater,
   foundCityProblem, cityYields, cityTerritory, borderOwners, citySize, CITY_NAME_MAX, buildTurnsLeft, buildWaitsFor, buildWaitsForRoom, speedFactor,
   improveProblem, IMPROVE_ROUNDS, researchPerRound, maxHp, unitHp, isFortified, isResting, onlyRests, fortifyProblem, fortifiesAtOnce, canAct, FORTIFY_BONUS, EQUIPMENT, equipTech, equipProblem, transferTargets, unitStrength, unitRangedStrength, unitHomeCity, resourcesOnTile,
-  theUnit, theUnitCap, REPAIR_STEP_RULES, WALL_RULES, wallOf, wallHp, wallMax, wallStrength, BUILDINGS as WALL_INFO, REPAIRS, BARE_CENTER_RULES, freshWaterFood, HARBOR_LINK_RULES, BUREAUCRACY, bureaucracyPer, BUREAUCRACY_RULES, roadProblem, hasRoad, rulesAtLeast, unitBusy, enemyZocTiles, ROAD_ROUNDS, BUILDABLE, buildIcon, buildRequires, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, buildInfo, fortProblem, FORT_ROUNDS, bridgeProblem, destroyFortProblem, razeRelationRisks, improvementOwner, moveRelationRisks, attackRelationRisks, pillageProblem, pillageRelationRisks, isRanged, RELATION_NAMES, diplomacyChoices, diplomacyChoice, diplomacyDelayed, hasPassage, enemyOccupied, isCapital, foundRelationRisks, expandRelationRisks, improvementCity, cityResources, cityFood, unitUpkeep, foundedUpkeep, harborProblem, HARBOR_ROUNDS, destroyHarborProblem, harborShore, harborShores, harborOwner, replacedWall, BUILDINGS, FORT_KINDS, fortKind, BRIDGE_KINDS, bridgeKind } from "../shared/game.js";
+  theUnit, theUnitCap, REPAIR_STEP_RULES, WALL_RULES, wallOf, wallHp, wallMax, wallStrength, BUILDINGS as WALL_INFO, REPAIRS, BARE_CENTER_RULES, freshWaterFood, HARBOR_LINK_RULES, BUREAUCRACY, bureaucracyPer, BUREAUCRACY_RULES, roadProblem, hasRoad, rulesAtLeast, unitBusy, enemyZocTiles, ROAD_ROUNDS, BUILDABLE, buildIcon, buildRequires, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, buildInfo, fortProblem, FORT_ROUNDS, bridgeProblem, destroyFortProblem, razeRelationRisks, improvementOwner, moveRelationRisks, attackRelationRisks, pillageProblem, pillageRelationRisks, isRanged, RELATION_NAMES, diplomacyChoices, diplomacyChoice, diplomacyDelayed, hasPassage, enemyOccupied, isCapital, foundRelationRisks, expandRelationRisks, improvementCity, bonusResources, cityFood, unitUpkeep, foundedUpkeep, harborProblem, HARBOR_ROUNDS, destroyHarborProblem, harborShore, harborShores, harborOwner, replacedWall, BUILDINGS, FORT_KINDS, fortKind, BRIDGE_KINDS, bridgeKind } from "../shared/game.js";
 import { attackTargets, predictAttack, predictWall, shooterAt, landerAt, deckArcher, deckFighter, deckChoice, DECK_ATTACK } from "../shared/combat.js";
 import { renderAttackWindow, renderWallAttack } from "./attackwindow.js";
 import { terrainInfo, FEATURES, isSea } from "../shared/terrain.js";
@@ -1172,7 +1172,7 @@ function drawHud() {
     warnings.push({ text: `${c.name} kan utöka sin gräns`, open: () => { startExpand(c); } });
   // brist på mat (Gustafs beslut 2026-12-06): består den försvinner en enhet (före regelversion 93) eller krymper boningen
   for (const c of pv.cities.filter(c => c.owner === seat)) {
-    const res = cityResources({ map: pv.map, cities: pv.cities }, c, pv.techs ?? []);
+    const res = bonusResources({ map: pv.map, cities: pv.cities, units: pv.units, rulesVersion: pv.rulesVersion }, c, pv.techs ?? []);
     const { surplus } = cityFood(pv.map, c, speed(), res, enemyTiles(), unitUpkeep(pv.units, c, pv.rulesVersion ?? 1) + foundedUpkeep(pv.cities, c, pv.rulesVersion ?? 1), pv.loose?.length, pv.rulesVersion ?? 1);
     // regelversion 5: säg om förrådet räcker en tid (Gustafs önskemål 2026-12-10)
     const left = c.store != null ? Math.floor(c.store / -surplus) : 0;
@@ -1819,7 +1819,7 @@ function buildStatus(city) {
   if (!city.build) return "bygger inget";
   if (buildInfo(city.build)?.project) return `projekt: ${buildInfo(city.build).name.toLowerCase()}, pågår tills du byter`;
   const pv = shown.data.view;
-  const n = buildTurnsLeft(pv.map, city, speed(), enemyTiles(), cityResources({ map: pv.map, cities: pv.cities }, city, pv.techs ?? []), pv.rulesVersion ?? 1, pv.loose?.length);
+  const n = buildTurnsLeft(pv.map, city, speed(), enemyTiles(), bonusResources({ map: pv.map, cities: pv.cities, units: pv.units, rulesVersion: pv.rulesVersion }, city, pv.techs ?? []), pv.rulesVersion ?? 1, pv.loose?.length);
   const waitsFor = buildWaitsFor({ map: pv.map, units: pv.units, cities: pv.cities }, city, pv.techs ?? []);
   const when = waitsFor ? `väntar på 1 ${(resourceInfo(waitsFor)?.name ?? waitsFor).toLowerCase()}` : buildWaitsForRoom(pv, city) ? "väntar på plats" : n == null ? "ingen produktion" : n === 1 ? "klar när din nästa tur börjar" : `klar om ${n} rundor`;
   return `${REPAIRS[city.build]?.doing.toLowerCase() ?? `bygger ${(buildInfo(city.build)?.name ?? city.build).toLowerCase()}`}, ${when}`;
@@ -1886,7 +1886,7 @@ function drawCityBadges() {
 // Svältmärket: boningen äter mer än den får, även när förrådet täcker bristen (Gustafs önskemål 2026-12-15; förut bara när
 // förrådet inte räckte), eller den svälter redan
 function starvingNow(pv, c) {
-  const res = cityResources({ map: pv.map, cities: pv.cities }, c, pv.techs ?? []);
+  const res = bonusResources({ map: pv.map, cities: pv.cities, units: pv.units, rulesVersion: pv.rulesVersion }, c, pv.techs ?? []);
   const { surplus } = cityFood(pv.map, c, speed(), res, enemyTiles(), unitUpkeep(pv.units, c, pv.rulesVersion ?? 1) + foundedUpkeep(pv.cities, c, pv.rulesVersion ?? 1), pv.loose?.length, pv.rulesVersion ?? 1);
   return surplus < 0 || !!c.starving;
 }

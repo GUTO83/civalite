@@ -6,8 +6,8 @@
 //   Resurser:   vad boningen har
 //   Handel:     resurser till och från andra egna boningar (regelversion 94)
 // Fönstret ritas om från grunden varje gång (render); gameview.js håller reda på läget.
-import { localResources, TRADE_RULES, cityTrades, tradableResources, tradeProblem, endTradeProblem, UNIT_CAP_RULES, maxUnits, cityUnits, unitRoomProblem, buildWaitsForRoom, buildIcon, onlyRests, unitHp, maxHp, cityResearch, PROJECTS, cityHarbor, BRIDGE_KINDS, BUILDABLE, BUILDINGS, BUILDING_LIST, PROJECT_LIST, isProject, buildInfo, cityClaims, EQUIPMENT, UNIT_TYPES, buildProblem, cityYields, cityFood, citySize, buildTurnsLeft, cityTiles, unitUpkeep, foundedUpkeep, FOUNDED_FOOD, UNIT_FOOD, FOOD_PER_SIZE, isCapital,
-  growthNeeded, growthOutlook, shrinkRounds, storeMax, buildExists, cityResourceBalance, cityResources, buildResourceProblem, buildWaitsFor, resourceEffects, withoutBuildClaim, resourceProduction, sizeProduction, REPAIRS, wallWaits, wallWaitText, REPAIR_STEP_RULES, repairLeft, repairOf, wallOf, wallHp, wallMax, wallStrength, WALL_RULES, BUREAUCRACY, BUREAUCRACY_FLOOR, bureaucracyPer, bureaucracyFoodFloor, HARBOR_LINK_RULES, STORE_MAX, STORE_BIG, CITY_FOOD_RULES, cityFoodBonus } from "../shared/game.js";
+import { FREE_BONUS_RULES, localResources, TRADE_RULES, cityTrades, tradableResources, tradeProblem, endTradeProblem, UNIT_CAP_RULES, maxUnits, cityUnits, unitRoomProblem, buildWaitsForRoom, buildIcon, onlyRests, unitHp, maxHp, cityResearch, PROJECTS, cityHarbor, BRIDGE_KINDS, BUILDABLE, BUILDINGS, BUILDING_LIST, PROJECT_LIST, isProject, buildInfo, cityClaims, EQUIPMENT, UNIT_TYPES, buildProblem, cityYields, cityFood, citySize, buildTurnsLeft, cityTiles, unitUpkeep, foundedUpkeep, FOUNDED_FOOD, UNIT_FOOD, FOOD_PER_SIZE, isCapital,
+  growthNeeded, growthOutlook, shrinkRounds, storeMax, buildExists, cityResourceBalance, bonusResources, buildResourceProblem, buildWaitsFor, resourceEffects, withoutBuildClaim, resourceProduction, sizeProduction, REPAIRS, wallWaits, wallWaitText, REPAIR_STEP_RULES, repairLeft, repairOf, wallOf, wallHp, wallMax, wallStrength, WALL_RULES, BUREAUCRACY, BUREAUCRACY_FLOOR, bureaucracyPer, bureaucracyFoodFloor, HARBOR_LINK_RULES, STORE_MAX, STORE_BIG, CITY_FOOD_RULES, cityFoodBonus } from "../shared/game.js";
 import { resourceInfo } from "../shared/resources.js";
 import { buildingShort } from "./unitinfo.js";
 import { gridOf } from "../shared/grid.js";
@@ -136,7 +136,9 @@ export function renderCityWindow(root, o) {
   const body = el("div", "cw-body");
   // alla boningar behövs: en förädling inom en annan bonings gräns går dit, inte till arbetarens hemboning (Gustafs
   // önskemål 2026-12-06: rättat, förut räknades den i båda fönstren)
-  const res = cityResources({ map, cities: o.cities }, city, o.techs ?? []);   // vilt och vete ger mat
+  // world som i vyn, för reglerna i game.js
+  const world = { map, units: o.units ?? [], cities: o.cities, rulesVersion: o.rulesVersion, links: o.links }, techs = o.techs ?? [];
+  const res = bonusResources(world, city, techs);   // vilt och vete ger mat; det som ger produktion ska ha en ledig (regelversion 96)
   const loose = o.loose?.length ?? 0;   // boningar utan förbindelse med sätet: byråkratin (regelversion 56)
   const y = cityYields(map, city, speed, res, o.blocked, o.rulesVersion ?? 1, loose);
   // rutor där en fiende i krig står ger inget (Gustafs önskemål 2026-12-06)
@@ -176,8 +178,7 @@ export function renderCityWindow(root, o) {
   };
   const stock = city.production ?? 0;
   const science = cityResearch(city, speed, loose, o.rulesVersion ?? 1);   // boningens del av forskningen
-  // handelsvägarna till och från boningen (Gustafs önskemål 2026-12-23); world som i vyn, för reglerna i game.js
-  const world = { map, units: o.units ?? [], cities: o.cities, rulesVersion: o.rulesVersion, links: o.links }, techs = o.techs ?? [];
+  // handelsvägarna till och från boningen (Gustafs önskemål 2026-12-23)
   const trades = trading ? cityTrades(world, city, techs) : [];
   const tradeCount = () => {
     const n = el("span", trades.some(t => !t.active) ? "cw-lack" : "", String(trades.length));
@@ -236,7 +237,7 @@ export function renderCityWindow(root, o) {
           row.append(left, side);
           list.append(row);
         }
-        if (kinds.length) body.append(list, ...[...hints].map(t => el("div", "cw-hint", t)), el("div", "cw-hint", "Välj med − och + hur många som ska skickas. Inget skickas av sig självt."));
+        if (kinds.length) body.append(list, ...[...hints].map(t => el("div", "cw-hint", t)), el("div", "cw-hint", `Välj med − och + hur många som ska skickas. Det som skickas är i anspråk${(o.rulesVersion ?? 1) >= FREE_BONUS_RULES ? "; är ingen ledig kvar ger resursen ingen produktionsbonus här" : ""}.`));
         else body.append(el("div", "cw-hint", "Boningen utvinner inga egna resurser än, så den har inget att skicka."));
       } else body.append(el("div", "cw-hint", "Ingen annan boning har förbindelse hit. Det som behövs är väg, flod eller hamnar."));
     }
@@ -253,6 +254,21 @@ export function renderCityWindow(root, o) {
     if (!myTurn) body.append(el("div", "cw-hint", "Du kan ändra handeln när det är din tur."));
   } else if (tab === "resources") {
     body.append(resourceHead(), resourceGrid());
+    // skickat till andra boningar (regelversion 94): räknas som i anspråk, ändras i fliken Handel
+    const away = new Map();
+    for (const t of trades) if (t.active && t.from === city.id) { const k = `${t.to} ${t.resource}`; away.set(k, { ...t, n: (away.get(k)?.n ?? 0) + 1 }); }
+    if (away.size) {
+      const list = el("div", "cw-facts");
+      for (const t of away.values()) {
+        const row = el("div", "cw-row"), left = el("span", "cw-claim"), go = el("button", "cw-revoke", "Ändra");
+        left.append(resPic(t.resource), `${t.n} till ${cityName(t.to)}`);
+        go.type = "button";
+        go.addEventListener("click", () => { tradeTo = t.to; o.onTab("trade"); });
+        row.append(left, go);
+        list.append(row);
+      }
+      body.append(el("div", "cw-sub", "Skickas"), list);
+    }
     // det som tagit resurserna i anspråk, med Återkalla (Gustafs beslut 2026-12-05)
     const claims = cityClaims({ map, units: o.units ?? [] }, city);
     if (claims.length) {
@@ -405,7 +421,9 @@ export function renderCityWindow(root, o) {
         const name = el("span", "cw-name"), building = REPAIRS[type]?.repairs ?? (BUILDINGS[type] ? type : null);
         name.append(el("span", "", info.name));
         if (building && !REPAIRS[type]) name.append(el("small", "", buildingShort(building, o, city.owner)));   // vad byggnaden ger (Gustafs önskemål 2026-12-23)
-        const turns = buildTurnsLeft(map, { ...city, build: type }, speed, o.blocked, res, o.rulesVersion ?? 1, loose);
+        // resursen bygget tar i anspråk kan ta bort dess bonus (regelversion 96)
+        const after = bonusResources(world, { ...withoutBuildClaim(city), ...(info.needs ? { buildClaim: info.needs } : {}) }, techs);
+        const turns = buildTurnsLeft(map, { ...city, build: type }, speed, o.blocked, after, o.rulesVersion ?? 1, loose);
         const meta = el("span", "cw-meta");
         const needs = info.needs;
         const needText = needs ? `tar 1 ${(resourceInfo(needs)?.name ?? needs).toLowerCase()}` : "";

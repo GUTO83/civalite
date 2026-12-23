@@ -199,7 +199,10 @@ import { GAME_TEMPOS } from "./players.js";
 //  94: handel – en boning kan skicka resurser till en annan egen boning som den har förbindelse med (city.trades, startTrade;
 //      Gustafs beslut 2026-12-23; version 93: ingen handel)
 //  95: senare teknologier i stenåldern och alla i tidiga antiken kostar mer (cost95 i techs.js; Gustafs beslut 2026-12-23)
-export const RULES_VERSION = 95;
+//  96: trä, flinta och andra resurser med produktionsbonus (cityProduction) ger den bara om boningen har minst en ledig; är alla i
+//      anspråk (byggnader, broar, fästningar, utrustning, pågående bygge eller skickade till en annan boning) upphör bonusen
+//      (bonusResources; Gustafs beslut 2026-12-23; version 95: även i anspråk)
+export const RULES_VERSION = 96;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const UNIT_SIGHT = 2;   // pjäser från regelversion 49 (Gustafs beslut 2026-12-18); boningar ser fortfarande SIGHT
@@ -529,7 +532,8 @@ export const sizeProduction = (city, rules = 1) => (rules >= SIZE_PRODUCTION_RUL
 // resources: boningens resurser { resurs: antal } (cityResources); resurser med cityFood ger mat
 // per styck (vilt och vete +1, Gustafs beslut 2026-12-04)
 // blocked: rutor (Set med index) där en fiendes stridande figur står; de ger varken mat eller produktion (enemyOccupied)
-// rules: spelets regelversion – från 33 ger trä och flinta +1 produktion var om boningen har minst en (resourceProduction)
+// rules: spelets regelversion – från 33 ger trä och flinta +1 produktion var om boningen har minst en (resourceProduction), från 96 minst en ledig
+// (bonusResources)
 export const PRODUCTION_RESOURCE_RULES = 33;
 export const resourceProduction = (resources, rules = 1) => (rules < PRODUCTION_RESOURCE_RULES ? [] : Object.entries(resources ?? {})
   .filter(([r, n]) => n > 0 && resourceInfo(r)?.cityProduction && rules >= (resourceInfo(r).productionRules ?? 0)).map(([r]) => ({ resource: r, production: resourceInfo(r).cityProduction })));
@@ -869,9 +873,24 @@ export function resourcesInUse(units, city, forts = {}, bridges = {}) {
 export function cityResourceBalance(world, city, techs = []) {
   const total = cityResources(world, city, techs);
   const used = resourcesInUse(world.units ?? [], city, world.forts ?? world.map?.forts, world.bridges ?? world.map?.bridges);
+  // det som skickas till en annan boning är boningens egna, i anspråk (Gustafs beslut 2026-12-23)
+  for (const t of cityTrades(world, city, techs)) if (t.active && t.from === city.id) {
+    total[t.resource] = (total[t.resource] ?? 0) + 1;
+    used[t.resource] = (used[t.resource] ?? 0) + 1;
+  }
   const out = {};
   for (const r of new Set([...Object.keys(total), ...Object.keys(used)]))
     out[r] = { total: total[r] ?? 0, used: used[r] ?? 0, free: Math.max(0, (total[r] ?? 0) - (used[r] ?? 0)) };
+  return out;
+}
+// Resurserna som ger boningen mat och produktion (till cityYields): som cityResources, men från regelversion 96 ger en resurs med
+// produktionsbonus inget när alla är i anspråk. world måste ha units och rulesVersion.
+export const FREE_BONUS_RULES = 96;
+export function bonusResources(world, city, techs = []) {
+  const out = cityResources(world, city, techs);
+  if (!rulesAtLeast(world, FREE_BONUS_RULES)) return out;
+  const balance = cityResourceBalance(world, city, techs);
+  for (const r of Object.keys(out)) if (resourceInfo(r)?.cityProduction && !balance[r]?.free) delete out[r];
   return out;
 }
 // Vad en resurs ger boningen, som korta rader (Gustafs beslut 2026-12-05: klick på resursen i boningsfönstret).
@@ -882,7 +901,7 @@ export function resourceEffects(r, world = null) {
   const food = resourceInfo(r)?.cityFood;
   if (food) out.push(`+${food} mat per runda`);
   const prod = resourceInfo(r)?.cityProduction;   // regelversion 33: +1 produktion om boningen har minst en
-  if (prod && (world?.rulesVersion ?? 1) >= Math.max(PRODUCTION_RESOURCE_RULES, resourceInfo(r).productionRules ?? 0)) out.push(`+${prod} produktion per runda om boningen har minst en (fler ger inte mer, även i anspråk)`);
+  if (prod && (world?.rulesVersion ?? 1) >= Math.max(PRODUCTION_RESOURCE_RULES, resourceInfo(r).productionRules ?? 0)) out.push(`+${prod} produktion per runda om boningen har minst en${rulesAtLeast(world, FREE_BONUS_RULES) ? " ledig (fler ger inte mer)" : " (fler ger inte mer, även i anspråk)"}`);
   for (const e of Object.values(EQUIPMENT).filter(e => e.resource === r)) {
     const who = e.units.map(t => UNIT_TYPES[t]?.name.toLowerCase()).join(" och ");
     const bonus = [e.strength ? `+${e.strength} styrka` : "", e.moves ? `+${e.moves} förflyttning` : ""].filter(Boolean).join(", ");
@@ -3003,7 +3022,7 @@ export function endTurn(state, seat) {
     // turen efter ett anfall mot muren är slut för ägaren: sedan går den att reparera, om den inte anfalls igen
     if (c.owner === seat && c.wallHit) { const { wallHit, ...rest } = c; c = rest; }
     if (c.owner !== p) { next.cities.push(c); continue; }
-    const res = cityResources(state, c, playerTechs(state, p));   // vilt och vete ger mat
+    const res = bonusResources(state, c, playerTechs(state, p));   // vilt och vete ger mat
     const blocked = enemyOccupied(state, p);   // rutor där en fiende i krig står ger inget (Gustafs önskemål 2026-12-06)
     const y = cityYields(state.map, c, speedFactor(state.settings), res, blocked, state.rulesVersion ?? 1, loose);
     const { surplus } = cityFood(state.map, c, speedFactor(state.settings), res, blocked, unitUpkeep(next.units, c, state.rulesVersion ?? 1) + foundedUpkeep(state.cities, c, state.rulesVersion ?? 1), loose, state.rulesVersion ?? 1);

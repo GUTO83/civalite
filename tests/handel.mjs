@@ -1,5 +1,5 @@
 // Handel (regelversion 94, Gustafs beslut 2026-12-23): 1 av en resurs per handelsväg, från en egen boning till en annan med förbindelse
-import { createGame, foundCity, endTurn, playerView, startTrade, endTrade, tradeProblem, tradableResources, cityTrades, cityLinks, cityResources, cityResourceBalance, captureCity } from "../src/shared/game.js";
+import { createGame, foundCity, endTurn, playerView, startTrade, endTrade, tradeProblem, tradableResources, cityTrades, cityLinks, cityResources, cityResourceBalance, bonusResources, cityYields, captureCity } from "../src/shared/game.js";
 import { gridOf } from "../src/shared/grid.js";
 let checks = 0, bad = 0;
 const ok = (c, m) => { checks++; if (!c) { bad++; console.log("fel:", m); } };
@@ -34,6 +34,17 @@ ok(!tradableResources(t, at(t, 2), T).wood, "mottaget trä kan inte skickas vida
 const both = startTrade(t, 0, 1, 2, "wood").state;
 ok(wood(both, 1) === 0 && wood(both, 2) === 2 && !("wood" in cityResources(both, at(both, 1), T)), "två vägar med samma resurs");
 ok(/ingen ledig/.test(fails(() => startTrade(both, 0, 1, 2, "wood"))), "slut på trä");
+// skickade resurser är i anspråk hos avsändaren (Gustafs beslut 2026-12-23)
+const bal = (s, id) => JSON.stringify(cityResourceBalance(s, at(s, id), T).wood);
+ok(bal(t, 1) === '{"total":2,"used":1,"free":1}' && bal(both, 1) === '{"total":2,"used":2,"free":0}' && bal(t, 2) === '{"total":1,"used":0,"free":1}', `i anspråk: ${bal(t, 1)} ${bal(both, 1)} ${bal(t, 2)}`);
+// regelversion 96: bonusen upphör när alla är i anspråk, skickade eller använda hemma; version 95: även i anspråk
+const prod = (s, id, loose = 0) => cityYields(s.map, at(s, id), 1, bonusResources(s, at(s, id), T), null, s.rulesVersion, loose).production;   // loose: en boning saknar förbindelse med sätet
+const claim = (s, id) => ({ ...s, cities: s.cities.map(c => (c.id === id ? { ...c, buildClaim: "wood" } : c)) }), v = (s, n) => ({ ...s, rulesVersion: n });
+ok(prod(v(t, 96), 1) === prod(v(g, 96), 1) && prod(v(claim(t, 1), 96), 1) === prod(v(g, 96), 1) - 1, "en ledig räcker, ett skickat och ett använt tar bort bonusen");
+ok(prod(v(both, 96), 1) === prod(v(g, 96), 1) - 1 && prod(v(both, 96), 2) === prod(v(g, 96), 2) + 1, "allt skickat: bonusen följer med till mottagaren");
+ok(prod(v(claim(t, 2), 96), 2) === prod(v(g, 96), 2) && prod(v(claim(t, 2), 95), 2) === prod(v(g, 95), 2) + 1, "mottagaren använder det: ingen bonus, i version 95 kvar");
+ok(prod(v(claim(claim(g, 1), 1), 96), 1) === prod(v(g, 96), 1), "ett av två använt hemma");
+{ const s = v(both, 96), after = endTurn(endTurn(s, 0).state, 1).state; ok(at(after, 1).production - (at(s, 1).production ?? 0) === prod(s, 1, 1), "turens slut räknar likadant"); }
 // upptagen hos avsändaren: kan inte skickas
 const held = game({ cities: g.cities.map(c => (c.id === 1 ? { ...c, buildClaim: "wood" } : c)) });
 ok(tradableResources(held, at(held, 1), T).wood === 1, "bara lediga går att skicka");
