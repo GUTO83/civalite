@@ -1,6 +1,6 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-23, main på v0.812, regelversion 94. Pågående spel: UXAQ, RMNZ och WDSP, alla på 92 (Gustaf 2026-12-23); KBDT raderat samma dag. TPQR raderat 2026-12-22 och 2FPR
+Senast: 2026-12-23, main på v0.812, regelversion 94. Pågående spel: WDSP på 94 (lyft från 92), UXAQ och RMNZ kvar på 92 tills Gustaf säger till (2026-12-23); KBDT raderat samma dag. TPQR raderat 2026-12-22 och 2FPR
 2026-12-21 (Gustafs beslut).
 
 ## Börja här (överlämnat 2026-12-23)
