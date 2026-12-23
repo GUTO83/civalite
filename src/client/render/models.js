@@ -5,7 +5,7 @@ import * as THREE from "three";
 import { unitLook, settlementLook, peopleLook } from "./looks.js";
 import { COLORS, material, tone, PIECE_STENCIL } from "./palette.js";
 import { horseModel, HORSE_TOP } from "./resources.js";
-import { conformedHex, softGround, step } from "./ground.js";
+import { conformedHex, groundPlate, plateColor } from "./ground.js";
 import { RESOURCES } from "../../shared/resources.js";
 
 export { PLAYER_COLORS } from "../../shared/game.js";
@@ -1469,16 +1469,6 @@ const beam = (a, b, color, r = 0.009) => {
   m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.sub(A).normalize());
   return m;
 };
-// Den trampade marken under en boning (Gustafs val 2026-12-22; förut en enfärgad sexkant med skarp kant, som en platta): jorden
-// tonar ut i terrängen med en ojämn kant, skiftar lite i färg och är ljusare i mitten. ruined: sot runt de brända husen.
-// huts: husens platser [x, z, radie]. Genomskinligheten ligger i hörnens färg (r, g, b, a).
-function townGround(at, river, fine, huts, ruined) {
-  return softGround({
-    at, fine, lift: 0.018, keep: river ? (x, z) => river(x, z) - (RIVER_CLEAR - 0.02) : null, ruined, sootAt: huts,
-    lightAt: (x, z) => 1 - step(0.1, 0.6, Math.hypot(x, z)),
-    cover: (x, z, n) => { const rad = Math.hypot(x, z); return (1 - step(0.62, 0.9, rad + n * 0.1)) * (1 - step(0.86, 0.96, rad)); },
-  });
-}
 export function makeSettlement(color, ground = null, size = 1, river = null, style = "huts", ruined = false) {
   const g = new THREE.Group();
   const WALLS = ruined ? C.hutWalls.map(c => charred(c, 0.62)) : C.hutWalls, THATCH = C.thatch;
@@ -1497,7 +1487,8 @@ export function makeSettlement(color, ground = null, size = 1, river = null, sty
   const slots = river
     ? [...HUT_SLOTS, ...HUT_SPARE].filter(([a, r, s, kind]) => { const [x, z] = polar(a, r); return !wet(x, z, (kind === "long" ? 0.24 : 0.18) * s); }).slice(0, count)
     : HUT_SLOTS.slice(0, count);
-  const floor = townGround(at, river, fine, slots.map(([a, r, s, kind]) => [...polar(a, r), (kind === "long" ? 0.3 : 0.25) * s]), ruined);
+  // jordplattan (Gustafs beslut 2026-12-23: tillbaka i stället för mark som tonade ut, men med mjuk kant)
+  const floor = groundPlate({ at, r: 0.693, color: plateColor("city", ruined), lift: 0.018, fine, keep: river ? (x, z) => river(x, z) - (RIVER_CLEAR - 0.02) : null });
   g.add(floor);
   // Huset står på den högsta punkten under sig, så att det inte sjunker in i en sluttning (Gustafs önskemål 2026-12-19), och
   // stengrunden når ned till den lägsta. På plan mark blir det som förut.

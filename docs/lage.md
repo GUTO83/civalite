@@ -1,6 +1,6 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-23, main på v0.767, regelversion 91. Pågående spel: UXAQ och RMNZ på 91, lyfta från 79 (Gustaf 2026-12-23); KBDT raderat samma dag. TPQR raderat 2026-12-22 och 2FPR
+Senast: 2026-12-23, main på v0.781, regelversion 91. Pågående spel: UXAQ och RMNZ på 91, lyfta från 79 (Gustaf 2026-12-23); KBDT raderat samma dag. TPQR raderat 2026-12-22 och 2FPR
 2026-12-21 (Gustafs beslut).
 
 ## Börja här (överlämnat 2026-12-22)
@@ -33,7 +33,7 @@ Del 2, obesvarat: dyrare eror och +10 % forskningskostnad per boning utöver den
 
 **Gustaf har inte sagt hur det blev**
 - v0.764–0.765 "Väntar på 1 trä" i boningsfönstret, och rutor när ett bygge står still (resurs saknas, eller anfall under murbygge): testade i koden, inte sedda i spelet.
-- v0.763 mjuk mark under utvinningar, även utbrända: vald efter provbild, inte kommenterad i spelet.
+- v0.781 plattorna tillbaka under boningar och utvinningar, med lite mjuk kant: vald efter provbild, inte kommenterad i spelet.
 - v0.762 teknologiträdet visar alla eror, utan raden om antal: inte sett av Claude.
 - v0.761 smalare övergång mellan kustvatten och hav (`BLEND_P` 3,2): vald efter provbild, inte kommenterad i spelet.
 - v0.750–0.758: skott på civila, nya eror, teknologier, symboler och välkomstrutor: testade i koden, inte sedda i spelet av Claude.

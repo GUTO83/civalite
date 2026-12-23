@@ -327,3 +327,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs val 2026-12-22 (v0.763): utvunna resurser och utbrända utvinningar står på samma mjuka jord som boningarna (`softGround` i render/ground.js,
   delad med `townGround`; `addCampGround` i terrain.js) i stället för en jordplatta med skarp kant; utbrända har sot. Bara under byggnaden; bortvalt: även
   under resursen. Stenbrottets grusplan är borttagen, gruvor i kullar har jorden framför öppningen, och avsatsen på kullar ritas bara där marken lutar.
+- Gustafs beslut 2026-12-23 (v0.781, ångrar v0.724 och v0.763): plattorna är tillbaka under boningar (sexkant) och utvinningar (rund), även raserade och utbrända,
+  i stället för mark som tonar ut ojämnt. Enfärgade i de gamla färgerna, med lite mjuk kant (`PLATE_FADE` 0,06, vald efter provbild bland 0, 0,06 och 0,14)
+  och lite rundade hörn (`groundPlate` i render/ground.js). Stenbrottet har grus i mitten. Gruvor i kullar har ingen platta.

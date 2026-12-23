@@ -410,8 +410,8 @@ export function makeTerrace(R, groundAt) {
     return m;
   };
   const g = new THREE.Group(), next = k => (k + 1) % N;
-  g.add(mesh(COLORS.city.trampled, top.map((p, k) => [[0, height, 0], p, top[next(k)]])),
-    mesh(COLORS.city.trampled, top.flatMap((p, k) => [[p, foot[k], foot[next(k)]], [p, foot[next(k)], top[next(k)]]])));
+  g.add(mesh(B.plot, top.map((p, k) => [[0, height, 0], p, top[next(k)]])),
+    mesh(B.plot, top.flatMap((p, k) => [[p, foot[k], foot[next(k)]], [p, foot[next(k)], top[next(k)]]])));
   return { mesh: g, height };
 }
 
