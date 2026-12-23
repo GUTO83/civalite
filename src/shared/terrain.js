@@ -116,7 +116,7 @@ export const FEATURES = {
     name: "Flod",
     food: 1, production: 0, move: 1, freshWater: true, defense: 0.25,
     place: { landPerRiver: 40, length: [5, 14] },
-    look: { color: 0x4fa3c7 },
+    look: { color: 0x8accea },   // som sjöarna: båda är sötvatten (Gustafs önskemål 2026-12-23)
   },
 };
 

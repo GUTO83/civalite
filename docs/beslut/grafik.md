@@ -354,3 +354,8 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs beslut 2026-12-23 (v0.804, efter provbild, variant B): mjuka övergångar mellan terräng av olika slag på land. Marken tonas mot grannens färg 0,28 in på rutan (`blendAt` och
   `BLEND_W` i terrain.js); båda rutorna räknar fram samma färg på kanten. Inte mellan land och vatten. Nej till dekor från grannrutan (buskar, tuvor, sten): plottrigt.
 - 2026-12-23: floder högt uppe på kullar, med hänsyn till vilket håll de rinner, påbörjades men lades ned (Gustaf: för komplext). Ravinen genom kullen är kvar.
+- Gustafs beslut 2026-12-23 (v0.805, efter provbild): en flod som börjar på en kulle kommer ut ur en insänkt grottöppning mitt på rutan, med kullens ovansida som tak, ojämn kant och
+  mörkbrun insida (`springCave` i mountains.js), rinner plant i en fåra och forsar sedan ned till kanten (`springs` i terrain.js). Forsen har inbyggda ljusa ränder (`rush` i `addRibbon`).
+  Skum vid kanten där den kommer ned, och där floder rinner ut i sjö eller hav. På en boningsruta: ingen grotta. Bron går en bit nedströms öppningen.
+  Floder som bara rinner igenom en kulle skär igenom den som förut. Nej till: klippa som sticker upp ur kullen, rak kant, svart öppning.
+- Gustafs önskemål 2026-12-23 (v0.805): floderna har sjöarnas ljusblå färg (sötvatten), även vattenfallen (`FEATURES.river.look.color`).

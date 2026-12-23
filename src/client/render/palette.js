@@ -34,7 +34,7 @@ export const COLORS = {
     ice: [0xf6fafb, 0xeaf2f5, 0xdfe9ee],
     mountain: [0x7d786e, 0x86817a, 0x726d64], snowCap: 0xf3f3ef,
     riverBank: 0x7d6a4c,                          // fårans slänter längs floden (lera)
-    river: 0x4fa3c7,                              // om FEATURES.river.look.color saknas
+    river: 0x8accea,                              // om FEATURES.river.look.color saknas
     road: 0x8a7148, bridge: 0x7d5c3a, bridgeRail: 0x5a3f26,             // vägar (grus) och broar (trä)
     stoneBridge: 0xa49d94, stoneBridgeRail: 0x878078,                    // stenbroar: samma form i stenfärg (2026-12-18)
     shallowWater: 0x8fe0e4, foam: 0xf2fbfd,   // grunt vatten och skum vid stranden (2026-12-22)
