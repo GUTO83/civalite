@@ -332,10 +332,26 @@
   .cw-size { min-width: 34px; height: 34px; display: grid; place-items: center; border-radius: 8px; background: #d8453d; color: #fff; font-weight: 700; font-size: 18px; }
   .cw-close { min-width: 44px; min-height: 44px; font-size: 26px; line-height: 1; color: var(--muted); padding: 0; }
   .cw-close:hover { color: #fff; }
+  .cw-min { display: grid; place-items: center; margin-right: -8px; }
+  .cw-min svg, .citymin-open svg { width: 20px; height: 20px; display: block; }
+  /* det minimerade boningsfönstret: en rad längst ned; inforutan för en vald enhet ligger ovanför den (Gustafs önskemål 2026-12-23) */
+  .citymin { position: fixed; left: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 4; display: flex; align-items: center; max-width: min(320px, calc(100vw - 24px));
+    background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
+  .citymin[hidden] { display: none; }
+  .citymin-open { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 46px; padding: 0 4px 0 14px; color: var(--muted); }
+  .citymin-open:hover { color: #fff; }
+  .citymin-open b { font: 400 19px/1.15 Marcellus, Georgia, serif; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .citymin .cw-size { min-width: 28px; height: 28px; font-size: 15px; flex: none; }
+  @media (max-width: 600px) { .citymin { left: 8px; } }
+  #gameView.citymin-on .unitpanel { bottom: calc(66px + env(safe-area-inset-bottom)); margin-bottom: 0; }
+  .cw-unit { justify-content: flex-start; padding: 8px 14px; }
+  .cw-unit .cw-name { flex: 1; text-align: left; }
+  .cw-unit .cw-claim-icon svg { width: 26px; height: 26px; }
   .cw-tabs { display: flex; gap: 4px; padding: 0 16px; border-bottom: 1px solid var(--line); }
   .cw-tabs button { min-height: 44px; padding: 0 14px; border-radius: 8px 8px 0 0; color: var(--muted); border-bottom: 2px solid transparent; }
   /* symboler i stället för namn, utom för Översikt (Gustafs önskemål 2026-12-23) */
-  .cw-tabs button { flex: 1 1 0; display: inline-grid; place-items: center; padding: 0 8px; }
+  .cw-tabs { padding: 0 12px; gap: 2px; }
+  .cw-tabs button { flex: 1 1 0; display: inline-grid; place-items: center; padding: 0 5px; }
   .cw-tabs button:first-child { flex: 1.4 1 0; }
   .cw-tabs .ico { width: 26px; height: 26px; opacity: .6; }
   .cw-tabs button.on .ico, .cw-tabs button:hover .ico { opacity: 1; }
@@ -668,7 +684,7 @@
 </script>
 </head>
 <body>
-<div class="version" id="version">v0.783</div>
+<div class="version" id="version">v0.784</div>
 <section id="start" class="sea">
   <div class="start-inner">
     <svg id="startArt" class="art" role="img" aria-label="En ö med fält, skogar, kullar och berg"></svg>
@@ -828,6 +844,7 @@
   </div>
   <div id="gamePanel" class="gamepanel" role="status" hidden></div>
   <div id="unitPanel" class="unitpanel" hidden></div>
+  <div id="cityMin" class="citymin" hidden></div>
   <div id="cityWindow" class="citywin" hidden></div>
   <div id="researchWindow" class="citywin" hidden></div>
   <div id="attackWindow" class="citywin" hidden></div>

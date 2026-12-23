@@ -43,7 +43,8 @@ let selectedTile = null;   // vald ruta (rutinfo), när ingen enhet är vald
 let foundingAt = null;     // ruta där spelaren just anlägger en boning: visa den när servern svarat
 let renamingId = null;     // egen boning vars namn spelaren håller på att ändra
 let cityPanelId = null;    // egen boning vars fönster är öppet (dubbelklick på boningen)
-let cityTab = "overview";  // fliken i boningens fönster: "overview", "production" eller "resources"
+let cityTab = "overview";  // fliken i boningens fönster: "overview", "food", "units", "production", "research" eller "resources"
+let cityMin = null;        // minimerat boningsfönster: { code, id }, en rad längst ned (Gustafs önskemål 2026-12-23)
 let researchOpen = false;  // forskningsfönstret är öppet
 let alertOpen = false;     // listan med det som väntar på spelaren (utropstecknet under timglaset) är öppen
 
@@ -1203,6 +1204,8 @@ function drawHud() {
   const win = $("cityWindow");
   const openCity = !unit && !replaying && cityPanelId != null ? pv.cities.find(c => c.id === cityPanelId && c.owner === seat) : null;
   if (cityPanelId != null && !openCity && !replaying) cityPanelId = null;
+  if (openCity) cityMin = null;
+  drawCityMin();
   if (openCity) {
     panel.hidden = true;
     renderCityWindow(win, {
@@ -1234,19 +1237,10 @@ function drawHud() {
       },
       onRevoke: claim => { if (actions && !replaying && !walking) actions.onRevoke(openCity.id, claim); },
       // Se (Gustafs önskemål 2026-12-21): stäng fönstret och visa enheten eller rutan som håller resursen; där kan den återkallas
-      onShow: claim => {
-        if (replaying || walking) return;
-        const u = claim.unitId != null ? pv.units.find(x => x.id === claim.unitId) : null;
-        const at = u ? { q: u.q, r: u.r } : claim.tile != null ? gridOf(pv.map).coord(claim.tile) : null;
-        if (!at) return;
-        cityPanelId = null; renamingId = null; pendingAttack = null; alertOpen = false; researchOpen = false;
-        selectedId = u && u.aboard == null ? u.id : u ? u.aboard : null;
-        selectedTile = selectedId == null ? tileIndex(at.q, at.r) : null;
-        const p = tilePos(at.q, at.r);
-        view.panTo(p.x, p.z);
-        drawSelection();
-        drawHud();
-      },
+      onShow: showOnMap,
+      // en enhet i fliken Enheter: visa den på kartan och minimera fönstret (Gustafs önskemål 2026-12-23)
+      onUnit: unitId => { const id = openCity.id; if (showOnMap({ unitId })) { cityMin = { code: shown.code, id }; drawHud(); } },
+      onMinimize: () => { cityMin = { code: shown.code, id: openCity.id }; closeCityWindow(); },
     });
     return;
   }
@@ -2118,6 +2112,46 @@ function showToast(text) {
   toastTimer = setTimeout(() => { el.hidden = true; }, 6000);
 }
 
+// Flyttar kartan till en egen enhet eller en ruta och markerar den. Ger false om det inte går just nu
+function showOnMap({ unitId = null, tile = null }) {
+  if (replaying || walking) return false;
+  const pv = shown.data.view, u = unitId != null ? pv.units.find(x => x.id === unitId) : null;
+  const at = u ? { q: u.q, r: u.r } : tile != null ? gridOf(pv.map).coord(tile) : null;
+  if (!at) return false;
+  cityPanelId = null; renamingId = null; pendingAttack = null; alertOpen = false; researchOpen = false;
+  selectedId = u && u.aboard == null ? u.id : u ? u.aboard : null;
+  selectedTile = selectedId == null ? tileIndex(at.q, at.r) : null;
+  const p = tilePos(at.q, at.r);
+  view.panTo(p.x, p.z);
+  drawSelection();
+  drawHud();
+  return true;
+}
+// Raden med det minimerade fönstret: tryck på namnet öppnar det igen på samma flik, krysset stänger det
+function drawCityMin() {
+  const bar = $("cityMin"), c = cityMin && cityMin.code === shown.code ? shown.data.view.cities.find(x => x.id === cityMin.id && x.owner === shown.data.seat) : null;
+  if (cityMin && !c) cityMin = null;
+  bar.hidden = !c || replaying;
+  $("gameView").classList.toggle("citymin-on", !bar.hidden);
+  if (bar.hidden) return;
+  const open = Object.assign(document.createElement("button"), { type: "button", className: "citymin-open", title: "Öppna igen" });
+  const size = Object.assign(document.createElement("span"), { className: "cw-size", textContent: String(citySize(c)) });
+  size.style.background = colorOf(c.owner);
+  open.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19.500v-14M5.500 11.800L12 5.300l6.500 6.500" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  open.prepend(Object.assign(document.createElement("b"), { textContent: c.name }), size);
+  open.setAttribute("aria-label", `Öppna ${c.name} igen`);
+  open.addEventListener("click", () => {
+    if (replaying || walking) return;
+    selectedId = null; selectedTile = tileIndex(c.q, c.r); pendingAttack = null; alertOpen = false; researchOpen = false; renamingId = null;
+    cityPanelId = c.id;
+    drawSelection();
+    drawHud();
+  });
+  const close = Object.assign(document.createElement("button"), { type: "button", className: "cw-close", textContent: "×" });
+  close.setAttribute("aria-label", "Stäng");
+  close.addEventListener("click", () => { cityMin = null; drawCityMin(); });
+  bar.replaceChildren(open, close);
+}
 function closeCityWindow() {
   cityPanelId = null;
   renamingId = null;

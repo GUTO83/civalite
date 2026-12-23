@@ -93,7 +93,18 @@ try {
           must($("infoWindow").hidden && !$("cityWindow").hidden, "Esc ska bara stänga faktarutan");
         }
         must(seen.length >= 3, `för få val: ${seen}`);
-        for (let k = 0; k < 5; k++) document.querySelectorAll("#cityWindow .cw-tabs button")[k].click();
+        for (let k = 0; k < 6; k++) document.querySelectorAll("#cityWindow .cw-tabs button")[k].click();
+        // fliken Enheter: en enhet visas på kartan och fönstret minimeras; raden öppnar det igen på samma flik
+        document.querySelectorAll("#cityWindow .cw-tabs button")[2].click();
+        document.querySelector("#cityWindow .cw-unit").click();
+        must($("cityWindow").hidden && !$("cityMin").hidden && !$("unitPanel").hidden, "fönstret minimerades inte när enheten visades");
+        document.querySelector("#cityMin .citymin-open").click();
+        must(!$("cityWindow").hidden && $("cityMin").hidden && document.querySelector("#cityWindow .cw-unit"), "raden öppnade inte fönstret igen");
+        document.querySelector("#cityWindow .cw-min").click();
+        must($("cityWindow").hidden && !$("cityMin").hidden, "pilen minimerade inte");
+        document.querySelector("#cityMin .cw-close").click();
+        must($("cityMin").hidden, "krysset stängde inte raden");
+        document.querySelector(".citybadge").click();
         dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
         must($("cityWindow").hidden, "Esc stängde inte boningens fönster");
       });

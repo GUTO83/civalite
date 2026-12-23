@@ -5,10 +5,11 @@
 //   Produktion: pågående bygge med förlopp, och valen med kostnad och hur lång tid de tar
 //   Resurser:   vad boningen har (senare: föra över till andra boningar)
 // Fönstret ritas om från grunden varje gång (render); gameview.js håller reda på läget.
-import { cityResearch, PROJECTS, cityHarbor, BRIDGE_KINDS, BUILDABLE, BUILDINGS, BUILDING_LIST, PROJECT_LIST, isProject, buildInfo, cityClaims, EQUIPMENT, UNIT_TYPES, buildProblem, cityYields, cityFood, citySize, buildTurnsLeft, cityTiles, unitUpkeep, foundedUpkeep, FOUNDED_FOOD, UNIT_FOOD, FOOD_PER_SIZE, isCapital,
+import { buildIcon, unitHp, maxHp, cityResearch, PROJECTS, cityHarbor, BRIDGE_KINDS, BUILDABLE, BUILDINGS, BUILDING_LIST, PROJECT_LIST, isProject, buildInfo, cityClaims, EQUIPMENT, UNIT_TYPES, buildProblem, cityYields, cityFood, citySize, buildTurnsLeft, cityTiles, unitUpkeep, foundedUpkeep, FOUNDED_FOOD, UNIT_FOOD, FOOD_PER_SIZE, isCapital,
   growthNeeded, growthOutlook, storeMax, buildExists, cityResourceBalance, cityResources, buildResourceProblem, buildWaitsFor, resourceEffects, withoutBuildClaim, resourceProduction, sizeProduction, REPAIRS, wallWaits, wallWaitText, REPAIR_STEP_RULES, repairLeft, repairOf, wallOf, wallHp, wallMax, wallStrength, WALL_RULES, BUREAUCRACY, BUREAUCRACY_FLOOR, bureaucracyPer, bureaucracyFoodFloor, HARBOR_LINK_RULES, STORE_MAX, STORE_BIG, CITY_FOOD_RULES, cityFoodBonus } from "../shared/game.js";
 import { resourceInfo } from "../shared/resources.js";
 import { buildingShort } from "./unitinfo.js";
+import { gridOf } from "../shared/grid.js";
 import { RESOURCE_ICONS, RESOURCES_ICON } from "./resourceicons.js";
 import { watch as watchIcon } from "./watch.js";
 const watch = n => watchIcon(n, "ingen produktion");
@@ -79,7 +80,14 @@ export function renderCityWindow(root, o) {
   close.type = "button";
   close.setAttribute("aria-label", "Stäng");
   close.addEventListener("click", o.onClose);
-  head.append(size, close);
+  // minimera: fönstret blir en rad längst ned på skärmen, så att kartan syns (Gustafs önskemål 2026-12-23)
+  const min = el("button", "cw-close cw-min");
+  min.type = "button";
+  min.title = "Minimera";
+  min.setAttribute("aria-label", "Minimera");
+  min.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.500v14M5.500 12.200l6.500 6.500 6.500-6.500" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  min.addEventListener("click", () => o.onMinimize?.());
+  head.append(size, ...(o.onMinimize && !o.renameForm ? [min] : []), close);
 
   // Säte (Gustafs beslut 2026-12-06), under namnet (Gustafs önskemål 2026-12-21): visas, och med fler än en boning kan sätet flyttas hit (tar en tur)
   const own = (o.cities ?? []).filter(c => c.owner === city.owner);
@@ -107,7 +115,7 @@ export function renderCityWindow(root, o) {
   // Flikar
   const tabs = el("div", "cw-tabs");
   tabs.setAttribute("role", "tablist");
-  for (const [id, label] of [["overview", "Översikt"], ["food", "Mat"], ["production", "Produktion"], ["research", "Forskning"], ["resources", "Resurser"]]) {
+  for (const [id, label] of [["overview", "Översikt"], ["food", "Mat"], ["units", "Enheter"], ["production", "Produktion"], ["research", "Forskning"], ["resources", "Resurser"]]) {
     // symbolen i stället för namnet, utom för Översikt som ingen symbol har (Gustafs önskemål 2026-12-23)
     const kind = id === "overview" ? null : id, b = el("button", id === tab ? "on" : "", kind ? "" : label);
     if (kind) { b.append(icon(kind)); b.title = label; b.setAttribute("aria-label", label); }
@@ -151,6 +159,7 @@ export function renderCityWindow(root, o) {
     return grid;
   };
   const resourceHead = () => { const h = el("div", "cw-sub cw-reshead"); h.append(icon("resources"), el("span", "", "Resurser")); return h; };
+  const homeUnits = (o.units ?? []).filter(u => u.home === city.id && u.owner === city.owner);   // boningens enheter
   const stock = city.production ?? 0;
   const science = cityResearch(city, speed, loose, o.rulesVersion ?? 1);   // boningens del av forskningen
   if (tab === "resources") {
@@ -194,6 +203,27 @@ export function renderCityWindow(root, o) {
       body.append(list);
       body.append(el("div", "cw-hint", "Återkallar du ett anspråk blir resursen ledig om 3 rundor; då försvinner utrustningen eller enheten, eller rivs byggnaden. Enheter, fästningar och broar återkallas där de är: tryck på Se."));
     }
+  } else if (tab === "units") {
+    // boningens alla enheter (hemboningen), även ute på kartan; tryck visar enheten på kartan (Gustafs önskemål 2026-12-23)
+    const grid = gridOf(map), mine = homeUnits;
+    const head = el("div", "cw-facts"), row = el("div", "cw-row"), title = el("span", "amount");
+    title.append(icon("units"), el("span", "", "Enheter"));
+    row.append(title, el("span", "", String(mine.length)));
+    head.append(row);
+    body.append(head);
+    const list = el("div", "cw-choices");
+    for (const u of mine) {
+      const b = el("button", "cw-choice cw-unit"), pic = el("span", "cw-claim-icon"), name = el("span", "cw-name"), hp = maxHp(u);
+      b.type = "button";
+      b.title = "Visa på kartan";
+      pic.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${buildIcon(u.type, o.eras?.[u.owner])}</svg>`;
+      name.append(el("span", "", UNIT_TYPES[u.type]?.name ?? u.type), el("small", "", [unitDoing(u), unitWhere(grid, city, u)].filter(Boolean).join(" · ")));
+      b.append(pic, name, el("span", "cw-muted", hp ? `Hälsa ${unitHp(u)} av ${hp}` : ""));
+      b.addEventListener("click", () => o.onUnit?.(u.id));
+      list.append(b);
+    }
+    body.append(mine.length ? list : el("div", "cw-hint", "Inga enheter har boningen som hemboning."));
+    if (mine.length) body.append(el("div", "cw-hint", "Tryck på en enhet för att visa den på kartan."));
   } else if (tab === "research") {
     // bara vad boningen bidrar med: teknologierna hör till civilisationen, inte till en boning (Gustafs beslut 2026-12-23)
     const facts = el("div", "cw-facts"), title = el("span", "amount");
@@ -423,7 +453,7 @@ export function renderCityWindow(root, o) {
     // hur många enheter som har boningen som hemboning, mellan Mat och Produktion (Gustafs önskemål 2026-12-23)
     const unitRow = el("div", "cw-row"), unitTitle = el("span", "amount");
     unitTitle.append(icon("units"), el("span", "", "Enheter"));
-    unitRow.append(unitTitle, el("span", "", String((o.units ?? []).filter(u => u.home === city.id && u.owner === city.owner).length)));
+    unitRow.append(unitTitle, el("span", "", String(homeUnits.length)));
     facts.append(unitRow, prodRow);   // uppdelningen (varav …) står i fliken Produktion (Gustafs önskemål 2026-12-23)
     const sciRow = el("div", "cw-row"), sciTitle = el("span", "amount");   // boningens forskning (Gustafs önskemål 2026-12-23)
     sciTitle.append(icon("research"), el("span", "", "Forskning"));
@@ -493,6 +523,11 @@ const looseNames = o => {
   const names = (o.cities ?? []).filter(c => o.loose?.includes(c.id)).map(c => c.name);
   return names.length > 1 ? `${names.slice(0, -1).join(", ")} och ${names.at(-1)}` : names[0] ?? "";
 };
+// Vad en enhet håller på med, och var den är, i listan över boningens enheter
+const unitDoing = u => (u.work ? (u.work.road ? (u.work.bridge ? "Bygger bro" : "Bygger väg") : u.work.fort ? "Bygger fästning" : u.work.harbor ? "Bygger hamn"
+  : u.work.resource ? `Utvinner ${(resourceInfo(u.work.resource)?.name ?? u.work.resource).toLowerCase()}` : "Arbetar")
+  : u.raze ? "Förstör" : u.fortify === "done" ? "Förskansad" : u.fortify === "pending" ? "Förskansar sig" : u.aboard != null ? "Ombord på ett skepp" : "");
+const unitWhere = (grid, city, u) => { const d = grid.dist(city, u); return d === 0 ? "I boningen" : `${d} ${d === 1 ? "ruta" : "rutor"} bort`; };
 // Infotexten om byråkratin (regelversion 56, Gustafs beslut 2026-12-19)
 const bureaucracyText = o => [
   ...(o.loose?.length ? [`Saknar förbindelse med sätet: ${looseNames(o)}.`, ""] : []),

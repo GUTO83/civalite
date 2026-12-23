@@ -13,6 +13,9 @@ Del 1: Gustaf sa nej till att börja med Träarbete och till att arbetaren räck
 Belägring: föreslå det inte igen. Obesvarat: ett arbete utan teknologi, t.ex. odla upp ett fält för +1 mat.
 Del 2, obesvarat: dyrare eror och +10 % forskningskostnad per boning utöver den första.
 
+**Kommande regeländring, INTE än** (Gustaf 2026-12-23): enheter ska sluta kosta mat (`UNIT_FOOD`); i stället får en boning ha ett högsta antal enheter
+beroende på storleken. Inför den inte förrän han säger till. Ny regelversion; texter om enheternas mat finns i unitinfo.js och citywindow.js.
+
 **Tomma teknologier** (byggda 2026-12-22, utan effekt; src/shared/techs.js, docs/beslut/forskning.md)
 - Tidiga antiken: Pakter, Mönstring, Belägring. Järnåldern: Järnsmide, Katapulter. Medeltiden: Riddarskap, Trebuchet. Renässansen: Krut, Kanoner.
 - Järnsmide, Riddarskap och Krut är inträden till sina eror (`ERA_GATE`, 80 % av eran före). Gren: Stenhuggning → Belägring → Katapulter →
