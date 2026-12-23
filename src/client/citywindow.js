@@ -448,8 +448,12 @@ export function renderCityWindow(root, o) {
     grows.title = rounds == null ? "Boningen växer inte just nu" : `Växer till storlek ${size + 1} om ${rounds} ${rounds === 1 ? "runda" : "rundor"}`;
     grows.setAttribute("aria-label", grows.title);
     foodRow.append(foodBox, grows);
-    body.append(foodRow, facts);
-    body.append(resourceHead(), resourceGrid());
+    // Resurser som en rad i samma lista som produktion och forskning (Gustafs önskemål 2026-12-23), med det boningen har under
+    const resRow = el("div", "cw-row"), resTitle = el("span", "amount");
+    resTitle.append(icon("resources"), el("span", "", "Resurser"));
+    resRow.append(resTitle, el("span", "cw-muted", have.length ? "" : "Inga än"));
+    facts.append(resRow);
+    body.append(foodRow, facts, ...(have.length ? [resourceGrid()] : []));
     // byggnaderna, en per rad; tryck: vad den gör (Gustafs önskemål 2026-12-21)
     if (city.buildings?.length) {
       body.append(el("div", "cw-sub", "Byggnader"));

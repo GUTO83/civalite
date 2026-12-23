@@ -248,3 +248,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   finns som `title` och för skärmläsare). Översikt behåller texten (Claudes val, ingen symbol finns). Fliken Resurser har fått rubriken Resurser.
 - Gustafs önskemål 2026-12-23 (v0.780): boningens fönster ligger alltid överst på skärmen, centrerat i sidled, och växer nedåt med innehållet, så att flikarna
   står still när man byter flik. Andra fönster är centrerade som förut.
+- Gustafs önskemål 2026-12-23 (v0.782): Resurser i Översikt är en rad som Produktion och Forskning (samma avstånd, textstil och linje under), med resurserna
+  under raden; utan resurser står "Inga än" till höger.
