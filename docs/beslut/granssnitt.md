@@ -258,3 +258,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs beslut 2026-12-23 (v0.786, ändrar v0.784): minimerat ligger boningens fönster kvar på samma ställe överst och visar bara översta raden: namnet,
   storleken, pilen (uppåt, öppnar igen) och krysset. Kartan runt om går att använda. På mobilen täcker raden kugghjulet och timglaset, som det öppna fönstret.
 - Gustafs önskemål 2026-12-23 (v0.788): minimera-knappen är ett minustecken i stället för en pil; minimerat är den ett gult, lysande och pulserande plustecken.
+- Gustafs beslut 2026-12-23 (v0.789, ersätter v0.775): rutan "Växer om" borttagen. I Översikt står det under "+6 överskott": "Växer om 5 rundor", och vid
+  brist under "−2 underskott": "Minskar om 7 rundor" (`shrinkRounds`: förrådet, en varningstur, sedan krymper boningen). Att enheter i dag försvinner före räknas inte med.

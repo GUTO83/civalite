@@ -14,7 +14,7 @@ Belägring: föreslå det inte igen. Obesvarat: ett arbete utan teknologi, t.ex.
 Del 2, obesvarat: dyrare eror och +10 % forskningskostnad per boning utöver den första.
 
 **Kommande regeländring, INTE än** (Gustaf 2026-12-23): enheter ska sluta kosta mat (`UNIT_FOOD`); i stället får en boning ha ett högsta antal enheter
-beroende på storleken. Inför den inte förrän han säger till. Ny regelversion; texter om enheternas mat finns i unitinfo.js och citywindow.js.
+beroende på storleken. Inför den inte förrän han säger till. Ny regelversion; Översikt räknar redan "minskar om" som om inga enheter försvinner före (`shrinkRounds`); texter om enheternas mat finns i unitinfo.js och citywindow.js.
 
 **Tomma teknologier** (byggda 2026-12-22, utan effekt; src/shared/techs.js, docs/beslut/forskning.md)
 - Tidiga antiken: Pakter, Mönstring, Belägring. Järnåldern: Järnsmide, Katapulter. Medeltiden: Riddarskap, Trebuchet. Renässansen: Krut, Kanoner.

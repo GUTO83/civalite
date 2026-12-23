@@ -6,7 +6,7 @@
 //   Resurser:   vad boningen har (senare: föra över till andra boningar)
 // Fönstret ritas om från grunden varje gång (render); gameview.js håller reda på läget.
 import { buildIcon, unitHp, maxHp, cityResearch, PROJECTS, cityHarbor, BRIDGE_KINDS, BUILDABLE, BUILDINGS, BUILDING_LIST, PROJECT_LIST, isProject, buildInfo, cityClaims, EQUIPMENT, UNIT_TYPES, buildProblem, cityYields, cityFood, citySize, buildTurnsLeft, cityTiles, unitUpkeep, foundedUpkeep, FOUNDED_FOOD, UNIT_FOOD, FOOD_PER_SIZE, isCapital,
-  growthNeeded, growthOutlook, storeMax, buildExists, cityResourceBalance, cityResources, buildResourceProblem, buildWaitsFor, resourceEffects, withoutBuildClaim, resourceProduction, sizeProduction, REPAIRS, wallWaits, wallWaitText, REPAIR_STEP_RULES, repairLeft, repairOf, wallOf, wallHp, wallMax, wallStrength, WALL_RULES, BUREAUCRACY, BUREAUCRACY_FLOOR, bureaucracyPer, bureaucracyFoodFloor, HARBOR_LINK_RULES, STORE_MAX, STORE_BIG, CITY_FOOD_RULES, cityFoodBonus } from "../shared/game.js";
+  growthNeeded, growthOutlook, shrinkRounds, storeMax, buildExists, cityResourceBalance, cityResources, buildResourceProblem, buildWaitsFor, resourceEffects, withoutBuildClaim, resourceProduction, sizeProduction, REPAIRS, wallWaits, wallWaitText, REPAIR_STEP_RULES, repairLeft, repairOf, wallOf, wallHp, wallMax, wallStrength, WALL_RULES, BUREAUCRACY, BUREAUCRACY_FLOOR, bureaucracyPer, bureaucracyFoodFloor, HARBOR_LINK_RULES, STORE_MAX, STORE_BIG, CITY_FOOD_RULES, cityFoodBonus } from "../shared/game.js";
 import { resourceInfo } from "../shared/resources.js";
 import { buildingShort } from "./unitinfo.js";
 import { gridOf } from "../shared/grid.js";
@@ -411,8 +411,14 @@ export function renderCityWindow(root, o) {
     dot.setAttribute("aria-label", "Vad som äter maten");
     dot.addEventListener("click", e => { e.stopPropagation(); o.onInfo?.(dot, consumptionText(city, o, unitFood, daughterFood, food.bureaucracy)); });
     eatenText.append(dot);
-    legend.append(eatenText,
-      el("span", food.surplus < 0 ? "cw-lack" : "cw-surplus", food.surplus < 0 ? `${num(food.surplus)} underskott` : `+${num(food.surplus)} överskott`));
+    // i Översikt: när boningen växer eller minskar, med förrådet inräknat (Gustafs önskemål 2026-12-23); i Mat står det för sig
+    const next = food.surplus < 0 ? shrinkRounds(city, food.surplus) : food.surplus > 0 ? growthOutlook(map, city, speed, res, o.blocked, upkeep, loose, o.rulesVersion ?? 1).rounds : null;
+    const left = el("span", food.surplus < 0 ? "cw-lack" : "cw-surplus", food.surplus < 0 ? `−${num(-food.surplus)} underskott` : `+${num(food.surplus)} överskott`);
+    legend.append(eatenText, left);
+    if (!full && next != null) {
+      legend.classList.add("cw-foodnext");
+      left.append(el("small", "", `${food.surplus < 0 ? "Minskar" : "Växer"} om ${next} ${next === 1 ? "runda" : "rundor"}`));
+    }
     // Tillväxt: överskottet samlas tills det når gränsen för nästa storlek (regelversion 5: när förrådet är fullt)
     const size = citySize(city), need = growthNeeded(size), stored = city.food ?? 0;
     const out = growthOutlook(map, city, speed, res, o.blocked, upkeep, loose, o.rulesVersion ?? 1);
@@ -480,18 +486,12 @@ export function renderCityWindow(root, o) {
     }
     if (full) return finish();
     if (link.childElementCount) body.append(link);
-    // till höger om maten: rundor tills boningen växer, "–" när den inte gör det (Gustafs önskemål 2026-12-23)
-    const grows = el("div", "cw-grows"), rounds = out.kind === "grow" ? out.rounds : null, foodRow = el("div", "cw-foodrow");
-    grows.append(el("span", "", "Växer om:"), el("b", "", rounds == null ? "–" : String(rounds)));
-    grows.title = rounds == null ? "Boningen växer inte just nu" : `Växer till storlek ${size + 1} om ${rounds} ${rounds === 1 ? "runda" : "rundor"}`;
-    grows.setAttribute("aria-label", grows.title);
-    foodRow.append(foodBox, grows);
     // Resurser som en rad i samma lista som produktion och forskning (Gustafs önskemål 2026-12-23), med det boningen har under
     const resRow = el("div", "cw-row"), resTitle = el("span", "amount");
     resTitle.append(icon("resources"), el("span", "", "Resurser"));
     resRow.append(resTitle, el("span", "cw-muted", have.length ? "" : "Inga än"));
     facts.append(resRow);
-    body.append(foodRow, facts, ...(have.length ? [resourceGrid()] : []));
+    body.append(foodBox, facts, ...(have.length ? [resourceGrid()] : []));
     // byggnaderna, en per rad; tryck: vad den gör (Gustafs önskemål 2026-12-21)
     if (city.buildings?.length) {
       body.append(el("div", "cw-sub", "Byggnader"));

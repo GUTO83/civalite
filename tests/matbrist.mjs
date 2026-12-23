@@ -1,6 +1,6 @@
 // Matbrist (Gustafs beslut 2026-12-06): består bristen när ägarens tur börjar försvinner en enhet med boningen som
 // hemboning (en per tur); finns ingen krymper boningen. Ägaren får veta det i uppspelningen.
-import { createGame, foundCity, endTurn, cityFood, cityResources, unitUpkeep, citySize, replayFor, growthOutlook, disbandUnit, feedCity, STORE_MAX, STORE_BIG, buildExists, storeMax } from "../src/shared/game.js";
+import { createGame, foundCity, endTurn, cityFood, cityResources, unitUpkeep, citySize, replayFor, growthOutlook, disbandUnit, feedCity, shrinkRounds, STORE_MAX, STORE_BIG, buildExists, storeMax } from "../src/shared/game.js";
 let checks = 0, bad = 0, games = 0;
 const ok = (c, m) => { checks++; if (!c) { bad++; console.log("fel:", m); } };
 for (let g = 0; g < 20 && games < 10; g++) {
@@ -36,6 +36,15 @@ for (let g = 0; g < 20 && games < 10; g++) {
 {
   const c = { size: 2, food: 4, store: 6 };
   // överskott fyller förrådet först, resten till tillväxten
+  // "minskar om N rundor" i Översikt stämmer med reglerna runda för runda, för olika förråd, underskott och varningsturer
+  for (const store of [0, 1, 3, 4, 7, 9.6, 10]) for (const lack of [0.4, 1, 2, 3, 4, 12]) for (const starving of [false, true]) {
+    if (starving && store >= lack) continue;   // en svältande boning har inget förråd som räcker
+    let b = { size: 3, food: 5, store, starving }, n = 0;
+    const said = shrinkRounds(b, -lack);
+    while (b.size === 3 && n < 99) { b = { ...b, ...feedCity(b, -lack, false) }; n++; }
+    if (said !== n) { console.log("FEL: minskar om", said, "men det tog", n, { store, lack, starving }); process.exitCode = 1; }
+  }
+  if (shrinkRounds({ size: 1, store: 0 }, -2) !== null || shrinkRounds({ size: 3, store: 0 }, 1) !== null) { console.log("FEL: minskar inte vid storlek 1 eller överskott"); process.exitCode = 1; }
   let f = feedCity(c, 7, false);
   ok(f.store === STORE_MAX && f.food === 7 && f.size === 2, `förrådet fylls först (${JSON.stringify(f)})`);
   // tillväxt tömmer inte förrådet

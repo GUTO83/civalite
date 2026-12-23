@@ -1665,6 +1665,15 @@ export function growthOutlook(map, city, speed = 1, resources = null, blocked = 
   return { kind: "still", rounds: null };
 }
 
+// Rundor tills boningen krymper av matbrist när förrådet räknas med, eller null om den inte gör det (inget underskott, eller storlek 1).
+// Som i feedCity utan enheter: förrådet tar slut, sedan en varningstur, sedan krymper boningen. Att enheter i dag försvinner före
+// räknas inte med (Gustafs önskemål 2026-12-23: enheterna ska snart inte kosta mat).
+export function shrinkRounds(city, surplus) {
+  if (surplus >= 0 || citySize(city) <= 1) return null;
+  if (city.store == null) return Math.floor((city.food ?? 0) / -surplus) + 1;   // före regelversion 5: inget förråd
+  return city.starving ? 1 : Math.floor(Math.min(city.store, storeMax(city)) / -surplus + 1e-9) + 2;
+}
+
 // Varför en bosättare inte kan anlägga en boning där den står, eller null om det går.
 // world = hela tillståndet eller spelarens vy (med units och cities).
 // ---- Säte (Gustafs beslut 2026-12-06) ----
