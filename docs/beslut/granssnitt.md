@@ -243,4 +243,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   flikarna Mat, Produktion och Forskning.
 - Gustafs önskemål 2026-12-23 (v0.775): i Översikt står en ruta till höger om maten med "Växer om:" och under det antalet rundor ("–" när boningen inte växer).
 - Gustafs val 2026-12-23 (v0.776): gemensam symbol för resurser, en flätad korg med stock, sten och fisk (`RESOURCES_ICON` i resourceicons.js), framför
-  rubriken Resurser i Översikt, lite större än de andra symbolerna. Bortvalt: säck, trälåda, kristaller, kruka; vete, hjorthorn, koppar och flinta i korgen.
+  rubriken Resurser i Översikt, lika stor som de andra symbolerna (v0.777, Gustafs val). Bortvalt: säck, trälåda, kristaller, kruka; vete, hjorthorn, koppar och flinta i korgen.
