@@ -80,12 +80,12 @@ export function renderCityWindow(root, o) {
   close.type = "button";
   close.setAttribute("aria-label", "Stäng");
   close.addEventListener("click", o.onClose);
-  // minimera: fönstret blir en rad längst ned på skärmen, så att kartan syns (Gustafs önskemål 2026-12-23)
+  // minimera (minustecken): bara översta raden syns, så att kartan syns (Gustafs önskemål 2026-12-23)
   const min = el("button", "cw-close cw-min");
   min.type = "button";
   min.title = "Minimera";
   min.setAttribute("aria-label", "Minimera");
-  min.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.500v14M5.500 12.200l6.500 6.500 6.500-6.500" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  min.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"/></svg>`;
   min.addEventListener("click", () => o.onMinimize?.());
   head.append(size, ...(o.onMinimize && !o.renameForm ? [min] : []), close);
 

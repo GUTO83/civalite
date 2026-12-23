@@ -339,6 +339,12 @@
   #cityMin .cw-box { pointer-events: auto; }
   #cityMin .cw-head { padding-bottom: 14px; }
   #cityMin h2 { cursor: pointer; }
+  /* plustecknet lyser, så att man ser att fönstret går att öppna igen (Gustafs önskemål 2026-12-23) */
+  #cityMin .cw-min { color: #ffd766; }
+  #cityMin .cw-min svg { border-radius: 50%; animation: plusglow 1.6s ease-in-out infinite; }
+  @keyframes plusglow { 0%, 100% { filter: drop-shadow(0 0 2px rgba(255, 215, 102, .7)); box-shadow: 0 0 6px 2px rgba(255, 215, 102, .25); }
+    50% { filter: drop-shadow(0 0 6px #ffd766); box-shadow: 0 0 16px 7px rgba(255, 215, 102, .55); } }
+  @media (prefers-reduced-motion: reduce) { #cityMin .cw-min svg { animation: none; box-shadow: 0 0 12px 5px rgba(255, 215, 102, .45); } }
   .cw-unit { justify-content: flex-start; padding: 8px 14px; }
   .cw-unit .cw-name { flex: 1; text-align: left; }
   .cw-unit .cw-claim-icon svg { width: 26px; height: 26px; }
@@ -679,7 +685,7 @@
 </script>
 </head>
 <body>
-<div class="version" id="version">v0.787</div>
+<div class="version" id="version">v0.788</div>
 <section id="start" class="sea">
   <div class="start-inner">
     <svg id="startArt" class="art" role="img" aria-label="En ö med fält, skogar, kullar och berg"></svg>

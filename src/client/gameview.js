@@ -2132,8 +2132,8 @@ function showOnMap({ unitId = null, tile = null }) {
   drawHud();
   return true;
 }
-// Det minimerade fönstret: kvar på samma ställe, men bara översta raden med namnet, storleken, pilen (nu uppåt) och krysset. Kartan
-// runt om går att använda. Pilen eller namnet öppnar det igen på samma flik.
+// Det minimerade fönstret: kvar på samma ställe, men bara översta raden med namnet, storleken, ett lysande plustecken och krysset. Kartan
+// runt om går att använda. Plustecknet eller namnet öppnar det igen på samma flik.
 function drawCityMin() {
   const bar = $("cityMin"), c = cityMin && cityMin.code === shown.code ? shown.data.view.cities.find(x => x.id === cityMin.id && x.owner === shown.data.seat) : null;
   if (cityMin && !c) cityMin = null;
@@ -2155,7 +2155,7 @@ function drawCityMin() {
   open.type = close.type = "button";
   open.title = "Öppna igen";
   open.setAttribute("aria-label", `Öppna ${c.name} igen`);
-  open.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19.500v-14M5.500 11.800L12 5.300l6.500 6.500" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  open.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"/></svg>`;
   open.addEventListener("click", reopen);
   close.setAttribute("aria-label", "Stäng");
   close.addEventListener("click", () => { cityMin = null; drawCityMin(); });
