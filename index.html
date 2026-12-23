@@ -356,6 +356,9 @@
   .cw-tabs button:first-child { flex: 1.4 1 0; }
   .cw-tabs .ico { width: 26px; height: 26px; opacity: .6; }
   .cw-tabs button.on .ico, .cw-tabs button:hover .ico { opacity: 1; }
+  /* muspekaren över en rad i Översikt: symbolen för radens flik lyser (Gustafs önskemål 2026-12-23) */
+  .cw-tabs .ico { transition: opacity .15s, filter .15s; }
+  .cw-tabs button.lit .ico { opacity: 1; filter: brightness(1.25) drop-shadow(0 0 5px #ffd766) drop-shadow(0 0 10px rgba(255, 215, 102, .7)); }
   .cw-tabs button.on { color: var(--gold); border-bottom-color: var(--gold); }
   .cw-body { padding: 16px 20px 20px; display: grid; gap: 12px; }
   .cw-box.info { width: min(420px, 100%); }
@@ -382,11 +385,6 @@
   .cw-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 32px; font-size: 15px; }
   .cw-facts .cw-row { border-bottom: 1px solid rgba(255, 255, 255, .07); }
   .cw-right { text-align: right; }
-  /* Översikt: raderna som öppnar en flik har en ram, så att det syns att de går att trycka på (Gustafs önskemål 2026-12-23) */
-  .cw-body .cw-go { width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid rgba(241, 193, 91, .4); border-radius: 10px;
-    background: rgba(255, 255, 255, .04); font-weight: 400; text-align: left; }
-  .cw-body .cw-go:hover, .cw-body .cw-go:active { border-color: var(--gold); background: rgba(255, 255, 255, .09); }
-  .cw-gos { gap: 8px; }
   .cw-resline { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 8px; }
   .cw-resline svg { display: block; width: 24px; height: 24px; }
   .cw-muted { color: var(--muted); font-size: 14px; }
@@ -690,7 +688,7 @@
 </script>
 </head>
 <body>
-<div class="version" id="version">v0.792</div>
+<div class="version" id="version">v0.793</div>
 <section id="start" class="sea">
   <div class="start-inner">
     <svg id="startArt" class="art" role="img" aria-label="En ö med fält, skogar, kullar och berg"></svg>
