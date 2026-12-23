@@ -8,7 +8,7 @@ import { terrainInfo, isSea, FEATURES } from "../../shared/terrain.js";
 import { resourceInfo } from "../../shared/resources.js";
 import { makeResourceModel, makeImprovementMarker, makeTerrace, campRadius, isMine, MINE_TURN, makeMineOpening } from "./resources.js";
 import { makeFishingBoat, bothSides } from "./models.js";
-import { groundPlate, plateColor, step } from "./ground.js";
+import { groundPlate, plateColor, step, townCover } from "./ground.js";
 import { COLORS, tone, material } from "./palette.js";
 
 const T = COLORS.terrain;   // färger i palette.js
@@ -610,6 +610,12 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
     const bank = cityTiles.has(i) ? TRAMPLED_RGB : BANK_RGB;
     return rgb.map((c, k) => c + (bank[k] - c) * w * 0.85);
   };
+  // Genom en boning slutar plattan en bit från floden: marken däremellan får plattans färg, annars syns rutans egen färg som en
+  // taggig kant längs vattnet (Gustafs önskemål 2026-12-23). Bara nära floden, så att plattans mjuka kant inte ritas dubbelt
+  const townAt = (i, lx, lz) => (cityTiles.has(i) && riverLines.has(i) ? townCover(lx, lz) * (1 - smooth(0.2, 0.3, distToLines(riverLines.get(i), lx, lz))) : 0);
+  const townColor = (i, lx, lz, rgb) => { const w = townAt(i, lx, lz); return w ? rgb.map((c, k) => c + (TRAMPLED_RGB[k] - c) * w) : rgb; };
+  // fåran är smalare genom en boning och behöver en finare delning
+  const riverDetail = i => RIVER_DETAIL * (cityTiles.has(i) ? 3 : 1);
   // Kullens yta
   // med flod dubbelt så fint, så att ravinens väggar inte blir taggiga; i en boning tre gånger: fåran är smalare där, och en grov
   // yta skulle sticka upp genom vattnet (2026-12-19)
@@ -618,7 +624,7 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
     const k = smooth(0.05, 0.55, m), shade = 1 + 0.05 * n;   // gräs vid foten, sten i ravinens väggar
     const rgb = [0, 1, 2].map(c => (HILL_GRASS[c] + (HILL_ROCK[c] - HILL_GRASS[c]) * k) * shade);
     // mellan byns trampade mark och floden: samma färg som byn, inte kullens sten
-    const town = cityTiles.has(i) && riverLines.has(i) ? 1 - smooth(0.55, 0.75, Math.hypot(lx, lz)) : 0;
+    const town = townAt(i, lx, lz);
     // trampad jord framför gruvans öppning
     const camp = campAt(i, cx, cz), front = camp?.mine ? mineFront(lx - camp.x, lz - camp.z) : null;
     const dirt = front ? Math.max(town, smooth(0.08, 0.14, front.f) * (1 - smooth(0.3, 0.42, front.f)) * (1 - smooth(0.1, 0.2, Math.abs(front.w)))) : town;
@@ -632,12 +638,12 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
     const v = Math.max(0, Math.min(1, 0.5 + 0.62 * n)) * (GREENS.length - 1), k = Math.min(GREENS.length - 2, Math.floor(v));
     return GREENS[k].map((c, m) => c + (GREENS[k + 1][m] - c) * (v - k));
   };
-  const addField = (i, cx, cz) => addSurface(i, cx, cz, riverLines.has(i) ? RIVER_DETAIL : 6,
-    (lx, lz) => [channelAt(i, lx, lz).h, bankColor(i, lx, lz, fieldColor(cx + lx, cz + lz))]);
+  const addField = (i, cx, cz) => addSurface(i, cx, cz, riverLines.has(i) ? riverDetail(i) : 6,
+    (lx, lz) => [channelAt(i, lx, lz).h, bankColor(i, lx, lz, townColor(i, lx, lz, fieldColor(cx + lx, cz + lz)))]);
   // Platt mark med flod: rutans färg, och fåran där floden går
   const addRiverLand = (i, cx, cz, color) => {
     const rgb = new THREE.Color(tone(color)).toArray();
-    addSurface(i, cx, cz, RIVER_DETAIL, (lx, lz) => [channelAt(i, lx, lz).h, bankColor(i, lx, lz, rgb)]);
+    addSurface(i, cx, cz, riverDetail(i), (lx, lz) => [channelAt(i, lx, lz).h, bankColor(i, lx, lz, townColor(i, lx, lz, rgb))]);
   };
   // Outforskat: en upphöjd beige sexkant (lite olika nyanser, så att rutorna går att skilja åt)
   const addCloud = (x, z) => {

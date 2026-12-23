@@ -330,3 +330,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs beslut 2026-12-23 (v0.781, ångrar v0.724 och v0.763): plattorna är tillbaka under boningar (sexkant) och utvinningar (rund), även raserade och utbrända,
   i stället för mark som tonar ut ojämnt. Enfärgade i de gamla färgerna, med lite mjuk kant (`PLATE_FADE` 0,06, vald efter provbild bland 0, 0,06 och 0,14)
   och lite rundade hörn (`groundPlate` i render/ground.js). Stenbrottet har grus i mitten. Gruvor i kullar har ingen platta.
+- Fel rättat 2026-12-23 (v0.785, godkänt efter provbild): taggig, grön kant längs floden genom en boning. Marken mellan plattan och vattnet har plattans färg
+  (`townAt` i terrain.js, `townCover` i ground.js), och en flodruta med boning delas tre gånger finare även på platt mark (`riverDetail`).

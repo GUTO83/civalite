@@ -60,8 +60,11 @@ export function conformedHex(r, rings, heightAt, lift, keep = null, perEdge = 4,
 
 // Hur bred den mjuka kanten är, och hur kantig plattan är (stort p: sexkant, litet: rund)
 export const PLATE_FADE = 0.06;
+export const TOWN_R = 0.693;   // boningens platta: från mitten till sidan
 const NORMALS = [0, 1, 2, 3, 4, 5].map(k => [Math.cos(k * Math.PI / 3), Math.sin(k * Math.PI / 3)]);
 const plateNorm = (x, z, p) => NORMALS.reduce((s, [nx, nz]) => s + Math.max(0, x * nx + z * nz) ** p, 0) ** (1 / p);
+// Hur mycket av boningens platta som ligger över punkten (0–1), med samma mjuka kant
+export const townCover = (x, z) => 1 - step(TOWN_R - PLATE_FADE / 2, TOWN_R + PLATE_FADE / 2, plateNorm(x, z, 14));
 // at(x, z): markens höjd. r: från mitten till sidan. p: formen (plateNorm). keep(x, z) > 0: där plattan får finnas (null: överallt).
 // spot: { r, color } en fläck i mitten i en annan färg (stenbrottets grus), också med mjuk kant. dim(x, z): 0–1, tonar bort plattan.
 // Genomskinligheten ligger i hörnens färg (r, g, b, a).

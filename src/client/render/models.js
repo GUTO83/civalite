@@ -5,7 +5,7 @@ import * as THREE from "three";
 import { unitLook, settlementLook, peopleLook } from "./looks.js";
 import { COLORS, material, tone, PIECE_STENCIL } from "./palette.js";
 import { horseModel, HORSE_TOP } from "./resources.js";
-import { conformedHex, groundPlate, plateColor } from "./ground.js";
+import { conformedHex, groundPlate, plateColor, TOWN_R } from "./ground.js";
 import { RESOURCES } from "../../shared/resources.js";
 
 export { PLAYER_COLORS } from "../../shared/game.js";
@@ -1488,7 +1488,7 @@ export function makeSettlement(color, ground = null, size = 1, river = null, sty
     ? [...HUT_SLOTS, ...HUT_SPARE].filter(([a, r, s, kind]) => { const [x, z] = polar(a, r); return !wet(x, z, (kind === "long" ? 0.24 : 0.18) * s); }).slice(0, count)
     : HUT_SLOTS.slice(0, count);
   // jordplattan (Gustafs beslut 2026-12-23: tillbaka i stället för mark som tonade ut, men med mjuk kant)
-  const floor = groundPlate({ at, r: 0.693, color: plateColor("city", ruined), lift: 0.018, fine, keep: river ? (x, z) => river(x, z) - (RIVER_CLEAR - 0.02) : null });
+  const floor = groundPlate({ at, r: TOWN_R, color: plateColor("city", ruined), lift: 0.018, fine, keep: river ? (x, z) => river(x, z) - (RIVER_CLEAR - 0.02) : null });
   g.add(floor);
   // Huset står på den högsta punkten under sig, så att det inte sjunker in i en sluttning (Gustafs önskemål 2026-12-19), och
   // stengrunden når ned till den lägsta. På plan mark blir det som förut.
