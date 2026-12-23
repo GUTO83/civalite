@@ -435,6 +435,25 @@
   .cw-route.open .cw-more { transform: rotate(90deg); }
   .cw-route .cw-row { margin: 0 14px; border-bottom: 0; }
   .cw-route .cw-hint { padding: 4px 14px 12px; }
+  /* handelsöversikten: förenklad karta med en skylt per boning */
+  .tradebtn svg { width: 30px; height: 30px; color: #6cc9ae; }
+  /* hela skärmen (Gustafs önskemål 2026-12-23); paddingen är måtten för kamerautskärningen, som tradewindow.js läser */
+  #tradeWindow { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); overflow: hidden; }
+  #tradeWindow .tw-box { position: fixed; inset: 0; width: auto; max-height: none; border: 0; border-radius: 0; overflow: hidden; background: #14202b; }
+  .tw-map { position: absolute; inset: 0; overflow: hidden; }
+  .tw-head { position: absolute; left: 0; right: 0; top: 0; display: flex; align-items: center; justify-content: space-between; pointer-events: none;
+    padding: calc(10px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 18px calc(18px + env(safe-area-inset-left)); background: linear-gradient(rgba(10, 17, 24, .85), rgba(10, 17, 24, 0)); }
+  .tw-head h2 { margin: 0; font: 400 26px Marcellus, Georgia, serif; }
+  .tw-head .cw-close { pointer-events: auto; background: rgba(12, 20, 29, .8); border-radius: 50%; }
+  .tw-map > svg { display: block; }
+  .tw-plate { position: absolute; transform: translate(-50%, -50%); display: grid; align-content: center; justify-items: center; min-height: 0; padding: 0; border: 1px solid rgba(255, 255, 255, .3);
+    border-radius: 10px; background: rgba(12, 20, 29, .92); color: #fff; font-size: 15px; line-height: 1.4; white-space: nowrap; }
+  .tw-res { display: flex; flex-wrap: wrap; justify-content: center; font-size: 14px; }
+  .tw-res > span { display: inline-flex; align-items: center; justify-content: center; gap: 4px; width: 52px; height: 28px; }
+  .tw-res .cw-claim-icon svg { width: 23px; height: 23px; }
+  .tw-res .cw-res-free { color: #8fdca6; }
+  .tw-res .cw-res-full { color: #ff9a90; }
+  .tw-lead { stroke: rgba(255, 255, 255, .55); stroke-width: 1.5; }
   .cw-newtrade { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--gold); border-radius: 12px; }
   .cw-stephead { display: flex; align-items: center; gap: 8px; font-weight: 600; }
   .cw-stephead em { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: rgba(255, 255, 255, .12); font-style: normal; font-size: 13px; }
@@ -720,7 +739,7 @@
 </script>
 </head>
 <body>
-<div class="version" id="version">v0.820</div>
+<div class="version" id="version">v0.821</div>
 <section id="start" class="sea">
   <div class="start-inner">
     <svg id="startArt" class="art" role="img" aria-label="En ö med fält, skogar, kullar och berg"></svg>
@@ -872,6 +891,10 @@
         fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M7.2 15h9.6l2 3.6a.9.9 0 0 1-.8 1.4H6a.9.9 0 0 1-.8-1.4z" fill="currentColor" opacity=".55"/></svg>
       <span class="alertdot" aria-hidden="true">!</span>
     </button>
+    <!-- handelsöversikten under forskningen (Gustafs önskemål 2026-12-23) -->
+    <button id="tradeBtn" class="researchbtn tradebtn" type="button" aria-label="Handel" title="Handel" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8.200h16M14.200 3.400L19 8.200l-4.800 4.800M21 15.800H5M9.800 11L5 15.800l4.800 4.800" fill="none" stroke="currentColor" stroke-width="2.300" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
     <!-- rött utropstecken under timglaset när något väntar på spelaren; trycket visar skälen -->
     <button id="turnAlert" class="turnalert" type="button" aria-label="Det här väntar på dig" aria-expanded="false" hidden>!</button>
     <div id="turnAlertList" class="turnalertlist" hidden></div>
@@ -883,6 +906,7 @@
   <div id="cityMin" class="citywin" hidden></div>
   <div id="cityWindow" class="citywin" hidden></div>
   <div id="researchWindow" class="citywin" hidden></div>
+  <div id="tradeWindow" class="citywin" hidden></div>
   <div id="attackWindow" class="citywin" hidden></div>
   <div id="infoWindow" class="citywin" hidden></div>
   <div id="expandNotice" class="citywin" hidden></div>

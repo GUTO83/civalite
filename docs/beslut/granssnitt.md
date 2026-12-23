@@ -275,3 +275,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   skärmens mått och rutornas läge om (`watchRotation` i viewport.js, bara iPhone och iPad). Felet gick inte att få fram i Chrome; på Gustafs iPhone fungerar det efter rättningen.
 - Gustafs önskemål 2026-12-23 (v0.817, efter provbild): fliken Översikt i boningens fönster har en symbol i stället för text: en stad i siluett, två hus med ett
   torn emellan (hans val bland fyra), ljust gråvit.
+- Gustafs önskemål 2026-12-23 (v0.821, efter provbild): handelsöversikt (src/client/tradewindow.js), steg 1. Knapp med handelns symbol direkt under
+  forskningsknappen, över utropstecknet och frågetecknet; syns från regelversion 94. Bara en förenklad karta över hela skärmen med boningarna: skylten har boningens resurser som i
+  fliken Resurser (lediga/alla, grönt eller rött). Tryck på en boning öppnar dess flik Handel (Claudes val). Förkastat som rörigt: lista med handelsvägar under
+  kartan och handelsvägar som linjer med märken samtidigt. Steg 2, inte byggt: handeln illustrerad på kartan.

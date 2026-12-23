@@ -16,7 +16,7 @@ import { sleep, glide, stepTo, lunge, shoot, growIn, point, tween } from "./rend
 import { extractableTiles, reachableTiles, movesLeft, maxMoves, moveStatus, newUnit, UNIT_TYPES, tileYields, tileMoveCost, hasRiver, hasFreshWater,
   foundCityProblem, cityYields, cityTerritory, borderOwners, citySize, CITY_NAME_MAX, buildTurnsLeft, buildWaitsFor, buildWaitsForRoom, speedFactor,
   improveProblem, IMPROVE_ROUNDS, researchPerRound, maxHp, unitHp, isFortified, isResting, onlyRests, fortifyProblem, fortifiesAtOnce, canAct, FORTIFY_BONUS, EQUIPMENT, equipTech, equipProblem, transferTargets, unitStrength, unitRangedStrength, unitHomeCity, resourcesOnTile,
-  theUnit, theUnitCap, REPAIR_STEP_RULES, WALL_RULES, wallOf, wallHp, wallMax, wallStrength, BUILDINGS as WALL_INFO, REPAIRS, BARE_CENTER_RULES, freshWaterFood, HARBOR_LINK_RULES, BUREAUCRACY, bureaucracyPer, BUREAUCRACY_RULES, roadProblem, hasRoad, rulesAtLeast, unitBusy, enemyZocTiles, ROAD_ROUNDS, BUILDABLE, buildIcon, buildRequires, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, buildInfo, fortProblem, FORT_ROUNDS, bridgeProblem, destroyFortProblem, razeRelationRisks, improvementOwner, moveRelationRisks, attackRelationRisks, pillageProblem, pillageRelationRisks, isRanged, RELATION_NAMES, diplomacyChoices, diplomacyChoice, diplomacyDelayed, hasPassage, enemyOccupied, isCapital, foundRelationRisks, expandRelationRisks, improvementCity, bonusResources, cityFood, unitUpkeep, foundedUpkeep, harborProblem, HARBOR_ROUNDS, destroyHarborProblem, harborShore, harborShores, harborOwner, replacedWall, BUILDINGS, FORT_KINDS, fortKind, BRIDGE_KINDS, bridgeKind } from "../shared/game.js";
+  theUnit, theUnitCap, REPAIR_STEP_RULES, TRADE_RULES, WALL_RULES, wallOf, wallHp, wallMax, wallStrength, BUILDINGS as WALL_INFO, REPAIRS, BARE_CENTER_RULES, freshWaterFood, HARBOR_LINK_RULES, BUREAUCRACY, bureaucracyPer, BUREAUCRACY_RULES, roadProblem, hasRoad, rulesAtLeast, unitBusy, enemyZocTiles, ROAD_ROUNDS, BUILDABLE, buildIcon, buildRequires, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, buildInfo, fortProblem, FORT_ROUNDS, bridgeProblem, destroyFortProblem, razeRelationRisks, improvementOwner, moveRelationRisks, attackRelationRisks, pillageProblem, pillageRelationRisks, isRanged, RELATION_NAMES, diplomacyChoices, diplomacyChoice, diplomacyDelayed, hasPassage, enemyOccupied, isCapital, foundRelationRisks, expandRelationRisks, improvementCity, bonusResources, cityFood, unitUpkeep, foundedUpkeep, harborProblem, HARBOR_ROUNDS, destroyHarborProblem, harborShore, harborShores, harborOwner, replacedWall, BUILDINGS, FORT_KINDS, fortKind, BRIDGE_KINDS, bridgeKind } from "../shared/game.js";
 import { attackTargets, predictAttack, predictWall, shooterAt, landerAt, deckArcher, deckFighter, deckChoice, DECK_ATTACK } from "../shared/combat.js";
 import { renderAttackWindow, renderWallAttack } from "./attackwindow.js";
 import { terrainInfo, FEATURES, isSea } from "../shared/terrain.js";
@@ -25,6 +25,7 @@ import { TECHS, techName, availableTechs, techCost, ERA_GATE } from "../shared/t
 import { useCityWords, placeText } from "./words.js";
 import { renderResearchWindow, unlocksText } from "./researchwindow.js";
 import { renderCityWindow } from "./citywindow.js";
+import { renderTradeWindow } from "./tradewindow.js";
 import { unitInfoLines, buildingInfoLines } from "./unitinfo.js";
 import { gridOf } from "../shared/grid.js";
 import { civName, CIVS } from "../shared/civs.js";
@@ -46,6 +47,7 @@ let cityPanelId = null;    // egen boning vars fönster är öppet (dubbelklick 
 let cityTab = "overview";  // fliken i boningens fönster: "overview", "food", "units", "production", "research", "resources" eller "trade"
 let cityMin = null;        // minimerat boningsfönster: { code, id }, bara översta raden syns (Gustafs önskemål 2026-12-23)
 let researchOpen = false;  // forskningsfönstret är öppet
+let tradeOpen = false;   // handelsöversikten är öppen
 let alertOpen = false;     // listan med det som väntar på spelaren (utropstecknet under timglaset) är öppen
 
 let pendingAttack = null;   // { unitId, q, r, shoot } – anfall som väntar på att spelaren bekräftar
@@ -532,7 +534,7 @@ export function showGame(data, { keepCamera = false } = {}) {
     shown = { ...(shown ?? {}), terrain, exploredKey, grid };   // rutnätet måste finnas före drawYields (fel rättat 2026-12-19)
     drawYields(pv);
   }
-  if (shown.code !== game.code) { selectedId = null; selectedTile = null; researchOpen = false; }
+  if (shown.code !== game.code) { selectedId = null; selectedTile = null; researchOpen = tradeOpen = false; }
   // ny teknologi sedan förra gången spelet visades: säg till
   if (shown.code === game.code && shown.techs) {
     const learned = (pv.techs ?? []).filter(t => !shown.techs.includes(t));
@@ -1196,6 +1198,17 @@ function drawHud() {
     b.addEventListener("click", () => { alertOpen = false; w.open(); drawHud(); });
     return b;
   }));
+  const trading = rulesAtLeast(pv, TRADE_RULES) && pv.cities.some(c => c.owner === seat);
+  $("tradeBtn").hidden = game.status !== "active" || !trading;
+  const twin = $("tradeWindow");
+  twin.hidden = !(tradeOpen && trading && !replaying);
+  if (!twin.hidden) {
+    renderTradeWindow(twin, { world: { map: pv.map, units: pv.units, cities: pv.cities, rulesVersion: pv.rulesVersion, links: pv.links }, techs: pv.techs ?? [], seat, color: colorOf(seat), 
+      onCity: id => { openCityProduction(pv.cities.find(c => c.id === id), true); cityTab = "trade"; drawHud(); },
+      onClose: closeTradeWindow });
+    rwin.hidden = true; panel.hidden = true; $("cityWindow").hidden = true;
+    return;
+  }
   if (researchOpen && !replaying) {
     renderResearchWindow(rwin, { research, techs: pv.techs ?? [], options: pv.researchOptions, perRound, bureaucracy: pv.loose?.length ? researchPerRound(pv.cities, seat, speed()) - perRound : 0, myTurn: myTurn(),
       // fönstret stängs direkt när man valt (Gustafs beslut 2026-12-03)
@@ -1827,7 +1840,7 @@ function buildStatus(city) {
 
 // Öppnar boningens fönster på fliken Översikt och flyttar kameran dit (matbristen i listan under timglaset)
 function openCityOverview(c) {
-  researchOpen = false; alertOpen = false; selectedId = null; selectedTile = tileIndex(c.q, c.r);
+  researchOpen = tradeOpen = false; alertOpen = false; selectedId = null; selectedTile = tileIndex(c.q, c.r);
   cityPanelId = c.id; cityTab = "overview"; renamingId = null;
   const p = tilePos(c.q, c.r); view.panTo(p.x, p.z);
   drawSelection();
@@ -1835,7 +1848,7 @@ function openCityOverview(c) {
 }
 // Öppnar boningens fönster på fliken Produktion (pan: flytta kameran dit, samma zoom)
 function openCityProduction(c, pan = false) {
-  researchOpen = false; alertOpen = false; selectedId = null; selectedTile = tileIndex(c.q, c.r);
+  researchOpen = tradeOpen = false; alertOpen = false; selectedId = null; selectedTile = tileIndex(c.q, c.r);
   cityPanelId = c.id; cityTab = "production"; renamingId = null;
   if (pan) { const p = tilePos(c.q, c.r); view.panTo(p.x, p.z); }
   drawSelection();
@@ -2081,16 +2094,30 @@ $("yieldSwitch").addEventListener("click", () => {
 syncYieldSwitch();
 
 function closeResearchWindow() {
-  researchOpen = false;
+  researchOpen = tradeOpen = false;
   drawHud();
 }
 $("researchBtn").addEventListener("click", () => {
   if (!shown || replaying) return;
   researchOpen = !researchOpen;
+  tradeOpen = false;
   if (researchOpen) { cityPanelId = null; renamingId = null; }
   drawHud();
 });
 closeOnBackdrop("researchWindow", closeResearchWindow);
+// Översikten av all handel (Gustafs önskemål 2026-12-23): knappen under forskningen
+function closeTradeWindow() { tradeOpen = false; drawHud(); }
+$("tradeBtn").addEventListener("click", () => {
+  if (!shown || replaying) return;
+  tradeOpen = !tradeOpen;
+  researchOpen = false; alertOpen = false;
+  if (tradeOpen) { cityPanelId = null; renamingId = null; }
+  drawHud();
+});
+closeOnBackdrop("tradeWindow", closeTradeWindow);
+addEventListener("keydown", e => { if (e.key === "Escape" && tradeOpen) closeTradeWindow(); });
+// telefonen vrids: kartan i översikten ritas om efter den nya bredden
+addEventListener("resize", () => { if (tradeOpen && shown) drawHud(); });
 $("turnAlert").addEventListener("click", () => { if (!shown) return; alertOpen = !alertOpen; drawHud(); });
 // Egna figurer med rörelsepoäng kvar, i fast ordning (samma som det gröna skenet)
 // Avsluta runda (Gustafs önskemål 2026-12-12): inställningen "när allt som kan göras har gåtts igenom" (sparas i webbläsaren,
@@ -2107,7 +2134,7 @@ export function endTurnTodo() {
   if (!list.length) return false;
   const u = list[(list.findIndex(x => x.id === lastMovesId) + 1) % list.length];
   lastMovesId = u.id;
-  selectedId = u.id; selectedTile = null; pendingAttack = null; cityPanelId = null; alertOpen = false; researchOpen = false; renamingId = null;
+  selectedId = u.id; selectedTile = null; pendingAttack = null; cityPanelId = null; alertOpen = false; researchOpen = tradeOpen = false; renamingId = null;
   const p = tilePos(u.q, u.r);
   view.panTo(p.x, p.z);
   drawSelection();
@@ -2126,7 +2153,7 @@ $("turnMoves").addEventListener("click", () => {
   const i = list.findIndex(u => u.id === lastMovesId);
   const u = list[(i + 1) % list.length];
   lastMovesId = u.id;
-  selectedId = u.id; selectedTile = null; pendingAttack = null; cityPanelId = null; alertOpen = false; researchOpen = false; renamingId = null;
+  selectedId = u.id; selectedTile = null; pendingAttack = null; cityPanelId = null; alertOpen = false; researchOpen = tradeOpen = false; renamingId = null;
   const p = tilePos(u.q, u.r);
   view.panTo(p.x, p.z);
   drawSelection();
@@ -2169,7 +2196,7 @@ function showOnMap({ unitId = null, tile = null }) {
   const pv = shown.data.view, u = unitId != null ? pv.units.find(x => x.id === unitId) : null;
   const at = u ? { q: u.q, r: u.r } : tile != null ? gridOf(pv.map).coord(tile) : null;
   if (!at) return false;
-  cityPanelId = null; renamingId = null; pendingAttack = null; alertOpen = false; researchOpen = false;
+  cityPanelId = null; renamingId = null; pendingAttack = null; alertOpen = false; researchOpen = tradeOpen = false;
   selectedId = u && u.aboard == null ? u.id : u ? u.aboard : null;
   selectedTile = selectedId == null ? tileIndex(at.q, at.r) : null;
   const p = tilePos(at.q, at.r);
@@ -2188,7 +2215,7 @@ function drawCityMin() {
   const make = (tag, className, text = "") => Object.assign(document.createElement(tag), { className, textContent: text });
   const reopen = () => {
     if (replaying || walking) return;
-    selectedId = null; selectedTile = tileIndex(c.q, c.r); pendingAttack = null; alertOpen = false; researchOpen = false; renamingId = null;
+    selectedId = null; selectedTile = tileIndex(c.q, c.r); pendingAttack = null; alertOpen = false; researchOpen = tradeOpen = false; renamingId = null;
     cityPanelId = c.id;
     drawSelection();
     drawHud();
@@ -2533,7 +2560,7 @@ function openCityTile(tile, city) {
   selectedTile = tile.index;
   cityPanelId = city.id;
   cityTab = "overview";
-  researchOpen = false;
+  researchOpen = tradeOpen = false;
   renamingId = null;
   drawSelection();
   drawHud();
@@ -2556,7 +2583,7 @@ function onDoubleTile(tile, opts) {
 // Utöka gränsen: gå in i valläget för boningen (vita rutor), och välj eller avbryt
 function startExpand(city) {
   expandingCity = city.id;
-  selectedId = null; selectedTile = null; pendingAttack = null; cityPanelId = null; alertOpen = false; researchOpen = false;
+  selectedId = null; selectedTile = null; pendingAttack = null; cityPanelId = null; alertOpen = false; researchOpen = tradeOpen = false;
   drawSelection();
   drawHud();
   const p = tilePos(city.q, city.r);
@@ -2591,7 +2618,7 @@ function pickExpand(tile) {
 // Hamnens sida: samma valläge, men rutorna är landrutorna intill hamnen inom den egna gränsen
 function startShore(i) {
   shoringHarbor = i;
-  selectedId = null; selectedTile = null; pendingAttack = null; cityPanelId = null; alertOpen = false; researchOpen = false;
+  selectedId = null; selectedTile = null; pendingAttack = null; cityPanelId = null; alertOpen = false; researchOpen = tradeOpen = false;
   drawSelection();
   drawHud();
   const { q, r } = shown.grid.coord(i), p = tilePos(q, r);
