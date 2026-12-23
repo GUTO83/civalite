@@ -28,7 +28,7 @@
 //   respond     { code, proposalId, accept }             -> samma som get_game   (svar på en begäran i diplomatin)
 //   answer_call { code, callId, accept }                 -> samma som get_game   (hedra alliansen: krig mot den allierades fiende)
 //   move: { code, unitId, q, r, choice? }  choice "take"/"raze" när figuren går in i en annan spelares boning
-//   trade       { code, cityId, toId, resource, end? }   -> samma som get_game   (handelsväg till en annan egen boning; end: avsluta den)
+//   trade       { code, cityId, toId, resource, count?, end? }   -> samma som get_game   (handelsväg till en annan egen boning; end: avsluta den)
 //   transfer    { code, unitId, cityId }                 -> samma som get_game   (arbetaren får boningen som hemboning)
 //   equip       { code, unitId, item }                   -> samma som get_game   (flintyxa eller häst; tar 1 av resursen från hemboningen)
 //   set_research { code, tech }                          -> samma som get_game   (vad spelaren forskar på, eller null)
@@ -762,7 +762,9 @@ const respondAction = (userId: string, body: any) =>
 const answerCallAction = (userId: string, body: any) =>
   playAction(userId, body, (state, seat) => answerCall(state, seat, Number(body?.callId), body?.accept === true));
 const tradeAction = (userId: string, body: any) =>
-  playAction(userId, body, (state, seat) => (body?.end ? endTrade : startTrade)(state, seat, Number(body?.cityId), Number(body?.toId), String(body?.resource ?? "")));
+  playAction(userId, body, (state, seat) => (body?.end
+    ? endTrade(state, seat, Number(body?.cityId), Number(body?.toId), String(body?.resource ?? ""))
+    : startTrade(state, seat, Number(body?.cityId), Number(body?.toId), String(body?.resource ?? ""), Number(body?.count ?? 1))));
 const transferAction = (userId: string, body: any) =>
   playAction(userId, body, (state, seat) => transferUnit(state, seat, Number(body?.unitId), Number(body?.cityId)));
 const equipAction = (userId: string, body: any) =>

@@ -38,7 +38,9 @@ const ICONS = {
   research: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v6.2L4.8 18.4A1.8 1.8 0 0 0 6.4 21h11.2a1.8 1.8 0 0 0 1.6-2.6L14 9.2V3" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/>
     <path d="M7.2 15h9.6l2 3.6a.9.9 0 0 1-.8 1.4H6a.9.9 0 0 1-.8-1.4z" fill="currentColor" opacity=".55"/></svg>`,
 };
-let tradeTo = null;   // boningen man valt att skicka till i fliken Handel
+// fliken Handel: boningen den gäller, handelsvägen som är öppnad (tradeKey) och den nya man håller på att välja ({ to, resource, n })
+let tradeUi = {};
+const tradeKey = t => `${t.from}>${t.to}:${t.resource}`;
 const num = n => String(n).replace(".", ",");
 function el(tag, cls = "", text = "") {
   const e = document.createElement(tag);
@@ -200,63 +202,89 @@ export function renderCityWindow(root, o) {
     line.append(title, tradeCount());
     top.append(line);
     body.append(top);
-    // Skicka: välj boning, sedan hur många av varje resurs med − och + (Gustafs önskemål 2026-12-23)
-    const others = own.filter(c => c.id !== city.id), sent = trades.filter(t => t.from === city.id), got = trades.filter(t => t.to === city.id);
-    const linked = c => !tradeProblem(world, city, c), sentTo = c => sent.filter(t => t.to === c.id);
-    body.append(el("div", "cw-sub", "Skicka till"));
-    if (!others.length) body.append(el("div", "cw-hint", "Du behöver minst en boning till för att kunna handla."));
-    else {
-      const open = others.filter(c => linked(c) || sentTo(c).length);   // bruten förbindelse: handeln dit går att avsluta
-      const to = open.find(c => c.id === tradeTo) ?? open[0], picks = el("div", "cw-tradeto");
-      for (const c of [...open, ...others.filter(c => !open.includes(c))]) {
-        const b = el("button", c === to ? "on" : ""), n = sentTo(c).length;
-        b.type = "button";
-        b.disabled = !open.includes(c);
-        b.setAttribute("aria-pressed", String(c === to));
-        b.append(el("span", "", c.name), el("small", "", !linked(c) ? "Ingen förbindelse" : n ? `Skickar ${n}` : "Skickar inget"));
-        b.addEventListener("click", () => { tradeTo = c.id; o.onTab("trade"); });
-        picks.append(b);
-      }
-      body.append(picks);
-      if (to) {
-        const can = tradableResources(world, city, techs), mine = localResources(world, city, techs), list = el("div", "cw-facts");
-        const kinds = [...new Set([...Object.keys(mine), ...sentTo(to).map(t => t.resource)])], hints = new Set();
-        for (const r of kinds) {
-          const now = sentTo(to).filter(t => t.resource === r), stuck = now.filter(t => !t.taken), fresh = now.filter(t => t.taken && t.pending).length, name = resLabel(r).toLowerCase();
-          const why = now.some(t => !t.active) || !now.length ? null : endTradeProblem(world, now[0], techs);
-          const row = el("div", "cw-row"), left = el("span", "cw-claim"), label = el("span", "cw-name");
-          label.append(el("span", "", resLabel(r)), el("small", stuck.length ? "cw-lack" : "", stuck.length ? (stuck[0].cut ? "Står still: ingen förbindelse" : "Står still: resursen saknas") : can[r] ? `${can[r]} ${can[r] === 1 ? "ledig" : "lediga"} här` : "Ingen ledig här"));
-          if (fresh) label.append(el("small", "", `${fresh === now.length ? "" : `${fresh} `}på väg, framme nästa runda`));
-          left.append(resPic(r), label);
-          const step = (sign, text, off, end) => {
-            const b = el("button", "cw-step", sign);
-            b.type = "button";
-            b.disabled = !myTurn || off;
-            b.setAttribute("aria-label", b.title = text);
-            b.addEventListener("click", () => { for (const x of body.querySelectorAll(".cw-step")) x.disabled = true; o.onTrade?.(city.id, to.id, r, end); });
-            return b;
-          };
-          const side = el("span", "cw-claim-right"), n = el("b", "cw-sent", String(now.length));
-          n.title = `Skickar ${now.length} ${name}`;
-          side.append(step("−", `Skicka 1 ${name} mindre till ${to.name}`, !now.length || !!why, true), n,
-            step("+", `Skicka 1 ${name} till ${to.name}`, !can[r] || !linked(to), false));
-          if (why) hints.add(`${to.name} använder all ${name} som skickas dit. Den går att ta tillbaka när den blir ledig där.`);
-          row.append(left, side);
-          list.append(row);
+    // en rad per handelsväg med status; tryck: ändra antalet. Ny handelsväg: vart, vilken resurs, hur många (Gustafs val bland fyra 2026-12-23)
+    if (tradeUi.city !== city.id) tradeUi = { city: city.id };
+    // rutan ritas om: behåll rullningen, och visa formuläret för en ny handelsväg när det öppnas
+    const redraw = more => {
+      const at = box.scrollTop, opened = more.draft && !tradeUi.draft;
+      tradeUi = { city: city.id, ...more };
+      o.onTab("trade");
+      const now = root.querySelector(".cw-box");
+      if (now) now.scrollTop = at;
+      if (opened) root.querySelector(".cw-newtrade")?.scrollIntoView({ block: "nearest" });
+    };
+    const cityOf = id => own.find(c => c.id === id), linked = c => !tradeProblem(world, city, c);
+    const button = (cls, text, off, run, label = "") => {
+      const b = el("button", cls, text);
+      b.type = "button";
+      b.disabled = off;
+      if (label) b.setAttribute("aria-label", b.title = label);
+      b.addEventListener("click", run);
+      return b;
+    };
+    const send = (...a) => { for (const b of body.querySelectorAll(".cw-step, .cw-tradego")) b.disabled = true; o.onTrade?.(...a); };
+    const routes = new Map();
+    for (const t of trades) { const k = tradeKey(t); if (!routes.has(k)) routes.set(k, []); routes.get(k).push(t); }
+    const section = (heading, out) => {
+      const mine = [...routes].filter(([, list]) => (list[0].from === city.id) === out);
+      if (!mine.length) return;
+      const box = el("div", "cw-choices");
+      for (const [k, list] of mine) {
+        const { from, to, resource: r } = list[0], other = cityName(out ? to : from), name = resLabel(r).toLowerCase(), open = tradeUi.open === k;
+        const stuck = list.find(t => !t.taken), fresh = list.filter(t => t.taken && t.pending).length;
+        const state = stuck ? `står still: ${stuck.cut ? "ingen förbindelse" : "resursen saknas"}` : fresh === list.length ? "på väg, framme nästa runda" : fresh ? `i gång, ${fresh} på väg` : "i gång";
+        const wrap = el("div", `cw-route${stuck ? " stuck" : ""}${open ? " open" : ""}`), row = button("cw-routerow", "", false, () => redraw(open ? {} : { open: k }));
+        row.setAttribute("aria-expanded", String(open));
+        const label = el("span", "cw-name"), count = el("span", "cw-claim");
+        label.append(el("span", "", `${out ? "Till" : "Från"} ${other}`), el("small", stuck ? "cw-lack" : "", state));
+        count.append(resPic(r), el("b", "", String(list.length)));
+        count.title = `${list.length} ${name}`;
+        row.append(el("span", `cw-dir ${out ? "out" : "in"}`, out ? "→" : "←"), label, count, el("span", "cw-more", "›"));
+        wrap.append(row);
+        if (open) {
+          const sender = cityOf(from), left = tradableResources(world, sender, techs)[r] ?? 0, off = !!tradeProblem(world, sender, cityOf(to));
+          const why = list.some(t => !t.active) ? null : endTradeProblem(world, list[0], techs);
+          const edit = el("div", "cw-row"), side = el("span", "cw-claim-right"), text = el("span", "cw-name");
+          text.append(el("span", "", resLabel(r)), el("small", "", left ? `${left} ${left === 1 ? "ledig" : "lediga"} i ${sender.name}` : `Ingen ledig i ${sender.name}`));
+          side.append(button("cw-step", "−", !myTurn || !!why, () => send(from, to, r, true), list.length === 1 ? "Avsluta handelsvägen" : `Skicka 1 ${name} mindre`), el("b", "cw-sent", String(list.length)),
+            button("cw-step", "+", !myTurn || !left || off, () => send(from, to, r, false), `Skicka 1 ${name} till`));
+          edit.append(text, side);
+          wrap.append(edit, el("div", "cw-hint", why ? `${cityName(to)} använder all ${name} som skickas dit. Den går att ta tillbaka när den blir ledig där.` : "Minska till 0 för att avsluta handelsvägen."));
         }
-        if (kinds.length) body.append(list, ...[...hints].map(t => el("div", "cw-hint", t)), el("div", "cw-hint", `Välj med − och + hur många som ska skickas.${(o.rulesVersion ?? 1) >= TRADE_START_RULES ? " Det tar en runda innan en ny handelsväg är i gång." : ""} Det som skickas är i anspråk${(o.rulesVersion ?? 1) >= FREE_BONUS_RULES ? "; är ingen ledig kvar ger resursen ingen produktionsbonus här" : ""}.`));
-        else body.append(el("div", "cw-hint", "Boningen utvinner inga egna resurser än, så den har inget att skicka."));
-      } else body.append(el("div", "cw-hint", "Ingen annan boning har förbindelse hit. Det som behövs är väg, flod eller hamnar."));
-    }
-    if (got.length) {
-      const list = el("div", "cw-facts");
-      for (const t of got) {
-        const row = el("div", "cw-row"), left = el("span", "cw-claim");
-        left.append(resPic(t.resource), `1 ${resLabel(t.resource).toLowerCase()}`);
-        row.append(left, el("span", t.taken ? "cw-muted" : "cw-lack", `från ${cityName(t.from)}${t.active ? "" : t.taken ? ", framme nästa runda" : t.cut ? ", ingen förbindelse" : ", resursen saknas"}`));
-        list.append(row);
+        box.append(wrap);
       }
-      body.append(el("div", "cw-sub", "Tar emot"), list, el("div", "cw-hint", "Det ändras i den boning som skickar."));
+      body.append(el("div", "cw-sub", heading), box);
+    };
+    section("Skickar", true);
+    section("Tar emot", false);
+    const others = own.filter(c => c.id !== city.id), near = others.filter(linked), can = tradableResources(world, city, techs), kinds = Object.keys(can);
+    const cannot = !others.length ? "Du behöver minst en boning till för att kunna handla." : !near.length ? "Ingen annan boning har förbindelse hit. Det som behövs är väg, flod eller hamnar."
+      : !kinds.length ? "Boningen har ingen ledig resurs att skicka. Bara det den själv utvinner går att skicka." : null;
+    if (tradeUi.draft && !cannot && myTurn) {
+      const d = tradeUi.draft, to = near.find(c => c.id === d.to) ?? (near.length === 1 ? near[0] : null), r = can[d.resource] ? d.resource : kinds.length === 1 ? kinds[0] : null, n = r ? Math.min(d.n ?? 1, can[r]) : 1;
+      const again = more => redraw({ draft: { to: to?.id, resource: r, n, ...more } });
+      const form = el("div", "cw-newtrade"), title = (k, text) => { const h = el("div", "cw-stephead"); h.append(el("em", "", String(k)), text); return h; };
+      const picks = (items, on, make) => { const box = el("div", "cw-tradeto"); for (const x of items) { const b = make(x); b.classList.toggle("on", x === on); b.setAttribute("aria-pressed", String(x === on)); box.append(b); } return box; };
+      form.append(title(1, "Vart?"), picks([...near, ...others.filter(c => !near.includes(c))], to, c => {
+        const b = button("", "", !near.includes(c), () => again({ to: c.id }));
+        b.append(el("span", "", c.name), ...(near.includes(c) ? [] : [el("small", "", "Ingen förbindelse")]));
+        return b;
+      }), title(2, "Vilken resurs?"), picks(kinds, r, k => {
+        const b = button("cw-pickres", "", false, () => again({ resource: k, n: 1 })), label = el("span", "cw-name");
+        label.append(el("span", "", resLabel(k)), el("small", "", `${can[k]} ${can[k] === 1 ? "ledig" : "lediga"}`));
+        b.append(resPic(k), label);
+        return b;
+      }));
+      const amountRow = el("div", "cw-row"), side = el("span", "cw-claim-right");
+      side.append(button("cw-step", "−", !r || n <= 1, () => again({ n: n - 1 }), "En mindre"), el("b", "cw-sent", String(n)), button("cw-step", "+", !r || n >= can[r], () => again({ n: n + 1 }), "En till"));
+      amountRow.append(title(3, "Hur många?"), side);
+      const go = button("cw-tradego", to && r ? `Skicka ${n} ${resLabel(r).toLowerCase()} till ${to.name}` : "Välj vart och vad", !to || !r, () => { tradeUi = { city: city.id }; send(city.id, to.id, r, false, n); });
+      form.append(amountRow, go, el("div", "cw-hint", `${(o.rulesVersion ?? 1) >= TRADE_START_RULES ? "Det tar en runda att sätta igång. " : ""}Det som skickas är i anspråk här.${(o.rulesVersion ?? 1) >= FREE_BONUS_RULES ? " Är ingen ledig kvar ger resursen ingen produktionsbonus här." : ""}`),
+        button("cw-stop", "Avbryt", false, () => redraw({})));
+      body.append(el("div", "cw-sub", "Ny handelsväg"), form);
+    } else {
+      body.append(button("cw-tradego", "+ Ny handelsväg", !myTurn || !!cannot, () => redraw({ draft: {} })));
+      if (cannot) body.append(el("div", "cw-hint", cannot));
     }
     if (!myTurn) body.append(el("div", "cw-hint", "Du kan ändra handeln när det är din tur."));
   } else if (tab === "resources") {
@@ -270,7 +298,7 @@ export function renderCityWindow(root, o) {
         const row = el("div", "cw-row"), left = el("span", "cw-claim"), go = el("button", "cw-revoke", "Ändra");
         left.append(resPic(t.resource), `${t.n} till ${cityName(t.to)}`);
         go.type = "button";
-        go.addEventListener("click", () => { tradeTo = t.to; o.onTab("trade"); });
+        go.addEventListener("click", () => { tradeUi = { city: city.id, open: tradeKey(t) }; o.onTab("trade"); });
         row.append(left, go);
         list.append(row);
       }

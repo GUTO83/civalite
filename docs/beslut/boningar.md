@@ -269,3 +269,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs beslut 2026-12-23 (v0.818, regelversion 97): det tar en runda att sätta igång en handelsväg (`pending` i `city.trades`). Resursen är i anspråk hos
   avsändaren direkt, men mottagaren får den först när ägarens nästa tur har börjat; mat och produktion därifrån räknas från turen efter. Claudes val: en väg
   som är på väg går att ångra direkt, och en bruten väg som får förbindelse igen startar utan ny väntan.
+- Gustafs val bland fyra 2026-12-23 (v0.819, efter provbild, ändrar v0.815): fliken Handel är en lista med handelsvägar, under "Skickar" och "Tar emot". En rad per
+  boning och resurs med status (i gång, på väg, står still); tryck öppnar − och +, även för det boningen tar emot. "+ Ny handelsväg" öppnar tre val: vart, vilken
+  resurs, hur många (det enda möjliga är förvalt). Serveråtgärden `trade` tar `count`. Inte valda: fördelning per resurs, tabell för hela riket (Claudes förslag
+  som nästa steg vid fler boningar) och vägar ritade på kartan.

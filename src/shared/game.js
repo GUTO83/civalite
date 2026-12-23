@@ -756,13 +756,20 @@ export function tradeProblem(world, from, to, resource = null, techs = []) {
   if (resource != null && !tradableResources(world, from, techs)[resource]) return `${from.name} har ingen ledig ${(resourceInfo(resource)?.name ?? resource).toLowerCase()} att skicka`;
   return null;
 }
-export function startTrade(state, seat, cityId, toId, resource) {
+// count: hur många av resursen (en handelsväg var)
+export function startTrade(state, seat, cityId, toId, resource, count = 1) {
+  if (!Number.isInteger(count) || count < 1 || count > 50) throw new Error("Välj hur många som ska skickas");
+  let next = state;
+  for (let k = 0; k < count; k++) next = startOneTrade(next, seat, cityId, toId, resource);
+  return { state: next, event: { type: "trade_start", seat, payload: { cityId, toId, resource, ...(count > 1 ? { count } : {}) } } };
+}
+function startOneTrade(state, seat, cityId, toId, resource) {
   if (state.currentSeat !== seat) throw new Error("Det är inte din tur");
   const from = state.cities.find(c => c.id === cityId && c.owner === seat), to = state.cities.find(c => c.id === toId && c.owner === seat);
   const problem = tradeProblem(state, from, to, resource ?? "", playerTechs(state, seat));
   if (problem) throw new Error(problem);
   const cities = state.cities.map(c => (c.id === cityId ? { ...c, trades: [...(c.trades ?? []), { to: toId, resource, ...(rulesAtLeast(state, TRADE_START_RULES) ? { pending: true } : {}) }] } : c));
-  return { state: { ...state, cities }, event: { type: "trade_start", seat, payload: { cityId, toId, resource } } };
+  return { ...state, cities };
 }
 // Varför handelsvägen inte kan avslutas, eller null: mottagaren använder resursen. (Utrustning och byggnader står kvar fast resursen
 // försvinner, så annars kunde samma resurs användas i flera boningar.) En väg som står still går alltid att avsluta.

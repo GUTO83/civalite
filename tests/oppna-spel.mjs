@@ -134,30 +134,46 @@ try {
         for (const i of land) { pv.map.terrain[i] = "forest"; pv.map.improvements[i] = "wood"; }
         pv.map.amounts = Object.fromEntries(land.map(i => [i, 2]));
         g.game.code = "CCCC";
+        document.getElementById("gameView").hidden = false;   // annars har rutan inga mått
         V.showGame(g);
         document.querySelector(".citybadge").click();
         document.querySelector("#cityWindow .cw-tabs button").click();   // Översikt
         const row = document.querySelector("#cityWindow [data-hint=trade]");
         must(row?.lastChild.textContent === "2", "antalet handelsvägar i Översikt");
         row.click();
-        const win = document.getElementById("cityWindow"), box = win.querySelector(".cw-box");
+        const win = document.getElementById("cityWindow");
         must(win.querySelector(".cw-tabs .on").dataset.tab === "trade", "fliken Handel öppnades inte");
-        const picks = [...win.querySelectorAll(".cw-tradeto button")], rows = () => [...win.querySelectorAll(".cw-body .cw-row")].filter(r => r.querySelector(".cw-step"));
-        must(picks.length === 2 && picks[0].className === "on" && !picks[0].disabled && picks[1].disabled && /Ingen förbindelse/.test(picks[1].textContent), "boningarna att skicka till");
-        const [wood, stone] = ["Trä", "Sten"].map(n => rows().find(r => r.querySelector(".cw-name span").textContent === n));
-        must(wood && stone && wood.querySelector(".cw-sent").textContent === "1" && /Står still: resursen saknas/.test(stone.textContent), "resurserna");
-        const off = r => [...r.querySelectorAll(".cw-step")].map(b => b.disabled).join();
-        must(off(wood) === "false,false" && off(stone) === "false,true", `knapparna: ${off(wood)} och ${off(stone)}`);
-        must(box.scrollWidth <= box.clientWidth, `fönstret är för brett: ${box.scrollWidth} av ${box.clientWidth}`);
-        const sent = [];
+        // en rad per handelsväg: i gång och stillastående; tryck öppnar − och +
+        const routes = () => [...win.querySelectorAll(".cw-route")], off = () => [...win.querySelectorAll(".cw-step")].map(b => b.disabled).join(), fits = () => must(box().clientWidth > 300 && box().scrollWidth <= box().clientWidth, `fönstrets bredd: ${box().scrollWidth} av ${box().clientWidth}`);
+        const box = () => win.querySelector(".cw-box"), sent = [];
+        must(routes().length === 2 && /Till Konstantinopel[^]*i gång[^]*1/.test(routes()[0].textContent) && routes()[1].classList.contains("stuck") && /står still: resursen saknas/.test(routes()[1].textContent), "handelsvägarna");
+        fits();
         V.setActions({ onTrade: (...a) => sent.push(a) });
-        wood.querySelectorAll(".cw-step")[1].click();
-        must([...win.querySelectorAll(".cw-step")].every(b => b.disabled), "knapparna ska vänta på svaret");
-        picks[0].click();
-        rows()[0].querySelectorAll(".cw-step")[0].click();
-        must(JSON.stringify(sent) === JSON.stringify([[a.id, 901, "wood", false], [a.id, 901, "wood", true]]), `skicka och ta tillbaka: ${JSON.stringify(sent)}`);
+        routes()[1].firstChild.click();
+        must(off() === "false,true" && routes()[1].classList.contains("open"), `stillastående väg: ${off()}`);
+        routes()[0].firstChild.click();
+        must(off() === "false,false" && win.querySelectorAll(".cw-route.open").length === 1, `väg i gång: ${off()}`);
+        fits();
+        win.querySelectorAll(".cw-step")[0].click();
+        must(off() === "true,true", "knapparna ska vänta på svaret");
+        routes()[0].firstChild.click();
+        must(!win.querySelector(".cw-step"), "raden stängdes inte");
+        // ny handelsväg: enda boningen och resursen är förvalda, antalet går att öka
+        win.querySelector(".cw-tradego").click();
+        const towns = [...win.querySelectorAll(".cw-tradeto")[0].children];
+        must(towns.length === 2 && towns[0].className === "on" && towns[1].disabled && /Ingen förbindelse/.test(towns[1].textContent), "vart");
+        must(win.querySelectorAll(".cw-pickres.on").length === 1 && off() === "true,false", `resurs och antal: ${off()}`);
+        fits();
+        box().style.maxHeight = "200px"; box().scrollTop = 60;
+        const at = box().scrollTop;
+        document.head.append(Object.assign(document.createElement("style"), { id: "lag", textContent: "#cityWindow .cw-box { max-height: 200px !important; }" }));
+        win.querySelectorAll(".cw-step")[1].click();
+        must(at === 60 && box().scrollTop === at, `rullningen: ${at} blev ${box().scrollTop}`);
+        document.getElementById("lag").remove();
+        must(/Skicka 2 trä till Konstantinopel/.test(win.querySelector(".cw-tradego").textContent), "antalet ökade inte");
+        win.querySelector(".cw-tradego").click();
+        must(JSON.stringify(sent) === JSON.stringify([[a.id, 901, "wood", true], [a.id, 901, "wood", false, 2]]), `anropen: ${JSON.stringify(sent)}`);
         V.setActions(null);
-        must(win.querySelector(".cw-tabs .on").dataset.tab === "trade" && rows().length === 2, "valet av boning");
         V.showGame(games[1]); V.showGame(games[0]);
       });
       document.getElementById("yieldSwitch").click();

@@ -1226,7 +1226,7 @@ function drawHud() {
     panel.hidden = true;
     renderCityWindow(win, {
       city: openCity, map: pv.map, units: pv.units.filter(u => u.owner === seat), blocked: enemyTiles(), cities: pv.cities, harbors: pv.harbors, loose: pv.loose, links: pv.links, eras: pv.eras,
-      onTrade: (from, to, resource, end) => { if (actions && !replaying && !walking) actions.onTrade(from, to, resource, end); },
+      onTrade: (...trade) => { if (actions && !replaying && !walking) actions.onTrade(...trade); },
       onCapital: id => { if (actions && !replaying && !walking) actions.onSetCapital(id); }, speed: speed(), techs: pv.techs, rulesVersion: pv.rulesVersion, color: colorOf(seat), myTurn: myTurn(), tab: cityTab,
       renameForm: renamingId === openCity.id && myTurn() ? renameForm(openCity) : null,
       onTab: t => { cityTab = t; renamingId = null; drawHud(); },

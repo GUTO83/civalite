@@ -421,9 +421,28 @@
   .cw-building .cw-claim-icon { color: var(--gold); }
   .cw-claim-icon svg { width: 20px; height: 20px; display: block; }
   .cw-warn { color: #e8833a; font-size: 13px; }
-  /* fliken Handel: boningarna att skicka till, och − antal + för varje resurs */
+  /* fliken Handel: en rad per handelsväg som går att öppna, och formuläret för en ny */
+  .cw-route { border: 1px solid var(--line); border-radius: 12px; background: rgba(255, 255, 255, .04); }
+  .cw-route.stuck { border-color: rgba(240, 138, 131, .5); }
+  .cw-route.open { border-color: var(--gold); }
+  .cw-routerow { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 6px 14px; text-align: left; font-weight: 400; }
+  .cw-routerow .cw-name { flex: 1; }
+  .cw-routerow .cw-claim-icon svg, .cw-pickres .cw-claim-icon svg { width: 26px; height: 26px; }
+  .cw-routerow b { font-size: 17px; }
+  .cw-dir { font-size: 21px; color: #6cc9ae; }
+  .cw-dir.in { color: #6fa8dc; }
+  .cw-more { color: var(--muted); font-size: 22px; transition: transform .15s; }
+  .cw-route.open .cw-more { transform: rotate(90deg); }
+  .cw-route .cw-row { margin: 0 14px; border-bottom: 0; }
+  .cw-route .cw-hint { padding: 4px 14px 12px; }
+  .cw-newtrade { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--gold); border-radius: 12px; }
+  .cw-stephead { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+  .cw-stephead em { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: rgba(255, 255, 255, .12); font-style: normal; font-size: 13px; }
+  .cw-tradego { min-height: 48px; padding: 6px 16px; border-radius: 12px; background: var(--gold); color: #1d1a12; }
+  .cw-tradego:disabled { opacity: .45; cursor: default; }
+  .cw-tradeto .cw-pickres { display: flex; align-items: center; gap: 8px; }
   .cw-tradeto { display: flex; flex-wrap: wrap; gap: 8px; }
-  .cw-tradeto button { display: grid; gap: 1px; min-height: 48px; padding: 4px 14px; text-align: left; border: 1px solid var(--line); border-radius: 12px; background: rgba(255, 255, 255, .04); }
+  .cw-tradeto button { display: grid; gap: 1px; align-content: center; min-height: 48px; padding: 4px 14px; text-align: left; border: 1px solid var(--line); border-radius: 12px; background: rgba(255, 255, 255, .04); }
   .cw-tradeto button.on { border-color: var(--gold); background: rgba(241, 193, 91, .12); }
   .cw-tradeto button:disabled { opacity: .55; cursor: default; }
   .cw-name small.cw-lack { color: #f08a83; }
@@ -701,7 +720,7 @@
 </script>
 </head>
 <body>
-<div class="version" id="version">v0.818</div>
+<div class="version" id="version">v0.819</div>
 <section id="start" class="sea">
   <div class="start-inner">
     <svg id="startArt" class="art" role="img" aria-label="En ö med fält, skogar, kullar och berg"></svg>

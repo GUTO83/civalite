@@ -33,6 +33,8 @@ ok(wood(t, 1) === 1 && wood(t, 2) === 1 && cityTrades(t, at(t, 1), T).length ===
 ok(!tradableResources(t, at(t, 2), T).wood, "mottaget trä kan inte skickas vidare");
 const both = startTrade(t, 0, 1, 2, "wood").state;
 ok(wood(both, 1) === 0 && wood(both, 2) === 2 && !("wood" in cityResources(both, at(both, 1), T)), "två vägar med samma resurs");
+ok(JSON.stringify(startTrade(g, 0, 1, 2, "wood", 2).state.cities) === JSON.stringify(both.cities) && startTrade(g, 0, 1, 2, "wood", 2).event.payload.count === 2, "två på en gång");
+ok([0, 3, 1.5, NaN, 1e9].every(n => fails(() => startTrade(g, 0, 1, 2, "wood", n))), "fel antal");
 ok(/ingen ledig/.test(fails(() => startTrade(both, 0, 1, 2, "wood"))), "slut på trä");
 // skickade resurser är i anspråk hos avsändaren (Gustafs beslut 2026-12-23)
 const bal = (s, id) => JSON.stringify(cityResourceBalance(s, at(s, id), T).wood);
