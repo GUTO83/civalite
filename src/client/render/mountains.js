@@ -12,7 +12,7 @@ const seed = (a, b, salt) => (Math.imul(a + 1, 73856093) ^ Math.imul(b + 1, 1934
 
 // Rutans berg som trianglar i lokala koordinater: [{ p: [[x, y, z] × 3], snow: snögränsens höjd eller Infinity }].
 // neighbor(d): bergsgrannens index åt riktning d, eller null. form: en viss formation (för prov)
-export function mountainFaces(i, { salt = 0, neighbor, form = null }) {
+export function mountainFaces(i, { salt = 0, neighbor, form = null, fall = null, low = 0, fallOf = () => null }) {
   const rng = makeRng(seed(i, i * 7 + 3, salt)), out = [], near = DIRS.map((_, d) => neighbor(d));   // near[d]: grannens index, eller null
   const R = (a, b) => a + (b - a) * rng();
   const clamp = ([x, z]) => {   // håll foten innanför kanterna mot annan terräng
@@ -42,7 +42,8 @@ export function mountainFaces(i, { salt = 0, neighbor, form = null }) {
   // formationen riktas mot ett av grannbergen, annars åt vilket håll som helst
   const lean = open.length ? EDGE[open[Math.floor(rng() * open.length)]] : null, a = lean ? Math.atan2(lean.nz, lean.nx) + R(-0.3, 0.3) : R(0, Math.PI * 2), ax = Math.cos(a), az = Math.sin(a);
   const along = (s, t) => [ax * s - az * t, az * s + ax * t];
-  if (kind === "topp") {
+  if (fall != null) out.water = waterfall(EDGE[fall], { rng, R, peak, low, add: (p, more) => out.push({ p, snow: Infinity, ...more }) });
+  else if (kind === "topp") {
     peak(R(-0.06, 0.06), R(-0.06, 0.06), R(1.2, 1.38), 0.72, { n: 7 });
     peak(...along(0.4, 0.12), R(0.45, 0.6), 0.34, { n: 5 });
     if (rng() < 0.6) peak(...along(-0.36, -0.24), R(0.32, 0.45), 0.3, { n: 5 });
@@ -68,6 +69,9 @@ export function mountainFaces(i, { salt = 0, neighbor, form = null }) {
     if (i > near[d]) continue;
     const e = EDGE[d], tx = -e.nz, tz = e.nx, both = [(d + 5) % 6, (d + 1) % 6].every(k => near[k] != null), rad = both ? 0.48 : 0.41;
     const o = R(-0.1, 0.1), w = R(-0.12, 0.12);
+    // rinner ett vattenfall ut genom kanten bredvid: bara en smal topp, skjuten bort från det
+    const spill = [fall, fallOf(near[d])].map(f => (f == null ? null : EDGE[f].nx * tx + EDGE[f].nz * tz)).filter(t => t != null && Math.abs(t) > 0.5);
+    if (spill.length) { const away = spill.every(t => t > 0) ? -0.17 : spill.every(t => t < 0) ? 0.17 : 0; at(e.x + tx * away, e.z + tz * away, R(0.55, 0.85), 0.29); continue; }
     at(e.x + e.nx * o + tx * w, e.z + e.nz * o + tz * w, R(0.7, 1.08), rad - Math.abs(w) * 0.6);
     const s = rng() < 0.5 ? 1 : -1;   // och en lägre bredvid, in mot den ena rutan
     at(e.x - e.nx * R(0.2, 0.32) * s + tx * R(-0.16, 0.16), e.z - e.nz * R(0.2, 0.32) * s + tz * R(-0.16, 0.16), R(0.45, 0.75), 0.33);
@@ -78,8 +82,68 @@ export function mountainFaces(i, { salt = 0, neighbor, form = null }) {
     at((EDGE[d].x + EDGE[e].x) * 2 / 3 + R(-0.06, 0.06), (EDGE[d].z + EDGE[e].z) * 2 / 3 + R(-0.06, 0.06), R(0.55, 1.0), R(0.4, 0.48));
   }
   // alla ytor vända uppåt
-  for (const f of out) { const [a, b, c] = f.p; if ((b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]) < 0) f.p = [a, c, b]; }
+  for (const f of out) { if (f.both) continue; const [a, b, c] = f.p; if ((b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]) < 0) f.p = [a, c, b]; }
   return out;
+}
+
+// En flod som börjar på ett berg (Gustafs önskemål 2026-12-23): vattnet kommer ut ur en liten grotta och forsar ned för terrasser, eller
+// ibland rakt ned för en bergsvägg, med skum där det slår ned. e = kanten floden går ut genom, low = vattenytans höjd i floden (0 = marken).
+// Ger vattnets fyrhörningar och skummets platser; klippan och topparna läggs till som bergets andra ytor (both: syns från båda håll).
+export const FALL_END = 0.3;   // så långt från rutans mitt fallet slår ned
+const FALL_W = 0.1;            // halva vattnets bredd, som floden
+function waterfall(e, { rng, R, peak, low, add }) {
+  const wall = rng() < 0.35;
+  const P = (o, w, y) => [e.nx * o - e.nz * w, y, e.nz * o + e.nx * w];   // o: ut mot kanten, w: åt sidan
+  const quad = (a, b, c, d, more = { both: true }) => { add([a, b, c], more); add([a, c, d], more); };
+  // vattnets väg: [ut, höjd], från grottans inre till floden. shelf: vilken avsats punkten hör till
+  const mouth = -0.1, line = [], steps = wall ? 1 : 2, top = wall ? R(0.38, 0.48) : R(0.32, 0.4);   // högst två terrasser (Gustafs beslut 2026-12-23)
+  line.push([mouth - 0.09, top, 0], [mouth, top, 0]);
+  for (let k = 0; k < steps; k++) {
+    const h = top * (1 - k / steps) + (k ? R(-0.02, 0.02) : 0), o = mouth + (FALL_END - 0.035 - mouth) * (k + 1) / steps + (k + 1 < steps ? R(-0.025, 0.025) : 0);
+    if (k) line.push([line.at(-1)[0] + 0.03, h, k]);
+    line.push([o, h - 0.008, k]);
+  }
+  line.push([FALL_END, low, steps]);
+  // avsatserna: klippor på båda sidor om vattnet, bredare längre ned, med rak framkant
+  const wide = Array.from({ length: steps + 1 }, (_, k) => [0, 1].map(() => 0.2 + 0.05 * k + R(0, 0.07) + (wall ? 0.08 : 0)));
+  const lip = Array.from({ length: steps + 1 }, () => [0, 1].map(() => R(0.012, 0.05)));
+  const skew = Array.from({ length: steps + 1 }, () => [0, 1].map(() => R(0.01, 0.07)));   // hyllornas ytterhörn, indragna så att framkanten blir sned
+  for (const m of [0, 1]) {
+    const sgn = m ? 1 : -1, sec = line.slice(1).map(([o, h, k], n) => {
+      const last = k === steps, kk = last ? steps - 1 : k, y = last ? 0 : h + lip[k][m], w = sgn * wide[kk][m], back = n === 0 ? 0 : skew[Math.floor((n - 1) / 2)][m];   // n = 1, 2: första hyllans framkant och nästa hyllas början
+      return [P(o, sgn * FALL_W, last ? low - 0.02 : h - 0.03), P(o, sgn * FALL_W, y), P(o - back, w, y), P(o - back, w + sgn * 0.07, -0.06)];
+    });
+    for (let n = 0; n + 1 < sec.length; n++) for (let c = 0; c < 3; c++) quad(sec[n][c], sec[n][c + 1], sec[n + 1][c + 1], sec[n + 1][c], { both: true, shade: c === 0 ? 0.8 : 1 });
+  }
+  // grottan: en bergssida som lutar bakåt, med ett valv i; bakom den reser sig den högsta toppen
+  const face = (w, y) => P(mouth - (y - top) * 0.32, w, y), cw = FALL_W + 0.012, c = R(-0.05, 0.05);
+  const rim = [[-0.4, -0.02], [-0.3, top + 0.12], [-0.14 + c, top + 0.36], [0.1 + c, top + 0.4], [0.28, top + 0.14], [0.4, -0.02]].map(([w, y]) => face(w, y));
+  const hole = [[-cw, top - 0.04], [-cw, top + 0.09], [-cw * 0.5, top + 0.16], [cw * 0.5, top + 0.16], [cw, top + 0.09], [cw, top - 0.04]];
+  const arch = hole.map(([w, y]) => face(w, y)), deep = hole.map(([w, y]) => P(mouth - (y - top) * 0.32 - 0.07, w, y)), apex = P(mouth - 0.36, R(-0.04, 0.04), R(1.12, 1.28));
+  for (let k = 0; k < 5; k++) {
+    quad(rim[k], rim[k + 1], arch[k + 1], arch[k]);
+    quad(arch[k], arch[k + 1], deep[k + 1], deep[k], { both: true, shade: 0.12 });
+    add([rim[k], rim[k + 1], apex], { snow: 0.76 });
+  }
+  // baksidan, så att grottan inte syns bakifrån
+  const b0 = P(mouth - 0.72, -0.26, -0.02), b1 = P(mouth - 0.72, 0.26, -0.02);
+  for (const [a, b] of [[rim[0], b0], [b0, b1], [b1, rim[5]]]) add([a, b, apex], { snow: 0.76, both: true });
+  for (let k = 1; k < 5; k++) add([deep[0], deep[k], deep[k + 1]], { both: true, shade: 0.03 });   // svart strax innanför mynningen, så att man inte ser in
+  const back = P(mouth - 0.52, 0, 0);   // långt nog bakom för att inte sticka in i grottan
+  peak(back[0], back[2], R(0.95, 1.08), 0.42);
+  for (const sgn of [-1, 1]) { const [x, , z] = P(-0.16 + R(-0.06, 0.04), sgn * R(0.5, 0.56), 0); peak(x, z, R(0.62, 0.95), 0.32, { n: 5, slim: 0.48 }); }
+  // vattnet: [fyra hörn, hur vitt]
+  const quads = [], foam = [], COLS = 5, streak = Array.from({ length: COLS }, () => rng());
+  for (let n = 0; n + 1 < line.length; n++) {
+    const [o0, h0] = line[n], [o1, h1] = line[n + 1], drop = h0 - h1 > 0.05, rows = drop ? Math.max(2, Math.round((h0 - h1) / 0.07)) : 1;
+    for (let q = 0; q < rows; q++) for (let k = 0; k < COLS; k++) {
+      const at = (t, w) => P(o0 + (o1 - o0) * t, (w / COLS * 2 - 1) * FALL_W, h0 + (h1 - h0) * t);
+      const white = !drop ? 0.03 : 0.22 + (streak[k] > 0.5 ? 0.35 : 0.08) + 0.3 * (q + 1) / rows + rng() * 0.1;
+      quads.push([[at(q / rows, k), at(q / rows, k + 1), at((q + 1) / rows, k + 1), at((q + 1) / rows, k)], white]);
+    }
+    if (drop) for (const w of [-0.075, -0.035, 0.005, 0.045, 0.08]) foam.push([...P(o1 + 0.005 + rng() * 0.03, w, h1), 0.02 + rng() * 0.016]);
+  }
+  return { quads, foam };
 }
 
 // Delar en triangel vid snögränsen: [[tre punkter, är det snö]]. Gränsen går i sicksack: wave ger skillnaden i höjd per punkt

@@ -75,6 +75,7 @@ import { GAME_TEMPOS } from "./players.js";
 //      till andra landrutor som från vattnet annars (Gustafs beslut 2026-12-17; version 45: alla landrutor intill hamnen)
 //  45: hästar ger +1 produktion till boningen om den har minst en, som trä (productionRules i resources.js;
 //      Gustafs beslut 2026-12-17; version 44: hästar gav ingen produktion)
+//  92: en bergsruta ger +1 produktion, även utan flod (tileYields; Gustafs beslut 2026-12-23)
 //  91: ny teknologi Trebuchet i medeltiden, kräver Katapulter, utan effekt än, och Kanoner kräver Trebuchet (techs.js; Gustafs beslut
 //      2026-12-22). Krut kräver nu 2 av 2 i medeltiden
 //      (förut 1 av 1): lyfts ett spel hit där någon har Krut men inte Trebuchet faller den spelaren tillbaka till medeltiden (playerEra)
@@ -192,7 +193,7 @@ import { GAME_TEMPOS } from "./players.js";
 //      första steg med alla poäng kvar (Gustafs önskemål 2026-12-15; version 28: som andra steg)
 //  28: en boning som anläggs av en bosättare med hemboning kostar den hemboningen FOUNDED_FOOD (2) mat per runda så länge båda
 //      har samma ägare (city.founder), och en bosättare kan inte överlåtas till en annan boning (Gustafs beslut 2026-12-15)
-export const RULES_VERSION = 91;
+export const RULES_VERSION = 92;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const UNIT_SIGHT = 2;   // pjäser från regelversion 49 (Gustafs beslut 2026-12-18); boningar ser fortfarande SIGHT
@@ -429,10 +430,11 @@ export function hasFreshWater(map, i) {
 }
 
 // Vad en ruta ger en boning som brukar den: terrängens värden plus tillägg (flod)
-export function tileYields(map, i) {
-  const t = terrainInfo(map.terrain[i]);
+// rules: regelversionen; laterProduction i terrain.js gäller från en viss version (berget +1 från 92)
+export function tileYields(map, i, rules = 1) {
+  const t = terrainInfo(map.terrain[i]), later = t.laterProduction && rules >= t.laterProduction.rules ? t.laterProduction.add : 0;
   const river = hasRiver(map, i) ? FEATURES.river : null;
-  return { food: (t.food ?? 0) + (river?.food ?? 0), production: (t.production ?? 0) + (river?.production ?? 0) };
+  return { food: (t.food ?? 0) + (river?.food ?? 0), production: (t.production ?? 0) + later + (river?.production ?? 0) };
 }
 
 // ---- Boningar ----
@@ -542,7 +544,7 @@ export function cityYields(map, city, speed = 1, resources = null, blocked = nul
   const bare = rules >= BARE_CENTER_RULES;
   for (const i of cityTiles(map, city)) {
     if (blocked?.has(i) || (bare && i === center)) continue;
-    const y = tileYields(map, i);
+    const y = tileYields(map, i, rules);
     food += i === center ? Math.max(y.food, CITY_CENTER_MIN.food) : y.food;
     production += i === center ? Math.max(y.production, CITY_CENTER_MIN.production) : y.production;
   }

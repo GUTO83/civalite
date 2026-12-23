@@ -1993,7 +1993,7 @@ function drawYields(pv) {
   const grid = gridOf(pv.map), group = new THREE.Group();
   pv.map.terrain.forEach((t, i) => {
     if (t == null) return;
-    const { food, production } = bareCenter(pv, i) ? { food: freshWaterFood(pv.map, i, pv.rulesVersion ?? 1), production: 0 } : tileYields(pv.map, i);
+    const { food, production } = bareCenter(pv, i) ? { food: freshWaterFood(pv.map, i, pv.rulesVersion ?? 1), production: 0 } : tileYields(pv.map, i, pv.rulesVersion ?? 1);
     // alla resurser spelaren känner till, även trä som följer av terrängen (Gustafs önskemål 2026-12-19)
     const res = resourcesOnTile(pv, i, pv.techs).filter(r => RESOURCE_ICONS[r]);
     if (!food && !production && !res.length) return;
@@ -2262,7 +2262,7 @@ function showTileInfo(panel, i) {
   const title = Object.assign(document.createElement(city ? "span" : "b"),
     { textContent: terrainInfo(t).name + (features.length ? ` med ${features.join(" och ")}` : "") + (titleRes.length ? ` · ${titleRes.join(", ")}` : "") });
   kids.push(title);
-  const y = tileYields(pv.map, i);
+  const y = tileYields(pv.map, i, pv.rulesVersion ?? 1);
   kids.push(line(bareCenter(pv, i) ? (freshWaterFood(pv.map, i, pv.rulesVersion ?? 1) ? `${freshWaterFood(pv.map, i, pv.rulesVersion ?? 1)} mat av färskvatten` : "Rutan ger varken mat eller produktion") : `${y.food} mat · ${y.production} produktion`));
   if (inside) kids.push(line(inside));
   if (harbor) {

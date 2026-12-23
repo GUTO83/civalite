@@ -348,4 +348,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   Bara utseende, slumpen kommer från rutans läge (gäller även pågående spel).
 - v0.801: gränslinjerna har djuptest igen, men räknas 0,22 närmare kameran (`BIAS` i borders.js): berg och kullar framför skymmer dem, men de sjunker aldrig ned i marken
   eller vattnet. Över en bergskedja följer de bergets höjd, utjämnad (`borderHeight`). Träd och enheter skymmer med stencil som förut; bergen använder inte längre stencil.
-- Parkerat på grenen `vattenfall`: floder som börjar på berg (B klyfta med avsats, C trappsteg, D källgrotta). Reglerna för nya kartor är inte ändrade än.
+- Gustafs beslut 2026-12-23 (v0.802, efter provbild): floder som börjar på ett berg kommer ut ur en svart grottmynning och forsar ned för två terrasser, eller ibland (35 %) rakt
+  ned för en bergsvägg (`waterfall` i mountains.js, `addFall` i terrain.js). Alltid skum där det slår ned. Grannbergens toppar håller sig undan fallet (`fallOf`).
+  Nej till: smalnande fall, lösa stenar vid mynningen, ränna i en slät bergssida, fall utan skum, fler än två terrasser. Tidigare varianter på grenen `vattenfall`.

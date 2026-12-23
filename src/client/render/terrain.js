@@ -4,7 +4,7 @@ import * as THREE from "three";
 import { toWorld, DIRS } from "../../shared/hex.js";
 import { gridOf } from "../../shared/grid.js";
 import { makeRng } from "../../shared/rng.js";
-import { mountainFaces, splitSnow, facesHeight } from "./mountains.js";
+import { mountainFaces, splitSnow, facesHeight, FALL_END } from "./mountains.js";
 import { terrainInfo, isSea, FEATURES } from "../../shared/terrain.js";
 import { resourceInfo } from "../../shared/resources.js";
 import { makeResourceModel, makeImprovementMarker, makeTerrace, campRadius, isMine, MINE_TURN, makeMineOpening } from "./resources.js";
@@ -78,6 +78,7 @@ const MAT = {
   leaves: mat(0xffffff, PIECE_STENCIL),
   mound: mat(0xffffff),
   duneByVertex: mat(0xffffff, { vertexColors: true }),
+  fallByVertex: mat(0xffffff, { water: true, vertexColors: true }),   // vattenfall
   peakByVertex: mat(0xffffff, { vertexColors: true }),
   waterByVertex: mat(0xffffff, { water: true, vertexColors: true }),
   rock: mat(0xffffff),   // färgen kommer från varje sten (multipliceras, så en grå här gjorde kullarnas stenar nästan svarta)
@@ -662,10 +663,11 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
   };
 
   // Bergen (mountains.js): bergsrutor intill varandra växer ihop till en kedja
+  const fallPos = [], fallCol = [], fallTiles = [];   // vattenfall där en flod börjar på ett berg
   const peakPos = [], peakCol = [], peakTiles = [], peakFaces = new Map();
   const isPeakTile = j => j !== undefined && terrainInfo(map.terrain[j]).look?.decor === "peaks" && isShown(j);
   const facesOf = i => {
-    if (!peakFaces.has(i)) { const nb = []; for (const { d, j } of grid.neighbors(i)) nb[d] = isPeakTile(j) ? j : null; peakFaces.set(i, mountainFaces(i, { salt: decoSalt, neighbor: d => nb[d] ?? null })); }
+    if (!peakFaces.has(i)) { const nb = []; for (const { d, j } of grid.neighbors(i)) nb[d] = isPeakTile(j) ? j : null; peakFaces.set(i, mountainFaces(i, { salt: decoSalt, neighbor: d => nb[d] ?? null, fall: map.rivers?.[i]?.[0] ?? null, low: WATER_LEVEL - LAND_TOP, fallOf: j => map.rivers?.[j]?.[0] ?? null })); }
     return peakFaces.get(i);
   };
   // rutans berg och grannarnas, som sticker in över kanten (för gränslinjernas höjd)
@@ -678,13 +680,22 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
   const ROCKS = T.mountain.map(c => new THREE.Color(tone(c)).toArray()), SNOW = new THREE.Color(tone(T.snowCap)).toArray();
   const addMountain = (i, x, z) => {
     for (const face of facesOf(i)) {
-      const rgb = ROCKS[Math.floor(rng() * ROCKS.length)], light = 0.95 + rng() * 0.1;
-      for (const [p, snow] of splitSnow(face)) for (const [px, py, pz] of p) {
+      const rgb = ROCKS[Math.floor(rng() * ROCKS.length)], light = (0.95 + rng() * 0.1) * (face.shade ?? 1);
+      for (const [p, snow] of splitSnow(face)) for (const [px, py, pz] of face.both ? [...p, ...p.toReversed()] : p) {
         peakPos.push(x + px, LAND_TOP + 0.002 + py, z + pz);
         peakCol.push(...(snow ? SNOW : rgb.map(c => c * light)));
         peakTiles.push(i);
       }
     }
+  };
+
+  const addFall = (i, x, z) => {
+    const { quads, foam } = facesOf(i).water, water = new THREE.Color(tone(FEATURES.river?.look?.color ?? T.river)), white = new THREE.Color(tone(T.foam));
+    for (const [[A, B, C, D], k] of quads) {
+      const c = water.clone().lerp(white, Math.min(1, k));
+      for (const [px, py, pz] of [A, C, B, A, D, C, A, B, C, A, C, D]) { fallPos.push(x + px, LAND_TOP + py, z + pz); fallCol.push(c.r, c.g, c.b); fallTiles.push(i); }
+    }
+    for (const [px, py, pz, s] of foam) mounds.push({ m: matrix(x + px, LAND_TOP + py, z + pz, s * 1.3, s * 0.7, s * 1.3, rng() * 6), c: T.foam });
   };
 
   // Slumpar punkter i en ring runt mitten, så att pjäser i mitten syns
@@ -857,8 +868,10 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
     const dirs = map.rivers?.[i] ?? [];
     if (dirs.length) {
       const off = 0.08 + rng() * 0.1, oa = rng() * Math.PI * 2;
-      const mid = [Math.cos(oa) * off, Math.sin(oa) * off];
       const ends = dirs.map(edgeMid);
+      // på ett berg börjar floden där vattenfallet slår ned
+      const fall = look.decor === "peaks", fl = Math.hypot(...ends[0]);
+      const mid = fall ? ends[0].map(v => v / fl * (FALL_END - 0.02)) : [Math.cos(oa) * off, Math.sin(oa) * off];
       // riktningen genom mitten: från första kanten mot den andra (eller mot den enda kanten)
       const through = ends.length >= 2 ? [ends[1][0] - ends[0][0], ends[1][1] - ends[0][1]] : [ends[0][0] - mid[0], ends[0][1] - mid[1]];
       const tl = Math.hypot(...through) || 1, tan = [through[0] / tl, through[1] / tl];
@@ -868,7 +881,7 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
         // tangenten i mitten pekar mot den här kanten (för den första kanten bakåt längs genomgången)
         const t = ends.length === 2 ? (n === 0 ? [-tan[0], -tan[1]] : tan) : [ex - mid[0], ez - mid[1]].map(v => v / (Math.hypot(ex - mid[0], ez - mid[1]) || 1));
         dirsAt.push([t, [ex, ez]]);
-        const k1 = 0.2 + rng() * 0.08, k2 = 0.22 + rng() * 0.1;
+        const k1 = fall ? 0.14 : 0.2 + rng() * 0.08, k2 = fall ? 0.16 : 0.22 + rng() * 0.1;
         const pts = [], steps = 10;
         for (let s = 0; s <= steps; s++) pts.push(bezier(mid, [mid[0] + t[0] * k1, mid[1] + t[1] * k1], [ex + inward[0] * k2, ez + inward[1] * k2], [ex, ez], s / steps));
         return pts;
@@ -885,7 +898,7 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
       if (look.decor === "grass") addField(i, x, z);
       else if (look.decor !== "hills" && (look.decor !== "dunes" || cityTiles.has(i))) addRiverLand(i, x, z, landColor);   // kullar får fåran i addHill, öknen i addDunes
       // källan är en rund prick som floden rinner ut ur; där flera flöden möts en pöl som binder ihop
-      if (ends.length !== 2) {
+      if (ends.length !== 2 && !fall) {
         const pr = RIVER_W * (ends.length === 1 ? 0.8 : 0.55);
         riverPools.push({ m: matrix(x + mid[0], WATER_LEVEL - 0.008, z + mid[1], pr, 0.02, pr) });
       }
@@ -1058,6 +1071,7 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
       }
     } else if (look.decor === "peaks") {
       addMountain(i, x, z);
+      if (hasRiver) addFall(i, x, z);
     }
   }
 
@@ -1093,6 +1107,7 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
     hillMesh(wPos, wCol, wTiles, MAT.waterByVertex, false, wIdx),
     hillMesh(hillPos, hillCol, hillTiles),
     instanced(GEO.rock, MAT.rock, rocks),
+    ...(fallPos.length ? [hillMesh(fallPos, fallCol, fallTiles, MAT.fallByVertex, false)] : []),
     hillMesh(peakPos, peakCol, peakTiles, MAT.peakByVertex),
     riverMesh(riverRibbon, riverTiles),
     hillMesh(roadPos, roadCol, roadTiles, MAT.roadByVertex, false),

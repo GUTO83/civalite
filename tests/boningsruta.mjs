@@ -59,3 +59,16 @@ assert.ok(floor > 0, "golvet provades aldrig");
   });
 }
 console.log("boningsruta: OK");
+
+// Berg ger +1 produktion från regelversion 92, även utan flod (Gustafs beslut 2026-12-23)
+{
+  const st0 = createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 7100 });
+  const st = foundCity(st0, 0, st0.units.find(x => x.owner === 0 && x.type === "settler").id).state, c = st.cities[0], grid = gridOf(st.map);
+  const i = c.territory.find(t => t !== grid.index(c.q, c.r)), map = { ...st.map, terrain: st.map.terrain.with(i, "mountain"), rivers: {} };
+  assert.deepEqual([tileYields(map, i, 91), tileYields(map, i, 92)], [{ food: 0, production: 0 }, { food: 0, production: 1 }]);
+  assert.equal(tileYields({ ...map, rivers: { [i]: [0] } }, i, 92).production, 1);
+  assert.equal(tileYields({ ...map, rivers: { [i]: [0] } }, i, 92).food, 1);
+  const rich = { ...map, terrain: map.terrain.map((t, k) => (c.territory.includes(k) && k !== i ? "hill" : t)) };   // så att golvet på 1 produktion inte döljer skillnaden
+  const made = rules => cityYields(rich, c, 1, null, null, rules).production;
+  assert.equal(made(92) - made(91), 1);
+}

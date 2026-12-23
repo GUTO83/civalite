@@ -243,3 +243,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   med produktionen sparad (hände i FOB i UXAQ). Förslag, inte beslutat: ett påbörjat bygge behåller sin resurs (ny regelversion).
 - Gustafs önskemål 2026-12-22 (v0.765): en ruta när turen börjar om ett bygge står still (`stalled` i turslutets händelse): när det börjar vänta på en
   resurs (en gång, `city.lacking`), och varje gång ett murbygge eller en reparation står still efter ett anfall. Inga regler ändras, så det gäller alla spel.
+- Gustafs beslut 2026-12-23 (v0.802, regelversion 92): en bergsruta innanför gränsen ger +1 produktion, även utan flod (`laterProduction` i terrain.js, `tileYields`). Alla pågående spel lyfts till 92.

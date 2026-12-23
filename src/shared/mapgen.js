@@ -330,7 +330,7 @@ function makeRivers(seed, grid, terrain, elev) {
   if (!rule) return {};
   const all = grid.indices();
   const rng = makeRng((seed ^ 0x7a3c19) >>> 0);
-  // floder rinner genom all land utom typer med rivers: false (berg); hav och sjöar är mynningar
+  // floder rinner genom all land utom typer med rivers: false (berg; där kan de bara börja); hav och sjöar är mynningar
   const canFlow = i => i !== undefined && !isSea(terrain[i]) && TERRAIN[terrain[i]].rivers !== false;
   const nb = i => grid.neighbors(i);
 
@@ -360,14 +360,14 @@ function makeRivers(seed, grid, terrain, elev) {
   let made = 0;
   for (const src of sources) {
     if (made >= want) break;
-    if (rivers[src] || nb(src).some(n => rivers[n.j])) continue;   // inte för nära en annan flod
+    if (rivers[src] || nb(src).some(n => rivers[n.j] && canFlow(n.j))) continue;   // inte för nära en annan flod
     const path = [src], seen = new Set([src]);
     const target = minLen + Math.floor(rng() * (maxLen - minLen + 1));   // ungefär så lång vill floden bli
     let end = null;   // sista steget: ut i havet eller in i en annan flod
     while (path.length <= maxLen) {
       const cur = path[path.length - 1];
       const around = nb(cur).filter(n => n.j !== undefined);
-      const out = around.find(n => isSea(terrain[n.j])) ?? (path.length >= minLen ? around.find(n => rivers[n.j]) : null);
+      const out = around.find(n => isSea(terrain[n.j])) ?? (path.length >= minLen ? around.find(n => rivers[n.j] && canFlow(n.j)) : null);
       if (out) { end = out; break; }
       // nästa steg: inte längre från havet, inte intill flodens tidigare rutor, lägsta marken
       const next = around
@@ -392,6 +392,9 @@ function makeRivers(seed, grid, terrain, elev) {
       if (k + 1 < path.length) link(path[k + 1], (d + 3) % 6);
       else if (rivers[end.j]) link(end.j, (d + 3) % 6);   // mynnar i en annan flod
     });
+    // börjar floden intill ett berg rinner den fram ur berget, som ett vattenfall (Gustafs beslut 2026-12-23)
+    const high = nb(src).filter(n => n.j !== undefined && terrain[n.j] === "mountain" && !rivers[n.j]).sort((a, b) => elev[b.j] - elev[a.j])[0];
+    if (high) { link(src, high.d); link(high.j, (high.d + 3) % 6); }
     made++;
   }
   return rivers;

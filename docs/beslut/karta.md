@@ -72,3 +72,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs beslut 2026-12-20 (v0.647): Kontinenter ger på stor karta två eller tre kontinenter, slumpmässigt (hälften var); mellan har alltid två.
   Claudes val: varje par har kustväg på ungefär hälften av kartorna (`linkGroups`, kan gå via den tredje), minsta kontinenten av tre får minst
   18 % av landet, och med två spelare på tre kontinenter blir den minsta obebodd. Samma startavstånd som för två kontinenter.
+- Gustafs beslut 2026-12-23 (v0.802): en flod som börjar på rutan intill ett berg börjar i stället på berget, det högsta om det finns flera (`makeRivers` i mapgen.js). Floder rinner
+  fortfarande aldrig genom berg eller ut i ett bergs källa. Gäller nya kartor; i snitt tre vattenfall per karta. Bergsrutan räknas som flodruta (+1 mat, färskvatten åt grannarna).
