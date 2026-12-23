@@ -105,6 +105,9 @@ try {
           must(lit() === id, `fliken ${id} lyser inte`);
           row.dispatchEvent(new PointerEvent("pointerleave", { pointerType: "mouse" }));
           must(lit() === "", `fliken ${id} slocknar inte`);
+          row.click();
+          must(document.querySelector("#cityWindow .cw-tabs .on").dataset.tab === id, `raden öppnade inte fliken ${id}`);
+          document.querySelectorAll("#cityWindow .cw-tabs button")[0].click();
         }
         // fliken Enheter: en enhet visas på kartan och fönstret minimeras; raden öppnar det igen på samma flik
         document.querySelectorAll("#cityWindow .cw-tabs button")[2].click();

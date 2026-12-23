@@ -261,7 +261,8 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs beslut 2026-12-23 (v0.789, ersätter v0.775): rutan "Växer om" borttagen. I Översikt står det under "+6 överskott": "Växer om 5 rundor", och vid
   brist under "−2 underskott": "Minskar om 7 rundor" (`shrinkRounds`: förrådet, en varningstur, sedan krymper boningen). Att enheter i dag försvinner före räknas inte med.
 - Gustafs önskemål 2026-12-23 (v0.791): infosymbolen vid Konsumtion är borta i boningens Översikt och finns kvar i fliken Mat.
-- Gustafs beslut 2026-12-23 (v0.793): raderna i Översikt går inte att trycka på och har ingen ram (provades i v0.791, ångrat). Med muspekaren över en rad
-  lyser i stället symbolen för dess flik (`hint` i citywindow.js). Gäller bara mus.
+- Gustafs beslut 2026-12-23 (v0.793): raderna i Översikt har ingen ram (provades i v0.791, ångrat). Med muspekaren över en rad
+  lyser i stället symbolen för dess flik (`hint` i citywindow.js). Skenet gäller bara mus.
+  Klick eller tryck på raden öppnar fliken (v0.794).
 - Gustafs önskemål 2026-12-23 (v0.792): i Översikt står boningens resurser som små symboler på raden Resurser, utan antal och anspråk. De siffrorna, namnen och
   vad resursen ger finns i fliken Resurser.

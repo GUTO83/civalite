@@ -386,12 +386,13 @@ export function renderCityWindow(root, o) {
     const daughterFood = foundedUpkeep(o.cities, city, o.rulesVersion ?? 1);   // regelversion 28: 2 mat per boning dess bosättare anlagt
     const upkeep = unitFood + daughterFood;
     const food = cityFood(map, city, speed, res, o.blocked, upkeep, loose, o.rulesVersion ?? 1);
-    // I Översikt: med muspekaren över en rad lyser symbolen för dess flik (Gustafs önskemål 2026-12-23); vid tryck på mobilen händer inget
+    // I Översikt: med muspekaren över en rad lyser symbolen för dess flik och ett klick öppnar den (Gustafs önskemål 2026-12-23)
     const hint = (id, cls) => {
       const row = el("div", cls), light = on => tabs.querySelector(`[data-tab=${id}]`)?.classList.toggle("lit", on);
       row.dataset.hint = id;
       row.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") light(true); });
       row.addEventListener("pointerleave", () => light(false));
+      row.addEventListener("click", () => o.onTab(id));
       return row;
     };
     const foodBox = full ? el("div", "cw-food") : hint("food", "cw-food");

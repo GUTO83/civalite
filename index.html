@@ -357,6 +357,7 @@
   .cw-tabs .ico { width: 26px; height: 26px; opacity: .6; }
   .cw-tabs button.on .ico, .cw-tabs button:hover .ico { opacity: 1; }
   /* muspekaren över en rad i Översikt: symbolen för radens flik lyser (Gustafs önskemål 2026-12-23) */
+  .cw-body [data-hint] { cursor: pointer; }
   .cw-tabs .ico { transition: opacity .15s, filter .15s; }
   .cw-tabs button.lit .ico { opacity: 1; filter: brightness(1.25) drop-shadow(0 0 5px #ffd766) drop-shadow(0 0 10px rgba(255, 215, 102, .7)); }
   .cw-tabs button.on { color: var(--gold); border-bottom-color: var(--gold); }
@@ -688,7 +689,7 @@
 </script>
 </head>
 <body>
-<div class="version" id="version">v0.793</div>
+<div class="version" id="version">v0.794</div>
 <section id="start" class="sea">
   <div class="start-inner">
     <svg id="startArt" class="art" role="img" aria-label="En ö med fält, skogar, kullar och berg"></svg>
