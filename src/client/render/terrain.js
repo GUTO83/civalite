@@ -634,7 +634,7 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
   const addHill = (i, cx, cz) => addSurface(i, cx, cz, hillDetail(i) * (riverLines.has(i) ? (cityTiles.has(i) ? 3 : 2) : 1), (lx, lz) => {
     const m = hillMask(i, lx, lz), h = hillSurface(i, cx, cz, lx, lz), n = hillNoise(cx + lx, cz + lz);
     const k = smooth(0.05, 0.55, m), shade = 1 + 0.05 * n;   // gräs vid foten, sten i ravinens väggar
-    const rgb = [0, 1, 2].map(c => (HILL_GRASS[c] + (HILL_ROCK[c] - HILL_GRASS[c]) * k) * shade);
+    const rgb = blendAt(i, cx, cz, lx, lz, [0, 1, 2].map(c => (HILL_GRASS[c] + (HILL_ROCK[c] - HILL_GRASS[c]) * k) * shade));
     // mellan byns trampade mark och floden: samma färg som byn, inte kullens sten
     const town = townAt(i, lx, lz);
     // trampad jord framför gruvans öppning
@@ -650,12 +650,53 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
     const v = Math.max(0, Math.min(1, 0.5 + 0.62 * n)) * (GREENS.length - 1), k = Math.min(GREENS.length - 2, Math.floor(v));
     return GREENS[k].map((c, m) => c + (GREENS[k + 1][m] - c) * (v - k));
   };
-  const addField = (i, cx, cz) => addSurface(i, cx, cz, riverLines.has(i) ? riverDetail(i) : 6,
-    (lx, lz) => [channelAt(i, lx, lz).h, bankColor(i, lx, lz, townColor(i, lx, lz, fieldColor(cx + lx, cz + lz)))]);
+  // Mjuka övergångar mellan terräng av olika slag: nära en kant tonas marken mot grannens färg. Vikterna räknas från hur nära punkten ligger
+  // varje ruta, så att båda rutorna får samma färg på kanten och hörnen där tre möts går ihop
+  const BLEND_W = 0.28, GROUND_N = 8;   // så långt in på rutan övergången når, och hur fint enfärgad mark och fält delas
+  const landColorOf = j => { const { q, r } = grid.coord(j), first = makeRng((Math.imul(q, 73856093) ^ Math.imul(r, 19349663) ^ decoSalt) >>> 0)(), c = terrainInfo(map.terrain[j]).look?.colors ?? [T.landFallback]; return c[Math.floor(first * c.length)]; };
+  const decorOf = j => terrainInfo(map.terrain[j]).look?.decor;
+  const isOpenLand = j => j !== undefined && map.terrain[j] != null && isShown(j) && !isSea(map.terrain[j]);
+  const flatRgb = new Map();
+  const baseAt = (j, wx, wz) => {
+    const kind = decorOf(j);
+    if (kind === "grass") return fieldColor(wx, wz);
+    if (kind === "hills") { const k = 1 + 0.05 * hillNoise(wx, wz); return HILL_GRASS.map(c => c * k); }
+    if (!flatRgb.has(j)) { const c = new THREE.Color(tone(landColorOf(j))).toArray(); flatRgb.set(j, kind === "dunes" ? c.map(v => v * 0.87) : c); }
+    return flatRgb.get(j);
+  };
+  const blendNear = new Map();
+  const blendAt = (i, cx, cz, lx, lz, own) => {
+    if (!blendNear.has(i)) {
+      const near = grid.neighbors(i).filter(({ j }) => isOpenLand(j)).map(({ d, j }) => { const o = toWorld(...DIRS[d]); return { j, x: o.x, z: o.z, same: decorOf(j) === decorOf(i) && ["grass", "hills", "dunes"].includes(decorOf(i)) }; });
+      blendNear.set(i, near.some(n => !n.same) ? near : null);
+    }
+    const near = blendNear.get(i);
+    if (!near) return own;
+    const far = (x, z) => { let m = -1; for (const [nx, nz] of EDGE_N) m = Math.max(m, x * nx + z * nz); return m; };
+    if (far(lx, lz) < EDGE_R - BLEND_W - 0.07) return own;
+    const wx = cx + lx, wz = cz + lz, px = lx + 0.05 * hillNoise(wx, wz * 2.1), pz = lz + 0.05 * hillNoise(wx * 2, wz + 3);   // lite ojämn gräns
+    const weight = r => smooth(0, 1, (EDGE_R + BLEND_W - r) / (2 * BLEND_W));
+    let sum = weight(far(px, pz)), out = own.map(c => c * sum);
+    for (const n of near) {
+      const w = weight(far(px - n.x, pz - n.z));
+      if (w < 1e-4) continue;
+      const c = n.same ? own : baseAt(n.j, wx, wz);
+      sum += w; out = out.map((v, k) => v + c[k] * w);
+    }
+    return sum > 1e-4 ? out.map(v => v / sum) : own;
+  };
+  // Enfärgad mark utan flod (skog, tundra, is, berg): en egen yta bara när den ska tona mot en granne
+  const addGround = (i, cx, cz) => {
+    if (!grid.neighbors(i).some(({ j }) => isOpenLand(j))) return;
+    const rgb = baseAt(i, cx, cz);
+    addSurface(i, cx, cz, GROUND_N, (lx, lz) => [0, blendAt(i, cx, cz, lx, lz, rgb)]);
+  };
+  const addField = (i, cx, cz) => addSurface(i, cx, cz, riverLines.has(i) ? riverDetail(i) : GROUND_N,
+    (lx, lz) => [channelAt(i, lx, lz).h, bankColor(i, lx, lz, townColor(i, lx, lz, blendAt(i, cx, cz, lx, lz, fieldColor(cx + lx, cz + lz))))]);
   // Platt mark med flod: rutans färg, och fåran där floden går
   const addRiverLand = (i, cx, cz, color) => {
     const rgb = new THREE.Color(tone(color)).toArray();
-    addSurface(i, cx, cz, riverDetail(i), (lx, lz) => [channelAt(i, lx, lz).h, bankColor(i, lx, lz, townColor(i, lx, lz, rgb))]);
+    addSurface(i, cx, cz, riverDetail(i), (lx, lz) => [channelAt(i, lx, lz).h, bankColor(i, lx, lz, townColor(i, lx, lz, blendAt(i, cx, cz, lx, lz, rgb)))]);
   };
   // Outforskat: en upphöjd beige sexkant (lite olika nyanser, så att rutorna går att skilja åt)
   const addCloud = (x, z) => {
@@ -744,7 +785,7 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
     if (lines) {
       addSurface(i, x, z, 2 * N, (lx, lz) => {
         const h = height(lx, lz);
-        return [h - 0.003 + channelAt(i, lx, lz).h, bankColor(i, lx, lz, sand(h))];
+        return [h - 0.003 + channelAt(i, lx, lz).h, bankColor(i, lx, lz, blendAt(i, x, z, lx, lz, sand(h)))];
       });
       return;
     }
@@ -756,7 +797,7 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
         for (const [lx, lz] of pts) {
           const h = height(lx, lz);
           dunePos.push(x + lx, y + h, z + lz);
-          duneCol.push(...sand(h));
+          duneCol.push(...blendAt(i, x, z, lx, lz, sand(h)));
           duneTiles.push(i);
         }
       };
@@ -1024,6 +1065,7 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
 
     // på en boningsruta står bara boningen: ingen dekor (Gustafs beslut 2026-12-03). Kullens yta ritas ändå, annars blir det
     // glipor och raka kanter mot kullarna bredvid (fel rättat 2026-12-19)
+    if (!hasRiver && !["grass", "hills", "dunes"].includes(look.decor)) addGround(i, x, z);
     if (look.decor === "grass" && !hasRiver) addField(i, x, z);   // även runt byn på en boningsruta
     if (cityTiles.has(i)) {
       if (look.decor === "hills") addHill(i, x, z);

@@ -351,3 +351,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs beslut 2026-12-23 (v0.802, efter provbild): floder som börjar på ett berg kommer ut ur en svart grottmynning och forsar ned för två terrasser, eller ibland (35 %) rakt
   ned för en bergsvägg (`waterfall` i mountains.js, `addFall` i terrain.js). Alltid skum där det slår ned. Grannbergens toppar håller sig undan fallet (`fallOf`).
   Nej till: smalnande fall, lösa stenar vid mynningen, ränna i en slät bergssida, fall utan skum, fler än två terrasser. Tidigare varianter på grenen `vattenfall`.
+- Gustafs beslut 2026-12-23 (v0.804, efter provbild, variant B): mjuka övergångar mellan terräng av olika slag på land. Marken tonas mot grannens färg 0,28 in på rutan (`blendAt` och
+  `BLEND_W` i terrain.js); båda rutorna räknar fram samma färg på kanten. Inte mellan land och vatten. Nej till dekor från grannrutan (buskar, tuvor, sten): plottrigt.
+- 2026-12-23: floder högt uppe på kullar, med hänsyn till vilket håll de rinner, påbörjades men lades ned (Gustaf: för komplext). Ravinen genom kullen är kvar.

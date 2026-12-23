@@ -83,3 +83,6 @@ Hela kartan byggs om när en ny ruta syns. Påhittat stort spel (792 rutor) i hu
 
 Varje punkt på rutornas ytor räknas nu ut en gång (`addSurface`) och senaste punkten i fåran sparas (`channelAt`); ytorna är bit för bit desamma. Kvar om det ännu
 hackar: bygg bara om de rutor som ändrats, och skjut upp skuggornas omritning tills enheten står still.
+
+## Mjuka övergångar mellan terräng, 2026-12-23 (v0.804)
+Samma prov som ovan (792 rutor, huvudlös Chrome, bara att jämföra inbördes): ritanropen oförändrade (827), trianglarna 286 000 → 317 000, bygga om vyn cirka 480 → 570 ms.
