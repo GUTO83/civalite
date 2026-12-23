@@ -250,3 +250,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   står still när man byter flik. Andra fönster är centrerade som förut.
 - Gustafs önskemål 2026-12-23 (v0.782): Resurser i Översikt är en rad som Produktion och Forskning (samma avstånd, textstil och linje under), med resurserna
   under raden; utan resurser står "Inga än" till höger.
+- Gustafs önskemål 2026-12-23 (v0.783): raden Enheter i Översikt, mellan Mat och Produktion: antalet enheter med boningen som hemboning. Symbol: tre personer,
+  en främst, i lila (hans val; bortvalt bl.a. två personer, sköld, person med spjut). Ingen egen flik (erbjuden, inte besvarad).

@@ -15,6 +15,10 @@ const watch = n => watchIcon(n, "ingen produktion");
 
 // Symboler för mat (ax) och produktion (hammare), ritade som SVG så att de ser likadana ut överallt
 const ICONS = {
+  // tre personer, en främst (Gustafs val efter provbilder 2026-12-23); masken gör en springa runt den främste
+  units: `<svg viewBox="0 0 24 24" aria-hidden="true"><mask id="unitsGap"><path d="M-2-2h28v28H-2z" fill="#fff"/><circle cx="12" cy="5.3" r="4.6"/><path d="M5.500 23C5.500 14.500 8 9.800 12 9.800s6.500 4.700 6.500 13.200z"/></mask>
+    <g transform="translate(2.9 2.85) scale(.82)" fill="currentColor"><g mask="url(#unitsGap)" opacity=".6"><circle cx="5" cy="8" r="2.85"/><path d="M0.6 21.5c0-5.8 1.4-9.3 4.4-9.3s4.4 3.5 4.4 9.3z"/><circle cx="19" cy="8" r="2.85"/><path d="M14.6 21.5c0-5.8 1.4-9.3 4.4-9.3s4.4 3.5 4.4 9.3z"/></g>
+    <circle cx="12" cy="5.3" r="3.5"/><path d="M6.700 21.500c0-6.700 2-10.600 5.300-10.600s5.300 3.900 5.300 10.600z"/></g></svg>`,
   resources: RESOURCES_ICON,
   food: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22V8" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/>
     <g fill="currentColor"><ellipse cx="12" cy="4.6" rx="2.1" ry="3.1"/>
@@ -416,7 +420,11 @@ export function renderCityWindow(root, o) {
     const prodTitle = el("span", "amount");
     prodTitle.append(icon("production"), el("span", "", "Produktion"));
     prodRow.append(prodTitle, el("span", "", `${num(y.production)} per runda`));
-    facts.append(prodRow);   // uppdelningen (varav …) står i fliken Produktion (Gustafs önskemål 2026-12-23)
+    // hur många enheter som har boningen som hemboning, mellan Mat och Produktion (Gustafs önskemål 2026-12-23)
+    const unitRow = el("div", "cw-row"), unitTitle = el("span", "amount");
+    unitTitle.append(icon("units"), el("span", "", "Enheter"));
+    unitRow.append(unitTitle, el("span", "", String((o.units ?? []).filter(u => u.home === city.id && u.owner === city.owner).length)));
+    facts.append(unitRow, prodRow);   // uppdelningen (varav …) står i fliken Produktion (Gustafs önskemål 2026-12-23)
     const sciRow = el("div", "cw-row"), sciTitle = el("span", "amount");   // boningens forskning (Gustafs önskemål 2026-12-23)
     sciTitle.append(icon("research"), el("span", "", "Forskning"));
     sciRow.append(sciTitle, el("span", "", `${num(science.total)} per runda`));
