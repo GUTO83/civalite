@@ -25,7 +25,7 @@ import { TECHS, techName, availableTechs, techCost, ERA_GATE } from "../shared/t
 import { useCityWords, placeText } from "./words.js";
 import { renderResearchWindow, unlocksText } from "./researchwindow.js";
 import { renderCityWindow } from "./citywindow.js";
-import { renderTradeWindow } from "./tradewindow.js";
+import { renderTradeWindow, resetTradeView } from "./tradewindow.js";
 import { unitInfoLines, buildingInfoLines } from "./unitinfo.js";
 import { gridOf } from "../shared/grid.js";
 import { civName, CIVS } from "../shared/civs.js";
@@ -2111,10 +2111,9 @@ $("tradeBtn").addEventListener("click", () => {
   if (!shown || replaying) return;
   tradeOpen = !tradeOpen;
   researchOpen = false; alertOpen = false;
-  if (tradeOpen) { cityPanelId = null; renamingId = null; }
+  if (tradeOpen) { cityPanelId = null; renamingId = null; resetTradeView(); }
   drawHud();
 });
-closeOnBackdrop("tradeWindow", closeTradeWindow);
 addEventListener("keydown", e => { if (e.key === "Escape" && tradeOpen) closeTradeWindow(); });
 // telefonen vrids: kartan i översikten ritas om efter den nya bredden
 addEventListener("resize", () => { if (tradeOpen && shown) drawHud(); });

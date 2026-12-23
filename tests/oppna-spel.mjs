@@ -187,6 +187,8 @@ try {
           must(b.left >= area.left && b.right <= area.right && b.top >= area.top && b.bottom <= area.bottom, "en skylt utanför kartan");
           for (const c of boxes.slice(k + 1)) must(b.right <= c.left || c.right <= b.left || b.bottom <= c.top || c.bottom <= b.top, "skyltar ovanpå varandra");
         }
+        must(tw.querySelectorAll(".tw-line").length === 1 && tw.querySelectorAll(".tw-arrow").length === 1 && tw.querySelectorAll(".tw-goods > span").length === 2, "en linje med pil och två resurser");
+        must(/till Konstantinopel: 1 trä; 1 sten, står still/.test(tw.querySelector(".tw-goods").title), `märket: ${tw.querySelector(".tw-goods").title}`);
         for (const p of tw.querySelectorAll("circle")) { const d = p.getBoundingClientRect(), x = (d.left + d.right) / 2, y = (d.top + d.bottom) / 2; must(boxes.every(b => x < b.left || x > b.right || y < b.top || y > b.bottom), "en skylt täcker en boning"); }
         tw.querySelector(".tw-plate").click();
         must(tw.hidden && !win.hidden && win.querySelector(".cw-tabs .on").dataset.tab === "trade", "vägen till fliken Handel");

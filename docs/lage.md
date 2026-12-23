@@ -1,6 +1,6 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-23, main på v0.821, regelversion 97. Pågående spel: WDSP på 97, UXAQ och RMNZ kvar på 92 tills Gustaf säger till (2026-12-23); KBDT raderat samma dag. TPQR raderat 2026-12-22 och 2FPR
+Senast: 2026-12-23, main på v0.822, regelversion 97. Pågående spel: WDSP på 97, UXAQ och RMNZ kvar på 92 tills Gustaf säger till (2026-12-23); KBDT raderat samma dag. TPQR raderat 2026-12-22 och 2FPR
 2026-12-21 (Gustafs beslut).
 
 ## Börja här (överlämnat 2026-12-23)
@@ -53,7 +53,7 @@ Vila för arbetare, bosättare och sjöenheter (v0.809, docs/beslut/strid.md).
 **Kamerareglagen på iPhone:** fungerar sedan v0.731 (Gustaf 2026-12-22).
 
 **Gustaf har inte sagt hur det blev**
-- v0.821 handelsöversikten, steg 1 (karta över hela skärmen med boningarnas resurser): han testar. Steg 2, inte byggt: handeln ritad på kartan (bildförslag först). Erbjudet: dra och nypa för att zooma.
+- v0.822 handelsöversikten med handeln som streckade linjer, dra och zooma. Dra och nypa är inte prövat på en riktig iPhone.
 - v0.820 lugnare fält och öken med långa sandåsar: vald efter provbild. Öknens rutor har cirka 30 % fler trianglar (`N` i `addDunes`), inte mätt på iPhone.
 - v0.798: hackandet när rutor upptäcks har upphört (Gustaf 2026-12-23). Efter det har v0.801–0.805 lagt till trianglar (berg, övergångar, floder): fråga om det fortfarande går mjukt på iPhone.
   Förslag om det hackar: rita om skuggorna först när enheten står still, och bygg bara om ändrade rutor (prestanda.md).

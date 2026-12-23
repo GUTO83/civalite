@@ -278,4 +278,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-23 (v0.821, efter provbild): handelsöversikt (src/client/tradewindow.js), steg 1. Knapp med handelns symbol direkt under
   forskningsknappen, över utropstecknet och frågetecknet; syns från regelversion 94. Bara en förenklad karta över hela skärmen med boningarna: skylten har boningens resurser som i
   fliken Resurser (lediga/alla, grönt eller rött). Tryck på en boning öppnar dess flik Handel (Claudes val). Förkastat som rörigt: lista med handelsvägar under
-  kartan och handelsvägar som linjer med märken samtidigt. Steg 2, inte byggt: handeln illustrerad på kartan.
+  kartan och handelsvägar som linjer med märken samtidigt. - Gustafs önskemål 2026-12-23 (v0.822, steg 2, efter provbild): handeln på kartan. En streckad linje per avsändare och mottagare, med resurser och antal på
+  linjen och en pil vid mottagaren; strecken rör sig i riktningen. Blekt: på väg, rött: står still. Handel åt båda håll ger två böjda linjer. Dra flyttar kartan,
+  nyp eller hjul zoomar. Får inte alla resursmärken gott om plats visas bara linjer och pilar, och man zoomar in för att se resurserna. Skylten hamnar ovanför boningen när linjerna går nedåt.

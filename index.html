@@ -440,7 +440,9 @@
   /* hela skärmen (Gustafs önskemål 2026-12-23); paddingen är måtten för kamerautskärningen, som tradewindow.js läser */
   #tradeWindow { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); overflow: hidden; }
   #tradeWindow .tw-box { position: fixed; inset: 0; width: auto; max-height: none; border: 0; border-radius: 0; overflow: hidden; background: #14202b; }
-  .tw-map { position: absolute; inset: 0; overflow: hidden; }
+  .tw-map { position: absolute; inset: 0; overflow: hidden; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+  .tw-layer { position: absolute; inset: 0; }
+  .tw-layer svg { overflow: visible; }
   .tw-head { position: absolute; left: 0; right: 0; top: 0; display: flex; align-items: center; justify-content: space-between; pointer-events: none;
     padding: calc(10px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 18px calc(18px + env(safe-area-inset-left)); background: linear-gradient(rgba(10, 17, 24, .85), rgba(10, 17, 24, 0)); }
   .tw-head h2 { margin: 0; font: 400 26px Marcellus, Georgia, serif; }
@@ -453,6 +455,23 @@
   .tw-res .cw-claim-icon svg { width: 23px; height: 23px; }
   .tw-res .cw-res-free { color: #8fdca6; }
   .tw-res .cw-res-full { color: #ff9a90; }
+  /* handeln: streckad linje som rör sig i riktningen, pil vid mottagaren och resurserna på linjen */
+  .tw-line, .tw-under { fill: none; stroke-width: 3.5; stroke-linecap: round; stroke: #f4f0e2; }
+  .tw-line { stroke-dasharray: 9 9; animation: twflow 1.6s linear infinite; }
+  .tw-under { stroke: rgba(8, 14, 20, .5); stroke-width: 8; }
+  .tw-arrow { fill: #f4f0e2; stroke: rgba(8, 14, 20, .6); stroke-width: 1.5; stroke-linejoin: round; }
+  .tw-line.new, .tw-arrow.new, .tw-goods.new { opacity: .6; }
+  .tw-line.stuck { stroke: #ff9a90; animation: none; }
+  .tw-arrow.stuck { fill: #ff9a90; }
+  .tw-hint { position: absolute; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 1; padding: 8px 16px; border-radius: 18px; background: rgba(12, 20, 29, .85); color: #fff; font-size: 14px; white-space: nowrap; pointer-events: none; }
+  .tw-goods { position: absolute; transform: translate(-50%, -50%); display: flex; align-items: center; justify-content: center; gap: 4px; border-radius: 16px; background: #f4f0e2; color: #1d1a12; font-size: 15px; }
+  .tw-goods.stuck { background: #ff9a90; }
+  .tw-goods > span { display: inline-flex; align-items: center; gap: 4px; }
+  .tw-goods > span.new { opacity: .5; }
+  .tw-goods > span.stuck b { color: #b3261e; }
+  .tw-goods .cw-claim-icon svg { width: 24px; height: 24px; }
+  @keyframes twflow { to { stroke-dashoffset: -36; } }
+  @media (prefers-reduced-motion: reduce) { .tw-line { animation: none; } }
   .tw-lead { stroke: rgba(255, 255, 255, .55); stroke-width: 1.5; }
   .cw-newtrade { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--gold); border-radius: 12px; }
   .cw-stephead { display: flex; align-items: center; gap: 8px; font-weight: 600; }
@@ -739,7 +758,7 @@
 </script>
 </head>
 <body>
-<div class="version" id="version">v0.821</div>
+<div class="version" id="version">v0.822</div>
 <section id="start" class="sea">
   <div class="start-inner">
     <svg id="startArt" class="art" role="img" aria-label="En ö med fält, skogar, kullar och berg"></svg>
