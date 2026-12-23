@@ -9,12 +9,13 @@ import { cityResearch, PROJECTS, cityHarbor, BRIDGE_KINDS, BUILDABLE, BUILDINGS,
   growthNeeded, growthOutlook, storeMax, buildExists, cityResourceBalance, cityResources, buildResourceProblem, buildWaitsFor, resourceEffects, withoutBuildClaim, resourceProduction, sizeProduction, REPAIRS, wallWaits, wallWaitText, REPAIR_STEP_RULES, repairLeft, repairOf, wallOf, wallHp, wallMax, wallStrength, WALL_RULES, BUREAUCRACY, BUREAUCRACY_FLOOR, bureaucracyPer, bureaucracyFoodFloor, HARBOR_LINK_RULES, STORE_MAX, STORE_BIG, CITY_FOOD_RULES, cityFoodBonus } from "../shared/game.js";
 import { resourceInfo } from "../shared/resources.js";
 import { buildingShort } from "./unitinfo.js";
-import { RESOURCE_ICONS } from "./resourceicons.js";
+import { RESOURCE_ICONS, RESOURCES_ICON } from "./resourceicons.js";
 import { watch as watchIcon } from "./watch.js";
 const watch = n => watchIcon(n, "ingen produktion");
 
 // Symboler för mat (ax) och produktion (hammare), ritade som SVG så att de ser likadana ut överallt
 const ICONS = {
+  resources: RESOURCES_ICON,
   food: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22V8" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/>
     <g fill="currentColor"><ellipse cx="12" cy="4.6" rx="2.1" ry="3.1"/>
     <ellipse cx="8.7" cy="9.4" rx="1.9" ry="3" transform="rotate(-38 8.7 9.4)"/><ellipse cx="15.3" cy="9.4" rx="1.9" ry="3" transform="rotate(38 15.3 9.4)"/>
@@ -445,7 +446,9 @@ export function renderCityWindow(root, o) {
     grows.setAttribute("aria-label", grows.title);
     foodRow.append(foodBox, grows);
     body.append(foodRow, facts);
-    body.append(el("div", "cw-sub", "Resurser"), resourceGrid());
+    const resHead = el("div", "cw-sub cw-reshead");
+    resHead.append(icon("resources"), el("span", "", "Resurser"));
+    body.append(resHead, resourceGrid());
     // byggnaderna, en per rad; tryck: vad den gör (Gustafs önskemål 2026-12-21)
     if (city.buildings?.length) {
       body.append(el("div", "cw-sub", "Byggnader"));
