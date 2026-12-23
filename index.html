@@ -333,17 +333,12 @@
   .cw-close { min-width: 44px; min-height: 44px; font-size: 26px; line-height: 1; color: var(--muted); padding: 0; }
   .cw-close:hover { color: #fff; }
   .cw-min { display: grid; place-items: center; margin-right: -8px; }
-  .cw-min svg, .citymin-open svg { width: 20px; height: 20px; display: block; }
-  /* det minimerade boningsfönstret: en rad längst ned; inforutan för en vald enhet ligger ovanför den (Gustafs önskemål 2026-12-23) */
-  .citymin { position: fixed; left: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 4; display: flex; align-items: center; max-width: min(320px, calc(100vw - 24px));
-    background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
-  .citymin[hidden] { display: none; }
-  .citymin-open { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 46px; padding: 0 4px 0 14px; color: var(--muted); }
-  .citymin-open:hover { color: #fff; }
-  .citymin-open b { font: 400 19px/1.15 Marcellus, Georgia, serif; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .citymin .cw-size { min-width: 28px; height: 28px; font-size: 15px; flex: none; }
-  @media (max-width: 600px) { .citymin { left: 8px; } }
-  #gameView.citymin-on .unitpanel { bottom: calc(66px + env(safe-area-inset-bottom)); margin-bottom: 0; }
+  .cw-min svg { width: 20px; height: 20px; display: block; }
+  /* det minimerade boningsfönstret: samma ställe och bredd, bara översta raden, och kartan under går att använda (Gustafs önskemål 2026-12-23) */
+  #cityMin { align-items: start; background: none; pointer-events: none; z-index: 4; }
+  #cityMin .cw-box { pointer-events: auto; }
+  #cityMin .cw-head { padding-bottom: 14px; }
+  #cityMin h2 { cursor: pointer; }
   .cw-unit { justify-content: flex-start; padding: 8px 14px; }
   .cw-unit .cw-name { flex: 1; text-align: left; }
   .cw-unit .cw-claim-icon svg { width: 26px; height: 26px; }
@@ -684,7 +679,7 @@
 </script>
 </head>
 <body>
-<div class="version" id="version">v0.785</div>
+<div class="version" id="version">v0.786</div>
 <section id="start" class="sea">
   <div class="start-inner">
     <svg id="startArt" class="art" role="img" aria-label="En ö med fält, skogar, kullar och berg"></svg>
@@ -844,7 +839,7 @@
   </div>
   <div id="gamePanel" class="gamepanel" role="status" hidden></div>
   <div id="unitPanel" class="unitpanel" hidden></div>
-  <div id="cityMin" class="citymin" hidden></div>
+  <div id="cityMin" class="citywin" hidden></div>
   <div id="cityWindow" class="citywin" hidden></div>
   <div id="researchWindow" class="citywin" hidden></div>
   <div id="attackWindow" class="citywin" hidden></div>

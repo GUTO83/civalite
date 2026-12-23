@@ -98,11 +98,11 @@ try {
         document.querySelectorAll("#cityWindow .cw-tabs button")[2].click();
         document.querySelector("#cityWindow .cw-unit").click();
         must($("cityWindow").hidden && !$("cityMin").hidden && !$("unitPanel").hidden, "fönstret minimerades inte när enheten visades");
-        document.querySelector("#cityMin .citymin-open").click();
+        document.querySelector("#cityMin .cw-min").click();
         must(!$("cityWindow").hidden && $("cityMin").hidden && document.querySelector("#cityWindow .cw-unit"), "raden öppnade inte fönstret igen");
         document.querySelector("#cityWindow .cw-min").click();
         must($("cityWindow").hidden && !$("cityMin").hidden, "pilen minimerade inte");
-        document.querySelector("#cityMin .cw-close").click();
+        document.querySelector("#cityMin .cw-close:not(.cw-min)").click();
         must($("cityMin").hidden, "krysset stängde inte raden");
         document.querySelector(".citybadge").click();
         dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));

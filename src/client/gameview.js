@@ -44,7 +44,7 @@ let foundingAt = null;     // ruta där spelaren just anlägger en boning: visa 
 let renamingId = null;     // egen boning vars namn spelaren håller på att ändra
 let cityPanelId = null;    // egen boning vars fönster är öppet (dubbelklick på boningen)
 let cityTab = "overview";  // fliken i boningens fönster: "overview", "food", "units", "production", "research" eller "resources"
-let cityMin = null;        // minimerat boningsfönster: { code, id }, en rad längst ned (Gustafs önskemål 2026-12-23)
+let cityMin = null;        // minimerat boningsfönster: { code, id }, bara översta raden syns (Gustafs önskemål 2026-12-23)
 let researchOpen = false;  // forskningsfönstret är öppet
 let alertOpen = false;     // listan med det som väntar på spelaren (utropstecknet under timglaset) är öppen
 
@@ -2127,30 +2127,36 @@ function showOnMap({ unitId = null, tile = null }) {
   drawHud();
   return true;
 }
-// Raden med det minimerade fönstret: tryck på namnet öppnar det igen på samma flik, krysset stänger det
+// Det minimerade fönstret: kvar på samma ställe, men bara översta raden med namnet, storleken, pilen (nu uppåt) och krysset. Kartan
+// runt om går att använda. Pilen eller namnet öppnar det igen på samma flik.
 function drawCityMin() {
   const bar = $("cityMin"), c = cityMin && cityMin.code === shown.code ? shown.data.view.cities.find(x => x.id === cityMin.id && x.owner === shown.data.seat) : null;
   if (cityMin && !c) cityMin = null;
   bar.hidden = !c || replaying;
-  $("gameView").classList.toggle("citymin-on", !bar.hidden);
   if (bar.hidden) return;
-  const open = Object.assign(document.createElement("button"), { type: "button", className: "citymin-open", title: "Öppna igen" });
-  const size = Object.assign(document.createElement("span"), { className: "cw-size", textContent: String(citySize(c)) });
-  size.style.background = colorOf(c.owner);
-  open.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19.500v-14M5.500 11.800L12 5.300l6.500 6.500" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-  open.prepend(Object.assign(document.createElement("b"), { textContent: c.name }), size);
-  open.setAttribute("aria-label", `Öppna ${c.name} igen`);
-  open.addEventListener("click", () => {
+  const make = (tag, className, text = "") => Object.assign(document.createElement(tag), { className, textContent: text });
+  const reopen = () => {
     if (replaying || walking) return;
     selectedId = null; selectedTile = tileIndex(c.q, c.r); pendingAttack = null; alertOpen = false; researchOpen = false; renamingId = null;
     cityPanelId = c.id;
     drawSelection();
     drawHud();
-  });
-  const close = Object.assign(document.createElement("button"), { type: "button", className: "cw-close", textContent: "×" });
+  };
+  const box = make("div", "cw-box"), head = make("div", "cw-head"), title = make("div", "cw-title"), size = make("span", "cw-size", String(citySize(c)));
+  const name = make("h2", "", c.name), open = make("button", "cw-close cw-min"), close = make("button", "cw-close", "×");
+  name.addEventListener("click", reopen);
+  title.append(name);
+  size.style.background = colorOf(c.owner);
+  open.type = close.type = "button";
+  open.title = "Öppna igen";
+  open.setAttribute("aria-label", `Öppna ${c.name} igen`);
+  open.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19.500v-14M5.500 11.800L12 5.300l6.500 6.500" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  open.addEventListener("click", reopen);
   close.setAttribute("aria-label", "Stäng");
   close.addEventListener("click", () => { cityMin = null; drawCityMin(); });
-  bar.replaceChildren(open, close);
+  head.append(title, size, open, close);
+  box.append(head);
+  bar.replaceChildren(box);
 }
 function closeCityWindow() {
   cityPanelId = null;

@@ -255,3 +255,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-23 (v0.784): fliken Enheter (mellan Mat och Produktion) listar boningens alla enheter med vad de gör, var de är och hälsan. Tryck
   på en enhet centrerar kartan på den, markerar den och minimerar fönstret. Pilen till vänster om krysset minimerar också. Minimerat är fönstret en rad längst
   ned till vänster (`#cityMin`, `cityMin` i gameview.js); tryck på den öppnar samma flik igen, krysset stänger (Claudes val av plats).
+- Gustafs beslut 2026-12-23 (v0.786, ändrar v0.784): minimerat ligger boningens fönster kvar på samma ställe överst och visar bara översta raden: namnet,
+  storleken, pilen (uppåt, öppnar igen) och krysset. Kartan runt om går att använda. På mobilen täcker raden kugghjulet och timglaset, som det öppna fönstret.
