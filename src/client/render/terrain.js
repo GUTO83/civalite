@@ -481,10 +481,15 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
   };
   const valleyAt = (i, lx, lz) => (riverLines.has(i) ? wall((distToLines(riverLines.get(i), lx, lz) - VALLEY_IN) / (VALLEY_OUT - VALLEY_IN)) : 1);
   // Fåran på ruta i i punkten (lx, lz): { h: hur mycket lägre marken är (≤ 0), wet: 1 i fåran → 0 utanför slänten }.
+  // Den senaste punkten sparas: ytorna frågar efter samma punkt flera gånger i rad (höjd och färg), och avståndet till floden är dyrt
+  let chLast = { h: 0, wet: 0 }, chI = -1, chX = 0, chZ = 0, chLines = null;
   const channelAt = (i, lx, lz) => {
-    if (!riverLines.has(i)) return { h: 0, wet: 0 };
+    const lines = riverLines.get(i);
+    if (!lines) return { h: 0, wet: 0 };
+    if (i === chI && lx === chX && lz === chZ && lines === chLines) return chLast;
+    chI = i; chX = lx; chZ = lz; chLines = lines;
     const best = riverGap(i, lx, lz);
-    return { h: -CH_DEPTH * (1 - smooth(CH_BED, CH_TOP, best)), wet: 1 - smooth(CH_BED, CH_TOP + 0.04, best) };
+    return chLast = { h: -CH_DEPTH * (1 - smooth(CH_BED, CH_TOP, best)), wet: 1 - smooth(CH_BED, CH_TOP + 0.04, best) };
   };
   // noValley: kullens yta som om floden inte var där (där figurerna står, Gustafs önskemål 2026-12-14); noChannel: utan fåran
   // (vägarnas höjd följer kullen, inte fåran)
@@ -577,8 +582,7 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
   // ytorna möts). at(lx, lz) ger [höjd över LAND_TOP, färg]. Rutor med flod får en kant ned till den nedsänkta sexkanten.
   const hexCorner = k => { const a = Math.PI / 2 + k * Math.PI / 3; return [Math.cos(a), Math.sin(a)]; };
   const addSurface = (i, cx, cz, N, at) => {
-    const vert = (lx, lz) => {
-      const [h, rgb] = at(lx, lz);
+    const vert = ([lx, lz, h, rgb]) => {
       hillPos.push(cx + lx, LAND_TOP + 0.003 + h, cz + lz);
       hillCol.push(...rgb);
       hillTiles.push(i);
@@ -586,18 +590,21 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
     for (let k = 0; k < 6; k++) {
       const [ax, az] = hexCorner(k), [bx, bz] = hexCorner(k + 1);
       const P = (a, b) => [ax * a / N + (bx - ax) * b / N, az * a / N + (bz - az) * b / N];   // a = steg ut, b = steg längs
+      // varje punkt räknas ut en gång och används av alla trianglar runt den (prestanda, 2026-12-23: förut upp till sex gånger)
+      const rowAt = a => Array.from({ length: a + 1 }, (_, b) => { const [lx, lz] = P(a, b); return [lx, lz, ...at(lx, lz)]; });
+      let row = rowAt(0);
       for (let a = 0; a < N; a++) {
+        const next = rowAt(a + 1);
         for (let b = 0; b <= a; b++) {
-          const p0 = P(a, b), p1 = P(a + 1, b), p2 = P(a + 1, b + 1);
-          vert(...p0); vert(...p2); vert(...p1);
-          if (b < a) { const p3 = P(a, b + 1); vert(...p0); vert(...p3); vert(...p2); }
+          vert(row[b]); vert(next[b + 1]); vert(next[b]);
+          if (b < a) { vert(row[b]); vert(row[b + 1]); vert(next[b + 1]); }
         }
+        row = next;
       }
       if (!map.rivers?.[i]?.length) continue;
       // kanten ned till den nedsänkta sexkanten (båda hållen, så att den syns från alla sidor)
       for (let b = 0; b < N; b++) {
-        const [p, q] = [P(N, b), P(N, b + 1)];
-        const [hp, cp] = at(...p), [hq, cq] = at(...q);
+        const p = row[b], q = row[b + 1], [, , hp, cp] = p, [, , hq, cq] = q;
         const dark = c => c.map(v => v * 0.8);
         const top = (pt, h) => [cx + pt[0], LAND_TOP + 0.003 + h, cz + pt[1]], low = pt => [cx + pt[0], FLOOR_TOP, cz + pt[1]];
         const A = top(p, hp), B = top(q, hq), C = low(q), D = low(p);

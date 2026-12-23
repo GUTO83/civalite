@@ -266,3 +266,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   Klick eller tryck på raden öppnar fliken (v0.794).
 - Gustafs önskemål 2026-12-23 (v0.792): i Översikt står boningens resurser som små symboler på raden Resurser, utan antal och anspråk. De siffrorna, namnen och
   vad resursen ger finns i fliken Resurser.
+- Gustafs önskemål 2026-12-23 (v0.798): raden under byggnadens namn i fliken Produktion säger vad den bidrar med, inte dess egenskaper: "Försvarsbonus & hinder" (murarna),
+  "+2 produktion per runda", "+2 mat per runda & större matförråd". Hälsa och styrka finns i infosymbolens ruta (`buildingShort` i unitinfo.js).

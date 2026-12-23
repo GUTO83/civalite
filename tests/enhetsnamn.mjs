@@ -33,3 +33,7 @@ for (const rules of [54, 79, 91]) for (const b of BUILDING_LIST) {
   assert.ok(buildingAbilities(b, rules).length, `vad ${b} gör`);
 }
 assert.equal(buildingShort("toolshed", { rulesVersion: 91 }, 0), "+2 produktion per runda");
+assert.equal(buildingShort("palisade", { rulesVersion: 91 }, 0), "Försvarsbonus & hinder");
+assert.equal(buildingShort("stonewall", { rulesVersion: 54 }, 0), "Försvarsbonus");
+assert.equal(buildingShort("granary", { rulesVersion: 91 }, 0), "+2 mat per runda & större matförråd");
+assert.equal(buildingShort("granary", { rulesVersion: 54 }, 0), "Större matförråd");

@@ -71,3 +71,15 @@ jämföra med varandra. Ritanropen är exakta. Inte mätt på en iPhone.
 Sedan v0.790 kastar även stillastående enheter skugga: skuggorna ritas om en gång när en enhet börjar röra sig och en gång när den står igen.
 
 Hackar det på mobilen: sänk `sun.shadow.mapSize` (2048), eller stäng av med `renderer.shadowMap.enabled = false` i scene.js.
+
+## Hack när nya rutor upptäcks, 2026-12-23 (v0.798)
+Hela kartan byggs om när en ny ruta syns. Påhittat stort spel (792 rutor) i huvudlös Chrome, bara att jämföra inbördes, inte mätt på en iPhone:
+
+| | Bygga om vyn | Första bilden, med skuggorna |
+|---|---|---|
+| v0.786 (utan skuggor) | 910 ms | 122 ms |
+| v0.797 | 885 ms | 503 ms |
+| v0.798 | 395 ms | 507 ms |
+
+Varje punkt på rutornas ytor räknas nu ut en gång (`addSurface`) och senaste punkten i fåran sparas (`channelAt`); ytorna är bit för bit desamma. Kvar om det ännu
+hackar: bygg bara om de rutor som ändrats, och skjut upp skuggornas omritning tills enheten står still.

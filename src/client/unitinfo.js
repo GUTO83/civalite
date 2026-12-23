@@ -49,12 +49,11 @@ export function buildingStats(type, pv, owner) {
   if (b.needs) out.push(["Tar i anspråk", `1 ${(resourceInfo(b.needs)?.name ?? b.needs).toLowerCase()}`]);
   return out;
 }
-// Kort under namnet i listan: "+2 produktion per runda", "Hälsa 10 · styrka 3"
+// Kort under namnet i listan: vad byggnaden bidrar med, inte dess egenskaper (Gustafs önskemål 2026-12-23): "+2 produktion per runda", "Försvarsbonus & hinder"
 export function buildingShort(type, pv, owner) {
   const v = Object.fromEntries(buildingStats(type, pv, owner));
-  if (v.Hälsa) return `Hälsa ${v.Hälsa} · styrka ${v.Styrka}`;
-  if (WALLS.includes(type)) return "Skyddar boningen vid anfall";
-  return [v.Produktion?.replace(" per", " produktion per"), v.Mat?.replace(" per", " mat per"), v.Matförråd ? `Förråd ${v.Matförråd}` : null].filter(Boolean).join(" · ");
+  if (WALLS.includes(type)) return (pv.rulesVersion ?? 1) >= WALL_RULES ? "Försvarsbonus & hinder" : "Försvarsbonus";   // muren hindrar andra från regelversion 60
+  return [v.Produktion?.replace(" per", " produktion per"), v.Mat?.replace(" per", " mat per"), v.Matförråd ? "större matförråd" : null].filter(Boolean).join(" & ").replace(/^s/, "S");
 }
 export function buildingAbilities(type, rules = 1) {
   if (WALLS.includes(type)) return rules >= WALL_RULES
