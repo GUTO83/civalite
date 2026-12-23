@@ -385,7 +385,15 @@ export function renderCityWindow(root, o) {
     const daughterFood = foundedUpkeep(o.cities, city, o.rulesVersion ?? 1);   // regelversion 28: 2 mat per boning dess bosättare anlagt
     const upkeep = unitFood + daughterFood;
     const food = cityFood(map, city, speed, res, o.blocked, upkeep, loose, o.rulesVersion ?? 1);
-    const foodBox = el("div", "cw-food");
+    // I Översikt är varje del som har en egen flik en inramad knapp som öppnar den (Gustafs önskemål 2026-12-23)
+    const go = (id, cls) => {
+      const b = el("button", `${cls} cw-go`);
+      b.type = "button";
+      b.dataset.go = id;
+      b.addEventListener("click", () => o.onTab(id));
+      return b;
+    };
+    const foodBox = full ? el("div", "cw-food") : go("food", "cw-food");
     const top = el("div", "cw-row");
     const title = el("span", "amount");
     title.append(icon("food"), el("span", "", "Mat"));
@@ -404,13 +412,15 @@ export function renderCityWindow(root, o) {
     bar.append(eaten, surplus);
     if (food.surplus < 0) { const lack = el("i", "lack"); lack.style.width = `${(-food.surplus / total) * 100}%`; bar.append(lack); }
     const legend = el("div", "cw-row cw-muted");
-    // infosymbol: vad som äter maten och vad man kan göra åt det (Gustafs önskemål 2026-12-15)
+    // infosymbol: vad som äter maten och vad man kan göra åt det (Gustafs önskemål 2026-12-15); bara i fliken Mat (2026-12-23)
     const eatenText = el("span", "cw-eaten", `Konsumtion: ${num(food.eaten)}${full && (upkeep || food.bureaucracy) ? ` (varav ${[unitFood ? `enheter ${num(unitFood)}` : "", daughterFood ? `boningar ${num(daughterFood)}` : "", food.bureaucracy ? `byråkrati ${num(food.bureaucracy)}` : ""].filter(Boolean).join(", ")})` : ""} `);
-    const dot = el("button", "infodot", "i");
-    dot.type = "button";
-    dot.setAttribute("aria-label", "Vad som äter maten");
-    dot.addEventListener("click", e => { e.stopPropagation(); o.onInfo?.(dot, consumptionText(city, o, unitFood, daughterFood, food.bureaucracy)); });
-    eatenText.append(dot);
+    if (full) {
+      const dot = el("button", "infodot", "i");
+      dot.type = "button";
+      dot.setAttribute("aria-label", "Vad som äter maten");
+      dot.addEventListener("click", e => { e.stopPropagation(); o.onInfo?.(dot, consumptionText(city, o, unitFood, daughterFood, food.bureaucracy)); });
+      eatenText.append(dot);
+    }
     // i Översikt: när boningen växer eller minskar, med förrådet inräknat (Gustafs önskemål 2026-12-23); i Mat står det för sig
     const next = food.surplus < 0 ? shrinkRounds(city, food.surplus) : food.surplus > 0 ? growthOutlook(map, city, speed, res, o.blocked, upkeep, loose, o.rulesVersion ?? 1).rounds : null;
     const left = el("span", food.surplus < 0 ? "cw-lack" : "cw-surplus", food.surplus < 0 ? `−${num(-food.surplus)} underskott` : `+${num(food.surplus)} överskott`);
@@ -451,24 +461,25 @@ export function renderCityWindow(root, o) {
       body.append(foodBox);
     } else foodBox.append(top, bar, legend);
 
-    const facts = el("div", "cw-facts");
-    const prodRow = el("div", "cw-row");
+    const facts = el("div", "cw-facts cw-gos");
+    const prodRow = go("production", "cw-row");
     const prodTitle = el("span", "amount");
     prodTitle.append(icon("production"), el("span", "", "Produktion"));
     prodRow.append(prodTitle, el("span", "", `${num(y.production)} per runda`));
     // hur många enheter som har boningen som hemboning, mellan Mat och Produktion (Gustafs önskemål 2026-12-23)
-    const unitRow = el("div", "cw-row"), unitTitle = el("span", "amount");
+    const unitRow = go("units", "cw-row"), unitTitle = el("span", "amount");
     unitTitle.append(icon("units"), el("span", "", "Enheter"));
     unitRow.append(unitTitle, el("span", "", String(homeUnits.length)));
     facts.append(unitRow, prodRow);   // uppdelningen (varav …) står i fliken Produktion (Gustafs önskemål 2026-12-23)
-    const sciRow = el("div", "cw-row"), sciTitle = el("span", "amount");   // boningens forskning (Gustafs önskemål 2026-12-23)
+    const sciRow = go("research", "cw-row"), sciTitle = el("span", "amount");   // boningens forskning (Gustafs önskemål 2026-12-23)
     sciTitle.append(icon("research"), el("span", "", "Forskning"));
     sciRow.append(sciTitle, el("span", "", `${num(science.total)} per runda`));
     facts.append(sciRow);
-    if ((o.rulesVersion ?? 1) >= WALL_RULES && wallOf(city)) {   // murens hälsa och styrka
+    const wall = el("div", "cw-facts");
+    if ((o.rulesVersion ?? 1) >= WALL_RULES && wallOf(city)) {   // murens hälsa och styrka, under de inramade raderna
       const row = el("div", "cw-row"), hp = wallHp(city);
       row.append(el("span", "", BUILDINGS[wallOf(city)].name), el("span", hp ? "" : "cw-lack", hp ? `Hälsa ${hp} av ${wallMax(city)} · styrka ${wallStrength(o, city)}` : "Nedslagen"));
-      facts.append(row);
+      wall.append(row);
     }
     // Förbindelsen med sätet (regelversion 56); i sätet: hur många boningar som saknar den. Överst (Gustafs önskemål 2026-12-21)
     const link = el("div", "cw-facts");
@@ -487,11 +498,11 @@ export function renderCityWindow(root, o) {
     if (full) return finish();
     if (link.childElementCount) body.append(link);
     // Resurser som en rad i samma lista som produktion och forskning (Gustafs önskemål 2026-12-23), med det boningen har under
-    const resRow = el("div", "cw-row"), resTitle = el("span", "amount");
+    const resRow = go("resources", "cw-row"), resTitle = el("span", "amount");
     resTitle.append(icon("resources"), el("span", "", "Resurser"));
     resRow.append(resTitle, el("span", "cw-muted", have.length ? "" : "Inga än"));
     facts.append(resRow);
-    body.append(foodBox, facts, ...(have.length ? [resourceGrid()] : []));
+    body.append(foodBox, facts, ...(have.length ? [resourceGrid()] : []), ...(wall.childElementCount ? [wall] : []));
     // byggnaderna, en per rad; tryck: vad den gör (Gustafs önskemål 2026-12-21)
     if (city.buildings?.length) {
       body.append(el("div", "cw-sub", "Byggnader"));

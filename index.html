@@ -382,6 +382,11 @@
   .cw-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 32px; font-size: 15px; }
   .cw-facts .cw-row { border-bottom: 1px solid rgba(255, 255, 255, .07); }
   .cw-right { text-align: right; }
+  /* Översikt: raderna som öppnar en flik har en ram, så att det syns att de går att trycka på (Gustafs önskemål 2026-12-23) */
+  .cw-body .cw-go { width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid rgba(241, 193, 91, .4); border-radius: 10px;
+    background: rgba(255, 255, 255, .04); font-weight: 400; text-align: left; }
+  .cw-body .cw-go:hover, .cw-body .cw-go:active { border-color: var(--gold); background: rgba(255, 255, 255, .09); }
+  .cw-gos { gap: 8px; }
   .cw-muted { color: var(--muted); font-size: 14px; }
   .cw-link { padding: 0; min-height: 32px; color: var(--gold); font-weight: 600; text-align: right; }
   .cw-link:disabled { color: var(--muted); cursor: default; }
@@ -683,7 +688,7 @@
 </script>
 </head>
 <body>
-<div class="version" id="version">v0.790</div>
+<div class="version" id="version">v0.791</div>
 <section id="start" class="sea">
   <div class="start-inner">
     <svg id="startArt" class="art" role="img" aria-label="En ö med fält, skogar, kullar och berg"></svg>

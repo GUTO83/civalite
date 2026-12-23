@@ -94,6 +94,13 @@ try {
         }
         must(seen.length >= 3, `för få val: ${seen}`);
         for (let k = 0; k < 6; k++) document.querySelectorAll("#cityWindow .cw-tabs button")[k].click();
+        // Översikt: varje inramad rad öppnar sin flik, och ingen infosymbol vid maten (Gustafs önskemål 2026-12-23)
+        for (const [k, id] of ["food", "units", "production", "research", "resources"].entries()) {
+          document.querySelectorAll("#cityWindow .cw-tabs button")[0].click();
+          must(!document.querySelector("#cityWindow .cw-eaten .infodot"), "infosymbol i Översikt");
+          document.querySelector(`#cityWindow .cw-go[data-go=${id}]`).click();
+          must(document.querySelectorAll("#cityWindow .cw-tabs button")[k + 1].classList.contains("on"), `raden öppnade inte fliken ${id}`);
+        }
         // fliken Enheter: en enhet visas på kartan och fönstret minimeras; raden öppnar det igen på samma flik
         document.querySelectorAll("#cityWindow .cw-tabs button")[2].click();
         document.querySelector("#cityWindow .cw-unit").click();
