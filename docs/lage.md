@@ -1,6 +1,6 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-23, main på v0.781, regelversion 91. Pågående spel: UXAQ och RMNZ på 91, lyfta från 79 (Gustaf 2026-12-23); KBDT raderat samma dag. TPQR raderat 2026-12-22 och 2FPR
+Senast: 2026-12-23, main på v0.803, regelversion 92. Pågående spel: UXAQ, RMNZ och WDSP, alla lyfta till 92 (Gustaf 2026-12-23); KBDT raderat samma dag. TPQR raderat 2026-12-22 och 2FPR
 2026-12-21 (Gustafs beslut).
 
 ## Börja här (överlämnat 2026-12-22)
@@ -35,6 +35,8 @@ beroende på storleken. Inför den inte förrän han säger till. Ny regelversio
 **Kamerareglagen på iPhone:** fungerar sedan v0.731 (Gustaf 2026-12-22).
 
 **Gustaf har inte sagt hur det blev**
+- v0.798 kartan byggs om snabbare när rutor upptäcks (prestanda.md): fråga om det fortfarande hackar på iPhone. Förslag annars: rita om skuggorna först när enheten står, och bygg bara om ändrade rutor.
+- v0.801 nya berg och v0.802 vattenfall på berg (bara nya kartor): valda efter provbild, inte kommenterade i spelet.
 - v0.764–0.765 "Väntar på 1 trä" i boningsfönstret, och rutor när ett bygge står still (resurs saknas, eller anfall under murbygge): testade i koden, inte sedda i spelet.
 - v0.781 plattorna tillbaka under boningar och utvinningar, med lite mjuk kant: vald efter provbild, inte kommenterad i spelet.
 - v0.762 teknologiträdet visar alla eror, utan raden om antal: inte sett av Claude.
@@ -244,7 +246,7 @@ animationer på terrängrutor, notiserna på iPhone, gulare hud för östasien (
   ~50 dagliga spelare. Erbjudet: se vad anropen består av och minska dem (obesvarat).
 
 ## Pågående spel
-- UXAQ och RMNZ (regelversion 91). 2FPR raderades 2026-12-21 (Gustafs beslut); var på regelversion 54. FFAP spelades klart och stängdes av vinnaren 2026-12-19. Gustaf har lovat testarna att inte störa dem:
+- UXAQ, RMNZ och WDSP (regelversion 92). 2FPR raderades 2026-12-21 (Gustafs beslut); var på regelversion 54. FFAP spelades klart och stängdes av vinnaren 2026-12-19. Gustaf har lovat testarna att inte störa dem:
   regeländringar gäller bara nya spel om han inte ber om att lyfta. Lyft: ändra `rulesVersion` i state och räkna upp `games.version` i samma fråga.
 - SHBN, AA5T, PH2M och lobbyn JP6Y raderades 2026-12-18 samt XRGT och C5TQ 2026-12-19 (Gustafs beslut). Konton och turloggen är kvar.
   Radering via Supabase-kopplingen kräver att Gustaf godkänner en fråga i appen inom två minuter.
