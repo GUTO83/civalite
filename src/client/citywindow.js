@@ -513,7 +513,8 @@ export function renderCityWindow(root, o) {
     resRow.append(resTitle, resIcons);
     facts.append(resRow);
     body.append(foodBox, facts);
-    // byggnaderna, en per rad; tryck: vad den gör (Gustafs önskemål 2026-12-21)
+    // byggnaderna, en per rad; tryck: vad den gör (Gustafs önskemål 2026-12-21). Gul infosymbol först, och till höger samma korta text som
+    // när man väljer vad som ska byggas (Gustafs önskemål 2026-12-23)
     if (city.buildings?.length) {
       body.append(el("div", "cw-sub", "Byggnader"));
       const list = el("div", "cw-facts");
@@ -522,8 +523,10 @@ export function renderCityWindow(root, o) {
         item.type = "button";
         const name = el("span", "cw-claim"), pic = el("span", "cw-claim-icon");
         pic.innerHTML = BUILDINGS[b]?.icon ? `<svg viewBox="0 0 24 24">${BUILDINGS[b].icon}</svg>` : "";
-        name.append(pic, BUILDINGS[b]?.name ?? b);
-        item.append(name, el("span", l ? "cw-lack" : "cw-muted", l ? `rivs om ${l.lost} ${l.lost === 1 ? "runda" : "rundor"}` : "ⓘ"));
+        const dot = el("span", "infodot", "i");   // hela raden är knappen
+        dot.setAttribute("aria-hidden", "true");
+        name.append(dot, pic, BUILDINGS[b]?.name ?? b);
+        item.append(name, el("span", `cw-right ${l ? "cw-lack" : "cw-muted"}`, l ? `rivs om ${l.lost} ${l.lost === 1 ? "runda" : "rundor"}` : buildingShort(b, o, city.owner)));
         item.addEventListener("click", e => { e.stopPropagation(); o.onInfo?.(item, buildingText(b, city, o)); });
         list.append(item);
       }

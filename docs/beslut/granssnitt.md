@@ -268,3 +268,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   vad resursen ger finns i fliken Resurser.
 - Gustafs önskemål 2026-12-23 (v0.798): raden under byggnadens namn i fliken Produktion säger vad den bidrar med, inte dess egenskaper: "Försvarsbonus & hinder" (murarna),
   "+2 produktion per runda", "+2 mat per runda & större matförråd". Hälsa och styrka finns i infosymbolens ruta (`buildingShort` i unitinfo.js).
+- Gustafs önskemål 2026-12-23 (v0.800): byggnadernas rader i Översikt har den gula infosymbolen längst till vänster och till höger den korta texten om vad byggnaden
+  bidrar med (`buildingShort`), samma som i fliken Produktion. Ska byggnaden rivas står "rivs om N rundor" i stället.
