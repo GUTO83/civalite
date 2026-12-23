@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="robots" content="noindex">
+<title>Civalite – test av klotkarta</title>
+<base href="../">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0a1826; color: #eef2f5; font: 15px/1.35 system-ui, sans-serif; overscroll-behavior: none; }
+  #stage { position: fixed; inset: 0; touch-action: none; user-select: none; -webkit-user-select: none; background: radial-gradient(circle at 50% 50%, #2a5878 0%, #163450 40%, #0a1826 75%); }
+  #stage canvas { display: block; }
+  .top { position: fixed; left: calc(14px + env(safe-area-inset-left)); right: calc(14px + env(safe-area-inset-right)); top: calc(10px + env(safe-area-inset-top)); display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; text-shadow: 0 1px 3px #0009; }
+  .top b { display: block; font-size: 17px; }
+  .top small { opacity: .8; }
+  #fps { text-align: right; font-variant-numeric: tabular-nums; }
+  .bottom { position: fixed; left: calc(12px + env(safe-area-inset-left)); right: calc(12px + env(safe-area-inset-right)); bottom: calc(14px + env(safe-area-inset-bottom)); display: grid; gap: 10px; pointer-events: none; }
+  #info { justify-self: center; padding: 9px 16px; border-radius: 14px; background: rgba(12, 20, 29, .86); text-align: center; }
+  .row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+  button { pointer-events: auto; min-height: 44px; padding: 0 13px; border: 1px solid #ffffff3a; border-radius: 12px; background: rgba(17, 27, 38, .92); color: #eef2f5; font: 600 15px system-ui, sans-serif; }
+  button.main { background: #f1c15b; color: #1d1a12; border-color: #f1c15b; }
+  button:disabled { opacity: .45; }
+  [hidden] { display: none !important; }
+</style>
+<script type="importmap">
+{ "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="stage"></div>
+<div class="top"><div><b>Test: klotet som spelkarta</b><small id="turn"></small></div><small id="fps"></small></div>
+<div class="bottom">
+  <div id="info" role="status">Laddar …</div>
+  <div class="row">
+    <button id="found" type="button" class="main" hidden>Anlägg boning</button>
+    <button id="next" type="button" hidden>Nästa enhet</button>
+    <button id="end" type="button" class="main">Avsluta tur</button>
+    <button id="world" type="button">Visa hela världen</button>
+    <button id="again" type="button">Ny värld</button>
+  </div>
+</div>
+<script type="module" src="klot/klot.js"></script>
+</body>
+</html>
