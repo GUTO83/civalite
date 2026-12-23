@@ -1,6 +1,6 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-23, main på v0.812, regelversion 94. Pågående spel: WDSP på 94 (lyft från 92), UXAQ och RMNZ kvar på 92 tills Gustaf säger till (2026-12-23); KBDT raderat samma dag. TPQR raderat 2026-12-22 och 2FPR
+Senast: 2026-12-23, main på v0.813, regelversion 94. Pågående spel: WDSP på 94 (lyft från 92), UXAQ och RMNZ kvar på 92 tills Gustaf säger till (2026-12-23); KBDT raderat samma dag. TPQR raderat 2026-12-22 och 2FPR
 2026-12-21 (Gustafs beslut).
 
 ## Börja här (överlämnat 2026-12-23)
@@ -52,6 +52,8 @@ Vila för arbetare, bosättare och sjöenheter (v0.809, docs/beslut/strid.md).
 **Kamerareglagen på iPhone:** fungerar sedan v0.731 (Gustaf 2026-12-22).
 
 **Gustaf har inte sagt hur det blev**
+- v0.813: boningens fönster slutade svara på iPhone efter att telefonen vridits fram och tillbaka. Orsaken är en trolig gissning (src/client/viewport.js). Hjälper det inte:
+  fråga om även kartan slutar svara, och föreslå `apple-mobile-web-app-status-bar-style` black-translucent (samma yta på höjden och tvären, men ändrar utseendet).
 - v0.798: hackandet när rutor upptäcks har upphört (Gustaf 2026-12-23). Efter det har v0.801–0.805 lagt till trianglar (berg, övergångar, floder): fråga om det fortfarande går mjukt på iPhone.
   Förslag om det hackar: rita om skuggorna först när enheten står still, och bygg bara om ändrade rutor (prestanda.md).
 - v0.801–0.805 berg, vattenfall, övergångar och floder på kullar: valda efter provbild, inte kommenterade i spelet. Vattenfallen syns först i ett nytt spel.

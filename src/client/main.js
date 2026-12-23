@@ -10,6 +10,7 @@ import { CIVS, civName } from "../shared/civs.js";
 import { terrainInfo, isSea } from "../shared/terrain.js";
 import { PLAYER_COLORS } from "../shared/game.js";
 import { formatTurnTime, GAME_TEMPOS, tempoFits } from "../shared/players.js";
+import { watchRotation } from "./viewport.js";
 
 const $ = id => document.getElementById(id);
 const SIZE_TEXT = { small: "Liten", medium: "Mellan", large: "Stor" };
@@ -213,6 +214,7 @@ function showNotice(text) {
   $("noticeText").textContent = text;
   $("noticeView").hidden = false;
 }
+watchRotation();   // iPhone: räkna om skärmen när telefonen vridits
 $("noticeOk").addEventListener("click", () => { $("noticeView").hidden = true; });
 $("playerClose").addEventListener("click", () => { $("playerView").hidden = true; });
 
