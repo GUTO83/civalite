@@ -270,3 +270,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   "+2 produktion per runda", "+2 mat per runda & större matförråd". Hälsa och styrka finns i infosymbolens ruta (`buildingShort` i unitinfo.js).
 - Gustafs önskemål 2026-12-23 (v0.800): byggnadernas rader i Översikt har den gula infosymbolen längst till vänster och till höger den korta texten om vad byggnaden
   bidrar med (`buildingShort`), samma som i fliken Produktion. Ska byggnaden rivas står "rivs om N rundor" i stället.
+- Gustafs önskemål 2026-12-23 (v0.807): siffran på boningens resurser är lediga/alla (1/1 när inget är taget, 0/1 när den är i anspråk), förut i anspråk/alla. Röd när inget är ledigt.
