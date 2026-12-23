@@ -438,7 +438,13 @@ export function renderCityWindow(root, o) {
     }
     if (full) return finish();
     if (link.childElementCount) body.append(link);
-    body.append(foodBox, facts);
+    // till höger om maten: rundor tills boningen växer, "–" när den inte gör det (Gustafs önskemål 2026-12-23)
+    const grows = el("div", "cw-grows"), rounds = out.kind === "grow" ? out.rounds : null, foodRow = el("div", "cw-foodrow");
+    grows.append(el("span", "", "Växer om:"), el("b", "", rounds == null ? "–" : String(rounds)));
+    grows.title = rounds == null ? "Boningen växer inte just nu" : `Växer till storlek ${size + 1} om ${rounds} ${rounds === 1 ? "runda" : "rundor"}`;
+    grows.setAttribute("aria-label", grows.title);
+    foodRow.append(foodBox, grows);
+    body.append(foodRow, facts);
     body.append(el("div", "cw-sub", "Resurser"), resourceGrid());
     // byggnaderna, en per rad; tryck: vad den gör (Gustafs önskemål 2026-12-21)
     if (city.buildings?.length) {

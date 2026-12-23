@@ -377,6 +377,11 @@
   .cw-pick .cw-choice { padding-left: 42px; }
   .cw-pick .infodot { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); }
   .cw-pick .infodot::after { content: ""; position: absolute; inset: -19px -10px -19px -13px; }
+  .cw-foodrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; align-items: stretch; }
+  .cw-grows { display: grid; align-content: center; justify-items: center; gap: 2px; min-width: 84px; padding: 8px 10px; border-radius: 12px;
+    background: rgba(255, 255, 255, .05); border: 1px solid var(--line); }
+  .cw-grows span { font-size: 13px; color: var(--muted); white-space: nowrap; }
+  .cw-grows b { font-size: 24px; line-height: 1.1; color: #fff; font-variant-numeric: tabular-nums; }
   .cw-choice.locked { opacity: .55; }
   /* resurs som saknas för bygget: symbolen på röd botten (Gustafs beslut 2026-12-05) */
   /* resursanspråk i fliken Resurser (Gustafs beslut 2026-12-05) */
@@ -659,7 +664,7 @@
 </script>
 </head>
 <body>
-<div class="version" id="version">v0.774</div>
+<div class="version" id="version">v0.775</div>
 <section id="start" class="sea">
   <div class="start-inner">
     <svg id="startArt" class="art" role="img" aria-label="En ö med fält, skogar, kullar och berg"></svg>

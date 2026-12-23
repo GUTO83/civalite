@@ -241,3 +241,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   civilisationen och ska inte synas i en boning, så pågående forskning, knappen till forskningsfönstret och summan för alla boningar är borttagna.
 - Gustafs önskemål 2026-12-23 (v0.774): Översikt i boningens fönster visar bara summorna för mat, produktion och forskning. Uppdelningen ("varav …") står i
   flikarna Mat, Produktion och Forskning.
+- Gustafs önskemål 2026-12-23 (v0.775): i Översikt står en ruta till höger om maten med "Växer om:" och under det antalet rundor ("–" när boningen inte växer).
