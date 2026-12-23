@@ -123,6 +123,23 @@ try {
         dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
         must($("cityWindow").hidden, "Esc stängde inte boningens fönster");
       });
+      // norra och södra kanten: det tar stopp, men kamerans vinkel och avstånd ändras inte (Gustafs önskemål 2026-12-23)
+      const { createScene } = await import("/src/client/render/scene.js"), T3 = await import("three");
+      attempt("kartans kant", () => {
+        const box = document.body.appendChild(document.createElement("div"));
+        box.style.cssText = "width: 300px; height: 300px";
+        const v = createScene(box, new T3.WebGLRenderer()), { camera, controls } = v;
+        v.setWrap({ width: 60, halfZ: 10 });
+        v.lookAt(0, 0);
+        for (const way of [-1, 1]) {
+          const was = v.getOrbit(), dist = camera.position.distanceTo(controls.target);
+          for (let k = 0; k < 6; k++) { controls.target.z += way * 5; camera.position.z += way * 5; controls.update(); }
+          const now = v.getOrbit();
+          if (Math.abs(controls.target.z - way * 10) > 0.01) throw new Error("stannade inte vid kanten");
+          if (Math.abs(now.polar - was.polar) > 1e-3 || Math.abs(camera.position.distanceTo(controls.target) - dist) > 1e-2) throw new Error("vinkeln ändrades vid kanten");
+        }
+        v.renderer.dispose(); box.remove();
+      });
       // fliken Handel (regelversion 94): två egna boningar med förbindelse och en resurs att skicka
       attempt("handel", () => {
         const must = (c, why) => { if (!c) throw new Error(why); }, g = structuredClone(games.find(x => x.game.code === "AAAA")), pv = g.view, a = pv.cities[0];
@@ -206,5 +223,5 @@ try {
   }
 } finally { await browser.close(); server.close(); }
 assert.deepEqual(problems, []);
-assert.equal(opened, 24);
+assert.equal(opened, 28);
 console.log("spel öppnade i webbläsaren:", opened);

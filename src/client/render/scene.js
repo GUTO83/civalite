@@ -117,9 +117,10 @@ export function createScene(container, renderer) {
 
   // Kameran stannar över kartan. På en karta som går runt (setWrap) får den gå hur långt som
   // helst öster–väster; bara norr–söder har en kant.
+  // Kameran flyttas lika mycket som punkten den tittar på: vid kanten tar det bara stopp, vinkeln ändras inte (Gustafs önskemål 2026-12-23).
   let bounds = 12, wrap = null;
   const clampTarget = () => {
-    const t = controls.target;
+    const t = controls.target, { x, z } = t;
     if (wrap) {
       t.z = Math.max(-wrap.halfZ, Math.min(wrap.halfZ, t.z));
     } else {
@@ -127,6 +128,8 @@ export function createScene(container, renderer) {
       if (d > bounds) { t.x *= bounds / d; t.z *= bounds / d; }
     }
     t.y = 0.3;
+    camera.position.x += t.x - x;
+    camera.position.z += t.z - z;
   };
   controls.addEventListener("change", clampTarget);
 
@@ -199,11 +202,9 @@ export function createScene(container, renderer) {
     const speed = camera.position.distanceTo(controls.target) * 0.9 * Math.min(dt, 0.05);   // längre ut går fortare
     const len = Math.hypot(f, r);
     const dx = (forward.x * f + right.x * r) / len * speed, dz = (forward.z * f + right.z * r) / len * speed;
-    const before = controls.target.clone();
     controls.target.x += dx; controls.target.z += dz;
+    camera.position.x += dx; camera.position.z += dz;
     clampTarget();
-    camera.position.x += controls.target.x - before.x;
-    camera.position.z += controls.target.z - before.z;
   }
 
   const frameHooks = [];
