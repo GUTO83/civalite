@@ -203,6 +203,16 @@ export function renderCityWindow(root, o) {
     perTitle.append(icon("production"), el("span", "", "Produktion"));
     perRow.append(perTitle, el("span", "", `${num(y.production)} per runda`));
     per.append(perRow);
+    // varav från resurser (regelversion 33): "+1 från trä, +1 från flinta" (Gustafs beslut 2026-12-15)
+    const fromRes = resourceProduction(res, o.rulesVersion ?? 1);
+    const prodFrom = fromRes.length ? el("div", "cw-row cw-muted") : null;
+    if (prodFrom) prodFrom.append(el("span", "", "varav resurser"), el("span", "", fromRes.map(p => `+${p.production} från ${(resourceInfo(p.resource)?.name ?? p.resource).toLowerCase()}`).join(", ")));
+    const bySize = sizeProduction(city, o.rulesVersion ?? 1);   // regelversion 58
+    const prodSize = bySize ? el("div", "cw-row cw-muted") : null;
+    if (prodSize) prodSize.append(el("span", "", "varav storlek"), el("span", "", `+${bySize}`));
+    const prodLoss = y.bureaucracy ? el("div", "cw-row cw-muted") : null;
+    if (prodLoss) prodLoss.append(el("span", "", "byråkrati"), el("span", "cw-lack", `−${num(y.bureaucracy)}`));
+    per.append(...[prodSize, prodFrom, prodLoss].filter(Boolean));
     body.append(per);
     // Pågående bygge
     const now = el("div", "cw-now");
@@ -357,7 +367,7 @@ export function renderCityWindow(root, o) {
     if (food.surplus < 0) { const lack = el("i", "lack"); lack.style.width = `${(-food.surplus / total) * 100}%`; bar.append(lack); }
     const legend = el("div", "cw-row cw-muted");
     // infosymbol: vad som äter maten och vad man kan göra åt det (Gustafs önskemål 2026-12-15)
-    const eatenText = el("span", "cw-eaten", `Konsumtion: ${num(food.eaten)}${upkeep || food.bureaucracy ? ` (varav ${[unitFood ? `enheter ${num(unitFood)}` : "", daughterFood ? `boningar ${num(daughterFood)}` : "", food.bureaucracy ? `byråkrati ${num(food.bureaucracy)}` : ""].filter(Boolean).join(", ")})` : ""} `);
+    const eatenText = el("span", "cw-eaten", `Konsumtion: ${num(food.eaten)}${full && (upkeep || food.bureaucracy) ? ` (varav ${[unitFood ? `enheter ${num(unitFood)}` : "", daughterFood ? `boningar ${num(daughterFood)}` : "", food.bureaucracy ? `byråkrati ${num(food.bureaucracy)}` : ""].filter(Boolean).join(", ")})` : ""} `);
     const dot = el("button", "infodot", "i");
     dot.type = "button";
     dot.setAttribute("aria-label", "Vad som äter maten");
@@ -402,16 +412,7 @@ export function renderCityWindow(root, o) {
     const prodTitle = el("span", "amount");
     prodTitle.append(icon("production"), el("span", "", "Produktion"));
     prodRow.append(prodTitle, el("span", "", `${num(y.production)} per runda`));
-    // varav från resurser (regelversion 33): "+1 från trä, +1 från flinta" (Gustafs beslut 2026-12-15)
-    const fromRes = resourceProduction(res, o.rulesVersion ?? 1);
-    const prodFrom = fromRes.length ? el("div", "cw-row cw-muted") : null;
-    if (prodFrom) prodFrom.append(el("span", "", "varav resurser"), el("span", "", fromRes.map(p => `+${p.production} från ${(resourceInfo(p.resource)?.name ?? p.resource).toLowerCase()}`).join(", ")));
-    const bySize = sizeProduction(city, o.rulesVersion ?? 1);   // regelversion 58
-    const prodSize = bySize ? el("div", "cw-row cw-muted") : null;
-    if (prodSize) prodSize.append(el("span", "", "varav storlek"), el("span", "", `+${bySize}`));
-    const prodLoss = y.bureaucracy ? el("div", "cw-row cw-muted") : null;
-    if (prodLoss) prodLoss.append(el("span", "", "byråkrati"), el("span", "cw-lack", `−${num(y.bureaucracy)}`));
-    facts.append(prodRow, ...(prodSize ? [prodSize] : []), ...(prodFrom ? [prodFrom] : []), ...(prodLoss ? [prodLoss] : []));
+    facts.append(prodRow);   // uppdelningen (varav …) står i fliken Produktion (Gustafs önskemål 2026-12-23)
     const sciRow = el("div", "cw-row"), sciTitle = el("span", "amount");   // boningens forskning (Gustafs önskemål 2026-12-23)
     sciTitle.append(icon("research"), el("span", "", "Forskning"));
     sciRow.append(sciTitle, el("span", "", `${num(science.total)} per runda`));
