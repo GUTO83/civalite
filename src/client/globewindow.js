@@ -4,7 +4,7 @@
 import * as THREE from "three";
 import { mergeVertices, mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { gridOf } from "../shared/grid.js";
-import { homeRoutes, isCapital } from "../shared/game.js";
+import { homeRoutes, isCapital, roadsOf, harborsOf, harborShore } from "../shared/game.js";
 import { resourceInfo } from "../shared/resources.js";
 import { RESOURCE_ICONS } from "./resourceicons.js";
 
@@ -34,11 +34,10 @@ export function projection(grid) {
 const onSphere = (lon, lat, r) => [r * Math.cos(lat) * Math.sin(lon), r * Math.sin(lat), r * Math.cos(lat) * Math.cos(lon)];
 const FROM = new THREE.Vector3(), A = new THREE.Vector3(), B = new THREE.Vector3(), N = new THREE.Vector3();
 
-// Former som upprepas (träd, isflak, hus): en ritning per sort
+// Former som upprepas (träd, isflak): en ritning per sort
 const SHAPES = {
   pine: () => cone(0.17, 0.3, 7, 0.09), pineTop: () => cone(0.125, 0.26, 7, 0.25), crown: () => new THREE.IcosahedronGeometry(0.17, 1).translate(0, 0.27, 0), trunk: () => new THREE.CylinderGeometry(0.03, 0.04, 0.16, 5).translate(0, 0.07, 0),
   floe: () => new THREE.IcosahedronGeometry(0.2, 1).scale(1, 0.35, 1),
-  wall: () => new THREE.CylinderGeometry(0.13, 0.13, 0.13, 8).translate(0, 0.06, 0), roof: () => cone(0.18, 0.17, 8, 0.12),
 };
 const cone = (w, h, n, y) => new THREE.ConeGeometry(w, h, n).translate(0, y + h / 2, 0);
 
@@ -202,19 +201,21 @@ function buildWorld(o) {
   // samma yta som marken, dragen ett uns mot betraktaren så att de inte slåss om djupet
   surface(realm, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, transparent: true, opacity: REALM, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), false);
   surface(forms, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), true);
-  // boningarna: några hus, och namnet på en etikett (placeNames)
-  const names = [];
+  // boningarna: en mörk prick över det mesta av rutan (cityDots), och namnet på en etikett (placeNames)
+  const names = [], dots = [];
   for (const c of cities) {
     const i = grid.index(c.q, c.r), p = grid.pos(c.q, c.r), h = heightOf(i), sc = sizeAt(p.z);
     const paint = (hex, k) => paintAt(i, hex, k);
-    names.push({ id: c.id, own: c.owner === o.seat, spot: { q: c.q, r: c.r }, name: c.name, seat: c.owner === o.seat && isCapital(cities, c), loose: c.owner === o.seat && !!o.world?.loose?.includes(c.id), color: colorOf(c.owner), at: new THREE.Vector3(...at(p.x, p.z, h)), lift: stood.has(i) ? 1.05 * sc : 0.7 * sc, first: c.owner === o.seat ? 0 : 1 });
-    for (let k = stood.has(i) ? 1 : 0; k < 7; k++) { const a = k * 1.047 + 0.3, d = k ? (stood.has(i) ? 0.58 : 0.42) : 0, x = p.x + d * Math.cos(a) / sc, z = p.z + d * Math.sin(a); put("wall", x, z, h, 0.95 * sc, paint(0xcdb48a)); put("roof", x, z, h, 0.95 * sc, paint([0xb98a45, 0xc79a52, 0xa97a3b][k % 3])); }
+    names.push({ id: c.id, own: c.owner === o.seat, spot: { q: c.q, r: c.r }, name: c.name, seat: c.owner === o.seat && isCapital(cities, c), loose: c.owner === o.seat && !!o.world?.loose?.includes(c.id), color: colorOf(c.owner), at: new THREE.Vector3(...at(p.x, p.z, h)), lift: stood.has(i) ? 1.05 * sc : DOT * sc + 0.05, first: c.owner === o.seat ? 0 : 1 });
+    dots.push(p);
   }
+  const trees = [];   // de som står i vägen för en linje döljs i det läget (clearTrees)
   for (const [shape, list] of things) {
-    const mesh = new THREE.InstancedMesh(SHAPES[shape](), new THREE.MeshLambertMaterial({ flatShading: ["pine", "pineTop", "crown", "roof", "floe"].includes(shape) }), list.length);
+    const mesh = new THREE.InstancedMesh(SHAPES[shape](), new THREE.MeshLambertMaterial({ flatShading: ["pine", "pineTop", "crown", "floe"].includes(shape) }), list.length);
     list.forEach((t, k) => { mesh.setMatrixAt(k, t.matrix); mesh.setColorAt(k, t.color); });
     mesh.castShadow = shape !== "floe"; mesh.receiveShadow = true;
     mesh.frustumCulled = false;
+    if (["trunk", "pine", "pineTop", "crown"].includes(shape)) trees.push({ mesh, list });
     group.add(mesh);
   }
   if (o.flat) return { group, P };
@@ -234,7 +235,12 @@ function buildWorld(o) {
     unit.scale.setScalar((u.place || cityTiles.has(i) ? 1.05 : 1.3) * sizeAt(p.z));
     units.push(unit); group.add(unit);
   }
-  const ground = { grid, at, heightOf }, lines = { links: linkLines(o, ground), trade: tradeLinesOn(o, ground) };
+  const ground = { grid, at, heightOf };
+  ground.land = groundHeight(ground, [land, sea]);
+  group.add(cityDots(dots, ground, P, sizeAt));
+  const works = linkWorks({ ...map, cityTiles }, ground, P, sizeAt, toward);
+  group.add(works);
+  const lines = { links: linkLines(o, ground), trade: tradeLinesOn(o, ground) };
   group.add(lines.links.group, lines.trade.group);
   // atmosfären: ett tunt blått sken runt klotet
   const air = new THREE.Mesh(new THREE.SphereGeometry(R * 1.13, 64, 48), new THREE.ShaderMaterial({
@@ -243,7 +249,7 @@ function buildWorld(o) {
     fragmentShader: "varying vec3 vN; varying vec3 vP; void main() { float k = clamp(dot(normalize(vN), normalize(vP)) * 1.9, 0.0, 1.0); gl_FragColor = vec4(0.42, 0.72, 1.0, 1.0) * pow(k, 2.6) * 0.75; }",
   }));
   group.add(air);
-  return { group, R, pick, unitPick: units.flatMap(u => u.children), units, lines, names, known: map.terrain.filter(t => t != null).length / grid.count, spotAt: hit => hit.object.userData.spot ?? grid.coord(hit.object.userData.tile[hit.faceIndex]), face: p => facing(P.lon(p.x), P.lat(p.z)) };
+  return { group, R, trees, works, pick, unitPick: units.flatMap(u => u.children), units, lines, names, known: map.terrain.filter(t => t != null).length / grid.count, spotAt: hit => hit.object.userData.spot ?? grid.coord(hit.object.userData.tile[hit.faceIndex]), face: p => facing(P.lon(p.x), P.lat(p.z)) };
 }
 /** Terrängen på jordgloben, fotad rakt uppifrån som en utrullad karta (till den lilla globen): samma kuster, berg, träd och floder som på det
  * stora klotet. Ritas med spelplanens renderare till en egen yta. Ger w × h bildpunkter (rgba, översta raden först). */
@@ -278,10 +284,24 @@ export function terrainPicture(renderer, map, w, h) {
   target.dispose(); dispose(group);
   return out;
 }
-// Streckade linjer på klotet, strax ovanför träden. Strecken rör sig framåt (flow, i rutor)
-const DASH = 0.5, PERIOD = 0.84, FLOW = 0.55, LINE_HIGH = 0.42;   // FLOW: rutor per sekund
+// Markens höjd (avståndet från klotets mitt) i en riktning, avläst på den ritade ytan, så att linjer och prickar ligger mot marken
+function groundHeight({ grid, at, heightOf }, layers) {
+  const faces = new Map(), centres = Array.from({ length: grid.count }, (_, i) => { const c = grid.coord(i), p = grid.pos(c.q, c.r); return new THREE.Vector3(...at(p.x, p.z)).normalize(); });
+  for (const { pos, tile } of layers) tile.forEach((i, k) => { if (!faces.has(i)) faces.set(i, []); faces.get(i).push([pos, k * 9]); });
+  const ray = new THREE.Ray(), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), hit = new THREE.Vector3();
+  const tileAt = way => { let best = 0, near = -2; for (let i = 0; i < centres.length; i++) { const d = centres[i].dot(way); if (d > near) { near = d; best = i; } } return best; };
+  const height = (way, i) => {
+    ray.direction.copy(way);
+    for (const j of [i, ...grid.neighbors(i).map(n => n.j)]) for (const [pos, k] of faces.get(j) ?? [])
+      if (ray.intersectTriangle(a.fromArray(pos, k), b.fromArray(pos, k + 3), c.fromArray(pos, k + 6), false, hit)) return hit.length();
+    return a.set(...at(0, 0)).length() + heightOf(i);
+  };
+  return { tileAt, height };
+}
+// Streckade linjer på klotet, tätt mot marken. Strecken rör sig framåt (flow, i rutor)
+const DASH = 0.5, PERIOD = 0.84, FLOW = 0.55, DOT = 0.78;   // FLOW: rutor per sekund, DOT: boningens prick, radien i rutor
 const CREAM = 0xfff6d8, STUCK = 0xff7d70;
-const spots = ({ grid, at, heightOf }) => i => { const c = grid.coord(i), p = grid.pos(c.q, c.r); return new THREE.Vector3(...at(p.x, p.z, heightOf(i) + LINE_HIGH)); };
+const spots = ({ grid, at, heightOf }) => i => { const c = grid.coord(i), p = grid.pos(c.q, c.r); return new THREE.Vector3(...at(p.x, p.z, heightOf(i))); };
 // Mjuk linje genom rutorna
 function alongTiles(tiles, spot) {
   const points = [spot(tiles[0])];
@@ -292,16 +312,79 @@ function alongTiles(tiles, spot) {
   }
   return new THREE.CatmullRomCurve3(points, false, "centripetal").getSpacedPoints(points.length * 16);
 }
-// Rakt mellan två platser i en låg båge; bow: hur långt åt höger den böjs på mitten, i rutor
+// Rakt mellan två platser längs klotet; bow: hur långt åt höger den böjs på mitten, i rutor
 function straight(a, b, bow = 0) {
   const angle = Math.max(1e-4, a.angleTo(b)), r = a.length(), n = Math.max(16, Math.ceil(angle * r * 8)), right = b.clone().sub(a).cross(a).normalize();
   return Array.from({ length: n + 1 }, (_, k) => {
     const t = k / n, top = Math.sin(Math.PI * t);
-    return a.clone().multiplyScalar(Math.sin((1 - t) * angle)).addScaledVector(b, Math.sin(t * angle)).setLength(r).addScaledVector(right, bow * top).setLength(r + (b.length() - r) * t + top * Math.min(1.6, 0.16 * angle * r));
+    return a.clone().multiplyScalar(Math.sin((1 - t) * angle)).addScaledVector(b, Math.sin(t * angle)).setLength(r).addScaledVector(right, bow * top);
   });
 }
+// Boningarna (Gustafs önskemål 2026-12-24): mörka runda prickar mot marken, i alla lägen
+function cityDots(dots, { at, land }, P, sizeAt) {
+  const pos = [], N = 40, rings = [0, 0.2, 0.4, 0.6, DOT];
+  for (const p of dots) {
+    const sc = sizeAt(p.z), wide = 1 / Math.max(0.35, Math.cos(P.lat(p.z)));
+    const spot = (far, k) => { const a = k / N * 2 * Math.PI, v = new THREE.Vector3(...at(p.x + far * Math.cos(a) * wide * sc, p.z + far * Math.sin(a) * sc)).normalize(); return v.multiplyScalar(land.height(v, land.tileAt(v)) + 0.075); };
+    for (let r = 1; r < rings.length; r++) for (let k = 0; k < N; k++) {
+      const [a, b, c, d] = [spot(rings[r - 1], k), spot(rings[r - 1], k + 1), spot(rings[r], k), spot(rings[r], k + 1)];
+      for (const v of [a, b, d, a, d, c]) pos.push(v.x, v.y, v.z);
+    }
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  return new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ color: 0x141d27, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 }));
+}
+// Hamnar och broar (Gustafs önskemål 2026-12-24): syns i Sammanknytning och Handel. Bron är låg, så att linjen går över den
+const WOOD = [0xa9793f, 0x8a5f2e, 0xc79a5a], STONE = [0xb9b6ae, 0x8f8c85, 0xd3d0c8];
+function linkWorks(map, { grid, at, heightOf }, P, sizeAt, toward) {
+  const group = new THREE.Group(), roads = roadsOf({ map });
+  const stand = (p, dx, dz, h, size, heading) => {   // en egen ram på marken: y uppåt, z i riktningen heading
+    const lon = P.lon(p.x + dx), lat = P.lat(p.z + dz), up = new THREE.Vector3(...onSphere(lon, lat, 1)), east = new THREE.Vector3(Math.cos(lon), 0, -Math.sin(lon)), one = new THREE.Group();
+    one.setRotationFromMatrix(new THREE.Matrix4().makeBasis(east, up, new THREE.Vector3().crossVectors(east, up)).multiply(new THREE.Matrix4().makeRotationY(heading)));
+    one.position.set(...at(p.x + dx, p.z + dz, h)); one.scale.setScalar(size);
+    group.add(one);
+    return (geometry, color, x, y, z) => { const m = new THREE.Mesh(geometry, new THREE.MeshLambertMaterial({ color, side: THREE.DoubleSide, flatShading: true })); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; one.add(m); return m; };
+  };
+  const box = (x, y, z) => new THREE.BoxGeometry(x, y, z), place = i => { const c = grid.coord(i); return grid.pos(c.q, c.r); };
+  for (const i of Object.keys(harborsOf({ map })).map(Number)) {
+    const shore = harborShore({ map }, i), p = place(i);
+    if (shore == null) continue;
+    const { dx, dz } = toward(p, shore), sc = sizeAt(p.z), put = stand(p, 0, 0, 0, sc * 1.1, Math.atan2(dx * sc, dz)), frame = () => group.children.at(-1);
+    // bryggan från stranden ut till mitten av rutan, med pålar och ett tvärstycke ytterst, och en segelbåt intill
+    for (let k = 0; k < 7; k++) put(box(0.3, 0.05, 0.13), WOOD[k % 2 * 2], 0, 0.13, 0.98 - k * 0.15);
+    for (let k = 0; k < 5; k++) put(box(0.15, 0.05, 0.26), WOOD[k % 2 * 2], -0.32 + k * 0.16, 0.13, -0.1);
+    for (const [x, z] of [[-0.15, 0.7], [0.15, 0.7], [-0.15, 0.3], [0.15, 0.3], [-0.38, -0.2], [0.38, -0.2]]) put(new THREE.CylinderGeometry(0.035, 0.035, 0.32, 6), WOOD[1], x, 0.12, z);
+    // båten: skrovet i vattnet och två segel som lutar, så att de syns uppifrån
+    const boat = new THREE.Group(), part = (geometry, color, x, y, z) => { const m = put(geometry, color, x, y, z); boat.add(m); return m; };
+    part(new THREE.SphereGeometry(0.2, 10, 6, 0, 2 * Math.PI, Math.PI / 2, Math.PI / 2).scale(0.85, 0.9, 1.9), 0x5f3b1d, 0, 0.17, 0);
+    part(new THREE.CircleGeometry(0.17, 14).rotateX(-Math.PI / 2).scale(0.85, 1, 1.9), 0x9a6a38, 0, 0.165, 0);
+    const sails = new THREE.BufferGeometry().setFromPoints([[0, 0.75, 0], [0, 0.05, 0], [0, 0.05, -0.42], [0, 0.68, 0.04], [0, 0.1, 0.04], [0, 0.1, 0.32]].map(v => new THREE.Vector3(...v)));
+    sails.computeVertexNormals();
+    part(sails, 0xfbf5e4, 0, 0.17, 0).rotation.z = -0.95;
+    boat.position.set(-0.62, 0, 0.05); boat.rotation.y = 0.35;
+    frame().add(boat);
+  }
+  for (const i of Object.keys(roads).map(Number)) {
+    if (!map.rivers?.[i]?.length) continue;
+    const p = place(i), near = grid.neighbors(i).filter(n => n.j !== undefined), river = map.rivers[i], ends = near.filter(n => roads[n.j] || map.cityTiles?.has(n.j)).map(n => ({ ...toward(p, n.j), wet: river.includes(n.d) }));
+    // brons riktning: de två vägar som ligger mest mitt emot varandra, helst inte längs floden; annars tvärs över floden
+    let way = null, best = Infinity;
+    for (const a of ends) for (const b of ends) { const v = a.dx * b.dx + a.dz * b.dz + (a.wet ? 1 : 0) + (b.wet ? 1 : 0); if (a !== b && v < best) { best = v; way = [b.dx - a.dx, b.dz - a.dz]; } }
+    const flows = near.filter(n => river.includes(n.d)).map(n => toward(p, n.j));
+    if (!way) { const [a, b = { dx: 0, dz: 0 }] = flows; way = [-(b.dz - a.dz), b.dx - a.dx]; }
+    const long = Math.hypot(...way), ux = way[0] / long, uz = way[1] / long, bend = flows.length > 1 ? [(flows[0].dx + flows[1].dx) / 8, (flows[0].dz + flows[1].dz) / 8] : [0, 0], off = bend[0] * ux + bend[1] * uz;
+    const sc = sizeAt(p.z), tone = map.bridges?.[i]?.kind === "stone" ? STONE : WOOD, put = stand(p, ux * off, uz * off, heightOf(i), sc, Math.atan2(ux * sc, uz));
+    for (let k = 0; k < 8; k++) put(box(0.56, 0.05, 0.12), tone[k % 2 * 2], 0, 0.025, -0.455 + k * 0.13);
+    for (const x of [-0.3, 0.3]) {
+      for (let k = 0; k < 5; k++) put(box(0.06, 0.26 + 0.08 * Math.sin(k / 4 * Math.PI), 0.06), tone[1], x, 0.13, -0.46 + k * 0.23);
+      for (let k = 0; k < 4; k++) { const y = u => 0.27 + 0.09 * Math.sin(u / 4 * Math.PI), a = y(k), b = y(k + 1), rail = put(box(0.07, 0.055, 0.25), tone[1], x, (a + b) / 2, -0.345 + k * 0.23); rail.rotation.x = -Math.atan2(b - a, 0.23); }
+    }
+  }
+  return group;
+}
 // lines: [{ points, color, opacity, still, arrow }]
-function dashedLines(lines) {
+function dashedLines(lines, { land }) {
   const group = new THREE.Group(), flow = { value: 0 }, none = { value: 0 };
   group.visible = false;
   const strip = (line, width, lift, color, opacity, dash) => {
@@ -311,8 +394,8 @@ function dashedLines(lines) {
       if (k) gone += p.distanceTo(points[k - 1]);
       up.copy(p).normalize();
       side.copy(points[Math.min(points.length - 1, k + 2)]).sub(points[Math.max(0, k - 2)]).cross(up).setLength(width);
-      const mid = p.clone().addScaledVector(up, lift);
-      return { a: mid.clone().add(side), b: mid.sub(side), gone };
+      const i = land.tileAt(up), lay = v => { const way = v.clone().normalize(); return way.multiplyScalar(land.height(way, i) + lift); };
+      return { a: lay(p.clone().add(side)), b: lay(p.clone().sub(side)), gone };
     });
     const put = (v, r) => { pos.push(v.x, v.y, v.z); run.push(r); };
     for (let k = 1; k < edge.length; k++) {
@@ -322,24 +405,24 @@ function dashedLines(lines) {
     if (line.arrow) {   // pilen vid mottagaren; run -1 ritas alltid
       const tip = points.at(-1), back = points[Math.max(0, points.length - 8)], ahead = tip.clone().sub(back).normalize();
       up.copy(tip).normalize(); side.crossVectors(ahead, up).normalize();
-      const big = width * 2.6, at = (f, s) => tip.clone().addScaledVector(up, lift + 0.01).addScaledVector(ahead, f * big).addScaledVector(side, s * big);
+      const big = width * 2.6, at = (f, s) => { const v = tip.clone().addScaledVector(ahead, f * big).addScaledVector(side, s * big).normalize(); return v.multiplyScalar(land.height(v, land.tileAt(v)) + lift + 0.02); };
       for (const v of [at(1.5, 0), at(-0.6, 1), at(-0.6, -1)]) put(v, -1);
     }
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
     geometry.setAttribute("run", new THREE.Float32BufferAttribute(run, 1));
     const mesh = new THREE.Mesh(geometry, new THREE.ShaderMaterial({
-      side: THREE.DoubleSide, transparent: true, depthWrite: false, uniforms: { flow: line.still ? none : flow, color: { value: new THREE.Color(color) }, opacity: { value: opacity }, dash: { value: dash / PERIOD } },
+      side: THREE.DoubleSide, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2, uniforms: { flow: line.still ? none : flow, color: { value: new THREE.Color(color) }, opacity: { value: opacity }, dash: { value: dash / PERIOD } },
       vertexShader: "attribute float run; varying float vRun; void main() { vRun = run; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
       fragmentShader: `uniform float flow, opacity, dash; uniform vec3 color; varying float vRun; void main() { if (vRun >= 0.0 && fract((vRun - flow) / ${PERIOD.toFixed(2)}) > dash) discard; gl_FragColor = vec4(color, opacity);
         #include <colorspace_fragment>
         }`,
     }));
-    mesh.renderOrder = lift ? 3 : 2;
+    mesh.renderOrder = dash < PERIOD ? 3 : 2;
     group.add(mesh);
   };
-  for (const line of lines) { strip(line, 0.16, 0, 0x0c141d, 0.38, PERIOD); strip(line, 0.1, 0.03, line.color ?? CREAM, line.opacity ?? 1, DASH); }
-  return { group, flow, moving: lines.some(l => !l.still) };
+  for (const line of lines) { strip(line, 0.16, 0.05, 0x0c141d, 0.38, PERIOD); strip(line, 0.1, 0.06, line.color ?? CREAM, line.opacity ?? 1, DASH); }
+  return { group, flow, moving: lines.some(l => !l.still), points: lines.flatMap(l => l.points.filter((_, k) => k % 4 === 0)) };
 }
 // Sammanknytningen (Gustafs önskemål 2026-12-24): från boningarna längs den verkliga vägen till sätet (homeRoutes). Boningar som delar väg
 // delar linje: varje sträcka ritas en gång
@@ -351,7 +434,7 @@ function linkLines(o, ground) {
     tiles.forEach(i => drawn.add(i));
     if (tiles.length > 1) lines.push({ points: alongTiles(tiles, spot) });
   }
-  return dashedLines(lines);
+  return dashedLines(lines, ground);
 }
 // Handeln (Gustafs val efter provbild 2026-12-24): en linje per avsändare och mottagare längs den verkliga vägen, med pil vid mottagaren. Finns
 // ingen väg längre (bruten förbindelse) går den rakt. Rött: står still. Blekt: på väg. goods: märkena med resurserna, som läggs på linjen (placeNames)
@@ -371,13 +454,13 @@ function tradeLinesOn(o, ground) {
       const shift = against || with_.length ? (against ? 0.2 : 0) + n * 0.4 : 0;
       if (shift) points = points.map((p, m) => { const side = points[Math.min(points.length - 1, m + 6)].clone().sub(points[Math.max(0, m - 6)]).cross(p).setLength(shift); return p.clone().add(side); });
     } else points = straight(spot(tile(l.from)), spot(tile(l.to)), list.some(m => m.from === l.to && m.to === l.from) ? 0.6 : 0);
-    // slutar utanför husen
-    const from = points[0], to = points.at(-1), clear = points.filter(p => p.distanceTo(from) > 0.6 && p.distanceTo(to) > 0.95);
+    // pilen slutar utanför mottagarens prick
+    const to = points.at(-1), clear = points.filter(p => p.distanceTo(to) > DOT + 0.4);
     if (clear.length > 8) points = clear;
     lines.push({ points, arrow: true, still: l.state === "stuck", color: l.state === "stuck" ? STUCK : CREAM, opacity: l.state === "new" ? 0.6 : 1 });
     goods.push({ line: l, spots: [0.5, 0.45, 0.55, 0.4, 0.6, 0.34, 0.66, 0.28, 0.72, 0.22, 0.78, 0.15, 0.85].map(t => points[Math.round(t * (points.length - 1))]) });
   });
-  return { ...dashedLines(lines), goods };
+  return { ...dashedLines(lines, ground), goods };
 }
 // En figur som två ytor med färgerna i hörnen: { foot: plattan den står på, body: resten }
 function solid(model) {
@@ -472,13 +555,23 @@ const facing = (lon, lat) => {
 const northUp = turn => { const up = AZ.clone().applyQuaternion(turn); return facing(Math.atan2(up.x, up.z), Math.asin(Math.max(-1, Math.min(1, up.y)))); };
 const dispose = group => group.traverse(m => { m.geometry?.dispose(); m.material?.dispose(); });
 
+const GONE = new THREE.Matrix4().makeScale(0, 0, 0);
+function clearTrees({ trees, lines }, mode) {
+  const at = new THREE.Vector3(), points = lines[mode]?.points ?? [];
+  for (const { mesh, list } of trees) {
+    list.forEach((t, k) => { at.setFromMatrixPosition(t.matrix); mesh.setMatrixAt(k, points.some(p => p.distanceToSquared(at) < 0.2) ? GONE : t.matrix); });
+    mesh.instanceMatrix.needsUpdate = true;
+  }
+}
 // Byter vad klotet visar: "world", "links" (sammanknytningen: linjer till sätet, röd etikett utan förbindelse) eller "trade" (handeln:
 // linjer med resurserna, och boningarnas resurser på etiketterna). Enheterna syns bara i världen
 function showMode(g, mode) {
   g.mode = mode;
   for (const u of g.world.units) u.visible = mode === "world";
   for (const [k, l] of Object.entries(g.world.lines)) l.group.visible = k === mode;
+  g.world.works.visible = mode !== "world";
   for (const b of g.modes.children) { const on = b.dataset.mode === mode; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); }
+  clearTrees(g.world, mode);
   makeNames(g);
   again();
 }
