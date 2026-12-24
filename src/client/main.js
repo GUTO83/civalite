@@ -6,7 +6,7 @@ import { settings } from "./newgame.js";
 import { call, hasSession, setNeedLogin } from "./api.js";
 import { notifyControl, refreshSubscription } from "./notify.js";
 import { startUpdateCheck, isReloading, loadMatching } from "./update.js";
-import { civName } from "../shared/civs.js";
+import { CIVS, civName } from "../shared/civs.js";
 import { openCivPicker, closeCivPicker } from "./civpicker.js";
 import { terrainInfo, isSea } from "../shared/terrain.js";
 import { PLAYER_COLORS } from "../shared/game.js";
@@ -116,6 +116,12 @@ let pollTimer = null, gameView = null;
 
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
 
+// Civilisationens flagga och namn, som i listan man väljer ur (Gustafs önskemål 2026-12-24)
+const civLabel = id => {
+  const flag = el("i", { className: "civflag" });
+  flag.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${CIVS[id]?.flag ?? ""}</svg>`;
+  return [flag, el("span", { textContent: civName(id) })];
+};
 // Platserna i ett spel, i ordning. Den som skapade spelet har plats 1.
 // mySeat: min plats (där väljer jag civilisation i en lista). onJoin: knapp på första lediga plats.
 // onKick(seat): värden kan kicka andra spelare med ett rött kryss längst till höger (Gustafs önskemål 2026-12-14)
@@ -135,12 +141,12 @@ function seatList(game, { mySeat = null, onCiv = null, onJoin = null, onColor = 
     let civ;
     if (p && seat === mySeat && onCiv) {
       // Min plats: välj civilisation; de som andra har valt går inte att välja
-      civ = el("button", { type: "button", className: "civbtn", textContent: p.civ ? civName(p.civ) : "Välj civilisation…" });
+      civ = el("button", { type: "button", className: "civbtn" }, ...(p.civ ? civLabel(p.civ) : ["Välj civilisation…"]));
       civ.setAttribute("aria-haspopup", "dialog");
       civ.addEventListener("click", () => openCivPicker({ chosen: p.civ, takenBy: id => game.players.find(x => x.civ === id && x.seat !== seat)?.name ?? null,
-        onPick: id => { civ.disabled = true; civ.textContent = civName(id); onCiv(id); } }));
+        onPick: id => { civ.disabled = true; civ.replaceChildren(...civLabel(id)); onCiv(id); } }));
     } else if (p) {
-      civ = el("span", { className: p.civ ? "civ" : "civ muted", textContent: p.civ ? civName(p.civ) : "väljer civilisation…" });
+      civ = el("span", { className: p.civ ? "civ" : "civ muted" }, ...(p.civ ? civLabel(p.civ) : ["väljer civilisation…"]));
     } else if (onJoin && seat === firstFree) {
       civ = el("button", { type: "button", className: "primary", textContent: "Ta platsen" });
       civ.addEventListener("click", () => { civ.disabled = true; onJoin(); });

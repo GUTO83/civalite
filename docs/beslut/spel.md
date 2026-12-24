@@ -289,4 +289,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs val 2026-12-22 (v0.722): Spaniens flagga har en förenklad vapensköld (krona, fyrdelad sköld, två pelare) på ränderna.
 - Gustafs önskemål 2026-12-24 (v0.853, efter provbild): civilisationen i lobbyn väljs i en egen lista (src/client/civpicker.js) i stället för telefonens, som inte visade att det fanns fler längre ned.
   Rullningslisten syns alltid, listan tonar ut längst ned med "7 till ↓" (tryck rullar vidare). Claudes val: flaggor, upptagna är nedtonade med spelarens namn, den valda har en bock. Stängs när lobbyn
-  försvinner (`closeCivPicker`).
+  försvinner (`closeCivPicker`). v0.854: flaggan står även bredvid den valda civilisationen i lobbyn, för alla spelare.

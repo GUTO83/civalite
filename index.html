@@ -112,7 +112,10 @@
   .seats button { min-height: 40px; padding: 0 14px; }
   .seats button.civbtn { display: flex; align-items: center; gap: 8px; max-width: 190px; margin: 0; padding: 0 12px; font: inherit; font-size: 14px; color: #fff; background: rgba(8, 18, 28, .7);
     border: 1px solid rgba(241, 193, 91, .7); border-radius: 8px; box-shadow: none; }
-  .seats button.civbtn::after { content: "▾"; color: var(--gold); }
+  .seats button.civbtn::after { content: "▾"; color: var(--gold); font-size: 18px; }
+  .seats span.civ:not(.muted) { display: inline-flex; align-items: center; gap: 8px; }
+  .civflag { flex: none; width: 24px; height: 24px; }
+  .civflag svg { display: block; width: 24px; height: 24px; border-radius: 50%; }
   /* listan över civilisationer (civpicker.js): rullningslist som alltid syns, och uttoning med "Fler" längst ned */
   .civpick { z-index: 60; }
   .civpick .cp-box { display: flex; flex-direction: column; width: min(420px, calc(100vw - 24px)); max-height: min(560px, calc(100dvh - 90px)); padding: 0; overflow: hidden; }
@@ -803,7 +806,7 @@
 </script>
 </head>
 <body>
-<div class="version" id="version">v0.853</div>
+<div class="version" id="version">v0.854</div>
 <section id="start" class="sea">
   <div class="start-inner">
     <svg id="startArt" class="art" role="img" aria-label="En ö med fält, skogar, kullar och berg"></svg>
