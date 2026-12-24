@@ -228,7 +228,9 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-21 (v0.682): markerar man en egen enhet som håller en resurs (flintyxa, häst, kopparvapen, galärens trä) visar den lilla
   rutan "… håller 1 … från …" med Återkalla, som träfästningar och broar (`claimControls`). I boningens resursflik kan bara byggnader återkallas;
   enheter, fästningar och broar har Se, som stänger fönstret, centrerar kameran och markerar enheten (galären för last ombord) eller rutan.
-- Gustafs beslut 2026-12-24 (v0.836, efter provbild): runt den markerade pjäsens fot en tunn guldlinje med ett brett, starkt guldljus som löper runt (`ringTexture`,
+- Gustafs beslut 2026-12-24 (v0.838): ringen runt den markerade pjäsens fot är ett helt varv i starkt guldsken med ljus linje, som pulserar mjukt på 2,4 s
+  (`ringTexture`, `pulseFootRing`). Det ersätter det löpande ljuset i nästa punkt; på knapparna löper ljuset som förut.
+- Tidigare (v0.836–0.837): runt den markerade pjäsens fot en tunn guldlinje med ett brett, starkt guldljus som löper runt (`ringTexture`,
   `pulseFootRing` i markers.js), i stället för den gula ringen från v0.688.
 - Gustafs önskemål 2026-12-22 (v0.688): guldringen runt den markerade pjäsens fot är starkare: bredare (0,34–0,455 mot förut 0,31–0,39), klarare
   gul (`footRing`), med mörk kant på båda sidor (`footRingEdge`), aldrig under 85 % synlig och med större puls (12 %).
