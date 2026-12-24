@@ -12,8 +12,13 @@ export const WET = new Set(["water", "coast"]);
 const DUSK = { grey: 0.55, light: 0.3 };   // dunklet: hur grått och hur mörkt
 const REALM = 0.36;   // hur mycket rikets färg täcker terrängen (Gustafs önskemål 2026-12-24)
 export const CAP = 8 * Math.PI / 180;   // så långt från polen slutar kartans sista rad; den fylls ut av rutorna där
-// Snurren: långsamma drag är lugna och exakta, snabba svep ger mer fart, och klotet rullar vidare när man släpper (Gustafs önskemål 2026-12-24)
-const CALM = 0.8, QUICK = 1.9, QUICK_AT = 900, TOP_SPEED = 5, GLIDE = 1.5;   // rullning per fingerdrag, px/s för full fart, radianer/s, inbromsning
+// Snurren: långsamma drag är lugna och exakta, snabba svep ger mer fart. När man släpper börjar klotet lite långsammare än fingret, tar fart och
+// saktar mjukt in tills det stannar; ju hårdare svep, desto mer fart och längre snurr (Gustafs önskemål 2026-12-24)
+const CALM = 0.8, QUICK = 1.9, QUICK_AT = 900, TOP_SPEED = 5;   // rullning per fingerdrag, px/s för full fart, radianer/s
+const spinShape = (v, t) => {   // farten t sekunder efter släppet, som andel av farten v man släppte med
+  const hard = Math.min(1, v / 2.5), start = 1 - 0.3 * hard, peak = 1 + 0.6 * hard;
+  return (start + (peak - start) * (1 - Math.exp(-t / 0.16))) * Math.exp(-((t / (0.7 + 0.08 * v)) ** 1.6));
+};
 
 const el = (tag, cls = "", text = "") => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
 let globe = null;   // det som är öppet: { root, renderer, camera, ... }
@@ -309,11 +314,11 @@ function draw() {
   else if (g.to) {   // på väg till en vridning: när rutan öppnas, eller Norr uppåt
     g.turn.slerp(g.to, 1 - Math.exp(-4.5 * dt));
     if (g.turn.angleTo(g.to) < 0.002) g.to = null;
-  } else if (!g.fingers.size && Math.hypot(g.vx, g.vy) > 0.02) {   // rullar vidare när man släpper
-    roll(g.turn, AY, g.vx * dt); roll(g.turn, AX, g.vy * dt);
-    const slow = Math.exp(-GLIDE * dt);
-    g.vx *= slow; g.vy *= slow;
-  } else if (!g.fingers.size) g.vx = g.vy = 0;
+  } else if (!g.fingers.size && (g.vx || g.vy)) {   // rullar vidare när man släpper
+    const v = Math.hypot(g.vx, g.vy), k = spinShape(v, g.free += dt);
+    roll(g.turn, AY, g.vx * k * dt); roll(g.turn, AX, g.vy * k * dt);
+    if (v * k < 0.015 && g.free > 0.3) g.vx = g.vy = 0;
+  }
   const up = AZ.clone().applyQuaternion(g.turn);
   g.camera.position.copy(up).multiplyScalar(g.dist * g.far * g.world.R);
   g.camera.up.copy(AY).applyQuaternion(g.turn);
@@ -384,7 +389,7 @@ export function openGlobe(root, o) {
   Object.assign(sun.shadow.camera, { left: -world.R * 1.2, right: world.R * 1.2, top: world.R * 1.2, bottom: -world.R * 1.2, near: 1, far: world.R * 9 });
   scene.add(world.group, sun, new THREE.HemisphereLight(0xdfeeff, 0x4a5a6a, 1.25));
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  globe = { root, renderer, scene, camera, sun, world, north, unitKey, map: o.map, cities: o.cities, turn: to.clone(), to: null, dist: 1, far: 5, vx: 0, vy: 0, time: performance.now(), fingers: new Map(), moved: 0, timer: null };
+  globe = { root, renderer, scene, camera, sun, world, north, unitKey, map: o.map, cities: o.cities, turn: to.clone(), to: null, dist: 1, far: 5, vx: 0, vy: 0, free: 0, time: performance.now(), fingers: new Map(), moved: 0, timer: null };
   if (!still) { roll(globe.turn, AY, -1.6); globe.to = to; }   // snurrar fram till det egna sätet
   const g = globe;
   g.tags = el("div", "gw-names"); g.box = box;
@@ -427,7 +432,7 @@ export function openGlobe(root, o) {
     if (!g.fingers.delete(e.pointerId)) return;
     if (e.timeStamp - (g.last ?? 0) > 80 || g.fingers.size) g.vx = g.vy = 0;   // höll still innan man släppte
     g.time = performance.now();
-    g.speed = 0;
+    g.speed = g.free = 0;
     again();
     if (type !== "pointerup" || g.moved >= 8 || g.fingers.size) return;
     // ett tryck: dit på kartan

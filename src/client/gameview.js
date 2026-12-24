@@ -503,7 +503,7 @@ export function showGame(data, { keepCamera = false } = {}) {
     setupCamDials();
     view.onFrame((dt, t) => {
       if (shown?.terrain) view.facePoles(shown.terrain);
-      if (shown?.data && !$("globeBtn").hidden) drawMiniGlobe($("miniGlobe"), { map: shown.data.view.map, visible: shown.data.view.visible, cities: shown.data.view.cities, colorOf }, mapSpot());
+      if (shown?.data && !$("globeBtn").hidden) drawMiniGlobe($("miniGlobe"), { map: shown.data.view.map, cities: shown.data.view.cities, colorOf }, mapSpot());
       placeNamePlates();
       placeCityBadges();
       syncCamDials();
