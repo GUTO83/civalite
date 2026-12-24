@@ -323,3 +323,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-24 (v0.843, efter provbild): boningarna på jordgloben är mörka runda prickar över det mesta av rutan i alla lägen (`cityDots`), inga hus. De streckade linjerna ligger tätt mot
   marken och följer dess form (`groundHeight`); träd i vägen för en linje döljs i det läget (`clearTrees`). I Sammanknytning och Handel syns kända hamnar (brygga och segelbåt) och broar (trä brun, sten grå;
   linjen går över), även andras (`linkWorks`). Prick med kant i ägarens färg valdes bort. Den lilla globen är oförändrad.
+- Gustafs önskemål 2026-12-24 (v0.844, efter provbilder), ersätter delar av ovan: prickarna är små runda brickor som flaggknapparna för diplomati (`cityCoins`: flagga, vit rand, kant i ägarens färg), alltid
+  rättvända på skärmen. Linjerna är tunnare, följer flodens bågar och glider ihop där de möts. I Handel har linjen ingen pil; varje handel har ett märke vid varje boning med en pil inne i rutan åt det
+  håll resursen går: röd ut från avsändaren, grön in till mottagaren. Märkena täcker inga boningar. Klotet följer fingret vid lugna drag och stannar när man släpper; bara ett svep
+  (`SWIPE`, 650 px/s) snurrar vidare, och ett tryck får glida 12 px (`TOUCH`) innan det blir ett drag.

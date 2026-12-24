@@ -217,13 +217,13 @@ try {
         win.querySelector(".cw-tradego").click();
         must(JSON.stringify(sent) === JSON.stringify([[a.id, 901, "wood", true], [a.id, 901, "wood", false, 2]]), `anropen: ${JSON.stringify(sent)}`);
         V.setActions(null);
-        // handeln på jordgloben (Gustafs val 2026-12-24): resurserna på etiketterna och ett märke per handelslinje
+        // handeln på jordgloben (Gustafs val 2026-12-24): resurserna på etiketterna och två märken per handelslinje: ut från avsändaren, in till mottagaren
         document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
         document.getElementById("globeBtn").click();
         const gt = document.getElementById("globeWindow"), mode = gt.querySelector(".gw-modes [data-mode=trade]");
         must(mode && gt.querySelectorAll(".gw-goods, .gw-res").length === 0, "läget Handel på jordgloben");
         mode.click();
-        must(gt.querySelectorAll(".gw-goods").length === 1 && gt.querySelectorAll(".gw-goods > span").length === 2 && /\d\/\d/.test(gt.querySelector(".gw-res").textContent), "handeln på jordgloben");
+        must(gt.querySelectorAll(".gw-goods").length === 2 && gt.querySelectorAll(".gw-goods .gw-arrow.home").length === 1 && gt.querySelectorAll(".gw-goods > span").length === 4 && /\d\/\d/.test(gt.querySelector(".gw-res").textContent), "handeln på jordgloben");
         must(/till Konstantinopel: 1 trä; 1 sten, står still/.test(gt.querySelector(".gw-goods").getAttribute("aria-label")), `märket: ${gt.querySelector(".gw-goods").getAttribute("aria-label")}`);
         document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
         // jordgloben: öppnas, stängs med Escape och lämnar ingen grafikyta efter sig, och går att öppna igen
