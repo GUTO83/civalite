@@ -370,3 +370,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   evighetstecken i guld. Runt om: kogg på havet i norr, mörk industristad vid horisonten till höger, berg, rymdfärja nere till höger, antik stad nere till
   vänster, skog i vänsterkanten, stenfästning i vänstra öglan och en stenålderskrigare under den. Allt på marken står rakt ut från klotet. En färdig stillbild
   (`logga.webp`), ingen animation. Ritas om med `node docs/logga/rita.mjs`; platserna står i `docs/logga/logga.json`.
+
+- v0.862 (Gustaf 2026-12-24, ja efter provbild): hälsomätare, siffror och namnskyltar (sprites) bakom horisonten ritas inte; förut lyste de igenom marken i himlens färg (BEHIND i bend.js).

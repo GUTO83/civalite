@@ -22,12 +22,19 @@ const BEND = /* glsl */`
     }
     mvPosition = viewMatrix * bendAt;
   }`;
+// Skyltar och mätare (sprites) ritas ovanpå allt, så de bakom horisonten måste tas bort här: annars syns de genom marken,
+// i himlens färg av diset. Flyttas bakom kameran; samma prov som i toScreen nedan.
+const BEHIND = /* glsl */`
+  if (bend.z > 0.0 && projectionMatrix[2][3] != 0.0) {
+    vec3 ballMid = vec3(bend.x, -1.0 / bend.z, bend.y);
+    if (dot(bendAt.xyz - ballMid, cameraPosition - ballMid) * bend.z * bend.z < 1.0) mvPosition.z = 1000.0;
+  }`;
 const swap = (text, from, to) => { if (!text.includes(from)) throw new Error(`three.js har ändrats: ${from}`); return text.replace(from, to); };
 const chunk = THREE.ShaderChunk, sprite = THREE.ShaderLib.sprite;
 chunk.common += "\nuniform vec4 bend;\n";
 chunk.project_vertex = swap(chunk.project_vertex, "mvPosition = modelViewMatrix * mvPosition;", `vec4 bendAt = modelMatrix * mvPosition;\nmvPosition = modelViewMatrix * mvPosition;${BEND}\n`);
 sprite.vertexShader = swap(sprite.vertexShader, "vec4 mvPosition = modelViewMatrix * vec4( 0.0, 0.0, 0.0, 1.0 );",
-  `vec4 bendAt = modelMatrix * vec4( 0.0, 0.0, 0.0, 1.0 );\nvec4 mvPosition = modelViewMatrix * vec4( 0.0, 0.0, 0.0, 1.0 );${BEND}\n`);
+  `vec4 bendAt = modelMatrix * vec4( 0.0, 0.0, 0.0, 1.0 );\nvec4 mvPosition = modelViewMatrix * vec4( 0.0, 0.0, 0.0, 1.0 );${BEND}${BEHIND}\n`);
 for (const lib of Object.values(THREE.ShaderLib)) lib.uniforms.bend = { value: ball };
 
 // Kulan för en kamera: mitten är där blicken träffar marken
