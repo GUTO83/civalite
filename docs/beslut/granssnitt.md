@@ -32,8 +32,8 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   stilen (tunn linje, löpande ljus när något väntar) används för alla knappar framöver.
 - Gustafs önskemål 2026-12-06: rund guldknapp med frågetecken under utropstecknet (på ens tur) när någon egen
   figur har rörelsepoäng kvar. Varje tryck väljer nästa sådan figur och centrerar kameran på den; efter den
-  sista börjar det om från början. Ingen meny. Förskansade enheter, och de som håller på att förskansa sig, räknas inte
-  (Gustafs önskemål 2026-12-24, v0.841); ringen runt timglaset följer samma lista. Vilande räknas fortfarande.
+  sista börjar det om från början. Ingen meny. Förskansade och vilande enheter, och de som håller på att förskansa sig, räknas inte
+  (Gustafs önskemål 2026-12-24, v0.841–0.842); ringen runt timglaset följer samma lista.
 - Vid norra och södra kanten tar det bara stopp: kamerans vinkel och avstånd ändras inte (Gustafs önskemål 2026-12-23, `clampTarget` i scene.js).
 - Välvd karta (Gustafs beslut 2026-12-23, efter testerna i klot/ och valvd/): marken rundar sig bort mot en horisont, svagt nära och mer utzoomad
   (styrkan "Lite"). Bara bilden välvs, i `src/client/render/bend.js`; regler, rutor och kartans kanter är som förut. Kugghjulet: "Karta: välvd/platt",
