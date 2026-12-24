@@ -1,5 +1,5 @@
 // Handel (regelversion 94, Gustafs beslut 2026-12-23): 1 av en resurs per handelsväg, från en egen boning till en annan med förbindelse
-import { createGame, foundCity, endTurn, playerView, startTrade, endTrade, tradeProblem, tradableResources, cityTrades, cityLinks, cityResources, cityResourceBalance, bonusResources, cityYields, foodSources, captureCity } from "../src/shared/game.js";
+import { createGame, foundCity, endTurn, playerView, startTrade, endTrade, tradeProblem, tradableResources, cityTrades, cityLinks, cityResources, cityResourceBalance, bonusResources, cityYields, foodSources, productionSources, captureCity } from "../src/shared/game.js";
 import { gridOf } from "../src/shared/grid.js";
 let checks = 0, bad = 0;
 const ok = (c, m) => { checks++; if (!c) { bad++; console.log("fel:", m); } };
@@ -105,6 +105,17 @@ ok(!("trades" in at(from, 1)) && wood(from, 2) === 0, "övertagen avsändare");
     const c = { ...at(s, id), ...more }, bare = cityYields(s.map, { ...c, build: null, buildings: [] }, 1, null, null, 78).food, all = cityYields(s.map, c, 1, bonusResources(s, c, D), null, 94).food;
     const sum = of(s, id, more).reduce((n, x) => n + x.food, 0), tiles = cityYields({ ...s.map }, { ...c, build: null, buildings: [] }, 1, null, null, 94).food - foodSources(s.map, { ...c, build: null, buildings: [] }, null, [], 94).reduce((n, x) => n + x.food, 0);
     ok(all === tiles + sum && bare >= 0, `summan för boning ${id}: ${all} mot ${tiles} + ${sum}`);
+  }
+}
+// "varav" i fliken Produktion: storlek, redskapsbod och resurser; avsändaren bara när boningen inte har någon egen
+{
+  const s = startTrade(game({ rulesVersion: 94 }), 0, 1, 2, "wood").state, of = (id, more = {}) => { const c = { ...at(s, id), ...more }; return productionSources(c, bonusResources(s, c, T), cityTrades(s, c, T), 94); };
+  ok(of(1).find(x => x.resource === "wood")?.from === undefined && of(1).some(x => x.resource === "wood"), `eget trä: ${JSON.stringify(of(1))}`);
+  ok(of(2).find(x => x.resource === "wood")?.from === 1, `mottaget trä: ${JSON.stringify(of(2))}`);
+  for (const id of [1, 2, 3]) {
+    const more = { buildings: ["toolshed"], size: 5 }, c = { ...at(s, id), ...more }, sum = of(id, more).reduce((n, x) => n + x.production, 0);
+    const all = cityYields(s.map, c, 1, bonusResources(s, c, T), null, 94).production, tiles = cityYields(s.map, { ...c, buildings: [], size: 5 }, 1, null, null, 94).production - productionSources({ ...c, buildings: [] }, null, [], 94).reduce((n, x) => n + x.production, 0);
+    ok(all - sum <= tiles + 1e-9 && all - sum >= 0, `produktionen för boning ${id}: ${all}, varav ${sum}, rutorna ${tiles}`);
   }
 }
 console.log(`handel: ${checks} kontroller, bad ${bad}`);

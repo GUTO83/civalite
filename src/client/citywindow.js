@@ -7,7 +7,7 @@
 //   Handel:     resurser till och från andra egna boningar (regelversion 94)
 // Fönstret ritas om från grunden varje gång (render); gameview.js håller reda på läget.
 import { TRADE_START_RULES, FREE_BONUS_RULES, localResources, TRADE_RULES, cityTrades, tradableResources, tradeProblem, endTradeProblem, UNIT_CAP_RULES, maxUnits, cityUnits, unitRoomProblem, buildWaitsForRoom, buildIcon, onlyRests, unitHp, maxHp, cityResearch, PROJECTS, cityHarbor, BRIDGE_KINDS, BUILDABLE, BUILDINGS, BUILDING_LIST, PROJECT_LIST, isProject, buildInfo, cityClaims, EQUIPMENT, UNIT_TYPES, buildProblem, cityYields, cityFood, citySize, buildTurnsLeft, cityTiles, unitUpkeep, foundedUpkeep, FOUNDED_FOOD, UNIT_FOOD, FOOD_PER_SIZE, isCapital,
-  growthNeeded, growthOutlook, shrinkRounds, storeMax, buildExists, cityResourceBalance, bonusResources, buildResourceProblem, buildWaitsFor, resourceEffects, withoutBuildClaim, resourceProduction, sizeProduction, REPAIRS, wallWaits, wallWaitText, REPAIR_STEP_RULES, repairLeft, repairOf, wallOf, wallHp, wallMax, wallStrength, WALL_RULES, BUREAUCRACY, BUREAUCRACY_FLOOR, bureaucracyPer, bureaucracyFoodFloor, HARBOR_LINK_RULES, STORE_MAX, STORE_BIG, CITY_FOOD_RULES, foodSources } from "../shared/game.js";
+  growthNeeded, growthOutlook, shrinkRounds, storeMax, buildExists, cityResourceBalance, bonusResources, buildResourceProblem, buildWaitsFor, resourceEffects, withoutBuildClaim, REPAIRS, wallWaits, wallWaitText, REPAIR_STEP_RULES, repairLeft, repairOf, wallOf, wallHp, wallMax, wallStrength, WALL_RULES, BUREAUCRACY, BUREAUCRACY_FLOOR, bureaucracyPer, bureaucracyFoodFloor, HARBOR_LINK_RULES, STORE_MAX, STORE_BIG, CITY_FOOD_RULES, foodSources, productionSources } from "../shared/game.js";
 import { resourceInfo } from "../shared/resources.js";
 import { buildingShort } from "./unitinfo.js";
 import { gridOf } from "../shared/grid.js";
@@ -188,6 +188,14 @@ export function renderCityWindow(root, o) {
   const science = cityResearch(city, speed, loose, o.rulesVersion ?? 1);   // boningens del av forskningen
   // handelsvägarna till och från boningen (Gustafs önskemål 2026-12-23)
   const trades = trading ? cityTrades(world, city, techs) : [];
+  // "varav" i Mat och Produktion: en rad per del. parts: [[text, klass?]]. En resurs från en annan boning har avsändaren inom parentes
+  const resourceFrom = x => `${(resourceInfo(x.resource)?.name ?? x.resource).toLowerCase()}${x.from != null ? ` (${(o.cities ?? []).find(c => c.id === x.from)?.name ?? "handel"})` : ""}`;
+  const fromRows = parts => {
+    const row = el("div", "cw-row cw-muted cw-from"), list = el("div");
+    for (const [text, cls = ""] of parts) list.append(el("div", cls, text));
+    row.append(el("span", "", "varav"), list);
+    return row;
+  };
   const tradeCount = () => {
     const n = el("span", trades.some(t => !t.taken) ? "cw-lack" : "", String(trades.length));
     n.title = trades.length === 1 ? "1 handelsväg" : `${trades.length} handelsvägar`;
@@ -383,16 +391,10 @@ export function renderCityWindow(root, o) {
     perTitle.append(icon("production"), el("span", "", "Produktion"));
     perRow.append(perTitle, el("span", "", `${num(y.production)} per runda`));
     per.append(perRow);
-    // varav från resurser (regelversion 33): "+1 från trä, +1 från flinta" (Gustafs beslut 2026-12-15)
-    const fromRes = resourceProduction(res, o.rulesVersion ?? 1);
-    const prodFrom = fromRes.length ? el("div", "cw-row cw-muted") : null;
-    if (prodFrom) prodFrom.append(el("span", "", "varav resurser"), el("span", "", fromRes.map(p => `+${p.production} från ${(resourceInfo(p.resource)?.name ?? p.resource).toLowerCase()}`).join(", ")));
-    const bySize = sizeProduction(city, o.rulesVersion ?? 1);   // regelversion 58
-    const prodSize = bySize ? el("div", "cw-row cw-muted") : null;
-    if (prodSize) prodSize.append(el("span", "", "varav storlek"), el("span", "", `+${bySize}`));
-    const prodLoss = y.bureaucracy ? el("div", "cw-row cw-muted") : null;
-    if (prodLoss) prodLoss.append(el("span", "", "byråkrati"), el("span", "cw-lack", `−${num(y.bureaucracy)}`));
-    per.append(...[prodSize, prodFrom, prodLoss].filter(Boolean));
+    // varav: storlek, byggnader och resurser, en rad var (Gustafs önskemål 2026-12-24), och det byråkratin drar
+    const prodFrom = productionSources(city, res, trades, o.rulesVersion ?? 1).map(x => [`+${num(x.production)} från ${{ size: "storlek", building: BUILDINGS[x.building]?.name.toLowerCase() }[x.kind] ?? resourceFrom(x)}`]);
+    if (y.bureaucracy) prodFrom.push([`−${num(y.bureaucracy)} byråkrati`, "cw-lack"]);
+    if (prodFrom.length) per.append(fromRows(prodFrom));
     body.append(per);
     // Pågående bygge
     const now = el("div", "cw-now");
@@ -548,11 +550,8 @@ export function renderCityWindow(root, o) {
     title.append(icon("food"), el("span", "", "Mat"));
     top.append(title, el("span", "", `${num(food.produced)} per runda`));
     // varav: all mat utöver rutornas (färskvatten, byggnader, resurser med avsändaren för det som skickats hit, och projektet Samla mat)
-    const nameOf = id => (o.cities ?? []).find(c => c.id === id)?.name, where = x => ({ water: "färskvatten", building: "större förråd", project: PROJECTS[city.build]?.name })[x.kind]
-      ?? `${(resourceInfo(x.resource)?.name ?? x.resource).toLowerCase()}${x.from != null ? ` (${nameOf(x.from) ?? "handel"})` : ""}`;
-    const extraText = foodSources(map, city, res, trades, o.rulesVersion ?? 1).map(x => `+${num(x.food)} från ${where(x)}`.replaceAll(" ", "\u00a0")).join(", ");   // radbryts bara mellan posterna
-    const extraRow = extraText ? el("div", "cw-row cw-muted cw-from") : null;
-    if (extraRow) extraRow.append(el("span", "", "varav"), el("span", "", extraText));
+    const extra = foodSources(map, city, res, trades, o.rulesVersion ?? 1).map(x => [`+${num(x.food)} från ${{ water: "färskvatten", building: "större förråd", project: PROJECTS[city.build]?.name }[x.kind] ?? resourceFrom(x)}`]);
+    const extraRow = extra.length ? fromRows(extra) : null;
     const bar = el("div", "cw-foodbar");
     const total = Math.max(food.produced, food.eaten, 1);
     const eaten = el("i", "eaten");

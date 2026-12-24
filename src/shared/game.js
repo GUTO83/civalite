@@ -564,6 +564,18 @@ export function foodSources(map, city, resources = null, trades = [], rules = 1)
   if (project) out.push({ kind: "project", food: project });
   return out;
 }
+// Produktionen utöver rutornas, till "varav" i fliken Produktion: [{ kind: "size" | "building" | "resource", production, building?, resource?, from? }].
+// En resurs ger bonusen en gång; from bara när boningen inte har någon egen av den
+export function productionSources(city, resources = null, trades = [], rules = 1) {
+  const out = [], size = sizeProduction(city, rules);
+  if (size) out.push({ kind: "size", production: size });
+  for (const b of city.buildings ?? []) if (BUILDINGS[b]?.production) out.push({ kind: "building", building: b, production: BUILDINGS[b].production });
+  for (const { resource, production } of resourceProduction(resources, rules)) {
+    const got = trades.filter(t => t.to === city.id && t.resource === resource && t.taken && t.active);
+    out.push({ kind: "resource", resource, production, ...(got.length && got.length >= resources[resource] ? { from: got[0].from } : {}) });
+  }
+  return out;
+}
 // loose: antal boningar hos ägaren utan förbindelse med sätet (looseCities), byråkratin
 export function cityYields(map, city, speed = 1, resources = null, blocked = null, rules = 1, loose = 0) {
   const center = gridOf(map).index(city.q, city.r);
