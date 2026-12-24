@@ -34,7 +34,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   (styrkan "Lite"). Bara bilden välvs, i `src/client/render/bend.js`; regler, rutor och kartans kanter är som förut. Kugghjulet: "Karta: välvd/platt",
   sparas i webbläsaren, välvd från början. Hittad is vid en pol fortsätter bortom kartans kant (hela den polen; beige innan dess): ungefär två rader och
   sedan himmel, med mjuk rund kant (`polarMat`), vid polen längst bort; utfylld närmast kameran (`facePoles`). Kameran stannar en bit före kanten (`EDGE_INSET` i scene.js). Och
-  upptäckt is är alltid ljus, aldrig i dunkel (Gustafs önskemål 2026-12-23, terrain.js). Nästa steg: jordgloben som översikt, med utseendet och den fria snurren från klot/.
+  upptäckt is är alltid ljus, aldrig i dunkel (Gustafs önskemål 2026-12-23, terrain.js).
 - Kameran på mobilen (Gustafs beslut 2026-12-03): att nypa med två fingrar zoomar bara (vrider och
   vinklar inte; egen nyp-hantering i scene.js, OrbitControls två-fingersgester av). Till vänster på
   skärmen, genomskinliga (bara pekskärm, `pointer: coarse`; flyttade från höger, Gustafs beslut 2026-12-03) två lodräta reglage: överst vrids spelplanen runt, under
@@ -287,3 +287,12 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   kartan och handelsvägar som linjer med märken samtidigt. - Gustafs önskemål 2026-12-23 (v0.822, steg 2, efter provbild): handeln på kartan. En streckad linje per avsändare och mottagare, med resurser och antal på
   linjen och en pil vid mottagaren; strecken rör sig i riktningen. Blekt: på väg, rött: står still. Handel åt båda håll ger två böjda linjer. Dra flyttar kartan,
   nyp eller hjul zoomar. Får inte alla resursmärken gott om plats visas bara linjer och pilar, och man zoomar in för att se resurserna. Skylten hamnar ovanför boningen när linjerna går nedåt.
+- Jordgloben (Gustafs önskemål 2026-12-23, utseendet från klottestet 2026-12-24, v0.825): knappen längst ned till höger (`globeBtn`) öppnar den kända
+  världen som ett klot i 3D över hela skärmen (src/client/globewindow.js), bara som översikt. Öppnas vänd mot platsen man tittar på. Rullar fritt åt alla håll, även över polerna; långsamma drag är
+  lugna, snabba svep ger mer fart och klotet rullar vidare (`CALM`, `QUICK`, `GLIDE`). Nyp eller hjul zoomar. Ett tryck på en plats, boning eller enhet
+  stänger klotet, flyttar kartan dit och markerar det man valde, aldrig en order (`goFromGlobe`). Synliga enheter visas som på kartan, lutade så att man ser dem
+  framifrån (`globeUnits`, `faceUnits`). Knappen flyttas upp ovanför enhetens ruta på mobilen. "Norr uppåt" visas när klotet ligger snett. Verklighetstroget utseende (Gustafs önskemål 2026-12-24):
+  mjuka kuster och färgövergångar, kuperad mark, skog, berg med snö, skuggor, blänk i havet och ett blått sken. Outforskat är sandfärgat, gränser i ägarens färg,
+  kända boningar som hus med en nål i ägarens färg. Knappen är själv en levande liten jordglob (src/client/miniglobe.js): den
+  kända världen, riken och gränser i ägarnas färger, boningar som prickar; vrids med kameran när man flyttar sig. Ritad på en vanlig duk, inte i 3D. Claudes val: "Förra
+  rundan" till vänster om jordgloben, och andelen utforskat under rubriken. Huvudkartan ritas inte under tiden (`setPaused`).

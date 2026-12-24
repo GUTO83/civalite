@@ -237,6 +237,15 @@ try {
         must(tw.hidden && !win.hidden && win.querySelector(".cw-tabs .on").dataset.tab === "trade", "vägen till fliken Handel");
         btn.click(); btn.click();
         must(tw.hidden, "knappen stänger översikten");
+        // jordgloben: öppnas, stängs med Escape och lämnar ingen grafikyta efter sig, och går att öppna igen
+        const gw = document.getElementById("globeWindow"), gb = document.getElementById("globeBtn");
+        must(!gb.hidden, "jordgloben i hörnet");
+        for (let k = 0; k < 2; k++) {
+          gb.click();
+          must(!gw.hidden && gw.querySelector("canvas")?.width > 100 && /% utforskat/.test(gw.textContent), "jordgloben öppnades inte");
+          document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+          must(gw.hidden && !gw.querySelector("canvas"), "jordgloben stängdes inte");
+        }
         V.showGame(games[1]); V.showGame(games[0]);
       });
       document.getElementById("yieldSwitch").click();

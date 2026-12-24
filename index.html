@@ -130,7 +130,7 @@
   /* Lobbyn: ingen karta än, bara havet och rutan med platserna */
   #gameView.lobbymode { background: radial-gradient(120% 90% at 50% 38%, #4aa3c4 0%, #2f7aa3 45%, #1d4f72 100%); }
   #gameView.lobbymode #gameCanvas, #gameView.lobbymode .unitpanel, #gameView.lobbymode .turnbox, #gameView.lobbymode .contacts, #gameView.lobbymode .researchbtn,
-  #gameView.lobbymode .replayagain, #gameView.lobbymode .replaybar, #gameView.lobbymode .camdials, #gameView.lobbymode .citybadges { display: none !important; }
+  #gameView.lobbymode .replayagain, #gameView.lobbymode .globebtn, #gameView.lobbymode .replaybar, #gameView.lobbymode .camdials, #gameView.lobbymode .citybadges { display: none !important; }
   #gameView.lobbymode .gamepanel { top: 72px; bottom: auto; max-height: calc(100vh - 88px); }
 
   /* Under spelet: vald enhet, Avsluta tur, meddelanden */
@@ -566,6 +566,20 @@
   .gamemsg.info { background: rgba(17, 27, 38, .94); border: 1px solid var(--line); }   /* besked, inte fel */
   .replayagain { position: fixed; right: 12px; bottom: 12px; min-height: 44px; padding: 0 14px; border-radius: 10px; background: var(--panel);
     border: 1px solid var(--line); color: var(--ink); font-size: 14px; }
+  /* jordgloben i hörnet; "Förra rundan" ligger till vänster om den */
+  .globebtn { position: fixed; right: calc(12px + env(safe-area-inset-right)); bottom: max(calc(12px + env(safe-area-inset-bottom)), var(--over-panel, 0px));   /* --over-panel: ovanför enhetens ruta när den når dit (gameview.js) */ width: 74px; height: 74px; padding: 0; border: 0; border-radius: 50%; background: none; filter: drop-shadow(0 5px 7px rgba(6, 28, 46, .55)); }
+  .globebtn canvas { display: block; width: 74px; height: 74px; }
+  .globebtn[hidden] { display: none; }
+  #gameView .replayagain.beside { margin-right: calc(84px + env(safe-area-inset-right)); }
+  #globeWindow { padding: 0; overflow: hidden; }
+  #globeWindow .gw-box { position: fixed; inset: 0; overflow: hidden; background: radial-gradient(circle at 50% 50%, #2a5878 0%, #163450 38%, #0a1826 72%); }
+  .gw-stage { position: absolute; inset: 0; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+  .gw-stage canvas { display: block; }
+  #globeWindow .tw-head { text-shadow: 0 0 4px #0a1826, 0 0 9px #0a1826, 0 1px 14px #0a1826; }   /* läsbar även ovanpå isen */
+  #globeWindow .tw-head small { color: #dbe5ec; }
+  .gw-north { position: absolute; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%); min-height: 44px; padding: 0 18px; border: 0; border-radius: 22px; background: rgba(12, 20, 29, .8); color: #e8eef2; font-size: 16px; }
+  .gw-north[hidden] { display: none; }
+  .tw-head small { color: var(--muted); font-size: 14px; }
   .replayagain:hover { border-color: rgba(241, 193, 91, .6); }
   .replaybar { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); display: flex; align-items: center; gap: 14px;
     max-width: calc(100% - 24px); background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 8px 8px 8px 16px;
@@ -758,7 +772,7 @@
 </script>
 </head>
 <body>
-<div class="version" id="version">v0.824</div>
+<div class="version" id="version">v0.825</div>
 <section id="start" class="sea">
   <div class="start-inner">
     <svg id="startArt" class="art" role="img" aria-label="En ö med fält, skogar, kullar och berg"></svg>
@@ -926,12 +940,17 @@
   <div id="cityWindow" class="citywin" hidden></div>
   <div id="researchWindow" class="citywin" hidden></div>
   <div id="tradeWindow" class="citywin" hidden></div>
+  <div id="globeWindow" class="citywin" hidden></div>
   <div id="attackWindow" class="citywin" hidden></div>
   <div id="infoWindow" class="citywin" hidden></div>
   <div id="expandNotice" class="citywin" hidden></div>
   <div id="dialogWindow" class="citywin" hidden></div>
   <div id="infoPop" class="infopop" role="tooltip" hidden></div>
   <div id="toast" class="toast" role="status" hidden></div>
+  <!-- jordgloben: den kända världen som ett klot att snurra på (Gustafs önskemål 2026-12-23) -->
+  <button id="globeBtn" class="globebtn" type="button" aria-label="Den kända världen" title="Den kända världen" hidden>
+    <canvas id="miniGlobe" width="148" height="148" aria-hidden="true"></canvas>
+  </button>
   <button id="replayAgain" class="replayagain" type="button" hidden>▶ Förra rundan</button>
   <div id="replayBar" class="replaybar" hidden><span id="replayText"></span><button id="replaySkip" type="button">Hoppa över</button></div>
   <div id="gameMsg" class="gamemsg" role="alert" hidden></div>

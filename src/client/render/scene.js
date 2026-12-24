@@ -268,8 +268,10 @@ export function createScene(container, renderer) {
   }
 
   const clock = new THREE.Clock();
+  let paused = false;   // jordgloben täcker hela skärmen: kartan ritas inte under tiden
   renderer.setAnimationLoop(() => {
     const dt = clock.getDelta();
+    if (paused) return;
     time.value += dt;
     keyPan(dt);
     if (wrap) wrapCamera();
@@ -283,7 +285,7 @@ export function createScene(container, renderer) {
     }
   });
 
-  return { shadowsChanged: () => { shadowsDirty = true; }, THREE, renderer, scene, camera, controls, fitToMap, setWrap, lookAt, panTo, getOrbit, setOrbit,
+  return { setPaused: on => { paused = on; }, shadowsChanged: () => { shadowsDirty = true; }, THREE, renderer, scene, camera, controls, fitToMap, setWrap, lookAt, panTo, getOrbit, setOrbit,
     facePoles, setCurved: on => { curved = on; }, toScreen: v => curved ? toScreen(v, camera) : v.project(camera), aim: ray => { if (curved) aimRay(ray, camera); }, onFrame: f => frameHooks.push(f),
     get wrapWidth() { return wrap?.width ?? 0; } };
 }
