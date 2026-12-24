@@ -1,6 +1,6 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-24, main på v0.855, regelversion 97. Pågående spel: WDSP på 97, UXAQ och RMNZ kvar på 92 tills Gustaf säger till (2026-12-23); KBDT raderat samma dag. TPQR raderat 2026-12-22 och 2FPR
+Senast: 2026-12-24, main på v0.855, regelversion 97. Pågående spel: WDSP och RMNZ på 97 (RMNZ lyft från 92 i runda 7, Gustaf 2026-12-24), UXAQ kvar på 92 tills Gustaf säger till (2026-12-23); KBDT raderat samma dag. TPQR raderat 2026-12-22 och 2FPR
 2026-12-21 (Gustafs beslut).
 
 ## Börja här (överlämnat 2026-12-24)
@@ -21,7 +21,9 @@ Läs bara det här avsnittet; resten av filen är historik, sök i den (grep) vi
 - Gustaf vill ha knappstilen med löpande ljus på alla knappar. Förslag på nästa: den lilla produktionsknappen vid en boning som inget bygger.
 - Nytt försök av sig självt och en knapp "Försök igen" när ett spel inte går att öppna (ett tappat mobilnät gav ett serverfel 2026-12-24).
 - Han ville ta bort en infosymbol vid konsumtion i översiktsvyn, men den hittades bara i fliken Mat: fråga vilken han menar.
-- Lyfta UXAQ och RMNZ från regelversion 92 till 97: bara när han säger till.
+- Lyfta UXAQ från regelversion 92 till 97: bara när han säger till. Räkna först på en kopia (enhetstaket, erorna, kostnaderna), som för RMNZ.
+
+- Fälten: han såg fyra förslag 2026-12-24 (böljande kullar, högt gräs, blomsteräng, böljande äng) och lade det åt sidan "så länge". Ta inte upp det självmant.
 
 **Äldre erbjudanden, obesvarade**
 - Dölja arbetarens brickor när kartans resursläge är på, annars syns symbolerna dubbelt.
