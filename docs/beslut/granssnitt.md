@@ -315,3 +315,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   boning; börjar alltid i Världen, "Norr uppåt" ligger ovanför). I Sammanknytning döljs alla enheter, och en streckad linje går från varje egen boning längs den verkliga, kortaste vägen till
   sätet (väg, flod, båtleden mellan hamnar: `homeRoutes` i game.js, samma regler som `connectedTiles`). Boningar som delar väg delar linje, strecken rör sig mot sätet. Sätet har en stjärna,
   boningar utan förbindelse röd etikett och ingen linje. Går vägen genom outforskat ritas den biten rak. Raka linjer valdes bort. Strecken ritas i 30 bilder/s utan att skuggorna räknas om.
+- Handel på jordgloben (Gustafs önskemål och val efter provbild 2026-12-24, v0.840): tredje läget (från regelversion 94, trades.js och `tradeLinesOn`). En streckad linje per avsändare och
+  mottagare längs den verkliga vägen, med pil vid mottagaren och resurserna på linjen; delar flera samma väg ligger de bredvid varandra, till höger i sin riktning. Rött: står still, blekt: på väg;
+  finns ingen väg längre går linjen rakt. Etiketterna visar boningens resurser (lediga/alla). Märken som inte får plats döljs tills man zoomar. Tryck på en egen boning öppnar dess flik Handel.
+  Knappen Handel på spelplanen och den gamla handelsöversikten (v0.821–0.822, tradewindow.js) är borttagna. Raka linjer valdes bort.

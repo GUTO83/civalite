@@ -697,8 +697,9 @@ export function connectedTiles(state, seat, start = null) {
 // Vägen hem till sätet från varje sammanknuten boning, ruta för ruta: { boningens id: [boningens ruta … sätets ruta] }. Den kortaste, med samma
 // regler som connectedTiles (väg, flod, och över vattnet mellan egna hamnar). Till linjerna på jordgloben (Gustafs val 2026-12-24). I vyn
 // kan vägen gå genom outforskat: då hoppar listan över gluggen där den är som smalast (world.loose säger vilka som saknar förbindelse).
-export function homeRoutes(world, seat) {
-  const { map } = world, grid = gridOf(map), roads = roadsOf(world), own = world.cities.filter(c => c.owner === seat), capital = own.find(c => isCapital(world.cities, c)), out = {};
+// goal: en annan egen boning att räkna vägarna till (handelns linjer)
+export function homeRoutes(world, seat, goal = null) {
+  const { map } = world, grid = gridOf(map), roads = roadsOf(world), own = world.cities.filter(c => c.owner === seat), capital = goal ?? own.find(c => isCapital(world.cities, c)), out = {};
   if (!capital) return out;
   const tileOf = c => grid.index(c.q, c.r), ownTiles = new Set(own.map(tileOf)), foreign = new Set(world.cities.filter(c => c.owner !== seat).map(tileOf));
   const roadLike = i => ownTiles.has(i) || (!!roads[i] && !foreign.has(i)), sea = i => isSea(map.terrain[i]);
@@ -717,7 +718,7 @@ export function homeRoutes(world, seat) {
     if (c === capital) continue;
     const start = tileOf(c);
     if (home.has(start)) { out[c.id] = trail(home, start); continue; }
-    if (!world.loose || world.loose.includes(c.id)) continue;
+    if (goal ? !world.links || world.links[c.id] !== world.links[goal.id] : !world.loose || world.loose.includes(c.id)) continue;
     const near = spread(start), ends = [...home.keys()].filter(i => !sea(i)).map(i => [i, place(i)]);
     let best = null;
     for (const a of near.keys()) {

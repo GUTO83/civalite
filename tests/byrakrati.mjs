@@ -156,6 +156,7 @@ assert.deepEqual(loose([seat0, far], { river: path.slice(0, 7), roads: [path[6],
 {
   const roads = path.slice(1, 8), st = game([seat0, far], { roads });
   assert.deepEqual(homeRoutes(st, 0), { 2: [...path].reverse() });
+  assert.deepEqual(homeRoutes(st, 0, st.cities[1]), { 1: path });   // till en annan boning (handeln)
   const hole = { ...game([seat0, far], { roads: roads.filter(i => ![path[4], path[5]].includes(i)) }), loose: [] };
   assert.deepEqual(homeRoutes(hole, 0), { 2: [...path].reverse().filter(i => ![path[4], path[5]].includes(i)) });
   assert.deepEqual(homeRoutes({ ...hole, loose: [2] }, 0), {});

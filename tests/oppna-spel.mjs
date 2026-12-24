@@ -217,26 +217,15 @@ try {
         win.querySelector(".cw-tradego").click();
         must(JSON.stringify(sent) === JSON.stringify([[a.id, 901, "wood", true], [a.id, 901, "wood", false, 2]]), `anropen: ${JSON.stringify(sent)}`);
         V.setActions(null);
-        // översikten av all handel: knappen under forskningen, kartan med skyltar och vägen till boningens flik
+        // handeln på jordgloben (Gustafs val 2026-12-24): resurserna på etiketterna och ett märke per handelslinje
         document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
-        const tw = document.getElementById("tradeWindow"), btn = document.getElementById("tradeBtn");
-        must(!btn.hidden && btn.previousElementSibling.id === "researchBtn", "handelsknappen");
-        btn.click();
-        must(!tw.hidden && win.hidden && tw.querySelectorAll(".tw-plate").length === 3 && /\d\/\d/.test(tw.querySelector(".tw-plate").textContent), "översikten");
-        const area = tw.querySelector(".tw-map").getBoundingClientRect();
-        must(area.width === innerWidth && area.height === innerHeight, `täcker inte hela skärmen: ${area.width} × ${area.height}`);
-        const boxes = [...tw.querySelectorAll(".tw-plate")].map(p => p.getBoundingClientRect());
-        for (const [k, b] of boxes.entries()) {
-          must(b.left >= area.left && b.right <= area.right && b.top >= area.top && b.bottom <= area.bottom, "en skylt utanför kartan");
-          for (const c of boxes.slice(k + 1)) must(b.right <= c.left || c.right <= b.left || b.bottom <= c.top || c.bottom <= b.top, "skyltar ovanpå varandra");
-        }
-        must(tw.querySelectorAll(".tw-line").length === 1 && tw.querySelectorAll(".tw-arrow").length === 1 && tw.querySelectorAll(".tw-goods > span").length === 2, "en linje med pil och två resurser");
-        must(/till Konstantinopel: 1 trä; 1 sten, står still/.test(tw.querySelector(".tw-goods").title), `märket: ${tw.querySelector(".tw-goods").title}`);
-        for (const p of tw.querySelectorAll("circle")) { const d = p.getBoundingClientRect(), x = (d.left + d.right) / 2, y = (d.top + d.bottom) / 2; must(boxes.every(b => x < b.left || x > b.right || y < b.top || y > b.bottom), "en skylt täcker en boning"); }
-        tw.querySelector(".tw-plate").click();
-        must(tw.hidden && !win.hidden && win.querySelector(".cw-tabs .on").dataset.tab === "trade", "vägen till fliken Handel");
-        btn.click(); btn.click();
-        must(tw.hidden, "knappen stänger översikten");
+        document.getElementById("globeBtn").click();
+        const gt = document.getElementById("globeWindow"), mode = gt.querySelector(".gw-modes [data-mode=trade]");
+        must(mode && gt.querySelectorAll(".gw-goods, .gw-res").length === 0, "läget Handel på jordgloben");
+        mode.click();
+        must(gt.querySelectorAll(".gw-goods").length === 1 && gt.querySelectorAll(".gw-goods > span").length === 2 && /\d\/\d/.test(gt.querySelector(".gw-res").textContent), "handeln på jordgloben");
+        must(/till Konstantinopel: 1 trä; 1 sten, står still/.test(gt.querySelector(".gw-goods").getAttribute("aria-label")), `märket: ${gt.querySelector(".gw-goods").getAttribute("aria-label")}`);
+        document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
         // jordgloben: öppnas, stängs med Escape och lämnar ingen grafikyta efter sig, och går att öppna igen
         const gw = document.getElementById("globeWindow"), gb = document.getElementById("globeBtn");
         must(!gb.hidden, "jordgloben i hörnet");
