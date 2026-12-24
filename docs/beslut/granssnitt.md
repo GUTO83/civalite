@@ -329,3 +329,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   (`SWIPE`, 650 px/s) snurrar vidare, och ett tryck får glida 10 px (`TOUCH`) innan det blir ett drag.
 - Gustafs felrapport 2026-12-24 (v0.846): klotet hackade när man vred på det. Klotet följer nu fingret mjukt (`FOLLOW`, 55 ms efter) i jämn takt (`PACE`) och glider i mål när man släpper, i stället för att
   hoppa med varje händelse och tvärstanna. Hamnar och broar är en enda form (`bake`): 51 ritanrop per bild i stället för 289.
+- Gustafs önskemål och val efter provbild 2026-12-24 (v0.847), ersätter ovan: i Handel har varje linje ett enda märke, mitt på linjen, med en svart pil åt det håll resursen går (röd och grön pil togs bort).
+  Vattenrutorna på det stora klotet är riktiga sexkanter som på spelplanen; de indragna, mjuka kusterna finns bara kvar på den lilla globen.

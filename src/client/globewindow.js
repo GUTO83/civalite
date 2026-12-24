@@ -109,8 +109,9 @@ function buildWorld(o) {
     const riverOut = (map.rivers?.[i] ?? []).map(d => grid.neighbors(i).find(n => n.d === d)?.j).filter(j => j != null);
     const hilly = t === "hill" && !cityTiles.has(i) && !stood.has(i) && !riverOut.length;   // en flod går i en slät dal
     const corner = k => [Math.sin(k * Math.PI / 3), -Math.cos(k * Math.PI / 3)];
-    // kusten: ett hörn där en ruta är av annat slag än de två andra flyttas in mot den, så att strandlinjen inte blir taggig
+    // kusten på den lilla globen: ett hörn där en ruta är av annat slag än de två andra flyttas in mot den, så att strandlinjen inte blir taggig
     const shore = k0 => {
+      if (!o.flat) return corner(k0 % 6);   // stora klotet: riktiga sexkanter som på spelplanen (Gustafs val 2026-12-24)
       const k = k0 % 6, [x, z] = corner(k), a = side[k], b = side[(k + 5) % 6];
       if (a == null || b == null || !known(a) || !known(b)) return [x, z];
       const w = [wet(i), wet(a), wet(b)], odd = w[1] === w[2] ? (w[0] === w[1] ? -1 : 0) : w[0] === w[1] ? 2 : 1;
@@ -498,11 +499,11 @@ function tradeLinesOn(o, ground) {
       if (shift) points = points.map((p, m) => { const side = points[Math.min(points.length - 1, m + 6)].clone().sub(points[Math.max(0, m - 6)]).cross(p).setLength(shift); return p.clone().add(side); });
     } else points = straight(spot(tile(l.from)), spot(tile(l.to)), list.some(m => m.from === l.to && m.to === l.from) ? 0.6 : 0);
     lines.push({ points, still: l.state === "stuck", color: l.state === "stuck" ? STUCK : CREAM, opacity: l.state === "new" ? 0.6 : 1 });
-    // två märken per linje, ett vid varje boning: röd pil ut från avsändaren, grön pil in till mottagaren. Platserna går från boningen in mot linjens mitt
-    const n1 = points.length - 1, step = points[0].distanceTo(points[1]) || 0.1, first = Math.min(n1 * 0.3, (DOT + 0.65) / step);
-    for (const home of [false, true]) goods.push({ line: l, home, spots: Array.from({ length: 14 }, (_, m) => {
-      const k = Math.round(first + (n1 * 0.5 - first) * m / 13), at = home ? n1 - k : k;
-      return { at: points[at], ahead: points[Math.min(n1, at + 4)] };
+    // märket sitter mitt på linjen, eller så nära mitten det får plats, med en svart pil åt det håll resursen går
+    const last = points.length - 1;
+    goods.push({ line: l, spots: Array.from({ length: 25 }, (_, m) => {
+      const k = Math.round((0.5 + (m % 2 ? 1 : -1) * Math.ceil(m / 2) * 0.033) * last);
+      return { at: points[k], ahead: points[Math.min(last, k + 4)] };
     }) });
   });
   return { ...dashedLines(lines, ground), goods };
@@ -582,14 +583,14 @@ function makeNames(g) {
     e.style.setProperty("--owner", n.color); g.tags.append(e);
     return { ...n, el: e };
   });
-  if (g.mode === "trade") for (const { line, spots, home } of g.world.lines.trade.goods) {
+  if (g.mode === "trade") for (const { line, spots } of g.world.lines.trade.goods) {
     const e = el("span", `tw-goods gw-goods ${line.state}`);
     const name = id => g.world.names.find(n => n.id === id)?.name ?? "", say = { on: "", new: ", på väg, framme nästa runda", stuck: ", står still" };
     e.setAttribute("role", "img");
     e.setAttribute("aria-label", `${name(line.from)} till ${name(line.to)}: ${line.goods.map(x => `${x.n} ${(resourceInfo(x.resource)?.name ?? x.resource).toLowerCase()}${say[x.state]}`).join("; ")}`);
     for (const x of line.goods) { const one = el("span", x.state === line.state ? "" : x.state); one.append(pic(x.resource), el("b", "", String(x.n))); e.append(one); }
     g.tags.append(e);
-    const arrow = el("i", home ? "gw-arrow home" : "gw-arrow");
+    const arrow = el("i", "gw-arrow");
     arrow.innerHTML = `<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 7.500h8V3l8 7-8 7v-4.500H2z" fill="currentColor"/></svg>`;
     e.append(arrow);
     g.names.push({ spots, el: e, arrow, first: 0.5 });
