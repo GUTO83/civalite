@@ -12,12 +12,12 @@ export const WET = new Set(["water", "coast"]);
 const DUSK = { grey: 0.55, light: 0.3 };   // dunklet: hur grått och hur mörkt
 const REALM = 0.36;   // hur mycket rikets färg täcker terrängen (Gustafs önskemål 2026-12-24)
 export const CAP = 8 * Math.PI / 180;   // så långt från polen slutar kartans sista rad; den fylls ut av rutorna där
-// Snurren: långsamma drag är lugna och exakta, snabba svep ger mer fart. När man släpper börjar klotet lite långsammare än fingret, tar fart och
+// Snurren: långsamma drag är lugna och exakta, snabba svep ger mer fart. När man släpper fortsätter klotet i fingrets fart, tar lite mer fart och
 // saktar mjukt in tills det stannar; ju hårdare svep, desto mer fart och längre snurr (Gustafs önskemål 2026-12-24)
 const CALM = 0.8, QUICK = 1.9, QUICK_AT = 900, TOP_SPEED = 5;   // rullning per fingerdrag, px/s för full fart, radianer/s
 const spinShape = (v, t) => {   // farten t sekunder efter släppet, som andel av farten v man släppte med
-  const hard = Math.min(1, v / 2.5), start = 1 - 0.3 * hard, peak = 1 + 0.6 * hard;
-  return (start + (peak - start) * (1 - Math.exp(-t / 0.16))) * Math.exp(-((t / (0.7 + 0.08 * v)) ** 1.6));
+  const hard = Math.min(1, v / 2.5), peak = 1 + 0.6 * hard;
+  return (1 + (peak - 1) * (1 - Math.exp(-t / 0.16))) * Math.exp(-((t / (0.7 + 0.08 * v)) ** 1.6));
 };
 
 const el = (tag, cls = "", text = "") => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
