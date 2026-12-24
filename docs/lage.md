@@ -1,20 +1,29 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-23, main på v0.838, regelversion 97. Pågående spel: WDSP på 97, UXAQ och RMNZ kvar på 92 tills Gustaf säger till (2026-12-23); KBDT raderat samma dag. TPQR raderat 2026-12-22 och 2FPR
+Senast: 2026-12-24, main på v0.838, regelversion 97. Pågående spel: WDSP på 97, UXAQ och RMNZ kvar på 92 tills Gustaf säger till (2026-12-23); KBDT raderat samma dag. TPQR raderat 2026-12-22 och 2FPR
 2026-12-21 (Gustafs beslut).
 
-## Börja här (överlämnat 2026-12-23)
+## Börja här (överlämnat 2026-12-24)
 Läs bara det här avsnittet; resten av filen är historik, sök i den (grep) vid behov. All kod ligger på main. Inget är påbörjat eller halvfärdigt.
 
-**Förra chatten** (v0.784–0.807, mest grafik; detaljer i docs/beslut/grafik.md, granssnitt.md, enheter.md och karta.md)
-- Boningens fönster: flikar med symboler, Enheter, minimera, Översikt med klickbara rader, byggnadernas korta texter, resurser som lediga/alla (v0.807).
-- Skuggor: fasta, även från stillastående enheter; inga under molnen. Gränslinjer: bakom träd och berg, på vattenytan.
-- Berg: fyra formationer som går in i varandra (mountains.js). Floder börjar i grottor på berg (vattenfall, bara nya kartor) och kullar. Floder i sjöarnas färg.
-- Mjuka övergångar mellan terräng (v0.804). Regelversion 92: berg ger +1 produktion.
-- Vald arbetare: vita brickor visar var den kan utvinna (v0.806), efter synpunkter från spelare.
+**Förra chatten** (v0.809–0.838; detaljer i docs/beslut/boningar.md, granssnitt.md, grafik.md och forskning.md)
+- Regler 93–97: enheter kostar ingen mat men boningen har ett enhetstak, handel mellan egna boningar (tar en runda att sätta igång), dyrare senare teknologier.
+  Handel och sammanknytning med sätet använder samma förbindelse (`connectedTiles`, `cityLinks`).
+- Handel: fliken i boningen och handelsöversikten med streckade linjer (tradewindow.js).
+- Välvd karta med horisont och runda isiga poler (bend.js), kan stängas av under kugghjulet. Kameran stannar vid polerna.
+- Jordgloben (globewindow.js): snurrar åt alla håll, tryck på en plats så glider kartan dit. Gustaf är nöjd med den: ändra inte utseendet när den lilla globen ändras.
+- Den lilla globen (miniglobe.js, v0.837): terrängen fotas av från den stora globen (`terrainPicture`), riken och dunkel målas ovanpå, inget solblänk. Han provade
+  många varianter och ångrade sig flera gånger; det här är den han pekade ut på en bild.
+- Knappar: mörka runda med tunn linje och löpande ljus (`shinerun`): ! och ?, timglaset när allt är gjort, forskningen när inget forskas.
+- Markerad enhet: pulserande starkt guldsken (v0.838).
 
-**Erbjudet i förra chatten, obesvarat**
-- Samma fasta mörkbruna färg i grottorna på berg och kullar, oberoende av solen (bergets är mörkare). Han sa att det ser tillräckligt bra ut: gör det bara om han ber om det.
+**Nästa steg, erbjudet men obesvarat**
+- Gustaf vill ha knappstilen med löpande ljus på alla knappar. Förslag på nästa: den lilla produktionsknappen vid en boning som inget bygger.
+- Nytt försök av sig självt och en knapp "Försök igen" när ett spel inte går att öppna (ett tappat mobilnät gav ett serverfel 2026-12-24).
+- Han ville ta bort en infosymbol vid konsumtion i översiktsvyn, men den hittades bara i fliken Mat: fråga vilken han menar.
+- Lyfta UXAQ och RMNZ från regelversion 92 till 97: bara när han säger till.
+
+**Äldre erbjudanden, obesvarade**
 - Dölja arbetarens brickor när kartans resursläge är på, annars syns symbolerna dubbelt.
 - Grenen `vattenfall` på GitHub har bara gamla varianter och kan raderas: fråga först.
 - Nedlagt av Gustaf som för komplext: floder högt uppe på kullar som de rinner igenom. Föreslå det inte igen.
@@ -48,11 +57,17 @@ Vila för arbetare, bosättare och sjöenheter (v0.809, docs/beslut/strid.md).
 - Provbilder: huvudlös Chrome finns (/usr/bin/google-chrome), se "Provbilder" nedan och tests/oppna-spel.mjs. Så gjordes de i förra chatten: kopiera index.html och src till /tmp, lägg
   `globalThis.VIEW = view;` efter `shown.pieces = pieces;` i kopians gameview.js, öppna ett påhittat spel med en kopia av oppna-spel.mjs (SPELROT = kopian), rikta med `VIEW.lookAt(x, z, avstånd)` och
   `VIEW.setOrbit({ azimuth, polar })` och ta skärmbild. Dunklet stängs av genom att byta `const dim = t => t >= 0` mot `const dim = t => false` i kopians terrain.js. Visa nu och förslag bredvid varandra.
+- Han tyckte att det tog för lång tid 2026-12-24: skicka en stillbild av förslagen först, och filma bara det han valt. Spara koden till varje förslag tills han har bestämt sig,
+  för han går gärna tillbaka till ett tidigare.
+- Säger han att något ska vara "som förut": visa en bild och fråga vilken version, innan du bygger.
 - Vänta på Actions med en gräns för hur länge, och visa vad som händer: han frågade om jag hakat upp mig när en väntan aldrig tog slut. Sidans bygge kan vara märkt med förra commiten.
 
 **Kamerareglagen på iPhone:** fungerar sedan v0.731 (Gustaf 2026-12-22).
 
 **Gustaf har inte sagt hur det blev**
+- v0.838 guldskenet runt markerad enhet, och v0.837 den lilla globen i spelet. Terrängen på den ritas om 1,2 s efter att nya rutor upptäckts (cirka 0,15 s på datorn): fråga om det
+  hackar till på iPhone. Hackar det: dela upp `buildWorld`, eller vänta tills turen är slut.
+- v0.834 källdammen där en flod börjar på en kulle: vald efter provbild, inte kommenterad i spelet.
 - v0.822 handelsöversikten med handeln som streckade linjer, dra och zooma. Dra och nypa är inte prövat på en riktig iPhone.
 - v0.820 lugnare fält och öken med långa sandåsar: vald efter provbild. Öknens rutor har cirka 30 % fler trianglar (`N` i `addDunes`), inte mätt på iPhone.
 - v0.798: hackandet när rutor upptäcks har upphört (Gustaf 2026-12-23). Efter det har v0.801–0.805 lagt till trianglar (berg, övergångar, floder): fråga om det fortfarande går mjukt på iPhone.
