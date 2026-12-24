@@ -9,6 +9,7 @@ export const COLOR = { water: 0x1f5a8c, coast: 0x3a9cc9, lake: 0x4fb0d6, field: 
 const HIGH = { water: 0, coast: 0, lake: 0.03, hill: 0.2, mountain: 0.26, ice: 0.12 }, LAND = 0.11, SAND = 0xe2d3a0; const UNKNOWN_HIGH = 0.24;   // i rutor
 export const UNKNOWN = 0xe3d5b4;
 export const WET = new Set(["water", "coast"]);
+const REALM = 0.36;   // hur mycket rikets färg täcker terrängen (Gustafs önskemål 2026-12-24)
 export const CAP = 8 * Math.PI / 180;   // så långt från polen slutar kartans sista rad; den fylls ut av rutorna där
 // Snurren: långsamma drag är lugna och exakta, snabba svep ger mer fart, och klotet rullar vidare när man släpper (Gustafs önskemål 2026-12-24)
 const CALM = 0.8, QUICK = 1.9, QUICK_AT = 900, TOP_SPEED = 5, GLIDE = 1.5;   // rullning per fingerdrag, px/s för full fart, radianer/s, inbromsning
@@ -41,7 +42,7 @@ function buildWorld(o) {
   const random = (i, k) => { const v = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v); };
   const paint = (hex, k = 1) => new THREE.Color(hex).multiplyScalar(k), toneOf = i => paint(known(i) ? COLOR[kind(i)] ?? 0x8fbf56 : UNKNOWN, kind(i) === "ice" ? 1 : 0.95 + 0.09 * random(i, 1));
   // ytorna: land (mjukt), hav (blänker), former (kantiga berg och band). Varje triangel minns sin ruta
-  const layer = () => ({ pos: [], nor: [], col: [], tile: [] }), land = layer(), sea = layer(), forms = layer();
+  const layer = () => ({ pos: [], nor: [], col: [], tile: [] }), land = layer(), sea = layer(), forms = layer(), realm = layer();   // realm: rikenas färg, genomskinlig ovanpå marken
   let now = 0;
   const push = (to, p, c, n) => { to.pos.push(...p); to.col.push(c.r, c.g, c.b); if (n) to.nor.push(n.x, n.y, n.z); };
   const soft = (to, a, b, c, ca, cb, cc) => { push(to, a, ca); push(to, b, cb); push(to, c, cc); to.tile.push(now); };
@@ -114,10 +115,12 @@ function buildWorld(o) {
         return { ...edge(i, near), x: k % 2 ? (x1 + x2) / 2 : x1, z: k % 2 ? (z1 + z2) / 2 : z1 };
       });
       const inner = rim.map((e, k) => ({ x: e.x * 0.6, z: e.z * 0.6, h: wet(i) ? 0 : h + (hilly ? 0.02 + 0.16 * rnd(k + 30) : 0.015 * (rnd(k + 30) - 0.5)), c: wet(i) ? paint(COLOR[t]) : tone.clone().multiplyScalar(0.96 + 0.09 * rnd(k + 50)) }));
+      const mine = owner.has(i) ? paint(colorOf(owner.get(i))) : null;
       const mid = pt(0, 0, h + (hilly ? 0.2 : 0)), P3 = e => pt(e.x, e.z, e.h), centre = wet(i) ? paint(COLOR[t]) : tone;
       for (let k = 0; k < 12; k++) {
         const a = inner[k], b = inner[(k + 1) % 12], c = rim[k], d = rim[(k + 1) % 12];
         soft(to, mid, P3(b), P3(a), centre, b.c, a.c);
+        if (mine) for (const f of [[mid, P3(b), P3(a)], [P3(a), P3(b), P3(d)], [P3(a), P3(d), P3(c)]]) soft(realm, ...f, mine, mine, mine);
         soft(to, P3(a), P3(b), P3(d), a.c, b.c, d.c); soft(to, P3(a), P3(d), P3(c), a.c, d.c, c.c);
       }
     }
@@ -181,13 +184,15 @@ function buildWorld(o) {
   };
   surface(land, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), false);
   surface(sea, new THREE.MeshPhongMaterial({ vertexColors: true, side: THREE.DoubleSide, shininess: 42, specular: 0x2b3c47 }), false);
+  // samma yta som marken, dragen ett uns mot betraktaren så att de inte slåss om djupet
+  surface(realm, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, transparent: true, opacity: REALM, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), false);
   surface(forms, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), true);
   // boningarna: några hus, och namnet på en etikett (placeNames)
   const names = [];
   for (const c of cities) {
     const i = grid.index(c.q, c.r), p = grid.pos(c.q, c.r), h = heightOf(i), sc = sizeAt(p.z);
-    names.push({ spot: { q: c.q, r: c.r }, name: c.name, color: colorOf(c.owner), at: new THREE.Vector3(...at(p.x, p.z - 0.5, h + 0.2)), first: c.owner === o.seat ? 0 : 1 });
-    for (let k = 0; k < 7; k++) { const a = k * 1.047 + 0.3, d = k ? 0.42 : 0, x = p.x + d * Math.cos(a) / sc, z = p.z + d * Math.sin(a); put("wall", x, z, h, 0.95 * sc, paint(0xcdb48a)); put("roof", x, z, h, 0.95 * sc, paint([0xb98a45, 0xc79a52, 0xa97a3b][k % 3])); }
+    names.push({ spot: { q: c.q, r: c.r }, name: c.name, color: colorOf(c.owner), at: new THREE.Vector3(...at(p.x, p.z, h)), lift: stood.has(i) ? 1.05 * sc : 0.7 * sc, first: c.owner === o.seat ? 0 : 1 });
+    for (let k = stood.has(i) ? 1 : 0; k < 7; k++) { const a = k * 1.047 + 0.3, d = k ? (stood.has(i) ? 0.58 : 0.42) : 0, x = p.x + d * Math.cos(a) / sc, z = p.z + d * Math.sin(a); put("wall", x, z, h, 0.95 * sc, paint(0xcdb48a)); put("roof", x, z, h, 0.95 * sc, paint([0xb98a45, 0xc79a52, 0xa97a3b][k % 3])); }
   }
   for (const [shape, list] of things) {
     const mesh = new THREE.InstancedMesh(SHAPES[shape](), new THREE.MeshLambertMaterial({ flatShading: ["pine", "pineTop", "crown", "roof", "floe"].includes(shape) }), list.length);
@@ -207,9 +212,9 @@ function buildWorld(o) {
       mesh.userData.spot = { q: u.q, r: u.r, unitId: u.id };
       unit.add(mesh);
     }
-    const x = p.x + (u.place ? u.place * 0.42 : cityTiles.has(i) ? 0.5 : 0) / sizeAt(p.z), z = p.z + (cityTiles.has(i) ? 0.45 : 0.1);
+    const x = p.x + (u.place ? u.place * 0.42 : 0) / sizeAt(p.z), z = p.z + (cityTiles.has(i) ? 0 : 0.1);   // i en boning: mitt bland husen
     unit.position.set(...at(x, z, heightOf(i) + 0.03));
-    unit.scale.setScalar((u.place ? 1.05 : 1.3) * sizeAt(p.z));
+    unit.scale.setScalar((u.place || cityTiles.has(i) ? 1.05 : 1.3) * sizeAt(p.z));
     units.push(unit); group.add(unit);
   }
   // atmosfären: ett tunt blått sken runt klotet
@@ -257,10 +262,10 @@ function faceUnits(units, turn) {
     }
   }
 }
-// Boningarnas namn: små etiketter ovanpå klotet. Döljs på baksidan, och när två krockar visas den egna eller den närmast mitten
+// Boningarnas namn: små etiketter ovanpå klotet, ovanför husen och den som står där (lift). Döljs på baksidan, och när två krockar visas den egna eller den närmast mitten
 function placeNames(g) {
-  const w = g.renderer.domElement.clientWidth, h = g.renderer.domElement.clientHeight, eye = g.camera.position, taken = [], v = new THREE.Vector3();
-  const list = g.names.map(n => { v.copy(n.at).project(g.camera); return { n, x: (v.x + 1) / 2 * w, y: (1 - v.y) / 2 * h, front: n.at.dot(eye) > g.world.R * n.at.length() * 1.12 }; });
+  const w = g.renderer.domElement.clientWidth, h = g.renderer.domElement.clientHeight, eye = g.camera.position, taken = [], v = new THREE.Vector3(), top = AY.clone().applyQuaternion(g.turn);
+  const list = g.names.map(n => { v.copy(n.at).addScaledVector(top, n.lift).project(g.camera); return { n, x: (v.x + 1) / 2 * w, y: (1 - v.y) / 2 * h, front: n.at.dot(eye) > g.world.R * n.at.length() * 1.12 }; });
   list.sort((a, b) => a.n.first - b.n.first || Math.hypot(a.x - w / 2, a.y - h / 2) - Math.hypot(b.x - w / 2, b.y - h / 2));
   for (const { n, x, y, front } of list) {
     n.wide ??= n.el.offsetWidth; n.high ??= n.el.offsetHeight;

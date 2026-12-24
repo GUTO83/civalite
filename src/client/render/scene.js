@@ -183,7 +183,7 @@ export function createScene(container, renderer) {
     let dx = x - controls.target.x;
     if (wrap) dx -= Math.round(dx / wrap.width) * wrap.width;
     const dz = z - controls.target.z;
-    trip = { dx, dz, k: 0, t: 0, time: Math.min(2.8, 1.2 + Math.hypot(dx, dz) * 0.06) };
+    trip = { dx, dz, k: 0, t: 0, time: Math.min(1.2, 0.55 + Math.hypot(dx, dz) * 0.025) };
   }
   function stepTrip(dt) {
     if (!trip) return;
