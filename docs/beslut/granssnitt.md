@@ -326,4 +326,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-24 (v0.844, efter provbilder), ersätter delar av ovan: prickarna är små runda brickor som flaggknapparna för diplomati (`cityCoins`: flagga, vit rand, kant i ägarens färg), alltid
   rättvända på skärmen. Linjerna är tunnare, följer flodens bågar och glider ihop där de möts. I Handel har linjen ingen pil; varje handel har ett märke vid varje boning med en pil inne i rutan åt det
   håll resursen går: röd ut från avsändaren, grön in till mottagaren. Märkena täcker inga boningar. Klotet följer fingret vid lugna drag och stannar när man släpper; bara ett svep
-  (`SWIPE`, 650 px/s) snurrar vidare, och ett tryck får glida 12 px (`TOUCH`) innan det blir ett drag.
+  (`SWIPE`, 650 px/s) snurrar vidare, och ett tryck får glida 10 px (`TOUCH`) innan det blir ett drag.
+- Gustafs felrapport 2026-12-24 (v0.846): klotet hackade när man vred på det. Klotet följer nu fingret mjukt (`FOLLOW`, 55 ms efter) i jämn takt (`PACE`) och glider i mål när man släpper, i stället för att
+  hoppa med varje händelse och tvärstanna. Hamnar och broar är en enda form (`bake`): 51 ritanrop per bild i stället för 289.

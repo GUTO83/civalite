@@ -19,7 +19,7 @@ export const CAP = 8 * Math.PI / 180;   // så långt från polen slutar kartans
 // Snurren: långsamma drag är lugna och exakta, snabba svep ger mer fart. När man släpper fortsätter klotet i fingrets fart, tar lite mer fart och
 // saktar mjukt in tills det stannar; ju hårdare svep, desto mer fart och längre snurr (Gustafs önskemål 2026-12-24)
 // Bara ett svep snurrar vidare; ett lugnt drag följer fingret och stannar där man släpper (Gustafs önskemål 2026-12-24, v0.844)
-const CALM = 0.7, QUICK = 1.4, QUICK_AT = 1200, TOP_SPEED = 4.6, SWIPE = 650, TOUCH = 12;   // rullning per fingerdrag, px/s för full fart, radianer/s, px/s som räknas som svep, px innan ett tryck blir ett drag
+const PACE = 0.85, FOLLOW = 0.055, THROW = 1.3, TOP_SPEED = 4.6, SWIPE = 650, TOUCH = 10;   // rullning per fingerdrag, s som klotet släpar efter fingret (tar bort ryck), svepets fart mot fingrets, radianer/s, px/s som räknas som svep, px innan ett tryck blir ett drag
 const spinShape = (v, t) => {   // farten t sekunder efter släppet, som andel av farten v man släppte med
   const hard = Math.min(1, v / 2.5), peak = 1 + 0.45 * hard;
   return (1 + (peak - 1) * (1 - Math.exp(-t / 0.16))) * Math.exp(-((t / (0.7 + 0.08 * v)) ** 1.6));
@@ -363,6 +363,27 @@ function cityCoins(dots, { at, heightOf }, sizeAt) {
     return coin;
   });
 }
+// Många små delar blir en enda form med färgerna i hörnen, så att de ritas i ett anrop (annars hackar klotet på telefonen)
+function bake(group) {
+  const parts = [];
+  group.updateMatrixWorld(true);
+  group.traverse(m => {
+    if (!m.isMesh) return;
+    const g = (m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone()).applyMatrix4(m.matrixWorld), n = g.attributes.position.count, { r, g: green, b } = m.material.color;
+    for (const name of Object.keys(g.attributes)) if (name !== "position") g.deleteAttribute(name);
+    g.computeVertexNormals();
+    g.setAttribute("color", new THREE.Float32BufferAttribute(Array.from({ length: n }, () => [r, green, b]).flat(), 3));
+    parts.push(g);
+  });
+  dispose(group);
+  const out = new THREE.Group();
+  if (!parts.length) return out;
+  const mesh = new THREE.Mesh(mergeGeometries(parts), new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+  for (const g of parts) g.dispose();
+  mesh.castShadow = mesh.receiveShadow = true;
+  out.add(mesh);
+  return out;
+}
 // Hamnar och broar (Gustafs önskemål 2026-12-24): syns i Sammanknytning och Handel. Bron är låg, så att linjen går över den
 const WOOD = [0xa9793f, 0x8a5f2e, 0xc79a5a], STONE = [0xb9b6ae, 0x8f8c85, 0xd3d0c8];
 function linkWorks(map, { grid, at, heightOf }, P, sizeAt, toward) {
@@ -409,7 +430,7 @@ function linkWorks(map, { grid, at, heightOf }, P, sizeAt, toward) {
       for (let k = 0; k < 4; k++) { const y = u => 0.27 + 0.09 * Math.sin(u / 4 * Math.PI), a = y(k), b = y(k + 1), rail = put(box(0.07, 0.055, 0.25), tone[1], x, (a + b) / 2, -0.345 + k * 0.23); rail.rotation.x = -Math.atan2(b - a, 0.23); }
     }
   }
-  return group;
+  return bake(group);
 }
 // lines: [{ points, color, opacity, still }]
 function dashedLines(lines, { land }) {
@@ -614,6 +635,11 @@ function draw() {
   else if (g.to) {   // på väg till en vridning: när rutan öppnas, eller Norr uppåt
     g.turn.slerp(g.to, 1 - Math.exp(-4.5 * dt));
     if (g.turn.angleTo(g.to) < 0.002) g.to = null;
+  } else if (g.dragX || g.dragY) {   // följer fingret, och glider mjukt i mål när man släpper
+    const part = 1 - Math.exp(-dt / FOLLOW), x = g.dragX * part, y = g.dragY * part;
+    roll(g.turn, AY, x); roll(g.turn, AX, y);
+    g.dragX -= x; g.dragY -= y;
+    if (Math.hypot(g.dragX, g.dragY) < 2e-4) g.dragX = g.dragY = 0;
   } else if (!g.fingers.size && (g.vx || g.vy)) {   // rullar vidare när man släpper
     const v = Math.hypot(g.vx, g.vy), k = spinShape(v, g.free += dt);
     roll(g.turn, AY, g.vx * k * dt); roll(g.turn, AX, g.vy * k * dt);
@@ -636,7 +662,7 @@ function draw() {
   placeNames(g);
   if (g.leaving?.done) return end();
   g.calm = false;
-  if (g.leaving || g.to || g.vx || g.vy) again();
+  if (g.leaving || g.to || g.vx || g.vy || g.dragX || g.dragY) again();
   else if (flowing) { clearTimeout(g.pulse); g.pulse = setTimeout(() => { if (globe !== g || g.timer) return; again(); g.calm = true; }, 25); }
 }
 const again = () => { if (!globe) return; globe.calm = false; if (!globe.timer) globe.timer = requestAnimationFrame(draw); };
@@ -669,7 +695,7 @@ export function openGlobe(root, o) {
   const box = el("div", "tw-box gw-box"), head = el("div", "tw-head"), close = el("button", "cw-close", "×"), stage = el("div", "gw-stage"), north = el("button", "gw-north", "Norr uppåt");
   north.type = "button";
   north.hidden = true;
-  north.addEventListener("click", () => { globe.to = northUp(globe.turn); globe.vx = globe.vy = 0; globe.time = performance.now(); again(); });
+  north.addEventListener("click", () => { globe.to = northUp(globe.turn); globe.vx = globe.vy = globe.dragX = globe.dragY = 0; globe.time = performance.now(); again(); });
   box.setAttribute("role", "dialog");
   box.setAttribute("aria-label", "Den kända världen");
   close.type = "button";
@@ -705,7 +731,7 @@ export function openGlobe(root, o) {
   Object.assign(sun.shadow.camera, { left: -world.R * 1.2, right: world.R * 1.2, top: world.R * 1.2, bottom: -world.R * 1.2, near: 1, far: world.R * 9 });
   scene.add(world.group, sun, new THREE.HemisphereLight(0xdfeeff, 0x4a5a6a, 1.25));
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  globe = { root, renderer, scene, camera, sun, world, north, unitKey, map: o.map, cities: o.cities, turn: to.clone(), to: null, dist: 1, far: 5, vx: 0, vy: 0, free: 0, time: performance.now(), fingers: new Map(), moved: 0, timer: null, modes, still, mode: "world", trade: o.trade };
+  globe = { root, renderer, scene, camera, sun, world, north, unitKey, map: o.map, cities: o.cities, turn: to.clone(), to: null, dist: 1, far: 5, vx: 0, vy: 0, free: 0, time: performance.now(), fingers: new Map(), moved: 0, dragX: 0, dragY: 0, timer: null, modes, still, mode: "world", trade: o.trade };
   if (!still) { roll(globe.turn, AY, -1.6); globe.to = to; }   // snurrar fram till det egna sätet
   const g = globe;
   g.tags = el("div", "gw-names"); g.box = box;
@@ -719,7 +745,7 @@ export function openGlobe(root, o) {
     if (e.isPrimary) { g.fingers.clear(); g.moved = 0; }
     if (g.fingers.size > 1) return;
     g.fingers.set(e.pointerId, { x: e.clientX, y: e.clientY, t: e.timeStamp });
-    g.to = null; g.vx = g.vy = 0;
+    g.to = null; g.vx = g.vy = g.dragX = g.dragY = 0;
     try { stage.setPointerCapture(e.pointerId); } catch {}
   });
   stage.addEventListener("pointermove", e => {
@@ -736,9 +762,9 @@ export function openGlobe(root, o) {
     if (g.moved < TOUCH) return;
     // radianer per px där klotet är närmast; snabba drag rullar längre än fingret
     g.speed = 0.6 * (g.speed ?? 0) + 0.4 * Math.hypot(dx, dy) / dt;
-    const pace = CALM + (QUICK - CALM) * Math.min(1, g.speed / QUICK_AT);
-    const k = pace * 2 * Math.tan(g.camera.fov * Math.PI / 360) * (g.dist * g.far - 1) / g.renderer.domElement.clientHeight;
-    roll(g.turn, AY, -dx * k); roll(g.turn, AX, -dy * k);
+    const k = PACE * 2 * Math.tan(g.camera.fov * Math.PI / 360) * (g.dist * g.far - 1) / g.renderer.domElement.clientHeight;
+    if (!g.dragX && !g.dragY) g.time = performance.now() - 16;   // från stillastående: ingen lång första bild
+    g.dragX -= dx * k; g.dragY -= dy * k;   // draw rullar klotet dit, mjukt
     g.vx = 0.6 * g.vx - 0.4 * dx * k / dt; g.vy = 0.6 * g.vy - 0.4 * dy * k / dt; g.last = e.timeStamp;
     const fast = Math.hypot(g.vx, g.vy);
     if (fast > TOP_SPEED) { g.vx *= TOP_SPEED / fast; g.vy *= TOP_SPEED / fast; }
@@ -747,6 +773,7 @@ export function openGlobe(root, o) {
   for (const type of ["pointerup", "pointercancel"]) stage.addEventListener(type, e => {
     if (!g.fingers.delete(e.pointerId)) return;
     if (e.timeStamp - (g.last ?? 0) > 80 || g.fingers.size || type === "pointercancel" || !(g.speed >= SWIPE)) g.vx = g.vy = 0;   // höll still innan man släppte, eller drog lugnt
+    else { g.vx *= THROW; g.vy *= THROW; g.dragX = g.dragY = 0; }   // svepet tar över
     g.time = performance.now();
     g.speed = g.free = 0;
     again();
@@ -772,7 +799,7 @@ export function leaveGlobe({ small, spot, done }) {
   if (!globe) return done();
   const g = globe;
   g.leaving = { small, spot, tell: done, start: performance.now(), turn: g.turn.clone(), dist: Math.max(g.dist, 1.02 / g.far), done: false };
-  g.to = null; g.fingers.clear(); g.vx = g.vy = 0;
+  g.to = null; g.fingers.clear(); g.vx = g.vy = g.dragX = g.dragY = 0;
   g.box.classList.add("leaving");
   g.renderer.setPixelRatio(Math.min(1.5, devicePixelRatio));   // spelplanen ritas samtidigt
   size();
