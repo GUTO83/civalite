@@ -58,15 +58,18 @@ function paint({ map, cities, colorOf }) {
   tex = c.getImageData(0, 0, TEX_W, TEX_H).data;
 }
 
-// Per bildpunkt på klotet: var den ligger på duken, riktningen på klotet och täckningen. Räknas ut en gång.
-// Inga skuggor, inget solblänk och ingen kantlinje (Gustafs önskemål 2026-12-24)
+// Per bildpunkt på klotet: var den ligger på duken, riktningen på klotet, täckningen, ljuset och skenet i kanten. Räknas ut en gång.
+// Rundad skuggning, men inget solblänk och ingen kantlinje (Gustafs önskemål 2026-12-24)
+const SKY = [170, 220, 255];
 function shape() {
-  const list = [], R = SIZE / 2 - 0.5;
+  const list = [], R = SIZE / 2 - 0.5, L = [-0.5, 0.62, 0.6], len = Math.hypot(...L);
   for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) {
     const px = x + 0.5 - SIZE / 2, py = SIZE / 2 - y - 0.5, r = Math.hypot(px, py), a = Math.max(0, Math.min(1, R - r + 0.5));
     if (!a) continue;
     const u = px / R, v = py / R;
-    list.push((y * SIZE + x) * 4, u, v, Math.sqrt(Math.max(0, 1 - u * u - v * v)), a * 255);
+    const w = Math.sqrt(Math.max(0, 1 - u * u - v * v)), e = r / R;
+    const light = 0.4 + 0.78 * Math.max(0, (u * L[0] + v * L[1] + w * L[2]) / len), rim = 0.45 * Math.max(0, (e - 0.86) / 0.14) ** 2 * Math.max(0, 0.35 + 0.65 * (v - u) / 1.4);
+    list.push((y * SIZE + x) * 4, u, v, w, a * 255, light, rim);
   }
   shade = Float32Array.from(list);
 }
@@ -87,13 +90,14 @@ export function drawMiniGlobe(canvas, o, { x, z, azimuth }) {
   const E = [cl, 0, -sl], N = [-sb * sl, cb, -sb * cl], F = [cb * sl, sb, cb * cl];
   const X = [0, 1, 2].map(i => E[i] * ca + N[i] * sa), Y = [0, 1, 2].map(i => N[i] * ca - E[i] * sa);
   const low = TEX_W * 4, [x0x, x1x, x2x] = X, [y0y, y1y, y2y] = Y, [f0, f1, f2] = F;
-  for (let n = 0; n < shade.length; n += 5) {
-    const at = shade[n], u = shade[n + 1], v = shade[n + 2], w = shade[n + 3];
+  for (let n = 0; n < shade.length; n += 7) {
+    const at = shade[n], u = shade[n + 1], v = shade[n + 2], w = shade[n + 3], light = shade[n + 5], rim = shade[n + 6];
     const a = x0x * u + y0y * v + f0 * w, b = x1x * u + y1y * v + f1 * w, d = x2x * u + y2y * v + f2 * w;
     const tx = (Math.atan2(a, d) / (2 * Math.PI) + 0.5) * TEX_W - 0.5, ty = Math.max(0, Math.min(TEX_H - 1.001, (0.5 - Math.asin(Math.max(-1, Math.min(1, b))) / SPAN) * TEX_H - 0.5));
     const left = Math.floor(tx), top = Math.floor(ty), fx = tx - left, fy = ty - top, l = (left + TEX_W) % TEX_W, p = (top * TEX_W + l) * 4, q = (top * TEX_W + (l + 1) % TEX_W) * 4;
     for (let i = 0; i < 3; i++) {
-      out[at + i] = (tex[p + i] * (1 - fx) + tex[q + i] * fx) * (1 - fy) + (tex[p + low + i] * (1 - fx) + tex[q + low + i] * fx) * fy;
+      const s = ((tex[p + i] * (1 - fx) + tex[q + i] * fx) * (1 - fy) + (tex[p + low + i] * (1 - fx) + tex[q + low + i] * fx) * fy) * light;
+      out[at + i] = s + (SKY[i] - s) * rim;
     }
     out[at + 3] = shade[n + 4];
   }
