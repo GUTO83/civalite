@@ -1226,8 +1226,7 @@ function drawHud() {
   $("globeBtn").hidden = game.status !== "active" || !!replaying || !round;
   $("replayAgain").classList.toggle("beside", !$("globeBtn").hidden);
   if (globeOpen && round && !replaying) {
-    openGlobe($("globeWindow"), { map: pv.map, visible: pv.visible, cities: pv.cities, units: globeUnits(pv), world: pv, colorOf, seat, trade: trading ? tradeOverview(pv, seat, pv.techs ?? []) : null, focus: view.controls.target, onPick: goFromGlobe,
-      onCity: id => { openCityProduction(pv.cities.find(c => c.id === id), true); cityTab = "trade"; drawHud(); }, onClose: closeGlobeWindow });
+    openGlobe($("globeWindow"), { map: pv.map, visible: pv.visible, cities: pv.cities, units: globeUnits(pv), world: pv, colorOf, seat, trade: trading ? tradeOverview(pv, seat, pv.techs ?? []) : null, focus: view.controls.target, onPick: goFromGlobe, onClose: closeGlobeWindow });
     view.setPaused(true);
   } else { closeGlobe(); view.setPaused(false); }
   if (researchOpen && !replaying) {

@@ -318,7 +318,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   boningar utan förbindelse röd etikett och ingen linje. Går vägen genom outforskat ritas den biten rak. Raka linjer valdes bort. Strecken ritas i 30 bilder/s utan att skuggorna räknas om.
 - Handel på jordgloben (Gustafs önskemål och val efter provbild 2026-12-24, v0.840): tredje läget (från regelversion 94, trades.js och `tradeLinesOn`). En streckad linje per avsändare och
   mottagare längs den verkliga vägen, med pil vid mottagaren och resurserna på linjen; delar flera samma väg ligger de bredvid varandra, till höger i sin riktning. Rött: står still, blekt: på väg;
-  finns ingen väg längre går linjen rakt. Etiketterna visar boningens resurser (lediga/alla). Märken som inte får plats döljs tills man zoomar. Tryck på en egen boning öppnar dess flik Handel.
+  finns ingen väg längre går linjen rakt. Etiketterna visar boningens resurser (lediga/alla). Märken som inte får plats döljs tills man zoomar.
   Knappen Handel på spelplanen och den gamla handelsöversikten (v0.821–0.822, tradewindow.js) är borttagna. Raka linjer valdes bort.
 - Gustafs önskemål 2026-12-24 (v0.843, efter provbild): boningarna på jordgloben är mörka runda prickar över det mesta av rutan i alla lägen (`cityDots`), inga hus. De streckade linjerna ligger tätt mot
   marken och följer dess form (`groundHeight`); träd i vägen för en linje döljs i det läget (`clearTrees`). I Sammanknytning och Handel syns kända hamnar (brygga och segelbåt) och broar (trä brun, sten grå;
@@ -331,3 +331,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   hoppa med varje händelse och tvärstanna. Hamnar och broar är en enda form (`bake`): 51 ritanrop per bild i stället för 289.
 - Gustafs önskemål och val efter provbild 2026-12-24 (v0.847), ersätter ovan: i Handel har varje linje ett enda märke, mitt på linjen, med en svart pil åt det håll resursen går (röd och grön pil togs bort).
   Vattenrutorna på det stora klotet är riktiga sexkanter som på spelplanen; de indragna, mjuka kusterna finns bara kvar på den lilla globen.
+- Gustafs önskemål 2026-12-24 (v0.848): i Sammanknytning och Handel gör ett tryck på klotet ingenting; bara i Världen kommer man till platsen på spelplanen. Gäller även egna boningar.

@@ -680,7 +680,7 @@ function size() {
 }
 
 /** Öppnar jordgloben, eller uppdaterar den om den redan är öppen.
- * @param {object} o { world (spelarens vy, till linjerna), trade (tradeOverview i trades.js, null utan handel), onCity(boning: öppna dess flik Handel), map, visible (rutorna man ser just nu), cities (alla kända), units (globeUnits i gameview.js), colorOf(säte), seat (den som tittar), focus ({ x, z }: platsen som vänds framåt), onPick(ruta), onClose } */
+ * @param {object} o { world (spelarens vy, till linjerna), trade (tradeOverview i trades.js, null utan handel), map, visible (rutorna man ser just nu), cities (alla kända), units (globeUnits i gameview.js), colorOf(säte), seat (den som tittar), focus ({ x, z }: platsen som vänds framåt), onPick(ruta), onClose } */
 export function openGlobe(root, o) {
   if (globe?.leaving) end();
   const unitKey = (o.units ?? []).map(u => u.key).join("|");
@@ -779,16 +779,15 @@ export function openGlobe(root, o) {
     g.speed = g.free = 0;
     again();
     if (type !== "pointerup" || g.moved >= TOUCH || g.fingers.size) return;
+    if (g.mode !== "world") return;   // i Sammanknytning och Handel gör ett tryck ingenting (Gustafs önskemål 2026-12-24)
     // ett tryck: dit på kartan
     const b = stage.getBoundingClientRect(), tx = e.clientX - b.left, ty = e.clientY - b.top;
     const named = g.names.find(n => n.box && tx > n.box[0] - 6 && tx < n.box[2] + 6 && ty > n.box[1] - 6 && ty < n.box[3] + 6);
-    // i Handel öppnar en egen boning sin flik Handel, annars går kartan till platsen
-    const go = spot => { const own = g.mode === "trade" && g.names.find(n => n.own && n.spot.q === spot.q && n.spot.r === spot.r); if (own) o.onCity?.(own.id); else o.onPick?.(spot); };
-    if (named) { if (named.spot) go(named.spot); return; }
+    if (named) { o.onPick?.(named.spot); return; }
     const ray = new THREE.Raycaster();
     ray.setFromCamera(new THREE.Vector2((e.clientX - b.left) / b.width * 2 - 1, 1 - (e.clientY - b.top) / b.height * 2), g.camera);
-    const hit = ray.intersectObjects(g.mode === "world" ? [...g.world.pick, ...g.world.unitPick] : g.world.pick, false)[0];
-    if (hit) go(g.world.spotAt(hit));
+    const hit = ray.intersectObjects([...g.world.pick, ...g.world.unitPick], false)[0];
+    if (hit) o.onPick?.(g.world.spotAt(hit));
   });
   stage.addEventListener("wheel", e => { e.preventDefault(); zoom(Math.exp(Math.max(-60, Math.min(60, e.deltaY)) * 0.003)); }, { passive: false });
   addEventListener("resize", size);
