@@ -6,24 +6,25 @@ Senast: 2026-12-24, main på v0.855, regelversion 97. Pågående spel: WDSP och 
 ## Börja här (överlämnat 2026-12-24)
 Läs bara det här avsnittet; resten av filen är historik, sök i den (grep) vid behov. All kod ligger på main. Inget är påbörjat eller halvfärdigt.
 
-**Förra chatten** (v0.809–0.838; detaljer i docs/beslut/boningar.md, granssnitt.md, grafik.md och forskning.md)
-- Regler 93–97: enheter kostar ingen mat men boningen har ett enhetstak, handel mellan egna boningar (tar en runda att sätta igång), dyrare senare teknologier.
-  Handel och sammanknytning med sätet använder samma förbindelse (`connectedTiles`, `cityLinks`).
-- Handel: fliken i boningen och läget Handel på jordgloben (trades.js, v0.840; den gamla översikten är borttagen).
-- Välvd karta med horisont och runda isiga poler (bend.js), kan stängas av under kugghjulet. Kameran stannar vid polerna.
-- Jordgloben (globewindow.js): snurrar åt alla håll, tryck på en plats så glider kartan dit. Gustaf är nöjd med den: ändra inte utseendet när den lilla globen ändras.
-- Den lilla globen (miniglobe.js, v0.837): terrängen fotas av från den stora globen (`terrainPicture`), riken och dunkel målas ovanpå, inget solblänk. Han provade
-  många varianter och ångrade sig flera gånger; det här är den han pekade ut på en bild.
-- Knappar: mörka runda med tunn linje och löpande ljus (`shinerun`): ! och ?, timglaset när allt är gjort, forskningen när inget forskas.
-- Markerad enhet: pulserande starkt guldsken (v0.838).
+**Förra chatten** (v0.839–0.855, 2026-12-24; detaljer i docs/beslut/granssnitt.md, boningar.md, grafik.md och spel.md)
+- Jordgloben (globewindow.js) har tre lägen: Världen | Sammanknytning | Handel, från första boningen. Boningarna är flaggbrickor som diplomatiknapparna (`cityCoins`), vattnet sexkanter.
+  Sammanknytning: linjer längs den verkliga vägen till sätet (`homeRoutes` i game.js), röd etikett utan förbindelse. Handel: en linje per handel med resursen och en svart pil (trades.js).
+  Första trycket på en egen boning får dess linjer att lysa (`pickCity`), nästa öppnar fönstret. Hamnar och broar syns i de två lägena (`linkWorks`).
+- Handelsknappen på spelplanen och den gamla handelsöversikten (tradewindow.js) är borttagna.
+- Klotet följer fingret mjukt och snurrar vidare bara efter ett svep. Hamnar och broar slås ihop till en form (`bake`): många små delar gav 289 ritanrop per bild och hackade.
+- Markerad terrängruta: samma guldsken som en markerad enhet, följer marken (`makeTileGlow`, `tileSurface`).
+- Frågetecknet och ringen runt timglaset räknar inte förskansade eller vilande enheter.
+- Boningens fönster: "varav" med en rad per del i Mat och Produktion, även det andra boningar skickar (`foodSources`, `productionSources`).
+- Lobbyn: egen lista över civilisationer (civpicker.js) och flaggor. RMNZ lyft till regelversion 97.
 
 **Nästa steg, erbjudet men obesvarat**
+- Raden under rubriken på jordgloben följer läget: "1 boning saknar förbindelse" i Sammanknytning, "6 handelsvägar, 1 står still" i Handel (nu alltid andelen utforskat). Erbjudet flera gånger.
 - Gustaf vill ha knappstilen med löpande ljus på alla knappar. Förslag på nästa: den lilla produktionsknappen vid en boning som inget bygger.
 - Nytt försök av sig självt och en knapp "Försök igen" när ett spel inte går att öppna (ett tappat mobilnät gav ett serverfel 2026-12-24).
 - Han ville ta bort en infosymbol vid konsumtion i översiktsvyn, men den hittades bara i fliken Mat: fråga vilken han menar.
 - Lyfta UXAQ från regelversion 92 till 97: bara när han säger till. Räkna först på en kopia (enhetstaket, erorna, kostnaderna), som för RMNZ.
-
-- Fälten: han såg fyra förslag 2026-12-24 (böljande kullar, högt gräs, blomsteräng, böljande äng) och lade det åt sidan "så länge". Ta inte upp det självmant.
+- Fälten: han såg fyra förslag 2026-12-24 (böljande kullar, högt gräs med skuggad kant, blomsterstråk, böljande äng med blommor och buskar) och lade det åt sidan "så länge". Ta inte upp det
+  självmant. Koden är inte sparad i repot: höjden kom från `softNoise` i `addField`, med ljus och skugga efter lutningen som i öknen, platt mot annan mark, floder och byggnader.
 
 **Äldre erbjudanden, obesvarade**
 - Dölja arbetarens brickor när kartans resursläge är på, annars syns symbolerna dubbelt.
@@ -53,7 +54,7 @@ Vila för arbetare, bosättare och sjöenheter (v0.809, docs/beslut/strid.md).
 - Symboler till teknologier: visa 3–4 förslag i en bild, stort och i 26 px på mörk bakgrund, och vänta på hans val.
 
 **Så arbetar Gustaf** (utöver CLAUDE.md)
-- En chatt per område: småsaker i samma område tas i samma chatt, ny chatt vid byte av område. Förra chatten: grafik (berg, floder, skuggor) och boningens fönster.
+- En chatt per område: småsaker i samma område tas i samma chatt, ny chatt vid byte av område. Förra chatten: jordgloben, boningens fönster och lobbyn.
 - Utseende: han väljer gärna bland förslag. Först korta förslag i text, sedan provbilder av alternativen i en samlad bild med rubriker
   (provritat i en kopia utanför repot, spelet ändras först när han valt).
 - Provbilder: huvudlös Chrome finns (/usr/bin/google-chrome), se "Provbilder" nedan och tests/oppna-spel.mjs. Så gjordes de i förra chatten: kopiera index.html och src till /tmp, lägg
@@ -61,15 +62,17 @@ Vila för arbetare, bosättare och sjöenheter (v0.809, docs/beslut/strid.md).
   `VIEW.setOrbit({ azimuth, polar })` och ta skärmbild. Dunklet stängs av genom att byta `const dim = t => t >= 0` mot `const dim = t => false` i kopians terrain.js. Visa nu och förslag bredvid varandra.
 - Han tyckte att det tog för lång tid 2026-12-24: skicka en stillbild av förslagen först, och filma bara det han valt. Spara koden till varje förslag tills han har bestämt sig,
   för han går gärna tillbaka till ett tidigare.
+- Han skickar ofta nya önskemål medan man arbetar: gör klart, och ta med det nya i samma provbild om det hör ihop. Han svarar kort ("A", "ja"): läs det som ett ja till hela förslaget.
+- Provbild av jordgloben: anropa `openGlobe` direkt med en påhittad `playerView` och byt läge med `.gw-modes [data-mode=…]`. Prova tryck med `page.touchscreen.tap` (hasTouch): samma tryck
+  kan gå igenom till ett fönster som öppnas under fingret (rättat i `cityFromGlobe`).
 - Säger han att något ska vara "som förut": visa en bild och fråga vilken version, innan du bygger.
 - Vänta på Actions med en gräns för hur länge, och visa vad som händer: han frågade om jag hakat upp mig när en väntan aldrig tog slut. Sidans bygge kan vara märkt med förra commiten.
 
 **Kamerareglagen på iPhone:** fungerar sedan v0.731 (Gustaf 2026-12-22).
 
 **Gustaf har inte sagt hur det blev**
-- v0.853 egen lista över civilisationer i lobbyn: vald efter provbild, inte provad av Claude i en riktig lobby.
 - v0.852 markerad boning på jordgloben (lysande linjer, andra trycket öppnar fönstret): vald efter provbild, inte kommenterad i spelet.
-- v0.845 guldskenet runt en markerad terrängruta: vald efter provbild, inte kommenterad i spelet.
+- v0.851 "varav" på egna rader i Mat och Produktion, och v0.845 guldskenet runt en markerad terrängruta: inte kommenterade i spelet.
 - v0.843–0.844 jordgloben: flaggbrickor för boningar, tunna linjer mot marken, hamnar och broar, svart pil på handelns märken och sexkantigt vatten (v0.847): valda efter provbild, inte kommenterade i spelet.
 - v0.844 klotet snurrar bara efter ett svep: känslan (`SWIPE`, `PACE`, `FOLLOW`, `TOUCH`, ändrat i v0.846 för att det hackade) är inte prövad på en riktig iPhone.
 - v0.840 Handel på jordgloben: vald efter provbild, inte kommenterad i spelet. Fråga om det blir för trångt nära sätet.
@@ -105,6 +108,17 @@ civ-egna utseenden, sedan egna enheter och byggnader); mjukare stigar mellan hyd
 
 **Ändras inte tills vidare, ta inte upp igen** (Gustaf 2026-12-22): hamnar i instängda polarvikar, nattdrag i snittet, 
 animationer på terrängrutor, notiserna på iPhone, gulare hud för östasien (nidbild).
+
+### Gjort 2026-12-23–24 (v0.809–0.838; detaljer i docs/beslut/)
+- Regler 93–97: enheter kostar ingen mat men boningen har ett enhetstak, handel mellan egna boningar (tar en runda att sätta igång), dyrare senare teknologier.
+  Handel och sammanknytning med sätet använder samma förbindelse (`connectedTiles`, `cityLinks`).
+- Handel: fliken i boningen och läget Handel på jordgloben (trades.js, v0.840; den gamla översikten är borttagen).
+- Välvd karta med horisont och runda isiga poler (bend.js), kan stängas av under kugghjulet. Kameran stannar vid polerna.
+- Jordgloben (globewindow.js): snurrar åt alla håll, tryck på en plats så glider kartan dit. Gustaf är nöjd med den: ändra inte utseendet när den lilla globen ändras.
+- Den lilla globen (miniglobe.js, v0.837): terrängen fotas av från den stora globen (`terrainPicture`), riken och dunkel målas ovanpå, inget solblänk. Han provade
+  många varianter och ångrade sig flera gånger; det här är den han pekade ut på en bild.
+- Knappar: mörka runda med tunn linje och löpande ljus (`shinerun`): ! och ?, timglaset när allt är gjort, forskningen när inget forskas.
+- Markerad enhet: pulserande starkt guldsken (v0.838).
 
 ### Gjort 2026-12-22 (v0.714–0.760; detaljer i docs/beslut/)
 - v0.758 (regelversion 91): teknologin Trebuchet i medeltiden, utan effekt än; gren Belägring → Katapulter → Trebuchet → Kanoner (forskning.md).
