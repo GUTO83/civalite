@@ -9,6 +9,7 @@ export const COLOR = { water: 0x1f5a8c, coast: 0x3a9cc9, lake: 0x4fb0d6, field: 
 const HIGH = { water: 0, coast: 0, lake: 0.03, hill: 0.2, mountain: 0.26, ice: 0.12 }, LAND = 0.11, SAND = 0xe2d3a0; const UNKNOWN_HIGH = 0.24;   // i rutor
 export const UNKNOWN = 0xe3d5b4;
 export const WET = new Set(["water", "coast"]);
+const DUSK = { grey: 0.55, light: 0.3 };   // dunklet: hur grått och hur mörkt
 const REALM = 0.36;   // hur mycket rikets färg täcker terrängen (Gustafs önskemål 2026-12-24)
 export const CAP = 8 * Math.PI / 180;   // så långt från polen slutar kartans sista rad; den fylls ut av rutorna där
 // Snurren: långsamma drag är lugna och exakta, snabba svep ger mer fart, och klotet rullar vidare när man släpper (Gustafs önskemål 2026-12-24)
@@ -40,7 +41,11 @@ function buildWorld(o) {
   const kind = i => map.terrain[i], known = i => kind(i) != null, wet = i => WET.has(kind(i)), heightOf = i => (known(i) ? HIGH[kind(i)] ?? LAND : UNKNOWN_HIGH);
   const sizeAt = z => Math.max(0.35, Math.min(0.95, Math.cos(P.lat(z)) * 1.02));   // rutorna smalnar mot polerna: träd och berg också
   const random = (i, k) => { const v = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v); };
-  const paint = (hex, k = 1) => new THREE.Color(hex).multiplyScalar(k), toneOf = i => paint(known(i) ? COLOR[kind(i)] ?? 0x8fbf56 : UNKNOWN, kind(i) === "ice" ? 1 : 0.95 + 0.09 * random(i, 1));
+  // rutor man känner till men inte ser just nu ligger i dunkel, som på spelplanen (Gustafs önskemål 2026-12-24). Is är alltid ljus
+  const seen = o.visible ? new Set(o.visible) : null, dark = i => !!seen && known(i) && kind(i) !== "ice" && !seen.has(i);
+  const clear = (hex, k = 1) => new THREE.Color(hex).multiplyScalar(k);
+  const paintAt = (i, hex, k = 1) => { const c = clear(hex, k); if (dark(i)) { const grey = c.r * 0.3 + c.g * 0.59 + c.b * 0.11; c.lerp(new THREE.Color(grey, grey, grey), DUSK.grey).multiplyScalar(DUSK.light); } return c; };
+  const toneOf = i => paintAt(i, known(i) ? COLOR[kind(i)] ?? 0x8fbf56 : UNKNOWN, kind(i) === "ice" ? 1 : 0.95 + 0.09 * random(i, 1));
   // ytorna: land (mjukt), hav (blänker), former (kantiga berg och band). Varje triangel minns sin ruta
   const layer = () => ({ pos: [], nor: [], col: [], tile: [] }), land = layer(), sea = layer(), forms = layer(), realm = layer();   // realm: rikenas färg, genomskinlig ovanpå marken
   let now = 0;
@@ -71,10 +76,11 @@ function buildWorld(o) {
   const toward = (p, j) => { const q = place(j), dx = q.x - p.x; return { dx: dx - Math.round(dx / grid.wrapWidth) * grid.wrapWidth, dz: q.z - p.z }; };
   // En punkt på rutans kant hör till flera rutor: samma färg och höjd för alla, så att övergångarna blir mjuka. Mot vatten: strand
   const edge = (i, near) => {
+    const paint = (hex, k) => paintAt(i, hex, k);
     const all = [i, ...near].filter(known), dry = all.filter(j => !wet(j));
     if (wet(i)) {
       const blue = all.filter(wet), c = new THREE.Color(0);
-      for (const j of blue) c.add(paint(COLOR[kind(j)]));
+      for (const j of blue) c.add(paintAt(j, COLOR[kind(j)]));
       c.multiplyScalar(1 / blue.length);
       return { h: 0, c: dry.length ? c.lerp(paint(0x7fd0df), 0.55) : c };
     }
@@ -86,6 +92,7 @@ function buildWorld(o) {
   };
   for (let i = 0; i < grid.count; i++) {
     now = i;
+    const paint = (hex, k) => paintAt(i, hex, k);
     const t = kind(i), p = place(i), h = heightOf(i), sc = sizeAt(p.z), rnd = k => random(i, k), tone = toneOf(i), to = wet(i) ? sea : land;
     const side = new Array(6).fill(null);   // grannen åt varje håll; sida k ligger mellan hörn k och k + 1
     for (const { j } of grid.neighbors(i)) { const { dx, dz } = toward(p, j); side[((Math.round(Math.atan2(dx, -dz) / (Math.PI / 3) - 0.5) % 6) + 6) % 6] = j; }
@@ -168,7 +175,7 @@ function buildWorld(o) {
       if (j == null) continue;
       const [x1, z1] = shore(k), [x2, z2] = shore(k + 1);
       if (wet(i) && known(j) && !wet(j)) ribbon([0, 0.5, 1].map(u => [p.x + (x1 + (x2 - x1) * u) * 0.94, p.z + (z1 + (z2 - z1) * u) * 0.94, 0.02]), 0.035, paint(0xe6f6f8));   // bränningen
-      if (owner.has(i) && owner.get(j) !== owner.get(i)) { const up = heightTo(j, 0.9) + 0.045; ribbon([-0.07, 0.5, 1.07].map(u => [p.x + (x1 + (x2 - x1) * u) * 0.9, p.z + (z1 + (z2 - z1) * u) * 0.9, up]), 0.07, paint(colorOf(owner.get(i)))); }
+      if (owner.has(i) && owner.get(j) !== owner.get(i)) { const up = heightTo(j, 0.9) + 0.045; ribbon([-0.07, 0.5, 1.07].map(u => [p.x + (x1 + (x2 - x1) * u) * 0.9, p.z + (z1 + (z2 - z1) * u) * 0.9, up]), 0.07, clear(colorOf(owner.get(i)))); }
     }
   }
   const group = new THREE.Group(), pick = [];
@@ -191,6 +198,7 @@ function buildWorld(o) {
   const names = [];
   for (const c of cities) {
     const i = grid.index(c.q, c.r), p = grid.pos(c.q, c.r), h = heightOf(i), sc = sizeAt(p.z);
+    const paint = (hex, k) => paintAt(i, hex, k);
     names.push({ spot: { q: c.q, r: c.r }, name: c.name, color: colorOf(c.owner), at: new THREE.Vector3(...at(p.x, p.z, h)), lift: stood.has(i) ? 1.05 * sc : 0.7 * sc, first: c.owner === o.seat ? 0 : 1 });
     for (let k = stood.has(i) ? 1 : 0; k < 7; k++) { const a = k * 1.047 + 0.3, d = k ? (stood.has(i) ? 0.58 : 0.42) : 0, x = p.x + d * Math.cos(a) / sc, z = p.z + d * Math.sin(a); put("wall", x, z, h, 0.95 * sc, paint(0xcdb48a)); put("roof", x, z, h, 0.95 * sc, paint([0xb98a45, 0xc79a52, 0xa97a3b][k % 3])); }
   }
@@ -334,7 +342,7 @@ function size() {
 }
 
 /** Öppnar jordgloben, eller uppdaterar den om den redan är öppen.
- * @param {object} o  { map, cities (alla kända), units (globeUnits i gameview.js), colorOf(säte), seat (den som tittar), focus ({ x, z }: platsen som vänds framåt), onPick(ruta), onClose } */
+ * @param {object} o  { map, visible (rutorna man ser just nu), cities (alla kända), units (globeUnits i gameview.js), colorOf(säte), seat (den som tittar), focus ({ x, z }: platsen som vänds framåt), onPick(ruta), onClose } */
 export function openGlobe(root, o) {
   if (globe?.leaving) end();
   const unitKey = (o.units ?? []).map(u => u.key).join("|");

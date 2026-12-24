@@ -503,7 +503,7 @@ export function showGame(data, { keepCamera = false } = {}) {
     setupCamDials();
     view.onFrame((dt, t) => {
       if (shown?.terrain) view.facePoles(shown.terrain);
-      if (shown?.data && !$("globeBtn").hidden) drawMiniGlobe($("miniGlobe"), { map: shown.data.view.map, cities: shown.data.view.cities, colorOf }, mapSpot());
+      if (shown?.data && !$("globeBtn").hidden) drawMiniGlobe($("miniGlobe"), { map: shown.data.view.map, visible: shown.data.view.visible, cities: shown.data.view.cities, colorOf }, mapSpot());
       placeNamePlates();
       placeCityBadges();
       syncCamDials();
@@ -1213,7 +1213,7 @@ function drawHud() {
   $("globeBtn").hidden = game.status !== "active" || !!replaying || !round;
   $("replayAgain").classList.toggle("beside", !$("globeBtn").hidden);
   if (globeOpen && round && !replaying) {
-    openGlobe($("globeWindow"), { map: pv.map, cities: pv.cities, units: globeUnits(pv), colorOf, seat, focus: view.controls.target, onPick: goFromGlobe, onClose: closeGlobeWindow });
+    openGlobe($("globeWindow"), { map: pv.map, visible: pv.visible, cities: pv.cities, units: globeUnits(pv), colorOf, seat, focus: view.controls.target, onPick: goFromGlobe, onClose: closeGlobeWindow });
     view.setPaused(true);
   } else { closeGlobe(); view.setPaused(false); }
   const twin = $("tradeWindow");
@@ -2137,10 +2137,10 @@ function globeUnits(pv) {
   })));
 }
 // Ett tryck på klotet: stäng det och flytta kartan dit
-// och markera det man valde: den egna enheten, annars rutan. Det blir aldrig en order till den som var vald (Gustafs önskemål 2026-12-24)
+// Trycker man på en egen enhet är den vald när man kommer fram, annars markeras ingenting. Det blir aldrig en order till den som var vald (Gustafs önskemål 2026-12-24)
 function goFromGlobe({ q, r, unitId = null }) {
   const { seat, view: pv } = shown.data, u = pv.units.find(x => x.id === unitId && x.owner === seat), p = tilePos(q, r);
-  selectedId = u?.id ?? null; selectedTile = u ? null : tileIndex(q, r); pendingAttack = null;
+  selectedId = u?.id ?? null; selectedTile = null; pendingAttack = null;
   drawSelection();
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) { view.panTo(p.x, p.z); closeGlobeWindow(); return; }
   // klotet krymper ned till den lilla globen medan spelplanen glider till platsen (Gustafs önskemål 2026-12-24)

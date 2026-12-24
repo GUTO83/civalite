@@ -9,7 +9,7 @@ const css = n => `#${n.toString(16).padStart(6, "0")}`;
 let tex = null, P = null, key = null, last = "", shade = null;
 
 // Den platta kartan: x = längd, y = bredd
-function paint({ map, cities, colorOf }) {
+function paint({ map, cities, colorOf, visible }) {
   const grid = gridOf(map), W = grid.wrapWidth, canvas = document.createElement("canvas"), c = canvas.getContext("2d", { willReadFrequently: true });
   P = projection(grid);
   canvas.width = TEX_W; canvas.height = TEX_H;
@@ -32,6 +32,12 @@ function paint({ map, cities, colorOf }) {
       if (t === "mountain") { c.fillStyle = "#f4f6f7"; c.beginPath(); c.moveTo(px, py - 0.7 * k); c.lineTo(px + 0.35 * k, py); c.lineTo(px - 0.35 * k, py); c.fill(); }
       if (t === "forest") { c.fillStyle = "rgba(28, 78, 38, .6)"; for (const [dx, dy] of [[-0.35, -0.2], [0.35, -0.3], [0, 0.35]]) { c.beginPath(); c.arc(px + dx * k, py + dy * k, 0.26 * k, 0, 7); c.fill(); } }
     });
+  }
+  // rutor man inte ser just nu ligger i dunkel, som på spelplanen (Gustafs önskemål 2026-12-24)
+  if (visible) {
+    const seen = new Set(visible);
+    c.fillStyle = "rgba(14, 18, 22, .62)";
+    for (let i = 0; i < grid.count; i++) if (map.terrain[i] != null && map.terrain[i] !== "ice" && !seen.has(i)) { const p = place(i); twice(p.x, x => { hex(x, p.z, 1); c.fill(); }); }
   }
   // gränserna: mot rutor som någon annan eller ingen äger
   c.lineCap = "round";
@@ -68,10 +74,10 @@ function light() {
 
 /** Ritar om den lilla globen om något har ändrats.
  * @param {HTMLCanvasElement} canvas
- * @param {object} o  { map, cities, colorOf }
+ * @param {object} o  { map, cities, colorOf, visible }
  * @param {object} spot  { x, z, azimuth }: dit kameran tittar och hur den är vriden */
 export function drawMiniGlobe(canvas, o, { x, z, azimuth }) {
-  if (key?.map !== o.map || key.cities !== o.cities) { paint(o); key = { map: o.map, cities: o.cities }; last = ""; }
+  if (key?.map !== o.map || key.cities !== o.cities || key.visible !== o.visible) { paint(o); key = { map: o.map, cities: o.cities, visible: o.visible }; last = ""; }
   const now = `${x.toFixed(2)} ${z.toFixed(2)} ${azimuth.toFixed(3)}`;
   if (now === last) return;
   last = now;
