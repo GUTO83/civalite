@@ -333,3 +333,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   Vattenrutorna på det stora klotet är riktiga sexkanter som på spelplanen; de indragna, mjuka kusterna finns bara kvar på den lilla globen.
 - Gustafs önskemål 2026-12-24 (v0.848): i Sammanknytning och Handel gör ett tryck på klotet ingenting; bara i Världen kommer man till platsen på spelplanen. Ändrat samma dag (v0.850):
   ett tryck på en egen boning (brickan, etiketten eller rutan) öppnar boningens fönster på spelkartan, på fliken Handel från Handel och Översikt från Sammanknytning (`cityFromGlobe`). Allt annat gör ingenting.
+- Gustafs önskemål 2026-12-24 (v0.852, efter provbild), ersätter ovan: i Sammanknytning och Handel markerar det första trycket en egen boning (`pickCity`): dess linjer får ett pulserande guldsken i takt med
+  enheternas (alla handelsvägar till och från den; hela vägen till sätet; för sätet alla linjer). Ett tryck till öppnar fönstret. Har boningen inga linjer öppnas det direkt. Claudes val: övriga linjer och
+  märken bleknar (`DIM`), etiketten får guldkant, och ett tryck någon annanstans tar bort markeringen.

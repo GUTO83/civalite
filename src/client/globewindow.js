@@ -253,7 +253,7 @@ function buildWorld(o) {
     fragmentShader: "varying vec3 vN; varying vec3 vP; void main() { float k = clamp(dot(normalize(vN), normalize(vP)) * 1.9, 0.0, 1.0); gl_FragColor = vec4(0.42, 0.72, 1.0, 1.0) * pow(k, 2.6) * 0.75; }",
   }));
   group.add(air);
-  return { group, R, coins, trees, works, pick, unitPick: units.flatMap(u => u.children), units, lines, names, known: map.terrain.filter(t => t != null).length / grid.count, spotAt: hit => hit.object.userData.spot ?? grid.coord(hit.object.userData.tile[hit.faceIndex]), face: p => facing(P.lon(p.x), P.lat(p.z)) };
+  return { group, ground, sizeAt, R, coins, trees, works, pick, unitPick: units.flatMap(u => u.children), units, lines, names, known: map.terrain.filter(t => t != null).length / grid.count, spotAt: hit => hit.object.userData.spot ?? grid.coord(hit.object.userData.tile[hit.faceIndex]), face: p => facing(P.lon(p.x), P.lat(p.z)) };
 }
 /** Terrängen på jordgloben, fotad rakt uppifrån som en utrullad karta (till den lilla globen): samma kuster, berg, träd och floder som på det
  * stora klotet. Ritas med spelplanens renderare till en egen yta. Ger w × h bildpunkter (rgba, översta raden först). */
@@ -434,11 +434,12 @@ function linkWorks(map, { grid, at, heightOf }, P, sizeAt, toward) {
   return bake(group);
 }
 // lines: [{ points, color, opacity, still }]
-function dashedLines(lines, { land }) {
-  const group = new THREE.Group(), flow = { value: 0 }, none = { value: 0 };
+// flow: delas med en annan grupp linjer, så att strecken går i takt. dim: hur starkt alla linjerna syns (när en boning är vald). glow: guldsken under linjerna
+function dashedLines(lines, { land }, { flow = { value: 0 }, glow = null } = {}) {
+  const group = new THREE.Group(), none = { value: 0 }, dim = { value: 1 };
   group.visible = false;
-  const strip = (line, width, lift, color, opacity, dash) => {
-    const pos = [], run = [], up = new THREE.Vector3(), side = new THREE.Vector3(), { points } = line;
+  const strip = (line, width, lift, color, opacity, dash, soft = false) => {
+    const pos = [], run = [], over = [], up = new THREE.Vector3(), side = new THREE.Vector3(), { points } = line;
     let gone = 0;
     const edge = points.map((p, k) => {
       if (k) gone += p.distanceTo(points[k - 1]);
@@ -447,26 +448,28 @@ function dashedLines(lines, { land }) {
       const i = land.tileAt(up), lay = v => { const way = v.clone().normalize(); return way.multiplyScalar(land.height(way, i) + lift); };
       return { a: lay(p.clone().add(side)), b: lay(p.clone().sub(side)), gone };
     });
-    const put = (v, r) => { pos.push(v.x, v.y, v.z); run.push(r); };
+    const put = (v, r, o) => { pos.push(v.x, v.y, v.z); run.push(r); over.push(o); };
     for (let k = 1; k < edge.length; k++) {
       const e = edge[k - 1], f = edge[k];
-      for (const [v, r] of [[e.a, e.gone], [e.b, e.gone], [f.a, f.gone], [e.b, e.gone], [f.b, f.gone], [f.a, f.gone]]) put(v, r);
+      for (const [v, r, o] of [[e.a, e.gone, 1], [e.b, e.gone, -1], [f.a, f.gone, 1], [e.b, e.gone, -1], [f.b, f.gone, -1], [f.a, f.gone, 1]]) put(v, r, o);
     }
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
     geometry.setAttribute("run", new THREE.Float32BufferAttribute(run, 1));
+    geometry.setAttribute("over", new THREE.Float32BufferAttribute(over, 1));   // tvärs över linjen, −1 till 1
     const mesh = new THREE.Mesh(geometry, new THREE.ShaderMaterial({
-      side: THREE.DoubleSide, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2, uniforms: { flow: line.still ? none : flow, color: { value: new THREE.Color(color) }, opacity: { value: opacity }, dash: { value: dash / PERIOD } },
-      vertexShader: "attribute float run; varying float vRun; void main() { vRun = run; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
-      fragmentShader: `uniform float flow, opacity, dash; uniform vec3 color; varying float vRun; void main() { if (fract((vRun - flow) / ${PERIOD.toFixed(2)}) > dash) discard; gl_FragColor = vec4(color, opacity);
+      side: THREE.DoubleSide, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2, uniforms: { dim: soft ? glow : dim, soft: { value: soft ? 1 : 0 }, flow: line.still ? none : flow, color: { value: new THREE.Color(color) }, opacity: { value: opacity }, dash: { value: dash / PERIOD } },
+      vertexShader: "attribute float run, over; varying float vRun, vOver; void main() { vRun = run; vOver = over; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+      fragmentShader: `uniform float flow, opacity, dash, dim, soft; uniform vec3 color; varying float vRun, vOver; void main() { if (fract((vRun - flow) / ${PERIOD.toFixed(2)}) > dash) discard; gl_FragColor = vec4(color, opacity * dim * mix(1.0, pow(1.0 - abs(vOver), 1.5), soft));
         #include <colorspace_fragment>
         }`,
     }));
-    mesh.renderOrder = dash < PERIOD ? 3 : 2;
+    mesh.renderOrder = (dash < PERIOD ? 3 : soft ? 1.5 : 2) + (glow ? 2 : 0);
     group.add(mesh);
   };
+  if (glow) for (const line of lines) strip(line, 0.5, 0.04, 0xffbc0e, 1, PERIOD, true);
   for (const line of lines) { strip(line, 0.095, 0.05, 0x0c141d, 0.38, PERIOD); strip(line, 0.055, 0.06, line.color ?? CREAM, line.opacity ?? 1, DASH); }
-  return { group, flow, moving: lines.some(l => !l.still), points: lines.flatMap(l => l.points.filter((_, k) => k % 4 === 0)) };
+  return { group, flow, dim, moving: lines.some(l => !l.still), points: lines.flatMap(l => l.points.filter((_, k) => k % 4 === 0)) };
 }
 // Sammanknytningen (Gustafs önskemål 2026-12-24): från boningarna längs den verkliga vägen till sätet (homeRoutes). Boningar som delar väg
 // delar linje: varje sträcka ritas en gång
@@ -478,7 +481,10 @@ function linkLines(o, ground) {
     tiles.forEach(i => drawn.add(i));
     if (tiles.length > 1) lines.push({ points: alongTiles(tiles, spot, into) });
   }
-  return dashedLines(lines, ground);
+  // of: linjerna som lyser när en boning är vald: hela dess väg till sätet; för sätet alla. Tomt utan förbindelse
+  const homes = o.world ? homeRoutes(o.world, o.seat) : {}, seat = o.cities.find(c => c.owner === o.seat && isCapital(o.cities, c))?.id;
+  const of = id => (id === seat ? lines : homes[id]?.length > 1 ? [{ points: alongTiles(homes[id], spot) }] : []);
+  return { ...dashedLines(lines, ground), of };
 }
 // Handeln (Gustafs val efter provbild 2026-12-24): en linje per avsändare och mottagare längs den verkliga vägen, och resurserna på märken med en pil åt det håll de går. Finns
 // ingen väg längre (bruten förbindelse) går den rakt. Rött: står still. Blekt: på väg. goods: märkena med resurserna, som läggs på linjen (placeNames)
@@ -506,7 +512,7 @@ function tradeLinesOn(o, ground) {
       return { at: points[k], ahead: points[Math.min(last, k + 4)] };
     }) });
   });
-  return { ...dashedLines(lines, ground), goods };
+  return { ...dashedLines(lines, ground), goods, of: id => lines.filter((_, k) => list[k].from === id || list[k].to === id) };
 }
 // En figur som två ytor med färgerna i hörnen: { foot: plattan den står på, body: resten }
 function solid(model) {
@@ -593,7 +599,7 @@ function makeNames(g) {
     const arrow = el("i", "gw-arrow");
     arrow.innerHTML = `<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 7.500h8V3l8 7-8 7v-4.500H2z" fill="currentColor"/></svg>`;
     e.append(arrow);
-    g.names.push({ spots, el: e, arrow, first: 0.5 });
+    g.names.push({ spots, line, el: e, arrow, first: 0.5 });
   }
 }
 // Klotets läge är en fri vridning (turn): dess z pekar på platsen i mitten av bilden och y uppåt i bilden. Så går det att rulla åt alla håll, även
@@ -615,9 +621,42 @@ function clearTrees({ trees, lines }, mode) {
     mesh.instanceMatrix.needsUpdate = true;
   }
 }
+// Markerar en egen boning i Sammanknytning eller Handel (Gustafs önskemål 2026-12-24): dess linjer lyser i guld och de andra bleknar. Ger false om den inte har
+// några linjer. id null: ingen markerad
+function pickCity(g, id) {
+  const layer = g.world.lines[g.mode], own = id == null ? [] : layer?.of(id) ?? [];
+  if (g.glow) { g.glow.group.removeFromParent(); dispose(g.glow.group); g.glow = null; }
+  g.picked = own.length ? id : null;
+  if (layer) layer.dim.value = own.length ? DIM : 1;
+  if (own.length) {
+    const shine = { value: 1 }, lit = dashedLines(own, g.world.ground, { flow: layer.flow, glow: shine }), n = g.names.find(x => x.own && x.id === id);
+    // ett guldsken runt brickan också
+    const ring = new THREE.Mesh(new THREE.CircleGeometry(DOT * 2.1, 48).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6, uniforms: { shine },
+      vertexShader: "varying vec2 vP; void main() { vP = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+      fragmentShader: `uniform float shine; varying vec2 vP; void main() { float r = length(vP) / ${DOT.toFixed(2)}; gl_FragColor = vec4(1.0, 0.503, 0.0044, shine * pow(clamp((2.1 - r) / 1.1, 0.0, 1.0), 1.6));
+        #include <colorspace_fragment>
+        }` }));
+    ring.quaternion.setFromUnitVectors(AY, n.at.clone().normalize());
+    ring.position.copy(n.at).addScaledVector(n.at.clone().normalize(), 0.06);
+    ring.scale.setScalar(g.world.coins[0]?.scale.x ?? 1);
+    ring.renderOrder = 2.5;
+    lit.group.add(ring);
+    lit.group.visible = true;
+    g.world.group.add(lit.group);
+    g.glow = { group: lit.group, shine, lines: own };
+  }
+  for (const n of g.names ?? []) {
+    n.el.classList.toggle("picked", !!n.own && n.id === g.picked);
+    n.el.classList.toggle("faded", g.picked != null && !!n.line && n.line.from !== g.picked && n.line.to !== g.picked);
+  }
+  again();
+  return own.length > 0;
+}
+const DIM = 0.35;
 // Byter vad klotet visar: "world", "links" (sammanknytningen: linjer till sätet, röd etikett utan förbindelse) eller "trade" (handeln:
 // linjer med resurserna, och boningarnas resurser på etiketterna). Enheterna syns bara i världen
 function showMode(g, mode) {
+  pickCity(g, null);
   g.mode = mode;
   for (const u of g.world.units) u.visible = mode === "world";
   for (const [k, l] of Object.entries(g.world.lines)) l.group.visible = k === mode;
@@ -647,7 +686,8 @@ function draw() {
     if (v * k < 0.015 && g.free > 0.3) g.vx = g.vy = 0;
   }
   // bara strecken rör sig: skuggorna räknas inte om, och det räcker med 30 bilder i sekunden
-  const line = g.world.lines[g.mode], flowing = !!line?.moving && !g.still && !g.leaving;
+  const line = g.world.lines[g.mode], flowing = !!(line?.moving || g.glow) && !g.still && !g.leaving;
+  if (g.glow) g.glow.shine.value = g.still ? 0.9 : 0.8 + 0.2 * Math.sin(now / 2400 * Math.PI * 2);   // i takt med enheternas guldsken
   if (flowing) line.flow.value = now / 1000 * FLOW % PERIOD;
   g.renderer.shadowMap.autoUpdate = !g.calm;
   const up = AZ.clone().applyQuaternion(g.turn);
@@ -686,6 +726,7 @@ export function openGlobe(root, o) {
   const unitKey = (o.units ?? []).map(u => u.key).join("|");
   if (globe) {
     if (globe.map === o.map && globe.cities === o.cities && globe.unitKey === unitKey) return;
+    pickCity(globe, null);
     globe.scene.remove(globe.world.group);
     dispose(globe.world.group);
     globe.world = buildWorld(o);
@@ -779,11 +820,13 @@ export function openGlobe(root, o) {
     g.speed = g.free = 0;
     again();
     if (type !== "pointerup" || g.moved >= TOUCH || g.fingers.size) return;
-    // ett tryck i Världen: dit på kartan. I Sammanknytning och Handel: en egen boning öppnar sitt fönster, resten gör ingenting (Gustafs önskemål 2026-12-24)
+    // ett tryck i Världen: dit på kartan. I Sammanknytning och Handel: en egen boning markeras så att dess linjer lyser, och ett tryck till öppnar dess fönster.
+    // Har den inga linjer öppnas fönstret direkt. Ett tryck någon annanstans tar bort markeringen (Gustafs önskemål 2026-12-24)
     const go = spot => {
       if (g.mode === "world") { o.onPick?.(spot); return; }
       const own = g.names.find(n => n.own && n.spot.q === spot.q && n.spot.r === spot.r);
-      if (own) o.onCity?.(own.id, g.mode);
+      if (!own) pickCity(g, null);
+      else if (own.id === g.picked || !pickCity(g, own.id)) o.onCity?.(own.id, g.mode);
     };
     const b = stage.getBoundingClientRect(), tx = e.clientX - b.left, ty = e.clientY - b.top;
     const named = g.names.find(n => n.box && tx > n.box[0] - 6 && tx < n.box[2] + 6 && ty > n.box[1] - 6 && ty < n.box[3] + 6);
@@ -792,6 +835,7 @@ export function openGlobe(root, o) {
     ray.setFromCamera(new THREE.Vector2((e.clientX - b.left) / b.width * 2 - 1, 1 - (e.clientY - b.top) / b.height * 2), g.camera);
     const hit = ray.intersectObjects(g.mode === "world" ? [...g.world.pick, ...g.world.unitPick] : g.world.pick, false)[0];
     if (hit) go(g.world.spotAt(hit));
+    else if (g.picked != null) pickCity(g, null);
   });
   stage.addEventListener("wheel", e => { e.preventDefault(); zoom(Math.exp(Math.max(-60, Math.min(60, e.deltaY)) * 0.003)); }, { passive: false });
   addEventListener("resize", size);
