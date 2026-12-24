@@ -337,3 +337,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   enheternas (alla handelsvägar till och från den; hela vägen till sätet; för sätet alla linjer). Ett tryck till öppnar fönstret. Har boningen inga linjer öppnas det direkt. Claudes val: övriga linjer och
   märken bleknar (`DIM`), etiketten får guldkant, och ett tryck någon annanstans tar bort markeringen.
 - Gustafs önskemål 2026-12-24 (v0.855): knapparna Världen | Sammanknytning | Handel på jordgloben syns redan med en egen boning (förut två). Den har inga linjer, så ett tryck öppnar fönstret direkt.
+
+- v0.857 (Gustaf 2026-12-24): en arbetare mitt i ett arbete räknas inte i frågetecknet eller i ringen runt timglaset, som förskansade och vilande enheter.

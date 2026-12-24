@@ -2208,8 +2208,9 @@ export function endTurnTodo() {
   return true;
 }
 // Förskansade och vilande, och de som håller på att förskansa sig, räknas inte (Gustafs önskemål 2026-12-24)
+// Inte heller arbetare mitt i ett arbete (Gustafs önskemål 2026-12-24)
 const unitsWithMoves = () => !shown ? [] :
-  shown.data.view.units.filter(u => u.owner === shown.data.seat && movesLeft(u) > 0 && u.aboard == null && !u.fortify).sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+  shown.data.view.units.filter(u => u.owner === shown.data.seat && movesLeft(u) > 0 && u.aboard == null && !u.fortify && !u.work).sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 // Trycket på guldknappen: välj nästa figur med rörelsepoäng kvar efter den senast visade och centrera
 // kameran på den; efter den sista börjar det om (Gustafs önskemål 2026-12-06)
 let lastMovesId = null;
