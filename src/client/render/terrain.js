@@ -4,7 +4,7 @@ import * as THREE from "three";
 import { toWorld, DIRS } from "../../shared/hex.js";
 import { gridOf } from "../../shared/grid.js";
 import { makeRng } from "../../shared/rng.js";
-import { mountainFaces, splitSnow, facesHeight, FALL_END, springCave, caveEdge, CAVE_DEEP } from "./mountains.js";
+import { mountainFaces, splitSnow, facesHeight, FALL_END } from "./mountains.js";
 import { terrainInfo, isSea, FEATURES } from "../../shared/terrain.js";
 import { resourceInfo } from "../../shared/resources.js";
 import { makeResourceModel, makeImprovementMarker, makeTerrace, campRadius, isMine, MINE_TURN, makeMineOpening } from "./resources.js";
@@ -532,12 +532,6 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
     }
     return y;
   };
-  const springFront = (i, lx, lz) => {   // 0 bakom grottans vägg, där kullen är hel, 1 framför
-    const c = springs.get(i)?.cave;
-    if (!c) return 1;
-    const dx = lx - c.at[0], dz = lz - c.at[1], o = dx * c.dir[0] + dz * c.dir[1] - caveEdge(Math.min(0.27, Math.abs(dz * c.dir[0] - dx * c.dir[1])));
-    return smooth(-0.13, -0.065, o);
-  };
   const waterY = (i, lx, lz) => (springs.has(i) ? springLevel(i, lx, lz) : WATER_LEVEL);
   const valleyAt = (i, lx, lz) => (riverLines.has(i) ? wall((distToLines(riverLines.get(i), lx, lz) - VALLEY_IN) / (VALLEY_OUT - VALLEY_IN)) : 1);
   // Fåran på ruta i i punkten (lx, lz): { h: hur mycket lägre marken är (≤ 0), wet: 1 i fåran → 0 utanför slänten }.
@@ -566,7 +560,7 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
     const ch = channelAt(i, lx, lz);
     if (!springs.has(i)) return h + ch.h;
     const bed = springLevel(i, lx, lz) - LAND_TOP - (WATER_LEVEL - (LAND_TOP - CH_DEPTH));   // botten lika djupt under vattnet som annars
-    return h + (bed - h) * (-ch.h / CH_DEPTH) * springFront(i, lx, lz);
+    return h + (bed - h) * (-ch.h / CH_DEPTH);
   };
   // Gruvan (Gustafs önskemål 2026-12-19): kullen höjer sig till en knöl med en inskuren öppning framtill (makeMineOpening).
   // mineFront: läget räknat från gruvans mitt, f = framåt genom öppningen och w = åt sidan.
@@ -589,7 +583,7 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
     if (spotsOf.has(i)) return spotsOf.get(i);
     const lines = riverLines.get(i), kind = builtKind(i), hasRes = !!map.resources?.[i];
     let res = RES_AT, build = BUILD_AT;
-    const cave = springs.get(i)?.cave, rocks = cave ? [{ x: cave.at[0], z: cave.at[1], r: 0.2 }] : [];   // grottan där floden börjar
+    const pond = springs.has(i) && riverLines.get(i)[0][0], rocks = pond ? [{ x: pond[0], z: pond[1], r: 0.2 }] : [];   // källdammen där floden börjar
     if (lines) {
       const place = (home, r, avoid) => {
         const room = p => distToLines(lines, p.x, p.z) - r - RIVER_W / 2;   // luft mellan floden och modellens kant
@@ -681,7 +675,7 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
   };
   // fårans slänter i lerans färg (genom en boning: byns trampade mark)
   const bankColor = (i, lx, lz, rgb) => {
-    const w = channelAt(i, lx, lz).wet * springFront(i, lx, lz);
+    const w = channelAt(i, lx, lz).wet;
     if (!w) return rgb;
     const bank = cityTiles.has(i) ? TRAMPLED_RGB : BANK_RGB;
     return rgb.map((c, k) => c + (bank[k] - c) * w * 0.85);
@@ -804,15 +798,6 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
     }
   };
 
-  const addCave = (i, x, z, [mx, mz], [dx, dz], y) => {
-    const top = (o, w) => LAND_TOP + 0.003 + hillSlope(i, x, z, mx + dx * o - dz * w, mz + dz * o + dx * w, true) - y;
-    const faces = springCave([dx, dz], top, Math.imul(i + 1, 40503) ^ decoSalt);
-    for (const { at: [sx, sy, sz], size } of faces.stones) rocks.push({ m: matrix(x + mx + sx, y + sy, z + mz + sz, size, size * 0.8, size, rng() * 6), c: pick(T.hillStones) });
-    for (const { p, shade = 1, roof } of faces) for (const [px, py, pz] of [...p, ...p.toReversed()]) {
-      const light = roof ? 1 + 0.05 * hillNoise(x + mx + px, z + mz + pz) : shade;
-      peakPos.push(x + mx + px, y + py, z + mz + pz); peakCol.push(...HILL_ROCK.map(c => c * light)); peakTiles.push(i);
-    }
-  };
   const addFall = (i, x, z) => {
     const { quads, foam } = facesOf(i).water, water = new THREE.Color(tone(FEATURES.river?.look?.color ?? T.river)), white = new THREE.Color(tone(T.foam));
     for (const [[A, B, C, D], k] of quads) {
@@ -1013,9 +998,6 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
       // på ett berg börjar floden där vattenfallet slår ned
       const fall = look.decor === "peaks", fl = Math.hypot(...ends[0]);
       const mid = fall ? ends[0].map(v => v / fl * (FALL_END - 0.02)) : [Math.cos(oa) * off, Math.sin(oa) * off];
-      // på en kulle börjar floden i en liten grotta vars öppning ligger mitt på rutan (Gustafs önskemål 2026-12-23)
-      const cave = look.decor === "hills" && dirs.length === 1 && !cityTiles.has(i);
-      if (cave) { const u = ends[0].map(v => v / fl), w = Math.cos(oa) * 0.04; mid[0] = -u[0] * 0.07 - u[1] * w; mid[1] = -u[1] * 0.07 + u[0] * w; }
       // riktningen genom mitten: från första kanten mot den andra (eller mot den enda kanten)
       const through = ends.length >= 2 ? [ends[1][0] - ends[0][0], ends[1][1] - ends[0][1]] : [ends[0][0] - mid[0], ends[0][1] - mid[1]];
       const tl = Math.hypot(...through) || 1, tan = [through[0] / tl, through[1] / tl];
@@ -1032,16 +1014,12 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
       });
       riverLines.set(i, lines);   // kullen får en ravin där floden går, och en väg en bro
       if (look.decor === "hills" && dirs.length === 1) {
-        const [a, b] = lines[0], l = Math.hypot(b[0] - a[0], b[1] - a[1]), dir = [(b[0] - a[0]) / l, (b[1] - a[1]) / l];
-        springs.set(i, { d: dirs[0], cut: isHillTile(grid.neighbors(i).find(n => n.d === dirs[0])?.j), ys: null, cave: cave ? { at: mid, dir } : null });
-        // aldrig uppför. Från en grotta ligger vattnet djupare i början, så att kullens ovansida blir grottans tak
-        let low = cave ? Math.max(WATER_LEVEL, LAND_TOP + 0.003 + hillSlope(i, x, z, ...mid, true) - CAVE_DEEP) : Infinity;
+        springs.set(i, { d: dirs[0], cut: isHillTile(grid.neighbors(i).find(n => n.d === dirs[0])?.j), ys: null });
+        let low = Infinity;   // aldrig uppför
         const ys = springs.get(i).ys = lines[0].map(([px, pz]) => (low = Math.min(low, Math.max(WATER_LEVEL, WATER_LEVEL + hillSlope(i, x, z, px, pz)))));
-        if (cave) addCave(i, x, z, mid, dir, ys[0]);
-        else {   // källdammen är plan: vattnet börjar slutta först utanför den
-          const rim = lines[0].findIndex(([px, pz]) => Math.hypot(px - mid[0], pz - mid[1]) > RIVER_W * 0.82);
-          for (let k = 0; k < rim; k++) ys[k] = ys[rim];
-        }
+        // källdammen är plan: vattnet börjar slutta först utanför den
+        const rim = lines[0].findIndex(([px, pz]) => Math.hypot(px - mid[0], pz - mid[1]) > RIVER_W * 0.82);
+        for (let k = 0; k < rim; k++) ys[k] = ys[rim];
       }
       // genom en boning (Gustafs önskemål 2026-12-14): smalare flod med en strand i byns trampade färg på båda sidor;
       // ut mot kanten vidgas floden till vanlig bredd och stranden smalnar av, så att floden möter grannrutan som vanligt
@@ -1064,7 +1042,7 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
       if (look.decor === "grass") addField(i, x, z);
       else if (look.decor !== "hills" && (look.decor !== "dunes" || cityTiles.has(i))) addRiverLand(i, x, z, landColor);   // kullar får fåran i addHill, öknen i addDunes
       // källan är en rund prick som floden rinner ut ur; där flera flöden möts en pöl som binder ihop
-      if (ends.length !== 2 && !fall && !cave) {
+      if (ends.length !== 2 && !fall) {
         const pr = RIVER_W * (ends.length === 1 ? 0.8 : 0.55);
         riverPools.push({ m: matrix(x + mid[0], waterY(i, ...mid) - 0.0125, z + mid[1], pr, 0.02, pr) });
       }
@@ -1095,8 +1073,8 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
       if ((roadHere || cityTiles.has(i)) && lines?.length && lines[0].length > 1) {
         // bro (Gustafs önskemål 2026-12-06): går alltid tvärs över hela floden vid flodens mitt på rutan, och vägen
         // från varje granne med väg går fram till brons fäste på sin sida av floden
-        // börjar floden i en grotta mitt på rutan går bron över en bit nedströms
-        const near = springs.get(i)?.cave ? lines[0].findIndex(p => Math.hypot(p[0] - lines[0][0][0], p[1] - lines[0][0][1]) > 0.3) : 0;
+        // börjar floden på en kulle går bron över en bit nedströms källdammen
+        const near = springs.has(i) && !cityTiles.has(i) ? lines[0].findIndex(p => Math.hypot(p[0] - lines[0][0][0], p[1] - lines[0][0][1]) > 0.3) : 0;
         const mid = lines[0][near], nx = lines[0][near + 1][0] - mid[0], nz = lines[0][near + 1][1] - mid[1], nl = Math.hypot(nx, nz) || 1;
         const cross = [-nz / nl, nx / nl], L = 0.27;
         const ends = [[mid[0] - cross[0] * L, mid[1] - cross[1] * L], [mid[0] + cross[0] * L, mid[1] + cross[1] * L]];

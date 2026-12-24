@@ -146,33 +146,6 @@ function waterfall(e, { rng, R, peak, low, add }) {
   return { quads, foam };
 }
 
-// Öppningen där en flod börjar på en kulle (Gustafs önskemål 2026-12-23): en bergvägg tvärs över flodens fåra med en mörk öppning i, och kullens
-// ovansida som tak. Kanten böjer sig runt fåran (caveEdge) och är ojämn. dir: åt vilket håll floden rinner; top(o, w): kullens höjd över vattnet,
-// o utåt längs floden och w åt sidan från källan.
-export const CAVE_DEEP = 0.19;   // så djupt under kullen vattnet ligger i öppningen
-export const caveEdge = w => 0.05 + 1.5 * w * w;   // hur långt ut väggen står, w åt sidan
-export function springCave([dx, dz], top, seedOf) {
-  const rng = makeRng(seedOf >>> 0), R = (a, b) => a + (b - a) * rng(), out = [];
-  const P = (o, w, y) => [dx * o - dz * w, y, dz * o + dx * w], add = (p, more) => out.push({ p, ...more });
-  const quad = (a, b, c, d, more) => { add([a, b, c], more); add([a, c, d], more); };
-  const cw = 0.115, ws = [-0.27, -0.2 + R(-0.02, 0.02), -0.12 + R(-0.02, 0.02), -0.04 + R(-0.02, 0.02), 0.05 + R(-0.02, 0.02), 0.13 + R(-0.02, 0.02), 0.2 + R(-0.02, 0.02), 0.27], last = ws.length - 1;
-  // kanten: ojämn utåt och i höjd, och ytterst nere i marken så att den inte slutar tvärt
-  const lip = ws.map((w, k) => { const end = k === 0 || k === last, o = caveEdge(w) + (end ? 0 : R(-0.022, 0.022)); return { w, o, y: top(o - 0.08, w) + (end ? -0.03 : R(0.002, 0.024)) }; });
-  const edge = lip.map(({ w, o, y }) => P(o, w, y));
-  const hole = [[-cw, -0.05], [-cw, 0.06], [-cw * 0.8, 0.11], [-cw * 0.3, 0.145], [cw * 0.35, 0.14], [cw * 0.8, 0.105], [cw, 0.055], [cw, -0.05]];
-  const arch = hole.map(([w, y]) => P(caveEdge(w) - 0.004, w, y)), deep = hole.map(([w, y]) => P(caveEdge(w) - 0.05, w, y));
-  for (let k = 0; k < last; k++) {
-    quad(edge[k], edge[k + 1], arch[k + 1], arch[k], { shade: R(0.74, 0.92) });
-    quad(arch[k], arch[k + 1], deep[k + 1], deep[k], { shade: 0.3 });
-    const back = ({ w, o }) => P(o - 0.16, w, top(o - 0.16, w) - 0.004);
-    quad(edge[k], edge[k + 1], back(lip[k + 1]), back(lip[k]), { roof: true });
-  }
-  for (const [k, w] of [[0, -0.27], [last, 0.27]]) add([edge[k], arch[k], P(caveEdge(w), w, -0.05)], { shade: 0.8 });
-  for (let k = 1; k < last; k++) add([deep[0], deep[k], deep[k + 1]], { shade: 0.13 });
-  out.stones = [1, 3, 5, 6].filter(() => rng() < 0.6).map(k => ({ at: P(lip[k].o - R(0, 0.05), lip[k].w, lip[k].y), size: R(0.35, 0.65) }));
-  return out;
-}
-
 // Delar en triangel vid snögränsen: [[tre punkter, är det snö]]. Gränsen går i sicksack: wave ger skillnaden i höjd per punkt
 export function splitSnow({ p, snow }) {
   if (snow === Infinity) return [[p, false]];
