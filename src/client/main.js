@@ -1,82 +1,16 @@
 // Startpunkt: växlar mellan startsidan, Nytt spel (#nytt-spel) och ett parti (#spel-KOD).
-import { generateMap } from "../shared/mapgen.js";
-import { toWorld, DIRS } from "../shared/hex.js";
-import { gridOf } from "../shared/grid.js";
 import { settings } from "./newgame.js";
 import { call, hasSession, setNeedLogin } from "./api.js";
 import { notifyControl, refreshSubscription } from "./notify.js";
 import { startUpdateCheck, isReloading, loadMatching } from "./update.js";
 import { CIVS, civName } from "../shared/civs.js";
 import { openCivPicker, closeCivPicker } from "./civpicker.js";
-import { terrainInfo, isSea } from "../shared/terrain.js";
 import { PLAYER_COLORS } from "../shared/game.js";
 import { formatTurnTime, GAME_TEMPOS, tempoFits } from "../shared/players.js";
 import { watchRotation } from "./viewport.js";
 
 const $ = id => document.getElementById(id);
 const SIZE_TEXT = { small: "Liten", medium: "Mellan", large: "Stor" };
-
-// Startsidans bild: en ö ritad från samma kartgenerator som spelet använder
-function drawStartArt(svg) {
-  const map = generateMap({ seed: 20261202, shape: "pangea", size: "medium" });
-  const grid = gridOf(map);
-  const S = 10, DEPTH = 5;
-  const at = (q, r) => { const p = grid.pos(q, r); return { x: p.x * S, z: p.z * S }; };
-  const hex = c => "#" + c.toString(16).padStart(6, "0");
-  const lookOf = t => terrainInfo(t).look ?? {};
-  const pts = (cx, cy, r) => Array.from({ length: 6 }, (_, k) => {
-    const a = Math.PI / 2 + k * Math.PI / 3;
-    return `${(cx + Math.cos(a) * r).toFixed(1)},${(cy + Math.sin(a) * r).toFixed(1)}`;
-  }).join(" ");
-
-  let shallow = "", sides = "", tops = "", marks = "", rivers = "";
-  // ritas bakifrån och fram så att sidorna hamnar rätt
-  const order = grid.indices().map(i => { const h = grid.coord(i); return { i, ...at(h.q, h.r) }; }).sort((a, b) => a.z - b.z || a.x - b.x);
-  const box = { x0: Infinity, x1: -Infinity, z0: Infinity, z1: -Infinity };
-  // bara den största ön (Gustafs önskemål 2026-12-13): inga poler, inga småöar, kustvattnet bara runt den
-  const isLand = i => !isSea(map.terrain[i]) && !terrainInfo(map.terrain[i]).place?.poleRows;
-  let island = new Set();
-  const seen = new Set();
-  for (const s0 of grid.indices()) {
-    if (seen.has(s0) || !isLand(s0)) continue;
-    const part = new Set([s0]), stack = [s0];
-    seen.add(s0);
-    while (stack.length) for (const { j } of grid.neighbors(stack.pop()))
-      if (j !== undefined && !seen.has(j) && isLand(j)) { seen.add(j); part.add(j); stack.push(j); }
-    if (part.size > island.size) island = part;
-  }
-  for (const { i, x, z } of order) {
-    const t = map.terrain[i];
-    if (terrainInfo(t).place?.poleRows) continue;   // polernas is hör inte till bilden av landet
-    if (isSea(t)) {
-      // kustvatten bara bredvid ön och inte över kartans kant (rutan bredvid ska ligga intill i bilden)
-      const coast = grid.neighbors(i).some(({ j }) => {
-        if (j === undefined || !island.has(j)) return false;
-        const h = grid.coord(j), p = at(h.q, h.r);
-        return Math.hypot(p.x - x, p.z - z) < S * 2.5;
-      });
-      if (coast) shallow += `<polygon points="${pts(x, z + 3, S)}"/>`;
-      continue;
-    }
-    if (!island.has(i)) continue;
-    box.x0 = Math.min(box.x0, x); box.x1 = Math.max(box.x1, x); box.z0 = Math.min(box.z0, z); box.z1 = Math.max(box.z1, z);
-    const look = lookOf(t);
-    sides += `<polygon points="${pts(x, z + DEPTH, S)}" fill="${hex(look.side ?? 0x6a6a60)}"/>`;
-    tops += `<polygon points="${pts(x, z, S * 0.985)}" fill="${hex(look.colors?.[0] ?? 0x9a9a8e)}"/>`;
-    for (const d of map.rivers?.[i] ?? []) {
-      const e = toWorld(DIRS[d][0], DIRS[d][1], S);
-      rivers += `<path d="M${x.toFixed(1)} ${z.toFixed(1)}l${(e.x / 2).toFixed(1)} ${(e.z / 2).toFixed(1)}"/>`;
-    }
-    if (look.decor === "trees") for (const [dx, dz] of [[-3.5, 1], [3, -2], [1, 4]])
-      marks += `<path d="M${x + dx} ${z + dz - 5.5}l3.2 6.5h-6.4z" fill="#2f6b3a"/>`;
-    if (look.decor === "hills") marks += `<path d="M${x - 6} ${z + 3}q6 -9 12 0z" fill="#7a9443"/>`;
-    if (look.decor === "peaks") marks += `<path d="M${x - 7} ${z + 4}l7 -13l7 13z" fill="#77736b"/><path d="M${x - 2.2} ${z - 4.6}l2.2 -4.4l2.2 4.4z" fill="#f3f3ef"/>`;
-  }
-  // bilden visar landet med lite hav runt om
-  const pad = S * 2.2;
-  svg.setAttribute("viewBox", `${box.x0 - pad} ${box.z0 - pad} ${box.x1 - box.x0 + pad * 2} ${box.z1 - box.z0 + pad * 2}`);
-  svg.innerHTML = `<g fill="#5fb0c8" opacity=".55">${shallow}</g><g>${sides}</g><g stroke="rgba(29,42,20,.18)" stroke-width=".5">${tops}</g><g stroke="#4fa3c7" stroke-width="2.4" stroke-linecap="round">${rivers}</g><g>${marks}</g>`;
-}
 
 // Dina spel på startsidan. Listan hämtas bara om man redan är inloggad (har spelat förut).
 let gamesFetchedAt = 0;   // när startsidans lista senast hämtades
@@ -649,7 +583,6 @@ async function joinWithCode() {
   }
 }
 addEventListener("hashchange", route);
-drawStartArt($("startArt"));
 
 // Safari på iPhone zoomar in hela sidan vid dubbeltryck och nypning, trots user-scalable=no.
 // Spelet har sin egen kamera, så sidan ska aldrig zoomas.

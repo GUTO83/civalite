@@ -365,3 +365,8 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   kantiga ängslappar, små månformade dyner, sten och kaktus, sprucken mark.
 - Gustafs önskemål 2026-12-24 (v0.845, efter provbild): en markerad terrängruta har samma pulserande guldsken som en markerad enhet, som en sexkant längs rutans kant som följer marken
   som gränslinjerna (`makeTileGlow`, `tileSurface`): kullar, sandvågor, flodfåror. På berg runt foten, på vatten strax över vågorna. Ersätter den platta, ljusa ramen. Vita och röda rutor är oförändrade.
+
+- v0.860 (Gustaf 2026-12-24, valt efter provbilder): startsidans bild är en logga i stället för ön: spelets jordglob, helt upptäckt och med lutad pol, med ett
+  evighetstecken i guld. Runt om: kogg på havet i norr, mörk industristad vid horisonten till höger, berg, rymdfärja nere till höger, antik stad nere till
+  vänster, skog i vänsterkanten, stenfästning i vänstra öglan och en stenålderskrigare under den. Allt på marken står rakt ut från klotet. En färdig stillbild
+  (`logga.webp`), ingen animation. Ritas om med `node docs/logga/rita.mjs`; platserna står i `docs/logga/logga.json`.
