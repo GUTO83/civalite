@@ -86,3 +86,21 @@ hackar: bygg bara om de rutor som ändrats, och skjut upp skuggornas omritning t
 
 ## Mjuka övergångar mellan terräng, 2026-12-23 (v0.804)
 Samma prov som ovan (792 rutor, huvudlös Chrome, bara att jämföra inbördes): ritanropen oförändrade (827), trianglarna 286 000 → 317 000, bygga om vyn cirka 480 → 570 ms.
+
+## Hack när kameran flyttas, 2026-12-24 (v0.856)
+Gustaf: spelplanen hackade på mobilen när kameran flyttades, det flöt bättre förr. Mätt i huvudlös Chrome (393 x 760, processorn bromsad 4 gånger, stor
+karta med allt upptäckt, 4 boningar), inte på en iPhone. Trianglarna är exakta, tiderna ungefärliga.
+
+| | Javascript per bild, kameran rör sig | Trianglar per bild |
+|---|---|---|
+| v0.798 | 12 ms | 721 000 |
+| v0.823 (före den välvda kartan) | 13 ms | 1 275 000 |
+| v0.824 (välvd karta) | 15 ms | 1 980 000 |
+| v0.836–0.855 (den lilla globen) | 35–49 ms | 1 979 000 |
+| v0.856 | 22–23 ms | 382 000 |
+
+1. **Den lilla globen** räknades om punkt för punkt i varje bild när kameran rörde sig, cirka 20 ms. Nu raka talfält och vinklar ur tabell, och varannan bild i rörelse: cirka 5 ms.
+2. **Fält och öken, vatten, kullar, berg och vägar** var var sin yta över hela kartan, som ritades även utanför bild och två gånger nära skarven. Nu block om `CELL` (`hillMesh` i
+   terrain.js), så att bara det i bild ritas. Ritanropen 134 → 146. Nio vyer jämförda med v0.855: samma bild.
+
+Kvar om det ännu hackar: träden och gränslinjerna i block, eller skuggornas upplösning.

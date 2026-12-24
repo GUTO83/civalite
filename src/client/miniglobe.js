@@ -61,17 +61,33 @@ function paint({ map, cities, colorOf, visible, renderer }) {
   tex = c.getImageData(0, 0, TEX_W, TEX_H).data;
 }
 
-// Ljuset är alltid detsamma: räknas ut en gång. Per punkt: riktningen på klotet, ljus och sken i kanten. Inget solblänk (Gustafs önskemål 2026-12-24)
+// Ljuset är alltid detsamma: räknas ut en gång. Per punkt: riktningen på klotet, ljus och sken i kanten. Inget solblänk (Gustafs önskemål 2026-12-24).
+// Allt ligger i raka talfält: globen räknas om i varje bild när kameran rör sig, och på mobilen hackade det (Gustaf 2026-12-24, prestanda.md)
+let image = null, out = null, count = 0, rest = false;
+const PARTS = 5;   // u, v, w, ljus, sken
 function light() {
-  shade = [];
+  image = new ImageData(SIZE, SIZE); out = image.data;
+  const at = [], parts = [];
   const R = SIZE / 2 - 1, L = [-0.5, 0.62, 0.6], len = Math.hypot(...L);
   for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) {
     const u = (x + 0.5 - SIZE / 2) / R, v = (SIZE / 2 - y - 0.5) / R, r = Math.hypot(u, v), a = Math.max(0, Math.min(1, (1 - r) * R + 0.5));
     if (!a) continue;
     const w = Math.sqrt(Math.max(0, 1 - r * r)), d = Math.max(0, (u * L[0] + v * L[1] + w * L[2]) / len);
     const rim = 0.45 * Math.max(0, (r - 0.86) / 0.14) ** 2 * Math.max(0, 0.35 + 0.65 * (v - u) / 1.4);
-    shade.push([(y * SIZE + x) * 4, u, v, w, 0.34 + 0.82 * d, rim, a * 255]);
+    at.push((y * SIZE + x) * 4); parts.push(u, v, w, 0.34 + 0.82 * d, rim);
+    out[at.at(-1) + 3] = a * 255;
   }
+  shade = { at: Int32Array.from(at), parts: Float64Array.from(parts) };
+  count = at.length;
+}
+// Vinklarna ur tabell i stället för Math.atan2 och Math.asin: bråkdelar av en bildpunkt fel, flera gånger snabbare
+const STEPS = 2048, ATAN = Float64Array.from({ length: STEPS + 2 }, (_, i) => Math.atan(i / STEPS));
+const angle = t => { const f = t * STEPS, i = f | 0; return ATAN[i] + (ATAN[i + 1] - ATAN[i]) * (f - i); };   // atan för 0..1
+function atan2(y, x) {
+  const ay = y < 0 ? -y : y, ax = x < 0 ? -x : x;
+  let r = ax >= ay ? (ax ? angle(ay / ax) : 0) : Math.PI / 2 - angle(ax / ay);
+  if (x < 0) r = Math.PI - r;
+  return y < 0 ? -r : r;
 }
 
 /** Ritar om den lilla globen om något har ändrats.
@@ -81,24 +97,26 @@ function light() {
 export function drawMiniGlobe(canvas, o, { x, z, azimuth }) {
   if (key?.map !== o.map || key.cities !== o.cities || key.visible !== o.visible) { paint(o); key = { map: o.map, cities: o.cities, visible: o.visible }; last = ""; }
   const now = `${x.toFixed(2)} ${z.toFixed(2)} ${azimuth.toFixed(3)}`;
-  if (now === last) return;
+  if (now === last || (last && (rest = !rest))) return;   // i rörelse: varannan bild räcker, och den sista platsen kommer alltid med
   last = now;
   if (!shade) { canvas.width = canvas.height = SIZE; light(); }
-  const c = canvas.getContext("2d"), image = c.createImageData(SIZE, SIZE), out = image.data;
   const lon = P.lon(x), lat = P.lat(z), sl = Math.sin(lon), cl = Math.cos(lon), sb = Math.sin(lat), cb = Math.cos(lat), sa = Math.sin(azimuth), ca = Math.cos(azimuth);
   // öster, norr och utåt på platsen i mitten; bildens höger och uppåt följer kamerans vridning
   const E = [cl, 0, -sl], N = [-sb * sl, cb, -sb * cl], F = [cb * sl, sb, cb * cl];
   const X = [0, 1, 2].map(i => E[i] * ca + N[i] * sa), Y = [0, 1, 2].map(i => N[i] * ca - E[i] * sa);
-  for (const [at, u, v, w, bright, rim, alpha] of shade) {
-    const a = X[0] * u + Y[0] * v + F[0] * w, b = X[1] * u + Y[1] * v + F[1] * w, d = X[2] * u + Y[2] * v + F[2] * w;
-    const tx = (Math.atan2(a, d) / (2 * Math.PI) + 0.5) * TEX_W - 0.5, ty = Math.max(0, Math.min(TEX_H - 1.001, (0.5 - Math.asin(Math.max(-1, Math.min(1, b))) / SPAN) * TEX_H - 0.5));
-    const x0 = Math.floor(tx), y0 = Math.floor(ty), fx = tx - x0, fy = ty - y0, l = (x0 + TEX_W) % TEX_W, r = (l + 1) % TEX_W;
-    const p = (y0 * TEX_W + l) * 4, q = (y0 * TEX_W + r) * 4, low = TEX_W * 4;
-    for (let i = 0; i < 3; i++) {
-      const s = ((tex[p + i] * (1 - fx) + tex[q + i] * fx) * (1 - fy) + (tex[p + low + i] * (1 - fx) + tex[q + low + i] * fx) * fy) * bright;
-      out[at + i] = s + ([170, 220, 255][i] - s) * rim;
-    }
-    out[at + 3] = alpha;
+  const [X0, X1, X2] = X, [Y0, Y1, Y2] = Y, [F0, F1, F2] = F, { at, parts } = shade, map = tex, low = TEX_W * 4, turn = TEX_W / (2 * Math.PI), rise = TEX_H / SPAN;
+  for (let n = 0, k = 0; n < count; n++, k += PARTS) {
+    const u = parts[k], v = parts[k + 1], w = parts[k + 2], bright = parts[k + 3], rim = parts[k + 4], keep = bright * (1 - rim), to = at[n];
+    const a = X0 * u + Y0 * v + F0 * w, b = X1 * u + Y1 * v + F1 * w, d = X2 * u + Y2 * v + F2 * w;
+    const tx = atan2(a, d) * turn + TEX_W / 2 - 0.5;
+    let ty = TEX_H / 2 - atan2(b, Math.sqrt(a * a + d * d)) * rise - 0.5;
+    ty = ty < 0 ? 0 : ty > TEX_H - 1.001 ? TEX_H - 1.001 : ty;
+    const x0 = Math.floor(tx), y0 = ty | 0, fx = tx - x0, fy = ty - y0, l = (x0 + TEX_W) % TEX_W, r = l + 1 === TEX_W ? 0 : l + 1;
+    const p = (y0 * TEX_W + l) * 4, q = (y0 * TEX_W + r) * 4, pl = p + low, ql = q + low;
+    const wp = (1 - fx) * (1 - fy) * keep, wq = fx * (1 - fy) * keep, wpl = (1 - fx) * fy * keep, wql = fx * fy * keep;
+    out[to] = map[p] * wp + map[q] * wq + map[pl] * wpl + map[ql] * wql + 170 * rim;
+    out[to + 1] = map[p + 1] * wp + map[q + 1] * wq + map[pl + 1] * wpl + map[ql + 1] * wql + 220 * rim;
+    out[to + 2] = map[p + 2] * wp + map[q + 2] * wq + map[pl + 2] * wpl + map[ql + 2] * wql + 255 * rim;
   }
-  c.putImageData(image, 0, 0);
+  canvas.getContext("2d").putImageData(image, 0, 0);
 }

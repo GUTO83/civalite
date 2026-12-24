@@ -18,10 +18,11 @@ Läs bara det här avsnittet; resten av filen är historik, sök i den (grep) vi
 - Lobbyn: egen lista över civilisationer (civpicker.js) och flaggor. RMNZ lyft till regelversion 97.
 
 **Nästa steg, erbjudet men obesvarat**
+- v0.856: mjukare kamera på mobilen (prestanda.md): fråga om det flyter på hans telefon.
+- Löpande ljus runt produktionsknappen vid en boning som inget bygger: provbild visad 2026-12-24 (`.citybadge.idle` med `--shine: 255, 140, 50` i samma regler som `.researchbtn.alert`), inte godkänd än.
 - Raden under rubriken på jordgloben följer läget: "1 boning saknar förbindelse" i Sammanknytning, "6 handelsvägar, 1 står still" i Handel (nu alltid andelen utforskat). Erbjudet flera gånger.
-- Gustaf vill ha knappstilen med löpande ljus på alla knappar. Förslag på nästa: den lilla produktionsknappen vid en boning som inget bygger.
+- Gustaf vill ha knappstilen med löpande ljus på alla knappar.
 - Nytt försök av sig självt och en knapp "Försök igen" när ett spel inte går att öppna (ett tappat mobilnät gav ett serverfel 2026-12-24).
-- Han ville ta bort en infosymbol vid konsumtion i översiktsvyn, men den hittades bara i fliken Mat: fråga vilken han menar.
 - Lyfta UXAQ från regelversion 92 till 97: bara när han säger till. Räkna först på en kopia (enhetstaket, erorna, kostnaderna), som för RMNZ.
 - Fälten: han såg fyra förslag 2026-12-24 (böljande kullar, högt gräs med skuggad kant, blomsterstråk, böljande äng med blommor och buskar) och lade det åt sidan "så länge". Ta inte upp det
   självmant. Koden är inte sparad i repot: höjden kom från `softNoise` i `addField`, med ljus och skugga efter lutningen som i öknen, platt mot annan mark, floder och byggnader.

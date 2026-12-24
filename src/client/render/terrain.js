@@ -133,20 +133,44 @@ function instanced(geo, material, items, { cast = true, receive = false } = {}) 
 }
 
 const tmp = new THREE.Object3D();
-// Kullarnas sammanhängande yta som en mesh, med färg per hörn (sten mot gräs i kanterna)
+// Kartans stora ytor delas i block, CELL breda, så att bara de som är i bild ritas: hela kartan i ett stycke ritades alltid, och nära skarven
+// öster–väster två gånger (Gustaf 2026-12-24: hackade på mobilen, prestanda.md). Litet nog för att bend.js ska kunna hoppa över blocken (BIG)
+const CELL = 6;
+const cellOf = (x, z) => `${Math.floor(x / CELL)},${Math.floor(z / CELL)}`;
+const inCells = (n, at) => { const cells = new Map(); for (let i = 0; i < n; i++) { const k = at(i), c = cells.get(k); if (c) c.push(i); else cells.set(k, [i]); } return [...cells.values()]; };
+const instancedCells = (geo, material, items, o) => inCells(items.length, i => cellOf(items[i].m.elements[12], items[i].m.elements[14])).map(c => instanced(geo, material, c.map(i => items[i]), o));
+
+// Kullarnas sammanhängande yta, med färg per hörn (sten mot gräs i kanterna), som en lista med ett block per bit av kartan.
+// Normalerna räknas på hela ytan först, så att inga skarvar syns
 function hillMesh(pos, col, tiles, material = MAT.hillByVertex, cast = true, index = null) {
-  const g = new THREE.BufferGeometry();
-  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
-  if (index) g.setIndex(index);
-  g.computeVertexNormals();
-  const mesh = new THREE.Mesh(g, material);
-  mesh.receiveShadow = true;
-  mesh.castShadow = cast;
-  mesh.userData.ownGeometry = true;
-  mesh.userData.vertexTiles = tiles;
-  mesh.userData.baseColors = Float32Array.from(col);   // för dunklet
-  return mesh;
+  const whole = new THREE.BufferGeometry();
+  whole.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  if (index) whole.setIndex(index);
+  whole.computeVertexNormals();
+  const normal = whole.attributes.normal.array, corner = index ? n => index[n] : n => n;
+  const mid = (t, d) => (pos[corner(t * 3) * 3 + d] + pos[corner(t * 3 + 1) * 3 + d] + pos[corner(t * 3 + 2) * 3 + d]) / 3;
+  return inCells((index ? index.length : pos.length / 3) / 3, t => cellOf(mid(t, 0), mid(t, 2))).map(cell => {
+    const from = [], order = [], seen = new Map();   // from: hörnen i hela ytan
+    for (const t of cell) for (let k = 0; k < 3; k++) {
+      const v = corner(t * 3 + k);
+      if (!index) { from.push(v); continue; }
+      if (!seen.has(v)) { seen.set(v, from.length); from.push(v); }
+      order.push(seen.get(v));
+    }
+    const pick = list => { const out = new Float32Array(from.length * 3); from.forEach((v, i) => { for (let d = 0; d < 3; d++) out[i * 3 + d] = list[v * 3 + d]; }); return out; };
+    const g = new THREE.BufferGeometry(), colors = pick(col);
+    g.setAttribute("position", new THREE.BufferAttribute(pick(pos), 3));
+    g.setAttribute("normal", new THREE.BufferAttribute(pick(normal), 3));
+    g.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+    if (index) g.setIndex(order);
+    const mesh = new THREE.Mesh(g, material);
+    mesh.receiveShadow = true;
+    mesh.castShadow = cast;
+    mesh.userData.ownGeometry = true;
+    mesh.userData.vertexTiles = from.map(v => tiles[v]);
+    mesh.userData.baseColors = colors.slice();   // för dunklet
+    return mesh;
+  });
 }
 
 // Alla floders vattenband som en mesh; färgen per hörn används för dunklet
@@ -1264,14 +1288,14 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
     standing(instanced(GEO.pineHigh, MAT.needles, pinesHigh, { receive: true })),
     standing(instanced(GEO.crown, MAT.leaves, crowns, { receive: true })),
     instanced(GEO.mound, MAT.mound, mounds, { receive: true }),
-    hillMesh(dunePos, duneCol, duneTiles, MAT.duneByVertex, false),
-    hillMesh(wPos, wCol, wTiles, MAT.waterByVertex, false, wIdx),
-    hillMesh(hillPos, hillCol, hillTiles),
+    ...hillMesh(dunePos, duneCol, duneTiles, MAT.duneByVertex, false),
+    ...hillMesh(wPos, wCol, wTiles, MAT.waterByVertex, false, wIdx),
+    ...hillMesh(hillPos, hillCol, hillTiles),
     instanced(GEO.rock, MAT.rock, rocks),
-    ...(fallPos.length ? [hillMesh(fallPos, fallCol, fallTiles, MAT.fallByVertex, false)] : []),
-    hillMesh(peakPos, peakCol, peakTiles, MAT.peakByVertex),
+    ...(fallPos.length ? hillMesh(fallPos, fallCol, fallTiles, MAT.fallByVertex, false) : []),
+    ...hillMesh(peakPos, peakCol, peakTiles, MAT.peakByVertex),
     riverMesh(riverRibbon, riverTiles, riverCol),
-    hillMesh(roadPos, roadCol, roadTiles, MAT.roadByVertex, false),
+    ...hillMesh(roadPos, roadCol, roadTiles, MAT.roadByVertex, false),
     instanced(GEO.riverPool, MAT.river, riverPools, { cast: false, receive: true }),
     // molnen över outforskat område kastar ingen skugga (Gustafs önskemål 2026-12-23). Med VSM kastar allt som tar emot skugga också en, därför receive: false
     instanced(GEO.prism, MAT.cloud, clouds, { cast: false, receive: false }),
@@ -1281,10 +1305,7 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
   // Polen närmast kameran fylls ut, annars slutar världen med en klippkant. Däremellan, när kartan vrids, växer den mjukt (Gustafs önskemål
   // 2026-12-23). forwardZ: hur mycket kameran tittar söderut, -1..1. halfWidth: halva bildens bredd vid polen, för bågen (polarMat).
   // Svarar om polerna är is, då himlen ska synas bortom dem i stället för havet.
-  if (polar.length) for (const m of [instanced(GEO.prism, polarMat("tile"), polar, { cast: false }), instanced(GEO.mound, polarMat("mound"), polar.flatMap(t => t.floes), { cast: false })]) {
-    m.frustumCulled = false;
-    group.add(m);
-  }
+  if (polar.length) group.add(instanced(GEO.prism, polarMat("tile"), polar, { cast: false }), ...instancedCells(GEO.mound, polarMat("mound"), polar.flatMap(t => t.floes), { cast: false }));
   const POLE_ICE = 3.4, POLE_ALL = CLOUD_MARGIN * 1.5 + 2;
   function facePoles(forwardZ, halfWidth) {
     const size = side => { const away = Math.max(0, Math.min(1, (0.8 - forwardZ * side) / 0.6)); return grid.half.z + POLE_ICE + (POLE_ALL - POLE_ICE) * away * away; };
