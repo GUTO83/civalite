@@ -137,7 +137,7 @@ function buildWorld(o) {
         flat(P3(high[k]), tip, P3(high[l]), big > 0.6 ? paint(0xf6f9fb) : rock);
       }
     }
-    if (t === "desert" && free && !stood.has(i)) for (let k = 0; k < 3; k++) put("dune", p.x + (rnd(k + 2) - 0.5) * 0.8, p.z + (k - 1) * 0.42, h, (0.8 + 0.4 * rnd(k + 5)) * sc, tone.clone().multiplyScalar(1.04), 0.4 + 0.5 * rnd(3));
+    if (t === "desert" && free && !stood.has(i) && !riverOut.length) for (let k = 0; k < 3; k++) put("dune", p.x + (rnd(k + 2) - 0.5) * 0.8, p.z + (k - 1) * 0.42, h, (0.8 + 0.4 * rnd(k + 5)) * sc, tone.clone().multiplyScalar(1.04), 0.4 + 0.5 * rnd(3));
     if (t === "ice") for (let k = 0; k < 3; k++) put("floe", p.x + (rnd(k + 2) - 0.5) * 1.1, p.z + (rnd(k + 12) - 0.5), h, (0.7 + 0.6 * rnd(k + 22)) * sc, paint(0xffffff));
     const trees = !free ? 0 : t === "forest" ? 13 : t === "field" || t === "tundra" ? (rnd(77) < 0.3 ? 2 : 0) : 0;
     for (let k = 0; k < trees; k++) {
@@ -182,20 +182,12 @@ function buildWorld(o) {
   surface(land, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), false);
   surface(sea, new THREE.MeshPhongMaterial({ vertexColors: true, side: THREE.DoubleSide, shininess: 42, specular: 0x2b3c47 }), false);
   surface(forms, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), true);
-  const pins = [];
-  // boningarna: några hus, och en nål i ägarens färg så att de syns långt ifrån
+  // boningarna: några hus, och namnet på en etikett (placeNames)
+  const names = [];
   for (const c of cities) {
-    const i = grid.index(c.q, c.r), p = grid.pos(c.q, c.r), h = heightOf(i), sc = sizeAt(p.z), n = new THREE.Vector3(...at(p.x, p.z)).normalize(), pin = new THREE.Group();
+    const i = grid.index(c.q, c.r), p = grid.pos(c.q, c.r), h = heightOf(i), sc = sizeAt(p.z);
+    names.push({ spot: { q: c.q, r: c.r }, name: c.name, color: colorOf(c.owner), at: new THREE.Vector3(...at(p.x, p.z - 0.5, h + 0.2)), first: c.owner === o.seat ? 0 : 1 });
     for (let k = 0; k < 7; k++) { const a = k * 1.047 + 0.3, d = k ? 0.42 : 0, x = p.x + d * Math.cos(a) / sc, z = p.z + d * Math.sin(a); put("wall", x, z, h, 0.95 * sc, paint(0xcdb48a)); put("roof", x, z, h, 0.95 * sc, paint([0xb98a45, 0xc79a52, 0xa97a3b][k % 3])); }
-    const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.8, 8).translate(0, 0.4, 0), new THREE.MeshLambertMaterial({ color: 0xf4f1e8 }));
-    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.27, 24, 18).translate(0, 0.95, 0), new THREE.MeshPhongMaterial({ color: colorOf(c.owner), shininess: 70, specular: 0x777777 }));
-    stick.castShadow = ball.castShadow = true;
-    pin.add(stick, ball);
-    ball.userData.spot = { q: c.q, r: c.r };
-    pins.push(ball);
-    pin.position.copy(n).multiplyScalar(R + h);
-    pin.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), n);
-    group.add(pin);
   }
   for (const [shape, list] of things) {
     const mesh = new THREE.InstancedMesh(SHAPES[shape](), new THREE.MeshLambertMaterial({ flatShading: ["pine", "pineTop", "crown", "roof", "floe"].includes(shape) }), list.length);
@@ -204,18 +196,21 @@ function buildWorld(o) {
     mesh.frustumCulled = false;
     group.add(mesh);
   }
-  // enheterna: varje figur blir en enda yta med egna färger, så att inget delas med huvudkartans grafik. De vänds mot betraktaren (faceUnits)
+  // enheterna: varje figur blir två ytor med egna färger (plattan och figuren), så att inget delas med huvudkartans grafik. Plattan ligger mot
+  // marken, figuren lutas mot betraktaren (faceUnits). Ingen skugga (Gustafs önskemål 2026-12-24)
   const units = [];
   for (const u of o.units ?? []) {
-    const p = grid.pos(u.q, u.r), i = grid.index(u.q, u.r), geometry = solid(u.model());
-    if (!geometry) continue;
-    const inCity = cityTiles.has(i), mesh = new THREE.Mesh(geometry, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
-    const x = p.x + (u.place ? u.place * 0.42 : inCity ? 0.5 : 0) / sizeAt(p.z), z = p.z + (inCity ? 0.45 : 0.1);
-    mesh.position.set(...at(x, z, heightOf(i) + 0.32));
-    mesh.scale.setScalar((u.place ? 1.05 : 1.3) * sizeAt(p.z));
-    mesh.castShadow = true;
-    mesh.userData.spot = { q: u.q, r: u.r, unitId: u.id };
-    units.push(mesh); group.add(mesh);
+    const p = grid.pos(u.q, u.r), i = grid.index(u.q, u.r), unit = new THREE.Group();
+    for (const [name, geometry] of Object.entries(solid(u.model()))) {
+      const mesh = new THREE.Mesh(geometry, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+      mesh.name = name;
+      mesh.userData.spot = { q: u.q, r: u.r, unitId: u.id };
+      unit.add(mesh);
+    }
+    const x = p.x + (u.place ? u.place * 0.42 : cityTiles.has(i) ? 0.5 : 0) / sizeAt(p.z), z = p.z + (cityTiles.has(i) ? 0.45 : 0.1);
+    unit.position.set(...at(x, z, heightOf(i) + 0.03));
+    unit.scale.setScalar((u.place ? 1.05 : 1.3) * sizeAt(p.z));
+    units.push(unit); group.add(unit);
   }
   // atmosfären: ett tunt blått sken runt klotet
   const air = new THREE.Mesh(new THREE.SphereGeometry(R * 1.13, 64, 48), new THREE.ShaderMaterial({
@@ -224,36 +219,62 @@ function buildWorld(o) {
     fragmentShader: "varying vec3 vN; varying vec3 vP; void main() { float k = clamp(dot(normalize(vN), normalize(vP)) * 1.9, 0.0, 1.0); gl_FragColor = vec4(0.42, 0.72, 1.0, 1.0) * pow(k, 2.6) * 0.75; }",
   }));
   group.add(air);
-  return { group, R, pick: [...pick, ...pins, ...units], units, known: map.terrain.filter(t => t != null).length / grid.count, spotAt: hit => hit.object.userData.spot ?? grid.coord(hit.object.userData.tile[hit.faceIndex]), face: p => facing(P.lon(p.x), P.lat(p.z)) };
+  return { group, R, pick: [...pick, ...units.flatMap(u => u.children)], units, names, known: map.terrain.filter(t => t != null).length / grid.count, spotAt: hit => hit.object.userData.spot ?? grid.coord(hit.object.userData.tile[hit.faceIndex]), face: p => facing(P.lon(p.x), P.lat(p.z)) };
 }
-// En figur med alla delar i en yta, färgerna i hörnen
+// En figur som två ytor med färgerna i hörnen: { foot: plattan den står på, body: resten }
 function solid(model) {
-  const parts = [], keep = o => { for (let q = o; q; q = q.parent) if (!q.visible) return false; return true; };
+  const parts = { foot: [], body: [] }, foot = model.getObjectByName("base");
+  const seen = o => { for (let q = o; q; q = q.parent) if (!q.visible) return false; return true; }, under = o => { for (let q = o; q; q = q.parent) if (q === foot) return true; return false; };
   model.updateMatrixWorld(true);
   model.traverse(o => {
-    if (!o.isMesh || !keep(o) || !o.geometry.attributes.position) return;
+    if (!o.isMesh || !seen(o) || !o.geometry.attributes.position) return;
     const m = Array.isArray(o.material) ? o.material[0] : o.material, from = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry, g = new THREE.BufferGeometry(), n = from.attributes.position.count, c = m.color ?? new THREE.Color(0xffffff), own = m.vertexColors && from.attributes.color;
     if (m.transparent && m.opacity < 0.9) return;
     g.setAttribute("position", from.attributes.position.clone());
     g.computeVertexNormals();   // kantiga ytor, som på kartan
     g.setAttribute("color", new THREE.Float32BufferAttribute(Array.from({ length: n }, (_, k) => (own ? [c.r * own.getX(k), c.g * own.getY(k), c.b * own.getZ(k)] : [c.r, c.g, c.b])).flat(), 3));
-    parts.push(g.applyMatrix4(o.matrixWorld));
+    parts[foot && under(o) ? "foot" : "body"].push(g.applyMatrix4(o.matrixWorld));
   });
-  if (!parts.length) return null;
-  const all = mergeGeometries(parts);
-  for (const g of parts) g.dispose();
+  const all = {};
+  for (const [name, list] of Object.entries(parts)) if (list.length) { all[name] = mergeGeometries(list); for (const g of list) g.dispose(); }
   return all;
 }
-// Rakt ovanifrån syns bara hjässan: figurerna lutas bakåt i bilden, så att man ser dem snett framifrån som på kartan
+// Rakt ovanifrån syns bara hjässan: figurerna lutas lite bakåt i bilden, så att man ser dem snett framifrån. Plattan ligger kvar mot marken
+const LEAN = 0.62, AFLOAT_LEAN = 0.45;
 function faceUnits(units, turn) {
   const top = AY.clone().applyQuaternion(turn), eye = AZ.clone().applyQuaternion(turn), up = new THREE.Vector3(), east = new THREE.Vector3(), front = new THREE.Vector3(), m = new THREE.Matrix4();
   for (const u of units) {
-    up.copy(u.position).normalize().multiplyScalar(0.7).addScaledVector(top, 0.72).normalize();
-    east.crossVectors(up, eye);
-    if (east.lengthSq() < 1e-4) continue;
-    front.crossVectors(east.normalize(), up);
-    u.quaternion.setFromRotationMatrix(m.makeBasis(east, up, front));
+    const flat = u.getObjectByName("foot");
+    for (const part of u.children) {
+      up.copy(u.position).normalize();
+      if (part !== flat) up.addScaledVector(top, flat ? LEAN : AFLOAT_LEAN).normalize();
+      // framåt i bilden: nedåt på skärmen, längs marken
+      front.copy(top).negate().addScaledVector(eye, 0.3);
+      east.crossVectors(up, front);
+      if (east.lengthSq() < 1e-4) continue;
+      front.crossVectors(east.normalize(), up);
+      part.quaternion.setFromRotationMatrix(m.makeBasis(east, up, front));
+    }
   }
+}
+// Boningarnas namn: små etiketter ovanpå klotet. Döljs på baksidan, och när två krockar visas den egna eller den närmast mitten
+function placeNames(g) {
+  const w = g.renderer.domElement.clientWidth, h = g.renderer.domElement.clientHeight, eye = g.camera.position, taken = [], v = new THREE.Vector3();
+  const list = g.names.map(n => { v.copy(n.at).project(g.camera); return { n, x: (v.x + 1) / 2 * w, y: (1 - v.y) / 2 * h, front: n.at.dot(eye) > g.world.R * n.at.length() * 1.12 }; });
+  list.sort((a, b) => a.n.first - b.n.first || Math.hypot(a.x - w / 2, a.y - h / 2) - Math.hypot(b.x - w / 2, b.y - h / 2));
+  for (const { n, x, y, front } of list) {
+    n.wide ??= n.el.offsetWidth; n.high ??= n.el.offsetHeight;
+    const box = [x - n.wide / 2, y - n.high, x + n.wide / 2, y], clash = taken.some(t => box[0] < t[2] && box[2] > t[0] && box[1] < t[3] && box[3] > t[1]);
+    n.box = front && !clash && !g.leaving ? box : null;
+    n.el.style.visibility = n.box ? "visible" : "hidden";
+    if (!n.box) continue;
+    taken.push(box);
+    n.el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`;
+  }
+}
+function makeNames(g) {
+  g.tags.replaceChildren();
+  g.names = g.world.names.map(n => { const e = el("span", "gw-name", n.name); e.style.setProperty("--owner", n.color); g.tags.append(e); return { ...n, el: e }; });
 }
 // Klotets läge är en fri vridning (turn): dess z pekar på platsen i mitten av bilden och y uppåt i bilden. Så går det att rulla åt alla håll, även
 // rakt över polerna. facing: vridningen med en viss plats i mitten och norr uppåt.
@@ -271,7 +292,8 @@ function draw() {
   g.timer = null;
   const now = performance.now(), dt = Math.min(0.05, (now - g.time) / 1000);
   g.time = now;
-  if (g.to) {   // på väg till en vridning: när rutan öppnas, eller Norr uppåt
+  if (g.leaving) stepAway(g, now);
+  else if (g.to) {   // på väg till en vridning: när rutan öppnas, eller Norr uppåt
     g.turn.slerp(g.to, 1 - Math.exp(-4.5 * dt));
     if (g.turn.angleTo(g.to) < 0.002) g.to = null;
   } else if (!g.fingers.size && Math.hypot(g.vx, g.vy) > 0.02) {   // rullar vidare när man släpper
@@ -284,12 +306,14 @@ function draw() {
   g.camera.up.copy(AY).applyQuaternion(g.turn);
   g.camera.lookAt(0, 0, 0);
   g.camera.updateMatrixWorld();
-  g.sun.position.copy(g.camera.localToWorld(new THREE.Vector3(-3, 3.5, 1.5).multiplyScalar(g.world.R)));
+  g.sun.position.copy(new THREE.Vector3(-3, 3.5, 1.5 + Math.min(1, g.dist) * g.far).multiplyScalar(g.world.R).applyQuaternion(g.turn));
   // Norr uppåt visas när klotet ligger snett
-  g.north.hidden = Math.abs(up.y) > 0.98 || g.turn.angleTo(northUp(g.turn)) < 0.3;
+  g.north.hidden = !!g.leaving || Math.abs(up.y) > 0.98 || g.turn.angleTo(northUp(g.turn)) < 0.3;
   faceUnits(g.world.units, g.turn);
   g.renderer.render(g.scene, g.camera);
-  if (g.to || g.vx || g.vy) again();
+  placeNames(g);
+  if (g.leaving?.done) return end();
+  if (g.leaving || g.to || g.vx || g.vy) again();
 }
 const again = () => { if (globe && !globe.timer) globe.timer = requestAnimationFrame(draw); };
 function size() {
@@ -305,8 +329,9 @@ function size() {
 }
 
 /** Öppnar jordgloben, eller uppdaterar den om den redan är öppen.
- * @param {object} o  { map, cities (alla kända), units (globeUnits i gameview.js), colorOf(säte), focus ({ x, z }: platsen som vänds framåt), onPick(ruta), onClose } */
+ * @param {object} o  { map, cities (alla kända), units (globeUnits i gameview.js), colorOf(säte), seat (den som tittar), focus ({ x, z }: platsen som vänds framåt), onPick(ruta), onClose } */
 export function openGlobe(root, o) {
+  if (globe?.leaving) end();
   const unitKey = (o.units ?? []).map(u => u.key).join("|");
   if (globe) {
     if (globe.map === o.map && globe.cities === o.cities && globe.unitKey === unitKey) return;
@@ -314,6 +339,7 @@ export function openGlobe(root, o) {
     dispose(globe.world.group);
     globe.world = buildWorld(o);
     globe.scene.add(globe.world.group);
+    makeNames(globe);
     Object.assign(globe, { map: o.map, cities: o.cities, unitKey });
     return again();
   }
@@ -335,7 +361,7 @@ export function openGlobe(root, o) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(2, devicePixelRatio));
   stage.append(renderer.domElement);
-  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(32, 1, 0.5, 400), sun = new THREE.DirectionalLight(0xfff4e0, 2.6), to = o.focus ? world.face(o.focus) : facing(0, 0);
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(32, 1, 0.5, 3000), sun = new THREE.DirectionalLight(0xfff4e0, 2.6), to = o.focus ? world.face(o.focus) : facing(0, 0);
   // skuggor från berg, träd och hus: solen följer betraktaren, så att den synliga sidan alltid är belyst
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -348,6 +374,10 @@ export function openGlobe(root, o) {
   globe = { root, renderer, scene, camera, sun, world, north, unitKey, map: o.map, cities: o.cities, turn: to.clone(), to: null, dist: 1, far: 5, vx: 0, vy: 0, time: performance.now(), fingers: new Map(), moved: 0, timer: null };
   if (!still) { roll(globe.turn, AY, -1.6); globe.to = to; }   // snurrar fram till det egna sätet
   const g = globe;
+  g.tags = el("div", "gw-names"); g.box = box;
+  stage.append(g.tags);
+  makeNames(g);
+  document.fonts?.ready.then(() => { if (globe === g) { makeNames(g); again(); } });
   const spread = () => { const p = [...g.fingers.values()]; return p.length > 1 ? Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) : 0; };
   const angle = () => { const p = [...g.fingers.values()]; return Math.atan2(p[1].y - p[0].y, p[1].x - p[0].x); };
   const zoom = k => { g.dist = Math.max(0.45, Math.min(1.6, g.dist * k)); again(); };
@@ -388,7 +418,10 @@ export function openGlobe(root, o) {
     again();
     if (type !== "pointerup" || g.moved >= 8 || g.fingers.size) return;
     // ett tryck: dit på kartan
-    const b = stage.getBoundingClientRect(), ray = new THREE.Raycaster();
+    const b = stage.getBoundingClientRect(), tx = e.clientX - b.left, ty = e.clientY - b.top;
+    const named = g.names.find(n => n.box && tx > n.box[0] - 6 && tx < n.box[2] + 6 && ty > n.box[1] - 6 && ty < n.box[3] + 6);
+    if (named) { o.onPick?.(named.spot); return; }
+    const ray = new THREE.Raycaster();
     ray.setFromCamera(new THREE.Vector2((e.clientX - b.left) / b.width * 2 - 1, 1 - (e.clientY - b.top) / b.height * 2), g.camera);
     const hit = ray.intersectObjects(g.world.pick, false)[0];
     if (hit) o.onPick?.(g.world.spotAt(hit));
@@ -397,7 +430,30 @@ export function openGlobe(root, o) {
   addEventListener("resize", size);
   size();
 }
-export function closeGlobe() {
+/** Den valda platsen (Gustafs önskemål 2026-12-24): klotet krymper ned till den lilla globen medan spelplanen glider dit.
+ * @param {object} o  { small(): den lilla globens ruta på skärmen, spot(): { x, z, azimuth } där spelplanen är just nu, done } */
+export function leaveGlobe({ small, spot, done }) {
+  if (!globe) return done();
+  const g = globe;
+  g.leaving = { small, spot, tell: done, start: performance.now(), turn: g.turn.clone(), dist: Math.max(g.dist, 1.02 / g.far), done: false };
+  g.to = null; g.fingers.clear(); g.vx = g.vy = 0;
+  g.box.classList.add("leaving");
+  g.renderer.setPixelRatio(Math.min(1.5, devicePixelRatio));   // spelplanen ritas samtidigt
+  size();
+}
+const LEAVE_MS = 1000;
+function stepAway(g, now) {
+  const a = g.leaving, t = Math.min(1, (now - a.start) / LEAVE_MS), k = t * t * (3 - 2 * t), at = a.spot(), canvas = g.renderer.domElement;
+  g.turn.copy(a.turn).slerp(roll(g.world.face(at), AZ, at.azimuth), k);
+  // kameran backar och bilden förskjuts, så att klotet landar precis på den lilla globen. half, w, h: det som syns; size: klotets radie på skärmen
+  const w = canvas.clientWidth, h = canvas.clientHeight, half = Math.tan(g.camera.fov * Math.PI / 360), r = a.small(), b = g.box.getBoundingClientRect();
+  const from = Math.tan(Math.asin(1 / (a.dist * g.far))) / half * h / 2, size = from * Math.pow((r.width / 2 - 0.5) / from, k);
+  g.dist = 1 / Math.sin(Math.atan(size / (h / 2) * half)) / g.far;
+  g.camera.setViewOffset(w, h, (b.left + w / 2 - r.left - r.width / 2) * k, (b.top + h / 2 - r.top - r.height / 2) * k, w, h);
+  a.done = t >= 1;
+}
+export function closeGlobe() { if (!globe?.leaving) end(); }
+function end() {
   if (!globe) return;
   const g = globe;
   globe = null;
@@ -408,4 +464,5 @@ export function closeGlobe() {
   g.renderer.forceContextLoss();   // telefonen har få grafikytor att dela på
   g.root.hidden = true;
   g.root.replaceChildren();
+  g.leaving?.tell();
 }

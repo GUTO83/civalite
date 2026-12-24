@@ -572,7 +572,15 @@
   .globebtn[hidden] { display: none; }
   #gameView .replayagain.beside { margin-right: calc(84px + env(safe-area-inset-right)); }
   #globeWindow { padding: 0; overflow: hidden; }
-  #globeWindow .gw-box { position: fixed; inset: 0; overflow: hidden; background: radial-gradient(circle at 50% 50%, #2a5878 0%, #163450 38%, #0a1826 72%); }
+  #globeWindow .gw-box { position: fixed; inset: 0; overflow: hidden; background: none; }
+  .gw-box::before { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 50% 50%, #2a5878 0%, #163450 38%, #0a1826 72%); transition: opacity .7s; }
+  .gw-box .tw-head { transition: opacity .3s; }
+  /* på väg ned till den lilla globen: spelplanen syns och går att ta i */
+  #globeWindow:has(.leaving), .gw-box.leaving, .gw-box.leaving * { pointer-events: none !important; }
+  #globeWindow:has(.leaving) { background: none; }
+  .gw-box.leaving::before, .gw-box.leaving .tw-head { opacity: 0; }
+  .gw-names { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+  .gw-name { position: absolute; left: 0; top: 0; visibility: hidden; padding: 2px 7px 2px 6px; border-left: 4px solid var(--owner); border-radius: 5px; background: rgba(12, 20, 29, .84); color: #f3f6f8; font: 400 13px/1.25 Marcellus, Georgia, serif; white-space: nowrap; }
   .gw-stage { position: absolute; inset: 0; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
   .gw-stage canvas { display: block; }
   #globeWindow .tw-head { text-shadow: 0 0 4px #0a1826, 0 0 9px #0a1826, 0 1px 14px #0a1826; }   /* läsbar även ovanpå isen */
@@ -772,7 +780,7 @@
 </script>
 </head>
 <body>
-<div class="version" id="version">v0.825</div>
+<div class="version" id="version">v0.826</div>
 <section id="start" class="sea">
   <div class="start-inner">
     <svg id="startArt" class="art" role="img" aria-label="En ö med fält, skogar, kullar och berg"></svg>

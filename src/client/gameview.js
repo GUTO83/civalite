@@ -25,7 +25,7 @@ import { TECHS, techName, availableTechs, techCost, ERA_GATE } from "../shared/t
 import { useCityWords, placeText } from "./words.js";
 import { renderResearchWindow, unlocksText } from "./researchwindow.js";
 import { renderCityWindow } from "./citywindow.js";
-import { openGlobe, closeGlobe } from "./globewindow.js";
+import { openGlobe, closeGlobe, leaveGlobe } from "./globewindow.js";
 import { drawMiniGlobe } from "./miniglobe.js";
 import { renderTradeWindow, resetTradeView } from "./tradewindow.js";
 import { unitInfoLines, buildingInfoLines } from "./unitinfo.js";
@@ -503,7 +503,7 @@ export function showGame(data, { keepCamera = false } = {}) {
     setupCamDials();
     view.onFrame((dt, t) => {
       if (shown?.terrain) view.facePoles(shown.terrain);
-      if (shown?.data && !$("globeBtn").hidden) drawMiniGlobe($("miniGlobe"), { map: shown.data.view.map, cities: shown.data.view.cities, colorOf }, { x: view.controls.target.x, z: view.controls.target.z, azimuth: view.getOrbit().azimuth });
+      if (shown?.data && !$("globeBtn").hidden) drawMiniGlobe($("miniGlobe"), { map: shown.data.view.map, cities: shown.data.view.cities, colorOf }, mapSpot());
       placeNamePlates();
       placeCityBadges();
       syncCamDials();
@@ -1213,7 +1213,7 @@ function drawHud() {
   $("globeBtn").hidden = game.status !== "active" || !!replaying || !round;
   $("replayAgain").classList.toggle("beside", !$("globeBtn").hidden);
   if (globeOpen && round && !replaying) {
-    openGlobe($("globeWindow"), { map: pv.map, cities: pv.cities, units: globeUnits(pv), colorOf, focus: view.controls.target, onPick: goFromGlobe, onClose: closeGlobeWindow });
+    openGlobe($("globeWindow"), { map: pv.map, cities: pv.cities, units: globeUnits(pv), colorOf, seat, focus: view.controls.target, onPick: goFromGlobe, onClose: closeGlobeWindow });
     view.setPaused(true);
   } else { closeGlobe(); view.setPaused(false); }
   const twin = $("tradeWindow");
@@ -2141,10 +2141,16 @@ function globeUnits(pv) {
 function goFromGlobe({ q, r, unitId = null }) {
   const { seat, view: pv } = shown.data, u = pv.units.find(x => x.id === unitId && x.owner === seat), p = tilePos(q, r);
   selectedId = u?.id ?? null; selectedTile = u ? null : tileIndex(q, r); pendingAttack = null;
-  view.panTo(p.x, p.z);
   drawSelection();
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) { view.panTo(p.x, p.z); closeGlobeWindow(); return; }
+  // klotet krymper ned till den lilla globen medan spelplanen glider till platsen (Gustafs önskemål 2026-12-24)
+  const small = $("miniGlobe");
+  small.style.visibility = "hidden";
+  leaveGlobe({ small: () => small.getBoundingClientRect(), spot: mapSpot, done: () => { small.style.visibility = ""; } });
+  view.travel(p.x, p.z);
   closeGlobeWindow();
 }
+const mapSpot = () => ({ x: view.controls.target.x, z: view.controls.target.z, azimuth: view.getOrbit().azimuth });
 // Når enhetens eller rutans ruta ända bort till jordgloben (mobilen) flyttas globen upp ovanför den, annars täcker den knapparna där
 const unitBox = document.querySelector("#gameView .unitpanel");
 const liftGlobe = () => {

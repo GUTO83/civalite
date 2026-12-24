@@ -164,6 +164,7 @@ export function createScene(container, renderer) {
 
   let aimed = false;   // har lookAt riktat kameran någon gång
   function lookAt(x, z, distance = 15) {
+    trip = null;
     // smala skärmar (mobil på höjden) behöver backa längre för att se lika mycket i sidled
     distance *= Math.min(1.5, Math.max(1, 1 / (camera.aspect * 1.5)));
     // behåller kamerans vridning och vinkel som spelaren ställt in (Gustafs beslut 2026-12-04);
@@ -176,8 +177,28 @@ export function createScene(container, renderer) {
     controls.update();
   }
 
+  // Glider lugnt till (x, z), kortaste vägen runt jorden. Avbryts när man tar i kartan
+  let trip = null;
+  function travel(x, z) {
+    let dx = x - controls.target.x;
+    if (wrap) dx -= Math.round(dx / wrap.width) * wrap.width;
+    const dz = z - controls.target.z;
+    trip = { dx, dz, k: 0, t: 0, time: Math.min(2.8, 1.2 + Math.hypot(dx, dz) * 0.06) };
+  }
+  function stepTrip(dt) {
+    if (!trip) return;
+    trip.t = Math.min(1, trip.t + Math.min(dt, 0.05) / trip.time);
+    const k = trip.t * trip.t * (3 - 2 * trip.t), part = k - trip.k;
+    trip.k = k;
+    controls.target.x += trip.dx * part; controls.target.z += trip.dz * part;
+    camera.position.x += trip.dx * part; camera.position.z += trip.dz * part;
+    if (trip.t >= 1) trip = null;
+  }
+  for (const type of ["pointerdown", "wheel"]) renderer.domElement.addEventListener(type, () => { trip = null; }, { passive: true });
+
   // Flytta blicken till (x, z) utan att ändra avstånd eller vinkel
   function panTo(x, z) {
+    trip = null;
     const dx = x - controls.target.x, dz = z - controls.target.z;
     controls.target.x += dx; controls.target.z += dz;
     camera.position.x += dx; camera.position.z += dz;
@@ -274,6 +295,7 @@ export function createScene(container, renderer) {
     if (paused) return;
     time.value += dt;
     keyPan(dt);
+    stepTrip(dt);
     if (wrap) wrapCamera();
     controls.update();
     for (const f of frameHooks) f(dt, time.value);
@@ -285,7 +307,7 @@ export function createScene(container, renderer) {
     }
   });
 
-  return { setPaused: on => { paused = on; }, shadowsChanged: () => { shadowsDirty = true; }, THREE, renderer, scene, camera, controls, fitToMap, setWrap, lookAt, panTo, getOrbit, setOrbit,
+  return { setPaused: on => { paused = on; }, shadowsChanged: () => { shadowsDirty = true; }, THREE, renderer, scene, camera, controls, fitToMap, setWrap, lookAt, panTo, travel, getOrbit, setOrbit,
     facePoles, setCurved: on => { curved = on; }, toScreen: v => curved ? toScreen(v, camera) : v.project(camera), aim: ray => { if (curved) aimRay(ray, camera); }, onFrame: f => frameHooks.push(f),
     get wrapWidth() { return wrap?.width ?? 0; } };
 }

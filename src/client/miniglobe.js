@@ -53,7 +53,7 @@ function paint({ map, cities, colorOf }) {
   tex = c.getImageData(0, 0, TEX_W, TEX_H).data;
 }
 
-// Ljuset är alltid detsamma: räknas ut en gång. Per punkt: riktningen på klotet, ljus, blänk och sken i kanten
+// Ljuset är alltid detsamma: räknas ut en gång. Per punkt: riktningen på klotet, ljus och sken i kanten. Inget solblänk (Gustafs önskemål 2026-12-24)
 function light() {
   shade = [];
   const R = SIZE / 2 - 1, L = [-0.5, 0.62, 0.6], len = Math.hypot(...L);
@@ -61,8 +61,8 @@ function light() {
     const u = (x + 0.5 - SIZE / 2) / R, v = (SIZE / 2 - y - 0.5) / R, r = Math.hypot(u, v), a = Math.max(0, Math.min(1, (1 - r) * R + 0.5));
     if (!a) continue;
     const w = Math.sqrt(Math.max(0, 1 - r * r)), d = Math.max(0, (u * L[0] + v * L[1] + w * L[2]) / len);
-    const glow = 0.42 * Math.exp(-((u + 0.38) ** 2 + (v - 0.46) ** 2) / 0.05), rim = 0.45 * Math.max(0, (r - 0.86) / 0.14) ** 2 * Math.max(0, 0.35 + 0.65 * (v - u) / 1.4);
-    shade.push([(y * SIZE + x) * 4, u, v, w, 0.4 + 0.78 * d, glow, rim, a * 255]);
+    const rim = 0.45 * Math.max(0, (r - 0.86) / 0.14) ** 2 * Math.max(0, 0.35 + 0.65 * (v - u) / 1.4);
+    shade.push([(y * SIZE + x) * 4, u, v, w, 0.4 + 0.78 * d, rim, a * 255]);
   }
 }
 
@@ -81,14 +81,13 @@ export function drawMiniGlobe(canvas, o, { x, z, azimuth }) {
   // öster, norr och utåt på platsen i mitten; bildens höger och uppåt följer kamerans vridning
   const E = [cl, 0, -sl], N = [-sb * sl, cb, -sb * cl], F = [cb * sl, sb, cb * cl];
   const X = [0, 1, 2].map(i => E[i] * ca + N[i] * sa), Y = [0, 1, 2].map(i => N[i] * ca - E[i] * sa);
-  for (const [at, u, v, w, bright, glow, rim, alpha] of shade) {
+  for (const [at, u, v, w, bright, rim, alpha] of shade) {
     const a = X[0] * u + Y[0] * v + F[0] * w, b = X[1] * u + Y[1] * v + F[1] * w, d = X[2] * u + Y[2] * v + F[2] * w;
     const tx = (Math.atan2(a, d) / (2 * Math.PI) + 0.5) * TEX_W - 0.5, ty = Math.max(0, Math.min(TEX_H - 1.001, (0.5 - Math.asin(Math.max(-1, Math.min(1, b))) / SPAN) * TEX_H - 0.5));
     const x0 = Math.floor(tx), y0 = Math.floor(ty), fx = tx - x0, fy = ty - y0, l = (x0 + TEX_W) % TEX_W, r = (l + 1) % TEX_W;
     const p = (y0 * TEX_W + l) * 4, q = (y0 * TEX_W + r) * 4, low = TEX_W * 4;
     for (let i = 0; i < 3; i++) {
-      let s = ((tex[p + i] * (1 - fx) + tex[q + i] * fx) * (1 - fy) + (tex[p + low + i] * (1 - fx) + tex[q + low + i] * fx) * fy) * bright;
-      s += (255 - s) * glow;
+      const s = ((tex[p + i] * (1 - fx) + tex[q + i] * fx) * (1 - fy) + (tex[p + low + i] * (1 - fx) + tex[q + low + i] * fx) * fy) * bright;
       out[at + i] = s + ([170, 220, 255][i] - s) * rim;
     }
     out[at + 3] = alpha;
