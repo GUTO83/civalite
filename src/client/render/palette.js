@@ -44,7 +44,6 @@ export const COLORS = {
     // dunkel (Gustafs val 2026-12-22, förut blåare): nästan svart och ofärgad, så att kustvatten i dunklet inte liknar djupt hav.
     // Ljusheten gånger light plus lift, med andelen color kvar av den egna färgen
     fog: { light: 0.09, lift: 0.004, color: 0.035 },
-    selection: 0xfff4c2,                          // ramen runt rutan i rutinfon
   },
   // figurerna (models.js)
   figure: {

@@ -1501,23 +1501,3 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
     },
   };
 }
-
-// Markering av vald ruta: en ljus sexkantsram på marken. Den döljs av det som står framför den
-// (figurer, träd), så att den inte ritas över figurerna (Gustafs beslut 2026-12-03).
-export function makeSelectionRing() {
-  const outer = new THREE.Shape(), inner = new THREE.Path();
-  for (let k = 0; k <= 6; k++) {
-    const a = Math.PI / 2 + k * Math.PI / 3;
-    const [ox, oz] = [Math.cos(a) * 0.97, Math.sin(a) * 0.97], [ix, iz] = [Math.cos(a) * 0.84, Math.sin(a) * 0.84];
-    k ? outer.lineTo(ox, oz) : outer.moveTo(ox, oz);
-    k ? inner.lineTo(ix, iz) : inner.moveTo(ix, iz);
-  }
-  outer.holes.push(inner);
-  const geo = new THREE.ShapeGeometry(outer);
-  geo.rotateX(Math.PI / 2);
-  const ring = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: T.selection, transparent: true, opacity: 0.9, depthWrite: false,
-    side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
-  ring.renderOrder = 10;
-  ring.visible = false;
-  return ring;
-}

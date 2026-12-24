@@ -1,6 +1,6 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-24, main på v0.844, regelversion 97. Pågående spel: WDSP på 97, UXAQ och RMNZ kvar på 92 tills Gustaf säger till (2026-12-23); KBDT raderat samma dag. TPQR raderat 2026-12-22 och 2FPR
+Senast: 2026-12-24, main på v0.845, regelversion 97. Pågående spel: WDSP på 97, UXAQ och RMNZ kvar på 92 tills Gustaf säger till (2026-12-23); KBDT raderat samma dag. TPQR raderat 2026-12-22 och 2FPR
 2026-12-21 (Gustafs beslut).
 
 ## Börja här (överlämnat 2026-12-24)
@@ -65,6 +65,7 @@ Vila för arbetare, bosättare och sjöenheter (v0.809, docs/beslut/strid.md).
 **Kamerareglagen på iPhone:** fungerar sedan v0.731 (Gustaf 2026-12-22).
 
 **Gustaf har inte sagt hur det blev**
+- v0.845 guldskenet runt en markerad terrängruta: vald efter provbild, inte kommenterad i spelet.
 - v0.843–0.844 jordgloben: flaggbrickor för boningar, tunna linjer mot marken, hamnar och broar, pilar på handelns märken: valda efter provbild, inte kommenterade i spelet.
 - v0.844 klotet snurrar bara efter ett svep: känslan (`SWIPE`, `CALM`, `TOUCH`) är inte prövad på en riktig iPhone.
 - v0.840 Handel på jordgloben: vald efter provbild, inte kommenterad i spelet. Fråga om det blir för trångt nära sätet.

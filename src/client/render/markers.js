@@ -136,8 +136,41 @@ export function makeFootRing(groundAt = null) {
   ring.renderOrder = 4;
   return ring;
 }
+// Markerad terrängruta (Gustafs önskemål 2026-12-24): samma guldsken som runt en markerad enhet, som en sexkant längs rutans kant. Bandet är delat i
+// små trianglar som följer marken, som gränslinjerna. heightAt(lx, lz): markens höjd i en punkt, från rutans mitt, även strax utanför rutan
+const TILE_IN = 0.56, TILE_LINE = 0.9, TILE_OUT = 1.1;
+const TILE_MAT = (() => {
+  const N = 256, c = Object.assign(document.createElement("canvas"), { width: 2, height: N }), x = c.getContext("2d"), y = r => (TILE_OUT - r) / (TILE_OUT - TILE_IN) * N;
+  const halo = (strength, inward, outward) => {
+    const g = x.createLinearGradient(0, y(TILE_LINE + outward), 0, y(TILE_LINE - inward)), mid = outward / (inward + outward);
+    for (let n = 0; n <= 20; n++) { const t = n / 20, d = t < mid ? (mid - t) / mid : (t - mid) / (1 - mid); g.addColorStop(t, `rgba(255, 188, 14, ${strength * (1 - d) ** 1.8})`); }
+    x.fillStyle = g; x.fillRect(0, y(TILE_LINE + outward), 2, y(TILE_LINE - inward) - y(TILE_LINE + outward));
+  };
+  const line = (w, color) => { x.fillStyle = color; x.fillRect(0, y(TILE_LINE + w / 2), 2, y(TILE_LINE - w / 2) - y(TILE_LINE + w / 2)); };
+  halo(1, 0.33, 0.19); halo(0.8, 0.22, 0.13); line(0.105, "#ffb400"); line(0.062, "#ffd94d"); line(0.026, "#fffbe6");
+  const map = new THREE.CanvasTexture(c);
+  map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
+  return new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
+})();
+export function makeTileGlow(heightAt) {
+  const RINGS = 9, EDGE_PARTS = 12, around = 6 * EDGE_PARTS, pos = [], uv = [], idx = [];
+  for (let ring = 0; ring <= RINGS; ring++) for (let n = 0; n <= around; n++) {
+    const v = ring / RINGS, r = TILE_IN + (TILE_OUT - TILE_IN) * v, t = n / EDGE_PARTS, k = Math.floor(t), f = t - k, a0 = Math.PI / 2 + k * Math.PI / 3, a1 = a0 + Math.PI / 3;
+    const lx = (Math.cos(a0) * (1 - f) + Math.cos(a1) * f) * r, lz = (Math.sin(a0) * (1 - f) + Math.sin(a1) * f) * r;
+    pos.push(lx, heightAt(lx, lz) + 0.025, lz); uv.push(0.5, v);
+    if (ring < RINGS && n < around) { const a = ring * (around + 1) + n, c = a + around + 1; idx.push(a, c, a + 1, a + 1, c, c + 1); }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  const glow = new THREE.Mesh(g, TILE_MAT);
+  glow.renderOrder = 10;
+  glow.userData.ownGeometry = true;
+  return glow;
+}
 // Skenet pulserar på 2,4 s, i samma takt som ljuset på knapparna (t = tid i sekunder). Aldrig svagt
-export function pulseFootRing(t) { RING_MAT.opacity = 0.88 + 0.12 * Math.sin(t / 2.4 * Math.PI * 2); }
+export function pulseFootRing(t) { RING_MAT.opacity = TILE_MAT.opacity = 0.88 + 0.12 * Math.sin(t / 2.4 * Math.PI * 2); }
 
 // Grönt sken under en egen figur som har minst 1 förflyttningspoäng kvar (Gustafs beslut 2026-12-04):
 // en mjuk skiva som pulserar lätt (pulseMoveGlow varje bildruta)

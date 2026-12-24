@@ -7,9 +7,9 @@ import { RESOURCE_ICONS } from "./resourceicons.js";
 import * as THREE from "three";
 import { DIRS as HEX_DIRS } from "../shared/hex.js";
 import { createScene, startRenderer } from "./render/scene.js";
-import { buildTerrain, makeSelectionRing, LAND_TOP, surfaceHeight } from "./render/terrain.js";
+import { buildTerrain, LAND_TOP, surfaceHeight } from "./render/terrain.js";
 import { setStanding, makeUnit, unitSize, setAfloat, putAboard, makeDust, addTorch, makeCityPiece, makePalisade, makeStoneWall, makeHarbor, makeHarborWreck, makePillageRuins, makeFlag, makeNamePlate, PLATE_OUT, addHealthBar, addCargoHealthBar, addWallBar, addStrengthBadge, addFortifyShield, animateShields, onModelsLoaded, makeArrow, PLAYER_COLORS } from "./render/models.js";
-import { makeTileMark, makeLandingArrow, makeFootRing, pulseFootRing, makeMoveGlow, pulseMoveGlow } from "./render/markers.js";
+import { makeTileMark, makeLandingArrow, makeFootRing, pulseFootRing, makeTileGlow, makeMoveGlow, pulseMoveGlow } from "./render/markers.js";
 import { buildBorders, disposeBorders } from "./render/borders.js";
 import { setLoop, playOnce, updateMotions } from "./render/motions.js";
 import { sleep, glide, stepTo, lunge, shoot, growIn, point, tween } from "./render/animate.js";
@@ -508,7 +508,7 @@ export function showGame(data, { keepCamera = false } = {}) {
       syncCamDials();
       updateMotions(dt, t);   // figurernas rörelser (render/motions.js)
       animateShields(t);      // förskansade figurers sköldar
-      if (shown?.lit) pulseFootRing(t);
+      pulseFootRing(t);
       pulseMoveGlow(t);
     });
   }
@@ -851,6 +851,25 @@ function landingTiles(ship, cargo, world) {
 }
 // Rutmarkeringar på en kulle följer marken (null på annan terräng)
 const tileGroundAt = i => (shown.terrain.hillHeight(i, 0, 0) == null ? null : (lx, lz) => shown.terrain.hillHeight(i, lx, lz));
+// Markens höjd i varje punkt på rutan (som gränslinjerna: kullar, sandvågor, flodfåror, vatten). Strax utanför kanten gäller grannens mark, utom vid ett
+// högt steg (outforskat, klippa): där fortsätter rutans egen höjd
+function tileSurface(i) {
+  const map = shown.data.view.map, on = (j, lx, lz) => {
+    const t = map.terrain[j];   // på ett berg ligger skenet runt foten; på vatten en bit över vågorna
+    return t === "mountain" ? surfaceHeight(t) : (shown.terrain.borderHeight(j, lx, lz) ?? surfaceHeight(t)) + (terrainInfo(t).sea ? 0.03 : 0);
+  };
+  const c = shown.grid.coord(i), p = shown.grid.pos(c.q, c.r), wrap = shown.grid.wrapWidth || 0;
+  const near = shown.grid.neighbors(i).filter(({ j }) => j !== undefined && map.terrain[j] != null).map(({ j }) => {
+    const n = shown.grid.coord(j), o = shown.grid.pos(n.q, n.r), dx = o.x - p.x;
+    return { j, dx: wrap ? dx - wrap * Math.round(dx / wrap) : dx, dz: o.z - p.z };
+  });
+  return (lx, lz) => {
+    const own = on(i, lx, lz), n = near.find(o => Math.hypot(lx - o.dx, lz - o.dz) < Math.hypot(lx, lz) - 1e-6);
+    if (!n) return own;
+    const other = on(n.j, lx - n.dx, lz - n.dz);
+    return Math.abs(other - own) < 0.12 ? Math.max(own, other) : own;
+  };
+}
 // Markerad pjäs: ett guldljus som löper runt dess fot (render/markers.js). Ringen sitter på
 // modellen, så den följer med när pjäsen går.
 function highlightPiece(unitId) {
@@ -879,13 +898,9 @@ function drawSelection() {
   if (expandingCity == null && shoringHarbor != null && myTurn()) shown.expandTiles = shoresOf(shoringHarbor);   // hamnens sida: samma vita rutor
   for (const i of shown.expandTiles) { const { q, r } = shown.grid.coord(i), p = tilePos(q, r); marks.add(makeTileMark("reach", p.x, p.z, tileGroundAt(i))); }   // vita som rutorna en enhet kan gå till (Gustafs önskemål 2026-12-22; förut gula)
   if (!unit && selectedTile != null) {
-    const ring = makeSelectionRing();
-    const { q, r } = shown.grid.coord(selectedTile);
-    const { x, z } = tilePos(q, r);
-    const t = pv.map.terrain[selectedTile];   // på markens höjd (kullar högre, vatten vid ytan)
-    ring.position.set(x, (terrainInfo(t).sea ? surfaceHeight(t) : standY(q, r)) + 0.02, z);
-    ring.visible = true;
-    marks.add(ring);
+    const { q, r } = shown.grid.coord(selectedTile), { x, z } = tilePos(q, r), glow = makeTileGlow(tileSurface(selectedTile));
+    glow.position.set(x, 0, z);
+    marks.add(glow);
   }
   highlightPiece(unit?.id);   // ring runt den markerade pjäsens fot, i stället för att rutan ramas in
   if (unit) {

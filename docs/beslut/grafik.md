@@ -363,3 +363,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   förut. Fälten har stora, lugna fläckar i två gröna toner utan riktning (`fieldColor`, `softNoise`). Öknen har få, långa sandåsar med skarp rygg och skugga i lä
   (`ridge`; ytans punkter flyttas till ryggen, `toRidge`), låga i rutans mitt så att figurernas socklar går fria. Förkastat i första omgången: enfärgade fält, tuvor,
   kantiga ängslappar, små månformade dyner, sten och kaktus, sprucken mark.
+- Gustafs önskemål 2026-12-24 (v0.845, efter provbild): en markerad terrängruta har samma pulserande guldsken som en markerad enhet, som en sexkant längs rutans kant som följer marken
+  som gränslinjerna (`makeTileGlow`, `tileSurface`): kullar, sandvågor, flodfåror. På berg runt foten, på vatten strax över vågorna. Ersätter den platta, ljusa ramen. Vita och röda rutor är oförändrade.
