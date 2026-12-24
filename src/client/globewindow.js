@@ -746,11 +746,11 @@ export function openGlobe(root, o) {
   const world = buildWorld(o), title = el("div");
   title.append(el("h2", "", "Den kända världen"), el("small", "", `${Math.max(1, Math.round(world.known * 100))} % utforskat`));
   head.append(title, close);
-  // Världen | Sammanknytning | Handel, när man har mer än en boning. Börjar alltid i Världen
+  // Världen | Sammanknytning | Handel, när man har minst en boning (Gustafs önskemål 2026-12-24; förut två). Börjar alltid i Världen
   const modes = el("div", "gw-modes");
   modes.setAttribute("role", "group");
   modes.setAttribute("aria-label", "Vad jordgloben visar");
-  modes.hidden = o.cities.filter(c => c.owner === o.seat).length < 2;
+  modes.hidden = o.cities.filter(c => c.owner === o.seat).length < 1;
   for (const [mode, text] of [["world", "Världen"], ["links", "Sammanknytning"], ...(o.trade ? [["trade", "Handel"]] : [])]) {
     const b = el("button", "", text);
     b.type = "button"; b.dataset.mode = mode;
