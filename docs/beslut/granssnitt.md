@@ -339,3 +339,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-24 (v0.855): knapparna Världen | Sammanknytning | Handel på jordgloben syns redan med en egen boning (förut två). Den har inga linjer, så ett tryck öppnar fönstret direkt.
 
 - v0.857 (Gustaf 2026-12-24): en arbetare mitt i ett arbete räknas inte i frågetecknet eller i ringen runt timglaset, som förskansade och vilande enheter.
+
+- v0.858 (Gustaf 2026-12-24, valt efter provbild): timglaset är ett timglas i trä med guldsand, fristående som kugghjulet. När allt är gjort får det en mörk rund platta och det löpande ljuset i cirkel.
