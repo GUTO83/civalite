@@ -109,7 +109,9 @@ export function openSettings() {
     const endBtn = btn(endLabel(), "endmode", () => { setEndTurnWhenDone(!endTurnWhenDone()); endBtn.textContent = endLabel(); });
     const endNote = Object.assign(document.createElement("p"), { className: "hint", textContent: "Avsluta runda kan göras när:" });
     endNote.style.margin = "4px 0 0";
-    body.replaceChildren(title, menu, notifyControl({ allGames: true }), endNote, endBtn,
+    const mapLabel = () => `Karta: ${curvedMap() ? "välvd" : "platt"}`;
+    const mapBtn = btn(mapLabel(), "endmode", () => { setCurvedMap(!curvedMap()); mapBtn.textContent = mapLabel(); });
+    body.replaceChildren(title, menu, notifyControl({ allGames: true }), endNote, endBtn, mapBtn,
       ...(canKick ? [btn("Kicka spelare", "", kickList)] : []), ...(canResign ? [btn("Ge upp", "danger", confirmResign)] : []), btn("Stäng", "secondary", close));
     menu.focus();
   };
@@ -490,12 +492,14 @@ export function showGame(data, { keepCamera = false } = {}) {
   takeSeen(data);   // före allt som visar rutor eller spelar upp drag
   if (!view) {
     view = createScene($("gameCanvas"), renderer);
+    view.setCurved(curvedMap());
     setupPicking();
     // arbetare som förädlar svingar hackan, ringen runt den markerade pjäsen pulserar, och
     // boningarnas produktionsknappar följer kameran
     onModelsLoaded(() => { if (shown) shown.fixedKey = null; if (shown && !replaying && !walking) { drawUnits(); drawSelection(); } });   // looks.js: modellfil klar
     setupCamDials();
     view.onFrame((dt, t) => {
+      if (shown?.terrain) view.facePoles(shown.terrain);
       placeNamePlates();
       placeCityBadges();
       syncCamDials();
@@ -1944,9 +1948,9 @@ function placeCityBadges() {
   for (const b of shown.badges) {
     const p = nearX({ x: b.x, z: b.z }, view.controls.target.x);
     badgeVec.set(p.x + plateDir.x * PLATE_OUT, b.y, b.z + plateDir.z * PLATE_OUT);
-    badgeEdge.copy(badgeVec).addScaledVector(camRight, b.half).project(view.camera);
-    badgeTop.copy(badgeVec).addScaledVector(camUp, PLATE_H).project(view.camera);
-    badgeVec.project(view.camera);
+    view.toScreen(badgeEdge.copy(badgeVec).addScaledVector(camRight, b.half));
+    view.toScreen(badgeTop.copy(badgeVec).addScaledVector(camUp, PLATE_H));
+    view.toScreen(badgeVec);
     const off = badgeVec.z > 1 || Math.abs(badgeVec.x) > 1.2 || Math.abs(badgeVec.y) > 1.2;
     b.el.style.display = off ? "none" : "";
     if (off) continue;
@@ -2125,6 +2129,10 @@ $("turnAlert").addEventListener("click", () => { if (!shown) return; alertOpen =
 const END_TURN_KEY = "civalite.endTurnWhenDone";
 // Förval: på, "När allt som kan göras har gåtts igenom" (Gustafs önskemål 2026-12-14); av sparas som "0"
 export const endTurnWhenDone = () => { try { return localStorage.getItem(END_TURN_KEY) !== "0"; } catch { return true; } };
+// Välvd eller platt karta (Gustafs beslut 2026-12-23), sparas i webbläsaren
+const CURVED_KEY = "civalite.curvedMap";
+const curvedMap = () => { try { return localStorage.getItem(CURVED_KEY) !== "0"; } catch { return true; } };
+const setCurvedMap = on => { try { localStorage.setItem(CURVED_KEY, on ? "1" : "0"); } catch {} view?.setCurved(on); };
 const setEndTurnWhenDone = on => { try { localStorage.setItem(END_TURN_KEY, on ? "1" : "0"); } catch {} };
 export function endTurnTodo() {
   if (!shown || !endTurnWhenDone() || replaying || walking) return false;
@@ -2524,6 +2532,7 @@ function setupPicking() {
     const r = canvas.getBoundingClientRect();
     pointer.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     ray.setFromCamera(pointer, view.camera);
+    view.aim(ray.ray);   // välvd karta
     // Runt jorden syns kartan även ett varv åt sidan: pröva klicket mot varje kopia och ta
     // det som ligger närmast kameran
     const origin = ray.ray.origin.clone();
@@ -3199,7 +3208,7 @@ addEventListener("hashchange", () => { if (replaying) stopReplay(); });
 // För tester: var på skärmen en ruta syns
 export function _screenPos(q, r) {
   const { x, z } = tilePos(q, r);
-  const v = new THREE.Vector3(x, LAND_TOP, z).project(view.camera);
+  const v = view.toScreen(new THREE.Vector3(x, LAND_TOP, z));
   const rect = view.renderer.domElement.getBoundingClientRect();
   return { x: rect.left + (v.x + 1) / 2 * rect.width, y: rect.top + (1 - v.y) / 2 * rect.height };
 }

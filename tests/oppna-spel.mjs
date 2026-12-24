@@ -135,8 +135,34 @@ try {
           const was = v.getOrbit(), dist = camera.position.distanceTo(controls.target);
           for (let k = 0; k < 6; k++) { controls.target.z += way * 5; camera.position.z += way * 5; controls.update(); }
           const now = v.getOrbit();
-          if (Math.abs(controls.target.z - way * 10) > 0.01) throw new Error("stannade inte vid kanten");
+          if (controls.target.z * way < 3 || controls.target.z * way > 10) throw new Error(`stannade inte vid kanten: ${controls.target.z}`);
+          const stop = controls.target.z;
+          controls.target.z += way; camera.position.z += way; controls.update();
+          if (Math.abs(controls.target.z - stop) > 0.01) throw new Error("gick att dra förbi kanten");
           if (Math.abs(now.polar - was.polar) > 1e-3 || Math.abs(camera.position.distanceTo(controls.target) - dist) > 1e-2) throw new Error("vinkeln ändrades vid kanten");
+        }
+        v.renderer.dispose(); box.remove();
+      });
+      // välvd karta (Gustafs beslut 2026-12-23): ett tryck mitt på en ruta träffar samma ställe på den platta kartan, nära och långt ut
+      attempt("välvd karta", () => {
+        const box = document.body.appendChild(document.createElement("div"));
+        box.style.cssText = "width: 300px; height: 500px";
+        const v = createScene(box, new T3.WebGLRenderer()), ray = new T3.Raycaster(), ground = new T3.Plane(new T3.Vector3(0, 1, 0), -0.1);
+        for (const curved of [true, false]) for (const dist of [6, 20, 40]) {
+          v.setCurved(curved);
+          v.lookAt(3, -2, dist);
+          v.camera.updateMatrixWorld();
+          let seen = 0;
+          for (let x = -20; x <= 20; x += 2) for (let z = -20; z <= 20; z += 2) {
+            const p = v.toScreen(new T3.Vector3(x, 0.1, z));
+            if (Math.abs(p.x) > 1 || Math.abs(p.y) > 1 || p.z > 1) continue;
+            ray.setFromCamera(p, v.camera);
+            v.aim(ray.ray);
+            const hit = ray.ray.intersectPlane(ground, new T3.Vector3());
+            if (!hit || Math.hypot(hit.x - x, hit.z - z) > 0.3) throw new Error(`trycket på ${x}, ${z} träffade ${hit?.x}, ${hit?.z} (avstånd ${dist})`);
+            seen++;
+          }
+          if (seen < 4) throw new Error(`för få punkter i bild: ${seen}`);
         }
         v.renderer.dispose(); box.remove();
       });
@@ -223,5 +249,5 @@ try {
   }
 } finally { await browser.close(); server.close(); }
 assert.deepEqual(problems, []);
-assert.equal(opened, 28);
+assert.equal(opened, 32);
 console.log("spel öppnade i webbläsaren:", opened);

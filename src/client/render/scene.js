@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { MapControls } from "three/addons/controls/MapControls.js";
 import { COLORS, tone, material } from "./palette.js";
 import { SEA_LEVEL } from "./terrain.js";
+import { bendFor, bendOff, toScreen, aimRay } from "./bend.js";
 
 const S = COLORS.scene;   // färger i palette.js
 
@@ -102,15 +103,15 @@ export function createScene(container, renderer) {
   scene.add(sun, sun.target);
 
   // Havet utanför kartan: en stor, stilla, tät yta i det djupa havets färg (vattenrutorna på kartan
-  // är egna rutor strax ovanför, Gustafs beslut 2026-12-03)
+  // är egna rutor strax ovanför, Gustafs beslut 2026-12-03). Många små rutor, så att den kan välva sig (bend.js)
   const time = { value: 0 };   // speltid för frameHooks
   const seaMat = material(S.sea, "water");
-  const sea = new THREE.Mesh(new THREE.PlaneGeometry(420, 420), seaMat);
+  const sea = new THREE.Mesh(new THREE.PlaneGeometry(420, 420, 140, 140), seaMat);
   sea.rotation.x = -Math.PI / 2;
   sea.position.y = SEA_LEVEL;
   sea.receiveShadow = true;
   scene.add(sea);
-  const seaFloor = new THREE.Mesh(new THREE.PlaneGeometry(420, 420), material(S.seaFloor, "ground", { roughness: 1, flatShading: false }));
+  const seaFloor = new THREE.Mesh(new THREE.PlaneGeometry(420, 420, 140, 140), material(S.seaFloor, "ground", { roughness: 1, flatShading: false }));
   seaFloor.rotation.x = -Math.PI / 2;
   seaFloor.position.y = -0.3;
   scene.add(seaFloor);
@@ -118,11 +119,14 @@ export function createScene(container, renderer) {
   // Kameran stannar över kartan. På en karta som går runt (setWrap) får den gå hur långt som
   // helst öster–väster; bara norr–söder har en kant.
   // Kameran flyttas lika mycket som punkten den tittar på: vid kanten tar det bara stopp, vinkeln ändras inte (Gustafs önskemål 2026-12-23).
+  const EDGE_INSET = 0.17;
   let bounds = 12, wrap = null;
   const clampTarget = () => {
     const t = controls.target, { x, z } = t;
     if (wrap) {
-      t.z = Math.max(-wrap.halfZ, Math.min(wrap.halfZ, t.z));
+      // stannar en bit före kanten, mer ju längre ut man är: då tar polen aldrig mer än ungefär en tredjedel av skärmen
+      const edge = Math.max(wrap.halfZ * 0.3, wrap.halfZ - camera.position.distanceTo(t) * EDGE_INSET);
+      t.z = Math.max(-edge, Math.min(edge, t.z));
     } else {
       const d = Math.hypot(t.x, t.z);
       if (d > bounds) { t.x *= bounds / d; t.z *= bounds / d; }
@@ -227,13 +231,27 @@ export function createScene(container, renderer) {
     controls.target.x += shift;
     camera.position.x += shift;
   }
+  // Välvd karta (bend.js): kulan följer kameran, även när världen ritas en gång till bredvid
+  let curved = true;
+  // Hur kameran är vänd (facePoles i terrain.js). Med is vid polerna ses himlen bortom dem på den välvda kartan, inte havet
+  const gaze = new THREE.Vector3();
+  function facePoles(terrain) {
+    gaze.subVectors(controls.target, camera.position).setY(0).normalize();
+    const halfWidth = camera.position.distanceTo(controls.target) * Math.tan(camera.fov * Math.PI / 360) * camera.aspect * 1.6;   // ungefär, borta vid polen
+    sea.visible = seaFloor.visible = !(terrain.facePoles(gaze.z, halfWidth) && curved);
+  }
+  function draw() {
+    if (curved) bendFor(camera);
+    renderer.render(scene, camera);
+    bendOff();
+  }
   function renderWrapped() {
     const half = wrap.width / 2, tx = controls.target.x;
     // ungefär hur långt åt sidan kameran ser, med marginal
     const reach = camera.position.distanceTo(controls.target) * Math.max(1, camera.aspect) * 1.1 + 3;
     renderer.autoClear = false;
     renderer.clear();
-    renderer.render(scene, camera);
+    draw();
     // en bakgrundsfärg får three.js att rensa bilden vid varje ritning, så den tas bort under
     // de extra ritningarna
     const bg = scene.background;
@@ -242,7 +260,7 @@ export function createScene(container, renderer) {
       if (off > 0 ? tx - reach > -half + 1 : tx + reach < half - 1) continue;
       camera.position.x += off;
       camera.updateMatrixWorld();
-      renderer.render(scene, camera);
+      draw();
       camera.position.x -= off;
       camera.updateMatrixWorld();
     }
@@ -261,10 +279,11 @@ export function createScene(container, renderer) {
     if (wrap) renderWrapped();
     else {
       renderer.autoClear = true;
-      renderer.render(scene, camera);
+      draw();
     }
   });
 
-  return { shadowsChanged: () => { shadowsDirty = true; }, THREE, renderer, scene, camera, controls, fitToMap, setWrap, lookAt, panTo, getOrbit, setOrbit, onFrame: f => frameHooks.push(f),
+  return { shadowsChanged: () => { shadowsDirty = true; }, THREE, renderer, scene, camera, controls, fitToMap, setWrap, lookAt, panTo, getOrbit, setOrbit,
+    facePoles, setCurved: on => { curved = on; }, toScreen: v => curved ? toScreen(v, camera) : v.project(camera), aim: ray => { if (curved) aimRay(ray, camera); }, onFrame: f => frameHooks.push(f),
     get wrapWidth() { return wrap?.width ?? 0; } };
 }

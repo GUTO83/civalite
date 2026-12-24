@@ -89,6 +89,28 @@ const MAT = {
   // det outforskade lyser lite av sig självt, så att sidorna inte blir mörka som klippor
   cloud: mat(0xffffff, { roughness: 1, emissive: T.unexploredGlow }),
 };
+// Isen bortom kartans kant på den välvda kartan: bortre kanten skärs längs en mjuk båge och tonar ut i himlen, i stället för hexagonernas
+// taggar (Gustafs önskemål 2026-12-23). poleCut: x, y = hur långt norr- och söderut isen går, z = halva bildens bredd. Isflak tas bort hela.
+const poleCut = { x: 99, y: 99, z: 10, w: 0 }, polarMats = {};
+const polarMat = name => {
+  if (polarMats[name]) return polarMats[name];
+  const m = polarMats[name] = MAT[name].clone(), floe = name === "mound";
+  m.onBeforeCompile = s => {
+    s.uniforms.poleCut = { value: poleCut };
+    s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec2 vPole;")
+      .replace("#include <project_vertex>", `#include <project_vertex>\nvPole = (modelMatrix * instanceMatrix * vec4(${floe ? "vec3(0.0)" : "transformed"}, 1.0)).xz;`);
+    s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec2 vPole;\nuniform vec4 poleCut;")
+      .replace("#include <fog_fragment>", `#include <fog_fragment>
+        if (bend.z > 0.0) {
+          float poleX = (vPole.x - bend.x) / poleCut.z;
+          float poleLeft = (vPole.y < 0.0 ? poleCut.x : poleCut.y) - 1.5 * (1.0 - exp(-poleX * poleX)) - abs(vPole.y);   // kvar till kanten
+          if (poleLeft < ${floe ? "0.7" : "0.0"}) discard;
+          ${floe ? "" : "gl_FragColor.rgb = mix(fogColor, gl_FragColor.rgb, smoothstep(0.0, 0.12, poleLeft));"}
+        }`);
+  };
+  m.customProgramCacheKey = () => `polar-${name}`;
+  return m;
+};
 export const CLOUD_TOP = 0.62;
 const CLOUD_MARGIN = 16;   // så många rutor utanför kartan som också täcks av moln (bredare när man kan zooma ut mer)
 
@@ -235,7 +257,7 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
   const tiles = [], waterTiles = [], tufts = [], flowers = [], trunks = [], pinesLow = [], pinesHigh = [], crowns = [], mounds = [], rocks = [];
   const hillPos = [], hillCol = [], hillTiles = [];   // kullarnas yta: trianglar, färg per hörn, ruta per hörn
   const roadPos = [], roadCol = [], roadTiles = [];   // vägarna, likadant
-  const clouds = [], riverPools = [];
+  const clouds = [], polar = [], riverPools = [];
   const riverRibbon = [];   // trianglar (x, y, z) för alla floders vattenband, ritas som en enda mesh
   const riverCol = [];      // färgen per hörn: 1 = flodens egen, ljusare där den forsar
   const riverTiles = [];    // rutan för varje hörn i riverRibbon (för dunklet)
@@ -1226,10 +1248,24 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
 
   curTile = -1;
   if (revealed) {
+    // Bortom kartans kant finns inget att upptäcka: har spelaren hittat isen vid en pol fortsätter den bort över horisonten,
+    // annars är det beige som det outforskade, så att det inte syns var världen tar slut (Gustafs önskemål 2026-12-23)
+    const iceFound = [false, false];   // i norr och i söder
+    for (let i = 0; i < grid.count; i++) {
+      if (map.terrain[i] !== "ice" || !isShown(i)) continue;
+      const h = grid.coord(i), { z } = grid.pos(h.q, h.r);
+      if (Math.abs(z) > grid.half.z - 1.6) iceFound[z < 0 ? 0 : 1] = true;
+    }
+    const ice = terrainInfo("ice").look;
     for (const h of grid.outside(CLOUD_MARGIN)) {
       const { x, z } = grid.pos(h.q, h.r);
       tileRng(h.q, h.r);
-      addCloud(x, z);
+      if (Math.abs(z) < grid.half.z - 0.5 || !iceFound[z < 0 ? 0 : 1]) { addCloud(x, z); continue; }
+      const floes = [0, 1].map(() => {   // låga isflak
+        const a = rng() * 6.3, d = rng() * 0.6, w = 0.22 + rng() * 0.16;
+        return { m: matrix(x + Math.cos(a) * d, LAND_TOP, z + Math.sin(a) * d, w, 0.1 + rng() * 0.08, w * (0.8 + rng() * 0.4), rng() * 6), c: pick(T.ice) };
+      });
+      polar.push({ floes, m: matrix(x, -0.3, z, 1, LAND_TOP + 0.3, 1), c: pick(ice.colors) });
     }
   }
 
@@ -1262,6 +1298,21 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
     // molnen över outforskat område kastar ingen skugga (Gustafs önskemål 2026-12-23). Med VSM kastar allt som tar emot skugga också en, därför receive: false
     instanced(GEO.prism, MAT.cloud, clouds, { cast: false, receive: false }),
   );
+
+  // Polernas is bortom kartan. Välvd karta: polen längst bort är liten (POLE_ICE, ungefär två rader, sedan himmel), så att den blir horisonten.
+  // Polen närmast kameran fylls ut, annars slutar världen med en klippkant. Däremellan, när kartan vrids, växer den mjukt (Gustafs önskemål
+  // 2026-12-23). forwardZ: hur mycket kameran tittar söderut, -1..1. halfWidth: halva bildens bredd vid polen, för bågen (polarMat).
+  // Svarar om polerna är is, då himlen ska synas bortom dem i stället för havet.
+  if (polar.length) for (const m of [instanced(GEO.prism, polarMat("tile"), polar, { cast: false }), instanced(GEO.mound, polarMat("mound"), polar.flatMap(t => t.floes), { cast: false })]) {
+    m.frustumCulled = false;
+    group.add(m);
+  }
+  const POLE_ICE = 3.4, POLE_ALL = CLOUD_MARGIN * 1.5 + 2;
+  function facePoles(forwardZ, halfWidth) {
+    const size = side => { const away = Math.max(0, Math.min(1, (0.8 - forwardZ * side) / 0.6)); return grid.half.z + POLE_ICE + (POLE_ALL - POLE_ICE) * away * away; };
+    Object.assign(poleCut, { x: size(-1), y: size(1), z: halfWidth });
+    return polar.length > 0;
+  }
 
   // Resurser: en liten modell uppe till vänster på rutan (mitten är för pjäserna)
   for (const [k, r] of Object.entries(map.resources ?? {})) {
@@ -1364,7 +1415,8 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
   let fogVisible = null;
   function setFog(visible) {
     fogVisible = visible;
-    const dim = t => t >= 0 && visible && !visible.has(t);
+    // Upptäckt is är alltid ljus: ingen kan gå där, och den hänger ihop med isen bortom kartans kant (Gustafs önskemål 2026-12-23)
+    const dim = t => t >= 0 && visible && !visible.has(t) && map.terrain[t] !== "ice";
     const c = new THREE.Color();
     group.children.forEach(o => {
       if (o.isInstancedMesh && o.userData.tiles && o.material !== MAT.cloud) {
@@ -1401,6 +1453,7 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
   return {
     group,
     extent,
+    facePoles,
     pickMeshes: [tileMesh, waterMesh],   // land- och vattenrutorna (för klick, intersectObjects)
     setFog,
     shadePiece,

@@ -30,6 +30,11 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   figur har rörelsepoäng kvar. Varje tryck väljer nästa sådan figur och centrerar kameran på den; efter den
   sista börjar det om från början. Ingen meny.
 - Vid norra och södra kanten tar det bara stopp: kamerans vinkel och avstånd ändras inte (Gustafs önskemål 2026-12-23, `clampTarget` i scene.js).
+- Välvd karta (Gustafs beslut 2026-12-23, efter testerna i klot/ och valvd/): marken rundar sig bort mot en horisont, svagt nära och mer utzoomad
+  (styrkan "Lite"). Bara bilden välvs, i `src/client/render/bend.js`; regler, rutor och kartans kanter är som förut. Kugghjulet: "Karta: välvd/platt",
+  sparas i webbläsaren, välvd från början. Hittad is vid en pol fortsätter bortom kartans kant (hela den polen; beige innan dess): ungefär två rader och
+  sedan himmel, med mjuk rund kant (`polarMat`), vid polen längst bort; utfylld närmast kameran (`facePoles`). Kameran stannar en bit före kanten (`EDGE_INSET` i scene.js). Och
+  upptäckt is är alltid ljus, aldrig i dunkel (Gustafs önskemål 2026-12-23, terrain.js). Nästa steg: jordgloben som översikt, med utseendet och den fria snurren från klot/.
 - Kameran på mobilen (Gustafs beslut 2026-12-03): att nypa med två fingrar zoomar bara (vrider och
   vinklar inte; egen nyp-hantering i scene.js, OrbitControls två-fingersgester av). Till vänster på
   skärmen, genomskinliga (bara pekskärm, `pointer: coarse`; flyttade från höger, Gustafs beslut 2026-12-03) två lodräta reglage: överst vrids spelplanen runt, under
