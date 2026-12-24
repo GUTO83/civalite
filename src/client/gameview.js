@@ -509,7 +509,7 @@ export function showGame(data, { keepCamera = false } = {}) {
       syncCamDials();
       updateMotions(dt, t);   // figurernas rörelser (render/motions.js)
       animateShields(t);      // förskansade figurers sköldar
-      if (shown?.lit) pulseFootRing(shown.lit.ring, t);
+      if (shown?.lit) pulseFootRing(t);
       pulseMoveGlow(t);
     });
   }
@@ -852,7 +852,7 @@ function landingTiles(ship, cargo, world) {
 }
 // Rutmarkeringar på en kulle följer marken (null på annan terräng)
 const tileGroundAt = i => (shown.terrain.hillHeight(i, 0, 0) == null ? null : (lx, lz) => shown.terrain.hillHeight(i, lx, lz));
-// Markerad pjäs: en pulserande guldring runt dess fot (render/markers.js). Ringen sitter på
+// Markerad pjäs: ett guldljus som löper runt dess fot (render/markers.js). Ringen sitter på
 // modellen, så den följer med när pjäsen går.
 function highlightPiece(unitId) {
   if (shown.lit) { shown.lit.ring.removeFromParent(); shown.lit = null; }

@@ -28,6 +28,8 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   eller boningens Produktion.
 - Gustafs beslut 2026-12-24 (v0.835, efter provbild): utropstecknet och frågetecknet är mörka, helt runda knappar (46 px) med röd respektive gul tunn, svag linje där en stark ljuspunkt
   löper runt (`shinerun` i index.html). Stilla sken för den som valt mindre rörelse. Nej till: fyllda röda och gula knappar, antal, pulserande sken.
+  v0.836: samma löpande ljus runt timglaset när allt är gjort (i stället för det pulserande blå skenet) och runt forskningsknappen när man inte forskar. Gustaf vill att
+  stilen (tunn linje, löpande ljus när något väntar) används för alla knappar framöver.
 - Gustafs önskemål 2026-12-06: rund guldknapp med frågetecken under utropstecknet (på ens tur) när någon egen
   figur har rörelsepoäng kvar. Varje tryck väljer nästa sådan figur och centrerar kameran på den; efter den
   sista börjar det om från början. Ingen meny.
@@ -226,6 +228,8 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-21 (v0.682): markerar man en egen enhet som håller en resurs (flintyxa, häst, kopparvapen, galärens trä) visar den lilla
   rutan "… håller 1 … från …" med Återkalla, som träfästningar och broar (`claimControls`). I boningens resursflik kan bara byggnader återkallas;
   enheter, fästningar och broar har Se, som stänger fönstret, centrerar kameran och markerar enheten (galären för last ombord) eller rutan.
+- Gustafs beslut 2026-12-24 (v0.836, efter provbild): runt den markerade pjäsens fot en tunn guldlinje med ett brett, starkt guldljus som löper runt (`ringTexture`,
+  `pulseFootRing` i markers.js), i stället för den gula ringen från v0.688.
 - Gustafs önskemål 2026-12-22 (v0.688): guldringen runt den markerade pjäsens fot är starkare: bredare (0,34–0,455 mot förut 0,31–0,39), klarare
   gul (`footRing`), med mörk kant på båda sidor (`footRingEdge`), aldrig under 85 % synlig och med större puls (12 %).
 - Gustafs felrapport 2026-12-22 (v0.693): på iPhone kom ingen popup vid dubbeltryck utanför skärmens mitt. Rutorna mitt på skärmen

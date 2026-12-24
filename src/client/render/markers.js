@@ -108,29 +108,33 @@ export function makeLandingArrow(x, z, dx, dz, heightAt = null) {
   return g;
 }
 
-// Guldringen runt den markerade pjäsens fot (sätts på modellen, så den följer med när den går)
-// Bred, klar guldring med mörk kant på båda sidor, så att den syns mot all mark (Gustafs önskemål 2026-12-22; förut 0,31–0,39 utan kant)
-function footRingGeo() {
-  const around = 48, pos = [], col = [], idx = [];
-  for (const [r0, r1, hex] of [[0.315, 0.34, K.footRingEdge], [0.34, 0.455, K.footRing], [0.455, 0.485, K.footRingEdge]]) {
-    const c = new THREE.Color(hex), base = pos.length / 3;
-    for (const r of [r0, r1]) for (let n = 0; n < around; n++) {
-      const v = n / around * Math.PI * 2;
-      pos.push(Math.cos(v) * r, 0, Math.sin(v) * r); col.push(c.r, c.g, c.b);
-    }
-    for (let n = 0; n < around; n++) {
-      const i = base + n, j = base + (n + 1) % around;
-      idx.push(i, j, i + around, j, j + around, i + around);
-    }
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
-  g.setIndex(idx);
-  return g;
+// Guldskenet runt den markerade pjäsens fot (sätts på modellen, så det följer med när den går). En tunn guldlinje
+// och ett brett ljus med svans och sken som löper runt, i samma takt som på knapparna (Gustafs beslut 2026-12-24). Målat på en duk som vrids
+const RING_R = 0.86, RING_PX = 512;
+function ringTexture() {
+  const c = Object.assign(document.createElement("canvas"), { width: RING_PX, height: RING_PX }), x = c.getContext("2d"), m = RING_PX / 2, px = r => r / RING_R * m;
+  const halo = (r, wide, strength, rgb = "255, 186, 30") => {   // sken som tonar ut från radien r, wide inåt och utåt
+    const [a, b] = wide, g = x.createRadialGradient(m, m, px(r - a), m, m, px(r + b)), mid = a / (a + b);
+    for (let n = 0; n <= 20; n++) { const t = n / 20, d = t < mid ? (mid - t) / mid : (t - mid) / (1 - mid); g.addColorStop(t, `rgba(${rgb}, ${strength * (1 - d) ** 1.8})`); }
+    x.fillStyle = g; x.beginPath(); x.arc(m, m, px(r + b), 0, Math.PI * 2); x.moveTo(m + px(r - a), m); x.arc(m, m, px(r - a), 0, Math.PI * 2); x.fill("evenodd");
+  };
+  const line = (r, w, color) => { x.strokeStyle = color; x.lineWidth = px(w); x.beginPath(); x.arc(m, m, px(r), 0, Math.PI * 2); x.stroke(); };
+  const tail = stops => {   // behåll bara en del av varvet: ljuset med sin svans
+    const sweep = x.createConicGradient(0, m, m);
+    for (const [t, a] of stops) sweep.addColorStop(t, `rgba(0, 0, 0, ${a})`);
+    x.globalCompositeOperation = "destination-in"; x.fillStyle = sweep; x.fillRect(0, 0, RING_PX, RING_PX); x.globalCompositeOperation = "destination-over";
+  };
+  const comet = [[0, 0], [0.4, 0], [0.75, 0.7], [0.9, 1], [0.975, 1], [0.997, 0], [1, 0]];
+  halo(0.41, [0.13, 0.44], 1, "255, 184, 10"); halo(0.41, [0.12, 0.26], 1, "255, 214, 90"); line(0.41, 0.13, "#ffc21f"); line(0.41, 0.08, "#fffdf0"); tail(comet);
+  line(0.41, 0.022, "rgba(255, 190, 40, .85)");
+  x.globalCompositeOperation = "source-over";
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace; t.center.set(0.5, 0.5); t.anisotropy = 4;
+  return t;
 }
+const footRingGeo = () => new THREE.RingGeometry(0.28, RING_R, 64, 10).rotateX(-Math.PI / 2);
 const RING_GEO = footRingGeo();
-const RING_MAT = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 1, depthWrite: false, side: THREE.DoubleSide,
+const RING_MAT = new THREE.MeshBasicMaterial({ map: ringTexture(), transparent: true, depthWrite: false, side: THREE.DoubleSide,
   toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
 // groundAt(lx, lz): markens höjd i figurens egna koordinater på en kulle, annars null (då platt som förut)
 export function makeFootRing(groundAt = null) {
@@ -140,12 +144,8 @@ export function makeFootRing(groundAt = null) {
   ring.renderOrder = 4;
   return ring;
 }
-// Pulsen (t = tid i sekunder)
-export function pulseFootRing(ring, t) {
-  const k = 0.5 + 0.5 * Math.sin(t * 3.2);
-  ring.scale.setScalar(1 + 0.12 * k);
-  RING_MAT.opacity = 0.85 + 0.15 * k;   // aldrig svag: pulsen syns mest på storleken
-}
+// Ljuset löper ett varv på 2,4 s (t = tid i sekunder). Duken vrids, inte ringen, så att den ligger kvar mot marken på en kulle
+export function pulseFootRing(t) { RING_MAT.map.rotation = t / 2.4 * Math.PI * 2; }
 
 // Grönt sken under en egen figur som har minst 1 förflyttningspoäng kvar (Gustafs beslut 2026-12-04):
 // en mjuk skiva som pulserar lätt (pulseMoveGlow varje bildruta)
