@@ -1226,7 +1226,7 @@ function drawHud() {
   $("globeBtn").hidden = game.status !== "active" || !!replaying || !round;
   $("replayAgain").classList.toggle("beside", !$("globeBtn").hidden);
   if (globeOpen && round && !replaying) {
-    openGlobe($("globeWindow"), { map: pv.map, visible: pv.visible, cities: pv.cities, units: globeUnits(pv), world: pv, colorOf, seat, trade: trading ? tradeOverview(pv, seat, pv.techs ?? []) : null, focus: view.controls.target, onPick: goFromGlobe, onClose: closeGlobeWindow });
+    openGlobe($("globeWindow"), { map: pv.map, visible: pv.visible, cities: pv.cities, units: globeUnits(pv), world: pv, colorOf, seat, trade: trading ? tradeOverview(pv, seat, pv.techs ?? []) : null, focus: view.controls.target, onPick: goFromGlobe, onCity: cityFromGlobe, onClose: closeGlobeWindow });
     view.setPaused(true);
   } else { closeGlobe(); view.setPaused(false); }
   if (researchOpen && !replaying) {
@@ -2152,6 +2152,18 @@ function goFromGlobe({ q, r, unitId = null }) {
   leaveGlobe({ small: () => small.getBoundingClientRect(), spot: mapSpot, done: () => { small.style.visibility = ""; } });
   view.travel(p.x, p.z);
   closeGlobeWindow();
+}
+// En boning i Handel eller Sammanknytning: spelkartan flyttas dit och boningens fönster öppnas, på fliken Handel eller Översikt (där förbindelsen med sätet står)
+function cityFromGlobe(id, mode) {
+  const c = shown.data.view.cities.find(x => x.id === id);
+  if (!c) return;
+  // klicket som hör till samma tryck får inte träffa fönstret som öppnas under fingret
+  const stop = e => { e.stopPropagation(); e.preventDefault(); };
+  addEventListener("click", stop, { capture: true, once: true });
+  setTimeout(() => removeEventListener("click", stop, true), 400);
+  openCityProduction(c, true);
+  cityTab = mode === "trade" ? "trade" : "overview";
+  drawHud();
 }
 const mapSpot = () => ({ x: view.controls.target.x, z: view.controls.target.z, azimuth: view.getOrbit().azimuth });
 // Når enhetens eller rutans ruta ända bort till jordgloben (mobilen) flyttas globen upp ovanför den, annars täcker den knapparna där

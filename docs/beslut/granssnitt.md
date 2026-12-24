@@ -331,4 +331,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   hoppa med varje händelse och tvärstanna. Hamnar och broar är en enda form (`bake`): 51 ritanrop per bild i stället för 289.
 - Gustafs önskemål och val efter provbild 2026-12-24 (v0.847), ersätter ovan: i Handel har varje linje ett enda märke, mitt på linjen, med en svart pil åt det håll resursen går (röd och grön pil togs bort).
   Vattenrutorna på det stora klotet är riktiga sexkanter som på spelplanen; de indragna, mjuka kusterna finns bara kvar på den lilla globen.
-- Gustafs önskemål 2026-12-24 (v0.848): i Sammanknytning och Handel gör ett tryck på klotet ingenting; bara i Världen kommer man till platsen på spelplanen. Gäller även egna boningar.
+- Gustafs önskemål 2026-12-24 (v0.848): i Sammanknytning och Handel gör ett tryck på klotet ingenting; bara i Världen kommer man till platsen på spelplanen. Ändrat samma dag (v0.850):
+  ett tryck på en egen boning (brickan, etiketten eller rutan) öppnar boningens fönster på spelkartan, på fliken Handel från Handel och Översikt från Sammanknytning (`cityFromGlobe`). Allt annat gör ingenting.
