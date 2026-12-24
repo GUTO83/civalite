@@ -42,7 +42,7 @@ const cone = (w, h, n, y) => new THREE.ConeGeometry(w, h, n).translate(0, y + h 
 // Världen: marken och havet som mjuka ytor där rutornas färg och höjd går över i varandra, och ovanpå dem berg, träd, floder, gränser och boningar
 function buildWorld(o) {
   const { map, cities, colorOf } = o, grid = gridOf(map), P = projection(grid), { R } = P;
-  const place = i => { const c = grid.coord(i); return grid.pos(c.q, c.r); }, at = (x, z, h = 0) => onSphere(P.lon(x), P.lat(z), R + h);
+  const place = i => { const c = grid.coord(i); return grid.pos(c.q, c.r); }, at = o.flat ? (x, z, h = 0) => [P.lon(x) * R, P.lat(z) * R, h] : (x, z, h = 0) => onSphere(P.lon(x), P.lat(z), R + h);   // flat: utrullad karta (den lilla globen)
   const kind = i => map.terrain[i], known = i => kind(i) != null, wet = i => WET.has(kind(i)), heightOf = i => (known(i) ? HIGH[kind(i)] ?? LAND : UNKNOWN_HIGH);
   const sizeAt = z => Math.max(0.35, Math.min(0.95, Math.cos(P.lat(z)) * 1.02));   // rutorna smalnar mot polerna: träd och berg också
   const random = (i, k) => { const v = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v); };
@@ -58,14 +58,15 @@ function buildWorld(o) {
   const soft = (to, a, b, c, ca, cb, cc) => { push(to, a, ca); push(to, b, cb); push(to, c, cc); to.tile.push(now); };
   const flat = (a, b, c, color, round = false) => {
     if (!round) { FROM.fromArray(a); N.crossVectors(A.fromArray(b).sub(FROM), B.fromArray(c).sub(FROM)).normalize(); }
-    for (const p of [a, b, c]) { if (round) N.fromArray(p).normalize(); push(forms, p, color, N); }
+    for (const p of [a, b, c]) { if (round) o.flat ? N.set(0, 0, 1) : N.fromArray(p).normalize(); push(forms, p, color, N); }
     forms.tile.push(now);
   };
   const things = new Map();   // form -> [{ matrix, color }]
   const M = new THREE.Matrix4(), X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3();
   const put = (shape, x, z, h, size, color, turn = 0) => {
     const lon = P.lon(x), lat = P.lat(z);
-    Y.set(...onSphere(lon, lat, 1)); X.set(Math.cos(lon), 0, -Math.sin(lon)); Z.crossVectors(X, Y);
+    if (o.flat) { Y.set(0, 0, 1); X.set(1 / Math.cos(lat), 0, 0); Z.set(0, -1, 0); }   // utdragna i sidled, så att de blir runda på klotet
+    else { Y.set(...onSphere(lon, lat, 1)); X.set(Math.cos(lon), 0, -Math.sin(lon)); Z.crossVectors(X, Y); }
     M.makeBasis(X, Y, Z).multiply(new THREE.Matrix4().makeRotationY(turn)).scale(new THREE.Vector3(size, size, size)).setPosition(...at(x, z, h));
     if (!things.has(shape)) things.set(shape, []);
     things.get(shape).push({ matrix: M.clone(), color });
@@ -136,7 +137,7 @@ function buildWorld(o) {
         soft(to, P3(a), P3(b), P3(d), a.c, b.c, d.c); soft(to, P3(a), P3(d), P3(c), a.c, d.c, c.c);
       }
     }
-    if (north || south) {   // raderna närmast polerna fortsätter ända dit
+    if (!o.flat && (north || south)) {   // raderna närmast polerna fortsätter ända dit
       const pole = [0, (R + h) * (north ? 1 : -1), 0], e = (north ? [5, 0, 1] : [2, 3, 4]).map(corner);
       for (const [[x1, z1], [x2, z2]] of [[e[0], e[1]], [e[1], e[2]]]) flat(pole, pt(x1, z1, h), pt(x2, z2, h), tone, true);
     }
@@ -194,7 +195,7 @@ function buildWorld(o) {
     pick.push(mesh); group.add(mesh);
   };
   surface(land, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), false);
-  surface(sea, new THREE.MeshPhongMaterial({ vertexColors: true, side: THREE.DoubleSide, shininess: 42, specular: 0x2b3c47 }), false);
+  surface(sea, o.flat ? new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }) : new THREE.MeshPhongMaterial({ vertexColors: true, side: THREE.DoubleSide, shininess: 42, specular: 0x2b3c47 }), false);
   // samma yta som marken, dragen ett uns mot betraktaren så att de inte slåss om djupet
   surface(realm, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, transparent: true, opacity: REALM, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), false);
   surface(forms, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), true);
@@ -213,6 +214,7 @@ function buildWorld(o) {
     mesh.frustumCulled = false;
     group.add(mesh);
   }
+  if (o.flat) return { group, P };
   // enheterna: varje figur blir två ytor med egna färger (plattan och figuren), så att inget delas med huvudkartans grafik. Plattan ligger mot
   // marken, figuren lutas mot betraktaren (faceUnits). Ingen skugga (Gustafs önskemål 2026-12-24)
   const units = [];
@@ -237,6 +239,39 @@ function buildWorld(o) {
   }));
   group.add(air);
   return { group, R, pick: [...pick, ...units.flatMap(u => u.children)], units, names, known: map.terrain.filter(t => t != null).length / grid.count, spotAt: hit => hit.object.userData.spot ?? grid.coord(hit.object.userData.tile[hit.faceIndex]), face: p => facing(P.lon(p.x), P.lat(p.z)) };
+}
+/** Terrängen på jordgloben, fotad rakt uppifrån som en utrullad karta (till den lilla globen): samma kuster, berg, träd och floder som på det
+ * stora klotet. Ritas med spelplanens renderare till en egen yta. Ger w × h bildpunkter (rgba, översta raden först). */
+export function terrainPicture(renderer, map, w, h) {
+  const { group, P } = buildWorld({ map, cities: [], colorOf: null, flat: true }), wide = 2 * Math.PI * P.R, scene = new THREE.Scene(), up = (Math.PI / 2 - CAP) * P.R;
+  for (const k of [-1, 0, 1]) { const copy = k ? group.clone() : group; copy.position.x = k * wide; scene.add(copy); }   // kartan går runt: skarven ritas från båda hållen
+  const sun = new THREE.DirectionalLight(0xfff4e0, 2.1), camera = new THREE.OrthographicCamera(-wide / 2, wide / 2, up, -up, 1, 40);
+  sun.position.set(-3, 3.5, 5);
+  scene.add(sun, new THREE.HemisphereLight(0xffffff, 0xb9c4cc, 1.5));
+  camera.position.z = 20;
+  const target = new THREE.WebGLRenderTarget(w, h, { samples: 4 }), raw = new Uint8Array(w * h * 4), out = new Uint8ClampedArray(w * h * 4), was = renderer.getRenderTarget(), color = renderer.getClearColor(new THREE.Color()), alpha = renderer.getClearAlpha();
+  renderer.setRenderTarget(target);
+  renderer.setClearColor(0, 0);
+  renderer.clear();
+  renderer.render(scene, camera);
+  renderer.readRenderTargetPixels(target, 0, 0, w, h, raw);
+  renderer.setRenderTarget(was);
+  renderer.setClearColor(color, alpha);
+  const screen = Array.from({ length: 256 }, (_, k) => 255 * (k / 255 <= 0.0031308 ? 12.92 * k / 255 : 1.055 * (k / 255) ** (1 / 2.4) - 0.055));   // ytan är linjär, duken är inte det
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const from = ((h - 1 - y) * w + x) * 4, to = (y * w + x) * 4;
+    for (let k = 0; k < 3; k++) out[to + k] = screen[raw[from + k]];
+    out[to + 3] = 255;
+  }
+  // innanför polerna finns inga rutor: närmaste målade punkt fortsätter dit
+  for (let x = 0; x < w; x++) for (const [start, step] of [[0, 1], [h - 1, -1]]) {
+    let y = start;
+    while (y >= 0 && y < h && raw[((h - 1 - y) * w + x) * 4 + 3] < 255) y += step;
+    const from = (Math.max(0, Math.min(h - 1, y + step)) * w + x) * 4;
+    for (; y !== start - step; y -= step) if (y >= 0 && y < h) out.copyWithin((y * w + x) * 4, from, from + 4);
+  }
+  target.dispose(); dispose(group);
+  return out;
 }
 // En figur som två ytor med färgerna i hörnen: { foot: plattan den står på, body: resten }
 function solid(model) {

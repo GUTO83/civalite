@@ -300,10 +300,12 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   krymper då ned till den lilla globen (`leaveGlobe`) medan spelplanen glider lugnt dit (`travel` i scene.js). Synliga enheter visas som på kartan: plattan mot
   marken, figuren lite lutad så att man ser den framifrån, ingen skugga (`globeUnits`, `faceUnits`). Knappen flyttas upp ovanför enhetens ruta på mobilen. "Norr uppåt" visas när klotet ligger snett. Verklighetstroget utseende (Gustafs önskemål 2026-12-24):
   mjuka kuster med ljus strandlinje (även sjöar), färgövergångar, kuperad mark, skog, berg med snö, skuggor, blänk i havet och ett blått sken. Outforskat är sandfärgat, kända rutor man inte ser just nu ligger i dunkel
-  på det stora klotet som på spelplanen, inte på den lilla globen (`visible`, `DUSK`; is är alltid ljus), gränser i ägarens färg och riket
+  på båda globerna som på spelplanen (`visible`, `DUSK`; is är alltid ljus), gränser i ägarens färg och riket
   genomskinligt färgat (`REALM`),
   kända boningar som hus med namnet på en liten etikett med ägarens färg (`placeNames`; krockar två visas den egna). Knappen är själv en levande liten jordglob (src/client/miniglobe.js): den
-  kända världen, riken och gränser i ägarnas färger, boningar som prickar; vrids med kameran när man flyttar sig. Ritad på en vanlig duk, inte i 3D,
-  i skärmens fulla upplösning. Rundad skuggning och skugga
-  bakom, men inget solblänk och ingen kantlinje (Gustafs önskemål 2026-12-24; glänsande och lysande riken provades och valdes bort). Claudes val: "Förra
+  kända världen, riken och gränser i ägarnas färger, boningar som prickar; vrids med kameran när man flyttar sig. Ritad på en vanlig duk i skärmens fulla
+  upplösning; terrängen (mjuka kuster, berg, träd, floder) fotas av från det stora klotet som en utrullad karta när den kända världen ändras (`terrainPicture`), 1,2 s
+  efteråt så att inget hackar. Rundad skuggning och skugga
+  bakom, men inget solblänk och ingen kantlinje. Tunna gränser och dunkel (Gustafs beslut 2026-12-24, v0.837: som den första bilden av knappen;
+  rutiga versioner låg ute i v0.825–0.836; glänsande och lysande riken provades och valdes bort). Claudes val: "Förra
   rundan" till vänster om jordgloben, och andelen utforskat under rubriken. Huvudkartan ritas inte under tiden (`setPaused`).
