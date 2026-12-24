@@ -26,6 +26,8 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   på produktionsknappen för en egen boning som inte bygger något, och under timglaset (på ens tur) om något
   av detta gäller. Trycket på det under timglaset visar skälen; ett skäl öppnar forskningsfönstret
   eller boningens Produktion.
+- Gustafs beslut 2026-12-24 (v0.835, efter provbild): utropstecknet och frågetecknet är mörka, helt runda knappar (46 px) med röd respektive gul tunn, svag linje där en stark ljuspunkt
+  löper runt (`shinerun` i index.html). Stilla sken för den som valt mindre rörelse. Nej till: fyllda röda och gula knappar, antal, pulserande sken.
 - Gustafs önskemål 2026-12-06: rund guldknapp med frågetecken under utropstecknet (på ens tur) när någon egen
   figur har rörelsepoäng kvar. Varje tryck väljer nästa sådan figur och centrerar kameran på den; efter den
   sista börjar det om från början. Ingen meny.

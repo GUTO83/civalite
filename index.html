@@ -212,15 +212,23 @@
   .alertdot { position: absolute; right: -6px; bottom: -6px; width: 20px; height: 20px; display: none; place-items: center; border-radius: 50%;
     background: #d8352b; color: #fff; font: 700 13px/1 system-ui, sans-serif; border: 2px solid rgba(17, 27, 38, .9); }
   .researchbtn.alert .alertdot { display: grid; }
-  .turnalert { margin-top: 8px; width: 34px; height: 34px; display: grid; place-items: center; padding: 0; border-radius: 50%;
-    background: #d8352b; color: #fff; font: 700 19px/1 system-ui, sans-serif; border: 2px solid rgba(17, 27, 38, .85);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, .35); }
-  .turnalert[hidden] { display: none; }
-  /* guldknapp med frågetecken: figurer med rörelsepoäng kvar; trycket centrerar på nästa */
-  .turnmoves { margin-top: 8px; width: 34px; height: 34px; display: grid; place-items: center; padding: 0; border-radius: 50%;
-    background: var(--gold); color: #1d1a12; font: 700 19px/1 system-ui, sans-serif; border: 2px solid rgba(17, 27, 38, .85);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, .35); }
-  .turnmoves[hidden] { display: none; }
+  /* utropstecknet (något väntar) och frågetecknet (enheter med rörelsepoäng kvar; trycket centrerar på nästa): mörka knappar med en
+     ljuspunkt som löper runt ringen (Gustafs beslut 2026-12-24) */
+  .turnalert, .turnmoves { position: relative; isolation: isolate; margin-top: 10px; width: 46px; height: 46px; min-height: 0; display: grid; place-items: center; padding: 0;
+    border: 0; border-radius: 50%; background: rgba(17, 27, 38, .9); color: var(--ink2);
+    box-shadow: inset 0 0 0 1px rgba(var(--shine), .5), 0 6px 14px rgba(6, 28, 46, .3); }   /* linjen runt är tunn och svag, bara ljuset ska märkas */
+  .turnalert { --shine: 255, 62, 48; --ink2: #ff7a6e; }
+  .turnmoves { --shine: 255, 190, 60; --ink2: #ffd67c; }
+  .turnalert[hidden], .turnmoves[hidden] { display: none; }
+  .turnalert svg, .turnmoves svg { width: 27px; height: 27px; filter: drop-shadow(0 0 3px rgba(var(--shine), .8)); }
+  :is(.turnalert, .turnmoves)::before, :is(.turnalert, .turnmoves)::after { content: ""; position: absolute; border-radius: 50%; animation: shinerun 2.4s linear infinite; pointer-events: none;
+    background: conic-gradient(rgba(var(--shine), 0) 0 52%, rgba(var(--shine), .75) 76%, rgb(var(--shine)) 85%, #fff 94%, #fff 97%, rgba(var(--shine), 0) 99.5%); }
+  :is(.turnalert, .turnmoves)::before { z-index: -1; inset: -16px; filter: blur(3px);   /* skenet: tonar ut mjukt utåt */
+    -webkit-mask: radial-gradient(farthest-side, transparent 49%, #000 57%, rgba(0, 0, 0, .45) 72%, transparent 97%); mask: radial-gradient(farthest-side, transparent 49%, #000 57%, rgba(0, 0, 0, .45) 72%, transparent 97%); }
+  :is(.turnalert, .turnmoves)::after { inset: 0;   /* ljuspunkten på ringen */
+    -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3.5px), #000 calc(100% - 3px)); mask: radial-gradient(farthest-side, transparent calc(100% - 3.5px), #000 calc(100% - 3px)); }
+  @keyframes shinerun { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { :is(.turnalert, .turnmoves)::before, :is(.turnalert, .turnmoves)::after { animation: none; background: rgba(var(--shine), .8); } }
   .turnalertlist { position: absolute; top: calc(100% + 8px); right: 0; width: 240px; display: grid; gap: 4px; padding: 8px; border-radius: 12px;
     background: rgba(17, 27, 38, .95); border: 1px solid var(--line); box-shadow: 0 10px 28px rgba(0, 0, 0, .35); }
   .turnalertlist[hidden] { display: none; }
@@ -780,7 +788,7 @@
 </script>
 </head>
 <body>
-<div class="version" id="version">v0.834</div>
+<div class="version" id="version">v0.835</div>
 <section id="start" class="sea">
   <div class="start-inner">
     <svg id="startArt" class="art" role="img" aria-label="En ö med fält, skogar, kullar och berg"></svg>
@@ -937,10 +945,10 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8.200h16M14.200 3.400L19 8.200l-4.800 4.800M21 15.800H5M9.800 11L5 15.800l4.800 4.800" fill="none" stroke="currentColor" stroke-width="2.300" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </button>
     <!-- rött utropstecken under timglaset när något väntar på spelaren; trycket visar skälen -->
-    <button id="turnAlert" class="turnalert" type="button" aria-label="Det här väntar på dig" aria-expanded="false" hidden>!</button>
+    <button id="turnAlert" class="turnalert" type="button" aria-label="Det här väntar på dig" aria-expanded="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.2v8.2" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/><circle cx="12" cy="18.6" r="2" fill="currentColor"/></svg></button>
     <div id="turnAlertList" class="turnalertlist" hidden></div>
     <!-- guldknapp med frågetecken när egna figurer har rörelsepoäng kvar; trycket centrerar på nästa -->
-    <button id="turnMoves" class="turnmoves" type="button" aria-label="Nästa enhet med rörelsepoäng kvar" title="Nästa enhet med rörelsepoäng kvar" hidden>?</button>
+    <button id="turnMoves" class="turnmoves" type="button" aria-label="Nästa enhet med rörelsepoäng kvar" title="Nästa enhet med rörelsepoäng kvar" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.3 8.9a3.75 3.75 0 1 1 5.9 3.05c-1.45 1.05-2.2 1.65-2.2 3.05" fill="none" stroke="currentColor" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="19.2" r="1.85" fill="currentColor"/></svg></button>
   </div>
   <div id="gamePanel" class="gamepanel" role="status" hidden></div>
   <div id="unitPanel" class="unitpanel" hidden></div>
