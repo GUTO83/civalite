@@ -243,6 +243,13 @@ try {
         for (let k = 0; k < 2; k++) {
           gb.click();
           must(!gw.hidden && gw.querySelector("canvas")?.width > 100 && /% utforskat/.test(gw.textContent), "jordgloben öppnades inte");
+          // växlingen till sammanknytningen och tillbaka (Gustafs önskemål 2026-12-24)
+          const [world, links] = gw.querySelectorAll(".gw-modes button"), stars = () => [...gw.querySelectorAll(".gw-name")].filter(n => n.textContent.startsWith("★")).length;
+          must(world.classList.contains("on") && stars() === 0, "jordgloben ska börja i Världen");
+          links.click();
+          must(links.classList.contains("on") && stars() === 1, "sammanknytningen visades inte");
+          world.click();
+          must(world.classList.contains("on") && stars() === 0, "tillbaka till Världen");
           document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
           must(gw.hidden && !gw.querySelector("canvas"), "jordgloben stängdes inte");
         }

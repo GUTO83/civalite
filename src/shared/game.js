@@ -694,6 +694,41 @@ export function connectedTiles(state, seat, start = null) {
   }
   return seen;
 }
+// Vägen hem till sätet från varje sammanknuten boning, ruta för ruta: { boningens id: [boningens ruta … sätets ruta] }. Den kortaste, med samma
+// regler som connectedTiles (väg, flod, och över vattnet mellan egna hamnar). Till linjerna på jordgloben (Gustafs val 2026-12-24). I vyn
+// kan vägen gå genom outforskat: då hoppar listan över gluggen där den är som smalast (world.loose säger vilka som saknar förbindelse).
+export function homeRoutes(world, seat) {
+  const { map } = world, grid = gridOf(map), roads = roadsOf(world), own = world.cities.filter(c => c.owner === seat), capital = own.find(c => isCapital(world.cities, c)), out = {};
+  if (!capital) return out;
+  const tileOf = c => grid.index(c.q, c.r), ownTiles = new Set(own.map(tileOf)), foreign = new Set(world.cities.filter(c => c.owner !== seat).map(tileOf));
+  const roadLike = i => ownTiles.has(i) || (!!roads[i] && !foreign.has(i)), sea = i => isSea(map.terrain[i]);
+  const quays = new Map(!rulesAtLeast(world, HARBOR_LINK_RULES) ? [] : Object.keys(harborsOf(world)).map(Number).filter(i => harborOwner(world, i) === seat)
+    .map(i => [i, new Set([...grid.neighbors(i).map(({ j }) => j).filter(j => ownTiles.has(j)), harborShore(world, i)].filter(j => j != null && roadLike(j)))]));
+  const step = (i, j, d) => (sea(i) ? sea(j) || !!quays.get(i)?.has(j) : sea(j) ? !!quays.get(j)?.has(i)
+    : (roadLike(i) && roadLike(j)) || (alongRiver(map, i, d) && hasRiver(map, j)));
+  const spread = start => {   // ruta -> rutan före, på vägen från start
+    const back = new Map([[start, null]]);
+    for (const i of back.keys()) for (const { j, d } of grid.neighbors(i)) if (j !== undefined && !back.has(j) && step(i, j, d)) back.set(j, i);
+    return back;
+  };
+  const trail = (back, i) => { const list = []; for (; i != null; i = back.get(i)) list.push(i); return list; };
+  const home = spread(tileOf(capital)), wrap = grid.wrapWidth || 0, place = i => { const c = grid.coord(i); return grid.pos(c.q, c.r); };
+  for (const c of own) {
+    if (c === capital) continue;
+    const start = tileOf(c);
+    if (home.has(start)) { out[c.id] = trail(home, start); continue; }
+    if (!world.loose || world.loose.includes(c.id)) continue;
+    const near = spread(start), ends = [...home.keys()].filter(i => !sea(i)).map(i => [i, place(i)]);
+    let best = null;
+    for (const a of near.keys()) {
+      if (sea(a)) continue;
+      const p = place(a);
+      for (const [b, q] of ends) { let dx = p.x - q.x; if (wrap) dx -= wrap * Math.round(dx / wrap); const far = Math.hypot(dx, p.z - q.z); if (!best || far < best.far) best = { a, b, far }; }
+    }
+    if (best) out[c.id] = [...trail(near, best.a).reverse(), ...trail(home, best.b)];
+  }
+  return out;
+}
 // Spelarens boningar (id) utan förbindelse med sätet; tomt i äldre spel
 export function looseCities(state, seat) {
   if (!rulesAtLeast(state, BUREAUCRACY_RULES)) return [];

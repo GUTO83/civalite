@@ -1,12 +1,21 @@
 // Byråkrati och sammanknutna boningar (Gustafs beslut 2026-12-19, regelversion 56): varje boning utan förbindelse med sätet
 // ger −1 mat, produktion och forskning i alla ägarens boningar, aldrig under 1. Version 55 och äldre: inget.
 import assert from "node:assert/strict";
-import { createGame, foundCity, endTurn, playerView, looseCities, bureaucracyCost, cityYields, cityFood, researchPerRound, cityResearch, growthOutlook } from "../src/shared/game.js";
+import { createGame, foundCity, endTurn, playerView, homeRoutes, looseCities as looseOf, bureaucracyCost, cityYields, cityFood, researchPerRound, cityResearch, growthOutlook } from "../src/shared/game.js";
 import { gridOf } from "../src/shared/grid.js";
 
 assert.deepEqual([[5, 0], [5, 2], [5, 9], [1, 3], [0.5, 3], [-2, 3]].map(([a, n]) => bureaucracyCost(a, n)), [0, 2, 4, 0, 0, 0]);
 
 // en karta av bara fält utan floder; boningar på en rad: sätet i kolumn 4, de andra längre bort
+// varje prov av förbindelsen prövar också linjerna på jordgloben (homeRoutes): en väg hem från precis de boningar som inte är lösa
+const looseCities = (st, seat) => {
+  const out = looseOf(st, seat), own = st.cities.filter(c => c.owner === seat);
+  if (st.rulesVersion >= 56 && own.length > 1) {
+    const ids = Object.keys(homeRoutes(st, seat)).map(Number), seatId = (own.find(c => c.capital) ?? own.reduce((a, b) => (a.id < b.id ? a : b))).id;
+    assert.deepEqual(ids.sort(), own.map(c => c.id).filter(id => id !== seatId && !out.includes(id)).sort());
+  }
+  return out;
+};
 const base = (() => {
   let st = createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 7100 });
   for (const s of [0, 1]) st = foundCity({ ...st, currentSeat: s }, s, st.units.find(u => u.owner === s && u.type === "settler").id).state;
@@ -142,6 +151,14 @@ assert.deepEqual(loose([seat0, far], { river: path.slice(0, 7), roads: [path[6],
   assert.deepEqual(run([near, over], both, { dry: across }), [2]);
   // vidare på väg från en boning vid vattnet till en längre in
   assert.deepEqual(run([near, over, city(3, path[8])], both, { roads: [path[7]] }), []);
+}
+// vägen hem ruta för ruta, och med en glugg i det outforskade (vyn vet att boningen hänger ihop, men inte hur)
+{
+  const roads = path.slice(1, 8), st = game([seat0, far], { roads });
+  assert.deepEqual(homeRoutes(st, 0), { 2: [...path].reverse() });
+  const hole = { ...game([seat0, far], { roads: roads.filter(i => ![path[4], path[5]].includes(i)) }), loose: [] };
+  assert.deepEqual(homeRoutes(hole, 0), { 2: [...path].reverse().filter(i => ![path[4], path[5]].includes(i)) });
+  assert.deepEqual(homeRoutes({ ...hole, loose: [2] }, 0), {});
 }
 // regelversion 64 (Gustafs beslut 2026-12-20): −2 produktion och −2 forskning per lös boning, golv 1; maten som förut
 {

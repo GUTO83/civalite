@@ -1213,7 +1213,7 @@ function drawHud() {
   $("globeBtn").hidden = game.status !== "active" || !!replaying || !round;
   $("replayAgain").classList.toggle("beside", !$("globeBtn").hidden);
   if (globeOpen && round && !replaying) {
-    openGlobe($("globeWindow"), { map: pv.map, visible: pv.visible, cities: pv.cities, units: globeUnits(pv), colorOf, seat, focus: view.controls.target, onPick: goFromGlobe, onClose: closeGlobeWindow });
+    openGlobe($("globeWindow"), { map: pv.map, visible: pv.visible, cities: pv.cities, units: globeUnits(pv), world: pv, colorOf, seat, focus: view.controls.target, onPick: goFromGlobe, onClose: closeGlobeWindow });
     view.setPaused(true);
   } else { closeGlobe(); view.setPaused(false); }
   const twin = $("tradeWindow");

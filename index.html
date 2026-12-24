@@ -584,7 +584,7 @@
   /* på väg ned till den lilla globen: spelplanen syns och går att ta i */
   #globeWindow:has(.leaving), .gw-box.leaving, .gw-box.leaving * { pointer-events: none !important; }
   #globeWindow:has(.leaving) { background: none; }
-  .gw-box.leaving::before, .gw-box.leaving .tw-head { opacity: 0; }
+  .gw-box.leaving::before, .gw-box.leaving .tw-head, .gw-box.leaving .gw-modes { opacity: 0; }
   .gw-names { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
   .gw-name { position: absolute; left: 0; top: 0; visibility: hidden; padding: 2px 7px 2px 6px; border-left: 4px solid var(--owner); border-radius: 5px; background: rgba(12, 20, 29, .84); color: #f3f6f8; font: 400 13px/1.25 Marcellus, Georgia, serif; white-space: nowrap; }
   .gw-stage { position: absolute; inset: 0; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
@@ -592,7 +592,13 @@
   #globeWindow .tw-head { text-shadow: 0 0 4px #0a1826, 0 0 9px #0a1826, 0 1px 14px #0a1826; }   /* läsbar även ovanpå isen */
   #globeWindow .tw-head small { color: #dbe5ec; }
   .gw-north { position: absolute; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%); min-height: 44px; padding: 0 18px; border: 0; border-radius: 22px; background: rgba(12, 20, 29, .8); color: #e8eef2; font-size: 16px; }
-  .gw-north[hidden] { display: none; }
+  .gw-north[hidden], .gw-modes[hidden] { display: none; }
+  .gw-box:has(.gw-modes:not([hidden])) .gw-north { bottom: calc(82px + env(safe-area-inset-bottom)); }
+  /* Världen | Sammanknytning (Gustafs önskemål 2026-12-24) */
+  .gw-modes { position: absolute; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; padding: 4px; border-radius: 26px; background: rgba(12, 20, 29, .84); transition: opacity .3s; }
+  .gw-modes button { min-height: 44px; padding: 0 16px; border: 0; border-radius: 22px; background: none; color: #c9d4dc; font: 400 16px Marcellus, Georgia, serif; white-space: nowrap; }
+  .gw-modes .on { background: #f4f0e2; color: #17222c; }
+  .gw-name.loose { background: #b3261e; color: #fff; }
   .tw-head small { color: var(--muted); font-size: 14px; }
   .replayagain:hover { border-color: rgba(241, 193, 91, .6); }
   .replaybar { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); display: flex; align-items: center; gap: 14px;
@@ -786,7 +792,7 @@
 </script>
 </head>
 <body>
-<div class="version" id="version">v0.838</div>
+<div class="version" id="version">v0.839</div>
 <section id="start" class="sea">
   <div class="start-inner">
     <svg id="startArt" class="art" role="img" aria-label="En ö med fält, skogar, kullar och berg"></svg>

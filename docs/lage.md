@@ -1,6 +1,6 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-24, main på v0.838, regelversion 97. Pågående spel: WDSP på 97, UXAQ och RMNZ kvar på 92 tills Gustaf säger till (2026-12-23); KBDT raderat samma dag. TPQR raderat 2026-12-22 och 2FPR
+Senast: 2026-12-24, main på v0.839, regelversion 97. Pågående spel: WDSP på 97, UXAQ och RMNZ kvar på 92 tills Gustaf säger till (2026-12-23); KBDT raderat samma dag. TPQR raderat 2026-12-22 och 2FPR
 2026-12-21 (Gustafs beslut).
 
 ## Börja här (överlämnat 2026-12-24)
@@ -65,6 +65,7 @@ Vila för arbetare, bosättare och sjöenheter (v0.809, docs/beslut/strid.md).
 **Kamerareglagen på iPhone:** fungerar sedan v0.731 (Gustaf 2026-12-22).
 
 **Gustaf har inte sagt hur det blev**
+- v0.839 Sammanknytning på jordgloben (linjer längs verkliga vägen till sätet, granssnitt.md): vald efter provbild, inte kommenterad i spelet. Linjerna rör sig hela tiden: fråga om det går mjukt på iPhone.
 - v0.838 guldskenet runt markerad enhet, och v0.837 den lilla globen i spelet. Terrängen på den ritas om 1,2 s efter att nya rutor upptäckts (cirka 0,15 s på datorn): fråga om det
   hackar till på iPhone. Hackar det: dela upp `buildWorld`, eller vänta tills turen är slut.
 - v0.834 källdammen där en flod börjar på en kulle: vald efter provbild, inte kommenterad i spelet.

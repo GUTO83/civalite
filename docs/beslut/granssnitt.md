@@ -311,3 +311,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   bakom, men inget solblänk och ingen kantlinje. Tunna gränser och dunkel (Gustafs beslut 2026-12-24, v0.837: som den första bilden av knappen;
   rutiga versioner låg ute i v0.825–0.836; glänsande och lysande riken provades och valdes bort). Claudes val: "Förra
   rundan" till vänster om jordgloben, och andelen utforskat under rubriken. Huvudkartan ritas inte under tiden (`setPaused`).
+- Sammanknytning på jordgloben (Gustafs önskemål och val efter provbild 2026-12-24, v0.839): knapparna Världen | Sammanknytning längst ned (`gw-modes`, bara med fler än en egen
+  boning; börjar alltid i Världen, "Norr uppåt" ligger ovanför). I Sammanknytning döljs alla enheter, och en streckad linje går från varje egen boning längs den verkliga, kortaste vägen till
+  sätet (väg, flod, båtleden mellan hamnar: `homeRoutes` i game.js, samma regler som `connectedTiles`). Boningar som delar väg delar linje, strecken rör sig mot sätet. Sätet har en stjärna,
+  boningar utan förbindelse röd etikett och ingen linje. Går vägen genom outforskat ritas den biten rak. Raka linjer valdes bort. Strecken ritas i 30 bilder/s utan att skuggorna räknas om.
