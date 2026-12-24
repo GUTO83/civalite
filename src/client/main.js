@@ -6,7 +6,8 @@ import { settings } from "./newgame.js";
 import { call, hasSession, setNeedLogin } from "./api.js";
 import { notifyControl, refreshSubscription } from "./notify.js";
 import { startUpdateCheck, isReloading, loadMatching } from "./update.js";
-import { CIVS, civName } from "../shared/civs.js";
+import { civName } from "../shared/civs.js";
+import { openCivPicker, closeCivPicker } from "./civpicker.js";
 import { terrainInfo, isSea } from "../shared/terrain.js";
 import { PLAYER_COLORS } from "../shared/game.js";
 import { formatTurnTime, GAME_TEMPOS, tempoFits } from "../shared/players.js";
@@ -134,14 +135,10 @@ function seatList(game, { mySeat = null, onCiv = null, onJoin = null, onColor = 
     let civ;
     if (p && seat === mySeat && onCiv) {
       // Min plats: välj civilisation; de som andra har valt går inte att välja
-      civ = el("select", { ariaLabel: "Välj civilisation" });
-      civ.append(el("option", { value: "", textContent: "Välj civilisation…", disabled: true, selected: !p.civ }));
-      for (const [id, c] of Object.entries(CIVS)) {
-        const taker = game.players.find(x => x.civ === id && x.seat !== seat);
-        civ.append(el("option", { value: id, selected: p.civ === id, disabled: !!taker,
-          textContent: taker ? `${c.name} (${taker.name})` : c.name }));
-      }
-      civ.addEventListener("change", () => { civ.disabled = true; onCiv(civ.value); });
+      civ = el("button", { type: "button", className: "civbtn", textContent: p.civ ? civName(p.civ) : "Välj civilisation…" });
+      civ.setAttribute("aria-haspopup", "dialog");
+      civ.addEventListener("click", () => openCivPicker({ chosen: p.civ, takenBy: id => game.players.find(x => x.civ === id && x.seat !== seat)?.name ?? null,
+        onPick: id => { civ.disabled = true; civ.textContent = civName(id); onCiv(id); } }));
     } else if (p) {
       civ = el("span", { className: p.civ ? "civ" : "civ muted", textContent: p.civ ? civName(p.civ) : "väljer civilisation…" });
     } else if (onJoin && seat === firstFree) {
@@ -183,6 +180,7 @@ function showPanel(...kids) {
   const panel = $("gamePanel");
   panel.replaceChildren(...kids);
   panel.hidden = kids.length === 0;
+  if (!kids.length || !panel.querySelector(".civbtn")) closeCivPicker();   // spelet började eller lobbyn stängdes
 }
 
 // Rutan om en spelare: när kontot skapades, antal spel och snittid per drag (Gustafs önskemål 2026-12-13)

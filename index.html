@@ -109,10 +109,30 @@
   .seats .colors button.on { border: 3px solid #fff; box-shadow: 0 0 0 2px var(--gold); }
   .seats .colors button:disabled { opacity: .25; cursor: default; }
   .seats .muted { color: var(--muted); font-style: italic; }
-  .seats select { min-height: 40px; max-width: 170px; padding: 0 10px; font: inherit; font-size: 14px; color: #fff;
-    background: rgba(8, 18, 28, .7); border: 1px solid rgba(241, 193, 91, .7); border-radius: 8px; }
-  .seats select:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
   .seats button { min-height: 40px; padding: 0 14px; }
+  .seats button.civbtn { display: flex; align-items: center; gap: 8px; max-width: 190px; margin: 0; padding: 0 12px; font: inherit; font-size: 14px; color: #fff; background: rgba(8, 18, 28, .7);
+    border: 1px solid rgba(241, 193, 91, .7); border-radius: 8px; box-shadow: none; }
+  .seats button.civbtn::after { content: "▾"; color: var(--gold); }
+  /* listan över civilisationer (civpicker.js): rullningslist som alltid syns, och uttoning med "Fler" längst ned */
+  .civpick { z-index: 60; }
+  .civpick .cp-box { display: flex; flex-direction: column; width: min(420px, calc(100vw - 24px)); max-height: min(560px, calc(100dvh - 90px)); padding: 0; overflow: hidden; }
+  .cp-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 14px 10px 20px; border-bottom: 1px solid rgba(255, 255, 255, .1); }
+  .cp-head h2 { margin: 0; font: 400 24px Marcellus, Georgia, serif; }
+  .cp-body { position: relative; display: flex; min-height: 0; }
+  .cp-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; padding: 6px 26px 6px 10px; }
+  .cp-list::-webkit-scrollbar { display: none; }
+  .cp-list button { display: grid; grid-template-columns: 34px 1fr auto; align-items: center; gap: 14px; width: 100%; min-height: 56px; margin: 0; padding: 0 12px; border: 0; border-radius: 10px; box-shadow: none;
+    background: none; color: #fff; font: inherit; font-size: 17px; text-align: left; }
+  .cp-list button.on { background: rgba(241, 193, 91, .16); }
+  .cp-list button:disabled { opacity: .4; }
+  .cp-list small { color: var(--gold); font-size: 15px; }
+  .cp-flag svg { display: block; width: 34px; height: 34px; border-radius: 50%; }
+  .cp-track { position: absolute; right: 9px; top: 10px; bottom: 10px; width: 6px; border-radius: 3px; background: rgba(255, 255, 255, .14); }
+  .cp-track[hidden] { display: none; }
+  .cp-track i { position: absolute; left: 0; width: 100%; border-radius: 3px; background: var(--gold); }
+  button.cp-more { position: absolute; left: 0; right: 24px; bottom: 0; min-height: 74px; margin: 0; padding: 34px 0 8px; border: 0; border-radius: 0; box-shadow: none; color: var(--gold); font: inherit; font-size: 15px; font-weight: 600;
+    background: linear-gradient(rgba(18, 27, 37, 0), rgba(18, 27, 37, .96) 62%); transition: opacity .2s; }
+  button.cp-more.gone { opacity: 0; pointer-events: none; }
   .seats button.myname { display: flex; align-items: center; gap: 6px; min-width: 0; min-height: 40px; padding: 0 4px; margin: 0;
     background: none; border: 0; border-bottom: 1px dashed rgba(255,255,255,.35); border-radius: 0; color: inherit; font: inherit; cursor: pointer; }
   .seats button.myname .pen { color: var(--gold); font-size: 14px; }
@@ -783,7 +803,7 @@
 </script>
 </head>
 <body>
-<div class="version" id="version">v0.852</div>
+<div class="version" id="version">v0.853</div>
 <section id="start" class="sea">
   <div class="start-inner">
     <svg id="startArt" class="art" role="img" aria-label="En ö med fält, skogar, kullar och berg"></svg>
