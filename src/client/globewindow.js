@@ -486,25 +486,29 @@ function linkLines(o, ground) {
   const of = id => (id === seat ? lines : homes[id]?.length > 1 ? [{ points: alongTiles(homes[id], spot) }] : []);
   return { ...dashedLines(lines, ground), of };
 }
-// Handeln (Gustafs val efter provbild 2026-12-24): en linje per avsändare och mottagare längs den verkliga vägen, och resurserna på märken med en pil åt det håll de går. Finns
+// Handeln (Gustafs val efter provbild 2026-12-24): en linje per par av boningar längs den verkliga vägen, och resurserna på märken med en pil åt det håll de går. Finns
 // ingen väg längre (bruten förbindelse) går den rakt. Rött: står still. Blekt: på väg. goods: märkena med resurserna, som läggs på linjen (placeNames)
 function tradeLinesOn(o, ground) {
   const { grid } = ground, spot = spots(ground), tile = id => { const c = o.cities.find(x => x.id === id); return grid.index(c.q, c.r); }, list = o.trade?.lines ?? [], lines = [], goods = [];
   const routes = list.map(l => homeRoutes(o.world, o.seat, o.cities.find(c => c.id === l.to))[l.from] ?? null);
+  // två boningar som skickar till varandra delar en linje, vars streck står still (Gustafs önskemål 2026-12-24). back: handeln åt andra hållet
+  const back = list.map(l => list.findIndex(m => m.from === l.to && m.to === l.from)), second = k => back[k] >= 0 && back[k] < k, lineOf = [];
   // delar flera handelsvägar samma väg läggs de bredvid varandra, var och en till höger i sin riktning
-  const steps = routes.map(r => new Set(r?.slice(1).map((i, k) => `${r[k]}>${i}`) ?? [])), turned = s => s.split(">").reverse().join(">"), lane = [];
+  const steps = routes.map((r, k) => new Set(second(k) ? [] : r?.slice(1).map((i, k) => `${r[k]}>${i}`) ?? [])), turned = s => s.split(">").reverse().join(">"), lane = [];
   list.forEach((l, k) => {
     const with_ = steps.flatMap((s, n) => (n !== k && [...steps[k]].some(x => s.has(x)) ? [n] : [])), against = steps.some((s, n) => n !== k && [...steps[k]].some(x => s.has(turned(x))));
     let n = 0;
     while (with_.some(m => lane[m] === n)) n++;
     lane[k] = n;
     let points;
+    if (second(k)) { lineOf[k] = lineOf[back[k]]; goods.find(g => g.line === list[back[k]]).back = l; return; }   // en enda ruta med en rad för varje håll
     if (routes[k]) {
       points = alongTiles(routes[k], spot);
       const shift = against || with_.length ? (against ? 0.13 : 0) + n * 0.26 : 0;
       if (shift) points = points.map((p, m) => { const side = points[Math.min(points.length - 1, m + 6)].clone().sub(points[Math.max(0, m - 6)]).cross(p).setLength(shift); return p.clone().add(side); });
-    } else points = straight(spot(tile(l.from)), spot(tile(l.to)), list.some(m => m.from === l.to && m.to === l.from) ? 0.6 : 0);
-    lines.push({ points, still: l.state === "stuck", color: l.state === "stuck" ? STUCK : CREAM, opacity: l.state === "new" ? 0.6 : 1 });
+    } else points = straight(spot(tile(l.from)), spot(tile(l.to)), 0);
+    const both = [l, list[back[k]]].filter(Boolean), stuck = both.every(m => m.state === "stuck");   // röd eller blek bara när det gäller åt båda hållen
+    lines.push(lineOf[k] = { points, still: stuck || both.length > 1, color: stuck ? STUCK : CREAM, opacity: both.every(m => m.state === "new") ? 0.6 : 1 });
     // märket sitter mitt på linjen, eller så nära mitten det får plats, med en svart pil åt det håll resursen går
     const last = points.length - 1;
     goods.push({ line: l, spots: Array.from({ length: 25 }, (_, m) => {
@@ -512,7 +516,7 @@ function tradeLinesOn(o, ground) {
       return { at: points[k], ahead: points[Math.min(last, k + 4)] };
     }) });
   });
-  return { ...dashedLines(lines, ground), goods, of: id => lines.filter((_, k) => list[k].from === id || list[k].to === id) };
+  return { ...dashedLines(lines, ground), goods, of: id => [...new Set(lineOf.filter((_, k) => list[k].from === id || list[k].to === id))] };
 }
 // En figur som två ytor med färgerna i hörnen: { foot: plattan den står på, body: resten }
 function solid(model) {
@@ -564,11 +568,11 @@ function placeNames(g) {
     const below = n.spots ? n.high / 2 : 0;
     n.box = null;
     for (const { x, y, front, way } of g.leaving ? [] : tries) {
-      const pad = n.arrow ? 2 : 0, box = [x - n.wide / 2 - pad, y - n.high + below - pad, x + n.wide / 2 + pad, y + below + pad];
+      const pad = n.arrows ? 2 : 0, box = [x - n.wide / 2 - pad, y - n.high + below - pad, x + n.wide / 2 + pad, y + below + pad];
       if (!front || (n.spots ? [...taken, ...towns] : taken).some(t => box[0] < t[2] && box[2] > t[0] && box[1] < t[3] && box[3] > t[1])) continue;
       n.box = box;
       n.el.style.transform = `translate(${x}px, ${y + below}px) translate(-50%, -100%)`;
-      if (n.arrow) n.arrow.style.transform = `rotate(${way}rad)`;   // åt det håll resursen går på skärmen
+      n.arrows?.forEach((a, k) => { a.style.transform = `rotate(${way + k * Math.PI}rad)`; });   // åt det håll resursen går på skärmen
       break;
     }
     n.el.style.visibility = n.box ? "visible" : "hidden";
@@ -589,17 +593,22 @@ function makeNames(g) {
     e.style.setProperty("--owner", n.color); g.tags.append(e);
     return { ...n, el: e };
   });
-  if (g.mode === "trade") for (const { line, spots } of g.world.lines.trade.goods) {
+  const badge = line => {
     const e = el("span", `tw-goods gw-goods ${line.state}`);
     const name = id => g.world.names.find(n => n.id === id)?.name ?? "", say = { on: "", new: ", på väg, framme nästa runda", stuck: ", står still" };
     e.setAttribute("role", "img");
     e.setAttribute("aria-label", `${name(line.from)} till ${name(line.to)}: ${line.goods.map(x => `${x.n} ${(resourceInfo(x.resource)?.name ?? x.resource).toLowerCase()}${say[x.state]}`).join("; ")}`);
     for (const x of line.goods) { const one = el("span", x.state === line.state ? "" : x.state); one.append(pic(x.resource), el("b", "", String(x.n))); e.append(one); }
-    g.tags.append(e);
     const arrow = el("i", "gw-arrow");
     arrow.innerHTML = `<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 7.500h8V3l8 7-8 7v-4.500H2z" fill="currentColor"/></svg>`;
     e.append(arrow);
-    g.names.push({ spots, line, el: e, arrow, first: 0.5 });
+    return { e, arrow };
+  };
+  if (g.mode === "trade") for (const { line, back, spots } of g.world.lines.trade.goods) {
+    const parts = [line, back].filter(Boolean).map(badge), e = back ? el("span", "gw-pair") : parts[0].e;
+    if (back) e.append(...parts.map(x => x.e));
+    g.tags.append(e);
+    g.names.push({ spots, line, el: e, arrows: parts.map(x => x.arrow), first: 0.5 });
   }
 }
 // Klotets läge är en fri vridning (turn): dess z pekar på platsen i mitten av bilden och y uppåt i bilden. Så går det att rulla åt alla håll, även

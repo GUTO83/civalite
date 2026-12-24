@@ -615,8 +615,11 @@
   .gw-res .cw-res-full { color: #ff9a90; }
   /* markerad boning: guldkant på etiketten, och märkena på andra handelsvägar bleknar */
   .gw-name.picked { box-shadow: 0 0 0 2px #ffd94d, 0 0 14px 3px rgba(255, 188, 14, .8); }
-  .gw-goods.faded { opacity: .3; }
+  .gw-goods.faded, .gw-pair.faded { opacity: .3; }
   .gw-goods { left: 0; top: 0; visibility: hidden; padding: 1px 7px 1px 4px; font-size: 13px; }
+  /* handel åt båda hållen: en enda ruta på linjen med en rad för varje håll */
+  .gw-pair { position: absolute; left: 0; top: 0; visibility: hidden; display: grid; overflow: hidden; border-radius: 12px; background: #f4f0e2; }
+  .gw-pair .gw-goods { position: static; transform: none; visibility: inherit; border-radius: 0; }
   .gw-goods .cw-claim-icon svg { width: 20px; height: 20px; }
   .gw-arrow { display: block; width: 18px; height: 18px; color: #1d1a12; }
   .gw-arrow svg { display: block; width: 100%; height: 100%; }
@@ -808,7 +811,7 @@
 </script>
 </head>
 <body>
-<div class="version" id="version">v0.862</div>
+<div class="version" id="version">v0.863</div>
 <section id="start" class="sea">
   <div class="start-inner">
     <img class="art" src="logga.webp" width="1320" height="1200" alt="Civalites logga: ett gyllene evighetstecken framför ett jordklot med skog, berg, städer, en kogg och en rymdfärja">

@@ -345,3 +345,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - v0.859 (Gustaf 2026-12-24, valt efter provbild): väntklockan är ett fickur i trä, fristående som timglaset, med visaren i färgen för den man väntar på.
 
 - v0.861 (Gustaf 2026-12-24, ja efter provbild): timglaset och väntklockan större (54 och 58 px, rund platta 70 px); civilisationsknapparna och texten "Väntar på" flyttade för att få plats.
+
+- v0.863 (Gustaf 2026-12-24, ja efter provbild): i Handel på jordgloben delar två boningar som skickar till varandra en linje (förut två bredvid varandra), med en enda ruta mitt på: en rad för varje håll med resurs, antal och pil. Strecken står still när det går åt båda hållen; linjen är röd bara om båda hållen står still, annars bara raden.
