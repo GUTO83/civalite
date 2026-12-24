@@ -273,3 +273,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   boning och resurs med status (i gång, på väg, står still); tryck öppnar − och +, även för det boningen tar emot. "+ Ny handelsväg" öppnar tre val: vart, vilken
   resurs, hur många (det enda möjliga är förvalt). Serveråtgärden `trade` tar `count`. Inte valda: fördelning per resurs, tabell för hela riket (Claudes förslag
   som nästa steg vid fler boningar) och vägar ritade på kartan.
+- Gustafs önskemål 2026-12-24 (v0.849): raden "varav" i fliken Mat visar all mat utöver rutornas (`foodSources`): färskvatten, Större förråd, resurser och projektet Samla mat. Det som en annan boning
+  skickar har avsändaren inom parentes: "+1 från vilt (Aten)". Bara visning, reglerna är oförändrade.

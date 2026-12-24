@@ -1,5 +1,5 @@
 // Handel (regelversion 94, Gustafs beslut 2026-12-23): 1 av en resurs per handelsväg, från en egen boning till en annan med förbindelse
-import { createGame, foundCity, endTurn, playerView, startTrade, endTrade, tradeProblem, tradableResources, cityTrades, cityLinks, cityResources, cityResourceBalance, bonusResources, cityYields, captureCity } from "../src/shared/game.js";
+import { createGame, foundCity, endTurn, playerView, startTrade, endTrade, tradeProblem, tradableResources, cityTrades, cityLinks, cityResources, cityResourceBalance, bonusResources, cityYields, foodSources, captureCity } from "../src/shared/game.js";
 import { gridOf } from "../src/shared/grid.js";
 let checks = 0, bad = 0;
 const ok = (c, m) => { checks++; if (!c) { bad++; console.log("fel:", m); } };
@@ -93,4 +93,18 @@ ok(wood(taken, 1) === 2 && wood(taken, 2) === 0, "övertagen mottagare");
 ok(!("trades" in at(endTurn(taken, 1).state, 1)), "vägen till en förlorad boning försvinner");
 const from = captureCity({ ...t, currentSeat: 1 }, 1, path[0], "take").state;
 ok(!("trades" in at(from, 1)) && wood(from, 2) === 0, "övertagen avsändare");
+// raden "varav" i fliken Mat (Gustafs önskemål 2026-12-24): eget och mottaget var för sig, och summan är det boningen får utöver rutorna
+{
+  const D = ["earlytools", "woodworking", "hunting"], [a, b] = side, base = game({ rulesVersion: 94, improvements: { [a]: "deer", [b]: "deer" } });
+  base.map = { ...base.map, resources: { [a]: "deer", [b]: "deer" } };
+  base.techs = [D, D];
+  const s = startTrade(base, 0, 1, 2, "deer").state, of = (st, id, more = {}) => { const c = { ...at(st, id), ...more }; return foodSources(st.map, c, bonusResources(st, c, D), cityTrades(st, c, D), 94); };
+  ok(JSON.stringify(of(s, 1).filter(x => x.kind === "resource")) === '[{"kind":"resource","resource":"deer","food":1}]', `eget: ${JSON.stringify(of(s, 1))}`);
+  ok(JSON.stringify(of(s, 2).filter(x => x.kind === "resource")) === '[{"kind":"resource","resource":"deer","food":1,"from":1}]', `mottaget: ${JSON.stringify(of(s, 2))}`);
+  for (const [id, more] of [[1, {}], [2, { build: "gatherFood", buildings: ["granary"] }], [3, {}]]) {
+    const c = { ...at(s, id), ...more }, bare = cityYields(s.map, { ...c, build: null, buildings: [] }, 1, null, null, 78).food, all = cityYields(s.map, c, 1, bonusResources(s, c, D), null, 94).food;
+    const sum = of(s, id, more).reduce((n, x) => n + x.food, 0), tiles = cityYields({ ...s.map }, { ...c, build: null, buildings: [] }, 1, null, null, 94).food - foodSources(s.map, { ...c, build: null, buildings: [] }, null, [], 94).reduce((n, x) => n + x.food, 0);
+    ok(all === tiles + sum && bare >= 0, `summan för boning ${id}: ${all} mot ${tiles} + ${sum}`);
+  }
+}
 console.log(`handel: ${checks} kontroller, bad ${bad}`);

@@ -545,6 +545,25 @@ export const CITY_FOOD_RULES = 79, FRESH_WATER_FOOD = 2;
 export const freshWaterFood = (map, i, rules = 1) => (rules >= CITY_FOOD_RULES && hasFreshWater(map, i) ? FRESH_WATER_FOOD : 0);
 export const buildingFood = (city, rules = 1) => (rules >= CITY_FOOD_RULES ? (city.buildings ?? []).reduce((sum, b) => sum + (BUILDINGS[b]?.food ?? 0), 0) : 0);
 export const cityFoodBonus = (map, city, rules = 1) => ({ water: freshWaterFood(map, gridOf(map).index(city.q, city.r), rules), buildings: buildingFood(city, rules) });
+// Maten utöver rutornas, till raden "varav" i fliken Mat (Gustafs önskemål 2026-12-24): [{ kind: "water" | "building" | "resource" | "project", food,
+// resource?, from? }]. resources: som till cityYields; trades: cityTrades för boningen (det den tar emot får avsändarens id i from)
+export function foodSources(map, city, resources = null, trades = [], rules = 1) {
+  const { water, buildings } = cityFoodBonus(map, city, rules), out = [];
+  if (water) out.push({ kind: "water", food: water });
+  if (buildings) out.push({ kind: "building", food: buildings });
+  for (const [resource, n] of Object.entries(resources ?? {})) {
+    const each = resourceInfo(resource)?.cityFood;
+    if (!each || n <= 0) continue;
+    const sent = {};
+    for (const t of trades) if (t.to === city.id && t.resource === resource && t.taken && t.active) sent[t.from] = (sent[t.from] ?? 0) + 1;
+    const got = Object.values(sent).reduce((a, b) => a + b, 0);
+    if (n > got) out.push({ kind: "resource", resource, food: each * (n - got) });
+    for (const [from, k] of Object.entries(sent)) out.push({ kind: "resource", resource, food: each * k, from: Number(from) });
+  }
+  const project = PROJECTS[city.build]?.food;
+  if (project) out.push({ kind: "project", food: project });
+  return out;
+}
 // loose: antal boningar hos ägaren utan förbindelse med sätet (looseCities), byråkratin
 export function cityYields(map, city, speed = 1, resources = null, blocked = null, rules = 1, loose = 0) {
   const center = gridOf(map).index(city.q, city.r);

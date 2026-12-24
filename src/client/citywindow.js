@@ -7,7 +7,7 @@
 //   Handel:     resurser till och från andra egna boningar (regelversion 94)
 // Fönstret ritas om från grunden varje gång (render); gameview.js håller reda på läget.
 import { TRADE_START_RULES, FREE_BONUS_RULES, localResources, TRADE_RULES, cityTrades, tradableResources, tradeProblem, endTradeProblem, UNIT_CAP_RULES, maxUnits, cityUnits, unitRoomProblem, buildWaitsForRoom, buildIcon, onlyRests, unitHp, maxHp, cityResearch, PROJECTS, cityHarbor, BRIDGE_KINDS, BUILDABLE, BUILDINGS, BUILDING_LIST, PROJECT_LIST, isProject, buildInfo, cityClaims, EQUIPMENT, UNIT_TYPES, buildProblem, cityYields, cityFood, citySize, buildTurnsLeft, cityTiles, unitUpkeep, foundedUpkeep, FOUNDED_FOOD, UNIT_FOOD, FOOD_PER_SIZE, isCapital,
-  growthNeeded, growthOutlook, shrinkRounds, storeMax, buildExists, cityResourceBalance, bonusResources, buildResourceProblem, buildWaitsFor, resourceEffects, withoutBuildClaim, resourceProduction, sizeProduction, REPAIRS, wallWaits, wallWaitText, REPAIR_STEP_RULES, repairLeft, repairOf, wallOf, wallHp, wallMax, wallStrength, WALL_RULES, BUREAUCRACY, BUREAUCRACY_FLOOR, bureaucracyPer, bureaucracyFoodFloor, HARBOR_LINK_RULES, STORE_MAX, STORE_BIG, CITY_FOOD_RULES, cityFoodBonus } from "../shared/game.js";
+  growthNeeded, growthOutlook, shrinkRounds, storeMax, buildExists, cityResourceBalance, bonusResources, buildResourceProblem, buildWaitsFor, resourceEffects, withoutBuildClaim, resourceProduction, sizeProduction, REPAIRS, wallWaits, wallWaitText, REPAIR_STEP_RULES, repairLeft, repairOf, wallOf, wallHp, wallMax, wallStrength, WALL_RULES, BUREAUCRACY, BUREAUCRACY_FLOOR, bureaucracyPer, bureaucracyFoodFloor, HARBOR_LINK_RULES, STORE_MAX, STORE_BIG, CITY_FOOD_RULES, foodSources } from "../shared/game.js";
 import { resourceInfo } from "../shared/resources.js";
 import { buildingShort } from "./unitinfo.js";
 import { gridOf } from "../shared/grid.js";
@@ -547,10 +547,11 @@ export function renderCityWindow(root, o) {
     const title = el("span", "amount");
     title.append(icon("food"), el("span", "", "Mat"));
     top.append(title, el("span", "", `${num(food.produced)} per runda`));
-    // varav från färskvatten och Större förråd (regelversion 79)
-    const extra = cityFoodBonus(map, city, o.rulesVersion ?? 1);
-    const extraText = [extra.water ? `+${extra.water} från färskvatten` : "", extra.buildings ? `+${extra.buildings} från större förråd` : ""].filter(Boolean).join(", ");
-    const extraRow = extraText ? el("div", "cw-row cw-muted") : null;
+    // varav: all mat utöver rutornas (färskvatten, byggnader, resurser med avsändaren för det som skickats hit, och projektet Samla mat)
+    const nameOf = id => (o.cities ?? []).find(c => c.id === id)?.name, where = x => ({ water: "färskvatten", building: "större förråd", project: PROJECTS[city.build]?.name })[x.kind]
+      ?? `${(resourceInfo(x.resource)?.name ?? x.resource).toLowerCase()}${x.from != null ? ` (${nameOf(x.from) ?? "handel"})` : ""}`;
+    const extraText = foodSources(map, city, res, trades, o.rulesVersion ?? 1).map(x => `+${num(x.food)} från ${where(x)}`.replaceAll(" ", "\u00a0")).join(", ");   // radbryts bara mellan posterna
+    const extraRow = extraText ? el("div", "cw-row cw-muted cw-from") : null;
     if (extraRow) extraRow.append(el("span", "", "varav"), el("span", "", extraText));
     const bar = el("div", "cw-foodbar");
     const total = Math.max(food.produced, food.eaten, 1);
