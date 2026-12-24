@@ -343,3 +343,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - v0.858 (Gustaf 2026-12-24, valt efter provbild): timglaset är ett timglas i trä med guldsand, fristående som kugghjulet. När allt är gjort får det en mörk rund platta och det löpande ljuset i cirkel.
 
 - v0.859 (Gustaf 2026-12-24, valt efter provbild): väntklockan är ett fickur i trä, fristående som timglaset, med visaren i färgen för den man väntar på.
+
+- v0.861 (Gustaf 2026-12-24, ja efter provbild): timglaset och väntklockan större (54 och 58 px, rund platta 70 px); civilisationsknapparna och texten "Väntar på" flyttade för att få plats.

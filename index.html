@@ -274,7 +274,7 @@
   /* Turknappen uppe till höger */
   .turnbox { position: fixed; top: 10px; right: 10px; z-index: 2; display: grid; justify-items: center; }
   /* upptäckta civilisationer, till vänster om turknappen (Gustafs beslut 2026-12-04) */
-  .contacts { position: fixed; top: 17px; right: 80px; z-index: 2; display: flex; flex-direction: row-reverse; gap: 8px; }
+  .contacts { position: fixed; top: 23px; right: 92px; z-index: 2; display: flex; flex-direction: row-reverse; gap: 8px; }
   .contact { width: 44px; height: 44px; padding: 0; border-radius: 50%; display: grid; place-items: center;
     background: var(--civ); color: #fff; border: 6.5px solid var(--civ);   /* kant i civilisationens färg (Gustafs önskemål 2026-12-14; bredare 2026-12-15) */
     box-shadow: 0 3px 10px rgba(0, 0, 0, .35); overflow: hidden;
@@ -322,7 +322,7 @@
   .dial input { position: absolute; left: 50%; top: calc(50% + 10px); width: 122px; height: 32px; margin: 0;
     transform: translate(-50%, -50%) rotate(-90deg); accent-color: var(--gold); pointer-events: none; }
   /* mörkblå timglasknapp med vitt timglas (Gustafs önskemål 2026-12-06; förut guld, en stund grå) */
-  .turnbtn { width: 58px; height: 58px; display: grid; place-items: center; padding: 0; border-radius: 50%; background: #1f3f6e; color: #fff;
+  .turnbtn { width: 70px; height: 70px; display: grid; place-items: center; padding: 0; border-radius: 50%; background: #1f3f6e; color: #fff;
     box-shadow: 0 4px 0 #11233d, 0 10px 20px rgba(6, 28, 46, .35); transition: transform .08s, box-shadow .08s; }
   .turnbtn svg { width: 30px; height: 30px; }
   button.turnbtn:active { transform: translateY(3px); box-shadow: 0 1px 0 #11233d, 0 5px 12px rgba(6, 28, 46, .35); }
@@ -330,16 +330,16 @@
   @keyframes turnglass { to { transform: rotate(180deg); } }
   /* Timglaset i trä, fristående som kugghjulet; den mörka plattan och ljuset runt den bara när allt är gjort (Gustafs val 2026-12-24) */
   button.turnbtn { background: none; box-shadow: none; }
-  button.turnbtn svg { width: 40px; height: 40px; filter: drop-shadow(0 1.5px 2px rgba(0, 0, 0, .5)); }
+  button.turnbtn svg { width: 54px; height: 54px; filter: drop-shadow(0 1.5px 2px rgba(0, 0, 0, .5)); }
   button.turnbtn.ready { background: rgba(17, 27, 38, .9); box-shadow: inset 0 0 0 1px rgba(var(--shine), .5), 0 6px 14px rgba(6, 28, 46, .3); }
   button.turnbtn:active { box-shadow: none; }
   /* väntan: fickur i trä, fristående som timglaset; visaren har färgen för den man väntar på (Gustafs val 2026-12-24) */
   .turnbtn.clock { background: none; box-shadow: none; }
-  .turnbtn.clock svg { width: 44px; height: 44px; filter: drop-shadow(0 1.5px 2px rgba(0, 0, 0, .5)); }
+  .turnbtn.clock svg { width: 58px; height: 58px; filter: drop-shadow(0 1.5px 2px rgba(0, 0, 0, .5)); }
   .waiting { display: grid; justify-items: center; gap: 6px; position: relative; }
   /* texten under klockan tar ingen bredd, så att klockan och civilisationsknapparna står still (Gustafs beslut 2026-12-04) */
   /* mitt på skärmen, i höjd med forskningsknappen under klockan (top 10 + 58 + 8; Gustafs önskemål 2026-12-15) */
-  .waiting .waittext { position: fixed; top: 76px; left: 50%; transform: translateX(-50%); width: max-content; }
+  .waiting .waittext { position: fixed; top: 88px; left: 50%; transform: translateX(-50%); width: max-content; }
   .waiting[hidden] { display: none; }
   .waittext { display: grid; justify-items: center; max-width: 200px; padding: 4px 10px; border-radius: 8px; background: var(--panel);
     font-size: 12px; line-height: 1.25; color: var(--muted); text-align: center; }
@@ -808,7 +808,7 @@
 </script>
 </head>
 <body>
-<div class="version" id="version">v0.860</div>
+<div class="version" id="version">v0.861</div>
 <section id="start" class="sea">
   <div class="start-inner">
     <img class="art" src="logga.webp" width="1320" height="1200" alt="Civalites logga: ett gyllene evighetstecken framför ett jordklot med skog, berg, städer, en kogg och en rymdfärja">
