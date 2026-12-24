@@ -297,5 +297,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   på det stora klotet som på spelplanen, inte på den lilla globen (`visible`, `DUSK`; is är alltid ljus), gränser i ägarens färg och riket
   genomskinligt färgat (`REALM`),
   kända boningar som hus med namnet på en liten etikett med ägarens färg (`placeNames`; krockar två visas den egna). Knappen är själv en levande liten jordglob (src/client/miniglobe.js): den
-  kända världen, riken och gränser i ägarnas färger, boningar som prickar; vrids med kameran när man flyttar sig. Ritad på en vanlig duk, inte i 3D. Claudes val: "Förra
+  kända världen, riken och gränser i ägarnas färger, boningar som prickar; vrids med kameran när man flyttar sig. Ritad på en vanlig duk, inte i 3D,
+  i skärmens fulla upplösning. Inga skuggor, inget solblänk och ingen kantlinje (Gustafs önskemål 2026-12-24). Claudes val: "Förra
   rundan" till vänster om jordgloben, och andelen utforskat under rubriken. Huvudkartan ritas inte under tiden (`setPaused`).

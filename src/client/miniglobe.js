@@ -4,7 +4,8 @@
 import { gridOf } from "../shared/grid.js";
 import { COLOR, WET, UNKNOWN, CAP, projection } from "./globewindow.js";
 
-const SIZE = 148, TEX_W = 512, TEX_H = 256, SPAN = Math.PI - 2 * CAP;   // klotets bildpunkter (två per css-punkt), den platta kartan
+const CSS = 74, SIZE = Math.round(CSS * Math.min(3, Math.max(2, globalThis.devicePixelRatio || 2)));   // klotets bildpunkter: lika fina som skärmens, annars blir den suddig
+const TEX_W = 1024, TEX_H = 512, SPAN = Math.PI - 2 * CAP;   // den platta kartan
 const css = n => `#${n.toString(16).padStart(6, "0")}`;
 let tex = null, P = null, key = null, last = "", shade = null;
 
@@ -18,6 +19,10 @@ function paint({ map, cities, colorOf }) {
   const place = i => { const h = grid.coord(i); return grid.pos(h.q, h.r); };
   const twice = (x, f) => { for (const off of [-W, 0, W]) if (Math.abs(x + off) < W / 2 + 2) f(x + off); };   // kartan går runt: rita även på andra sidan skarven
   const hex = (x, z, s = 1.04) => { c.beginPath(); for (let n = 0; n < 6; n++) { const [dx, dz] = corner(n); c.lineTo(...at(x + dx * s, z + dz * s)); } c.closePath(); };
+  const side = (p, j, s, f) => {   // sidan av rutan vid p som vetter mot rutan j
+    const q = place(j), dx = q.x - p.x - Math.round((q.x - p.x) / W) * W, n = Math.round(Math.atan2(dx, -(q.z - p.z)) / (Math.PI / 3) - 0.5), [ax, az] = corner(n), [bx, bz] = corner(n + 1);
+    twice(p.x, x => f(at(x + ax * s, p.z + az * s), at(x + bx * s, p.z + bz * s)));
+  };
   c.fillStyle = css(UNKNOWN);
   c.fillRect(0, 0, TEX_W, TEX_H);
   for (let i = 0; i < grid.count; i++) {
@@ -26,44 +31,44 @@ function paint({ map, cities, colorOf }) {
       hex(x, p.z);
       c.fillStyle = css(t == null ? UNKNOWN : COLOR[t] ?? COLOR.field);
       c.fill();
-      if (t == null) { c.fillStyle = `rgba(120, 95, 50, ${(i * 7919 % 13) / 130})`; c.fill(); }
       if (owner.has(i) && t != null) { c.globalAlpha = WET.has(t) ? 0.3 : 0.5; c.fillStyle = colorOf(owner.get(i)); c.fill(); c.globalAlpha = 1; }
       const [px, py] = at(x, p.z);
-      if (t === "mountain") { c.fillStyle = "#f4f6f7"; c.beginPath(); c.moveTo(px, py - 0.7 * k); c.lineTo(px + 0.35 * k, py); c.lineTo(px - 0.35 * k, py); c.fill(); }
-      if (t === "forest") { c.fillStyle = "rgba(28, 78, 38, .6)"; for (const [dx, dy] of [[-0.35, -0.2], [0.35, -0.3], [0, 0.35]]) { c.beginPath(); c.arc(px + dx * k, py + dy * k, 0.26 * k, 0, 7); c.fill(); } }
+      if (t === "mountain") for (const [color, a, b] of [["#5e5a55", 0.72, 0.62], ["#ffffff", 0.72, 0.16]]) {   // ett berg med snötopp
+        c.fillStyle = color; c.beginPath(); c.moveTo(px, py - a * k); c.lineTo(px + b * k, py + (b > 0.5 ? 0.42 : -0.38) * k); c.lineTo(px - b * k, py + (b > 0.5 ? 0.42 : -0.38) * k); c.fill();
+      }
+      if (t === "forest") { c.fillStyle = "#2c6b38"; for (const [dx, dy] of [[-0.36, 0.28], [0.36, 0.28], [0, -0.36]]) { c.beginPath(); c.arc(px + dx * k, py + dy * k, 0.3 * k, 0, 7); c.fill(); } }
     });
   }
-  // gränserna: mot rutor som någon annan eller ingen äger
-  c.lineCap = "round";
-  for (const [i, seat] of owner) {
-    if (map.terrain[i] == null) continue;
+  // ljus strandlinje mellan vatten och land, som på det stora klotet
+  c.lineCap = "round"; c.strokeStyle = "#eef8fa"; c.lineWidth = 0.24 * k;
+  for (let i = 0; i < grid.count; i++) {
+    if (!WET.has(map.terrain[i])) continue;
     const p = place(i);
-    for (const { j } of grid.neighbors(i)) {
-      if (owner.get(j) === seat) continue;
-      const q = place(j), dx = q.x - p.x - Math.round((q.x - p.x) / W) * W, dz = q.z - p.z, n = Math.round(Math.atan2(dx, -dz) / (Math.PI / 3) - 0.5), [ax, az] = corner(n), [bx, bz] = corner(n + 1);
-      twice(p.x, x => {
-        for (const [color, width] of [["rgba(8, 20, 32, .55)", 0.62], [colorOf(seat), 0.42]]) {
-          c.strokeStyle = color; c.lineWidth = width * k;
-          c.beginPath(); c.moveTo(...at(x + ax * 0.86, p.z + az * 0.86)); c.lineTo(...at(x + bx * 0.86, p.z + bz * 0.86)); c.stroke();
-        }
-      });
-    }
+    for (const { j } of grid.neighbors(i)) if (map.terrain[j] != null && !WET.has(map.terrain[j])) side(p, j, 1, (a, b) => { c.beginPath(); c.moveTo(...a); c.lineTo(...b); c.stroke(); });
   }
-  for (const t of cities) { const p = grid.pos(t.q, t.r); twice(p.x, x => { const [px, py] = at(x, p.z); c.fillStyle = "#fff"; c.beginPath(); c.arc(px, py, 0.62 * k, 0, 7); c.fill(); c.fillStyle = colorOf(t.owner); c.beginPath(); c.arc(px, py, 0.34 * k, 0, 7); c.fill(); }); }
+  // gränserna mot rutor som någon annan eller ingen äger: först alla mörka kantlinjer, sedan färgen, så att de blir hela
+  for (const [width, dark] of [[0.74, true], [0.48, false]]) for (const [i, seat] of owner) {
+    if (map.terrain[i] == null) continue;
+    for (const { j } of grid.neighbors(i)) if (owner.get(j) !== seat) side(place(i), j, 0.84, (a, b) => {
+      c.strokeStyle = dark ? "#0d1c2a" : colorOf(seat); c.lineWidth = width * k;
+      c.beginPath(); c.moveTo(...a); c.lineTo(...b); c.stroke();
+    });
+  }
+  for (const t of cities) { const p = grid.pos(t.q, t.r); twice(p.x, x => { const [px, py] = at(x, p.z); c.fillStyle = "#fff"; c.beginPath(); c.arc(px, py, 0.72 * k, 0, 7); c.fill(); c.fillStyle = colorOf(t.owner); c.beginPath(); c.arc(px, py, 0.4 * k, 0, 7); c.fill(); }); }
   tex = c.getImageData(0, 0, TEX_W, TEX_H).data;
 }
 
-// Ljuset är alltid detsamma: räknas ut en gång. Per punkt: riktningen på klotet, ljus och sken i kanten. Inget solblänk (Gustafs önskemål 2026-12-24)
-function light() {
-  shade = [];
-  const R = SIZE / 2 - 1, L = [-0.5, 0.62, 0.6], len = Math.hypot(...L);
+// Per bildpunkt på klotet: var den ligger på duken, riktningen på klotet och täckningen. Räknas ut en gång.
+// Inga skuggor, inget solblänk och ingen kantlinje (Gustafs önskemål 2026-12-24)
+function shape() {
+  const list = [], R = SIZE / 2 - 0.5;
   for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) {
-    const u = (x + 0.5 - SIZE / 2) / R, v = (SIZE / 2 - y - 0.5) / R, r = Math.hypot(u, v), a = Math.max(0, Math.min(1, (1 - r) * R + 0.5));
+    const px = x + 0.5 - SIZE / 2, py = SIZE / 2 - y - 0.5, r = Math.hypot(px, py), a = Math.max(0, Math.min(1, R - r + 0.5));
     if (!a) continue;
-    const w = Math.sqrt(Math.max(0, 1 - r * r)), d = Math.max(0, (u * L[0] + v * L[1] + w * L[2]) / len);
-    const rim = 0.45 * Math.max(0, (r - 0.86) / 0.14) ** 2 * Math.max(0, 0.35 + 0.65 * (v - u) / 1.4);
-    shade.push([(y * SIZE + x) * 4, u, v, w, 0.4 + 0.78 * d, rim, a * 255]);
+    const u = px / R, v = py / R;
+    list.push((y * SIZE + x) * 4, u, v, Math.sqrt(Math.max(0, 1 - u * u - v * v)), a * 255);
   }
+  shade = Float32Array.from(list);
 }
 
 /** Ritar om den lilla globen om något har ändrats.
@@ -75,22 +80,22 @@ export function drawMiniGlobe(canvas, o, { x, z, azimuth }) {
   const now = `${x.toFixed(2)} ${z.toFixed(2)} ${azimuth.toFixed(3)}`;
   if (now === last) return;
   last = now;
-  if (!shade) { canvas.width = canvas.height = SIZE; light(); }
+  if (!shade) { canvas.width = canvas.height = SIZE; shape(); }
   const c = canvas.getContext("2d"), image = c.createImageData(SIZE, SIZE), out = image.data;
   const lon = P.lon(x), lat = P.lat(z), sl = Math.sin(lon), cl = Math.cos(lon), sb = Math.sin(lat), cb = Math.cos(lat), sa = Math.sin(azimuth), ca = Math.cos(azimuth);
   // öster, norr och utåt på platsen i mitten; bildens höger och uppåt följer kamerans vridning
   const E = [cl, 0, -sl], N = [-sb * sl, cb, -sb * cl], F = [cb * sl, sb, cb * cl];
   const X = [0, 1, 2].map(i => E[i] * ca + N[i] * sa), Y = [0, 1, 2].map(i => N[i] * ca - E[i] * sa);
-  for (const [at, u, v, w, bright, rim, alpha] of shade) {
-    const a = X[0] * u + Y[0] * v + F[0] * w, b = X[1] * u + Y[1] * v + F[1] * w, d = X[2] * u + Y[2] * v + F[2] * w;
+  const low = TEX_W * 4, [x0x, x1x, x2x] = X, [y0y, y1y, y2y] = Y, [f0, f1, f2] = F;
+  for (let n = 0; n < shade.length; n += 5) {
+    const at = shade[n], u = shade[n + 1], v = shade[n + 2], w = shade[n + 3];
+    const a = x0x * u + y0y * v + f0 * w, b = x1x * u + y1y * v + f1 * w, d = x2x * u + y2y * v + f2 * w;
     const tx = (Math.atan2(a, d) / (2 * Math.PI) + 0.5) * TEX_W - 0.5, ty = Math.max(0, Math.min(TEX_H - 1.001, (0.5 - Math.asin(Math.max(-1, Math.min(1, b))) / SPAN) * TEX_H - 0.5));
-    const x0 = Math.floor(tx), y0 = Math.floor(ty), fx = tx - x0, fy = ty - y0, l = (x0 + TEX_W) % TEX_W, r = (l + 1) % TEX_W;
-    const p = (y0 * TEX_W + l) * 4, q = (y0 * TEX_W + r) * 4, low = TEX_W * 4;
+    const left = Math.floor(tx), top = Math.floor(ty), fx = tx - left, fy = ty - top, l = (left + TEX_W) % TEX_W, p = (top * TEX_W + l) * 4, q = (top * TEX_W + (l + 1) % TEX_W) * 4;
     for (let i = 0; i < 3; i++) {
-      const s = ((tex[p + i] * (1 - fx) + tex[q + i] * fx) * (1 - fy) + (tex[p + low + i] * (1 - fx) + tex[q + low + i] * fx) * fy) * bright;
-      out[at + i] = s + ([170, 220, 255][i] - s) * rim;
+      out[at + i] = (tex[p + i] * (1 - fx) + tex[q + i] * fx) * (1 - fy) + (tex[p + low + i] * (1 - fx) + tex[q + low + i] * fx) * fy;
     }
-    out[at + 3] = alpha;
+    out[at + 3] = shade[n + 4];
   }
   c.putImageData(image, 0, 0);
 }

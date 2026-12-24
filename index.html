@@ -567,7 +567,7 @@
   .replayagain { position: fixed; right: 12px; bottom: 12px; min-height: 44px; padding: 0 14px; border-radius: 10px; background: var(--panel);
     border: 1px solid var(--line); color: var(--ink); font-size: 14px; }
   /* jordgloben i hörnet; "Förra rundan" ligger till vänster om den */
-  .globebtn { position: fixed; right: calc(12px + env(safe-area-inset-right)); bottom: max(calc(12px + env(safe-area-inset-bottom)), var(--over-panel, 0px));   /* --over-panel: ovanför enhetens ruta när den når dit (gameview.js) */ width: 74px; height: 74px; padding: 0; border: 0; border-radius: 50%; background: none; filter: drop-shadow(0 5px 7px rgba(6, 28, 46, .55)); }
+  .globebtn { position: fixed; right: calc(12px + env(safe-area-inset-right)); bottom: max(calc(12px + env(safe-area-inset-bottom)), var(--over-panel, 0px));   /* --over-panel: ovanför enhetens ruta när den når dit (gameview.js) */ width: 74px; height: 74px; padding: 0; border: 0; border-radius: 50%; background: none; }
   .globebtn canvas { display: block; width: 74px; height: 74px; }
   .globebtn[hidden] { display: none; }
   #gameView .replayagain.beside { margin-right: calc(84px + env(safe-area-inset-right)); }
@@ -780,7 +780,7 @@
 </script>
 </head>
 <body>
-<div class="version" id="version">v0.831</div>
+<div class="version" id="version">v0.832</div>
 <section id="start" class="sea">
   <div class="start-inner">
     <svg id="startArt" class="art" role="img" aria-label="En ö med fält, skogar, kullar och berg"></svg>
