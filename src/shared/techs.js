@@ -120,9 +120,10 @@ export const TECHS = {
   masonry: { era: "ancient", name: "Stenhuggning", cost: 40, cost95: 90, requires: ["woodworking"], fromRules: 24,
     icon: `<g fill="currentColor"><rect x="2.5" y="14" width="9" height="6" rx="1"/><rect x="12.5" y="14" width="9" height="6" rx="1"/>
       <rect x="7.5" y="7" width="9" height="6" rx="1"/></g>` },   // stenblock
-  // Pakter (Gustafs önskemål 2026-12-22, regelversion 80): ingen effekt än, Gustaf bestämmer senare. Kräver bara Bronssmide (ERA_GATE).
+  // Pakter (Gustafs önskemål 2026-12-22, regelversion 80): från regelversion 98 krävs den för allianser och gemensamt krig (PACTS_RULES i
+  // game.js, Gustafs beslut 2026-12-24); förut ingen effekt. Kräver bara Bronssmide (ERA_GATE).
   // Kostnad 40: Claudes förslag, som Stenhuggning.
-  pacts: { era: "ancient", name: "Pakter", cost: 40, cost95: 90, requires: [], fromRules: 80,
+  pacts: { era: "ancient", name: "Pakter", cost: 40, cost95: 90, requires: [], fromRules: 80, effect: "allianser och krig tillsammans med en annan spelare", effectRules: 98,
     icon: `<g fill="currentColor"><path d="M1.5 7l4.2-1.6 1.6 8L3 15z"/><path d="M22.5 7l-4.2-1.6-1.6 8L21 15z"/>
       <path d="M7 7.2l4-1.2 6 1.2.2 6-5.2 5.3c-.8.8-1.8.6-2.4-.1l-3.4-4.6z"/></g>
       <path d="M12.2 7.2L8.8 10.6c.9 1.3 2.5 1 3.4 0l1-.9 4 4M12 18.2l-2-2.2M14 16.2l-2.2-2.4" fill="none" stroke="rgba(17,27,38,.85)" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>` },   // handslag (Gustafs val 2026-12-22)
@@ -176,6 +177,8 @@ export const startTechs = (rules = 1) => (rules >= 25 ? ["earlytools"] : START_T
 export const techName = id => TECHS[id]?.name ?? id;
 
 // En spelares teknologier. Spel som skapades innan teknologier fanns får START_TECHS.
+// Vad en teknologi ger utöver resurser, enheter och byggnader; effectRules: den regelversion effekten finns från
+export const techEffect = (t, rules = 1) => ((TECHS[t]?.effectRules ?? 1) <= rules ? TECHS[t]?.effect ?? "" : "");
 export const playerTechs = (state, seat) => state.techs?.[seat] ?? START_TECHS;
 
 // En teknologis krav i spelets regelversion: från version 25 kräver Jakt, Fiske, Flintarbete och Vägbygge Tidiga redskap

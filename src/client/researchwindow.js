@@ -1,7 +1,7 @@
 // Forskningsfönstret (knappen uppe till vänster): vad spelaren forskar på och hur långt det
 // kommit, och valen (teknologier spelaren kan forska på nu).
 // Ritas om från grunden varje gång; gameview.js håller reda på om det är öppet.
-import { TECHS, ERAS, availableTechs, techName, eraProgress, techRequires, techCost, eraAllowed, ERA_GATE, ERA_GATE_RULES } from "../shared/techs.js";
+import { TECHS, ERAS, availableTechs, techName, eraProgress, techRequires, techCost, eraAllowed, ERA_GATE, ERA_GATE_RULES, techEffect } from "../shared/techs.js";
 import { RESOURCES } from "../shared/resources.js";
 import { researchTurnsLeft, UNIT_TYPES, BUILDABLE, BUILDINGS, BUILDING_LIST, buildRequires } from "../shared/game.js";
 import { watch as watchIcon } from "./watch.js";
@@ -17,7 +17,7 @@ function el(tag, cls = "", text = "") {
 // Vad en teknologi låser upp, kort: "Vilt och bågskytt", "Flinta och flintyxa till krigare"
 // (resurser, effect i techs.js och enheter som inte redan nämns i effect)
 export function unlocksText(tech, rules = 1) {   // rules: spelets regelversion (byggnadernas krav från version 25)
-  const effect = TECHS[tech]?.effect ?? "";
+  const effect = techEffect(tech, rules);
   const names = [...Object.keys(RESOURCES).filter(r => RESOURCES[r].revealedBy === tech).map(r => RESOURCES[r].name),
     ...(effect ? [effect] : []),
     ...BUILDABLE.filter(u => buildRequires(u, { rulesVersion: rules }) === tech).map(u => UNIT_TYPES[u].name.toLowerCase()).filter(n => !effect.includes(n)),
@@ -39,8 +39,8 @@ const NODE_W = 150, NODE_H = 56, GAP_X = 42, GAP_Y = 12, ERA_GAP = 70, HEAD_H = 
 // Kort om vad en teknologi i en senare era ger, på dess ruta i trädet i stället för "Kräver …" (Gustafs önskemål 2026-12-21).
 // Får plats på en rad; annars unlocksText.
 const SHORT = { horsearchery: "Beridna bågskyttar", bronzeworking: "Koppar, spjutman", masonry: "Sten, ringmur", sailing: "Galär",
-  canoebuilding: "Kustvatten, sjöar", bridgebuilding: "Broar över floder", roadbuilding: "Vägar", horseriding: "Häst till krigare", flintknapping: "Flinta, flintyxa" };
-const shortText = (t, rules) => SHORT[t] ?? unlocksText(t, rules) ?? "";
+  canoebuilding: "Kustvatten, sjöar", bridgebuilding: "Broar över floder", roadbuilding: "Vägar", horseriding: "Häst till krigare", flintknapping: "Flinta, flintyxa", pacts: "Allianser, krig ihop" };
+const shortText = (t, rules) => ((TECHS[t]?.effectRules ?? 1) <= rules && SHORT[t]) || unlocksText(t, rules);
 
 function techTree(o) {
   const rules = o.rulesVersion ?? 1;

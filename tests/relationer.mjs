@@ -1,6 +1,6 @@
 // Relationer (Gustafs beslut 2026-12-04): fem stadier, alla börjar neutrala; spelare upptäcker varandra
 // ömsesidigt när någon av dem ser den andras enhet eller boning; vyn visar bara upptäckta civilisationer.
-import { createGame, captureCity, updateContacts, relationBetween, hasMet, playerView, RELATIONS, START_RELATION, applyMove, cityTerritory, reachableTiles, applyDiplomacy, diplomacyChoices, replayFor, respondProposal, moveRelationRisks, attackRelationRisks , allianceBlock, hasPassage, worsenRelation, openCalls, answerCall, endTurn, cityResourceBalance } from "../src/shared/game.js";
+import { createGame, jointTargets, captureCity, updateContacts, relationBetween, hasMet, playerView, RELATIONS, START_RELATION, applyMove, cityTerritory, reachableTiles, applyDiplomacy, diplomacyChoices, replayFor, respondProposal, moveRelationRisks, attackRelationRisks , allianceBlock, hasPassage, worsenRelation, openCalls, answerCall, endTurn, cityResourceBalance } from "../src/shared/game.js";
 import { START_TECHS } from "../src/shared/techs.js";
 import { applyAttack } from "../src/shared/combat.js";
 import { gridOf } from "../src/shared/grid.js";
@@ -286,6 +286,53 @@ if (fights < 5) { bad++; console.log("för få fall för anfall och intrång"); 
   ok(relationBetween(w, 0, 1) === "neutral", "v26: krig först efter turen");
   w = endTurn(w, 0).state;
   ok(relationBetween(w, 0, 1) === "war", "v26: krig från nästa spelares tur");
+}
+// Pakter (regelversion 98, Gustafs beslut 2026-12-24): allians och gemensamt krig kräver att båda har teknologin
+{
+  const P = [...START_TECHS, "pacts"], fails = fn => { try { fn(); return ""; } catch (e) { return e.message; } };
+  const st = createGame({ settings: { shape: "pangea", size: "medium", players: 4 }, seed: 9200 });
+  const g = (techs = [P, P, START_TECHS, START_TECHS], more = {}) => ({ ...st, techs, met: [[1, 2, 3], [0, 2, 3], [0, 1, 3], [0, 1, 2]], relations: { "0-1": "friendly" }, currentSeat: 0, rulesVersion: 98, ...more });
+  const ask = (s, third = 2, choice = "requestWar") => applyDiplomacy(s, 0, 1, choice, third).state, turn = (s, seat) => ({ ...s, currentSeat: seat });
+  const answer = (s, yes) => respondProposal(turn(s, 1), 1, s.proposals.at(-1).id, yes), rel = (s, a, b) => relationBetween(s, a, b);
+  // allians
+  for (const t of [[P, START_TECHS], [START_TECHS, P], [START_TECHS, START_TECHS]]) {
+    ok(/Pakter/.test(fails(() => ask(g([...t, P, P]), null, "requestAlliance"))), "allians utan att båda har Pakter");
+    ok(/Pakter/.test(fails(() => ask(g([...t, P, P])))), "gemensamt krig utan att båda har Pakter");
+  }
+  ok(rel(answer(ask(g(), null, "requestAlliance"), true).state, 0, 1) === "allied", "allians när båda har Pakter");
+  ok(rel(answer(ask(g([[], [], [], []], { rulesVersion: 97 }), null, "requestAlliance"), true).state, 0, 1) === "allied", "v97: allians utan Pakter");
+  ok(!diplomacyChoices("friendly", g(undefined, { rulesVersion: 97 }), 0, 1).some(c => c.id === "requestWar") && fails(() => ask(g(undefined, { rulesVersion: 97 }))), "v97: inget gemensamt krig");
+  // valet finns bara vid Vänlig och Allierade
+  ok(["friendly", "allied"].every(r => diplomacyChoices(r, g(), 0, 1).some(c => c.id === "requestWar")) && ["war", "hostile", "neutral"].every(r => !diplomacyChoices(r, g(), 0, 1).some(c => c.id === "requestWar")), "bara vänliga och allierade");
+  // ja: krig direkt för båda, relationen mellan dem oförändrad; nej: ingenting
+  for (const r01 of ["friendly", "allied"]) {
+    const asked = ask(g(undefined, { relations: { "0-1": r01 }, passage: { "0>2": true, "2>1": true } }));
+    ok(rel(asked, 0, 2) === "neutral" && playerView(asked, 1).proposals[0].third === 2 && !playerView(asked, 2).proposals.length, "inget krig före svaret, och den tredje ser inget");
+    const yes = answer(asked, true), no = answer(asked, false);
+    ok(rel(yes.state, 0, 2) === "war" && rel(yes.state, 1, 2) === "war" && rel(yes.state, 0, 1) === r01 && !yes.state.proposals.length, `${r01}: krig för båda`);
+    ok(!Object.keys(yes.state.passage).length && !(yes.state.calls ?? []).length, "fri passage försvinner, ingen fråga till de två");
+    ok(rel(no.state, 0, 2) === "neutral" && rel(no.state, 1, 2) === "neutral" && rel(no.state, 0, 1) === r01, "avböjt: ingenting ändras");
+    // beskeden: den som frågade och den tredje, men bara om det blev krig
+    const news = (e, seat) => replayFor([{ id: 7, seat: 1, type: e.type, payload: e.payload }], seat).filter(x => x.type === "diplomacy");
+    ok(news(yes.event, 0)[0]?.answer === "accepted" && news(yes.event, 0)[0].third === 2, "besked till den som frågade");
+    ok(news(yes.event, 2)[0]?.choice === "jointWar" && news(yes.event, 2)[0].with === 0 && !news(no.event, 2).length && !news(yes.event, 3).length, "besked till den tredje");
+  }
+  // vilka man kan välja
+  const targets = (rels, more = {}) => jointTargets(g(undefined, { relations: { "0-1": "friendly", ...rels }, ...more }), 0, 1).join();
+  ok(targets({}) === "2,3" && targets({ "0-2": "allied" }) === "3" && targets({ "1-2": "allied" }) === "3" && targets({ "1-2": "war" }) === "3", "inte allierade, inte den andras krig");
+  ok(targets({}, { eliminated: [2] }) === "3" && targets({}, { met: [[1, 2, 3], [0, 3], [0, 3], [0, 1, 2]] }) === "3", "inte utslagna, båda ska ha mött");
+  ok(fails(() => ask(g(), 1)) && fails(() => ask(g(), 0)) && fails(() => ask(g(), null)) && fails(() => ask(g(), NaN)) && fails(() => ask(g(), 9)), "fel tredje spelare");
+  // redan i krig: bara den som tackar ja förklarar krig, och bara dess krig ger nya frågor till allierade
+  { const s = ask(g(undefined, { relations: { "0-1": "friendly", "0-2": "war", "0-3": "allied", "2-3": "neutral" } })), r = answer(s, true).state;
+    ok(targets({ "0-2": "war" }) === "2,3" && rel(r, 0, 2) === "war" && rel(r, 1, 2) === "war" && !(r.calls ?? []).length, "med i ett pågående krig"); }
+  // allierade till de inblandade får frågan
+  { const r = answer(ask(g(undefined, { relations: { "0-1": "friendly", "2-3": "allied" } })), true).state;
+    ok(r.calls.length === 2 && r.calls.every(c => c.to === 3 && c.ally === 2) && r.calls.map(c => c.enemy).sort().join() === "0,1", "den tredjes allierade tillfrågas om båda"); }
+  // ändras läget innan svaret gäller begäran inte längre
+  { const s = ask(g()), later = { ...s, relations: { ...s.relations, "1-2": "allied" } };
+    ok(!playerView(later, 1).proposals.length && fails(() => answer(later, true)), "inaktuell begäran"); }
+  const v = playerView(g([P, START_TECHS, P, P]), 0).contacts.find(c => c.seat === 1);
+  ok(v.pactsMissing.join() === "1" && v.jointTargets.join() === "2,3", "vyn säger vad som saknas");
 }
 console.log(`relationer: ${checks} kontroller, bad ${bad}`);
 process.exitCode = bad ? 1 : 0;

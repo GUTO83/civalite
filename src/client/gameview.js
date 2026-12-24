@@ -21,7 +21,7 @@ import { attackTargets, predictAttack, predictWall, shooterAt, landerAt, deckArc
 import { renderAttackWindow, renderWallAttack } from "./attackwindow.js";
 import { terrainInfo, FEATURES, isSea } from "../shared/terrain.js";
 import { resourceInfo, tileResources, RESOURCES, resourceVisible } from "../shared/resources.js";
-import { TECHS, techName, availableTechs, techCost, ERA_GATE } from "../shared/techs.js";
+import { TECHS, techName, availableTechs, techCost, techEffect, ERA_GATE } from "../shared/techs.js";
 import { useCityWords, placeText } from "./words.js";
 import { renderResearchWindow, unlocksText } from "./researchwindow.js";
 import { renderCityWindow } from "./citywindow.js";
@@ -297,6 +297,9 @@ const DIPLOMACY_NOTICE = {
   "requestPassage:accepted": who => [`${who} har gett dig fri passage!`],
   "requestAlliance:accepted": who => [`${who} har accepterat en allians!`],
   "requestAlliance:declined": who => [`${who} har avböjt en allians.`],
+  "requestWar:accepted": (who, e) => [`${who} har gått med på att förklara ${playerLabel(e.third)} krig tillsammans med dig!`, `Ni är nu båda i krig med ${playerLabel(e.third)}.`],
+  "requestWar:declined": (who, e) => [`${who} har avböjt att förklara ${playerLabel(e.third)} krig tillsammans med dig.`, "Er relation är oförändrad."],
+  jointWar: (who, e) => [`${who} och ${playerLabel(e.with)} har gått ihop i krig mot dig!`, "Du är nu i krig med båda."],
   "requestPassage:declined": who => [`${who} har avböjt att ge dig fri passage.`],
 };
 // Begäran till spelaren som väntar på svar: en ruta med Acceptera och Avböj när turen börjar (en gång per
@@ -315,8 +318,14 @@ function announceProposals() {
     askedProposals.add(key);
     const who = playerLabel(pr.from);   // civilisationen (spelaren)
     const ASK = { requestPeace: "begär att ni upphör med fientligheterna", makePeace: "begär fred", requestPassage: "begär fri passage", requestAlliance: "begär allians" };
+    if (pr.third != null) { showNotice(`${who} vill att ni tillsammans förklarar ${playerLabel(pr.third)} krig.`, jointText(pr.from, pr.third), pr); continue; }
     showNotice(`${who} ${ASK[pr.choice] ?? diplomacyChoice(pr.choice)?.name.toLowerCase()}.`, acceptText(pr.choice, pr.from), pr);
   }
+}
+// vad det innebär att gå med i ett krig tillsammans; den som frågar kan redan vara i krig med den tredje
+function jointText(from, third) {
+  const already = shown.data.view.contacts?.find(x => x.seat === from)?.others?.find(o => o.seat === third)?.relation === "war";
+  return `${already ? `${playerLabel(from)} är redan i krig med ${playerLabel(third)}. Accepterar du är du det också, direkt.` : `Accepterar du är ni båda i krig med ${playerLabel(third)} direkt.`} Avböjer du ändras ingenting.`;
 }
 // vad det innebär att acceptera en begäran
 function acceptText(choiceId, from) {
@@ -406,9 +415,9 @@ function announceDiplomacy() {
     if (e.type === "captured") { showNotice(e.choice === "take" ? `${who} har tagit över ${e.name}!` : `${who} har raserat ${e.name}!`,
       [e.improvements ? `Boningens utvinningar förstördes också (${e.improvements}).` : "",
         e.revoked ? "Utrustning, broar och träfästningar som fick sina resurser därifrån försvinner om 3 rundor; bygge av bro eller träfästning med dess trä avbröts." : ""].filter(Boolean).join(" ")); continue; }
-    const [title] = DIPLOMACY_NOTICE[e.answer ? `${e.choice}:${e.answer}` : e.choice]?.(who) ?? [`${who} har ändrat er relation.`];
-    showNotice(title, e.pending ? `Relationen blir ${(RELATION_NAMES[e.relation] ?? e.relation).toLowerCase()} när deras nästa tur börjar.`
-      : `Relationen är nu ${(RELATION_NAMES[e.relation] ?? e.relation).toLowerCase()}.`);
+    const [title, more] = DIPLOMACY_NOTICE[e.answer ? `${e.choice}:${e.answer}` : e.choice]?.(who, e) ?? [`${who} har ändrat er relation.`];
+    showNotice(title, more ?? (e.pending ? `Relationen blir ${(RELATION_NAMES[e.relation] ?? e.relation).toLowerCase()} när deras nästa tur börjar.`
+      : `Relationen är nu ${(RELATION_NAMES[e.relation] ?? e.relation).toLowerCase()}.`));
   }
 }
 // Ruta mitt på skärmen med en text och OK (växande boning, färdig teknologi); flera visas efter varandra
@@ -549,7 +558,7 @@ export function showGame(data, { keepCamera = false } = {}) {
     if (learned.length) showToast(learned.map(t => {
       const unlocks = Object.keys(RESOURCES).filter(r => RESOURCES[r].revealedBy === t).map(r => RESOURCES[r].name.toLowerCase());
       return `Ny teknologi: ${techName(t)}` + (unlocks.length ? ` – nu syns ${unlocks.join(" och ")} på kartan` : "")
-        + (TECHS[t]?.effect ? ` – ${TECHS[t].effect}` : "")
+        + (techEffect(t, pv.rulesVersion) ? ` – ${techEffect(t, pv.rulesVersion)}` : "")
         + (BUILDABLE.filter(u => buildRequires(u, pv) === t).map(u => ` – nu kan du bygga ${UNIT_TYPES[u].name.toLowerCase()}`).join(""));
     }).join(". "));
   }
@@ -1055,7 +1064,10 @@ function openDialog(seat) {
   // begäran från den andra besvaras i rutan som kommer när turen börjar, inte här (Gustafs önskemål 2026-12-12)
   // egen begäran som väntar på svar
   const waiting = new Set(props.filter(x => x.from === shown.data.seat && x.to === seat).map(x => x.choice));
-  for (const c of waiting) body.append(p(`Väntar på svar: ${diplomacyChoice(c)?.name.toLowerCase() ?? c}.`));
+  for (const c of waiting) {
+    const third = props.find(x => x.from === shown.data.seat && x.to === seat && x.choice === c)?.third;
+    body.append(p(`Väntar på svar: ${diplomacyChoice(c)?.name.toLowerCase() ?? c}${third != null ? ` mot ${playerLabel(third)}` : ""}.`));
+  }
   // eget ensidigt val som gäller från nästa spelares tur (regelversion 26, Gustafs beslut 2026-12-14)
   const pend = (pv.pendingDiplomacy ?? []).find(d => d.from === shown.data.seat && d.to === seat);
   if (pend) body.append(p(`${diplomacyChoice(pend.choice)?.name ?? pend.choice}: gäller från nästa spelares tur. Du ser den nya relationen när din nästa tur börjar.`));
@@ -1067,15 +1079,22 @@ function openDialog(seat) {
     row.classList.add("choices");   // en kolumn med lika stora knappar (Gustafs önskemål 2026-12-12)
     body.append(row);
     for (const c of choices) {
-    const btn = Object.assign(document.createElement("button"), { type: "button", className: ["requestPeace", "makePeace", "compliment", "requestPassage", "requestAlliance"].includes(c.id) ? "primary peace" : ["declareWar", "insult", "endAlliance", "revokePassage", "endFriendship"].includes(c.id) ? "primary war" : "primary", textContent: c.name });   // grön
+    const btn = Object.assign(document.createElement("button"), { type: "button", className: ["requestPeace", "makePeace", "compliment", "requestPassage", "requestAlliance"].includes(c.id) ? "primary peace" : ["declareWar", "requestWar", "insult", "endAlliance", "revokePassage", "endFriendship"].includes(c.id) ? "primary war" : "primary", textContent: c.name });   // grön
     btn.addEventListener("click", () => {
       if (!actions) return;
+      if (c.joint) { chooseJointEnemy(row, seat, contact.jointTargets ?? []); return; }
       closeDialog();
       // ensidigt val (regelversion 26): en ruta om att det gäller först från nästa spelares tur (Gustafs beslut 2026-12-14)
       const delayed = diplomacyDelayed(c, pv);
       Promise.resolve(actions.onDiplomacy(seat, c.id)).then(done => { if (done && delayed)
         showNotice(`${c.name}: gäller från nästa spelares tur.`, `Du ser den nya relationen med ${playerLabel(seat)} när din nästa tur börjar.`); });
     });
+    // utan Pakter: varken allians eller gemensamt krig (regelversion 98); gemensamt krig kräver också någon att förklara krig
+    const lack = c.alliance || c.joint ? contact.pactsMissing ?? [] : [];
+    const why = lack.length > 1 ? `Kräver teknologin Pakter, som varken du eller ${playerLabel(seat)} har forskat fram.`
+      : lack.length ? `Kräver att båda har teknologin Pakter. ${lack[0] === shown.data.seat ? "Du" : playerLabel(seat)} har inte forskat fram den än.`
+      : c.joint && !contact.jointTargets?.length ? `Det finns ingen att förklara krig tillsammans. Ni måste båda ha mött den tredje spelaren, ingen av er får vara allierad med den och ${playerLabel(seat)} får inte redan vara i krig med den.` : "";
+    if (why) { btn.disabled = true; row.append(withInfo(btn, why)); continue; }
     // allians som inte går: grå knapp som inte går att trycka på, och info-knappen säger varför (Gustafs önskemål 2026-12-11)
     const block = c.alliance ? contact.allianceBlock : null;
     if (block) {
@@ -1085,7 +1104,8 @@ function openDialog(seat) {
         : `Allians går inte: du är i krig med ${third}, som är allierad med ${playerLabel(seat)}.`));
       continue;
     }
-    row.append(withInfo(btn, c.alliance ? `${playerLabel(seat)} måste acceptera; då blir ni allierade och får fri passage genom varandras gränser.`
+    row.append(withInfo(btn, c.joint ? `Du väljer vem. ${playerLabel(seat)} måste acceptera; då är ni båda i krig med den spelaren direkt.`
+      : c.alliance ? `${playerLabel(seat)} måste acceptera; då blir ni allierade och får fri passage genom varandras gränser.`
       : c.revoke ? `${playerLabel(seat)} förlorar sin fria passage inom din gräns, och deras enheter där flyttas ${diplomacyDelayed(c, pv) ? "från nästa spelares tur" : "direkt"} ut till närmaste ruta utanför${c.to ? ". Relationen blir " + (RELATION_NAMES[c.to] ?? c.to).toLowerCase() : ""}.`
       : c.passage ? `${playerLabel(seat)} måste acceptera; då kan du flytta dina enheter inom deras gräns utan att det blir krig${contact.relation === "neutral" ? ", och relationen blir vänlig" : ""}. De får inte samma rätt hos dig utan att själva begära det.`
       : c.ask ? `${playerLabel(seat)} måste acceptera; då blir relationen ${(RELATION_NAMES[c.to] ?? c.to).toLowerCase()}.`
@@ -1095,6 +1115,14 @@ function openDialog(seat) {
   box.append(head, body);
   win.replaceChildren(box);
   win.hidden = false;
+}
+// Gemensamt krig: valen byts mot dem man kan förklara krig tillsammans med seat, och Tillbaka
+function chooseJointEnemy(row, seat, targets) {
+  const button = (text, cls, go) => { const b = Object.assign(document.createElement("button"), { type: "button", className: cls, textContent: text }); b.addEventListener("click", go);
+    const act = Object.assign(document.createElement("span"), { className: "act" }); act.append(b); return act; };   // .act: samma storlek som valen
+  row.replaceChildren(Object.assign(document.createElement("p"), { className: "cw-muted", textContent: `Vem vill du förklara krig tillsammans med ${playerLabel(seat)}?` }),
+    ...targets.map(x => button(playerLabel(x), "primary war", () => { closeDialog(); actions?.onDiplomacy(seat, "requestWar", x); })),
+    button("Tillbaka", "secondary", () => openDialog(seat)));
 }
 function closeDialog() { dialogSeat = null; $("dialogWindow").hidden = true; }
 // Knapparna Acceptera och Avböj för en begäran; done körs efter valet

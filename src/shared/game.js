@@ -204,7 +204,9 @@ import { GAME_TEMPOS } from "./players.js";
 //      (bonusResources; Gustafs beslut 2026-12-23; version 95: även i anspråk)
 //  97: en ny handelsväg tar en runda att sätta igång (pending i city.trades): resursen är i anspråk hos avsändaren direkt men kommer
 //      fram först när ägarens nästa tur har börjat (Gustafs beslut 2026-12-23; version 96: direkt)
-export const RULES_VERSION = 97;
+//  98: allianser kräver att båda spelarna har Pakter; med Pakter kan två vänliga eller allierade också komma överens om att
+//      förklara en tredje spelare krig tillsammans (requestWar; Gustafs beslut 2026-12-24; version 97: allians utan teknologi)
+export const RULES_VERSION = 98;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const UNIT_SIGHT = 2;   // pjäser från regelversion 49 (Gustafs beslut 2026-12-18); boningar ser fortfarande SIGHT
@@ -2306,6 +2308,16 @@ export function allianceBlock(state, a, b) {
   }
   return null;
 }
+// Pakter (Gustafs beslut 2026-12-24, regelversion 98): allians och gemensamt krig kräver att båda har teknologin.
+// Ger platserna som saknar den (tom lista: det går, eller äldre regler)
+export const PACTS_RULES = 98;
+export const pactsMissing = (state, a, b) => (rulesAtLeast(state, PACTS_RULES) ? [a, b].filter(s => !playerTechs(state, s).includes("pacts")) : []);
+const needPacts = (state, a, b) => { if (pactsMissing(state, a, b).length) throw new Error("Båda måste ha forskat fram Pakter"); };
+// Vilka a kan be b förklara krig mot tillsammans: spelare båda har träffat, som ingen av dem är allierad med och som b inte redan är
+// i krig med. a får redan vara i krig med dem (Gustafs val): då är det bara b som förklarar krig.
+export const jointTargets = (state, a, b) => Array.from({ length: state.settings?.players ?? 0 }, (_, x) => x)
+  .filter(x => x !== a && x !== b && !state.eliminated?.includes(x) && hasMet(state, a, x) && hasMet(state, b, x)
+    && relationBetween(state, a, x) !== "allied" && !["war", "allied"].includes(relationBetween(state, b, x)));
 function dropPassage(state, a, b, rel) {
   if (RELATIONS.indexOf(rel) >= RELATIONS.indexOf("neutral") || !state.passage) return state;
   const { [`${a}>${b}`]: _x, [`${b}>${a}`]: _y, ...rest } = state.passage;
@@ -2368,6 +2380,8 @@ const expelFromNewBorder = (state, seat, tiles) => !rulesAtLeast(state, 11) ? st
 
 // Diplomati (Gustafs beslut 2026-12-04): ingen chatt, bara val i dialogrutan, och vilka val som finns beror
 // på relationen. Fylls på över tid. to: relationen valet leder till.
+// joint: gäller en tredje spelare (third); accepteras det är båda i krig med den direkt (regelversion 98, Gustafs beslut 2026-12-24)
+const JOINT_WAR = { id: "requestWar", name: "Förklara krig tillsammans", to: null, ask: true, joint: true };
 export const DIPLOMACY = {
   neutral: [
     { id: "compliment", name: "Komplimang", to: "friendly" },   // som förolämpningen men åt andra hållet (Gustafs önskemål 2026-12-11)
@@ -2389,12 +2403,14 @@ export const DIPLOMACY = {
   friendly: [
     { id: "requestPassage", name: "Begär fri passage", to: null, passage: true, ask: true },
     { id: "requestAlliance", name: "Begär allians", to: "allied", ask: true, alliance: true },   // allianceBlock
+    JOINT_WAR,
     { id: "revokePassage", name: "Återkalla fri passage", to: "neutral", revoke: true },   // Vänlig → Neutral
     // avbryt vänligheten på egen hand: relationen blir Neutral (Gustafs önskemål 2026-12-14)
     { id: "endFriendship", name: "Avbryt vänlighet", to: "neutral" },
   ],
   // avsluta alliansen på egen hand: relationen blir Vänlig (Gustafs önskemål 2026-12-11)
   allied: [
+    JOINT_WAR,
     { id: "endAlliance", name: "Avsluta allians", to: "friendly" },
   ],
 };
@@ -2410,23 +2426,28 @@ export const pendingDiplomacy = (world, a, b) => (world?.pendingDiplomacy ?? [])
 export const diplomacyChoices = (relation, world = null, seat = null, other = null) =>
   (DIPLOMACY[relation] ?? []).filter(c => !(world && pendingDiplomacy(world, seat, other)?.from === seat)
     && !(c.passage && world && hasPassage(world, seat, other))
+    && !(c.joint && !(world && rulesAtLeast(world, PACTS_RULES)))
     && !(c.revoke && !(world && world.passage?.[`${other}>${seat}`])));
 export const diplomacyChoice = id => Object.values(DIPLOMACY).flat().find(c => c.id === id) ?? null;
 // Begäran som väntar på svar: state.proposals = [{ id, from, to, choice, at }] (at: relationen när den gjordes;
 // ändras relationen på annat sätt gäller begäran inte längre)
-export const openProposals = state => (state.proposals ?? []).filter(p => relationBetween(state, p.from, p.to) === p.at);
-export function applyDiplomacy(state, seat, other, choiceId) {
+// (gemensamt krig: inte heller om den tredje inte längre går att förklara krig)
+export const openProposals = state => (state.proposals ?? []).filter(p => relationBetween(state, p.from, p.to) === p.at
+  && (p.third == null || jointTargets(state, p.from, p.to).includes(p.third)));
+export function applyDiplomacy(state, seat, other, choiceId, third = null) {   // third: den tredje spelaren vid gemensamt krig
   if (state.currentSeat !== seat) throw new Error("Det är inte din tur");
   if (other === seat || !hasMet(state, seat, other)) throw new Error("Ni har inte träffats");
   const relation = relationBetween(state, seat, other);
   const choice = diplomacyChoices(relation, state, seat, other).find(c => c.id === choiceId);
   if (!choice) throw new Error("Det valet finns inte just nu");
+  if (choice.alliance || choice.joint) needPacts(state, seat, other);
+  if (choice.joint && !jointTargets(state, seat, other).includes(third)) throw new Error("Ni kan inte förklara den spelaren krig tillsammans");
   if (choice.alliance && allianceBlock(state, seat, other)) throw new Error("Allians går inte: någon av er är i krig med den andras allierade");
   if (choice.ask) {
     if (openProposals(state).some(p => p.from === seat && p.to === other && p.choice === choice.id)) throw new Error("Begäran väntar redan på svar");
     const id = (state.proposals ?? []).reduce((m, p) => Math.max(m, p.id), 0) + 1;
-    const proposals = [...openProposals(state), { id, from: seat, to: other, choice: choice.id, at: relation }];
-    return { state: { ...state, proposals }, event: { type: "diplomacy", seat, payload: { other, choice: choice.id, proposal: id } } };
+    const proposals = [...openProposals(state), { id, from: seat, to: other, choice: choice.id, at: relation, ...(choice.joint ? { third } : {}) }];
+    return { state: { ...state, proposals }, event: { type: "diplomacy", seat, payload: { other, choice: choice.id, proposal: id, ...(choice.joint ? { third } : {}) } } };
   }
   if (diplomacyDelayed(choice, state)) {   // gäller när seat avslutar sin tur (endTurn); den andra får beskedet då
     // rel: relationen valet leder till (samma id kan leda olika långt beroende på relationen, t.ex. Återkalla fri passage)
@@ -2445,12 +2466,25 @@ function setRelation(state, seat, other, to) {
   const set = dropPassage({ ...state, relations: { ...(state.relations ?? {}), [pairKey(seat, other)]: to } }, seat, other, to);
   return to === "war" ? addCalls(set, seat, other) : set;
 }
+// Svar på begäran om gemensamt krig: Ja = båda är i krig med den tredje direkt, och bådas och den tredjes allierade får frågan om de hedrar
+// alliansen (inte de två själva, de är redan i krig). Nej = inget händer, relationen är oförändrad (Claudes val).
+function respondJointWar(state, seat, p, accept) {
+  let next = { ...state, proposals: openProposals(state).filter(x => x.id !== p.id) };
+  if (accept) {
+    const joining = [p.from, p.to].filter(s => relationBetween(state, s, p.third) !== "war");
+    for (const s of joining) next = dropPassage({ ...next, relations: { ...(next.relations ?? {}), [pairKey(s, p.third)]: "war" } }, s, p.third, "war");
+    for (const s of joining) next = addCalls(next, s, p.third);
+  }
+  return { state: next, event: { type: "diplomacy", seat, payload: { other: p.from, choice: p.choice, answer: accept ? "accepted" : "declined", relation: p.at, third: p.third } } };
+}
 // Svar på en begäran (på den egnas tur): accepteras den blir relationen vad valet leder till
 export function respondProposal(state, seat, proposalId, accept) {
   if (state.currentSeat !== seat) throw new Error("Det är inte din tur");
   const p = openProposals(state).find(x => x.id === proposalId && x.to === seat);
   if (!p) throw new Error("Begäran gäller inte längre");
   const choice = diplomacyChoice(p.choice);
+  if (accept && (choice.alliance || choice.joint)) needPacts(state, p.from, p.to);
+  if (choice.joint) return respondJointWar(state, seat, p, accept);
   if (accept && choice.alliance && allianceBlock(state, p.from, p.to)) throw new Error("Allians går inte: någon av er är i krig med den andras allierade");
   // accepterad fri passage vid Neutral gör relationen Vänlig (Gustafs önskemål 2026-12-11)
   const to = choice.passage ? (p.at === "neutral" ? "friendly" : null) : choice.to;
@@ -2555,6 +2589,9 @@ export function playerView(state, seat) {
     contacts: (state.met?.[seat] ?? []).map(s => ({ seat: s, relation: relationBetween(state, seat, s), ...(state.eliminated?.includes(s) ? { out: true } : {}),
       // varför allians inte går (bara vid Vänlig)
       ...(relationBetween(state, seat, s) === "friendly" && allianceBlock(state, seat, s) ? { allianceBlock: allianceBlock(state, seat, s) } : {}),
+      // Pakter (regelversion 98): vilka av de två som saknar den, och vilka de kan förklara krig tillsammans
+      ...(rulesAtLeast(state, PACTS_RULES) && ["friendly", "allied"].includes(relationBetween(state, seat, s))
+        ? { pactsMissing: pactsMissing(state, seat, s), jointTargets: jointTargets(state, seat, s) } : {}),
       // deras relation med de andra civilisationer spelaren har mött (Gustafs önskemål 2026-12-14); null = de har inte mötts
       others: (state.met?.[seat] ?? []).filter(t => t !== s && !state.eliminated?.includes(t))
         .map(t => ({ seat: t, relation: (state.met?.[s] ?? []).includes(t) ? relationBetween(state, s, t) : null })) })),
@@ -2570,7 +2607,7 @@ export function playerView(state, seat) {
     // val som väntar på att få effekt (avbruten vänlighet) och som rör spelaren
     pendingDiplomacy: (state.pendingDiplomacy ?? []).filter(d => d.from === seat || d.to === seat),
     // begäran till och från spelaren som väntar på svar
-    proposals: openProposals(state).filter(p => p.from === seat || p.to === seat).map(({ id, from, to, choice }) => ({ id, from, to, choice })),
+    proposals: openProposals(state).filter(p => p.from === seat || p.to === seat).map(({ id, from, to, choice, third }) => ({ id, from, to, choice, ...(third != null ? { third } : {}) })),
     // allianskallelser till spelaren (hedra alliansen?)
     calls: openCalls(state).filter(c => c.to === seat),
     // fri passage där spelaren är med (åt något håll)
@@ -3431,8 +3468,10 @@ export function replayFor(events, seat) {
     }
     // diplomati riktad till spelaren (förolämpning, krigsförklaring …): visas som en ruta, spelas inte upp
     if (e.type === "diplomacy") {
-      const { other, choice, relation, answer, proposal, pending } = e.payload ?? {};
-      if (other === seat && !proposal) out.push({ id: e.id, seat: e.seat, type: "diplomacy", choice, relation, ...(answer ? { answer } : {}), ...(pending ? { pending } : {}) });
+      const { other, choice, relation, answer, proposal, pending, third } = e.payload ?? {};
+      if (other === seat && !proposal) out.push({ id: e.id, seat: e.seat, type: "diplomacy", choice, relation, ...(answer ? { answer } : {}), ...(pending ? { pending } : {}), ...(third != null ? { third } : {}) });
+      // gemensamt krig: den tredje får veta vilka två som förklarat krig
+      if (third === seat && answer === "accepted") out.push({ id: e.id, seat: e.seat, type: "diplomacy", choice: "jointWar", relation: "war", with: other });
       continue;
     }
     if (e.type === "found_city") {

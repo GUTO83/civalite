@@ -24,7 +24,7 @@
 //   build_road  { code, unitId, kind? }                  -> samma som get_game   (arbetaren börjar bygga väg på sin ruta; kind "stone": stenbro)
 //   fortify     { code, unitId }                         -> samma som get_game   (figuren förskansar sig eller vilar; klar när ägarens nästa tur börjar)
 //   skip        { code, unitId }                         -> samma som get_game   (stå över: alla förflyttningspoäng går åt)
-//   diplomacy   { code, other, choice }                  -> samma som get_game   (val i dialogrutan; ändrar relationen)
+//   diplomacy   { code, other, choice, third? }          -> samma som get_game   (val i dialogrutan; ändrar relationen; third: gemensamt krig)
 //   respond     { code, proposalId, accept }             -> samma som get_game   (svar på en begäran i diplomatin)
 //   answer_call { code, callId, accept }                 -> samma som get_game   (hedra alliansen: krig mot den allierades fiende)
 //   move: { code, unitId, q, r, choice? }  choice "take"/"raze" när figuren går in i en annan spelares boning
@@ -756,7 +756,7 @@ const fortifyAction = (userId: string, body: any) =>
 const skipAction = (userId: string, body: any) =>
   playAction(userId, body, (state, seat) => skipUnit(state, seat, Number(body?.unitId)));
 const diplomacyAction = (userId: string, body: any) =>
-  playAction(userId, body, (state, seat) => applyDiplomacy(state, seat, Number(body?.other), String(body?.choice ?? "")));
+  playAction(userId, body, (state, seat) => applyDiplomacy(state, seat, Number(body?.other), String(body?.choice ?? ""), body?.third == null ? null : Number(body.third)));
 const respondAction = (userId: string, body: any) =>
   playAction(userId, body, (state, seat) => respondProposal(state, seat, Number(body?.proposalId), body?.accept === true));
 const answerCallAction = (userId: string, body: any) =>

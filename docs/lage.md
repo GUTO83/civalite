@@ -49,8 +49,7 @@ Vila för arbetare, bosättare och sjöenheter (v0.809, docs/beslut/strid.md).
 - Järnsmide, Riddarskap och Krut är inträden till sina eror (`ERA_GATE`, 80 % av eran före). Gren: Stenhuggning → Belägring → Katapulter →
   Trebuchet → Kanoner. Järnåldern, medeltiden och renässansen har ingen egen bonus eller eget utseende än.
 - Kostnaderna från Belägring och framåt är Claudes förslag; Gustaf har sett dem men inte kommenterat dem.
-- Pakter: Gustaf vill att allianser i en senare regelversion bara ska gå att göra när Pakter är framforskad, och att man då också kan förklara krig
-  mot en spelare tillsammans med andra. Bygg det inte förrän han ber om det. Han avbröt även en platshållartext på Pakter ("glöm det så länge").
+- Pakter: klart i regelversion 98 (v0.864, docs/beslut/spel.md). Mönstring och Belägring har fortfarande ingen effekt.
 - Ny teknologi i en era höjer 80 %-kravet för nästa: kolla före lyft av spel att ingen faller tillbaka en era (`playerEra`).
 - Symboler till teknologier: visa 3–4 förslag i en bild, stort och i 26 px på mörk bakgrund, och vänta på hans val.
 

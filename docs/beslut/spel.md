@@ -290,3 +290,9 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-24 (v0.853, efter provbild): civilisationen i lobbyn väljs i en egen lista (src/client/civpicker.js) i stället för telefonens, som inte visade att det fanns fler längre ned.
   Rullningslisten syns alltid, listan tonar ut längst ned med "7 till ↓" (tryck rullar vidare). Claudes val: flaggor, upptagna är nedtonade med spelarens namn, den valda har en bock. Stängs när lobbyn
   försvinner (`closeCivPicker`). v0.854: flaggan står även bredvid den valda civilisationen i lobbyn, för alla spelare.
+- Gustafs beslut 2026-12-24 (v0.864, regelversion 98): allianser kräver att båda spelarna har forskat fram Pakter (`pactsMissing`); utan den är
+  "Begär allians" grå och info-knappen säger vem som saknar den. Med Pakter hos båda finns också "Förklara krig tillsammans" (`requestWar`) vid
+  Vänlig och Allierade: man väljer en tredje spelare och den andra måste acceptera; då är båda i krig med den direkt. Man får be någon gå med i
+  ett krig man redan är i. Claudes val: båda ska ha mött den tredje, ingen av dem får vara allierad med den och den tillfrågade får inte redan vara
+  i krig med den (`jointTargets`); en begäran i taget per spelare; avböjt ändrar inget; den tredje får veta vilka två det är när kriget börjar;
+  övriga allierade får den vanliga frågan om att hedra alliansen. Äldre spel behåller allians utan Pakter och har inte gemensamt krig.

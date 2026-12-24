@@ -395,7 +395,7 @@ async function loadGameView() {
     onEquip: (unitId, item) => play("equip", { unitId, item }),
     onTrade: (cityId, toId, resource, end = false, count = 1) => play("trade", { cityId, toId, resource, ...(end ? { end } : count > 1 ? { count } : {}) }),
     onTransfer: (unitId, cityId) => play("transfer", { unitId, cityId }),
-    onDiplomacy: (other, choice) => play("diplomacy", { other, choice }),
+    onDiplomacy: (other, choice, third = null) => play("diplomacy", { other, choice, ...(third != null ? { third } : {}) }),   // third: gemensamt krig
     onRespond: (proposalId, accept) => play("respond", { proposalId, accept }),
     onAnswerCall: (callId, accept) => play("answer_call", { callId, accept }),
     onBuildRoad: (unitId, kind = "wood") => play("build_road", { unitId, ...(kind === "stone" ? { kind } : {}) }),
