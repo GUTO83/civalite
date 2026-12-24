@@ -6,17 +6,17 @@ import { mergeVertices, mergeGeometries } from "three/addons/utils/BufferGeometr
 import { gridOf } from "../shared/grid.js";
 
 export const COLOR = { water: 0x1f5a8c, coast: 0x3a9cc9, lake: 0x4fb0d6, field: 0x8fbf56, desert: 0xe6cb82, forest: 0x5f9446, hill: 0x9da46a, mountain: 0x8b8780, tundra: 0xa3a87f, ice: 0xf3f7fa };
-const HIGH = { water: 0, coast: 0, lake: 0.03, hill: 0.2, mountain: 0.26, ice: 0.12 }, LAND = 0.11, SAND = 0xe2d3a0; const UNKNOWN_HIGH = 0.24;   // i rutor
+const HIGH = { water: 0, coast: 0, lake: 0, hill: 0.2, mountain: 0.26, ice: 0.12 }, LAND = 0.11, SAND = 0xe2d3a0; const UNKNOWN_HIGH = 0.24;   // i rutor
 export const UNKNOWN = 0xe3d5b4;
-export const WET = new Set(["water", "coast"]);
+export const WET = new Set(["water", "coast", "lake"]);   // egen yta med strandlinje mot land (sjöarna: Gustafs önskemål 2026-12-24)
 const DUSK = { grey: 0.55, light: 0.3 };   // dunklet: hur grått och hur mörkt
 const REALM = 0.36;   // hur mycket rikets färg täcker terrängen (Gustafs önskemål 2026-12-24)
 export const CAP = 8 * Math.PI / 180;   // så långt från polen slutar kartans sista rad; den fylls ut av rutorna där
 // Snurren: långsamma drag är lugna och exakta, snabba svep ger mer fart. När man släpper fortsätter klotet i fingrets fart, tar lite mer fart och
 // saktar mjukt in tills det stannar; ju hårdare svep, desto mer fart och längre snurr (Gustafs önskemål 2026-12-24)
-const CALM = 0.8, QUICK = 1.9, QUICK_AT = 900, TOP_SPEED = 5;   // rullning per fingerdrag, px/s för full fart, radianer/s
+const CALM = 0.8, QUICK = 1.9, QUICK_AT = 900, TOP_SPEED = 4.6;   // rullning per fingerdrag, px/s för full fart, radianer/s
 const spinShape = (v, t) => {   // farten t sekunder efter släppet, som andel av farten v man släppte med
-  const hard = Math.min(1, v / 2.5), peak = 1 + 0.6 * hard;
+  const hard = Math.min(1, v / 2.5), peak = 1 + 0.45 * hard;
   return (1 + (peak - 1) * (1 - Math.exp(-t / 0.16))) * Math.exp(-((t / (0.7 + 0.08 * v)) ** 1.6));
 };
 
@@ -34,7 +34,7 @@ const FROM = new THREE.Vector3(), A = new THREE.Vector3(), B = new THREE.Vector3
 // Former som upprepas (träd, isflak, hus): en ritning per sort
 const SHAPES = {
   pine: () => cone(0.17, 0.3, 7, 0.09), pineTop: () => cone(0.125, 0.26, 7, 0.25), crown: () => new THREE.IcosahedronGeometry(0.17, 1).translate(0, 0.27, 0), trunk: () => new THREE.CylinderGeometry(0.03, 0.04, 0.16, 5).translate(0, 0.07, 0),
-  floe: () => new THREE.IcosahedronGeometry(0.2, 1).scale(1, 0.35, 1), dune: () => new THREE.IcosahedronGeometry(0.36, 2).scale(1.25, 0.16, 0.5),
+  floe: () => new THREE.IcosahedronGeometry(0.2, 1).scale(1, 0.35, 1),
   wall: () => new THREE.CylinderGeometry(0.13, 0.13, 0.13, 8).translate(0, 0.06, 0), roof: () => cone(0.18, 0.17, 8, 0.12),
 };
 const cone = (w, h, n, y) => new THREE.ConeGeometry(w, h, n).translate(0, y + h / 2, 0);
@@ -152,7 +152,6 @@ function buildWorld(o) {
         flat(P3(high[k]), tip, P3(high[l]), big > 0.6 ? paint(0xf6f9fb) : rock);
       }
     }
-    if (t === "desert" && free && !stood.has(i) && !riverOut.length) for (let k = 0; k < 3; k++) put("dune", p.x + (rnd(k + 2) - 0.5) * 0.8, p.z + (k - 1) * 0.42, h, (0.8 + 0.4 * rnd(k + 5)) * sc, tone.clone().multiplyScalar(1.04), 0.4 + 0.5 * rnd(3));
     if (t === "ice") for (let k = 0; k < 3; k++) put("floe", p.x + (rnd(k + 2) - 0.5) * 1.1, p.z + (rnd(k + 12) - 0.5), h, (0.7 + 0.6 * rnd(k + 22)) * sc, paint(0xffffff));
     const trees = !free ? 0 : t === "forest" ? 13 : t === "field" || t === "tundra" ? (rnd(77) < 0.3 ? 2 : 0) : 0;
     for (let k = 0; k < trees; k++) {
@@ -210,7 +209,7 @@ function buildWorld(o) {
   for (const [shape, list] of things) {
     const mesh = new THREE.InstancedMesh(SHAPES[shape](), new THREE.MeshLambertMaterial({ flatShading: ["pine", "pineTop", "crown", "roof", "floe"].includes(shape) }), list.length);
     list.forEach((t, k) => { mesh.setMatrixAt(k, t.matrix); mesh.setColorAt(k, t.color); });
-    mesh.castShadow = !["dune", "floe"].includes(shape); mesh.receiveShadow = true;
+    mesh.castShadow = shape !== "floe"; mesh.receiveShadow = true;
     mesh.frustumCulled = false;
     group.add(mesh);
   }
