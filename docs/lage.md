@@ -1,16 +1,27 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-25, main på v0.899, regelversion 109. Pågående spel (UXAQ, RMNZ, WDSP) lyfta till 109 (Gustaf 2026-12-25). Tidigare: WDSP på 107 (lyft från 97 i runda 46, senast från 103 i runda 57, Gustaf 2026-12-25), RMNZ på 107 (lyft från 97 i runda 7) och UXAQ på 107 (lyft från 92 i runda 59, båda Gustaf 2026-12-25); KBDT raderat samma dag. TPQR raderat 2026-12-22 och 2FPR
+Senast: 2026-12-25, main på v0.900, regelversion 109. Pågående spel (UXAQ, RMNZ, WDSP) lyfta till 109 (Gustaf 2026-12-25). Tidigare: WDSP på 107 (lyft från 97 i runda 46, senast från 103 i runda 57, Gustaf 2026-12-25), RMNZ på 107 (lyft från 97 i runda 7) och UXAQ på 107 (lyft från 92 i runda 59, båda Gustaf 2026-12-25); KBDT raderat samma dag. TPQR raderat 2026-12-22 och 2FPR
 2026-12-21 (Gustafs beslut).
 
 ## Börja här (överlämnat 2026-12-25)
 Läs bara det här avsnittet; resten av filen är historik, sök i den (grep) vid behov. All kod ligger på main. Inget är påbörjat eller halvfärdigt.
 
-**Senaste chatten** (v0.891–0.899, 2026-12-25)
+**Nästa uppgift: hopliten** (Gustaf 2026-12-25; ingen kod skriven, ingen provbild gjord)
+- Hans ord: "Grekland ska ha en egen enhet: om en spjutman blir utrustad med koppar ska denne bli en hoplit. Ska ha ett särskilt utseende och ha +1 i styrka jämfört med andra."
+- Det är en regeländring (regelversion 110) och en ny figur: Opus. Börja med provbild av 3–4 utseenden bredvid dagens spjutman med koppar, och vänta på hans ja innan något läggs på main.
+- Claudes tolkning, inte bekräftad: +1 jämfört med andras spjutmän med koppar, alltså 7 i styrka (5 + 1 för kopparn + 1) mot deras 6. Bara när kopparn är klar (`gear.copper.ready`);
+  försvinner kopparn blir den spjutman igen. Räknas i övrigt som spjutman (+50 % mot häst, krigarens +25 % mot den). Fråga om de pågående spelen ska lyftas.
+- I koden: civilisationen är `greece` (civs.js), ägarens civ finns i `state.civs`. Styrkan räknas i `unitStrength(u, world)` och utrustningen i `EQUIPMENT.copper` (game.js). Kolla att `world`
+  skickas med och har `civs` överallt där styrkan räknas eller visas. Namnet hämtas som `UNIT_TYPES[typ].name` på ett tjugotal ställen (även i uppspelningen, där enheten bara har
+  id, typ och ägare) och genom `theUnit`; en gemensam funktion för namnet behövs. Enhetens information: unitinfo.js. Kopparknappen: "Kopparvapen: +1 styrka" i gameview.js.
+- Figuren: `BUILDERS.spearman` → `swordsman(color, spearWeapon(true), true)` i render/models.js; `buildUnit` får `civ`, och utseende per civilisation väljs i looks.js. Rörelserna för
+  spjutmannen i motions.js bygger på lederna armL, armR, legL och legR: behåll dem. Figuren måste också se rätt ut i kanot och på galärens däck.
+
+**Senaste chatten** (v0.891–0.900, 2026-12-25)
 - Uppspelningens ruta ligger överst, där "Väntar på" står (v0.899, granssnitt.md): inte kommenterad i spelet.
 - Havet tar 1 i hälsa av galärer på samma sätt (regelversion 109, v0.897, strid.md); inte kustvatten, sjö eller egen hamn. Alla spel lyfta till 109; ingen galär fanns då.
-- Öknen tar 1 i hälsa när turen avslutas (regelversion 108, v0.895, strid.md), med en ruta i uppspelningen. Alla spel lyfta till 108. Inte sett i spelet av Claude: fråga hur rutan
-  och tempot känns. Datorspelaren undviker inte öknen.
+- Öknen tar 1 i hälsa när turen avslutas (regelversion 108, v0.895, strid.md), med en ruta i uppspelningen. Alla spel lyfta till 108. Gustaf har sett rutan i spelet
+  och bad bara om att flytta den. Datorspelaren undviker inte öknen.
 - Bygglistan visar byggtiden men inte kostnaden (v0.893). Obesvarat: ska "18 av 20" vid det pågående bygget också bort? "Se alla relationer" även i den egna rutan (v0.894).
 - RMNZ och UXAQ till 107 (v0.892): bara `rulesVersion` ändrades, efter räkning på kopior. RMNZ påverkades inte. UXAQ: enheterna äter ingen mat, Stenhuggning och
   de andra senare teknologierna kostar mer (40 → 90 poäng, två spelare forskar på den), Hedeby och Ulundi är fulla (5 av 5 och 6 av 6). Fråga hur det känns.
