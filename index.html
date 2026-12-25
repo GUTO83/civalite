@@ -294,13 +294,30 @@
   .dlg-famebox .infodot { margin-left: 4px; }
   .dlg-rel { display: flex; align-items: center; gap: 8px; }
   .dlg-mood { width: 22px; height: 22px; flex: none; }
-  .dlg-others { display: grid; gap: 6px; white-space: normal; }
   .dlg-all { margin-left: auto; min-height: 0; padding: 4px 10px; font-size: 13px; border-radius: 8px; background: transparent;
     color: var(--gold); border: 1px solid rgba(241, 193, 91, .7); }
-  .dlg-rel.small { gap: 6px; font-size: 14px; }
-  .dlg-rel.small .dlg-mood { width: 18px; height: 18px; }
-  .dlg-rel.small .dlg-mood:empty { display: none; }
-  .dlg-dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+  /* översikten över alla relationer (relations.js) */
+  /* beige som oupptäckt mark på jordgloben (Gustafs val 2026-12-25) */
+  .cw-box.info.relations { --rr-bg: #e8d9b4; width: min(460px, 100%); background: var(--rr-bg); border-color: rgba(23, 34, 44, .25); color: #17222c; }
+  .cw-box.relations .cw-head h2 { color: #17222c; }
+  .cw-box.relations .cw-close, .cw-box.relations .cw-close:hover { color: #46525c; }
+  .rr-map { display: block; width: 100%; height: auto; }
+  .rr-pair, .rr-node { transition: opacity .2s; }
+  .rr-pair line { stroke-width: 2.4; stroke-dasharray: 6 6; stroke-linecap: round; }
+  .rr-pair .rr-edge { stroke: #1d1a12; stroke-width: 4.8; }   /* mörk kant: gult och ljusgrönt syns annars dåligt mot det ljusa */
+  .rr-pair.on line { stroke-width: 3.4; }
+  .rr-pair.on .rr-edge { stroke-width: 6; }
+  .rr.focused .rr-pair:not(.on) { opacity: .16; }
+  .rr-node { cursor: pointer; outline: none; }
+  .rr-node.out { opacity: .4; }
+  .rr-glow { fill: none; stroke: transparent; stroke-width: 3; }
+  .rr-node.on .rr-glow, .rr-node:focus-visible .rr-glow { stroke: #17222c; }
+  .rr-empty circle { fill: rgba(23, 34, 44, .05); stroke: rgba(23, 34, 44, .45); stroke-width: 1.6; stroke-dasharray: 3 5; }
+  .rr-node > text { text-anchor: middle; font-size: 14px; font-weight: 600; fill: #17222c; paint-order: stroke; stroke: var(--rr-bg); stroke-width: 4px; stroke-linejoin: round; }
+  .rr-node > text.rr-player { font-size: 12px; font-weight: 400; fill: #4d5963; }
+  .rr-key { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 9px; font-size: 12px; color: #36424c; }
+  .rr-key span { display: inline-flex; align-items: center; gap: 4px; }
+  .rr-key svg { width: 16px; height: 16px; }
   .cw-box.dialog .cw-close { margin-left: auto; }
   /* snittid per drag i spelet, uppe till höger på civilisationens knapp (Gustafs önskemål 2026-12-18) */
   .turntime { position: absolute; top: -10px; right: -6px; display: flex; align-items: center; gap: 2px; height: 16px; padding: 0 4px;
@@ -822,7 +839,7 @@
 </script>
 </head>
 <body>
-<div class="version" id="version">v0.890</div>
+<div class="version" id="version">v0.891</div>
 <section id="start" class="sea">
   <div class="start-inner">
     <img class="art" src="logga.webp" width="1320" height="1200" alt="Civalites logga: ett gyllene evighetstecken framför ett jordklot med skog, berg, städer, en kogg och en rymdfärja">

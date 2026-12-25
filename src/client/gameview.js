@@ -16,7 +16,7 @@ import { sleep, glide, stepTo, lunge, shoot, growIn, point, tween } from "./rend
 import { extractableTiles, reachableTiles, movesLeft, maxMoves, moveStatus, newUnit, UNIT_TYPES, tileYields, tileMoveCost, hasRiver, hasFreshWater,
   foundCityProblem, cityYields, cityTerritory, borderOwners, citySize, CITY_NAME_MAX, buildTurnsLeft, buildWaitsFor, buildWaitsForRoom, speedFactor,
   improveProblem, IMPROVE_ROUNDS, researchPerRound, maxHp, unitHp, isFortified, isResting, onlyRests, fortifyProblem, fortifiesAtOnce, canAct, FORTIFY_BONUS, EQUIPMENT, equipTech, equipProblem, transferTargets, unitStrength, unitRangedStrength, unitHomeCity, resourcesOnTile,
-  buildCost, SWITCH_RULES, keptAfterSwitch, fights, buildExists, theUnit, theUnitCap, REPAIR_STEP_RULES, TRADE_RULES, WALL_RULES, wallOf, wallHp, wallMax, wallStrength, BUILDINGS as WALL_INFO, REPAIRS, BARE_CENTER_RULES, freshWaterFood, HARBOR_LINK_RULES, BUREAUCRACY, bureaucracyPer, BUREAUCRACY_RULES, roadProblem, hasRoad, rulesAtLeast, unitBusy, enemyZocTiles, ROAD_ROUNDS, BUILDABLE, buildIcon, buildRequires, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, buildInfo, fortProblem, FORT_ROUNDS, bridgeProblem, destroyFortProblem, razeRelationRisks, improvementOwner, moveRelationRisks, attackRelationRisks, pillageProblem, pillageRelationRisks, isRanged, RELATION_NAMES, REPUTATIONS, REPUTATION_WHY, diplomacyChoices, diplomacyChoice, diplomacyDelayed, hasPassage, enemyOccupied, isCapital, foundRelationRisks, expandRelationRisks, improvementCity, bonusResources, cityFood, unitUpkeep, foundedUpkeep, harborProblem, HARBOR_ROUNDS, destroyHarborProblem, harborShore, harborShores, harborOwner, replacedWall, BUILDINGS, FORT_KINDS, fortKind, fortWall, repairProblem, repairRounds, BRIDGE_KINDS, bridgeKind } from "../shared/game.js";
+  buildCost, SWITCH_RULES, keptAfterSwitch, fights, buildExists, theUnit, theUnitCap, REPAIR_STEP_RULES, TRADE_RULES, WALL_RULES, wallOf, wallHp, wallMax, wallStrength, BUILDINGS as WALL_INFO, REPAIRS, BARE_CENTER_RULES, freshWaterFood, HARBOR_LINK_RULES, BUREAUCRACY, bureaucracyPer, BUREAUCRACY_RULES, roadProblem, hasRoad, rulesAtLeast, unitBusy, enemyZocTiles, ROAD_ROUNDS, BUILDABLE, buildIcon, buildRequires, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, buildInfo, fortProblem, FORT_ROUNDS, bridgeProblem, destroyFortProblem, razeRelationRisks, improvementOwner, moveRelationRisks, attackRelationRisks, pillageProblem, pillageRelationRisks, isRanged, RELATIONS, RELATION_NAMES, REPUTATIONS, REPUTATION_WHY, diplomacyChoices, diplomacyChoice, diplomacyDelayed, hasPassage, enemyOccupied, isCapital, foundRelationRisks, expandRelationRisks, improvementCity, bonusResources, cityFood, unitUpkeep, foundedUpkeep, harborProblem, HARBOR_ROUNDS, destroyHarborProblem, harborShore, harborShores, harborOwner, replacedWall, BUILDINGS, FORT_KINDS, fortKind, fortWall, repairProblem, repairRounds, BRIDGE_KINDS, bridgeKind } from "../shared/game.js";
 import { attackTargets, predictAttack, predictWall, shooterAt, landerAt, deckArcher, deckFighter, deckChoice, DECK_ATTACK } from "../shared/combat.js";
 import { renderAttackWindow, renderWallAttack } from "./attackwindow.js";
 import { terrainInfo, FEATURES, isSea } from "../shared/terrain.js";
@@ -28,6 +28,7 @@ import { renderCityWindow } from "./citywindow.js";
 import { openGlobe, closeGlobe, leaveGlobe } from "./globewindow.js";
 import { drawMiniGlobe } from "./miniglobe.js";
 import { tradeOverview } from "./trades.js";
+import { relationsRing } from "./relations.js";
 import { unitInfoLines, buildingInfoLines } from "./unitinfo.js";
 import { gridOf } from "../shared/grid.js";
 import { civName, CIVS } from "../shared/civs.js";
@@ -1030,7 +1031,7 @@ function openDialog(seat) {
   const mine = seat === shown.data.seat;   // den egna: bara ryktet (Gustafs önskemål 2026-12-25)
   const contact = mine ? { reputation: pv.reputation } : (pv.contacts ?? []).find(c => c.seat === seat);
   if (!contact) return;
-  dialogSeat = seat;
+  dialogSeat = seat; relationsOpen = false;
   const win = $("dialogWindow");
   const box = Object.assign(document.createElement("div"), { className: "cw-box info dialog" });
   box.setAttribute("role", "dialog");
@@ -1067,7 +1068,7 @@ function openDialog(seat) {
   body.append(fame);
   const reveal = () => { box.append(head, body); win.replaceChildren(box); win.hidden = false; };
   if (mine) return reveal();
-  // "Din relation:" med smiley och namn, och till höger en knapp som visar deras alla relationer i en liten ruta
+  // "Din relation:" med smiley och namn, och till höger en knapp till översikten över alla relationer (openRelations)
   // (Gustafs önskemål 2026-12-15; förut stod listan direkt i dialogen och bara när de hade mött fler)
   const rel = Object.assign(document.createElement("div"), { className: "dlg-rel" });
   const face = Object.assign(document.createElement("span"), { className: "dlg-mood" });
@@ -1076,24 +1077,7 @@ function openDialog(seat) {
     RELATION_NAMES[contact.relation] ?? contact.relation);
   if (!contact.out) {
     const all = Object.assign(document.createElement("button"), { type: "button", className: "dlg-all", textContent: "Se alla relationer" });
-    all.addEventListener("click", e => {
-      e.stopPropagation();
-      const list = Object.assign(document.createElement("div"), { className: "dlg-others" });
-      list.append(Object.assign(document.createElement("b"), { textContent: "Deras relationer" }));
-      const relRow = (dotSeat, label, relation) => {
-        const row = Object.assign(document.createElement("div"), { className: "dlg-rel small" });
-        const dot = Object.assign(document.createElement("span"), { className: "dlg-dot" });
-        dot.style.background = colorOf(dotSeat);
-        const m = Object.assign(document.createElement("span"), { className: "dlg-mood" });
-        if (relation) m.innerHTML = moodFace(relation);
-        row.append(dot, `${label}: `, m, relation ? RELATION_NAMES[relation] ?? relation : "har inte mötts");
-        return row;
-      };
-      list.append(relRow(shown.data.seat, "Du", contact.relation));
-      for (const o of contact.others ?? []) list.append(relRow(o.seat, playerLabel(o.seat), o.relation));
-      if (!contact.others?.length) list.append(Object.assign(document.createElement("span"), { className: "cw-muted", textContent: "De har inte mött någon annan civilisation." }));
-      toggleInfoPop(all, list);
-    });
+    all.addEventListener("click", () => openRelations(seat));
     rel.append(all);
   }
   body.append(rel);
@@ -1165,7 +1149,42 @@ function chooseJointEnemy(row, seat, targets) {
     ...targets.map(x => button(playerLabel(x), "primary war", () => { closeDialog(); actions?.onDiplomacy(seat, "requestWar", x); })),
     button("Tillbaka", "secondary", () => openDialog(seat)));
 }
-function closeDialog() { dialogSeat = null; $("dialogWindow").hidden = true; }
+function closeDialog() { dialogSeat = null; relationsOpen = false; $("dialogWindow").hidden = true; }
+// Översikten över alla relationer (Gustafs önskemål 2026-12-25), i samma fönster som dialogen: krysset, Esc och klick utanför går
+// tillbaka till dialogen. Visar bara det spelaren vet: de man inte har mött är tomma platser, utslagna är nedtonade och utan linjer.
+let relationsOpen = false;
+const leaveDialog = () => {
+  if (!relationsOpen) return closeDialog();
+  openDialog(dialogSeat);
+  if (relationsOpen) closeDialog();   // dialogen gick inte att öppna, t.ex. under en uppspelning
+};
+function openRelations(from) {
+  const { game, seat: me, view: pv } = shown.data, n = pv.settings.players, met = new Map((pv.contacts ?? []).map(c => [c.seat, c]));
+  const places = Array.from({ length: n }, (_, k) => (me + k) % n).map(seat => {
+    if (seat !== me && !met.has(seat)) return { seat, empty: true };
+    const player = game.players.find(p => p.seat === seat)?.name;
+    return { seat, name: civName(pv.civs?.[seat]) || player || playerLabel(seat), player, flag: CIVS[pv.civs?.[seat]]?.flag, color: colorOf(seat), you: seat === me, out: !!met.get(seat)?.out };
+  });
+  const pairs = [];
+  for (const c of met.values()) if (!c.out) {
+    pairs.push({ a: me, b: c.seat, relation: c.relation });
+    for (const o of c.others ?? []) if (o.relation && c.seat < o.seat) pairs.push({ a: c.seat, b: o.seat, relation: o.relation });
+  }
+  const box = Object.assign(document.createElement("div"), { className: "cw-box info dialog relations" });
+  box.setAttribute("role", "dialog");
+  const head = Object.assign(document.createElement("div"), { className: "cw-head" });
+  const close = Object.assign(document.createElement("button"), { type: "button", className: "cw-close", textContent: "×" });
+  close.setAttribute("aria-label", "Tillbaka");
+  close.addEventListener("click", leaveDialog);
+  head.append(Object.assign(document.createElement("h2"), { textContent: "Relationer" }), close);
+  const key = Object.assign(document.createElement("div"), { className: "rr-key" });
+  key.innerHTML = [...RELATIONS].reverse().map(r => `<span>${moodFace(r)}${RELATION_NAMES[r]}</span>`).join("");
+  const body = Object.assign(document.createElement("div"), { className: "cw-body" });
+  body.append(relationsRing({ places, pairs, focus: from, moodFace, moodColor: r => (MOODS[r] ?? MOODS.neutral)[0] }), key);
+  box.append(head, body);
+  relationsOpen = true;
+  $("dialogWindow").replaceChildren(box);
+}
 // Knapparna Acceptera och Avböj för en begäran; done körs efter valet
 function answerButtons(pr, done) {
   return [["Acceptera", true], ["Avböj", false]].map(([label, yes]) => {
@@ -1183,8 +1202,8 @@ function closeOnBackdrop(id, close) {
   win.addEventListener("click", e => { if (e.target === win && pressedOn === win) close(); });
 }
 
-closeOnBackdrop("dialogWindow", closeDialog);
-addEventListener("keydown", e => { if (e.key === "Escape" && dialogSeat != null) closeDialog(); });
+closeOnBackdrop("dialogWindow", leaveDialog);
+addEventListener("keydown", e => { if (e.key === "Escape" && dialogSeat != null) leaveDialog(); });
 
 // Smiley för relationen: färg och mun från glad (allierade) till arg (krig)
 const MOODS = {

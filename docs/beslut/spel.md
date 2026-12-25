@@ -219,6 +219,11 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   smiley och relationen, och till höger knappen "Se alla relationer". Den öppnar en liten ruta (samma som infosymbolerna) med
   deras relationer: med dig först, sedan med andra du har mött ("har inte mötts" annars; "De har inte mött någon annan
   civilisation." när listan är tom). Förut stod listan direkt i dialogen och bara när de hade mött fler än dig.
+- Gustafs önskemål 2026-12-25 (v0.891, ändrar 2026-12-15): "Se alla relationer" öppnar en översikt (`openRelations` i gameview.js,
+  ritas av relations.js): alla platser i spelet i en ring med dig längst ner, streckade linjer i relationens färg med smiley mellan dem
+  som har mötts. De du inte har mött är tomma platser (antalet spelare syns ändå i lobbyn). Civilisationen du kom från är framlyft; ett
+  tryck på en annan lyfter fram dess linjer, ett tryck till eller på tom yta visar alla. Utslagna: nedtonade, utan linjer. Krysset, Esc
+  och klick utanför går tillbaka till dialogen. Bakgrunden är beige som oupptäckt mark på jordgloben (hans val före kartans gråvita).
 - Gustafs önskemål 2026-12-18 (v0.557): snitt per drag i spelet som ett märke med klocka uppe till höger på varje civilisations knapp
   (`turnTimeBadge`, `shortTurnTime`): min, tim, d. Röd text när snittet är längre än speltempots max (`tooSlow`), annars svart; spel
   utan tempo är alltid svarta. Servern räknar ur `turn_log` (`gameTurnTimes`, utan natten) och skickar `players[].turnTime`. Claudes

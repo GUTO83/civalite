@@ -77,6 +77,22 @@ try {
       attempt("samma spel igen", () => V.showGame(games[0], { keepCamera: true }));
       attempt("byte till annat spel", () => V.showGame(games[1]));
       attempt("tillbaka", () => V.showGame(games[0]));
+      // översikten över relationer (v0.891): fyra platser, en inte mött, en linje per par som har mötts, och krysset går tillbaka till dialogen
+      attempt("relationer", () => {
+        const must = (c, why) => { if (!c) throw new Error(why); }, all = s => document.querySelectorAll(s), g = games[0];
+        const contacts = [{ seat: 1, relation: "war", others: [{ seat: 2, relation: "allied" }] }, { seat: 2, relation: "neutral", others: [{ seat: 1, relation: "allied" }] }];
+        V.showGame({ ...g, view: { ...g.view, contacts, settings: { ...g.view.settings, players: 4 } } }, { keepCamera: true });
+        all("#contacts .contactwrap:not(.self) .contact")[0].click();
+        document.querySelector("#dialogWindow .dlg-all").click();
+        must(all(".rr-node").length === 3 && all(".rr-empty").length === 1, "fel antal platser");
+        must(all(".rr-pair line:not(.rr-edge)").length === 3 && all(".rr-pair.on line:not(.rr-edge)").length === 2, "fel antal linjer");
+        must(all("#dialogWindow .rr-key span").length === 5, "förklaringen saknas");
+        document.querySelector("#dialogWindow .cw-close").click();
+        must(document.querySelector("#dialogWindow .dlg-all") && !document.getElementById("dialogWindow").hidden, "krysset ska gå tillbaka till dialogen");
+        document.querySelector("#dialogWindow .cw-close").click();
+        must(document.getElementById("dialogWindow").hidden, "dialogen stängdes inte");
+        V.showGame(g, { keepCamera: true });
+      });
       // boningens fönster: flikarna, och infosymbolerna i Produktion som öppnar en faktaruta (Gustafs önskemål 2026-12-23)
       attempt("boningens fönster", () => {
         const must = (c, why) => { if (!c) throw new Error(why); }, $ = id => document.getElementById(id);
@@ -254,5 +270,5 @@ try {
   }
 } finally { await browser.close(); server.close(); }
 assert.deepEqual(problems, []);
-assert.equal(opened, 32);
+assert.equal(opened, 36);
 console.log("spel öppnade i webbläsaren:", opened);

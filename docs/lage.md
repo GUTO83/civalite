@@ -1,12 +1,16 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-25, main på v0.890, regelversion 107. Pågående spel: WDSP på 107 (lyft från 97 i runda 46, senast från 103 i runda 57, Gustaf 2026-12-25), RMNZ på 97 (lyft från 92 i runda 7, Gustaf 2026-12-24), UXAQ kvar på 92 tills Gustaf säger till (2026-12-23); KBDT raderat samma dag. TPQR raderat 2026-12-22 och 2FPR
+Senast: 2026-12-25, main på v0.891, regelversion 107. Pågående spel: WDSP på 107 (lyft från 97 i runda 46, senast från 103 i runda 57, Gustaf 2026-12-25), RMNZ på 97 (lyft från 92 i runda 7, Gustaf 2026-12-24), UXAQ kvar på 92 tills Gustaf säger till (2026-12-23); KBDT raderat samma dag. TPQR raderat 2026-12-22 och 2FPR
 2026-12-21 (Gustafs beslut).
 
 ## Börja här (överlämnat 2026-12-25)
 Läs bara det här avsnittet; resten av filen är historik, sök i den (grep) vid behov. All kod ligger på main. Inget är påbörjat eller halvfärdigt.
 
-**Förra chatten** (v0.884–0.890, 2026-12-25)
+**Senaste chatten** (v0.891, 2026-12-25)
+- "Se alla relationer" i diplomatin öppnar en översikt med alla civilisationer i en ring och streckade linjer med smiley (relations.js, spel.md). Vald efter provbild, inte
+  kommenterad i spelet: fråga om linjerna går att läsa på iPhone med många spelare.
+
+**Chatten före den** (v0.884–0.890, 2026-12-25)
 - Byte av bygge och forskning (regelversion 104): hälften försvinner, resten ligger kvar på det man lämnade; en ruta varnar och frågar först (boningar.md, forskning.md, tests/byte.mjs).
 - Kort text under varje enhet i bygglistan (v0.885, `UNIT_SHORT` i unitinfo.js). Texterna är Gustafs; "Grundar boningar" är Claudes förslag, inte kommenterat.
 - Krigaren får +25 % mot spjutmän i alla strider (105–106), och balansering av landenheterna (107): spjutman 5 i styrka och 24 i kostnad, krigarens bonus bara till fots,
@@ -20,7 +24,7 @@ Läs bara det här avsnittet; resten av filen är historik, sök i den (grep) vi
 - Simulera strid igen: kopiera src utanför repot, ställ upp två lag på en fältkarta och spela med `applyMove`, `applyAttack`, `startFortify` och `endTurn` (cirka 50 ms per slag),
   lika mycket produktion på båda sidor, växla vem som börjar och vem som anfaller. Skripten är inte sparade.
 
-**Chatten före den** (v0.875–0.883, 2026-12-25)
+**Tidigare** (v0.875–0.883, 2026-12-25)
 - Rykte: titlar i dialogen med en civilisation, rubrik och ruta med en infosymbol per titel; det egna med ett tryck på den egna symbolen. Första titeln Förrädare (anfall mot
   en allierads enhet). Inga varningar om rykte. Fler titlar läggs i `REPUTATIONS` och `REPUTATION_WHY` i game.js (spel.md). Erbjudet, obesvarat: Svikare (hedrade inte en
   allians), Fredsmäklare, Erövrare, och att bli av med en titel efter ett antal rundor.
