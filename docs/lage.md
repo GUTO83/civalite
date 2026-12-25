@@ -3,10 +3,26 @@
 Senast: 2026-12-25, main på v0.871, regelversion 101. Pågående spel: WDSP och RMNZ på 97 (RMNZ lyft från 92 i runda 7, Gustaf 2026-12-24), UXAQ kvar på 92 tills Gustaf säger till (2026-12-23); KBDT raderat samma dag. TPQR raderat 2026-12-22 och 2FPR
 2026-12-21 (Gustafs beslut).
 
-## Börja här (överlämnat 2026-12-24)
+## Börja här (överlämnat 2026-12-25)
 Läs bara det här avsnittet; resten av filen är historik, sök i den (grep) vid behov. All kod ligger på main. Inget är påbörjat eller halvfärdigt.
 
-**Förra chatten** (v0.839–0.855, 2026-12-24; detaljer i docs/beslut/granssnitt.md, boningar.md, grafik.md och spel.md)
+**Nästa uppgift: en datorspelare** (Gustaf sa ja 2026-12-25: "Ok vi gör så"). Ny chatt med Opus. Börja med steg 1. Inget är byggt än; ingen gammal kod finns i repot.
+Den som skapar ett spel ska kunna välja "Dator" som motståndare, och servern gör datorns tur direkt efter spelarens. Tre steg som vart och ett går att spela:
+1. Grunden: välja datorspelare när spelet skapas; den anlägger boningar, bygger, forskar, utvinner och avslutar sin tur.
+2. Försvar och diplomati: vaktar boningar, bygger murar, svarar på förslag om fred och allians.
+3. Anfall: samlar trupper, väljer mål, drar sig tillbaka. Svårast, kräver mest provspel.
+- Tekniskt förslag (Claudes, inte prövat): en ren funktion i src/shared/ (t.ex. bot.js) som får `playerView(state, seat)` och väljer drag, som sedan görs med samma regelfunktioner som spelarnas
+  (`foundCity`, `setCityBuild`, `setResearch`, `startImprove`, `applyMove`, `endTurn`). Den ska bara veta det den själv har upptäckt. Då går den att prova i Node utan server.
+- Servern: `playAction` i supabase/functions/game/index.ts gör ett drag åt en inloggad spelare. Efter `end_turn` ska datorns turer köras tills en människa står på tur, med ett tak för antal drag.
+  `updateContacts` ska köras efter varje drag, och händelserna sparas så att uppspelningen visar datorns drag.
+- Se upp: `game_players.user_id` är ett spelarkonto, så datorns plats behöver en lösning (kolla tabellens nycklar först). Notiser, turloggen (`logTurn`), kick-omröstningar, statistik och Mina spel ska
+  hoppa över datorn. `pendingCapture`, gränsrutor att välja (`expandBorder`), hamnsidan, allianskallelser och förslag måste datorn svara på, annars fastnar spelet.
+- Mät tiden för en datortur på servern, särskilt stora kartor med flera datorspelare. Väljs den bara i nya spel behövs troligen ingen ny regelversion.
+- Fråga Gustaf innan bygget: antal datorspelare per spel, namn och civilisation, svårighetsgrader (förslag: en nivå först).
+
+**Förra chatten** (v0.870–0.871, 2026-12-25; detaljer i docs/beslut/strid.md): löpande ljus på produktionsknappen; fästningar med hälsa som arbetare kan reparera (regelversion 101).
+
+**Chatten dessförinnan** (v0.839–0.855, 2026-12-24; detaljer i docs/beslut/granssnitt.md, boningar.md, grafik.md och spel.md)
 - Jordgloben (globewindow.js) har tre lägen: Världen | Sammanknytning | Handel, från första boningen. Boningarna är flaggbrickor som diplomatiknapparna (`cityCoins`), vattnet sexkanter.
   Sammanknytning: linjer längs den verkliga vägen till sätet (`homeRoutes` i game.js), röd etikett utan förbindelse. Handel: en linje per handel med resursen och en svart pil (trades.js).
   Första trycket på en egen boning får dess linjer att lysa (`pickCity`), nästa öppnar fönstret. Hamnar och broar syns i de två lägena (`linkWorks`).
