@@ -1,13 +1,19 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-25, main på v0.908, regelversion 111. Pågående spel (UXAQ, RMNZ, WDSP) lyfta till 111 (Gustaf 2026-12-25; inget av dem hade hamnar, så inget ändrades). Tidigare: WDSP på 107 (lyft från 97 i runda 46, senast från 103 i runda 57, Gustaf 2026-12-25), RMNZ på 107 (lyft från 97 i runda 7) och UXAQ på 107 (lyft från 92 i runda 59, båda Gustaf 2026-12-25); KBDT raderat samma dag. TPQR raderat 2026-12-22 och 2FPR
+Senast: 2026-12-25, main på v0.909, regelversion 111. Pågående spel (UXAQ, RMNZ, WDSP) lyfta till 111 (Gustaf 2026-12-25; inget av dem hade hamnar, så inget ändrades). Tidigare: WDSP på 107 (lyft från 97 i runda 46, senast från 103 i runda 57, Gustaf 2026-12-25), RMNZ på 107 (lyft från 97 i runda 7) och UXAQ på 107 (lyft från 92 i runda 59, båda Gustaf 2026-12-25); KBDT raderat samma dag. TPQR raderat 2026-12-22 och 2FPR
 2026-12-21 (Gustafs beslut).
 
 ## Börja här (överlämnat 2026-12-25)
 Läs bara det här avsnittet; resten av filen är historik, sök i den (grep) vid behov. All kod ligger på main. Inget är påbörjat eller halvfärdigt.
 
-**Symboler på enhetens knappar** (v0.907–0.908, 2026-12-25): klart, se granssnitt.md. Gustaf provar förslag C: fråga om symbolerna går att förstå utan text och om
-knapparna syns tillräckligt mot mörkt. Bortvalt men möjligt att gå tillbaka till: A, B och D (samma symboler, andra färger).
+**Senaste chatten** (v0.903–0.909, 2026-12-25)
+- Knapparna i enhetens ruta har symboler i stället för text (v0.907, granssnitt.md; `symBtn` i gameview.js, symbolerna i actionicons.js). Gustaf testar förslag C (färgade på
+  mörkt); A, B och D är samma symboler i andra färger. Infosymbolens ruta börjar med vad knappen gör. "Återkalla" har kvar texten.
+- Uppgraderingarna visar det enheten får med dubbla guldvinklar uppåt, spjut och sköld för spjutmannen (v0.908, Gustafs val).
+- Knapparna är inte sedda i spelet av Claude (bara i provbild och mätta i testet) och inte kommenterade av Gustaf: fråga om symbolerna går att förstå utan text och om
+  knapparna syns mot den mörka rutan på iPhone.
+- Förstörs hamnen försvinner även det sparade arbetet på skepp (regelversion 111, v0.904, boningar.md, tests/hamn.mjs). Ingen ruta om det. UXAQ, RMNZ och WDSP lyfta till
+  111; inget av dem hade hamnar, så regeln är inte prövad i ett riktigt spel. WDSP har spelats vidare efter lyftet (runda 79).
 
 **Hopliten** (v0.901, regelversion 110, Gustaf 2026-12-25): klar, se strid.md och grafik.md, tests/hoplit.mjs. Vald efter provbild, inte kommenterad i spelet.
 - Alla spel lyfta till 110. Bara WDSP har Grekland (plats 0): två spjutmän utan koppar i runda 66, så inget ändrades vid lyftet.
