@@ -34,7 +34,7 @@
 //   blocksSight true om typen skymmer sikten för distansanfall: en bågskytt kan inte skjuta över
 //               den (Gustafs beslut: kulle och skog; berg är Claudes tillägg)
 //   boatMove, boatTech  vattentyp där arbetare som har teknologin boatTech får gå (i en båt), för boatMove poäng
-//   canoe     stridande enheter med Kanotbygge får också gå här, för boatMove poäng (regelversion 25; inte hav)
+//   canoe     stridande enheter med Kanotbygge får också gå här, för boatMove poäng (inte hav)
 //   rivers      false om floder inte får rinna genom typen (Gustafs beslut: alla landtyper utom berg;
 //               hav och sjöar är där floderna mynnar)
 
@@ -55,12 +55,12 @@ export const TERRAIN = {
     name: "Sjö", sea: true, passable: false, freshWater: true,
     food: 2, production: 0, startValue: 1.5,
     place: { lakes: { landPerLake: 45, size: [1, 3] } },
-    boatMove: 1, boatTech: "fishing", boatRules: 6, canoe: true,   // arbetare med Fiske går här på en flotte, från regelversion 6 (Gustafs önskemål 2026-12-10)
+    boatMove: 1, boatTech: "fishing", canoe: true,   // arbetare med Fiske går här på en flotte (Gustafs önskemål 2026-12-10)
     look: { shallow: [0x8fd2ee, 0x96d6f0], deep: [0x8fd2ee, 0x96d6f0] },   // ljusblått
   },
   mountain: {
     name: "Berg", passable: false,
-    food: 0, production: 0, laterProduction: { rules: 92, add: 1 }, startValue: 0,   // +1 produktion från regelversion 92 (Gustafs beslut 2026-12-23)
+    food: 0, production: 1, startValue: 0,   // produktionen: Gustafs beslut 2026-12-23
     place: { elevation: [0.945, 1] },   // 0,93 → 0,945: färre berg (Gustafs önskemål 2026-12-10)
     look: { colors: [0x8b877d, 0x837f76], side: 0x5e5a52, decor: "peaks" },
     rivers: false, blocksSight: true, blocksSightFromHill: true,   // berg skymmer även för en bågskytt på en kulle

@@ -1,6 +1,6 @@
-// Ny gräns flyttar ut andras enheter (regelversion 11, Gustafs önskemål 2026-12-12): anlägger eller utökar en spelare sin
+// Ny gräns flyttar ut andras enheter (Gustafs önskemål 2026-12-12): anlägger eller utökar en spelare sin
 // gräns så att en annan spelares enhet hamnar inom den, flyttas enheten till närmaste ruta utanför – inte med fri passage,
-// inte vid krig (Claudes val). Version 10: enheten står kvar.
+// inte vid krig (Claudes val).
 import { createGame, skipUnit, movesLeft, foundCity, expandBorder, borderCandidates, cityTerritory, unitMoveCost, foundCityProblem } from "../src/shared/game.js";
 import { gridOf } from "../src/shared/grid.js";
 let checks = 0, bad = 0;
@@ -52,21 +52,19 @@ for (let seed = 1; seed < 40 && tried < 10; seed++) {
   const where = st => { const u = st.units.find(x => x.id === foe.id); return grid.index(u.q, u.r); };
   const inside = st => cityTerritory(st.map, st.cities.at(-1)).includes(where(st));
   // anlägga
-  const v11 = foundCity({ ...placed, rulesVersion: 11 }, 0, settler.id).state;
-  ok(!inside(v11) && !v11.units.find(x => x.id === foe.id).fortify, "version 11: flyttad ut när boningen anläggs");
-  ok(where(foundCity({ ...placed, rulesVersion: 10 }, 0, settler.id).state) === spot, "version 10: står kvar");
-  ok(where(foundCity({ ...placed, rulesVersion: 11, passage: { "1>0": true } }, 0, settler.id).state) === spot, "fri passage: står kvar");
-  ok(where(foundCity({ ...placed, rulesVersion: 11, relations: { "0-1": "war" } }, 0, settler.id).state) === spot, "krig: står kvar");
+  const built = foundCity(placed, 0, settler.id).state;
+  ok(!inside(built) && !built.units.find(x => x.id === foe.id).fortify, "flyttad ut när boningen anläggs");
+  ok(where(foundCity({ ...placed, passage: { "1>0": true } }, 0, settler.id).state) === spot, "fri passage: står kvar");
+  ok(where(foundCity({ ...placed, relations: { "0-1": "war" } }, 0, settler.id).state) === spot, "krig: står kvar");
   // utöka: fienden på en kandidatruta
-  const grown = foundCity({ ...base, rulesVersion: 11 }, 0, settler.id).state;
+  const grown = foundCity(base, 0, settler.id).state;
   const c = { ...grown.cities.at(-1), expand: 1 };
   const g = { ...grown, cities: grown.cities.map(x => (x.id === c.id ? c : x)) };
   const cand = [...borderCandidates(g, c, new Set(g.explored[0]))].find(i => unitMoveCost(g, foe, i) != null && !g.units.some(u => grid.index(u.q, u.r) === i));
   if (cand == null) continue;
   const g2 = { ...g, units: g.units.map(u => (u.id === foe.id ? { ...u, ...grid.coord(cand) } : u)) };
-  const e11 = expandBorder(g2, 0, c.id, grid.coord(cand).q, grid.coord(cand).r).state;
-  ok(where(e11) !== cand && !cityTerritory(e11.map, e11.cities.find(x => x.id === c.id)).includes(where(e11)), "version 11: flyttad ut när gränsen utökas");
-  ok(where(expandBorder({ ...g2, rulesVersion: 10 }, 0, c.id, grid.coord(cand).q, grid.coord(cand).r).state) === cand, "version 10: står kvar vid utökning");
+  const wider = expandBorder(g2, 0, c.id, grid.coord(cand).q, grid.coord(cand).r).state;
+  ok(where(wider) !== cand && !cityTerritory(wider.map, wider.cities.find(x => x.id === c.id)).includes(where(wider)), "flyttad ut när gränsen utökas");
 }
 ok(tried >= 5, "för få spel att pröva");
 console.log(`utflyttning: ${tried} spel, ${checks} kontroller, bad ${bad}`);

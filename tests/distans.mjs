@@ -1,5 +1,5 @@
 // Distansanfall: bågskytten skjuter utan att själv ta skada, går inte in på rutan, når 2 rutor med fri
-// sikt men bara 1 över kulle/skog/berg, dödar civila utan försvarare (regelversion 86), försvarar sig med närstridsstyrkan,
+// sikt men bara 1 över kulle/skog/berg, dödar civila utan försvarare (Gustafs beslut 2026-12-22), försvarar sig med närstridsstyrkan,
 // kräver Jakt för att byggas, och förhandsbeskedet stämmer.
 import { createGame, setCityBuild, UNIT_TYPES } from "../src/shared/game.js";
 import { applyAttack, attackProblem, attackTargets, combatStrength, predictAttack } from "../src/shared/combat.js";
@@ -37,16 +37,15 @@ for (let g = 0; g < 20; g++) {
   ok(a2.hp === 10 && a2.q === archer.q && a2.r === archer.r && a2.mp === 0, "bågskytten tar ingen skada och står kvar");
   ok(!e2 || e2.hp < 10, "fienden tar skada");
   ok(res.event.payload.ranged === true && res.event.payload.toAttacker === 0, "händelsen är ett distansanfall");
-  // regelversion 18 (Gustafs önskemål 2026-12-13): fienden på en kulle kan bara beskjutas från rutan bredvid, eller från en kulle
+  // Gustafs önskemål 2026-12-13: fienden på en kulle kan bara beskjutas från rutan bredvid, eller från en kulle
   { const tHill = [...terrain]; tHill[c] = "hill";
     const onHill = { ...state, map: { ...map, terrain: tHill } };
-    ok(attackProblem({ ...onHill, rulesVersion: 18 }, archer, enemy.q, enemy.r) !== null, "v18: sköt på kullen 2 rutor bort");
-    ok(!attackTargets({ ...onHill, rulesVersion: 18 }, archer).has(c), "v18: kullen syns som mål 2 rutor bort");
-    ok(attackProblem({ ...onHill, rulesVersion: 17 }, archer, enemy.q, enemy.r) === null, "v17: kullen 2 rutor bort gick");
+    ok(attackProblem(onHill, archer, enemy.q, enemy.r) !== null, "sköt på kullen 2 rutor bort");
+    ok(!attackTargets(onHill, archer).has(c), "kullen syns som mål 2 rutor bort");
     const tBoth = [...tHill]; tBoth[a] = "hill";
-    ok(attackProblem({ ...state, map: { ...map, terrain: tBoth }, rulesVersion: 18 }, archer, enemy.q, enemy.r) === null, "v18: från en kulle till en kulle gick inte");
+    ok(attackProblem({ ...state, map: { ...map, terrain: tBoth } }, archer, enemy.q, enemy.r) === null, "från en kulle till en kulle gick inte");
     const near = { ...enemy, ...grid.coord(b) }, tNear = [...terrain]; tNear[b] = "hill";
-    ok(attackProblem({ ...state, map: { ...map, terrain: tNear }, units: [archer, near], rulesVersion: 18 }, archer, near.q, near.r) === null, "v18: kullen bredvid gick inte"); }
+    ok(attackProblem({ ...state, map: { ...map, terrain: tNear }, units: [archer, near] }, archer, near.q, near.r) === null, "kullen bredvid gick inte"); }
   // skog, kulle eller berg emellan: bara en ruta
   for (const t of ["forest", "hill", "mountain"]) {
     const blocked = { ...state, map: { ...map, terrain: terrain.map((x, i) => (i === b ? t : x)) } };
@@ -67,17 +66,15 @@ for (let g = 0; g < 20; g++) {
     const farEnemy = { ...enemy, ...grid.coord(far) };
     ok(attackProblem({ ...state, units: [archer, farEnemy] }, archer, farEnemy.q, farEnemy.r) !== null, "tre rutor är utom räckhåll");
   }
-  // bara civila på rutan: dör direkt från regelversion 86 (Gustafs beslut 2026-12-22), går inte i version 85
+  // bara civila på rutan: dör direkt (Gustafs beslut 2026-12-22)
   const civ = { id: 3, owner: 1, type: "settler", ...grid.coord(c) };
   for (const type of ["settler", "worker"]) {
     const alone = { ...state, units: [archer, { ...civ, type }] };
-    ok(attackProblem({ ...alone, rulesVersion: 85 }, archer, civ.q, civ.r) !== null, `v85: sköt på ${type}`);
-    ok(!attackTargets({ ...alone, rulesVersion: 85 }, archer).has(c), `v85: ${type} syns som mål`);
-    ok(attackTargets({ ...alone, rulesVersion: 86 }, archer).has(c), `v86: ${type} syns inte som mål`);
-    const { state: after, event } = applyAttack({ ...alone, rulesVersion: 86 }, 0, 1, civ.q, civ.r);
+    ok(attackTargets(alone, archer).has(c), `${type} syns inte som mål`);
+    const { state: after, event } = applyAttack(alone, 0, 1, civ.q, civ.r);
     const shot = after.units.find(u => u.id === 1);
-    ok(after.units.length === 1 && shot.q === archer.q && shot.r === archer.r && shot.hp === 10 && shot.mp === 0, `v86: ${type} dör och bågskytten står kvar`);
-    ok(event.payload.ranged && !event.payload.moved && event.payload.civilians.length === 1, `v86: händelsen för ${type}`);
+    ok(after.units.length === 1 && shot.q === archer.q && shot.r === archer.r && shot.hp === 10 && shot.mp === 0, `${type} dör och bågskytten står kvar`);
+    ok(event.payload.ranged && !event.payload.moved && event.payload.civilians.length === 1, `händelsen för ${type}`);
   }
   // innanför en mur som står: skottet träffar muren, civila klarar sig
   const walled = applyAttack({ ...state, units: [archer, civ], cities: [{ id: 9, owner: 1, name: "X", ...grid.coord(c), size: 1, territory: [c], buildings: ["palisade"] }] }, 0, 1, civ.q, civ.r);
@@ -91,7 +88,7 @@ for (let g = 0; g < 20; g++) {
   const warrior = { id: 4, owner: 0, type: "warrior", ...grid.coord(a), mp: 2, hp: 10 };
   ok(attackProblem({ ...state, units: [warrior, enemy] }, warrior, enemy.q, enemy.r) !== null, "krigaren når inte 2 rutor");
   // bågskytten försvarar sig med närstridsstyrkan (1, Gustafs beslut 2026-12-05), skjuter med distansstyrkan (3)
-  ok(Math.abs(combatStrength(archer, map, false) - 3) < 1e-9 && Math.abs(combatStrength(archer, map, true) - 1) < 1e-9, "styrka 3 när den skjuter, 1 när den försvarar sig");
+  ok(Math.abs(combatStrength(archer, map, false) - 2) < 1e-9 && Math.abs(combatStrength(archer, map, true) - 1) < 1e-9, "styrka 2 när den skjuter, 1 när den försvarar sig");
   // förhandsbeskedet: ingen skada på bågskytten, och chansen att fienden faller stämmer
   const hurt = { ...enemy, hp: 3 };
   const pred = predictAttack({ ...state, units: [archer, hurt] }, archer, hurt.q, hurt.r);
@@ -104,10 +101,10 @@ for (let g = 0; g < 20; g++) {
 {
   let st = createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 1 });
   st = { ...st, currentSeat: 0, cities: [{ id: 50, owner: 0, name: "Test", q: 0, r: 0, size: 1 }] };
-  expectError(() => setCityBuild(st, 0, 50, "archer"), "bågskytt utan Jakt");
-  const withHunting = { ...st, techs: [["woodworking", "hunting", "archery"], ["woodworking"]] };   // regelversion 25: Pilbåge
-  ok(setCityBuild(withHunting, 0, 50, "archer").state.cities[0].build === "archer", "bågskytt med Jakt");
-  ok(UNIT_TYPES.archer.range === 2 && UNIT_TYPES.archer.rangedStrength === 3 && UNIT_TYPES.archer.strength === 1, "bågskyttens värden");
+  expectError(() => setCityBuild(st, 0, 50, "archer"), "bågskytt utan Pilbåge");
+  const withArchery = { ...st, techs: [["woodworking", "hunting", "archery"], ["woodworking"]] };
+  ok(setCityBuild(withArchery, 0, 50, "archer").state.cities[0].build === "archer", "bågskytt med Pilbåge");
+  ok(UNIT_TYPES.archer.range === 2 && UNIT_TYPES.archer.rangedStrength === 2 && UNIT_TYPES.archer.strength === 1, "bågskyttens värden");
 }
 console.log(`distans: ${games} spel, ${checks} kontroller, bad ${bad}`);
 if (games < 10) { console.log("för få spel"); bad++; }

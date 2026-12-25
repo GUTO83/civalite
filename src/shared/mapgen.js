@@ -15,7 +15,6 @@ import { RESOURCES } from "./resources.js";
 
 export const MAP_VERSION = 6;   // 2: floder, 3: rektangel som går runt öster–väster, 4: kustvatten, 5: öken, 6: mer variation
 // Terrängtyperna finns i terrain.js
-export const TERRAINS = Object.keys(TERRAIN);
 export { isPassable };
 
 // Storlekar: bredd och höjd i rutor. Kartan går runt öster–väster; norr och söder tar slut.

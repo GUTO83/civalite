@@ -1,4 +1,4 @@
-import { createGame, reachableTiles, applyMove, endTurn, playerView, visibleTiles, tileMoveCost } from "../src/shared/game.js";
+import { createGame, reachableTiles, applyMove, endTurn, playerView, visibleTiles } from "../src/shared/game.js";
 import { gridOf } from "../src/shared/grid.js";
 // 1. Förflyttning och synfält över sömmen på en karta som bara är fält
 const W = 12, H = 8;

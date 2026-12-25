@@ -1,7 +1,7 @@
 // När det som håller en resurs försvinner blir anspråket ledigt direkt (Gustafs önskemål 2026-12-18): enheter som upplöses,
 // stupar eller går under, utrustning, murar som ersätts, fästningar och broar som förstörs, byggen och arbeten som avbryts.
 import assert from "node:assert/strict";
-import { createGame, foundCity, endTurn, cityTerritory, cityResourceBalance, cityClaims, disbandUnit, cancelWork, setCityBuild, captureCity } from "../src/shared/game.js";
+import { createGame, foundCity, endTurn, cityTerritory, cityResourceBalance, cityClaims, disbandUnit, cancelWork, setCityBuild } from "../src/shared/game.js";
 import { applyAttack, attackProblem } from "../src/shared/combat.js";
 import { gridOf } from "../src/shared/grid.js";
 import { isPassable } from "../src/shared/terrain.js";

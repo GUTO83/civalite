@@ -1,5 +1,5 @@
-// Hamnens sida (Gustafs önskemål 2026-12-19): regelversion 54 – när hamnen står klar väljer ägaren vilken landruta intill den,
-// inom den egna gränsen, som bryggan går ut från. Version 53: den första landgrannen, utan val.
+// Hamnens sida (Gustafs önskemål 2026-12-19): när hamnen står klar väljer ägaren vilken landruta intill den,
+// inom den egna gränsen, som bryggan går ut från.
 import { createGame, foundCity, endTurn, cityTerritory, harborShore, harborShores, chooseHarborShore, playerView } from "../src/shared/game.js";
 import { gridOf } from "../src/shared/grid.js";
 let bad = 0, cases = 0, seen = 0;
@@ -12,15 +12,12 @@ for (let seed = 1; seed < 300 && cases < 5; seed++) {
   const coast = cityTerritory(st.map, city).find(i => st.map.terrain[i] === "coast" && harborShores(st, i, 0).size >= 2);
   if (coast === undefined) continue;
   cases++;
-  const build = rv => {
+  const build = () => {
     const worker = { id: 600, owner: 0, type: "worker", ...g.coord(coast), mp: 0, hp: 10, work: { tile: coast, harbor: true, left: 1, city: city.id } };
-    return endTurn({ ...st, rulesVersion: rv, currentSeat: 1, units: [...st.units, worker] }, 1).state;
+    return endTurn({ ...st, currentSeat: 1, units: [...st.units, worker] }, 1).state;
   };
-  const old = build(53);
-  ok(old.harbors[coast] && !old.harbors[coast].pick && old.harbors[coast].shore == null, "v53 ändrad");
-  ok(harborShore(old, coast) === harborShore(old.map, coast), "v53 annan sida");
-  const s = build(54), h = s.harbors[coast], shores = [...harborShores(s, coast)];
-  ok(h.pick && shores.includes(h.shore), "v54 inget val");
+  const s = build(), h = s.harbors[coast], shores = [...harborShores(s, coast)];
+  ok(h.pick && shores.includes(h.shore), "inget val");
   ok(playerView(s, 0).map.harbors[coast].pick === true, "valet syns inte för ägaren");
   const other = playerView({ ...s, explored: s.explored?.map(() => [...Array(g.count).keys()]) }, 1).map.harbors[coast];
   if (other) { seen++; ok(other.pick === true && other.city === undefined, "den andra spelaren ser hamnen före valet"); }

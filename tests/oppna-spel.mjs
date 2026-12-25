@@ -1,5 +1,5 @@
 // Öppnar spel i en riktig webbläsare (huvudlös Chrome), som efter en omladdning: spelvyn ska gå att visa (Gustafs beslut 2026-12-19,
-// efter felet i v0.618–0.642 som regeltesterna inte såg). Nya och äldre regler, med och utan mat och produktion på rutorna.
+// efter felet i v0.618–0.642 som regeltesterna inte såg). En liten och en stor karta, med och utan mat och produktion på rutorna.
 // Servern och Supabase ersätts av en attrapp. Behöver Chrome och playwright; three hämtas en gång med npm, i den version som index.html
 // använder. Saknas något skrivs "HOPPAR ÖVER", och kor-alla.sh säger till. SPELROT=/sökväg provar en annan kopia av spelet.
 import assert from "node:assert/strict";
@@ -48,8 +48,8 @@ const browser = await chromium.launch({ executablePath: chrome, args: ["--no-san
 const problems = [];
 let opened = 0;
 try {
-  for (const yields of ["1", "0"]) for (const first of ["ny", "gammal"]) {   // en ny sida per fall: det första spelet efter laddningen är det känsliga
-    const name = `mat/produktion ${yields === "1" ? "på" : "av"}, ${first} regelversion först`;
+  for (const yields of ["1", "0"]) for (const first of ["liten", "stor"]) {   // en ny sida per fall: det första spelet efter laddningen är det känsliga
+    const name = `mat/produktion ${yields === "1" ? "på" : "av"}, ${first} karta först`;
     const context = await browser.newContext({ viewport: { width: 390, height: 700 } });
     await context.route(u => u.hostname !== "127.0.0.1", r => r.abort());   // inget nät
     await context.addInitScript(v => localStorage.setItem("civalite-yields", v), yields);
@@ -60,16 +60,15 @@ try {
     const result = await page.evaluate(async first => {
       const G = await import("/src/shared/game.js"), V = await import("/src/client/gameview.js");
       await V.prepareView();
-      const make = (code, rules, size) => {
+      const make = (code, size) => {
         const settings = { shape: "pangea", size, players: 2 };
         let st = G.createGame({ settings, seed: 7101 });
-        st = { ...st, rulesVersion: rules };
         st = G.foundCity(st, 0, st.units.find(u => u.owner === 0 && u.type === "settler").id).state;
         const players = [0, 1].map(seat => ({ seat, name: `P${seat}`, color: seat }));
         return { game: { code, status: "active", currentSeat: 0, players, settings }, seat: 0, view: G.playerView(st, 0), seen: null };
       };
-      const games = [make("AAAA", G.RULES_VERSION, "small"), make("BBBB", 54, "large")];
-      if (first === "gammal") games.reverse();
+      const games = [make("AAAA", "small"), make("BBBB", "large")];
+      if (first === "stor") games.reverse();
       const errors = [];
       let opened = 0;
       const attempt = (what, run) => { try { run(); opened++; } catch (e) { errors.push(`${what}: ${e.message}`); } };

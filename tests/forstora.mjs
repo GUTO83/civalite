@@ -4,8 +4,8 @@
 import { applyAttack } from "../src/shared/combat.js";
 import { createGame, endTurn, pillage, pillageProblem, pillageRelationRisks, relationBetween, cityTerritory, playerView, replayFor,
   cityResourceBalance, improveProblem } from "../src/shared/game.js";
-import { START_TECHS } from "../src/shared/techs.js";
 import { gridOf } from "../src/shared/grid.js";
+const KNOWN = ["earlytools", "woodworking"];   // teknologierna i proven: med Träarbete syns trä
 
 let cases = 0, checks = 0, bad = 0, attacks = 0, stopped = 0;
 const ok = (c, why) => { checks++; if (!c) { bad++; console.log("FEL:", why); } };
@@ -24,7 +24,7 @@ for (let g = 0; g < 40 && cases < 15; g++) {
   const res = { ...(base.map.resources ?? {}), [inT]: "wheat", [outT]: "wheat" };
   const st = { ...base, map: { ...base.map, resources: res }, cities: [city], currentSeat: 0, relations: {}, met: [[], []],
     improvements: { [inT]: "wheat", [outT]: "wheat" }, improvedFor: { [inT]: 1, [outT]: 1 },
-    techs: [[...START_TECHS, "agriculture"], [...START_TECHS, "agriculture"]] };   // vete syns med Jordbruk
+    techs: [[...KNOWN, "agriculture"], [...KNOWN, "agriculture"]] };   // vete syns med Jordbruk
   const at = i => ({ id: 9, owner: 0, type: "warrior", ...grid.coord(i), mp: 2, hp: 10 });
   const worker = i => ({ ...at(i), type: "worker" });
   ok(pillageProblem({ ...st, units: [worker(outT)] }, worker(outT)) != null, "arbetare kan inte förstöra");
@@ -44,7 +44,7 @@ for (let g = 0; g < 40 && cases < 15; g++) {
   const p1 = { state: e2.state };
   ok(!p1.state.improvements[outT] && p1.state.improvedFor[outT] == null, "förädlingen borta efter en runda");
   ok(!p1.state.units.find(u => u.id === 9)?.raze, "figuren bränner inte längre");
-  ok(cityResourceBalance(p1.state, city, [...START_TECHS, "agriculture"]).wheat?.total === 1, "ägarens boning förlorar resursen");
+  ok(cityResourceBalance(p1.state, city, [...KNOWN, "agriculture"]).wheat?.total === 1, "ägarens boning förlorar resursen");
   // det blev klart när ägaren (spelare 1) avslutade sin tur: ägaren får veta det av sitt eget turslut
   ok(replayFor([{ id: 5, seat: 1, ...e2.event }], 1).some(e => e.type === "pillaged" && e.resource === "wheat" && e.seat === 0), "ägaren får veta");
   ok(!replayFor([{ id: 5, seat: 1, ...e2.event }], 0).some(e => e.type === "pillaged"), "bara ägaren");
@@ -64,7 +64,7 @@ for (let g = 0; g < 40 && cases < 15; g++) {
   ok(p1.state.pillaged?.[outT] === 1 && p1.state.map.resources[outT] === "wheat", "ruiner, resursen kvar på rutan");
   ok(playerView({ ...p1.state, explored: [[...Array(grid.count).keys()], []] }, 0).map.pillaged?.[outT] === 1, "ruinerna syns");
   const w2 = { id: 11, owner: 1, type: "worker", ...grid.coord(outT), mp: 2, home: 1 };
-  ok(improveProblem({ ...p1.state, units: [w2] }, w2, "wheat", [...START_TECHS, "agriculture"]) == null, "kan förädlas igen");
+  ok(improveProblem({ ...p1.state, units: [w2] }, w2, "wheat", [...KNOWN, "agriculture"]) == null, "kan förädlas igen");
   // inom gränsen: krig; redan krig: oförändrat och ingen varning
   const s2 = { ...st, units: [at(inT)] };
   ok(relationBetween(pillage(s2, 0, 9).state, 0, 1) === "war", "inom gränsen: krig");

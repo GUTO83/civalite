@@ -1,12 +1,23 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-25, main på v0.909, regelversion 111. Pågående spel (UXAQ, RMNZ, WDSP) lyfta till 111 (Gustaf 2026-12-25; inget av dem hade hamnar, så inget ändrades). Tidigare: WDSP på 107 (lyft från 97 i runda 46, senast från 103 i runda 57, Gustaf 2026-12-25), RMNZ på 107 (lyft från 97 i runda 7) och UXAQ på 107 (lyft från 92 i runda 59, båda Gustaf 2026-12-25); KBDT raderat samma dag. TPQR raderat 2026-12-22 och 2FPR
+Senast: 2026-12-25, main på v0.910, regelversion 111. Pågående spel (UXAQ, RMNZ, WDSP) lyfta till 111 (Gustaf 2026-12-25; inget av dem hade hamnar, så inget ändrades). Tidigare: WDSP på 107 (lyft från 97 i runda 46, senast från 103 i runda 57, Gustaf 2026-12-25), RMNZ på 107 (lyft från 97 i runda 7) och UXAQ på 107 (lyft från 92 i runda 59, båda Gustaf 2026-12-25); KBDT raderat samma dag. TPQR raderat 2026-12-22 och 2FPR
 2026-12-21 (Gustafs beslut).
 
 ## Börja här (överlämnat 2026-12-25)
 Läs bara det här avsnittet; resten av filen är historik, sök i den (grep) vid behov. All kod ligger på main. Inget är påbörjat eller halvfärdigt.
 
-**Senaste chatten** (v0.903–0.909, 2026-12-25)
+**Städning av koden** (påbörjad 2026-12-25; Gustaf vill ha regler i tabeller och moduler, inte hårdkodat). Ett steg i taget, en version per steg:
+1. Klart i v0.910: koden för regelversion 1–110 är borttagen, 111 är grunden (docs/beslut/regelversioner.md). `rulesAtLeast`, `rules` (enheter, byggnader, civunits.js) och
+   `fromRules` (techs.js) finns kvar för nya versioner. Funktionerna tar inte längre `rules` som parameter, utom de i techs.js. Testerna prövar bara de nuvarande reglerna.
+   Jämfört med koden före: de tre spelen, datorspelade partier och slumpade drag gav samma resultat, och fönstren samma texter. Enda skillnaden: galärens anfall (strid.md).
+2. Nästa, inte påbörjat: enheternas förmågor till tabellen `UNIT_TYPES`: spjutmannens +50 % mot häst (`antiHorse`), krigarens +25 % mot spjutmän (`antiSpear`), +1 i tidiga
+   antiken (`ERA_STRONG`) och "Bara en arbetare kan …" (fem ställen).
+3. Dela upp game.js i moduler (boningar, handel, arbetare, forskning, relationer, förflyttning) och slå ihop koden som förstör broar, fästningar och hamnar.
+4. De största funktionerna i grafiken (`buildTerrain`, `renderCityWindow`): först när vi ändå ändrar där.
+- Hopliten har kvar 7 i styrka: Gustaf tänkte på 6 men ångrade sig, eftersom den då blir lika stark som andras spjutmän med koppar.
+- `deno check` ger ett typfel om `third` i `applyDiplomacy` (index.ts); det fanns före städningen och stör inte driften.
+
+**Förra chatten** (v0.903–0.909, 2026-12-25)
 - Knapparna i enhetens ruta har symboler i stället för text (v0.907, granssnitt.md; `symBtn` i gameview.js, symbolerna i actionicons.js). Gustaf testar förslag C (färgade på
   mörkt); A, B och D är samma symboler i andra färger. Infosymbolens ruta börjar med vad knappen gör. "Återkalla" har kvar texten.
 - Uppgraderingarna visar det enheten får med dubbla guldvinklar uppåt, spjut och sköld för spjutmannen (v0.908, Gustafs val).

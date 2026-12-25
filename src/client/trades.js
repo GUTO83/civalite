@@ -1,5 +1,5 @@
 // Handeln på jordgloben (Gustafs val 2026-12-24; ersatte handelsöversikten): linjerna, och boningarnas resurser på etiketterna.
-// Bara i spel med handel (regelversion 94). Ritas i globewindow.js
+// Bara i spel med handel. Ritas i globewindow.js
 import { cityTrades, cityResourceBalance } from "../shared/game.js";
 
 // Handeln samlad per avsändare och mottagare: { from, to, goods: [{ resource, n, state }], state }; state "on" | "new" | "stuck"

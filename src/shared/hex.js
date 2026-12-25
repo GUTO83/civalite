@@ -9,7 +9,6 @@ export const key = (q, r) => q + "," + r;
 export const hexDist = (a, b) =>
   (Math.abs(a.q - b.q) + Math.abs(a.r - b.r) + Math.abs(a.q + a.r - b.q - b.r)) / 2;
 
-export const neighborCoords = (q, r) => DIRS.map(([dq, dr]) => ({ q: q + dq, r: r + dr }));
 
 // Alla rutor inom radien, i en fast ordning. Kartans terräng lagras i den här ordningen.
 export function hexesInRadius(radius) {

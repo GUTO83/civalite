@@ -4,10 +4,10 @@
 //               som byggs och boningens resurser som ikoner (förädlade rutor)
 //   Produktion: pågående bygge med förlopp, och valen med hur lång tid de tar
 //   Resurser:   vad boningen har
-//   Handel:     resurser till och från andra egna boningar (regelversion 94)
+//   Handel:     resurser till och från andra egna boningar
 // Fönstret ritas om från grunden varje gång (render); gameview.js håller reda på läget.
-import { buildCost, unitName, SWITCH_RULES, cityAfterSwitch, TRADE_START_RULES, FREE_BONUS_RULES, localResources, TRADE_RULES, cityTrades, tradableResources, tradeProblem, endTradeProblem, UNIT_CAP_RULES, maxUnits, cityUnits, unitRoomProblem, buildingUnits, buildWaitsForRoom, buildIcon, onlyRests, unitHp, maxHp, cityResearch, PROJECTS, cityHarbor, BRIDGE_KINDS, BUILDABLE, BUILDINGS, BUILDING_LIST, PROJECT_LIST, isProject, buildInfo, cityClaims, EQUIPMENT, UNIT_TYPES, buildProblem, cityYields, cityFood, citySize, buildTurnsLeft, cityTiles, unitUpkeep, foundedUpkeep, FOUNDED_FOOD, UNIT_FOOD, FOOD_PER_SIZE, isCapital,
-  growthNeeded, growthOutlook, shrinkRounds, storeMax, buildExists, cityResourceBalance, bonusResources, buildResourceProblem, buildWaitsFor, resourceEffects, withoutBuildClaim, REPAIRS, wallWaits, wallWaitText, REPAIR_STEP_RULES, repairLeft, repairOf, wallOf, wallHp, wallMax, wallStrength, WALL_RULES, BUREAUCRACY, BUREAUCRACY_FLOOR, bureaucracyPer, bureaucracyFoodFloor, HARBOR_LINK_RULES, STORE_MAX, STORE_BIG, CITY_FOOD_RULES, foodSources, productionSources } from "../shared/game.js";
+import { buildCost, unitName, cityAfterSwitch, cityTrades, tradableResources, tradeProblem, endTradeProblem, maxUnits, cityUnits, unitRoomProblem, buildingUnits, buildWaitsForRoom, buildIcon, onlyRests, unitHp, maxHp, cityResearch, PROJECTS, cityHarbor, BRIDGE_KINDS, BUILDABLE, BUILDINGS, BUILDING_LIST, PROJECT_LIST, isProject, buildInfo, cityClaims, EQUIPMENT, UNIT_TYPES, buildProblem, cityYields, cityFood, citySize, buildTurnsLeft, cityTiles, FOOD_PER_SIZE, isCapital,
+  growthNeeded, growthOutlook, shrinkRounds, storeMax, buildExists, cityResourceBalance, bonusResources, buildResourceProblem, buildWaitsFor, resourceEffects, withoutBuildClaim, REPAIRS, wallWaits, WALL_WAIT, repairLeft, repairOf, wallOf, wallHp, wallMax, wallStrength, BUREAUCRACY, BUREAUCRACY_FLOOR, BUREAUCRACY_OUTPUT, BUREAUCRACY_FOOD_FLOOR, STORE_MAX, STORE_BIG, foodSources, productionSources } from "../shared/game.js";
 import { resourceInfo } from "../shared/resources.js";
 import { buildingShort, UNIT_SHORT } from "./unitinfo.js";
 import { gridOf } from "../shared/grid.js";
@@ -51,7 +51,6 @@ function el(tag, cls = "", text = "") {
 const icon = kind => { const s = el("span", `ico ${kind}`); s.innerHTML = ICONS[kind]; return s; };
 // "12 [ax]" – ett tal med sin symbol
 const amount = (kind, n) => { const s = el("span", "amount"); s.append(icon(kind), el("b", "", num(n))); return s; };
-const whenText = n => (n == null ? "ingen produktion" : n === 1 ? "klar när din nästa tur börjar" : `klar om ${n} rundor`);
 
 /**
  * @param {HTMLElement} root  fönstrets element
@@ -60,9 +59,7 @@ const whenText = n => (n == null ? "ingen produktion" : n === 1 ? "klar när din
  *   units: spelarens enheter (för resurser som de tagit i anspråk)
  */
 export function renderCityWindow(root, o) {
-  const { city, map, speed, myTurn } = o;
-  const trading = (o.rulesVersion ?? 1) >= TRADE_RULES;   // handel (regelversion 94)
-  const tab = o.tab === "trade" && !trading ? "overview" : o.tab;
+  const { city, map, speed, myTurn, tab } = o;
   const box = el("div", "cw-box");
   box.setAttribute("role", "dialog");
   box.setAttribute("aria-label", city.name);
@@ -127,7 +124,7 @@ export function renderCityWindow(root, o) {
   // Flikar
   const tabs = el("div", "cw-tabs");
   tabs.setAttribute("role", "tablist");
-  for (const [id, label] of [["overview", "Översikt"], ["food", "Mat"], ["units", "Enheter"], ["production", "Produktion"], ["research", "Forskning"], ["resources", "Resurser"], ...(trading ? [["trade", "Handel"]] : [])]) {
+  for (const [id, label] of [["overview", "Översikt"], ["food", "Mat"], ["units", "Enheter"], ["production", "Produktion"], ["research", "Forskning"], ["resources", "Resurser"], ["trade", "Handel"]]) {
     // symbolen i stället för namnet (Gustafs önskemål 2026-12-23)
     const b = el("button", id === tab ? "on" : "");
     b.dataset.tab = id;
@@ -146,9 +143,9 @@ export function renderCityWindow(root, o) {
   // önskemål 2026-12-06: rättat, förut räknades den i båda fönstren)
   // world som i vyn, för reglerna i game.js
   const world = { map, units: o.units ?? [], cities: o.cities, rulesVersion: o.rulesVersion, links: o.links }, techs = o.techs ?? [];
-  const res = bonusResources(world, city, techs);   // vilt och vete ger mat; det som ger produktion ska ha en ledig (regelversion 96)
-  const loose = o.loose?.length ?? 0;   // boningar utan förbindelse med sätet: byråkratin (regelversion 56)
-  const y = cityYields(map, city, speed, res, o.blocked, o.rulesVersion ?? 1, loose);
+  const res = bonusResources(world, city, techs);   // vilt och vete ger mat; det som ger produktion ska ha en ledig
+  const loose = o.loose?.length ?? 0;   // boningar utan förbindelse med sätet: byråkratin
+  const y = cityYields(map, city, speed, res, o.blocked, loose);
   // rutor där en fiende i krig står ger inget (Gustafs önskemål 2026-12-06)
   const occupied = o.blocked ? cityTiles(map, city).filter(i => o.blocked.has(i)).length : 0;
   if (occupied) body.append(el("div", "cw-warn", `${occupied === 1 ? "En ruta" : `${occupied} rutor`} med fiender i krig ger ingen mat eller produktion.`));
@@ -177,17 +174,17 @@ export function renderCityWindow(root, o) {
   };
   const resourceHead = () => { const h = el("div", "cw-sub cw-reshead"); h.append(icon("resources"), el("span", "", "Resurser")); return h; };
   const homeUnits = cityUnits(o.units, city);   // boningens enheter
-  // regelversion 93: antal/högsta antal (Gustafs önskemål 2026-12-23), rött om boningen har fler än den kan hålla
-  const unitCap = (o.rulesVersion ?? 1) >= UNIT_CAP_RULES ? maxUnits(city) : null;
+  // antal/högsta antal (Gustafs önskemål 2026-12-23), rött om boningen har fler än den kan hålla
+  const unitCap = maxUnits(city);
   const unitCount = () => {
     const n = el("span", unitCap != null && homeUnits.length > unitCap ? "cw-lack" : "", unitCap != null ? `${homeUnits.length}/${unitCap}` : String(homeUnits.length));
     if (unitCap != null) n.title = `${homeUnits.length} av högst ${unitCap} enheter`;
     return n;
   };
   const stock = city.production ?? 0;
-  const science = cityResearch(city, speed, loose, o.rulesVersion ?? 1);   // boningens del av forskningen
+  const science = cityResearch(city, speed, loose);   // boningens del av forskningen
   // handelsvägarna till och från boningen (Gustafs önskemål 2026-12-23)
-  const trades = trading ? cityTrades(world, city, techs) : [];
+  const trades = cityTrades(world, city, techs);
   // "varav" i Mat och Produktion: en rad per del. parts: [[text, klass?]]. En resurs från en annan boning har avsändaren inom parentes
   const resourceFrom = x => `${(resourceInfo(x.resource)?.name ?? x.resource).toLowerCase()}${x.from != null ? ` (${(o.cities ?? []).find(c => c.id === x.from)?.name ?? "handel"})` : ""}`;
   const fromRows = parts => {
@@ -287,7 +284,7 @@ export function renderCityWindow(root, o) {
       side.append(button("cw-step", "−", !r || n <= 1, () => again({ n: n - 1 }), "En mindre"), el("b", "cw-sent", String(n)), button("cw-step", "+", !r || n >= can[r], () => again({ n: n + 1 }), "En till"));
       amountRow.append(title(3, "Hur många?"), side);
       const go = button("cw-tradego", to && r ? `Skicka ${n} ${resLabel(r).toLowerCase()} till ${to.name}` : "Välj vart och vad", !to || !r, () => { tradeUi = { city: city.id }; send(city.id, to.id, r, false, n); });
-      form.append(amountRow, go, el("div", "cw-hint", `${(o.rulesVersion ?? 1) >= TRADE_START_RULES ? "Det tar en runda att sätta igång. " : ""}Det som skickas är i anspråk här.${(o.rulesVersion ?? 1) >= FREE_BONUS_RULES ? " Är ingen ledig kvar ger resursen ingen produktionsbonus här." : ""}`),
+      form.append(amountRow, go, el("div", "cw-hint", "Det tar en runda att sätta igång. Det som skickas är i anspråk här. Är ingen ledig kvar ger resursen ingen produktionsbonus här."),
         button("cw-stop", "Avbryt", false, () => redraw({})));
       body.append(el("div", "cw-sub", "Ny handelsväg"), form);
     } else {
@@ -297,7 +294,7 @@ export function renderCityWindow(root, o) {
     if (!myTurn) body.append(el("div", "cw-hint", "Du kan ändra handeln när det är din tur."));
   } else if (tab === "resources") {
     body.append(resourceHead(), resourceGrid());
-    // skickat till andra boningar (regelversion 94): räknas som i anspråk, ändras i fliken Handel
+    // skickat till andra boningar: räknas som i anspråk, ändras i fliken Handel
     const away = new Map();
     for (const t of trades) if (t.taken && t.from === city.id) { const k = `${t.to} ${t.resource}`; away.set(k, { ...t, n: (away.get(k)?.n ?? 0) + 1 }); }
     if (away.size) {
@@ -393,7 +390,7 @@ export function renderCityWindow(root, o) {
     perRow.append(perTitle, el("span", "", `${num(y.production)} per runda`));
     per.append(perRow);
     // varav: storlek, byggnader och resurser, en rad var (Gustafs önskemål 2026-12-24), och det byråkratin drar
-    const prodFrom = productionSources(city, res, trades, o.rulesVersion ?? 1).map(x => [`+${num(x.production)} från ${{ size: "storlek", building: BUILDINGS[x.building]?.name.toLowerCase() }[x.kind] ?? resourceFrom(x)}`]);
+    const prodFrom = productionSources(city, res, trades).map(x => [`+${num(x.production)} från ${{ size: "storlek", building: BUILDINGS[x.building]?.name.toLowerCase() }[x.kind] ?? resourceFrom(x)}`]);
     if (y.bureaucracy) prodFrom.push([`−${num(y.bureaucracy)} byråkrati`, "cw-lack"]);
     if (prodFrom.length) per.append(fromRows(prodFrom));
     body.append(per);
@@ -410,15 +407,15 @@ export function renderCityWindow(root, o) {
         now.append(stop);
       }
     } else if (city.build) {
-      const cost = buildCost(city.build, o.rulesVersion ?? 1);
-      const steps = REPAIRS[city.build] && (o.rulesVersion ?? 1) >= REPAIR_STEP_RULES;   // muren lagas drag för drag: visa dess hälsa
+      const cost = buildCost(city.build);
+      const steps = REPAIRS[city.build];   // muren lagas drag för drag: visa dess hälsa
       // saknas resursen blir bygget inte klart: säg det i stället för att visa rundor (Gustafs beslut 2026-12-22)
       const waitsFor = buildWaitsFor({ map, units: o.units ?? [], cities: o.cities }, city, o.techs ?? []);
-      const noRoom = !waitsFor && buildWaitsForRoom(o, city);   // full boning (regelversion 93)
+      const noRoom = !waitsFor && buildWaitsForRoom(o, city);   // full boning
       const resName = waitsFor ? (resourceInfo(waitsFor)?.name ?? waitsFor).toLowerCase() : "";
       const top = el("div", "cw-row");
       top.append(el("b", "", REPAIRS[city.build]?.doing ?? `Bygger ${buildInfo(city.build).name.toLowerCase()}`),
-        waitsFor ? el("span", "cw-lack", `Väntar på 1 ${resName}`) : noRoom ? el("span", "cw-lack", "Väntar på plats") : watch(buildTurnsLeft(map, city, speed, o.blocked, res, o.rulesVersion ?? 1, loose)));
+        waitsFor ? el("span", "cw-lack", `Väntar på 1 ${resName}`) : noRoom ? el("span", "cw-lack", "Väntar på plats") : watch(buildTurnsLeft(map, city, speed, o.blocked, res, loose)));
       const bar = el("div", "cw-bar");
       const fill = el("i");
       fill.style.width = `${Math.min(100, (steps ? wallHp(city) / wallMax(city) : stock / cost) * 100)}%`;
@@ -451,7 +448,7 @@ export function renderCityWindow(root, o) {
       for (const type of types.filter(t => !buildProblem(t, o.techs ?? [], o) && !noHarbor(t))) {   // o.rulesVersion: spelets regelversion
         const info = buildInfo(type);
         const lack = city.build === type ? null : buildResourceProblem(type, balance);   // saknar en resurs
-        const waits = city.build !== type && wallWaits(city, type, o.rulesVersion ?? 1);   // nyss anfallen: inget arbete på muren
+        const waits = city.build !== type && wallWaits(city, type);   // nyss anfallen: inget arbete på muren
         const full = city.build !== type && UNIT_TYPES[type] && !!unitRoomProblem(o, city);   // ingen plats för fler enheter
         const row = el("button", "cw-choice" + (city.build === type ? " on" : "") + (lack || waits || full ? " locked" : ""));
         row.type = "button";
@@ -460,10 +457,10 @@ export function renderCityWindow(root, o) {
         name.append(el("span", "", info.name));
         if (building && !REPAIRS[type]) name.append(el("small", "", buildingShort(building, o, city.owner)));   // vad byggnaden ger (Gustafs önskemål 2026-12-23)
         else if (UNIT_SHORT[type]) name.append(el("small", "", UNIT_SHORT[type]));   // vad enheten är till för (Gustafs önskemål 2026-12-25)
-        // resursen bygget tar i anspråk kan ta bort dess bonus (regelversion 96)
+        // resursen bygget tar i anspråk kan ta bort dess bonus
         const after = bonusResources(world, { ...withoutBuildClaim(city), ...(info.needs ? { buildClaim: info.needs } : {}) }, techs);
-        const then = cityAfterSwitch(city, type, o.rulesVersion ?? 1);   // produktionen som bygget får om man väljer det
-        const turns = buildTurnsLeft(map, then, speed, o.blocked, after, o.rulesVersion ?? 1, loose);
+        const then = cityAfterSwitch(city, type);   // produktionen som bygget får om man väljer det
+        const turns = buildTurnsLeft(map, then, speed, o.blocked, after, loose);
         const meta = el("span", "cw-meta");
         const needs = info.needs;
         // rundor som ett fickur (Gustafs beslut 2026-12-03); kostnaden i produktion visas inte, den syns i tiden (Gustafs önskemål 2026-12-25)
@@ -499,19 +496,19 @@ export function renderCityWindow(root, o) {
     body.append(el("div", "cw-sub", "Byggnader"));
     const buildings = BUILDING_LIST.filter(b => !(city.buildings ?? []).includes(b) && buildExists(b, o));   // o.rulesVersion: spelets regelversion
     const canBuild = buildings.filter(b => !buildProblem(b, o.techs ?? [], o));
-    // en skadad mur: reparation, som att bygga den på nytt men utan ny resurs (regelversion 60, Gustafs beslut 2026-12-19)
-    const repair = (o.rulesVersion ?? 1) >= WALL_RULES ? repairOf(city) : null;
+    // en skadad mur: reparation, som att bygga den på nytt men utan ny resurs (Gustafs beslut 2026-12-19)
+    const repair = repairOf(city);
     if (repair) {
       body.append(choices([repair]));
-      if (city.wallHit) body.append(el("div", "cw-hint", wallWaits(city, city.build, o.rulesVersion ?? 1)
+      if (city.wallHit) body.append(el("div", "cw-hint", wallWaits(city, city.build)
         ? (city.build === repair ? "Muren har nyss anfallits: reparationen står still den här rundan." : "Boningen har nyss anfallits: bygget av muren står still den här rundan.")
-        : `${wallWaitText(o.rulesVersion ?? 1)}.`));
+        : `${WALL_WAIT}.`));
     }
-    // ingen mur alls: efter ett anfall går det inte att börja bygga en (regelversion 75)
-    const blockedWall = !repair && city.wallHit && canBuild.some(b => city.build !== b && wallWaits(city, b, o.rulesVersion ?? 1));
+    // ingen mur alls: efter ett anfall går det inte att börja bygga en
+    const blockedWall = !repair && city.wallHit && canBuild.some(b => city.build !== b && wallWaits(city, b));
     body.append(canBuild.length ? choices(canBuild) : el("div", "cw-hint", buildings.length ? "Fler byggnader kräver teknologier du inte har än."
       : "Boningen har alla byggnader som finns än."));
-    if (blockedWall) body.append(el("div", "cw-hint", city.build && wallWaits(city, city.build, o.rulesVersion ?? 1) ? "Boningen har nyss anfallits: bygget av muren står still den här rundan." : `${wallWaitText(o.rulesVersion ?? 1)}.`));
+    if (blockedWall) body.append(el("div", "cw-hint", city.build && wallWaits(city, city.build) ? "Boningen har nyss anfallits: bygget av muren står still den här rundan." : `${WALL_WAIT}.`));
     // projekt: blir aldrig klara, ger något varje runda tills man byter (Gustafs önskemål 2026-12-13)
     body.append(el("div", "cw-sub", "Projekt"));
     const projects = el("div", "cw-choices");
@@ -528,20 +525,15 @@ export function renderCityWindow(root, o) {
     }
     body.append(projects, el("div", "cw-hint", "Ett projekt pågår tills du byter; under tiden sparas ingen produktion."));
     if (!myTurn) body.append(el("div", "cw-hint", "Du kan välja vad den ska bygga när det är din tur."));
-    // regelversion 7: ingen överproduktion (Gustafs önskemål 2026-12-11)
-    body.append(el("div", "cw-hint", (o.rulesVersion ?? 1) >= 7 ? "När något är klart börjar produktionen om från 0."
-      : "Det som blir över när något är klart sparas till nästa bygge."));
+    // ingen överproduktion (Gustafs önskemål 2026-12-11)
+    body.append(el("div", "cw-hint", "När något är klart börjar produktionen om från 0."));
     // byta eller avbryta ett pågående bygge nollställer produktionen (Gustafs beslut 2026-12-05)
-    if (city.build) body.append(el("div", "cw-hint", (o.rulesVersion ?? 1) >= SWITCH_RULES ? "Byter du bygge försvinner hälften av produktionen. Resten ligger kvar på bygget."
-      : "Byter du bygge går produktionen förlorad och det nya börjar från noll."));
+    if (city.build) body.append(el("div", "cw-hint", "Byter du bygge försvinner hälften av produktionen. Resten ligger kvar på bygget."));
   } else {
     // Översikt, och Mat med förråd och tillväxt (Gustafs önskemål 2026-12-21: Mat egen flik; i Översikt bara stapeln)
     const full = tab === "food";
     // Mat: hela stapeln är det som produceras, den röda delen det som äts, resten överskottet
-    const unitFood = unitUpkeep(o.units, city, o.rulesVersion ?? 1);   // enheterna kostar 1 mat var (Gustafs beslut 2026-12-06)
-    const daughterFood = foundedUpkeep(o.cities, city, o.rulesVersion ?? 1);   // regelversion 28: 2 mat per boning dess bosättare anlagt
-    const upkeep = unitFood + daughterFood;
-    const food = cityFood(map, city, speed, res, o.blocked, upkeep, loose, o.rulesVersion ?? 1);
+    const food = cityFood(map, city, speed, res, o.blocked, loose);
     // I Översikt: med muspekaren över en rad lyser symbolen för dess flik och ett klick öppnar den (Gustafs önskemål 2026-12-23)
     const hint = (id, cls) => {
       const row = el("div", cls), light = on => tabs.querySelector(`[data-tab=${id}]`)?.classList.toggle("lit", on);
@@ -557,7 +549,7 @@ export function renderCityWindow(root, o) {
     title.append(icon("food"), el("span", "", "Mat"));
     top.append(title, el("span", "", `${num(food.produced)} per runda`));
     // varav: all mat utöver rutornas (färskvatten, byggnader, resurser med avsändaren för det som skickats hit, och projektet Samla mat)
-    const extra = foodSources(map, city, res, trades, o.rulesVersion ?? 1).map(x => [`+${num(x.food)} från ${{ water: "färskvatten", building: "större förråd", project: PROJECTS[city.build]?.name }[x.kind] ?? resourceFrom(x)}`]);
+    const extra = foodSources(map, city, res, trades).map(x => [`+${num(x.food)} från ${{ water: "färskvatten", building: "större förråd", project: PROJECTS[city.build]?.name }[x.kind] ?? resourceFrom(x)}`]);
     const extraRow = extra.length ? fromRows(extra) : null;
     const bar = el("div", "cw-foodbar");
     const total = Math.max(food.produced, food.eaten, 1);
@@ -569,52 +561,46 @@ export function renderCityWindow(root, o) {
     if (food.surplus < 0) { const lack = el("i", "lack"); lack.style.width = `${(-food.surplus / total) * 100}%`; bar.append(lack); }
     const legend = el("div", "cw-row cw-muted");
     // infosymbol: vad som äter maten och vad man kan göra åt det (Gustafs önskemål 2026-12-15); bara i fliken Mat (2026-12-23)
-    const eatenText = el("span", "cw-eaten", `Konsumtion: ${num(food.eaten)}${full && (upkeep || food.bureaucracy) ? ` (varav ${[unitFood ? `enheter ${num(unitFood)}` : "", daughterFood ? `boningar ${num(daughterFood)}` : "", food.bureaucracy ? `byråkrati ${num(food.bureaucracy)}` : ""].filter(Boolean).join(", ")})` : ""} `);
+    const eatenText = el("span", "cw-eaten", `Konsumtion: ${num(food.eaten)}${full && food.bureaucracy ? ` (varav byråkrati ${num(food.bureaucracy)})` : ""} `);
     if (full) {
       const dot = el("button", "infodot", "i");
       dot.type = "button";
       dot.setAttribute("aria-label", "Vad som äter maten");
-      dot.addEventListener("click", e => { e.stopPropagation(); o.onInfo?.(dot, consumptionText(city, o, unitFood, daughterFood, food.bureaucracy)); });
+      dot.addEventListener("click", e => { e.stopPropagation(); o.onInfo?.(dot, consumptionText(city, o, food.bureaucracy)); });
       eatenText.append(dot);
     }
     // i Översikt: när boningen växer eller minskar, med förrådet inräknat (Gustafs önskemål 2026-12-23); i Mat står det för sig
-    const next = food.surplus < 0 ? shrinkRounds(city, food.surplus) : food.surplus > 0 ? growthOutlook(map, city, speed, res, o.blocked, upkeep, loose, o.rulesVersion ?? 1).rounds : null;
+    const next = food.surplus < 0 ? shrinkRounds(city, food.surplus) : food.surplus > 0 ? growthOutlook(map, city, speed, res, o.blocked, loose).rounds : null;
     const left = el("span", food.surplus < 0 ? "cw-lack" : "cw-surplus", food.surplus < 0 ? `−${num(-food.surplus)} underskott` : `+${num(food.surplus)} överskott`);
     legend.append(eatenText, left);
     if (!full && next != null) {
       legend.classList.add("cw-foodnext");
       left.append(el("small", "", `${food.surplus < 0 ? "Minskar" : "Växer"} om ${next} ${next === 1 ? "runda" : "rundor"}`));
     }
-    // Tillväxt: överskottet samlas tills det når gränsen för nästa storlek (regelversion 5: när förrådet är fullt)
+    // Tillväxt: överskottet samlas tills det når gränsen för nästa storlek, när förrådet är fullt
     const size = citySize(city), need = growthNeeded(size), stored = city.food ?? 0;
-    const out = growthOutlook(map, city, speed, res, o.blocked, upkeep, loose, o.rulesVersion ?? 1);
+    const out = growthOutlook(map, city, speed, res, o.blocked, loose);
     const growRow = el("div", "cw-row");
     growRow.append(el("span", "", `Tillväxt till storlek ${size + 1}`), el("span", "cw-muted", `${num(stored)} av ${need}`));
     const growBar = el("div", "cw-bar grow");
     const growFill = el("i");
     growFill.style.width = `${Math.min(100, (stored / need) * 100)}%`;
     growBar.append(growFill);
-    // matförrådet (regelversion 5, Gustafs önskemål 2026-12-10): fylls före tillväxten och tas av vid brist
-    const storeParts = [];
-    if (city.store != null) {
-      const storeRow = el("div", "cw-row");
-      storeRow.append(el("span", "", "Förråd"), el("span", "cw-muted", `${num(city.store)} av ${storeMax(city)}`));
-      const storeBar = el("div", "cw-bar grow");
-      const storeFill = el("i");
-      storeFill.style.width = `${Math.min(100, (city.store / storeMax(city)) * 100)}%`;
-      storeBar.append(storeFill);
-      storeParts.push(storeRow, storeBar);
-    }
-    const loss = out.unit ? "en enhet från boningen försvinner"
-      : unitCap != null && size > 1 && homeUnits.length > maxUnits({ ...city, size: size - 1 }) ? "boningen krymper och en slumpad enhet försvinner" : "boningen krymper";
+    // matförrådet (Gustafs önskemål 2026-12-10): fylls före tillväxten och tas av vid brist
+        const storeRow = el("div", "cw-row");
+    storeRow.append(el("span", "", "Förråd"), el("span", "cw-muted", `${num((city.store ?? 0))} av ${storeMax(city)}`));
+    const storeBar = el("div", "cw-bar grow");
+    const storeFill = el("i");
+    storeFill.style.width = `${Math.min(100, ((city.store ?? 0) / storeMax(city)) * 100)}%`;
+    storeBar.append(storeFill);
+    const loss = size > 1 && homeUnits.length > maxUnits({ ...city, size: size - 1 }) ? "boningen krymper och en slumpad enhet försvinner" : "boningen krymper";
     const growText = out.kind === "grow" ? (out.rounds === 1 ? "Växer när din nästa tur börjar" : `Växer om ${out.rounds} rundor`)
       : out.kind === "draw" ? `Brist på mat – förrådet räcker ${out.rounds === 1 ? "1 runda" : `${out.rounds} rundor`}, sedan en varningsrunda innan ${loss}`
       : out.kind === "starve" && out.rounds === 2 ? `Brist på mat och förrådet räcker inte – består bristen ${loss} om 2 rundor`
       : out.kind === "starve" ? `Brist på mat – ${loss} när din nästa tur börjar`
-      : out.kind === "shrink" ? (out.rounds === 1 ? "Krymper när din nästa tur börjar – maten räcker inte" : `Krymper om ${out.rounds} rundor – maten räcker inte`)
       : food.surplus < 0 ? "Maten räcker inte, men storlek 1 är minst" : "Står still – inget överskott";
     if (full) {
-      foodBox.append(top, ...(extraRow ? [extraRow] : []), bar, legend, ...storeParts, growRow, growBar, el("div", ["shrink", "starve", "draw"].includes(out.kind) ? "cw-lack" : "cw-muted", growText));
+      foodBox.append(top, ...(extraRow ? [extraRow] : []), bar, legend, storeRow, storeBar, growRow, growBar, el("div", ["starve", "draw"].includes(out.kind) ? "cw-lack" : "cw-muted", growText));
       body.append(foodBox);
     } else foodBox.append(top, bar, legend);
 
@@ -632,12 +618,12 @@ export function renderCityWindow(root, o) {
     sciTitle.append(icon("research"), el("span", "", "Forskning"));
     sciRow.append(sciTitle, el("span", "", `${num(science.total)} per runda`));
     facts.append(sciRow);
-    if ((o.rulesVersion ?? 1) >= WALL_RULES && wallOf(city)) {   // murens hälsa och styrka
+    if (wallOf(city)) {   // murens hälsa och styrka
       const row = el("div", "cw-row"), hp = wallHp(city);
       row.append(el("span", "", BUILDINGS[wallOf(city)].name), el("span", hp ? "" : "cw-lack", hp ? `Hälsa ${hp} av ${wallMax(city)} · styrka ${wallStrength(o, city)}` : "Nedslagen"));
       facts.append(row);
     }
-    // Förbindelsen med sätet (regelversion 56); i sätet: hur många boningar som saknar den. Överst (Gustafs önskemål 2026-12-21)
+    // Förbindelsen med sätet; i sätet: hur många boningar som saknar den. Överst (Gustafs önskemål 2026-12-21)
     const link = el("div", "cw-facts");
     if (!full && o.loose && own.length > 1) {
       const row = el("div", "cw-row"), off = o.loose.includes(city.id), capital = isCapital(own, city);
@@ -667,12 +653,11 @@ export function renderCityWindow(root, o) {
     }
     resRow.append(resTitle, resIcons);
     facts.append(resRow);
-    if (trading) {   // antal handelsvägar (Gustafs önskemål 2026-12-23), rött om någon står still
-      const row = hint("trade", "cw-row"), title = el("span", "amount");
-      title.append(icon("trade"), el("span", "", "Handel"));
-      row.append(title, tradeCount());
-      facts.append(row);
-    }
+    // antal handelsvägar (Gustafs önskemål 2026-12-23), rött om någon står still
+    const tradeRow = hint("trade", "cw-row"), tradeTitle = el("span", "amount");
+    tradeTitle.append(icon("trade"), el("span", "", "Handel"));
+    tradeRow.append(tradeTitle, tradeCount());
+    facts.append(tradeRow);
     body.append(foodBox, facts);
     // byggnaderna, en per rad; tryck: vad den gör (Gustafs önskemål 2026-12-21). Gul infosymbol först, och till höger samma korta text som
     // när man väljer vad som ska byggas (Gustafs önskemål 2026-12-23)
@@ -713,22 +698,22 @@ const unitDoing = u => (u.work ? (u.work.road ? (u.work.bridge ? "Bygger bro" : 
   : u.work.resource ? `Utvinner ${(resourceInfo(u.work.resource)?.name ?? u.work.resource).toLowerCase()}` : "Arbetar")
   : u.raze ? "Förstör" : u.fortify && onlyRests(u) ? "Vilar" : u.fortify === "done" ? "Förskansad" : u.fortify === "pending" ? "Förskansar sig" : u.aboard != null ? "Ombord på ett skepp" : "");
 const unitWhere = (grid, city, u) => { const d = grid.dist(city, u); return d === 0 ? "I boningen" : `${d} ${d === 1 ? "ruta" : "rutor"} bort`; };
-// Infotexten om byråkratin (regelversion 56, Gustafs beslut 2026-12-19)
+// Infotexten om byråkratin (Gustafs beslut 2026-12-19)
 const bureaucracyText = o => [
   ...(o.loose?.length ? [`Saknar förbindelse med sätet: ${looseNames(o)}.`, ""] : []),
-  `Varje boning som inte är sammanknuten med ditt säte ger −${BUREAUCRACY} mat, −${bureaucracyPer(o.rulesVersion ?? 1)} produktion och −${bureaucracyPer(o.rulesVersion ?? 1)} forskning per runda i alla dina boningar. Avdraget tar aldrig en boning under ${bureaucracyFoodFloor(o.rulesVersion ?? 1)} i matöverskott eller ${BUREAUCRACY_FLOOR} i produktion och forskning.`,
+  `Varje boning som inte är sammanknuten med ditt säte ger −${BUREAUCRACY} mat, −${BUREAUCRACY_OUTPUT} produktion och −${BUREAUCRACY_OUTPUT} forskning per runda i alla dina boningar. Avdraget tar aldrig en boning under ${BUREAUCRACY_FOOD_FLOOR} i matöverskott eller ${BUREAUCRACY_FLOOR} i produktion och forskning.`,
   "", "Så knyter du samman en boning med sätet:", "• Bygg väg hela vägen mellan dem, gärna via andra egna boningar.",
   "• Eller använd floden: båda ligger vid samma flod, eller har väg till en bro över den.",
-  ...((o.rulesVersion ?? 1) >= HARBOR_LINK_RULES ? ["• Eller över vattnet: en egen hamn i varje ände. Ligger boningen inte intill hamnen behövs väg från boningen till rutan som bryggan går ut från."] : [])].join("\n");
+  "• Eller över vattnet: en egen hamn i varje ände. Ligger boningen inte intill hamnen behövs väg från boningen till rutan som bryggan går ut från."].join("\n");
 
 // Vad en byggnad gör, i den lilla rutan när man trycker på den (Gustafs önskemål 2026-12-21)
 function buildingText(b, city, o) {
   const info = BUILDINGS[b], held = info?.needs ? ` Håller 1 ${(resourceInfo(info.needs)?.name ?? info.needs).toLowerCase()} från boningen.` : "";
   if (b === "palisade" || b === "stonewall") {
-    const hp = (o.rulesVersion ?? 1) >= WALL_RULES ? ` Hälsa ${wallHp(city)} av ${wallMax(city)}, styrka ${wallStrength(o, city)}.` : "";
+    const hp = ` Hälsa ${wallHp(city)} av ${wallMax(city)}, styrka ${wallStrength(o, city)}.`;
     return `${info.name}: en mur runt boningen som skyddar den mot anfall; ett anfall träffar muren och försvararen var för sig.${hp} En ny mur ersätter den som står.${held}`;
   }
-  if (b === "granary") return `${info.name}: matförrådet rymmer ${STORE_BIG} i stället för ${STORE_MAX}, så att boningen klarar längre perioder av brist på mat.${(o.rulesVersion ?? 1) >= CITY_FOOD_RULES ? ` Ger också +${info.food} mat per runda.` : ""}${held}`;
+  if (b === "granary") return `${info.name}: matförrådet rymmer ${STORE_BIG} i stället för ${STORE_MAX}, så att boningen klarar längre perioder av brist på mat. Ger också +${info.food} mat per runda.${held}`;
   if (b === "toolshed") return `${info.name}: +${info.production} produktion per runda.${held}`;
   if (b === "barracks") return `${info.name}: boningen kan hålla ${info.units} enhet till.${held}`;
   if (b === "library") return `${info.name}: +${info.research} forskning per runda.${held}`;
@@ -736,18 +721,13 @@ function buildingText(b, city, o) {
 }
 
 // Texten i konsumtionens infosymbol: vad som äter boningens mat och vad man kan göra åt det
-function consumptionText(city, o, unitFood, daughterFood, bureaucracy = 0) {
+function consumptionText(city, o, bureaucracy = 0) {
   const size = citySize(city);
   const lines = ["Det här äter maten varje runda:", `• Invånarna: ${size * FOOD_PER_SIZE} (${FOOD_PER_SIZE} per storlek, storlek ${size})`];
-  if (unitFood) lines.push(`• Enheter med boningen som hemboning: ${unitFood} (${UNIT_FOOD} var)`);
-  const daughters = (o.cities ?? []).filter(c => c.founder === city.id && c.owner === city.owner);
-  if (daughterFood) lines.push(`• Boningar som dess bosättare anlagt: ${daughterFood} (${FOUNDED_FOOD} var: ${daughters.map(c => c.name).join(", ")})`);
   if (bureaucracy) lines.push(`• Byråkrati: ${num(bureaucracy)} (${looseNames(o)} saknar förbindelse med sätet)`);
-  lines.push("", "Så kan du minska bristen:", ...(bureaucracy ? [`• Knyt samman boningarna med sätet med ${(o.rulesVersion ?? 1) >= HARBOR_LINK_RULES ? "väg, flod eller hamnar" : "väg eller flod"}.`] : []), ...(unitFood ? ["• Upplös enheter du inte behöver.",
-    "• Överlåt en enhet till en annan egen boning (ställ den inom dess gräns; inte bosättare)."] : []),
+  lines.push("", "Så kan du minska bristen:", ...(bureaucracy ? ["• Knyt samman boningarna med sätet med väg, flod eller hamnar."] : []),
     "• Utöka gränsen till rutor som ger mycket mat när boningen får utöka den.",
     "• Förädla vilt och vete inom gränsen (+1 mat var).",
     "• Välj projektet Samla mat (+2 mat per runda).");
-  if (daughterFood) lines.push("• Kostnaden för anlagda boningar går inte att ta bort.");
   return lines.join("\n");
 }

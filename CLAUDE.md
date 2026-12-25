@@ -33,7 +33,7 @@ Struktur, terräng, driftsättning i detalj och nästa steg: README.md (läs bar
 - Grafik (Gustafs beslut 2026-12-22): visa alltid ett bildförslag och vänta på hans ja innan en ändring i grafiken läggs på main,
   även små ändringar. Gäller före regeln om sjösättning utan att fråga.
 - Regelversion (Gustafs beslut 2026-12-09): allt går till main, även regeländringar, men en regeländring som
-  skulle störa pågående spel gäller bara spel med ny regelversion. Höj `RULES_VERSION` i src/shared/game.js
+  skulle störa pågående spel gäller bara spel med ny regelversion. Koden för version 1–110 är borttagen (v0.910); 111 är grunden. Höj `RULES_VERSION` i src/shared/game.js
   (skriv vad versionen innebär i kommentaren där) och skydda det nya med `rulesAtLeast(state, N)`; äldre spel
   behåller sin version och spelar vidare som förut. Testa båda versionerna. Ändringar som inte påverkar
   pågående spel (utseende, texter, gränssnitt, nya tabeller och serveranrop) behöver ingen ny version.
@@ -48,4 +48,4 @@ Struktur, terräng, driftsättning i detalj och nästa steg: README.md (läs bar
 ## Beslut (docs/beslut/ – läs bara filen för området; nya beslut skrivs där)
 spel (server, lobby, start, civilisationer, uppspelning, hastighet) · karta · boningar (gränser,
 mat, produktion) · enheter (förflyttning, arbetare, vägar) · strid · forskning · grafik ·
-granssnitt (kamera, klick, knappar)
+granssnitt (kamera, klick, knappar) · regelversioner (historik 1–111)

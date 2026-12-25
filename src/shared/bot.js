@@ -132,13 +132,13 @@ function walk({ seat, see, act }, unitId, goal) {
 
 // Hur bra rutan är för en boning: maten och produktionen runt om. Den egna rutan ger inget, så den räknas inte.
 function siteValue(view, seat, i) {
-  const grid = gridOf(view.map), rules = view.rulesVersion ?? 1;
+  const grid = gridOf(view.map);
   let food = 0, production = 0, extra = 0;
   for (const { j } of grid.neighbors(i)) {
     if (j === undefined) continue;
     if (view.map.terrain[j] == null) { food += 0.7; continue; }   // okänd: ungefär som en dålig ruta
     if (view.used.has(j)) continue;
-    const y = tileYields(view.map, j, rules);
+    const y = tileYields(view.map, j);
     food += y.food; production += y.production;
     extra += resourcesOnTile(view, j, view.techs).length * 0.7;
   }
@@ -178,9 +178,9 @@ function growBorders({ seat, see, act }) {
   for (let k = 0; k < 20; k++) {
     const view = see(), city = mine(view, seat).find(c => c.expand > 0 && !full.has(c.id));
     if (!city) return;
-    const rules = view.rulesVersion ?? 1, grid = gridOf(view.map);
+    const grid = gridOf(view.map);
     const list = [...borderCandidates(view, city)].filter(i => !view.taken.has(i) && !expandRelationRisks(view, seat, i, view.relationTo).length).map(i => {
-      const y = tileYields(view.map, i, rules);
+      const y = tileYields(view.map, i);
       return { i, score: y.food + y.production * 1.5 + resourcesOnTile(view, i, view.techs).length };
     }).sort((a, b) => b.score - a.score || a.i - b.i);
     const at = list[0] && grid.coord(list[0].i);

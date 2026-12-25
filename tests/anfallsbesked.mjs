@@ -50,7 +50,7 @@ for (let g = 0; g < 40; g++) {
   const hurt = predictAttack({ ...world, units: [world.units[0], { ...world.units[1], hp: 4 }] }, world.units[0], grid.coord(j).q, grid.coord(j).r);
   if (hurt.defender.hp !== 4 || hurt.defender.strength >= p.defender.strength) { bad++; console.log("fiendens hälsa ska räknas"); }
   // +1 styrka från tidiga antiken: med vyns eras (som anfallsrutan skickar) blir det som i spelets eget tillstånd (2026-12-19)
-  const at = extra => { const x = predictAttack({ ...world, rulesVersion: 54, ...extra }, world.units[0], grid.coord(j).q, grid.coord(j).r); return [x.attacker.strength, x.defender.strength]; };
+  const at = extra => { const x = predictAttack({ ...world, ...extra }, world.units[0], grid.coord(j).q, grid.coord(j).r); return [x.attacker.strength, x.defender.strength]; };
   const view = at({ eras: ["ancient", "stone"] }), game = at({ techs: [Object.keys(TECHS), ["earlytools"]] });
   if (view[0] !== view[1] + 1 || String(view) !== String(game)) { bad++; console.log("antikens styrka saknas", view, game); }
   const civ = predictAttack({ ...world, units: [world.units[0], { id: 3, owner: 1, type: "worker", ...grid.coord(j) }] }, world.units[0], grid.coord(j).q, grid.coord(j).r);

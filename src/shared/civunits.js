@@ -13,6 +13,6 @@
 //
 // Särskilda förmågor (t.ex. bonus mot en viss fiende) finns inte här utan behöver egen kod. Boningens bygglista visar basens namn.
 export const CIV_UNITS = {
-  // Hopliten (regelversion 110): 7 i styrka mot 6 för andras spjutmän med kopparvapen
-  hoplite: { civ: "greece", base: "spearman", gear: "copper", rules: 110, strength: 1, name: "Hoplit", the: "hopliten", build: "hoplite" },
+  // Hopliten: 7 i styrka mot 6 för andras spjutmän med kopparvapen
+  hoplite: { civ: "greece", base: "spearman", gear: "copper", strength: 1, name: "Hoplit", the: "hopliten", build: "hoplite" },
 };

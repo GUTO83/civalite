@@ -8,7 +8,7 @@ import { ACTION_ICONS, improveIcon, equipIcon } from "./actionicons.js";
 import * as THREE from "three";
 import { DIRS as HEX_DIRS } from "../shared/hex.js";
 import { createScene, startRenderer } from "./render/scene.js";
-import { buildTerrain, LAND_TOP, surfaceHeight } from "./render/terrain.js";
+import { buildTerrain, surfaceHeight } from "./render/terrain.js";
 import { setStanding, makeUnit, unitSize, setAfloat, putAboard, makeDust, addTorch, makeCityPiece, makePalisade, makeStoneWall, makeHarbor, makeHarborWreck, makePillageRuins, makeFlag, makeNamePlate, PLATE_OUT, addHealthBar, addCargoHealthBar, addWallBar, addStrengthBadge, addFortifyShield, animateShields, onModelsLoaded, makeArrow, PLAYER_COLORS } from "./render/models.js";
 import { makeTileMark, makeLandingArrow, makeFootRing, pulseFootRing, makeTileGlow, makeMoveGlow, pulseMoveGlow } from "./render/markers.js";
 import { buildBorders, disposeBorders } from "./render/borders.js";
@@ -17,11 +17,11 @@ import { sleep, glide, stepTo, lunge, shoot, growIn, point, tween } from "./rend
 import { extractableTiles, reachableTiles, movesLeft, maxMoves, moveStatus, newUnit, UNIT_TYPES, tileYields, tileMoveCost, hasRiver, hasFreshWater,
   foundCityProblem, cityYields, cityTerritory, borderOwners, citySize, CITY_NAME_MAX, buildTurnsLeft, buildWaitsFor, buildWaitsForRoom, speedFactor,
   improveProblem, IMPROVE_ROUNDS, researchPerRound, maxHp, unitHp, isFortified, isResting, onlyRests, fortifyProblem, fortifiesAtOnce, canAct, FORTIFY_BONUS, EQUIPMENT, equipTech, equipProblem, transferTargets, unitStrength, unitRangedStrength, unitHomeCity, resourcesOnTile,
-  buildCost, desertHurts, seaHurts, DESERT_DAMAGE, SWITCH_RULES, keptAfterSwitch, fights, buildExists, theUnit as theUnitIn, theUnitCap as theUnitCapIn, unitName as unitNameIn, ownKind, ownUnitFor, REPAIR_STEP_RULES, TRADE_RULES, WALL_RULES, wallOf, wallHp, wallMax, wallStrength, BUILDINGS as WALL_INFO, REPAIRS, BARE_CENTER_RULES, freshWaterFood, HARBOR_LINK_RULES, BUREAUCRACY, bureaucracyPer, BUREAUCRACY_RULES, roadProblem, hasRoad, rulesAtLeast, unitBusy, enemyZocTiles, ROAD_ROUNDS, BUILDABLE, buildIcon, buildRequires, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, buildInfo, fortProblem, FORT_ROUNDS, bridgeProblem, destroyFortProblem, razeRelationRisks, improvementOwner, moveRelationRisks, attackRelationRisks, pillageProblem, pillageRelationRisks, isRanged, RELATIONS, RELATION_NAMES, REPUTATIONS, REPUTATION_WHY, diplomacyChoices, diplomacyChoice, diplomacyDelayed, hasPassage, enemyOccupied, isCapital, foundRelationRisks, expandRelationRisks, improvementCity, bonusResources, cityFood, unitUpkeep, foundedUpkeep, harborProblem, HARBOR_ROUNDS, destroyHarborProblem, harborShore, harborShores, harborOwner, replacedWall, BUILDINGS, FORT_KINDS, fortKind, fortWall, repairProblem, repairRounds, BRIDGE_KINDS, bridgeKind } from "../shared/game.js";
+  buildCost, desertHurts, seaHurts, DESERT_DAMAGE, keptAfterSwitch, fights, buildExists, theUnit as theUnitIn, theUnitCap as theUnitCapIn, unitName as unitNameIn, ownKind, ownUnitFor, wallOf, wallHp, wallMax, wallStrength, BUILDINGS as WALL_INFO, REPAIRS, freshWaterFood, BUREAUCRACY, BUREAUCRACY_OUTPUT, roadProblem, hasRoad, unitBusy, enemyZocTiles, ROAD_ROUNDS, BUILDABLE, buildIcon, buildRequires, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, buildInfo, fortProblem, FORT_ROUNDS, bridgeProblem, destroyFortProblem, razeRelationRisks, improvementOwner, moveRelationRisks, attackRelationRisks, pillageProblem, pillageRelationRisks, isRanged, RELATIONS, RELATION_NAMES, REPUTATIONS, REPUTATION_WHY, diplomacyChoices, diplomacyChoice, diplomacyDelayed, hasPassage, enemyOccupied, isCapital, foundRelationRisks, expandRelationRisks, improvementCity, bonusResources, cityFood, harborProblem, HARBOR_ROUNDS, destroyHarborProblem, harborShore, harborShores, harborOwner, replacedWall, BUILDINGS, FORT_KINDS, fortKind, fortWall, repairProblem, repairRounds, BRIDGE_KINDS, bridgeKind } from "../shared/game.js";
 import { attackTargets, predictAttack, predictWall, shooterAt, landerAt, deckArcher, deckFighter, deckChoice, DECK_ATTACK } from "../shared/combat.js";
 import { renderAttackWindow, renderWallAttack } from "./attackwindow.js";
 import { terrainInfo, FEATURES, isSea } from "../shared/terrain.js";
-import { resourceInfo, tileResources, RESOURCES, resourceVisible } from "../shared/resources.js";
+import { resourceInfo, RESOURCES, resourceVisible } from "../shared/resources.js";
 import { TECHS, techName, availableTechs, techCost, techEffect, ERA_GATE } from "../shared/techs.js";
 import { useCityWords, placeText } from "./words.js";
 import { renderResearchWindow, unlocksText } from "./researchwindow.js";
@@ -348,7 +348,7 @@ function acceptText(choiceId, from) {
   if (c?.passage) return `Accepterar du får ${playerLabel(from)} flytta sina enheter inom din gräns utan att det blir krig`
     + ((shown.data.view.contacts ?? []).find(x => x.seat === from)?.relation === "neutral" ? ", och relationen blir vänlig." : ".")
     + " Du måste fortfarande själv begära fri passage för att få gå inom dennes gräns."
-    + ((shown.data.view.contacts ?? []).find(x => x.seat === from)?.relation === "friendly" && rulesAtLeast(shown.data.view, 14)
+    + ((shown.data.view.contacts ?? []).find(x => x.seat === from)?.relation === "friendly"
       ? " Avböjer du blir relationen neutral." : "");
   if (c?.alliance) return "Accepterar du blir ni allierade och får fri passage genom varandras gränser.";
   return `Accepterar du blir relationen ${(RELATION_NAMES[c?.to] ?? "").toLowerCase()}.`;
@@ -399,7 +399,7 @@ function announceDiplomacy() {
       continue;
     }
     if (e.type === "resigned") { showNotice(e.kicked ? `${who} har blivit kickad på grund av inaktivitet.` : `${who} har gett upp.`); continue; }
-    if (e.type === "cancelled") {   // bygget avbrutet när förutsättningen försvann (regelversion 72)
+    if (e.type === "cancelled") {   // bygget avbrutet när förutsättningen försvann
       const what = UNIT_TYPES[e.build]?.name ?? WALL_INFO[e.build]?.name ?? e.build;
       showNotice(`${e.name} har slutat bygga ${what.toLowerCase()}`, `Bygget avbröts eftersom ${e.why}. ${e.lost ? "Produktionen gick förlorad. Välj" : "Produktionen finns kvar till nästa bygge, så välj"} något nytt.`);
       continue;
@@ -574,8 +574,8 @@ export function showGame(data, { keepCamera = false } = {}) {
     if (learned.length) showToast(learned.map(t => {
       const unlocks = Object.keys(RESOURCES).filter(r => RESOURCES[r].revealedBy === t).map(r => RESOURCES[r].name.toLowerCase());
       return `Ny teknologi: ${techName(t)}` + (unlocks.length ? ` – nu syns ${unlocks.join(" och ")} på kartan` : "")
-        + (techEffect(t, pv.rulesVersion) ? ` – ${techEffect(t, pv.rulesVersion)}` : "")
-        + (BUILDABLE.filter(u => buildExists(u, pv) && buildRequires(u, pv) === t).map(u => ` – nu kan du bygga ${UNIT_TYPES[u].name.toLowerCase()}`).join(""));
+        + (techEffect(t) ? ` – ${techEffect(t)}` : "")
+        + (BUILDABLE.filter(u => buildExists(u, pv) && buildRequires(u) === t).map(u => ` – nu kan du bygga ${UNIT_TYPES[u].name.toLowerCase()}`).join(""));
     }).join(". "));
   }
   shown.techs = [...(pv.techs ?? [])];
@@ -588,7 +588,7 @@ export function showGame(data, { keepCamera = false } = {}) {
     const myUnit = me ?? shown.data?.view?.units?.find(u => u.id === a.unitId), myType = myUnit?.type;
     const mine = `Din ${(unitNameIn(myUnit, pv) ?? "enhet").toLowerCase()}`, parts = [];
     const out = data.attackOutcome;
-    const w = out?.wall;   // muren anfölls också (regelversion 60)
+    const w = out?.wall;   // muren anfölls också
     if (!me) parts.push(`${mine} föll i striden`);
     else if (out?.ranged || isRanged(me)) parts.push(`${mine} sköt utan att skadas`);
     else if (a.enemy != null) parts.push(`${mine} tog ${a.hp - unitHp(me)} i skada`);
@@ -642,7 +642,7 @@ const num = n => String(n).replace(".", ",");
 // Spelets hastighetsfaktor, som produktionen multipliceras med
 const speed = () => speedFactor(shown.data.view.settings);
 
-// Muren eller fästningen (regelversion 101) i ett anfall: namnet, och "ringmuren i Rom" eller "träfästningen"
+// Muren eller fästningen i ett anfall: namnet, och "ringmuren i Rom" eller "träfästningen"
 const wallNameOf = w => (w.fort != null ? FORT_KINDS[w.building === "stonewall" ? "stone" : "wood"] : WALL_INFO[w.building]).name;
 const wallThe = w => `${wallNameOf(w).toLowerCase()}en${w.fort != null ? "" : ` i ${w.city}`}`;
 // Boningen på en ruta, om det finns någon
@@ -656,7 +656,7 @@ function placeSettlement(c) {
   const groundAt = (lx, lz) => { const h = shown.terrain.hillHeight(i, lx, lz); return h == null ? 0 : h - base; };
   // flod genom boningsrutan: byn håller sig borta från floden så att den syns rinna igenom (Gustafs önskemål 2026-12-14)
   const river = shown.data.view.map.rivers?.[i]?.length ? (lx, lz) => shown.terrain.riverDistance(i, lx, lz) : null;
-  const hasWall = rulesAtLeast(shown.data.view, WALL_RULES) && !!wallOf(c);   // murens hälsa (regelversion 60)
+  const hasWall = !!wallOf(c);   // murens hälsa
   const root = makeCityPiece({ id: c.id, name: c.name, size: citySize(c), capital: showsCapital(c), palisade: !!c.buildings?.includes("palisade"), stonewall: !!c.buildings?.includes("stonewall"), gates: roadGates(i),
     era: shown.data.view.eras?.[c.owner], wallDown: hasWall && wallHp(c) === 0 },
     colorOf(c.owner), civOf(c.owner), groundAt, river);
@@ -763,7 +763,7 @@ function drawUnits(hidden = null, hiddenCities = null) {
   for (const k of Object.keys(pv.map.forts ?? {})) {
     const i = Number(k), { q, r } = gridOf(pv.map).coord(i), { x, z } = tilePos(q, r), base = standY(q, r);
     const ground = (lx, lz) => { const h = shown.terrain.hillHeight(i, lx, lz); return h == null ? 0 : h - base; };
-    // stenfästning: exakt som stenmuren i en boning (Gustafs beslut 2026-12-18); hälsan och ruinen (0) som murens (regelversion 101)
+    // stenfästning: exakt som stenmuren i en boning (Gustafs beslut 2026-12-18); hälsan och ruinen (0) som murens
     const wall = fortWall(pv, i), ruined = !!wall && wallHp(wall) === 0;
     const fort = fortKind(pv.map.forts[k]) === "stone" ? makeStoneWall(ground, roadGates(i), null, { ruined, seed: i }) : makePalisade(ground, i, roadGates(i), { rampart: true, ruined });
     if (wall) addWallBar(fort, wallHp(wall), wallMax(wall));
@@ -856,16 +856,13 @@ function unitGroundAt(model, i, cx, cz) {
   };
 }
 // Valt bygge i boningsfönstret: byter man ett pågående bygge går produktionen förlorad, så fråga först (Gustafs önskemål
-// 2026-12-06); go: välj bygget. Regelversion 104: hälften ligger kvar (Gustafs beslut 2026-12-25)
+// 2026-12-06); go: välj bygget. Hälften ligger kvar (Gustafs beslut 2026-12-25)
 function buildChosen(c, type, go) {
   if (c.build != null && c.build !== (type ?? null) && (c.production ?? 0) > 0) {
     const now = (buildInfo(c.build)?.name ?? c.build).toLowerCase();
     const amountText = `${c.name} har ${String(c.production).replace(".", ",")} produktion på ${now}.`;
-    if (rulesAtLeast(shown.data.view, SWITCH_RULES)) {
-      showNotice(type == null ? `Avbryta bygget i ${c.name}?` : `Byta produktion i ${c.name}?`,
-        `${amountText} ${type == null ? "Avbryter" : "Byter"} du försvinner hälften, och ${String(keptAfterSwitch(c.production)).replace(".", ",")} ligger kvar till nästa gång du väljer det bygget. Vill du fortsätta?`, null, null, go);
-    } else if (type == null) showNotice(`Avbryta bygget i ${c.name}?`, `${amountText} Avbryter du går den förlorad och boningen bygger inget.`, null, null, go);
-    else showNotice(`Byta produktion i ${c.name}?`, `${amountText} Byter du går den förlorad och det nya bygget börjar från början.`, null, null, go);
+    showNotice(type == null ? `Avbryta bygget i ${c.name}?` : `Byta produktion i ${c.name}?`,
+      `${amountText} ${type == null ? "Avbryter" : "Byter"} du försvinner hälften, och ${String(keptAfterSwitch(c.production)).replace(".", ",")} ligger kvar till nästa gång du väljer det bygget. Vill du fortsätta?`, null, null, go);
   } else go();
 }
 // En landenhet ensam på en vattenruta sitter i båten och ser därför mindre ut: den görs 20 % större där
@@ -1108,7 +1105,7 @@ function openDialog(seat) {
     const third = props.find(x => x.from === shown.data.seat && x.to === seat && x.choice === c)?.third;
     body.append(p(`Väntar på svar: ${diplomacyChoice(c)?.name.toLowerCase() ?? c}${third != null ? ` mot ${playerLabel(third)}` : ""}.`));
   }
-  // eget ensidigt val som gäller från nästa spelares tur (regelversion 26, Gustafs beslut 2026-12-14)
+  // eget ensidigt val som gäller från nästa spelares tur (Gustafs beslut 2026-12-14)
   const pend = (pv.pendingDiplomacy ?? []).find(d => d.from === shown.data.seat && d.to === seat);
   if (pend) body.append(p(`${diplomacyChoice(pend.choice)?.name ?? pend.choice}: gäller från nästa spelares tur. Du ser den nya relationen när din nästa tur börjar.`));
   const choices = diplomacyChoices(contact.relation, pv, shown.data.seat, seat).filter(c => !waiting.has(c.id));
@@ -1124,12 +1121,12 @@ function openDialog(seat) {
       if (!actions) return;
       if (c.joint) { chooseJointEnemy(row, seat, contact.jointTargets ?? []); return; }
       closeDialog();
-      // ensidigt val (regelversion 26): en ruta om att det gäller först från nästa spelares tur (Gustafs beslut 2026-12-14)
-      const delayed = diplomacyDelayed(c, pv);
+      // ensidigt val: en ruta om att det gäller först från nästa spelares tur (Gustafs beslut 2026-12-14)
+      const delayed = diplomacyDelayed(c);
       Promise.resolve(actions.onDiplomacy(seat, c.id)).then(done => { if (done && delayed)
         showNotice(`${c.name}: gäller från nästa spelares tur.`, `Du ser den nya relationen med ${playerLabel(seat)} när din nästa tur börjar.`); });
     });
-    // utan Pakter: varken allians eller gemensamt krig (regelversion 98); gemensamt krig kräver också någon att förklara krig
+    // utan Pakter: varken allians eller gemensamt krig; gemensamt krig kräver också någon att förklara krig
     const lack = c.alliance || c.joint ? contact.pactsMissing ?? [] : [];
     const why = lack.length > 1 ? `Kräver teknologin Pakter, som varken du eller ${playerLabel(seat)} har forskat fram.`
       : lack.length ? `Kräver att båda har teknologin Pakter. ${lack[0] === shown.data.seat ? "Du" : playerLabel(seat)} har inte forskat fram den än.`
@@ -1146,10 +1143,10 @@ function openDialog(seat) {
     }
     row.append(withInfo(btn, c.joint ? `Du väljer vem. ${playerLabel(seat)} måste acceptera; då är ni båda i krig med den spelaren direkt.`
       : c.alliance ? `${playerLabel(seat)} måste acceptera; då blir ni allierade och får fri passage genom varandras gränser.`
-      : c.revoke ? `${playerLabel(seat)} förlorar sin fria passage inom din gräns, och deras enheter där flyttas ${diplomacyDelayed(c, pv) ? "från nästa spelares tur" : "direkt"} ut till närmaste ruta utanför${c.to ? ". Relationen blir " + (RELATION_NAMES[c.to] ?? c.to).toLowerCase() : ""}.`
+      : c.revoke ? `${playerLabel(seat)} förlorar sin fria passage inom din gräns, och deras enheter där flyttas ${diplomacyDelayed(c) ? "från nästa spelares tur" : "direkt"} ut till närmaste ruta utanför${c.to ? ". Relationen blir " + (RELATION_NAMES[c.to] ?? c.to).toLowerCase() : ""}.`
       : c.passage ? `${playerLabel(seat)} måste acceptera; då kan du flytta dina enheter inom deras gräns utan att det blir krig${contact.relation === "neutral" ? ", och relationen blir vänlig" : ""}. De får inte samma rätt hos dig utan att själva begära det.`
       : c.ask ? `${playerLabel(seat)} måste acceptera; då blir relationen ${(RELATION_NAMES[c.to] ?? c.to).toLowerCase()}.`
-      : `Relationen blir ${(RELATION_NAMES[c.to] ?? c.to).toLowerCase()}${diplomacyDelayed(c, pv) ? " från nästa spelares tur" : ""}.`));
+      : `Relationen blir ${(RELATION_NAMES[c.to] ?? c.to).toLowerCase()}${diplomacyDelayed(c) ? " från nästa spelares tur" : ""}.`));
     }
   }
   reveal();
@@ -1270,7 +1267,7 @@ function drawHud() {
   const panel = $("unitPanel");
   // Forskningen: knappen uppe till vänster (lyser när man kan välja något), och fönstret
   const rwin = $("researchWindow");
-  const perRound = researchPerRound(pv.cities, seat, speed(), pv.loose?.length, pv.rulesVersion ?? 1);
+  const perRound = researchPerRound(pv.cities, seat, speed(), pv.loose?.length);
   const research = pv.research ?? { tech: null, points: 0 };
   const canChoose = availableTechs(pv.techs ?? [], pv.rulesVersion ?? 1).length > 0;
   const rbtn = $("researchBtn");
@@ -1280,7 +1277,7 @@ function drawHud() {
   const researching = research.tech && TECHS[research.tech];
   rbtn.classList.toggle("researching", !!researching);
   if (researching) {
-    const cost = techCost(research.tech, pv.rulesVersion ?? 1) || 1, done = Math.min(1, (research.points ?? 0) / cost);
+    const cost = techCost(research.tech) || 1, done = Math.min(1, (research.points ?? 0) / cost);
     if (rbtn.dataset.tech !== research.tech) { $("researchIcon").innerHTML = TECHS[research.tech].icon ?? ""; rbtn.dataset.tech = research.tech; }
     $("researchRing").setAttribute("stroke-dashoffset", String(100 - done * 100));
     rbtn.title = `Forskar på ${techName(research.tech).toLowerCase()} – ${String(Math.min(research.points ?? 0, cost)).replace(".", ",")} av ${cost}`;
@@ -1297,11 +1294,11 @@ function drawHud() {
     warnings.push({ text: `${c.name} producerar inget`, todo: true, open: () => { openCityProduction(c, true); } });
   for (const c of pv.cities.filter(c => c.owner === seat && c.expand > 0))
     warnings.push({ text: `${c.name} kan utöka sin gräns`, open: () => { startExpand(c); } });
-  // brist på mat (Gustafs beslut 2026-12-06): består den försvinner en enhet (före regelversion 93) eller krymper boningen
+  // brist på mat (Gustafs beslut 2026-12-06): består den krymper boningen
   for (const c of pv.cities.filter(c => c.owner === seat)) {
     const res = bonusResources({ map: pv.map, cities: pv.cities, units: pv.units, rulesVersion: pv.rulesVersion }, c, pv.techs ?? []);
-    const { surplus } = cityFood(pv.map, c, speed(), res, enemyTiles(), unitUpkeep(pv.units, c, pv.rulesVersion ?? 1) + foundedUpkeep(pv.cities, c, pv.rulesVersion ?? 1), pv.loose?.length, pv.rulesVersion ?? 1);
-    // regelversion 5: säg om förrådet räcker en tid (Gustafs önskemål 2026-12-10)
+    const { surplus } = cityFood(pv.map, c, speed(), res, enemyTiles(), pv.loose?.length);
+    // säg om förrådet räcker en tid (Gustafs önskemål 2026-12-10)
     const left = c.store != null ? Math.floor(c.store / -surplus) : 0;
     if (surplus < 0) warnings.push({ text: `${c.name} har brist på mat` + (left > 0 ? ` (förrådet räcker ${left === 1 ? "1 runda" : `${left} rundor`})` : ""), open: () => { openCityOverview(c); } });
   }
@@ -1323,7 +1320,7 @@ function drawHud() {
     b.addEventListener("click", () => { alertOpen = false; w.open(); drawHud(); });
     return b;
   }));
-  const trading = rulesAtLeast(pv, TRADE_RULES) && pv.cities.some(c => c.owner === seat);
+  const trading = pv.cities.some(c => c.owner === seat);
   // Jordgloben: bara på kartor som går runt jorden
   const round = !!view.wrapWidth;
   $("globeBtn").hidden = game.status !== "active" || !!replaying || !round;
@@ -1335,15 +1332,14 @@ function drawHud() {
   if (researchOpen && !replaying) {
     renderResearchWindow(rwin, { research, techs: pv.techs ?? [], options: pv.researchOptions, perRound, bureaucracy: pv.loose?.length ? researchPerRound(pv.cities, seat, speed()) - perRound : 0, myTurn: myTurn(),
       // fönstret stängs direkt när man valt (Gustafs beslut 2026-12-03)
-      // regelversion 10: byter man en pågående forskning går poängen (från 104 hälften) förlorade – fråga först (som för produktionen)
+      // byter man en pågående forskning går hälften av poängen förlorade – fråga först (som för produktionen)
       onChoose: tech => {
         if (!actions) return;
         const go = () => { closeResearchWindow(); actions.onSetResearch(tech); };
         const cur = research?.tech;
-        if ((pv.rulesVersion ?? 1) >= 10 && cur && cur !== (tech ?? null) && (research?.points ?? 0) > 0)
+        if (cur && cur !== (tech ?? null) && (research?.points ?? 0) > 0)
           showNotice(`Byta forskning?`, `Du har ${String(research.points).replace(".", ",")} forskning på ${TECHS[cur]?.name.toLowerCase() ?? cur}. `
-            + (rulesAtLeast(pv, SWITCH_RULES) ? `Byter du försvinner hälften, och ${String(keptAfterSwitch(research.points)).replace(".", ",")} ligger kvar till nästa gång du väljer den teknologin. Vill du fortsätta?`
-              : "Byter du går den förlorad och den nya forskningen börjar från början."), null, null, go);
+            + `Byter du försvinner hälften, och ${String(keptAfterSwitch(research.points)).replace(".", ",")} ligger kvar till nästa gång du väljer den teknologin. Vill du fortsätta?`, null, null, go);
         else go();
       },
       rulesVersion: pv.rulesVersion,
@@ -1386,7 +1382,7 @@ function drawHud() {
       // infosymbolen i Produktion: samma ruta som vid dubbelklick på enheten på kartan, och en likadan för byggnader (Gustafs önskemål 2026-12-23)
       onFacts: type => {
         hideInfoPop();
-        const unit = UNIT_TYPES[type] ? { ...newUnit(0, seat, type, openCity.q, openCity.r, pv.rulesVersion ?? 1), home: openCity.id } : null;
+        const unit = UNIT_TYPES[type] ? { ...newUnit(0, seat, type, openCity.q, openCity.r), home: openCity.id } : null;
         infoFor = "facts:" + type;
         showInfoWindow((UNIT_TYPES[type] ?? BUILDINGS[type]).name, unit ? unitInfoLines(unit, pv) : buildingInfoLines(type, pv, seat), infoFor);
       },
@@ -1411,7 +1407,7 @@ function drawHud() {
   // (Gustafs beslut 2026-12-03)
   const details = unitInfoLines(unit, pv);   // egenskaper och vad enheten kan göra (Gustafs önskemål 2026-12-23)
   const ut = UNIT_TYPES[unit.type];
-  const deck = deckArcher(pv, unit);   // bågskytt på däck (regelversion 84)
+  const deck = deckArcher(pv, unit);   // bågskytt på däck
   if (deck) details.push(Object.assign(document.createElement("span"), { textContent: `Bågskytten ombord skjuter: distans ${unitRangedStrength(deck, pv)} (räckvidd ${UNIT_TYPES[deck.type].range})` }));
   // sjöenheter: lastkapacitet (Gustafs önskemål 2026-12-17)
   if (ut?.naval) {
@@ -1593,7 +1589,7 @@ function showAttackWindow(unit) {
   const { view: pv } = shown.data;
   const { q, r } = pendingAttack;
   const world = { map: pv.map, units: pv.units, cities: pv.cities, forts: pv.map?.forts, rulesVersion: pv.rulesVersion, eras: pv.eras, civs: pv.civs };
-  const wall = predictWall(world, unit, q, r);   // en mur som står tar anfallet (regelversion 60)
+  const wall = predictWall(world, unit, q, r);   // en mur som står tar anfallet
   // bågskytt på däck och ett mål på vattnet på rutan bredvid: spelaren väljer vem som anfaller (Gustafs beslut 2026-12-22)
   const deck = deckChoice(shown.world ?? world, unit, q, r);
   const shoot = !!deck?.shoot && (pendingAttack.shoot ?? !deck.melee);
@@ -1668,7 +1664,7 @@ function fortifyControls(unit) {
     btn.classList.add("busy");
     actions.onFortify(unit.id);
   });
-  const now = fortifiesAtOnce(shown.data.view, unit);   // på en egen boning (regelversion 39)
+  const now = fortifiesAtOnce(shown.data.view, unit);   // på en egen boning
   return [withInfo(btn, now ? `+${pct} % i försvar. Tar ${theUnit(unit)}s tur; på boningen gäller förskansningen och skölden direkt.`
     : `+${pct} % i försvar. Tar ${theUnit(unit)}s tur; förskansningen och skölden kommer när din nästa tur börjar. Anfalls ${theUnit(unit)} innan dess avbryts förskansningen.`)];
 }
@@ -1760,7 +1756,7 @@ function roadControls(unit) {
   const i = tileIndex(unit.q, unit.r), river = hasRiver(pv.map, i);
   const hidden = ["Rutan har redan en väg", "Rutan har redan en bro", ...Object.values(BRIDGE_KINDS).map(k => `Rutan har redan en ${k.name.toLowerCase()}`), "Boningen räknas redan som väg",
     "Arbetaren bygger redan här", "Stenbro finns inte i det här spelet", "En stenbro byggs över en flod", "Kräver Stenhuggning", "Bron är någon annans"];
-  // på en flodruta: träbro och (regelversion 50) stenbro; annars väg. En bro av det andra slaget ersätts, med en fråga först
+  // på en flodruta: träbro och stenbro; annars väg. En bro av det andra slaget ersätts, med en fråga först
   // (Gustafs beslut 2026-12-18)
   const here = hasRoad(pv, i) && river ? BRIDGE_KINDS[bridgeKind((pv.map.bridges ?? {})[i])] : null;
   return (river ? ["wood", "stone"] : ["wood"]).flatMap(kind => {
@@ -1778,7 +1774,7 @@ function roadControls(unit) {
         showNotice(`Ersätta ${old}?`, `När ${now} är klar rivs ${old}. Vill du fortsätta?`, null, null, go);
       } else go();
     });
-    return [withInfo(btn, problem ?? (river ? `Tar ${ROAD_ROUNDS} rundor och 1 ${res} från arbetarens boning (hålls av bron)${rulesAtLeast(pv, 19) ? "; arbetaren förbrukas" : ""}. Bron räknas som väg, så vägen kan fortsätta på andra sidan.${here ? ` ${here.def} som står här rivs när den nya är klar.` : ""}`
+    return [withInfo(btn, problem ?? (river ? `Tar ${ROAD_ROUNDS} rundor och 1 ${res} från arbetarens boning (hålls av bron); arbetaren förbrukas. Bron räknas som väg, så vägen kan fortsätta på andra sidan.${here ? ` ${here.def} som står här rivs när den nya är klar.` : ""}`
       : `Tar ${ROAD_ROUNDS} rundor; längs vägen kostar ett steg som ett fält oavsett terräng, och ${theUnit(unit)} får ett steg till (som längs floden).`))];
   });
 }
@@ -1827,7 +1823,7 @@ function destroyHarborControls(unit) {
   return [withInfo(btn, `Hamnen försvinner. Tar en hel runda: den försvinner när din nästa tur börjar. Anfalls ${theUnit(unit)} innan dess `
     + "avbryts det. Är hamnen någon annans blir relationen fientlig (redan när du börjar).")];
 }
-// Träfästning (Gustafs beslut 2026-12-05) och stenfästning (2026-12-18, regelversion 50): en knapp per slag för arbetaren,
+// Träfästning (Gustafs beslut 2026-12-05) och stenfästning (2026-12-18): en knapp per slag för arbetaren,
 // gråad med förklaring när det inte går. Står det en fästning av det andra slaget på rutan frågar en ruta först (den ersätts).
 function fortControls(unit) {
   const { view: pv } = shown.data;
@@ -1854,7 +1850,7 @@ function fortControls(unit) {
       + `Vägar kan gå igenom fästningen.${here ? " Fästningen som står här rivs när den nya är klar." : ""}`)];
   });
 }
-// Reparera den egna fästningen arbetaren står på (regelversion 101, Gustafs beslut 2026-12-25); arbetaren förbrukas inte
+// Reparera den egna fästningen arbetaren står på (Gustafs beslut 2026-12-25); arbetaren förbrukas inte
 function repairControls(unit) {
   const { view: pv } = shown.data, i = tileIndex(unit.q, unit.r), wall = fortWall(pv, i);
   if (!wall || wall.owner !== unit.owner || wallHp(wall) >= wallMax(wall)) return [];
@@ -1956,7 +1952,7 @@ function workerControls(unit) {
       btn.classList.add("busy");
       actions.onImprove(unit.id, r);
     });
-    out.push(withInfo(btn, problem ?? `Tar ${IMPROVE_ROUNDS} rundor; sedan är arbetaren förbrukad och boningen har ${amountText(pv, r)} av resursen så länge resursen utvinns.`));
+    out.push(withInfo(btn, problem ?? `Tar ${IMPROVE_ROUNDS} rundor; sedan är arbetaren förbrukad och boningen har ${amountText(r)} av resursen så länge resursen utvinns.`));
   }
   return out;
 }
@@ -1965,10 +1961,10 @@ function workerControls(unit) {
 function foundCityControls(unit) {
   const { view: pv } = shown.data;
   const problem = foundCityProblem({ map: pv.map, units: pv.units, cities: pv.cities }, unit);
-  const y = cityYields(pv.map, unit, speed(), null, null, pv.rulesVersion ?? 1);
+  const y = cityYields(pv.map, unit, speed(), null, null);
   const here = problem ?? `En boning här samlar ${y.food} mat och ${num(y.production)} produktion per runda` + (hasFreshWater(pv.map, tileIndex(unit.q, unit.r)) ? " · färskvatten" : "")
-    // byråkratin (regelversion 56)
-    + (rulesAtLeast(pv, BUREAUCRACY_RULES) && pv.cities.some(c => c.owner === unit.owner) ? `. Tills den är sammanknuten med ditt säte med ${rulesAtLeast(pv, HARBOR_LINK_RULES) ? "väg, flod eller hamnar" : "väg eller flod"} får alla dina boningar −${BUREAUCRACY} mat, −${bureaucracyPer(pv.rulesVersion ?? 1)} produktion och −${bureaucracyPer(pv.rulesVersion ?? 1)} forskning.` : "");
+    // byråkratin
+    + (pv.cities.some(c => c.owner === unit.owner) ? `. Tills den är sammanknuten med ditt säte med väg, flod eller hamnar får alla dina boningar −${BUREAUCRACY} mat, −${BUREAUCRACY_OUTPUT} produktion och −${BUREAUCRACY_OUTPUT} forskning.` : "");
   const btn = symBtn("boning", "Anlägg boning", !!problem);
   btn.addEventListener("click", () => {
     if (!actions || replaying || walking) return;
@@ -1991,7 +1987,7 @@ function buildStatus(city) {
   if (!city.build) return "bygger inget";
   if (buildInfo(city.build)?.project) return `projekt: ${buildInfo(city.build).name.toLowerCase()}, pågår tills du byter`;
   const pv = shown.data.view;
-  const n = buildTurnsLeft(pv.map, city, speed(), enemyTiles(), bonusResources({ map: pv.map, cities: pv.cities, units: pv.units, rulesVersion: pv.rulesVersion }, city, pv.techs ?? []), pv.rulesVersion ?? 1, pv.loose?.length);
+  const n = buildTurnsLeft(pv.map, city, speed(), enemyTiles(), bonusResources({ map: pv.map, cities: pv.cities, units: pv.units, rulesVersion: pv.rulesVersion }, city, pv.techs ?? []), pv.loose?.length);
   const waitsFor = buildWaitsFor({ map: pv.map, units: pv.units, cities: pv.cities }, city, pv.techs ?? []);
   const when = waitsFor ? `väntar på 1 ${(resourceInfo(waitsFor)?.name ?? waitsFor).toLowerCase()}` : buildWaitsForRoom(pv, city) ? "väntar på plats" : n == null ? "ingen produktion" : n === 1 ? "klar när din nästa tur börjar" : `klar om ${n} rundor`;
   return `${REPAIRS[city.build]?.doing.toLowerCase() ?? `bygger ${(buildInfo(city.build)?.name ?? city.build).toLowerCase()}`}, ${when}`;
@@ -2026,8 +2022,8 @@ function drawCityBadges() {
     const b = document.createElement("button");
     b.type = "button";
     b.className = "citybadge" + (c.build ? " building" : " idle");
-    const cost = c.build ? buildCost(c.build, pv.rulesVersion ?? 1) || 1 : 1;
-    const done = c.build ? (buildInfo(c.build)?.project ? 1 : REPAIRS[c.build] && rulesAtLeast(pv, REPAIR_STEP_RULES) ? wallHp(c) / wallMax(c) : Math.min(1, (c.production ?? 0) / cost)) : 0;   // projekt: hel ring
+    const cost = c.build ? buildCost(c.build) || 1 : 1;
+    const done = c.build ? (buildInfo(c.build)?.project ? 1 : REPAIRS[c.build] ? wallHp(c) / wallMax(c) : Math.min(1, (c.production ?? 0) / cost)) : 0;   // projekt: hel ring
     b.innerHTML = `<svg class="ring" viewBox="0 0 48 48" aria-hidden="true"><circle class="track" cx="24" cy="24" r="21"/>`
       + `<circle class="fill" cx="24" cy="24" r="21" pathLength="100" stroke-dasharray="100" stroke-dashoffset="${100 - done * 100}"/></svg>`
       + `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${c.build ? buildIcon(c.build, pv.eras?.[c.owner]) : HAMMER_ICON}</svg>`
@@ -2059,7 +2055,7 @@ function drawCityBadges() {
 // förrådet inte räckte), eller den svälter redan
 function starvingNow(pv, c) {
   const res = bonusResources({ map: pv.map, cities: pv.cities, units: pv.units, rulesVersion: pv.rulesVersion }, c, pv.techs ?? []);
-  const { surplus } = cityFood(pv.map, c, speed(), res, enemyTiles(), unitUpkeep(pv.units, c, pv.rulesVersion ?? 1) + foundedUpkeep(pv.cities, c, pv.rulesVersion ?? 1), pv.loose?.length, pv.rulesVersion ?? 1);
+  const { surplus } = cityFood(pv.map, c, speed(), res, enemyTiles(), pv.loose?.length);
   return surplus < 0 || !!c.starving;
 }
 // mat (samma ax som ICONS.food i citywindow.js) med ett rött snedstreck över
@@ -2201,16 +2197,16 @@ function extractMaterial(res) {
   extractMats.set(key, mat);
   return mat;
 }
-// en boplats ruta ger inget från regelversion 57, utom maten av färskvatten från 79 (freshWaterFood)
-const bareCenter = (pv, i) => rulesAtLeast(pv, BARE_CENTER_RULES) && pv.cities.some(c => gridOf(pv.map).index(c.q, c.r) === i);
-const freshText = (pv, i) => { const n = freshWaterFood(pv.map, i, pv.rulesVersion ?? 1); return n ? `en boning här får +${n} mat` : "bra för en boning"; };
+// en boplats ruta ger inget, utom maten av färskvatten (freshWaterFood)
+const bareCenter = (pv, i) => pv.cities.some(c => gridOf(pv.map).index(c.q, c.r) === i);
+const freshText = (pv, i) => { const n = freshWaterFood(pv.map, i); return n ? `en boning här får +${n} mat` : "bra för en boning"; };
 function drawYields(pv) {
   if (shown?.yields) { view.scene.remove(shown.yields); shown.yields = null; }
   if (!yieldsOn || !pv || !shown?.terrain) return;
   const grid = gridOf(pv.map), group = new THREE.Group();
   pv.map.terrain.forEach((t, i) => {
     if (t == null) return;
-    const { food, production } = bareCenter(pv, i) ? { food: freshWaterFood(pv.map, i, pv.rulesVersion ?? 1), production: 0 } : tileYields(pv.map, i, pv.rulesVersion ?? 1);
+    const { food, production } = bareCenter(pv, i) ? { food: freshWaterFood(pv.map, i), production: 0 } : tileYields(pv.map, i);
     // alla resurser spelaren känner till, även trä som följer av terrängen (Gustafs önskemål 2026-12-19)
     const res = resourcesOnTile(pv, i, pv.techs).filter(r => RESOURCE_ICONS[r]);
     if (!food && !production && !res.length) return;
@@ -2515,9 +2511,9 @@ function showTileInfo(panel, i) {
       kids.push(line(`${placeText("Boning", city.owner)}, ${playerLabel(city.owner)} · storlek ${citySize(city)}`));
     }
   }
-  // murens hälsa och styrka (regelversion 60)
-  if (city && rulesAtLeast(pv, WALL_RULES) && wallOf(city)) kids.push(line(`${WALL_INFO[wallOf(city)].name}: ${wallHp(city) ? `hälsa ${wallHp(city)} av ${wallMax(city)} · styrka ${wallStrength(pv, city)}` : "nedslagen"}`));
-  // fästningens hälsa och styrka (regelversion 101)
+  // murens hälsa och styrka
+  if (city && wallOf(city)) kids.push(line(`${WALL_INFO[wallOf(city)].name}: ${wallHp(city) ? `hälsa ${wallHp(city)} av ${wallMax(city)} · styrka ${wallStrength(pv, city)}` : "nedslagen"}`));
+  // fästningens hälsa och styrka
   const fort = fortWall(pv, i);
   if (fort) kids.push(line(`${FORT_KINDS[fortKind(pv.map.forts[i])].name}${fort.owner === shown.data.seat ? "" : `, ${playerLabel(fort.owner)}`}: ${wallHp(fort) ? `hälsa ${wallHp(fort)} av ${wallMax(fort)} · styrka ${wallStrength(pv, fort)}` : "nedslagen"}`));
   // vilken bonings gräns rutan ligger inom (Gustafs önskemål 2026-12-13); syns inte boningen, bara vems gräns
@@ -2547,8 +2543,8 @@ function showTileInfo(panel, i) {
   const title = Object.assign(document.createElement(city ? "span" : "b"),
     { textContent: terrainInfo(t).name + (features.length ? ` med ${features.join(" och ")}` : "") + (titleRes.length ? ` · ${titleRes.join(", ")}` : "") });
   kids.push(title);
-  const y = tileYields(pv.map, i, pv.rulesVersion ?? 1);
-  kids.push(line(bareCenter(pv, i) ? (freshWaterFood(pv.map, i, pv.rulesVersion ?? 1) ? `${freshWaterFood(pv.map, i, pv.rulesVersion ?? 1)} mat av färskvatten` : "Rutan ger varken mat eller produktion") : `${y.food} mat · ${y.production} produktion`));
+  const y = tileYields(pv.map, i);
+  kids.push(line(bareCenter(pv, i) ? (freshWaterFood(pv.map, i) ? `${freshWaterFood(pv.map, i)} mat av färskvatten` : "Rutan ger varken mat eller produktion") : `${y.food} mat · ${y.production} produktion`));
   if (inside) kids.push(line(inside));
   if (harbor) {
     const hCity = pv.cities.find(c => c.id === harbor.city);
@@ -2560,7 +2556,7 @@ function showTileInfo(panel, i) {
   const improved = pv.map.improvements?.[i];
   const forCity = improved ? pv.cities.find(c => c.id === improvementCity(pv, i)) : null;
   const forOwner = improved && !forCity ? improvementOwner(pv, i) : null;
-  // t.ex. "Utvinner 1 flinta åt Toledo" (Gustafs önskemål 2026-12-19); mängden finns från regelversion 38
+  // t.ex. "Utvinner 1 flinta åt Toledo" (Gustafs önskemål 2026-12-19); mängden finns
   const n = improved ? pv.map.amounts?.[i] : null;
   const what = improved === "horse" && n === 1 ? "häst" : (resourceInfo(improved)?.name ?? improved ?? "").toLowerCase();
   const extracted = improved ? `Utvinner ${n != null ? n + " " : ""}${what}`
@@ -2569,7 +2565,7 @@ function showTileInfo(panel, i) {
   if (res.length) {
     kids.push(line(`${res.length > 1 ? "Resurser" : "Resurs"}: ${res.map(r => resourceInfo(r).name).join(", ")}`));
     if (extracted) kids.push(line(extracted));
-    if (!improved) kids.push(line(`En arbetare kan utvinna en resurs på rutan; då har boningen ${amountText(pv)} av resursen.`, "hint"));
+    if (!improved) kids.push(line(`En arbetare kan utvinna en resurs på rutan; då har boningen ${amountText()} av resursen.`, "hint"));
   }
   const cost = tileMoveCost(pv.map, i);
   kids.push(line(cost == null ? "Går inte att gå på" : `Rörelsekostnad ${cost}`));
@@ -2625,8 +2621,8 @@ function showTileInfo(panel, i) {
   panel.hidden = false;
 }
 
-// Hur mycket en utvinning ger: från regelversion 38 1 eller 2 (syns först när rutan utvinns; mat-resurser alltid 1)
-function amountText(pv, r = null) { return (pv?.rulesVersion ?? 1) >= 38 && !(r && resourceInfo(r)?.cityFood) ? "1 eller 2" : "1"; }
+// Hur mycket en utvinning ger: 1 eller 2 (syns först när rutan utvinns; mat-resurser alltid 1)
+function amountText(r = null) { return !(r && resourceInfo(r)?.cityFood) ? "1 eller 2" : "1"; }
 
 // Den centrerade inforutan (dubbelklick på en figur eller ruta): allt om det som är markerat.
 // infoFor: "unit:id" eller "tile:index" som ska visas; showInfoWindow fyller rutan när det som
@@ -3019,12 +3015,11 @@ function askLanding(tile) {
   const reach = reachableTiles(world, cargo);
   if (!landingTiles(ship, cargo, world).includes(tile.index)) return false;
   const name = (unitName(cargo) ?? "enheten").toLowerCase();
-  // i egen hamn kostar landsättningen bara steget (regelversion 41–42); texten sa förut alltid att allt gick åt
+  // i egen hamn kostar landsättningen bara steget
   const at = tileIndex(ship.q, ship.r);
-  const harbor = harborOwner(pv, at) === shown.data.seat && ((pv.rulesVersion ?? 1) < 46 || harborShore(pv.map, at) === tile.index);
-  showNotice(`Landsätta ${name}?`, harbor ? ((pv.rulesVersion ?? 1) >= 48 ? "Från egen hamn: det tar enhetens förflyttning, men galären behåller sin."
-      : "Från egen hamn: steget i land kostar som vanligt, och galären behåller sin förflyttning.")
-    : (pv.rulesVersion ?? 1) >= 42 ? "Det tar både enhetens och galärens förflyttning den här rundan." : "", null, null,
+  const harbor = harborOwner(pv, at) === shown.data.seat && harborShore(pv.map, at) === tile.index;
+  showNotice(`Landsätta ${name}?`, harbor ? "Från egen hamn: det tar enhetens förflyttning, men galären behåller sin."
+    : "Det tar både enhetens och galärens förflyttning den här rundan.", null, null,
     { yes: () => { selectedId = cargo.id; shown.reach = reach; giveOrder(tile); }, no: () => {}, yesText: "Ja", noText: "Nej" });
   return true;
 }
@@ -3273,7 +3268,7 @@ async function playReplay() {
       await showAttack(ev, token);
       continue;
     }
-    if (ev.type === "desert") {   // öknen eller havet tog hälsa av en egen enhet (regelversion 108 och 109)
+    if (ev.type === "desert") {   // öknen eller havet tog hälsa av en egen enhet
       const name = (unitName(ev.unit) ?? "enhet").toLowerCase();
       $("replayText").textContent = (ev.hp > 0 ? `Din ${name} förlorade ${DESERT_DAMAGE} i hälsa ${ev.sea ? "på havet" : "i öknen"}, ${ev.hp} av ${ev.max} kvar`
         : ev.sea ? `Din ${name} sjönk på havet${ev.cargo?.length ? ` med ${ev.cargo.map(t => `en ${(unitName(t) ?? "enhet").toLowerCase()}`).join(" och ")} ombord` : ""}` : `Din ${name} dog i öknen`) + count;
@@ -3353,7 +3348,7 @@ async function showAttack(ev, token) {
   if (token.stopped) return;
   const shared = ev.defender && ev.civilians?.length;
   for (const id of [ev.attacker.id, ev.ship?.id, ev.defender?.id, ...(ev.civilians ?? []).map(c => c.id)]) token.release(id);   // kvarstående figurer ersätts
-  // anfall från galärens däck (regelversion 84): skeppet står kvar och enheten gör utfallet från däcket
+  // anfall från galärens däck: skeppet står kvar och enheten gör utfallet från däcket
   const ship = ev.ship ? place(ev.ship, ev.attacker.from) : null;
   if (ship) { const old = []; ship.traverse(o => { if (o.userData.cargo) old.push(o); }); for (const o of old) o.removeFromParent(); nearX(ship.position, cam.x); }
   const attacker = place(ev.attacker, ev.attacker.from ?? ev.at);
@@ -3446,14 +3441,3 @@ $("replaySkip").addEventListener("click", stopReplay);
 $("watchBack").addEventListener("click", () => actions?.onWatch?.(null));   // från datorspelarens karta till den egna
 $("replayAgain").addEventListener("click", () => playReplay());
 addEventListener("hashchange", () => { if (replaying) stopReplay(); });
-
-// För tester: var på skärmen en ruta syns
-export function _screenPos(q, r) {
-  const { x, z } = tilePos(q, r);
-  const v = view.toScreen(new THREE.Vector3(x, LAND_TOP, z));
-  const rect = view.renderer.domElement.getBoundingClientRect();
-  return { x: rect.left + (v.x + 1) / 2 * rect.width, y: rect.top + (1 - v.y) / 2 * rect.height };
-}
-
-// För tester: scenen (kamera och kontroller)
-export const _view = () => view;

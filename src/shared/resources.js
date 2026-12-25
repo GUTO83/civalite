@@ -25,8 +25,7 @@
 //             "quarry", "mine", "copperMine" (gruva med rundat tak), "pasture" eller "boat" (fiskebåt på vattnet); saknas den ritas ett vanligt staket
 //   cityFood  mat per runda som boningen får för varje sådan resurs den har (Gustafs beslut 2026-12-04)
 //   cityProduction  produktion per runda som boningen får om den har minst en sådan resurs, oavsett hur många och om de är
-//             i anspråk (regelversion 33, Gustafs beslut 2026-12-15)
-//   productionRules  regelversionen där cityProduction börjar gälla för resursen, om senare än 33 (hästar: 45, sten: 67)
+//             i anspråk (Gustafs beslut 2026-12-15)
 //   look      utseende: model (form: "sheaf", "fish", "stones", "shards", "deer", "horse", "cattle", "ingots") och color (huvudfärg)
 //
 // En ruta har högst en utströdd resurs (plus de som följer terrängen). De utströdda prövas i
@@ -63,8 +62,7 @@ export const RESOURCES = {
     name: "Sten",
     place: { terrains: ["hill"], chance: 0.167 },
     revealedBy: "masonry",
-    cityProduction: 1,          // som trä, från regelversion 67 (Gustafs beslut 2026-12-20)
-    productionRules: 67,
+    cityProduction: 1,          // som trä (Gustafs beslut 2026-12-20)
     improvement: "quarry",
     look: { model: "stones", color: 0xd9d3c3 },
   },
@@ -82,8 +80,7 @@ export const RESOURCES = {
     name: "Hästar",
     place: { terrains: ["field", "tundra"], chance: 0.04 },
     revealedBy: "horsetaming",
-    cityProduction: 1,          // som trä, från regelversion 45 (Gustafs beslut 2026-12-17)
-    productionRules: 45,
+    cityProduction: 1,          // som trä (Gustafs beslut 2026-12-17)
     improvement: "pasture",
     look: { model: "horse", color: 0x7a5236 },
   },
@@ -108,7 +105,7 @@ export const RESOURCES = {
   // Koppar (Gustafs önskemål 2026-12-16): syns med Bronssmide, där flintan försvinner. Vanligast på kullar, ovanligare på
   // fält, öken och tundra (andelarna Claudes förslag). Tackor i bronsmedaljens färg; gruva som flintans men med rundat tak.
   // Sist i listan så att de andra resursernas placering inte ändras. +1 produktion om boningen har minst en utvunnen koppar,
-  // oavsett mängd (som trä och flinta, regelversion 33; Gustafs beslut 2026-12-16).
+  // oavsett mängd (som trä och flinta; Gustafs beslut 2026-12-16).
   copper: {
     name: "Koppar",
     place: { terrains: ["hill", "field", "desert", "tundra"], chance: { hill: 0.1, field: 0.02, desert: 0.027, tundra: 0.02 } },

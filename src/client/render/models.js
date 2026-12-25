@@ -3,9 +3,9 @@
 // foten, kläderna och flaggorna.
 import * as THREE from "three";
 import { unitLook, settlementLook, peopleLook } from "./looks.js";
-import { COLORS, material, tone, PIECE_STENCIL } from "./palette.js";
+import { COLORS, material, PIECE_STENCIL } from "./palette.js";
 import { horseModel, HORSE_TOP } from "./resources.js";
-import { conformedHex, groundPlate, plateColor, TOWN_R } from "./ground.js";
+import { groundPlate, plateColor, TOWN_R } from "./ground.js";
 import { RESOURCES } from "../../shared/resources.js";
 import { CIV_UNITS } from "../../shared/civunits.js";
 
@@ -1082,7 +1082,7 @@ function hpMaterial(pct, wall = false) {
   }
   return hpMats.get(key);
 }
-// Murens hälsa (regelversion 60, Gustafs beslut 2026-12-19): en blå stapel som enheternas, till vänster om boningen så att den inte
+// Murens hälsa (Gustafs beslut 2026-12-19): en blå stapel som enheternas, till vänster om boningen så att den inte
 // krockar med en enhets stapel till höger
 export function addWallBar(root, hp, max) {
   const bar = new THREE.Sprite(hpMaterial(Math.max(0, Math.min(100, Math.round(100 * hp / max))), true));
@@ -1350,7 +1350,7 @@ export function makeCityPiece(city, color, civ = null, groundAt = null, river = 
   }
   if (walled) {   // hyddorna lite mindre så att taken inte går igenom muren
     huts.scale.setScalar(0.85);
-    // city.wallDown: muren är nedslagen (hälsa 0, regelversion 60) och ritas som en ruin
+    // city.wallDown: muren är nedslagen (hälsa 0) och ritas som en ruin
     const ruined = !!city.wallDown || !!city.ruined;
     root.add(city.stonewall ? makeStoneWall(groundAt, city.gates, river, { ruined, seed: city.id }) : makePalisade(groundAt, city.id, city.gates, { river, ruined }));
   }
@@ -1834,31 +1834,4 @@ export function makeNamePlate(name, size, color, alert = false, capital = false)
   sprite.scale.set(h * aspect, h, 1);
   sprite.renderOrder = 10;
   return sprite;
-}
-
-// Stad: hus i en krans runt ett torn med flagga. `size` (1–) ger fler hus.
-export function makeCity(color, size = 1) {
-  const g = new THREE.Group();
-  const WALL = C.walls, ROOF = C.roofs;
-  g.add(part(cyl(0.82, 0.86, 0.05, 6), C.plaza, 0, 0.025, 0, 0, Math.PI / 6));     // torg/grund
-  const houses = Math.min(8, 3 + size);
-  for (let k = 0; k < houses; k++) {
-    const a = (k / houses) * Math.PI * 2 + 0.3, r = 0.5 + (k % 2) * 0.08;
-    const w = 0.17 + (k % 3) * 0.03, h = 0.14 + (k % 2) * 0.05, x = Math.cos(a) * r, z = Math.sin(a) * r;
-    const house = new THREE.Group();
-    house.add(part(box(w, h, w * 1.2), WALL[k % 3], 0, h / 2 + 0.05, 0));
-    const roof = part(cone(w * 0.82, 0.13, 4), ROOF[k % 3], 0, h + 0.05 + 0.065, 0, 0, Math.PI / 4);
-    roof.scale.set(1, 1, 1.2);
-    house.add(roof);
-    house.position.set(x, 0, z);
-    house.rotation.y = -a;
-    g.add(house);
-  }
-  g.add(part(cyl(0.13, 0.15, 0.42, 6), C.tower, 0, 0.26, 0));                        // torn
-  g.add(part(cone(0.17, 0.18, 6), color, 0, 0.56, 0));
-  g.add(part(cyl(0.008, 0.008, 0.3, 4), DARK, 0, 0.78, 0));                           // flaggstång
-  const flag = part(box(0.16, 0.09, 0.008), color, 0.08, 0.88, 0);
-  g.add(flag);
-  g.userData.flag = flag;
-  return g;
 }

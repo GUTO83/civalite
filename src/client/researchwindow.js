@@ -1,9 +1,9 @@
 // Forskningsfönstret (knappen uppe till vänster): vad spelaren forskar på och hur långt det
 // kommit, och valen (teknologier spelaren kan forska på nu).
 // Ritas om från grunden varje gång; gameview.js håller reda på om det är öppet.
-import { TECHS, ERAS, availableTechs, techName, eraProgress, treeRequires, techCost, eraAllowed, ERA_GATE, ERA_GATE_RULES, techEffect } from "../shared/techs.js";
+import { TECHS, ERAS, availableTechs, techName, eraProgress, treeRequires, techCost, eraAllowed, ERA_GATE, techEffect } from "../shared/techs.js";
 import { RESOURCES } from "../shared/resources.js";
-import { SWITCH_RULES, researchAfterSwitch, researchTurnsLeft, UNIT_TYPES, BUILDABLE, BUILDINGS, BUILDING_LIST, buildRequires, buildExists } from "../shared/game.js";
+import { researchAfterSwitch, researchTurnsLeft, UNIT_TYPES, BUILDABLE, BUILDINGS, BUILDING_LIST, buildRequires, buildExists } from "../shared/game.js";
 import { watch as watchIcon } from "./watch.js";
 import { placeRows } from "./techlayout.js";
 
@@ -16,13 +16,12 @@ function el(tag, cls = "", text = "") {
 }
 // Vad en teknologi låser upp, kort: "Vilt och bågskytt", "Flinta och flintyxa till krigare"
 // (resurser, effect i techs.js och enheter som inte redan nämns i effect)
-export function unlocksText(tech, rules = 1) {   // rules: spelets regelversion (byggnadernas krav från version 25)
-  const effect = techEffect(tech, rules);
+export function unlocksText(tech, rules = 1) {   // rules: spelets regelversion
+  const effect = techEffect(tech);
   const names = [...Object.keys(RESOURCES).filter(r => RESOURCES[r].revealedBy === tech).map(r => RESOURCES[r].name),
     ...(effect ? [effect] : []),
-    ...BUILDABLE.filter(u => buildExists(u, { rulesVersion: rules }) && buildRequires(u, { rulesVersion: rules }) === tech).map(u => UNIT_TYPES[u].name.toLowerCase()).filter(n => !effect.includes(n)),
-    // byggnader (regelversion 25)
-    ...BUILDING_LIST.filter(b => buildExists(b, { rulesVersion: rules }) && buildRequires(b, { rulesVersion: rules }) === tech).map(b => BUILDINGS[b].name.toLowerCase())];
+    ...BUILDABLE.filter(u => buildExists(u, { rulesVersion: rules }) && buildRequires(u) === tech).map(u => UNIT_TYPES[u].name.toLowerCase()).filter(n => !effect.includes(n)),
+    ...BUILDING_LIST.filter(b => buildExists(b, { rulesVersion: rules }) && buildRequires(b) === tech).map(b => BUILDINGS[b].name.toLowerCase())];
   return names.length ? names.map((n, i) => (i ? n.toLowerCase() : n[0].toUpperCase() + n.slice(1))).join(" och ") : "";
 }
 const watch = n => watchIcon(n, "ingen forskning");
@@ -40,7 +39,7 @@ const NODE_W = 150, NODE_H = 56, GAP_X = 42, GAP_Y = 12, ERA_GAP = 70, HEAD_H = 
 // Får plats på en rad; annars unlocksText.
 const SHORT = { horsearchery: "Beridna bågskyttar", bronzeworking: "Koppar, spjutman", masonry: "Sten, ringmur", sailing: "Galär",
   canoebuilding: "Kustvatten, sjöar", bridgebuilding: "Broar över floder", roadbuilding: "Vägar", horseriding: "Häst till krigare", flintknapping: "Flinta, flintyxa", pacts: "Allianser, krig ihop" };
-const shortText = (t, rules) => ((TECHS[t]?.effectRules ?? 1) <= rules && SHORT[t]) || unlocksText(t, rules);
+const shortText = (t, rules) => SHORT[t] || unlocksText(t, rules);
 
 function techTree(o) {
   const rules = o.rulesVersion ?? 1;
@@ -48,10 +47,10 @@ function techTree(o) {
   const list = Object.keys(TECHS).filter(t => TECHS[t].available !== false && (TECHS[t].fromRules ?? 1) <= rules);
   const ix = e => Object.keys(ERAS).indexOf(e);
   const eras = Object.keys(ERAS);
-  // låst av eran: inträdesteknologin kräver en andel av eran före (regelversion 36), de andra själva eran
+  // låst av eran: inträdesteknologin kräver en andel av eran före, de andra själva eran
   const eraLockText = t => {
     const prev = Object.keys(ERAS)[ix(TECHS[t].era) - 1];
-    if (rules >= ERA_GATE_RULES && ERA_GATE[TECHS[t].era] === t && prev) {
+    if (ERA_GATE[TECHS[t].era] === t && prev) {
       const p = eraProgress(o.techs, rules)[prev];
       return `Kräver ${p.needed} av ${ERAS[prev].name.toLowerCase()}`;
     }
@@ -59,7 +58,7 @@ function techTree(o) {
   };
   // djup inom eran: krav från tidigare eror räknas inte
   const depth = {};
-  const d = t => depth[t] ?? (depth[t] = Math.max(0, ...treeRequires(t, rules).filter(r => list.includes(r) && TECHS[r].era === TECHS[t].era).map(r => d(r) + 1)));
+  const d = t => depth[t] ?? (depth[t] = Math.max(0, ...treeRequires(t).filter(r => list.includes(r) && TECHS[r].era === TECHS[t].era).map(r => d(r) + 1)));
   list.forEach(d);
   const cols = [];   // alla kolumner i ordning, era för era
   const eraStart = {};   // eran -> första kolumnen
@@ -71,7 +70,7 @@ function techTree(o) {
   }
   const colOf = t => eraStart[TECHS[t].era] + depth[t];
   // krav från en tidigare era har en linje bara när teknologin är markerad, och väger lätt i placeringen
-  const links = list.flatMap(t => treeRequires(t, rules).filter(r => list.includes(r)).map(r => ({ a: r, b: t, w: TECHS[r].era === TECHS[t].era ? 1 : 0.15 })));
+  const links = list.flatMap(t => treeRequires(t).filter(r => list.includes(r)).map(r => ({ a: r, b: t, w: TECHS[r].era === TECHS[t].era ? 1 : 0.15 })));
   const key = JSON.stringify([cols, links]);
   if (!placed.has(key)) placed.set(key, placeRows(cols, links));
   const { y: row, rows: rowsMax } = placed.get(key);
@@ -106,7 +105,7 @@ function techTree(o) {
   const info = {}, detail = el("div", "tt-detail");
   for (const t of list) {
     const known = o.techs.includes(t), now = o.research.tech === t, open = !known && options.has(t);
-    // regelversion 30: i en senare era än ens egen (kraven kan vara uppfyllda) – säg vilken era som krävs
+    // i en senare era än ens egen (kraven kan vara uppfyllda) – säg vilken era som krävs
     const eraLocked = !known && !now && !eraAllowed(t, o.techs, rules);
     const pick = open && !now && offered.has(t) && o.myTurn;
     const node = el("button", "tt-node" + (known ? " known" : now ? " now" : open ? " open" : " locked") + (pick ? " pick" : "") + (open && !now && !offered.has(t) ? " later" : ""));
@@ -119,7 +118,7 @@ function techTree(o) {
     ic.setAttribute("viewBox", "0 0 24 24"); ic.setAttribute("class", "tt-icon"); ic.innerHTML = TECHS[t].icon ?? "";
     const txt = el("div", "tt-text");
     txt.append(el("b", "", techName(t)), el("small", "", known ? "Klar" : now ? "Forskar nu"
-      : open && !offered.has(t) ? "Inte bland valen nu" : eraLocked ? shortText(t, rules) : `${techCost(t, rules)} forskning`));   // äldre server: 3 slumpade
+      : open && !offered.has(t) ? "Inte bland valen nu" : eraLocked ? shortText(t, rules) : `${techCost(t)} forskning`));   // äldre server: 3 slumpade
     node.append(ic, txt);
     const status = eraLocked ? eraLockText(t) : txt.lastChild.textContent;   // i rutan under trädet står kravet kvar
     node.title = unlocksText(t, rules) || techName(t);
@@ -130,7 +129,7 @@ function techTree(o) {
   // markeringen ändrar bara klasser, så att trädet inte hoppar
   function select(t) {
     treeSel = list.includes(t) ? t : null;
-    const back = treeSel ? treeRequires(treeSel, rules).filter(r => list.includes(r)) : [], forward = links.filter(l => l.a === treeSel).map(l => l.b);
+    const back = treeSel ? treeRequires(treeSel).filter(r => list.includes(r)) : [], forward = links.filter(l => l.a === treeSel).map(l => l.b);
     area.classList.toggle("marked", !!treeSel);
     for (const n of area.querySelectorAll(".tt-node")) {
       n.classList.toggle("sel", n.dataset.tech === treeSel);
@@ -206,9 +205,9 @@ export function renderResearchWindow(root, o) {
   // Pågående forskning
   const now = el("div", "cw-now");
   if (research.tech && TECHS[research.tech]) {
-    const cost = techCost(research.tech, o.rulesVersion ?? 1);
+    const cost = techCost(research.tech);
     const top = el("div", "cw-row");
-    top.append(el("b", "", `Forskar på ${techName(research.tech).toLowerCase()}`), watch(researchTurnsLeft(research, research.tech, perRound, o.rulesVersion ?? 1)));
+    top.append(el("b", "", `Forskar på ${techName(research.tech).toLowerCase()}`), watch(researchTurnsLeft(research, research.tech, perRound)));
     const bar = el("div", "cw-bar research");
     const fill = el("i");
     fill.style.width = `${Math.min(100, (research.points / cost) * 100)}%`;
@@ -235,17 +234,16 @@ export function renderResearchWindow(root, o) {
       const name = el("span", "cw-name");
       name.append(el("span", "", techName(t)));
       if (unlocksText(t, o.rulesVersion ?? 1)) name.append(el("small", "", unlocksText(t, o.rulesVersion ?? 1)));
-      if (research.tech !== t && research.saved?.[t]) name.append(el("small", "", `${num(research.saved[t])} av ${techCost(t, o.rulesVersion ?? 1)} ligger kvar`));   // sedan ett byte (regelversion 104)
-      const left = researchTurnsLeft(researchAfterSwitch(research, t, o.rulesVersion ?? 1), t, perRound, o.rulesVersion ?? 1);
+      if (research.tech !== t && research.saved?.[t]) name.append(el("small", "", `${num(research.saved[t])} av ${techCost(t)} ligger kvar`));   // sedan ett byte
+      const left = researchTurnsLeft(researchAfterSwitch(research, t), t, perRound);
       row.append(name, watch(left));
       row.addEventListener("click", () => { if (research.tech !== t) o.onChoose(t); });
       list.append(row);
     }
     body.append(list);
     if (!myTurn) body.append(el("div", "cw-hint", "Du väljer när det är din tur."));
-    // regelversion 10: som produktionen (Gustafs önskemål 2026-12-11)
-    if ((o.rulesVersion ?? 1) >= 10) body.append(el("div", "cw-hint", (o.rulesVersion ?? 1) >= SWITCH_RULES ? "Byter du forskning försvinner hälften av poängen, och resten ligger kvar på teknologin. När något är klart börjar forskningen om från 0."
-      : "Byter du forskning går poängen förlorade, och när något är klart börjar forskningen om från 0."));
+    // som produktionen (Gustafs önskemål 2026-12-11)
+    body.append(el("div", "cw-hint", "Byter du forskning försvinner hälften av poängen, och resten ligger kvar på teknologin. När något är klart börjar forskningen om från 0."));
   } else {
     body.append(toggle, el("div", "cw-hint", "Det finns inget mer att forska på just nu."));
   }

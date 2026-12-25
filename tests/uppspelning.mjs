@@ -1,6 +1,6 @@
 import { createGame, applyMove, endTurn, reachableTiles, replayFor, visibleTiles } from "../src/shared/game.js";
 import { gridOf } from "../src/shared/grid.js";
-import { key, hexDist } from "../src/shared/hex.js";
+import { hexDist } from "../src/shared/hex.js";
 let checked = 0, withSeen = 0, leaks = 0;
 for (let g = 0; g < 60; g++) {
   let state = createGame({ settings: { shape: "pangea", size: "medium", players: 3 }, seed: 1000 + g, civs: ["sweden", "rome", "france"] });
@@ -31,7 +31,7 @@ for (let g = 0; g < 60; g++) {
       for (const ev of rep) {
         checked++;
         const src = events.find(x => x.id === ev.id);
-        if (ev.type === "desert") {   // det enda egna: öknen tog hälsa när spelaren avslutade sin tur (regelversion 108)
+        if (ev.type === "desert") {   // det enda egna: öknen tog hälsa när spelaren avslutade sin tur
           if (src.seat !== s || src.type !== "end_turn" || ev.unit.owner !== s) throw new Error("någon annans öken");
           continue;
         }

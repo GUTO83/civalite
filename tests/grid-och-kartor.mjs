@@ -1,7 +1,6 @@
 import { gridOf } from "../src/shared/grid.js";
 import { generateMap, findStartPositions } from "../src/shared/mapgen.js";
 import { isPassable, isSea } from "../src/shared/terrain.js";
-import { DIRS } from "../src/shared/hex.js";
 
 // 1. Rutnätet: grannar åt båda hållen, runt sömmen, avstånd symmetriskt
 for (const g of [gridOf({ width: 24, height: 15, wrapX: true }), gridOf({ radius: 9 })]) {

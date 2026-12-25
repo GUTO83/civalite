@@ -1,7 +1,7 @@
-// Fästningar med hälsa (regelversion 101, Gustafs beslut 2026-12-25): som pallisaden och ringmuren i en boning; en arbetare lagar dem
+// Fästningar med hälsa (Gustafs beslut 2026-12-25): som pallisaden och ringmuren i en boning; en arbetare lagar dem
 import assert from "node:assert/strict";
 import { createGame, endTurn, reachableTiles, UNIT_TYPES, fortWall, wallHp, wallMax, wallStrength, startRepair, repairProblem, cancelWork, fortProblem,
-  startFort, destroyFort, playerView, attackRelationRisks, relationBetween, FORT_ROUNDS } from "../src/shared/game.js";
+  destroyFort, playerView, attackRelationRisks, relationBetween, FORT_ROUNDS } from "../src/shared/game.js";
 import { applyAttack, attackProblem, predictWall, predictAttack, wallAt } from "../src/shared/combat.js";
 import { gridOf } from "../src/shared/grid.js";
 
@@ -10,7 +10,7 @@ const at = grid.index(8, 5), beside = grid.neighbors(at)[0].j, { q, r } = grid.c
 const flat = { ...base, map: { ...base.map, terrain: base.map.terrain.map(() => "field"), rivers: {}, resources: {} }, techs: [T, T], relations: { "0-1": "war" }, met: [[1], [0]],
   explored: base.explored.map(() => [...base.map.terrain.keys()]) };
 const u = (id, type, owner, i, more = {}) => ({ id, type, owner, ...grid.coord(i), mp: UNIT_TYPES[type].moves, hp: UNIT_TYPES[type].maxHp, ...more });
-const game = ({ fort = {}, units = [], attacker = "warrior", rules = 101 } = {}) => ({ ...flat, rulesVersion: rules, currentSeat: 0, cities: [],
+const game = ({ fort = {}, units = [], attacker = "warrior" } = {}) => ({ ...flat, currentSeat: 0, cities: [],
   forts: { [at]: { owner: 1, city: 7, ...fort } }, units: [u(1, attacker, 0, beside), ...units] });
 const again = s => ({ ...s, currentSeat: 0, units: s.units.map(x => (x.owner === 0 ? { ...x, mp: 2, hp: UNIT_TYPES[x.type].maxHp } : x)) });
 const hp = s => wallHp(fortWall(s, at));
@@ -74,10 +74,4 @@ for (const [kind, max] of [["wood", 10], ["stone", 20]]) {
   assert.ok(repairProblem(s, u(8, "worker", 0, at)));
   const ruin = game({ fort: { hp: 0 } }), inside = { ...ruin, units: [{ ...ruin.units[0], q, r }] };
   assert.equal(endTurn(endTurn(destroyFort(inside, 0, 1).state, 0).state, 1).state.forts?.[at], undefined); }
-// version 100: ingen hälsa; vem som helst kan gå in, och en tom fästning går inte att anfalla
-{ const s = game({ rules: 100 });
-  assert.equal(fortWall(s, at), null);
-  assert.ok(reachableTiles(s, s.units[0]).has(at) && attackProblem(s, s.units[0], q, r) && repairProblem(s, u(3, "worker", 1, at)));
-  const a = applyAttack({ ...s, units: [...s.units, u(2, "warrior", 1, at)] }, 0, 1, q, r);
-  assert.ok(!a.event.payload.wall && a.state.forts[at].hit === undefined && a.state.forts[at].hp === undefined); }
 console.log("fästningshälsa ok");

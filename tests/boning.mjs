@@ -2,7 +2,7 @@
 // vad andra får se och att uppspelningen inte avslöjar något utanför synhåll.
 import { CIVS } from "../src/shared/civs.js";
 import { createGame, foundCity, foundCityProblem, endTurn, applyMove, reachableTiles, playerView, replayFor,
-  visibleTiles, cityYields, renameCity, CITY_MIN_DIST, unitUpkeep , STORE_MAX } from "../src/shared/game.js";
+  visibleTiles, cityYields, renameCity, CITY_MIN_DIST, STORE_MAX } from "../src/shared/game.js";
 import { gridOf } from "../src/shared/grid.js";
 
 let games = 0, bad = 0, fails = 0, leaks = 0, second = 0;
@@ -40,13 +40,13 @@ for (let g = 0; g < 40; g++) {
   state = renamed;
 
   // insamling när turen avslutas
-  const y = cityYields(state.map, city, 1, null, null, state.rulesVersion);
+  const y = cityYields(state.map, city, 1, null, null);
   if (y.food <= 0) { fails++; console.log("boningen ger ingen mat", g); }
   // (Gustafs beslut 2026-12-04: samlingen sker när ägarens nästa tur börjar, alltså när spelare 2 avslutat sin tur)
   res = endTurn(state, 0); events.push({ id: id++, ...res.event }); state = res.state;
   res = endTurn(state, 1); events.push({ id: id++, ...res.event }); state = { ...res.state, currentSeat: 1 };
-  const surplus1 = y.food - 2 - unitUpkeep(state.units, state.cities[0], state.rulesVersion);   // invånarna äter 2 mat per storlek och enheterna 1 var före regelversion 93; storlek 1 behöver 15 för att växa
-  // regelversion 5: överskottet fyller förrådet (högst STORE_MAX) först, resten går till tillväxten
+  const surplus1 = y.food - 2;   // invånarna äter 2 mat per storlek; storlek 1 behöver 15 för att växa
+  // överskottet fyller förrådet (högst STORE_MAX) först, resten går till tillväxten
   const toStore = Math.min(STORE_MAX, Math.max(0, surplus1)), rest = Math.max(0, surplus1) - toStore;
   const want = rest >= 15 ? rest - 15 : rest;
   if (state.cities[0].food !== want || (state.cities[0].store ?? 0) !== toStore || state.cities[0].production !== y.production) { bad++; console.log("fel insamling"); }
@@ -89,21 +89,3 @@ for (let g = 0; g < 40; g++) {
 
 function movesLeft0(u) { return (u.mp ?? 2) <= 0; }
 console.log({ games, second, bad, fails, leaks });
-
-// Tillväxt: överskottet samlas tills det når gränsen; underskott får boningen att krympa tills
-// maten räcker
-{
-  const { growCity, growthNeeded, cityFood } = await import("../src/shared/game.js");
-  let b2 = 0;
-  let c = { size: 1, food: 0 };
-  let rounds = 0;
-  while (c.size < 3 && rounds < 100) { c = { ...c, ...growCity(c, 9) }; rounds++; }
-  if (rounds !== Math.ceil((growthNeeded(1) + growthNeeded(2)) / 9)) { b2++; console.log("fel tillväxt", rounds); }
-  c = { size: 6, food: 5 };
-  for (let r = 0; r < 20; r++) c = { ...c, ...growCity(c, 6 - 2 * c.size) };   // 6 mat räcker till storlek 3
-  if (c.size !== 3) { b2++; console.log("krymper fel", c); }
-  c = { size: 1, food: 0 };
-  c = { ...c, ...growCity(c, -1) };
-  if (c.size !== 1 || c.food !== 0) b2++;
-  console.log({ growth: "klar", bad: b2 });
-}

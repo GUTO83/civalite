@@ -1,6 +1,6 @@
 // Produktion: välja bygge, att enheten blir klar när förrådet räcker, att överskottet sparas,
 // var enheten ställs när boningens ruta är upptagen och att andra inte ser vad som byggs.
-import { createGame, foundCity, endTurn, setCityBuild, buildTurnsLeft, cityYields, playerView, UNIT_TYPES } from "../src/shared/game.js";
+import { createGame, unitRoomProblem, foundCity, endTurn, setCityBuild, buildTurnsLeft, cityYields, playerView, UNIT_TYPES } from "../src/shared/game.js";
 import { gridOf } from "../src/shared/grid.js";
 
 let games = 0, built = 0, bad = 0, fails = 0, leaks = 0;
@@ -8,9 +8,7 @@ const expectError = (fn, why) => { try { fn(); bad++; console.log("borde ha neka
 
 for (let g = 0; g < 40; g++) {
   games++;
-  // varannat spel regelversion 6 (överskottet sparas), annars den nya (ingen överproduktion, Gustafs önskemål 2026-12-11)
-  const v = g % 2 ? 7 : 6;
-  let state = { ...createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 9000 + g, civs: ["england", "france"] }), rulesVersion: v };
+  let state = createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 9000 + g, civs: ["england", "france"] });
   const grid = gridOf(state.map);
   const settler = state.units.find(u => u.owner === 0 && u.type === "settler");
   state = foundCity(state, 0, settler.id).state;
@@ -24,7 +22,7 @@ for (let g = 0; g < 40; g++) {
   if (state.cities[0].build !== "warrior") bad++;
   for (const c of playerView(state, 1).cities) if ("build" in c) leaks++;
 
-  // avsluta turer tills krigaren är klar; jämför med buildTurnsLeft
+  // avsluta turer tills krigaren är klar; högst så många som buildTurnsLeft säger (boningen kan växa under tiden)
   const expected = buildTurnsLeft(state.map, state.cities[0]);
   let rounds = 0;
   const before = state.units.filter(u => u.owner === 0).length;
@@ -35,17 +33,17 @@ for (let g = 0; g < 40; g++) {
   }
   const city = state.cities[0];
   const fresh = state.units.filter(u => u.owner === 0).at(-1);
-  if (rounds !== expected) { bad++; console.log("fel antal rundor", rounds, expected); }
+  if (rounds > expected) { bad++; console.log("fel antal rundor", rounds, expected); }
   if (fresh.type !== "warrior" || city.build !== null) { bad++; console.log("fel efter bygge", fresh, city.build); }
-  if (city.production !== (v >= 7 ? 0 : rounds * per - UNIT_TYPES.warrior.cost)) { bad++; console.log(`fel överskott (version ${v})`, city.production); }
+  if (city.production !== 0) { bad++; console.log("överskottet sparades", city.production); }   // ingen överproduktion (Gustafs önskemål 2026-12-11)
   // boningens ruta hade redan en krigare? då står den nya på en annan ruta inom området
   const onTile = state.units.filter(u => u.owner === 0 && !UNIT_TYPES[u.type].civilian && u.q === city.q && u.r === city.r);
   if (onTile.length > 1) { bad++; console.log("två militära på samma ruta"); }
   if (!city.territory.includes(grid.index(fresh.q, fresh.r))) { bad++; console.log("utanför området"); }
   built++;
 
-  // bygg krigare tills området är fullt: då väntar bygget, och förrådet växer
-  for (let k = 0; k < 12; k++) {
+  // bygg krigare tills boningen är full
+  while (!unitRoomProblem(state, state.cities[0])) {
     state = setCityBuild(state, 0, cityId, "warrior").state;
     for (let r = 0; r < 4; r++) { state = endTurn(state, 0).state; state = endTurn(state, 1).state; }
   }
@@ -55,7 +53,8 @@ for (let g = 0; g < 40; g++) {
     if (tiles.has(i)) { bad++; console.log("två militära på samma ruta"); }
     tiles.set(i, true);
   }
-  // bosättare: civil, får stå på boningens ruta tillsammans med en krigare
+  // bosättare: civil, får stå på boningens ruta tillsammans med en krigare (en krigare mindre ger plats)
+  state = { ...state, units: state.units.filter(u => u.id !== fresh.id) };
   state = setCityBuild(state, 0, cityId, "settler").state;
   for (let r = 0; r < 60 && state.cities[0].build; r++) { state = endTurn(state, 0).state; state = endTurn(state, 1).state; }
   const s = state.units.filter(u => u.owner === 0 && u.type === "settler");
@@ -69,7 +68,7 @@ for (let g = 0; g < 20; g++) {
   let state = createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 7000 + g });
   if (state.settings.speed !== "medium") bad++;
   state = foundCity(state, 0, state.units.find(u => u.owner === 0 && u.type === "settler").id).state;
-  const at = factor => cityYields(state.map, state.cities[0], factor, null, null, state.rulesVersion).production;
+  const at = factor => cityYields(state.map, state.cities[0], factor, null, null).production;
   for (const [speed, factor] of Object.entries({ slow: 0.6, medium: 1, fast: 1.4 })) {
     // (långsam och snabb går inte att välja än, men reglerna ska klara dem)
     let s = { ...state, settings: { ...state.settings, speed } };

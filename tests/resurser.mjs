@@ -3,10 +3,11 @@
 import { generateMap } from "../src/shared/mapgen.js";
 import { createGame, playerView, resourceEffects, RULES_VERSION, cityYields } from "../src/shared/game.js";
 import { RESOURCES, tileResources } from "../src/shared/resources.js";
-import { START_TECHS, startTechs, TECHS } from "../src/shared/techs.js";
+import { TECHS } from "../src/shared/techs.js";
 const ALL_TECHS = Object.keys(TECHS);
 import { gridOf } from "../src/shared/grid.js";
 import { isSea } from "../src/shared/terrain.js";
+const KNOWN = ["earlytools", "woodworking"];   // teknologierna i proven: med Träarbete syns trä
 
 let maps = 0, bad = 0, leaks = 0;
 // utströdda resurser (de som följer terrängen, place.always, prövas längre ned)
@@ -45,7 +46,7 @@ let woods = 0;
 for (let g = 0; g < 20; g++) {
   const map = generateMap({ seed: 1200 + g, size: "medium" });
   for (let i = 0; i < map.terrain.length; i++) {
-    const has = tileResources(map, i, START_TECHS).includes("wood");
+    const has = tileResources(map, i, KNOWN).includes("wood");
     if (tileResources(map, i).includes("wood")) { bad++; console.log("trä syns utan Träarbete"); }
     if (has !== (map.terrain[i] === "forest")) { bad++; console.log("fel trä", map.terrain[i]); }
     if (has) woods++;
@@ -62,7 +63,6 @@ let hidden = 0;
 RESOURCES.testmalm = { name: "Testmalm", place: { terrains: ["field"], chance: 0.5 }, revealedBy: "testteknik", look: {} };
 for (let g = 0; g < 10; g++) {
   const state = createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 800 + g });
-  if (JSON.stringify(state.techs) !== JSON.stringify([startTechs(RULES_VERSION), startTechs(RULES_VERSION)])) { bad++; console.log("fel startteknologier"); }
   state.techs = [[], ["testteknik"]];
   const ore = Object.entries(state.map.resources).filter(([, r]) => r === "testmalm").map(([i]) => i);
   if (!ore.length) { bad++; continue; }
@@ -77,27 +77,22 @@ delete RESOURCES.testmalm;
 // vad en resurs ger (klick i boningsfönstret, Gustafs beslut 2026-12-05)
 for (const [r, want] of [["wheat", "+1 mat per runda"], ["deer", "+1 mat per runda"], ["cattle", "+1 mat per runda"], ["flint", "Flintyxa"], ["horse", "Häst"], ["wood", "pallisad"]])
   if (!resourceEffects(r).some(t => t.includes(want))) { bad++; console.log("fel förklaring", r, resourceEffects(r)); }
-// sten: stenmur från regelversion 50 (Gustafs beslut 2026-12-18), innan ingenting
-if (resourceEffects("stone", { rulesVersion: 49 }).join() !== "Ger inget än") { bad++; console.log("v49: sten ska inte ge något", resourceEffects("stone", { rulesVersion: 49 })); }
-if (!resourceEffects("stone", { rulesVersion: 50 }).some(t => t.toLowerCase().includes("ringmur"))) { bad++; console.log("v50: sten ska ge stenmur", resourceEffects("stone", { rulesVersion: 50 })); }
-// regelversion 33 (Gustafs beslut 2026-12-15): trä och flinta ger +1 produktion var om boningen har minst en
+// sten: stenmur (Gustafs beslut 2026-12-18)
+if (!resourceEffects("stone").some(t => t.toLowerCase().includes("ringmur"))) { bad++; console.log("sten ska ge stenmur", resourceEffects("stone")); }
+// trä, flinta, sten och hästar ger +1 produktion var om boningen har minst en
 {
   const g0 = createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 77 });
   const grid = gridOf(g0.map), at = g0.map.terrain.findIndex(t => t === "field");
   const city = { id: 1, owner: 0, ...grid.coord(at), size: 1 };
-  const p = (res, rules) => cityYields(g0.map, city, 1, res, null, rules).production;
-  if (p({ wood: 3, flint: 2 }, 33) - p({}, 33) !== 2) { bad++; console.log("v33: trä och flinta ska ge +2"); }
-  if (p({ copper: 2 }, 33) - p({}, 33) !== 1) { bad++; console.log("koppar ska ge +1 oavsett mängd"); }
-  if (p({ wood: 1 }, 33) - p({}, 33) !== 1) { bad++; console.log("v33: ett trä ska ge +1"); }
-  if (p({ wood: 3, flint: 2 }, 32) !== p({}, 32)) { bad++; console.log("v32: ingen produktion från resurser"); }
-  if (!resourceEffects("flint", { rulesVersion: 33 }).some(t => t.includes("produktion"))) { bad++; console.log("flinta: förklaringen saknar produktion"); }
-  // sten: +1 produktion som trä från regelversion 67 (Gustafs beslut 2026-12-20)
-  if (p({ stone: 2 }, 67) - p({}, 67) !== 1 || p({ stone: 1, wood: 1 }, 67) - p({}, 67) !== 2) { bad++; console.log("v67: sten ska ge +1 oavsett antal"); }
-  if (p({ stone: 2 }, 66) !== p({}, 66)) { bad++; console.log("v66: sten ger ingen produktion"); }
-  if ([66, 67].map(rulesVersion => resourceEffects("stone", { rulesVersion }).some(t => t.includes("produktion"))).join() !== "false,true") { bad++; console.log("stenens förklaring"); }
-  // hästar: +1 produktion som trä från regelversion 45 (Gustafs beslut 2026-12-17)
-  if (p({ horse: 2 }, 45) - p({}, 45) !== 1) { bad++; console.log("v45: hästar ska ge +1 oavsett antal"); }
-  if (p({ horse: 2 }, 44) !== p({}, 44)) { bad++; console.log("v44: hästar ger ingen produktion"); }
-  if (resourceEffects("horse", { rulesVersion: 44 }).some(t => t.includes("produktion"))) { bad++; console.log("v44: hästarnas förklaring nämner produktion"); }
+  const p = res => cityYields(g0.map, city, 1, res, null).production;
+  if (p({ wood: 3, flint: 2 }) - p({}) !== 2) { bad++; console.log("trä och flinta ska ge +2"); }
+  if (p({ copper: 2 }) - p({}) !== 1) { bad++; console.log("koppar ska ge +1 oavsett mängd"); }
+  if (p({ wood: 1 }) - p({}) !== 1) { bad++; console.log("ett trä ska ge +1"); }
+  if (!resourceEffects("flint").some(t => t.includes("produktion"))) { bad++; console.log("flinta: förklaringen saknar produktion"); }
+  // sten: +1 produktion som trä (Gustafs beslut 2026-12-20)
+  if (p({ stone: 2 }) - p({}) !== 1 || p({ stone: 1, wood: 1 }) - p({}) !== 2) { bad++; console.log("sten ska ge +1 oavsett antal"); }
+  if (!resourceEffects("stone").some(t => t.includes("produktion"))) { bad++; console.log("stenens förklaring"); }
+  // hästar: +1 produktion som trä (Gustafs beslut 2026-12-17)
+  if (p({ horse: 2 }) - p({}) !== 1) { bad++; console.log("hästar ska ge +1 oavsett antal"); }
 }
 console.log({ maps, ...counts, woods, hidden, bad, leaks });

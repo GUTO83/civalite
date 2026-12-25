@@ -6,10 +6,10 @@ import { createGame } from "./hjalp-tra.mjs";   // med Träarbete från start
 import { foundCity, endTurn, playerView, cityResources, improvementCity, cityResourceBalance, cityTerritory,
   setCityBuild, startImprove, UNIT_TYPES, BUILDABLE, cityYields } from "../src/shared/game.js";
 import { tileResources as anyTileResources } from "../src/shared/resources.js";
-import { START_TECHS } from "../src/shared/techs.js";
 import { gridOf } from "../src/shared/grid.js";
+const KNOWN = ["earlytools", "woodworking"];   // teknologierna i proven: med Träarbete syns trä
 // resurser som en spelare med startteknologierna ser
-const tileResources = (map, i) => anyTileResources(map, i, START_TECHS);
+const tileResources = (map, i) => anyTileResources(map, i, KNOWN);
 
 // en provenhet som kräver trä (ingen riktig enhet kräver någon resurs än)
 UNIT_TYPES.testare = { name: "Testare", moves: 1, civilian: false, cost: 1, maxHp: 10, strength: 1, needs: "wood" };
@@ -27,7 +27,7 @@ for (let g = 0; g < 60; g++) {
   state = foundCity(state, 0, state.units.find(u => u.owner === 0 && u.type === "settler").id).state;
   const city = state.cities[0];
   const grid = gridOf(state.map);
-  ok(Object.keys(cityResources(state, city, START_TECHS)).length === 0, "inga resurser utan förädling");
+  ok(Object.keys(cityResources(state, city, KNOWN)).length === 0, "inga resurser utan förädling");
 
   // förädla alla rutor med resurser inom gränsen, plus en ruta utanför och en med fel resurs
   const improvements = {}, want = {};
@@ -42,10 +42,10 @@ for (let g = 0; g < 60; g++) {
   const plain = cityTerritory(state.map, city).find(i => !tileResources(state.map, i).length);
   if (plain !== undefined) improvements[plain] = "wheat";   // rutan har inget vete: ger inget
   state = { ...state, improvements };
-  ok(JSON.stringify(cityResources(state, state.cities[0], START_TECHS)) === JSON.stringify(want), "en per förädlad ruta");
+  ok(JSON.stringify(cityResources(state, state.cities[0], KNOWN)) === JSON.stringify(want), "en per förädlad ruta");
   // inget samlas per runda
   state = rounds(state, 3);
-  ok(JSON.stringify(cityResources(state, state.cities[0], START_TECHS)) === JSON.stringify(want), "samma antal efter tre rundor");
+  ok(JSON.stringify(cityResources(state, state.cities[0], KNOWN)) === JSON.stringify(want), "samma antal efter tre rundor");
   ok(!state.cities[0].storage, "inget förråd samlas");
   if (Object.keys(want).length) checked++;
 
@@ -62,17 +62,17 @@ for (let g = 0; g < 60; g++) {
   st = endTurn(endTurn(st, 0).state, 1).state;   // bygget blir klart när ägarens nästa tur börjar
   const made = st.units.filter(u => u.type === "testare");
   ok(made.length === 1 && made[0].uses?.city === city.id && made[0].uses.resource === "wood", "enheten tar trä i anspråk");
-  const bal = cityResourceBalance(st, st.cities[0], START_TECHS);
+  const bal = cityResourceBalance(st, st.cities[0], KNOWN);
   ok(bal.wood.total === wood && bal.wood.used === 1 && bal.wood.free === wood - 1, "en i anspråk");
   // andra ser inte vad enheten använder
   for (const u of playerView(st, 1).units) if ("uses" in u) leaks++;
   // allt trä i anspråk: kan inte väljas
-  const all = { ...st, rulesVersion: 92, currentSeat: 0, units: [...st.units, ...Array.from({ length: wood - 1 }, (_, k) => ({ ...made[0], id: 900 + k }))] };
-  ok(cityResourceBalance(all, all.cities[0], START_TECHS).wood.free === 0, "inget trä ledigt");
+  const all = { ...st, currentSeat: 0, units: [...st.units, ...Array.from({ length: wood - 1 }, (_, k) => ({ ...made[0], id: 900 + k, home: null }))] };
+  ok(cityResourceBalance(all, all.cities[0], KNOWN).wood.free === 0, "inget trä ledigt");
   expectError(() => setCityBuild(all, 0, city.id, "testare"), "inget ledigt trä");
   // enheten dör: trät blir ledigt igen
   const after = { ...all, units: all.units.filter(u => u.id !== made[0].id) };
-  ok(cityResourceBalance(after, after.cities[0], START_TECHS).wood.free === 1, "ledigt igen när enheten dör");
+  ok(cityResourceBalance(after, after.cities[0], KNOWN).wood.free === 1, "ledigt igen när enheten dör");
   ok(setCityBuild(after, 0, city.id, "testare").state.cities[0].build === "testare", "kan väljas igen");
 }
 // Resursen går till arbetarens hemboning, även när rutan ligger inom en annan egen boningsgräns
@@ -98,7 +98,7 @@ for (let g = 0; g < 40 && homeChecked < 8; g++) {
   for (let r = 0; r < 3; r++) st = endTurn(endTurn(st, 0).state, 1).state;
   ok(st.improvedFor[tile] === A.id, "rutan förädlad för hemboningen");
   // inom en annan boningsgräns går resursen till den boningen (Gustafs beslut 2026-12-05)
-  ok(improvementCity(st, tile) === B.id && (cityResources(st, st.cities.find(c => c.id === B.id), START_TECHS)[res] ?? 0) >= 1, "resursen går till B, vars gräns rutan ligger inom");
+  ok(improvementCity(st, tile) === B.id && (cityResources(st, st.cities.find(c => c.id === B.id), KNOWN)[res] ?? 0) >= 1, "resursen går till B, vars gräns rutan ligger inom");
   // utanför alla gränser: till boningen som förädlade den (A); hamnar den sedan inom B:s gräns går den till B
   const noB = { ...st, cities: st.cities.filter(c => c.id !== B.id) };
   ok(improvementCity(noB, tile) === A.id, "utanför gränserna: till hemboningen A");

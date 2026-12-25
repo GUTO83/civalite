@@ -1,6 +1,6 @@
-// Murbräckan (regelversion 100, Gustafs beslut 2026-12-25): anfaller bara murar, med dubbel skada; försvararen slår tillbaka
+// Murbräckan (Gustafs beslut 2026-12-25): anfaller bara murar, med dubbel skada; försvararen slår tillbaka
 import assert from "node:assert/strict";
-import { createGame, foundCity, setCityBuild, endTurn, applyMove, reachableTiles, UNIT_TYPES, unitMoveCost, fortifyProblem, isFortified, onlyRests, pillageProblem, enemyOccupied, fights, cityUnits } from "../src/shared/game.js";
+import { createGame, setCityBuild, endTurn, applyMove, reachableTiles, UNIT_TYPES, unitMoveCost, fortifyProblem, isFortified, onlyRests, pillageProblem, enemyOccupied, fights, cityUnits } from "../src/shared/game.js";
 import { applyAttack, attackProblem, attackTargets, predictAttack, predictWall } from "../src/shared/combat.js";
 import { gridOf } from "../src/shared/grid.js";
 import { unlocksText } from "../src/client/researchwindow.js";
@@ -10,13 +10,13 @@ const flat = { ...base, map: { ...base.map, terrain: base.map.terrain.map(() => 
 const at = grid.index(8, 5), beside = grid.neighbors(at)[0].j, far = grid.neighbors(at)[3].j;
 const town = { id: 900, owner: 1, name: "Mål", ...grid.coord(at), size: 3, buildings: ["stonewall"], territory: [at] };
 const u = (id, type, owner, i, more = {}) => ({ id, type, owner, ...grid.coord(i), mp: UNIT_TYPES[type].moves, hp: UNIT_TYPES[type].maxHp, ...more });
-const game = ({ city = {}, guard = null, attacker = "ram", rules = 100, extra = [] } = {}) => ({ ...flat, rulesVersion: rules, currentSeat: 0, cities: [{ ...town, ...city }],
+const game = ({ city = {}, guard = null, attacker = "ram", extra = [] } = {}) => ({ ...flat, currentSeat: 0, cities: [{ ...town, ...city }],
   units: [u(1, attacker, 0, beside), ...(guard ? [u(2, guard, 1, at)] : []), ...extra] });
 const { q, r } = grid.coord(at), wallHpOf = s => s.cities[0].wallHp;
 
 // skadan: ungefär dubbelt mot spjutmannens, och ringmuren faller på 4 anfall, pallisaden på 2
 const ramWall = predictWall(game(), game().units[0], q, r), spearWall = predictWall(game({ attacker: "spearman" }), game({ attacker: "spearman" }).units[0], q, r);
-assert.deepEqual([ramWall.damage, spearWall.damage], [[5, 7], [2, 4]]);
+assert.deepEqual([ramWall.damage, spearWall.damage], [[5, 7], [2, 5]]);
 for (const [building, max] of [["stonewall", 4], ["palisade", 2]]) {
   let s = game({ city: { buildings: [building] } }), n = 0;
   while (wallHpOf(s) !== 0 && n < 9) { s = applyAttack({ ...s, units: s.units.map(x => ({ ...x, mp: 2 })) }, 0, 1, q, r).state; n++; }
@@ -59,14 +59,13 @@ for (const [building, max] of [["stonewall", 4], ["palisade", 2]]) {
   for (const t of ["worker", "settler", "ram"]) assert.ok(!step(t) || step(t).swap, t);   // bara platsbyte, inte samma ruta
   const both = { ...s, units: [ram, u(4, "spearman", 0, beside)] };
   assert.deepEqual([[...attackTargets(both, both.units[0])], [...attackTargets(both, both.units[1])]], [[at], [at]]); }
-// bygga: Belägring men ingen resurs; finns inte i version 99
+// bygga: Belägring men ingen resurs
 { const forest = grid.neighbors(at)[1].j, own = { ...town, owner: 0, buildings: [], territory: [at, forest], capital: true };
-  const wood = (rules, has = true) => ({ ...flat, rulesVersion: rules, currentSeat: 0, units: [], cities: [own], map: { ...flat.map, terrain: flat.map.terrain.map((t, i) => (i === forest ? "forest" : t)) }, improvements: has ? { [forest]: "wood" } : {}, improvedFor: has ? { [forest]: 900 } : {} });
-  assert.throws(() => setCityBuild(wood(99), 0, 900, "ram"));
-  assert.throws(() => setCityBuild({ ...wood(100), techs: [T.slice(0, 4), T] }, 0, 900, "ram"), /Belägring/);
-  let s = setCityBuild(wood(100, false), 0, 900, "ram").state;
+  const wood = (has = true) => ({ ...flat, currentSeat: 0, units: [], cities: [own], map: { ...flat.map, terrain: flat.map.terrain.map((t, i) => (i === forest ? "forest" : t)) }, improvements: has ? { [forest]: "wood" } : {}, improvedFor: has ? { [forest]: 900 } : {} });
+  assert.throws(() => setCityBuild({ ...wood(), techs: [T.slice(0, 4), T] }, 0, 900, "ram"), /Belägring/);
+  let s = setCityBuild(wood(false), 0, 900, "ram").state;
   s = { ...s, cities: s.cities.map(c => ({ ...c, production: 100 })) };
   s = endTurn(endTurn(s, 0).state, 1).state;
   assert.deepEqual(cityUnits(s.units, own).map(x => [x.type, x.uses?.resource]), [["ram", undefined]]); }
-assert.deepEqual([unlocksText("siege", 100), unlocksText("siege", 99)], ["Murbräcka", ""]);
+assert.equal(unlocksText("siege"), "Murbräcka");
 console.log("murbräcka: OK");

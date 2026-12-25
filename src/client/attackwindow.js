@@ -38,7 +38,7 @@ function sideCard(s, { title, color, defending, ranged, unharmed = false }) {
   } else {
     // närstrid: ingen rad om att försvarsbonus saknas, den var svårtolkad (Gustafs önskemål 2026-12-19)
     if (ranged) facts.append(row("Skjuter", "tar ingen skada", "cw-muted"));
-    else if (unharmed) facts.append(row("Mot en båt", "tar ingen skada", "cw-muted"));   // skepp mot landenhet på vattnet (regelversion 73)
+    else if (unharmed) facts.append(row("Mot en båt", "tar ingen skada", "cw-muted"));   // skepp mot landenhet på vattnet
     // anfallarens avdrag, t.ex. i kanot −50 % (Gustafs önskemål 2026-12-15: syntes inte)
     for (const b of s.bonuses ?? []) facts.append(row(b.name, b.value < 0 ? `−${pct(-b.value)}` : `+${pct(b.value)}`));
   }
@@ -49,7 +49,7 @@ function sideCard(s, { title, color, defending, ranged, unharmed = false }) {
   return card;
 }
 
-// Anfall mot en pallisad eller ringmur (regelversion 60, Gustafs beslut 2026-12-19): bara muren tar skada
+// Anfall mot en pallisad eller ringmur (Gustafs beslut 2026-12-19): bara muren tar skada
 export function renderWallAttack(root, o) {
   const w = o.wall, box = el("div", "cw-box aw-box");
   box.setAttribute("role", "dialog");
@@ -143,7 +143,7 @@ export function renderAttackWindow(root, o) {
     if (p.civilians.length && !p.ranged && !o.wall) body.append(el("p", "cw-hint", `Faller ${o.defenderThe} förstörs också ${o.civiliansThe} på rutan.`));
   }
 
-  if (o.wall) {   // muren anfalls i samma anfall (regelversion 60, Gustafs beslut 2026-12-19)
+  if (o.wall) {   // muren anfalls i samma anfall (Gustafs beslut 2026-12-19)
     const [lo, hi] = o.wall.damage, d = o.wall.defender;
     body.append(row(`${o.wallName}: hälsa ${d.hp} av ${d.maxHp} · styrka ${num(d.strength)}`, `${lo === hi ? lo : `${lo}–${hi}`} i skada`));
     body.append(el("p", "cw-hint", p.siege ? `Din ${o.attackerName.toLowerCase()} gör dubbel skada på ${o.wallThe} men skadar inte ${o.defenderThe}, som slår tillbaka. Väntad skada på din ${o.attackerName.toLowerCase()}: ${p.toAttacker[0] === p.toAttacker[1] ? p.toAttacker[0] : p.toAttacker.join("–")}.`

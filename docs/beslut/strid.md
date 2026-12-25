@@ -274,3 +274,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   utrustning (eller ingen), regelversion, extra styrka, namn och figur. Hopliten är första raden. `ownKind` (vad enheten är nu), `ownUnitFor` (vad den kan bli), `unitName` och
   `theUnit` i game.js tar spelet eller vyn; händelser i loggen har sorten i `kind` (`eventUnit`), så att uppspelningen visar rätt figur och namn även när enheten fallit.
   Särskilda förmågor behöver egen kod, och boningens bygglista visar grundenhetens namn. Inga ändrade regler.
+- Rättat 2026-12-25 (v0.910): galärens eget anfall räknades med −50 % (avdraget för landenheter på vattnet) i själva striden, fast det togs bort i regelversion 73 och
+  anfallsrutan visade full styrka. Nu stämmer striden med rutan. Gäller alla spel; inget pågående spel hade en galär. Prov: tests/kanot.mjs.

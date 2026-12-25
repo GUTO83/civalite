@@ -5,32 +5,32 @@
 import { createGame, foundCity, equipUnit, equipProblem, cityResourceBalance, cityTerritory, playerView, endTurn,
   unitStrength, maxMoves, GEAR_LOSS_ROUNDS, UNIT_TYPES } from "../src/shared/game.js";
 import { combatStrength } from "../src/shared/combat.js";
-import { START_TECHS } from "../src/shared/techs.js";
 import { gridOf } from "../src/shared/grid.js";
+const KNOWN = ["earlytools", "woodworking"];   // teknologierna i proven: med Träarbete syns trä
 
 let games = 0, checks = 0, bad = 0;
 const ok = (c, why) => { checks++; if (!c) { bad++; console.log("FEL:", why); } };
 const expectError = (fn, why) => { checks++; try { fn(); bad++; console.log("borde ha nekats:", why); } catch { /* rätt */ } };
-const TECHS = [...START_TECHS, "flintknapping", "hunting", "horsetaming", "horseriding", "horsearchery"];
+const TECHS = [...KNOWN, "flintknapping", "hunting", "horsetaming", "horseriding", "horsearchery"];
 const round = st => endTurn(endTurn(st, 0).state, 1).state;   // spelare 0:s tur börjar igen
 for (let g = 0; g < 30; g++) {
   let state = createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 7000 + g });
   delete state.amountSalt;   // en per utvunnen ruta här (mängderna 1–2 provas i resursmangd.mjs)
   const grid = gridOf(state.map);
   state = foundCity(state, 0, state.units.find(u => u.owner === 0 && u.type === "settler").id).state;
-  state.cities[0].store = 10;   // en mager startplats (regelversion 57) får inte svälta krigaren under testet
+  state.cities[0].store = 10;   // en mager startplats får inte svälta krigaren under testet
   const city = state.cities[0];
   const wid = state.units.find(u => u.owner === 0 && u.type === "warrior").id;
   const warrior = () => state.units.find(u => u.id === wid);
   ok(warrior().home === city.id, "startkrigaren får första boningen som hemboning");
   games++;
   const terr = cityTerritory(state.map, city), center = grid.index(city.q, city.r);
-  const inside = terr.find(i => i !== center && state.map.terrain[i] != null);
+  const inside = terr.find(i => i !== center && state.map.terrain[i] != null && state.map.terrain[i] !== "desert");   // öknen tar hälsa
   state = { ...state, units: state.units.map(u => (u.id === wid ? { ...u, ...grid.coord(inside), mp: 2, hp: 7 } : u)) };
-  ok(equipProblem(state, warrior(), "flintaxe", START_TECHS)?.startsWith("Kräver Flintarbete"), "kräver Flintarbete");
-  ok(equipProblem(state, warrior(), "horse", START_TECHS)?.startsWith("Kräver Hästridning"), "kräver Hästridning");
-  ok(equipProblem(state, warrior(), "horse", [...START_TECHS, "hunting", "horsetaming"])?.startsWith("Kräver Hästridning"), "hästtämjning räcker inte för krigaren");
-  state = { ...state, techs: [TECHS, START_TECHS] };
+  ok(equipProblem(state, warrior(), "flintaxe", KNOWN)?.startsWith("Kräver Flintarbete"), "kräver Flintarbete");
+  ok(equipProblem(state, warrior(), "horse", KNOWN)?.startsWith("Kräver Hästridning"), "kräver Hästridning");
+  ok(equipProblem(state, warrior(), "horse", [...KNOWN, "hunting", "horsetaming"])?.startsWith("Kräver Hästridning"), "hästtämjning räcker inte för krigaren");
+  state = { ...state, techs: [TECHS, KNOWN] };
   ok(/flinta/.test(equipProblem(state, warrior(), "flintaxe", TECHS) ?? ""), "kräver en ledig flinta");
   expectError(() => equipUnit(state, 0, wid, "flintaxe"), "utan flinta");
   // förädlade rutor åt boningen: flinta och hästar
@@ -70,28 +70,14 @@ for (let g = 0; g < 30; g++) {
   // en annan krigare kan inte få flinta: den är slut
   const other = { id: 999, owner: 0, type: "warrior", ...grid.coord(inside), mp: 2, home: city.id };
   ok(/flinta/.test(equipProblem({ ...state, units: [...state.units, other] }, other, "flintaxe", TECHS) ?? ""), "bara en per flinta");
-  // regelversion 52 (Gustafs beslut 2026-12-18): utan flinta behålls yxan, och ingen ny kan göras
+  // Gustafs beslut 2026-12-18: utan flinta behålls yxan, och ingen ny kan göras
   {
     const { [tf]: _b, ...left } = state.improvements;
-    let s = { ...state, rulesVersion: 52, improvements: left };
+    let s = { ...state, improvements: left };
     for (let k = 0; k < GEAR_LOSS_ROUNDS + 2; k++) s = round(s);
     const w = s.units.find(u => u.id === wid);
-    ok(w.gear?.flintaxe && w.gear.flintaxe.lost == null && unitStrength(w) === base + 1, "v52: yxan behålls utan flinta");
+    ok(w.gear?.flintaxe && w.gear.flintaxe.lost == null && unitStrength(w) === base + 1, "yxan behålls utan flinta");
   }
-  state = { ...state, rulesVersion: 51 };
-  // före version 52: flintan försvinner: nedräkning GEAR_LOSS_ROUNDS turer, sedan borta; hästen kvar
-  const { [tf]: _a, ...imp } = state.improvements;
-  state = { ...state, improvements: imp };
-  state = round(state);
-  ok(warrior().gear.flintaxe?.lost === GEAR_LOSS_ROUNDS && unitStrength(warrior()) === base + 1, "nedräkning börjar, yxan kvar");
-  for (let k = 1; k < GEAR_LOSS_ROUNDS; k++) state = round(state);
-  ok(warrior().gear.flintaxe?.lost === 1, "sista rundan");
-  // flintan tillbaka avbryter
-  const saved = { ...state, improvements: { ...state.improvements, [tf]: "flint" } };
-  const back = round(saved).units.find(u => u.id === wid);
-  ok(back.gear.flintaxe && back.gear.flintaxe.lost == null, "resursen tillbaka: nedräkningen avbryts");
-  state = round(state);
-  ok(!warrior().gear?.flintaxe && warrior().gear?.horse && unitStrength(warrior()) === base, "yxan borta efter nedräkningen, hästen kvar");
 }
 // Kopparvapen (Gustafs beslut 2026-12-17): krigare och spjutmän, inte bågskyttar; Bronssmide och en ledig koppar; +1 styrka
 for (let g = 0; g < 10; g++) {
@@ -103,7 +89,7 @@ for (let g = 0; g < 10; g++) {
   const [inside, tc] = terr.filter(i => i !== center && state.map.terrain[i] != null);
   const BT = [...TECHS, "bronzeworking"];
   const wid = state.units.find(u => u.owner === 0 && u.type === "warrior").id;
-  state = { ...state, techs: [BT, START_TECHS], units: [...state.units.map(u => (u.id === wid ? { ...u, ...grid.coord(inside), mp: 2 } : u)),
+  state = { ...state, techs: [BT, KNOWN], units: [...state.units.map(u => (u.id === wid ? { ...u, ...grid.coord(inside), mp: 2 } : u)),
     { id: 990, owner: 0, type: "spearman", home: city.id, ...grid.coord(inside), mp: 2, hp: 10 },
     { id: 991, owner: 0, type: "archer", home: city.id, ...grid.coord(inside), mp: 2, hp: 10 }] };
   const u = id => state.units.find(x => x.id === id);
