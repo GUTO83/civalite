@@ -264,3 +264,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   bosättare har ingen hälsa och påverkas inte. Claudes val: en väns eller allierads gräns räknas som den egna, som vid all läkning; en egen boning på öken skyddar.
   Ägaren ser det först i nästa uppspelning, i samma rad som andras drag (`showDesert`; händelsen ligger i det egna turslutet, `payload.desert`). Andra spelare får ingen ruta.
   Prov: tests/lakning.mjs och tests/oppna-spel.mjs.
+- Gustafs beslut 2026-12-25 (v0.897, regelversion 109): samma sak för galärer på hav (`seaHurts`, `hazardFor`): −1 i hälsa när ägaren avslutar sin tur, ingen läkning, vid 0
+  sjunker den; vilande inom egen gräns +1. Kustvatten och sjöar räknas inte. Claudes val: en egen hamn skyddar, lasten rörs inte så länge galären flyter men går under med den
+  (som i strid), och landenheter i kanot påverkas inte. Rutan i uppspelningen: "Din galär förlorade 1 i hälsa på havet" eller "Din galär sjönk på havet med en bosättare ombord".

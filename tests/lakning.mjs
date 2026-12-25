@@ -79,5 +79,28 @@ ok(/till havs/.test(fortifyProblem({ id: 1, owner: 0, type: "warrior", ...grid.c
   const seen = replayFor(events, 0).filter(e => e.type === "desert");
   ok(seen.length === 1 && seen[0].hp === 0 && seen[0].unit.id === 1 && !replayFor(events, 1).some(e => e.type === "desert"), "öken: bara ägaren ser det i uppspelningen");
 }
+// regelversion 109 (Gustafs beslut 2026-12-25): havet gör samma sak med galären; inte kustvatten, sjö eller en egen hamn, och lasten går under med den
+{
+  const end = (v, terrain, { hp = 4, mine = false, harbor = false, aboard = false, ...u } = {}) => {
+    const T3 = [...T]; T3[sea] = terrain;
+    const st = { ...st0, map: { ...st0.map, terrain: T3 }, rulesVersion: v, currentSeat: 0,
+      cities: [{ id: 9, owner: 0, name: "X", ...grid.coord(center), size: 1, territory: mine ? [center, sea] : [center] }],
+      ...(harbor ? { harbors: { [sea]: { city: 9 } } } : {}),
+      units: [{ id: 1, owner: 0, type: "galley", ...grid.coord(sea), mp: 1, hp, maxHp: 15, ...u }, ...(aboard ? [{ id: 3, owner: 0, type: "settler", ...grid.coord(sea), mp: 1, aboard: 1 }] : [])] };
+    return endTurn(st, 0);
+  };
+  const hp = (...a) => { const u = end(...a).state.units.find(u => u.id === 1); return u ? unitHp(u) : 0; };
+  ok(hp(109, "water") === 3 && hp(108, "water") === 4, "hav: -1 från 109");
+  ok(hp(109, "coast") === 4 && hp(109, "lake") === 4, "hav: inte kustvatten eller sjö");
+  ok(hp(109, "water", { fortify: "done" }) === 3 && hp(108, "water", { fortify: "done" }) === 5, "hav: vilande utanför gränsen läker inte");
+  ok(hp(109, "water", { mine: true }) === 3 && hp(109, "water", { mine: true, fortify: "done" }) === 5, "hav: inom gränsen, vilande +1");
+  ok(hp(109, "water", { mine: true, harbor: true }) === 6, "hav: egen hamn som förut");
+  const kept = end(109, "water", { aboard: true });
+  ok(kept.state.units.length === 2 && kept.event.payload.desert.length === 1, "hav: lasten rörs inte");
+  const sunk = end(109, "water", { hp: 1, aboard: true });
+  ok(sunk.state.units.length === 0, "hav: sjunker med lasten");
+  const seen = replayFor([{ id: 8, ...sunk.event }], 0).filter(e => e.type === "desert");
+  ok(seen.length === 1 && seen[0].sea && seen[0].cargo[0] === "settler", "hav: i uppspelningen med lasten");
+}
 console.log(`läkning: ${checks} kontroller, bad ${bad}`);
 process.exitCode = bad ? 1 : 0;

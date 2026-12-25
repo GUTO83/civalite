@@ -1,6 +1,6 @@
 // Fakta om en enhet eller byggnad i rutan vid dubbelklick på kartan och vid infosymbolen i boningens fönster (Gustafs önskemål 2026-12-23): dess egenskaper, och vad en sådan enhet kan göra.
 // Inget om turen just nu: rörelsepoängen som är kvar står i den lilla inforutan. Texterna ska följa reglerna i src/shared/.
-import { BALANCE_RULES, UNIT_TYPES, UNIT_CAP_RULES, EQUIPMENT, FORTIFY_BONUS, UNIT_SIGHT, UNIT_FOOD, CITY_MIN_DIST, IMPROVE_ROUNDS, ROAD_ROUNDS, isRanged, maxHp, unitHp, maxMoves,
+import { BALANCE_RULES, SEA_RULES, UNIT_TYPES, UNIT_CAP_RULES, EQUIPMENT, FORTIFY_BONUS, UNIT_SIGHT, UNIT_FOOD, CITY_MIN_DIST, IMPROVE_ROUNDS, ROAD_ROUNDS, isRanged, maxHp, unitHp, maxMoves,
   unitStrength, unitRangedStrength, BUILDINGS, WALLS, WALL_RULES, FORT_HP_RULES, REPAIR_STEP_RULES, CITY_FOOD_RULES, STORE_MAX, STORE_BIG, wallMax, wallStrength } from "../shared/game.js";
 import { resourceInfo } from "../shared/resources.js";
 import { ANTI_HORSE, ANTI_SPEAR, ANTI_SPEAR_RULES, ANTI_SPEAR_ALL_RULES } from "../shared/combat.js";
@@ -41,7 +41,8 @@ const ABILITIES = {
     "Kan inte ta över boningar. Det måste en annan enhet göra när muren har fallit.", "Kan inte försvara sig: låt en stridande enhet stå på samma ruta som skydd.", "Kan vila på land, utan försvarsbonus. Får inte plats i en kanot, men kan åka med en galär."],
   galley: rules => ["Går bara på vatten, även ute på havet.", `Bär ${UNIT_TYPES.galley.cargo} landenhet på däck och kan landsätta den.`,
     ...(rules >= 84 ? ["En bågskytt på däck kan skjuta därifrån, och en krigare eller spjutman kan anfalla land bredvid."] : []),
-    "Anfaller skepp och andra enheter på vattnet på rutan bredvid.", "Kan vila: läker som en förskansad enhet men får ingen försvarsbonus."],
+    "Anfaller skepp och andra enheter på vattnet på rutan bredvid.", "Kan vila: läker som en förskansad enhet men får ingen försvarsbonus.",
+    ...(rules >= SEA_RULES ? ["Förlorar 1 i hälsa varje gång du avslutar turen med den på hav. Kustvatten går bra."] : [])],
 };
 export const unitAbilities = (type, rules = 1) => ABILITIES[type]?.(rules) ?? [];
 

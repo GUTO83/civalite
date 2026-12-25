@@ -16,7 +16,7 @@ import { sleep, glide, stepTo, lunge, shoot, growIn, point, tween } from "./rend
 import { extractableTiles, reachableTiles, movesLeft, maxMoves, moveStatus, newUnit, UNIT_TYPES, tileYields, tileMoveCost, hasRiver, hasFreshWater,
   foundCityProblem, cityYields, cityTerritory, borderOwners, citySize, CITY_NAME_MAX, buildTurnsLeft, buildWaitsFor, buildWaitsForRoom, speedFactor,
   improveProblem, IMPROVE_ROUNDS, researchPerRound, maxHp, unitHp, isFortified, isResting, onlyRests, fortifyProblem, fortifiesAtOnce, canAct, FORTIFY_BONUS, EQUIPMENT, equipTech, equipProblem, transferTargets, unitStrength, unitRangedStrength, unitHomeCity, resourcesOnTile,
-  buildCost, desertHurts, DESERT_DAMAGE, SWITCH_RULES, keptAfterSwitch, fights, buildExists, theUnit, theUnitCap, REPAIR_STEP_RULES, TRADE_RULES, WALL_RULES, wallOf, wallHp, wallMax, wallStrength, BUILDINGS as WALL_INFO, REPAIRS, BARE_CENTER_RULES, freshWaterFood, HARBOR_LINK_RULES, BUREAUCRACY, bureaucracyPer, BUREAUCRACY_RULES, roadProblem, hasRoad, rulesAtLeast, unitBusy, enemyZocTiles, ROAD_ROUNDS, BUILDABLE, buildIcon, buildRequires, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, buildInfo, fortProblem, FORT_ROUNDS, bridgeProblem, destroyFortProblem, razeRelationRisks, improvementOwner, moveRelationRisks, attackRelationRisks, pillageProblem, pillageRelationRisks, isRanged, RELATIONS, RELATION_NAMES, REPUTATIONS, REPUTATION_WHY, diplomacyChoices, diplomacyChoice, diplomacyDelayed, hasPassage, enemyOccupied, isCapital, foundRelationRisks, expandRelationRisks, improvementCity, bonusResources, cityFood, unitUpkeep, foundedUpkeep, harborProblem, HARBOR_ROUNDS, destroyHarborProblem, harborShore, harborShores, harborOwner, replacedWall, BUILDINGS, FORT_KINDS, fortKind, fortWall, repairProblem, repairRounds, BRIDGE_KINDS, bridgeKind } from "../shared/game.js";
+  buildCost, desertHurts, seaHurts, DESERT_DAMAGE, SWITCH_RULES, keptAfterSwitch, fights, buildExists, theUnit, theUnitCap, REPAIR_STEP_RULES, TRADE_RULES, WALL_RULES, wallOf, wallHp, wallMax, wallStrength, BUILDINGS as WALL_INFO, REPAIRS, BARE_CENTER_RULES, freshWaterFood, HARBOR_LINK_RULES, BUREAUCRACY, bureaucracyPer, BUREAUCRACY_RULES, roadProblem, hasRoad, rulesAtLeast, unitBusy, enemyZocTiles, ROAD_ROUNDS, BUILDABLE, buildIcon, buildRequires, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, buildInfo, fortProblem, FORT_ROUNDS, bridgeProblem, destroyFortProblem, razeRelationRisks, improvementOwner, moveRelationRisks, attackRelationRisks, pillageProblem, pillageRelationRisks, isRanged, RELATIONS, RELATION_NAMES, REPUTATIONS, REPUTATION_WHY, diplomacyChoices, diplomacyChoice, diplomacyDelayed, hasPassage, enemyOccupied, isCapital, foundRelationRisks, expandRelationRisks, improvementCity, bonusResources, cityFood, unitUpkeep, foundedUpkeep, harborProblem, HARBOR_ROUNDS, destroyHarborProblem, harborShore, harborShores, harborOwner, replacedWall, BUILDINGS, FORT_KINDS, fortKind, fortWall, repairProblem, repairRounds, BRIDGE_KINDS, bridgeKind } from "../shared/game.js";
 import { attackTargets, predictAttack, predictWall, shooterAt, landerAt, deckArcher, deckFighter, deckChoice, DECK_ATTACK } from "../shared/combat.js";
 import { renderAttackWindow, renderWallAttack } from "./attackwindow.js";
 import { terrainInfo, FEATURES, isSea } from "../shared/terrain.js";
@@ -2556,6 +2556,7 @@ function showTileInfo(panel, i) {
   const cost = tileMoveCost(pv.map, i);
   kids.push(line(cost == null ? "Går inte att gå på" : `Rörelsekostnad ${cost}`));
   if (hasRoad(pv, i)) kids.push(line(river ? `${BRIDGE_KINDS[bridgeKind(pv.map.bridges?.[i])].name}: räknas som väg; längs vägen kostar ett steg som ett fält, plus ett steg till` : "Väg: längs vägen kostar ett steg som ett fält, plus ett steg till", "hint"));
+  if (seaHurts(pv, i)) kids.push(line(`En galär som ligger här när turen avslutas förlorar ${DESERT_DAMAGE} i hälsa och läker inte. Vilar den inom egen gräns får den i stället tillbaka 1.`, "hint"));
   if (desertHurts(pv, i)) kids.push(line(`En enhet med hälsa som står här när turen avslutas förlorar ${DESERT_DAMAGE} i hälsa och läker inte. Förskansad inom egen gräns får den i stället tillbaka 1.`, "hint"));
   if (river) kids.push(line("Längs floden går det som på ett vanligt fält", "hint"));
   if (terrainInfo(t).freshWater) kids.push(line("Ger färskvatten åt rutorna runt omkring", "hint"));
@@ -3254,9 +3255,10 @@ async function playReplay() {
       await showAttack(ev, token);
       continue;
     }
-    if (ev.type === "desert") {   // öknen tog hälsa av en egen enhet (regelversion 108)
+    if (ev.type === "desert") {   // öknen eller havet tog hälsa av en egen enhet (regelversion 108 och 109)
       const name = (UNIT_TYPES[ev.unit.type]?.name ?? "enhet").toLowerCase();
-      $("replayText").textContent = (ev.hp > 0 ? `Din ${name} förlorade ${DESERT_DAMAGE} i hälsa i öknen, ${ev.hp} av ${ev.max} kvar` : `Din ${name} dog i öknen`) + count;
+      $("replayText").textContent = (ev.hp > 0 ? `Din ${name} förlorade ${DESERT_DAMAGE} i hälsa ${ev.sea ? "på havet" : "i öknen"}, ${ev.hp} av ${ev.max} kvar`
+        : ev.sea ? `Din ${name} sjönk på havet${ev.cargo?.length ? ` med ${ev.cargo.map(t => `en ${(UNIT_TYPES[t]?.name ?? "enhet").toLowerCase()}`).join(" och ")} ombord` : ""}` : `Din ${name} dog i öknen`) + count;
       await showDesert(ev, token);
       continue;
     }
@@ -3360,7 +3362,7 @@ async function showAttack(ev, token) {
   await sleep(900, token);
 }
 
-// Uppspelning av öknen: kameran till enheten, som står med hälsan den fick kvar eller sjunker bort om den dog
+// Uppspelning av öknen och havet: kameran till enheten, som står med hälsan den fick kvar eller sjunker bort om den dog
 async function showDesert(ev, token) {
   const to = nearX(standPoint(ev.at), view.controls.target.x);
   await glide(point(), view.controls.target.clone(), to, 500, token, { follow: followCam });
@@ -3372,6 +3374,9 @@ async function showDesert(ev, token) {
     model = makeUnit(ev.unit.type, colorOf(ev.unit.owner), readyGear(shown.data.view.units.find(u => u.id === ev.unit.id)), civOf(ev.unit.owner), shown.data.view.eras?.[ev.unit.owner], ev.unit.id);
     setLoop(model, "idle", ev.unit.id);
     model.position.copy(to);
+    afloatSize(model, onWater(ev.at));
+    if (onWater(ev.at)) setAfloat(model, true);
+    if (ev.sea) addCargo(model, ev.unit.id);
     if (ev.hp > 0) addHealthBar(model, ev.hp, ev.max);
     view.scene.add(model);
     token.extras.push(model);

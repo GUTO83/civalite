@@ -227,7 +227,9 @@ import { GAME_TEMPOS } from "./players.js";
 //      slumpen (2,6 ger 3 i 60 % av fallen, annars 2; damageOdds i combat.js; 106: vanlig avrundning)
 //  108: öknen tar 1 i hälsa av en enhet som står där när ägaren avslutar sin tur, och ingen läker där; vid 0 dör den. Förskansad inom
 //      egen gräns (eller väns, som vid läkning) får den i stället tillbaka 1 (inDesert i endTurn; Gustafs beslut 2026-12-25; version 107: som annan mark)
-export const RULES_VERSION = 108;
+//  109: samma sak för skepp (galären) på hav, inte i kustvatten eller sjö; sjunker skeppet går lasten under (hazardFor; Gustafs beslut
+//      2026-12-25; version 108: bara öknen)
+export const RULES_VERSION = 109;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const UNIT_SIGHT = 2;   // pjäser från regelversion 49 (Gustafs beslut 2026-12-18); boningar ser fortfarande SIGHT
@@ -3251,6 +3253,11 @@ export function applyMove(state, seat, unitId, q, r, choice = null) {
 // (arbetare, bosättare), ombord på ett skepp eller i en egen boning.
 export const DESERT_RULES = 108, DESERT_DAMAGE = 1;
 export const desertHurts = (world, i) => rulesAtLeast(world, DESERT_RULES) && world.map.terrain[i] === "desert";
+// Regelversion 109 (Gustafs beslut 2026-12-25): havet gör samma sak med skepp. Kustvatten och sjöar räknas inte, och en egen hamn skyddar.
+export const SEA_RULES = 109;
+export const seaHurts = (world, i) => rulesAtLeast(world, SEA_RULES) && world.map.terrain[i] === "water";
+const hazardFor = (world, unit, i) => (maxHp(unit) == null || unit.aboard != null ? false
+  : UNIT_TYPES[unit.type]?.naval ? seaHurts(world, i) && harborOwner(world, i) !== unit.owner : desertHurts(world, i));
 export function endTurn(state, seat) {
   if (state.currentSeat !== seat) throw new Error("Det är inte din tur");
   if (state.pendingCapture?.seat === seat) throw new Error("Välj först om du vill ta över eller rasera boningen");
@@ -3483,15 +3490,15 @@ export function endTurn(state, seat) {
   const grid = gridOf(state.map);
   const cityTiles = new Set(state.cities.filter(c => c.owner === seat).map(c => grid.index(c.q, c.r)));
   const heals = healAmounts(state);
-  const desert = [];   // egna enheter som öknen tog hälsa av: visas i ägarens nästa uppspelning
+  const desert = [];   // egna enheter som öknen eller havet tog hälsa av: visas i ägarens nästa uppspelning
   next.units = next.units.map(u => {
     if (u.owner !== seat) return u;
     const { acted, ...rest } = u;
     const max = maxHp(u), tile = grid.index(u.q, u.r);
-    if (max != null && u.aboard == null && !UNIT_TYPES[u.type]?.naval && !cityTiles.has(tile) && desertHurts(state, tile)) {
-      const change = (!acted && u.fortify && home.has(tile) ? heals.home + HEAL : 0) - DESERT_DAMAGE;   // annars läker ingen i öknen
+    if (!cityTiles.has(tile) && hazardFor(state, u, tile)) {
+      const change = (!acted && u.fortify && home.has(tile) ? heals.home + HEAL : 0) - DESERT_DAMAGE;   // annars läker ingen där
       const hp = Math.min(max, unitHp(u) + change);
-      if (change < 0) desert.push({ id: u.id, type: u.type, at: [u.q, u.r], hp, max });
+      if (change < 0) desert.push({ id: u.id, type: u.type, at: [u.q, u.r], hp, max, ...(UNIT_TYPES[u.type]?.naval ? { sea: true, ...(hp <= 0 ? { cargo: state.units.filter(x => x.aboard === u.id).map(x => x.type) } : {}) } : {}) });
       return { ...rest, hp };
     }
     if (acted || max == null || unitHp(u) >= max) return rest;
@@ -3505,7 +3512,7 @@ export function endTurn(state, seat) {
     const heal = (cityTiles.has(i) || inHarbor ? heals.city : home.has(i) ? heals.home : u.fortify && !hostile.has(i) ? HEAL : 0) + extra;
     return { ...rest, hp: Math.min(max, unitHp(u) + heal) };
   });
-  if (desert.some(x => x.hp <= 0)) next.units = next.units.filter(u => !desert.some(x => x.id === u.id && x.hp <= 0));
+  if (desert.some(x => x.hp <= 0)) next.units = next.units.filter(u => !desert.some(x => (x.id === u.id || x.id === u.aboard) && x.hp <= 0));   // lasten går under med skeppet
 
   // forskning: boningarnas storlek ger poäng; när de räcker får spelaren teknologin
   const research = Array.from({ length: state.settings.players }, (_, s) => playerResearch(state, s));
@@ -3561,7 +3568,7 @@ export function endTurn(state, seat) {
 //    | { id, seat, type: "captured", name, choice }   (bara till den som förlorade boningen)
 //    | { id, seat, type: "resigned", kicked? }   (en spelare har gett upp eller kickats)
 //    | { id, seat, type: "improved", resource, city, tile }   (egen arbetare har förädlat klart en ruta)
-//    | { id, seat, type: "desert", unit: { id, type, owner }, at, hp, max }   (bara till ägaren: öknen tog 1 i hälsa; hp 0 = död)
+//    | { id, seat, type: "desert", unit: { id, type, owner }, at, hp, max, sea?, cargo? }   (bara till ägaren: öknen, eller havet (sea), tog 1 i hälsa; hp 0 = död)
 //    | { id, seat, type: "stalled", name, build, resource? | attacked? | full? }   (eget bygge står still)
 //    | { id, seat, type: "pillaged", resource, at }   (bara till ägaren av den förstörda utvinningen; seat = den som förstörde)
 //    | { id, seat, type: "razing", ...(p.unitType ? { unitType: p.unitType } : {}), resource, at }     (bara till ägaren: en figur har börjat bränna utvinningen)
@@ -3576,7 +3583,7 @@ export function replayFor(events, seat) {
     if (e.seat === seat) {
       if (e.type === "end_turn") for (const x of e.payload?.razed ?? []) if (x.kind === "improvement" && x.owner === seat) razedNote(e, x);
       // öknen tog hälsa när spelaren avslutade sin tur (regelversion 108): först i uppspelningen, eftersom det hände före de andras drag
-      if (e.type === "end_turn") for (const x of e.payload?.desert ?? []) out.push({ id: e.id, seat, type: "desert", unit: { id: x.id, type: x.type, owner: seat }, at: x.at, hp: x.hp, max: x.max });
+      if (e.type === "end_turn") for (const x of e.payload?.desert ?? []) out.push({ id: e.id, seat, type: "desert", unit: { id: x.id, type: x.type, owner: seat }, at: x.at, hp: x.hp, max: x.max, ...(x.sea ? { sea: true, cargo: x.cargo ?? [] } : {}) });
       continue;
     }
     if (e.type === "attack") {
