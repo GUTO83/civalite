@@ -1,12 +1,12 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-25, main på v0.879, regelversion 103. Pågående spel: WDSP på 102 (lyft från 97 i runda 46, Gustaf 2026-12-25), RMNZ på 97 (lyft från 92 i runda 7, Gustaf 2026-12-24), UXAQ kvar på 92 tills Gustaf säger till (2026-12-23); KBDT raderat samma dag. TPQR raderat 2026-12-22 och 2FPR
+Senast: 2026-12-25, main på v0.879, regelversion 103. Pågående spel: WDSP på 103 (lyft från 97 i runda 46 till 102 och i runda 47 till 103, Gustaf 2026-12-25), RMNZ på 97 (lyft från 92 i runda 7, Gustaf 2026-12-24), UXAQ kvar på 92 tills Gustaf säger till (2026-12-23); KBDT raderat samma dag. TPQR raderat 2026-12-22 och 2FPR
 2026-12-21 (Gustafs beslut).
 
 ## Börja här (överlämnat 2026-12-25)
 Läs bara det här avsnittet; resten av filen är historik, sök i den (grep) vid behov. All kod ligger på main. Inget är påbörjat eller halvfärdigt.
 
-**Regelversion 103** (v0.879, Gustaf 2026-12-25): Beridet bågskytte kräver Mönstring, Pakter kräver Skrift (forskning.md). Inga pågående spel lyfta dit än.
+**Regelversion 103** (v0.879, Gustaf 2026-12-25): Beridet bågskytte kräver Mönstring, Pakter kräver Skrift (forskning.md). WDSP lyft dit.
 
 **Rykte** (v0.875–0.876, Gustaf 2026-12-25): titlar överst i dialogen med en civilisation (det egna: tryck på den egna symbolen; inga varningar om rykte), först Förrädare (anfall mot en allierads enhet), se docs/beslut/spel.md.
 Fler titlar läggs i `REPUTATIONS` i game.js. Inte sett i spelet än.
@@ -327,7 +327,7 @@ animationer på terrängrutor, notiserna på iPhone, gulare hud för östasien (
   ~50 dagliga spelare. Erbjudet: se vad anropen består av och minska dem (obesvarat).
 
 ## Pågående spel
-- UXAQ (regelversion 92), RMNZ (97) och WDSP (102). 2FPR raderades 2026-12-21 (Gustafs beslut); var på regelversion 54. FFAP spelades klart och stängdes av vinnaren 2026-12-19. Gustaf har lovat testarna att inte störa dem:
+- UXAQ (regelversion 92), RMNZ (97) och WDSP (103). 2FPR raderades 2026-12-21 (Gustafs beslut); var på regelversion 54. FFAP spelades klart och stängdes av vinnaren 2026-12-19. Gustaf har lovat testarna att inte störa dem:
   regeländringar gäller bara nya spel om han inte ber om att lyfta. Lyft: ändra `rulesVersion` i state och räkna upp `games.version` i samma fråga.
 - SHBN, AA5T, PH2M och lobbyn JP6Y raderades 2026-12-18 samt XRGT och C5TQ 2026-12-19 (Gustafs beslut). Konton och turloggen är kvar.
   Radering via Supabase-kopplingen kräver att Gustaf godkänner en fråga i appen inom två minuter.
