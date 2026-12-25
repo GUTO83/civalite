@@ -309,3 +309,8 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-25 (v0.873): för att prova datorspelaren går det att se dess karta: kugghjulet → "Visa karta: AI 1" (flera: en lista), och "Tillbaka" i raden
   överst. Man ser det den ser, även forskningen och vad boningarna bygger, men kan inte göra några drag. `get_game` med `watch: plats` ger vyn (`watching: true`). Claudes
   val: bara när man är ensam människa i spelet, även om andra människor har åkt ut, så att ingen kan fuska.
+- Gustafs önskemål 2026-12-25 (v0.875): rykte. Överst i dialogen med en civilisation, under namnet, står "Rykte:" med titlar i punktform (`REPUTATIONS`,
+  `state.reputation`, `addReputation` i game.js; `contacts[].reputation` i vyn). Första titeln: Förrädare, när man har anfallit en enhet som tillhör en allierad
+  (`applyAttack`, tests/relationer.mjs). Ingen ny regelversion: ryktet påverkar inga regler och gäller även pågående spel, men bara anfall från och med v0.875.
+  Claudes val: titeln är kvar resten av spelet; alla som har mött civilisationen ser den; utan titlar står "Rykte: inget än"; att anfalla en tom mur eller
+  fästning, eller att först avsluta alliansen och anfalla när det har börjat gälla, ger ingen titel.

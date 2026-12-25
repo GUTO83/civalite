@@ -2319,6 +2319,13 @@ export function attackRelationRisks(world, seat, q, r, current) {
   if (victim == null) return [];
   return relationRisks([{ other: victim, to: borderOwners(world).get(i) === victim ? "war" : "hostile" }], current);
 }
+// Rykte (Gustafs önskemål 2026-12-25): titlar som en civilisation får av det den gör och som alla som har mött den ser i dialogen.
+// state.reputation = { plats: [id, …] }, varje titel en gång. Påverkar inga regler, så alla spel har det (ingen ny regelversion).
+//   traitor   har anfallit en enhet som tillhör en allierad (applyAttack i combat.js)
+export const REPUTATIONS = { traitor: "Förrädare" };
+export const reputationOf = (state, seat) => state.reputation?.[seat] ?? [];
+export const addReputation = (state, seat, id) => (reputationOf(state, seat).includes(id) ? state
+  : { ...state, reputation: { ...(state.reputation ?? {}), [seat]: [...reputationOf(state, seat), id] } });
 export function worsenRelation(state, a, b, rel) {
   if (a === b || a == null || b == null) return state;
   const cur = relationBetween(state, a, b);
@@ -2667,6 +2674,7 @@ export function playerView(state, seat) {
     ...(state.bots?.length ? { bots: state.bots } : {}),   // platserna som datorn spelar
     // civilisationer spelaren har upptäckt och relationen till dem
     contacts: (state.met?.[seat] ?? []).map(s => ({ seat: s, relation: relationBetween(state, seat, s), ...(state.eliminated?.includes(s) ? { out: true } : {}),
+      ...(reputationOf(state, s).length ? { reputation: reputationOf(state, s) } : {}),   // titlarna i deras rykte
       // varför allians inte går (bara vid Vänlig)
       ...(relationBetween(state, seat, s) === "friendly" && allianceBlock(state, seat, s) ? { allianceBlock: allianceBlock(state, seat, s) } : {}),
       // Pakter (regelversion 98): vilka av de två som saknar den, och vilka de kan förklara krig tillsammans

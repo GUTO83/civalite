@@ -54,6 +54,16 @@ for (let g = 0; g < 40 && fights < 10; g++) {
   ok(replayFor([ev], 1).some(e => e.type === "attacked") && !replayFor([ev], 0).some(e => e.type === "attacked"), "notis om anfall utanför gränsen");
   const again = applyAttack({ ...st, relations: { "0-1": "hostile" } }, 0, 1, foe.q, foe.r).event.payload;
   ok(!replayFor([{ id: 9, seat: 0, type: "attack", payload: again }], 1).some(e => e.type === "attacked"), "ingen ny notis när relationen redan var fientlig");
+  // rykte (Gustafs önskemål 2026-12-25): Förrädare bara efter anfall mot en allierads enhet, en gång, synligt för den som har mött anfallaren
+  const fame = (s, seat = 1) => playerView(s, seat).contacts.find(c => c.seat === 0)?.reputation;
+  ok(!fame(a1), "inget rykte efter anfall mot en neutral");
+  ok(!fame(applyAttack({ ...st, relations: { "0-1": "friendly" } }, 0, 1, foe.q, foe.r).state), "inget rykte efter anfall mot en vänlig");
+  for (const rulesVersion of [54, st.rulesVersion]) {
+    const t = applyAttack({ ...st, rulesVersion, relations: { "0-1": "allied" } }, 0, 1, foe.q, foe.r).state;
+    ok(fame(t)?.join() === "traitor" && !t.reputation[1], `förrädare efter anfall mot en allierad (regelversion ${rulesVersion})`);
+    const t2 = applyAttack({ ...st, rulesVersion, relations: { "0-1": "allied" }, reputation: t.reputation }, 0, 1, foe.q, foe.r).state;
+    ok(fame(t2)?.join() === "traitor", "titeln bara en gång");
+  }
   // anfall inom gränsen: krig
   const me2 = { ...me, ...grid.coord(out1) }, foe2 = { ...foe, ...grid.coord(in1) };
   const r2 = applyAttack({ ...st, units: [me2, foe2] }, 0, 1, foe2.q, foe2.r), a2 = r2.state;

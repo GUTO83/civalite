@@ -5,7 +5,7 @@
 // En skadad figur slåss sämre. Når hälsan 0 dör figuren; dör försvararen går anfallaren in på
 // rutan. Civila figurer (bosättare, arbetare) kan inte strida: går en fiende in på deras ruta
 // förstörs de. Ett anfall tar resten av rundans förflyttning.
-import { theUnitCap, reachableTiles, UNIT_TYPES, unitStrength, unitRangedStrength, movesLeft, maxHp, unitHp, visibleTiles, isFortified, FORTIFY_BONUS, isRanged, facingAngle, borderOwners, worsenRelation, relationBetween, rulesAtLeast, wallStands, fortWall, FORT_HP_RULES, wallOf, wallHp, wallMax, wallStrength } from "./game.js";
+import { theUnitCap, reachableTiles, UNIT_TYPES, unitStrength, unitRangedStrength, movesLeft, maxHp, unitHp, visibleTiles, isFortified, FORTIFY_BONUS, isRanged, facingAngle, borderOwners, worsenRelation, addReputation, relationBetween, rulesAtLeast, wallStands, fortWall, FORT_HP_RULES, wallOf, wallHp, wallMax, wallStrength } from "./game.js";
 import { gridOf } from "./grid.js";
 import { terrainInfo, FEATURES } from "./terrain.js";
 import { makeRng } from "./rng.js";
@@ -413,8 +413,11 @@ export function applyAttack(state, seat, unitId, q, r, shoot = false) {
 
   const info = u => ({ id: u.id, type: u.type, owner: u.owner });
   // relationen (Gustafs beslut 2026-12-04): anfall inom den anfallnas gränser → krig, annars fientlig
-  const victim = state.units.find(u => u.owner !== seat && grid.index(u.q, u.r) === to)?.owner ?? wall?.owner;
+  const unitOwner = state.units.find(u => u.owner !== seat && grid.index(u.q, u.r) === to)?.owner;
+  const victim = unitOwner ?? wall?.owner;
   const inside = borderOwners(state).get(to) === victim;
+  // anfall mot en allierads enhet ger ryktet Förrädare (Gustafs önskemål 2026-12-25); en tom mur eller fästning räknas inte (Claudes val)
+  if (unitOwner != null && relationBetween(state, seat, unitOwner) === "allied") next = addReputation(next, seat, "traitor");
   const after = victim == null ? next : worsenRelation(next, seat, victim, inside ? "war" : "hostile");
   return {
     state: after,

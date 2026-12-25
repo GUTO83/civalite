@@ -6,6 +6,9 @@ Senast: 2026-12-25, main på v0.874, regelversion 102. Pågående spel: WDSP och
 ## Börja här (överlämnat 2026-12-25)
 Läs bara det här avsnittet; resten av filen är historik, sök i den (grep) vid behov. All kod ligger på main. Inget är påbörjat eller halvfärdigt.
 
+**Rykte** (v0.875, Gustaf 2026-12-25): titlar överst i dialogen med en civilisation, först Förrädare (anfall mot en allierads enhet), se docs/beslut/spel.md.
+Fler titlar läggs i `REPUTATIONS` i game.js. Inte sett i spelet än.
+
 **Skrift och Bibliotek** (v0.874, regelversion 102, Gustaf 2026-12-25): klart, se forskning.md och boningar.md. Inte kommenterat i spelet. Forskningen tog slut runt runda 85
 redan före biblioteket: räkna om med det när de dolda erorna ska visas.
 
