@@ -1,6 +1,6 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-25, main på v0.905, regelversion 111. Pågående spel (UXAQ, RMNZ, WDSP) lyfta till 111 (Gustaf 2026-12-25; inget av dem hade hamnar, så inget ändrades). Tidigare: WDSP på 107 (lyft från 97 i runda 46, senast från 103 i runda 57, Gustaf 2026-12-25), RMNZ på 107 (lyft från 97 i runda 7) och UXAQ på 107 (lyft från 92 i runda 59, båda Gustaf 2026-12-25); KBDT raderat samma dag. TPQR raderat 2026-12-22 och 2FPR
+Senast: 2026-12-25, main på v0.906, regelversion 111. Pågående spel (UXAQ, RMNZ, WDSP) lyfta till 111 (Gustaf 2026-12-25; inget av dem hade hamnar, så inget ändrades). Tidigare: WDSP på 107 (lyft från 97 i runda 46, senast från 103 i runda 57, Gustaf 2026-12-25), RMNZ på 107 (lyft från 97 i runda 7) och UXAQ på 107 (lyft från 92 i runda 59, båda Gustaf 2026-12-25); KBDT raderat samma dag. TPQR raderat 2026-12-22 och 2FPR
 2026-12-21 (Gustafs beslut).
 
 ## Börja här (överlämnat 2026-12-25)
@@ -15,7 +15,7 @@ Läs bara det här avsnittet; resten av filen är historik, sök i den (grep) vi
 - Havet tar 1 i hälsa av galärer på samma sätt (regelversion 109, v0.897, strid.md); inte kustvatten, sjö eller egen hamn. Alla spel lyfta till 109; ingen galär fanns då.
 - Öknen tar 1 i hälsa när turen avslutas (regelversion 108, v0.895, strid.md), med en ruta i uppspelningen. Alla spel lyfta till 108. Gustaf har sett rutan i spelet
   och bad bara om att flytta den. Datorspelaren undviker inte öknen.
-- Bygglistan visar byggtiden men inte kostnaden (v0.893). Obesvarat: ska "18 av 20" vid det pågående bygget också bort? "Se alla relationer" även i den egna rutan (v0.894).
+- Bygglistan visar byggtiden men inte kostnaden (v0.893). "18 av 20" vid det pågående bygget är kvar (Gustafs beslut). "Se alla relationer" även i den egna rutan (v0.894).
 - RMNZ och UXAQ till 107 (v0.892): bara `rulesVersion` ändrades, efter räkning på kopior. RMNZ påverkades inte. UXAQ: enheterna äter ingen mat, Stenhuggning och
   de andra senare teknologierna kostar mer (40 → 90 poäng, två spelare forskar på den), Hedeby och Ulundi är fulla (5 av 5 och 6 av 6). Fråga hur det känns.
 - "Se alla relationer" i diplomatin öppnar en översikt med alla civilisationer i en ring och streckade linjer med smiley (relations.js, spel.md). Vald efter provbild, inte

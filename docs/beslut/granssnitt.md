@@ -356,6 +356,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-25 (v0.885): kort text under varje enhet i boningens lista över byggen, som under byggnaderna (`UNIT_SHORT` i unitinfo.js). Texterna är hans;
   "Grundar boningar" för bosättaren är Claudes förslag.
 - Gustafs önskemål 2026-12-25 (v0.893): valen i boningens produktionsflik visar inte kostnaden i produktion, bara byggtiden (även sparad
-  produktion och reparationer). Raden för det pågående bygget ("18 av 20") är kvar.
+  produktion och reparationer). Raden för det pågående bygget ("18 av 20") är kvar (Gustafs beslut samma dag).
 - Gustafs önskemål 2026-12-25 (v0.899): uppspelningens ruta (`#replayBar`, med Hoppa över) ligger överst, på samma höjd som "Väntar på", i stället för längst ned. På smala
   skärmar till höger om knapparna i vänsterkanten. Rutor man stänger med OK är kvar mitt på skärmen (Claudes förslag). "Hoppa över" stack ut ur knappen: rättat.
