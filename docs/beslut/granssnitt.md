@@ -355,3 +355,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   inte som texten "tar 1 trä". Saknas den: den röda brickan som förut.
 - Gustafs önskemål 2026-12-25 (v0.885): kort text under varje enhet i boningens lista över byggen, som under byggnaderna (`UNIT_SHORT` i unitinfo.js). Texterna är hans;
   "Grundar boningar" för bosättaren är Claudes förslag.
+- Gustafs önskemål 2026-12-25 (v0.893): valen i boningens produktionsflik visar inte kostnaden i produktion, bara byggtiden (även sparad
+  produktion och reparationer). Raden för det pågående bygget ("18 av 20") är kvar.

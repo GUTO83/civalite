@@ -2,7 +2,7 @@
 //   Översikt:   mat som en liggande stapel (hela stapeln = det som produceras, röd del = det
 //               invånarna äter, resten = överskottet) och tillväxten, produktion per runda, vad
 //               som byggs och boningens resurser som ikoner (förädlade rutor)
-//   Produktion: pågående bygge med förlopp, och valen med kostnad och hur lång tid de tar
+//   Produktion: pågående bygge med förlopp, och valen med hur lång tid de tar
 //   Resurser:   vad boningen har
 //   Handel:     resurser till och från andra egna boningar (regelversion 94)
 // Fönstret ritas om från grunden varje gång (render); gameview.js håller reda på läget.
@@ -466,10 +466,7 @@ export function renderCityWindow(root, o) {
         const turns = buildTurnsLeft(map, then, speed, o.blocked, after, o.rulesVersion ?? 1, loose);
         const meta = el("span", "cw-meta");
         const needs = info.needs;
-        // rundor som ett fickur (Gustafs beslut 2026-12-03)
-        // reparation från regelversion 62: bara det som fattas
-        meta.append(amount("production", REPAIRS[type] && (o.rulesVersion ?? 1) >= REPAIR_STEP_RULES ? repairLeft(then)
-          : city.build !== type && city.saved?.[type] ? `${num(city.saved[type])} av ${buildCost(type, o.rulesVersion ?? 1)}` : buildCost(type, o.rulesVersion ?? 1)));   // det som ligger kvar sedan ett byte
+        // rundor som ett fickur (Gustafs beslut 2026-12-03); kostnaden i produktion visas inte, den syns i tiden (Gustafs önskemål 2026-12-25)
         // saknas resursen: bara resursens symbol i rött, ingen text (Gustafs beslut 2026-12-05)
         if (lack) {
           const miss = el("span", "cw-res-missing");
