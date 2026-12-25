@@ -347,3 +347,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - v0.861 (Gustaf 2026-12-24, ja efter provbild): timglaset och väntklockan större (54 och 58 px, rund platta 70 px); civilisationsknapparna och texten "Väntar på" flyttade för att få plats.
 
 - v0.863 (Gustaf 2026-12-24, ja efter provbild): i Handel på jordgloben delar två boningar som skickar till varandra en linje (förut två bredvid varandra), med en enda ruta mitt på: en rad för varje håll med resurs, antal och pil. Strecken står still när det går åt båda hållen; linjen är röd bara om båda hållen står still, annars bara raden.
+
+- v0.865 (Gustaf 2026-12-25): dubbelklick på en boning visar alltid Översikt. iPhones efterklick kunde träffa en klickbar rad i det nyss öppnade fönstret och byta flik; klick vars tryck började utanför boningsfönstret räknas inte.

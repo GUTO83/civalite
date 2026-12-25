@@ -2339,6 +2339,9 @@ function closeCityWindow() {
 }
 // Esc eller ett tryck utanför fönstret stänger det
 closeOnBackdrop("cityWindow", closeCityWindow);
+// Samma efterklick kan träffa en rad i det nyss öppnade fönstret och byta flik: bara klick vars tryck började i fönstret räknas,
+// så att dubbelklick på en boning alltid visar Översikt (Gustafs önskemål 2026-12-25). detail 0: tangentbordet
+$("cityWindow").addEventListener("click", e => { if (e.detail && !$("cityWindow").contains(pressedOn)) e.stopPropagation(); }, true);
 addEventListener("keydown", e => { if (e.key === "Escape" && cityPanelId != null && !$("cityWindow").hidden && $("infoWindow").hidden) closeCityWindow();   // en faktaruta ovanpå stängs först
 });
 
