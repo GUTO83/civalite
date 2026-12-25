@@ -55,6 +55,9 @@ export function buildingStats(type, pv, owner) {
   if (b.needs) out.push(["Tar i anspråk", `1 ${(resourceInfo(b.needs)?.name ?? b.needs).toLowerCase()}`]);
   return out;
 }
+// Kort under enhetens namn i listan över byggen: vad den är till för (Gustafs texter 2026-12-25)
+export const UNIT_SHORT = { warrior: "Närstrid", archer: "Distansattack", spearman: "Närstrid, anti-kavalleri", ram: "Anfaller murar & fästningar",
+  galley: "Sjöstrid & havstransport", worker: "Bygger, utvinner resurser", settler: "Grundar boningar" };
 // Kort under namnet i listan: vad byggnaden bidrar med, inte dess egenskaper (Gustafs önskemål 2026-12-23): "+2 produktion per runda", "Försvarsbonus & hinder"
 export function buildingShort(type, pv, owner) {
   const v = Object.fromEntries(buildingStats(type, pv, owner));

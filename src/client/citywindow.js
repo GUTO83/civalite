@@ -9,7 +9,7 @@
 import { SWITCH_RULES, cityAfterSwitch, TRADE_START_RULES, FREE_BONUS_RULES, localResources, TRADE_RULES, cityTrades, tradableResources, tradeProblem, endTradeProblem, UNIT_CAP_RULES, maxUnits, cityUnits, unitRoomProblem, buildingUnits, buildWaitsForRoom, buildIcon, onlyRests, unitHp, maxHp, cityResearch, PROJECTS, cityHarbor, BRIDGE_KINDS, BUILDABLE, BUILDINGS, BUILDING_LIST, PROJECT_LIST, isProject, buildInfo, cityClaims, EQUIPMENT, UNIT_TYPES, buildProblem, cityYields, cityFood, citySize, buildTurnsLeft, cityTiles, unitUpkeep, foundedUpkeep, FOUNDED_FOOD, UNIT_FOOD, FOOD_PER_SIZE, isCapital,
   growthNeeded, growthOutlook, shrinkRounds, storeMax, buildExists, cityResourceBalance, bonusResources, buildResourceProblem, buildWaitsFor, resourceEffects, withoutBuildClaim, REPAIRS, wallWaits, wallWaitText, REPAIR_STEP_RULES, repairLeft, repairOf, wallOf, wallHp, wallMax, wallStrength, WALL_RULES, BUREAUCRACY, BUREAUCRACY_FLOOR, bureaucracyPer, bureaucracyFoodFloor, HARBOR_LINK_RULES, STORE_MAX, STORE_BIG, CITY_FOOD_RULES, foodSources, productionSources } from "../shared/game.js";
 import { resourceInfo } from "../shared/resources.js";
-import { buildingShort } from "./unitinfo.js";
+import { buildingShort, UNIT_SHORT } from "./unitinfo.js";
 import { gridOf } from "../shared/grid.js";
 import { RESOURCE_ICONS, RESOURCES_ICON } from "./resourceicons.js";
 import { watch as watchIcon } from "./watch.js";
@@ -459,6 +459,7 @@ export function renderCityWindow(root, o) {
         const name = el("span", "cw-name"), building = REPAIRS[type]?.repairs ?? (BUILDINGS[type] ? type : null);
         name.append(el("span", "", info.name));
         if (building && !REPAIRS[type]) name.append(el("small", "", buildingShort(building, o, city.owner)));   // vad byggnaden ger (Gustafs önskemål 2026-12-23)
+        else if (UNIT_SHORT[type]) name.append(el("small", "", UNIT_SHORT[type]));   // vad enheten är till för (Gustafs önskemål 2026-12-25)
         // resursen bygget tar i anspråk kan ta bort dess bonus (regelversion 96)
         const after = bonusResources(world, { ...withoutBuildClaim(city), ...(info.needs ? { buildClaim: info.needs } : {}) }, techs);
         const then = cityAfterSwitch(city, type, o.rulesVersion ?? 1);   // produktionen som bygget får om man väljer det

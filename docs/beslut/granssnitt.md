@@ -353,3 +353,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - v0.865 (Gustaf 2026-12-25): dubbelklick på en boning visar alltid Översikt. iPhones efterklick kunde träffa en klickbar rad i det nyss öppnade fönstret och byta flik; klick vars tryck började utanför boningsfönstret räknas inte.
 - Gustafs val 2026-12-25 efter provbild (v0.878): i boningens bygglista visas resursen ett bygge tar som symbol i en rund grå bricka (`cw-res-need`),
   inte som texten "tar 1 trä". Saknas den: den röda brickan som förut.
+- Gustafs önskemål 2026-12-25 (v0.885): kort text under varje enhet i boningens lista över byggen, som under byggnaderna (`UNIT_SHORT` i unitinfo.js). Texterna är hans;
+  "Grundar boningar" för bosättaren är Claudes förslag.
