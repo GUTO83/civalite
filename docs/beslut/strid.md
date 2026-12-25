@@ -259,3 +259,8 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   Vinst för samma produktion i tidiga antiken, 106 → 107: krigare mot spjutman 100 → 77 %, spjutman mot ryttare 13 → 93 %, ryttare mot bågskytt 72 → 88 %, bågskytt mot
   spjutman 100 → 68 %, bågskytt mot krigare 81 → 58 % (±12 procentenheter). Krigare och bågskyttar tillsammans är starkast. Stenåldern är nästan oförändrad; bågskytten är
   svag där (31 % mot krigare). Häst och koppar räknades som 5 produktion. Prov: tests/balans.mjs.
+- Gustafs beslut 2026-12-25 (v0.895, regelversion 108): öknen tar 1 i hälsa av en enhet som står där när ägaren avslutar sin tur (`desertHurts`, `DESERT_DAMAGE`,
+  i `endTurn`), och ingen läker där. Vid 0 dör den. Undantag: förskansad (eller vilande) inom egen gräns och stilla under turen får den +1 i stället för +2. Arbetare och
+  bosättare har ingen hälsa och påverkas inte. Claudes val: en väns eller allierads gräns räknas som den egna, som vid all läkning; en egen boning på öken skyddar.
+  Ägaren ser det först i nästa uppspelning, i samma rad som andras drag (`showDesert`; händelsen ligger i det egna turslutet, `payload.desert`). Andra spelare får ingen ruta.
+  Prov: tests/lakning.mjs och tests/oppna-spel.mjs.

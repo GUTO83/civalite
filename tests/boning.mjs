@@ -84,7 +84,7 @@ for (let g = 0; g < 40; g++) {
       if (rep.length !== (vis0 ? 1 : 0)) { leaks++; console.log("uppspelning fel", vis0, rep.length); }
     }
   }
-  if (replayFor(events, 0).some(e => e.seat === 0)) bad++;
+  if (replayFor(events, 0).some(e => e.seat === 0 && e.type !== "desert")) bad++;
 }
 
 function movesLeft0(u) { return (u.mp ?? 2) <= 0; }

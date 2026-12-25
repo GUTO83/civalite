@@ -16,7 +16,7 @@ import { sleep, glide, stepTo, lunge, shoot, growIn, point, tween } from "./rend
 import { extractableTiles, reachableTiles, movesLeft, maxMoves, moveStatus, newUnit, UNIT_TYPES, tileYields, tileMoveCost, hasRiver, hasFreshWater,
   foundCityProblem, cityYields, cityTerritory, borderOwners, citySize, CITY_NAME_MAX, buildTurnsLeft, buildWaitsFor, buildWaitsForRoom, speedFactor,
   improveProblem, IMPROVE_ROUNDS, researchPerRound, maxHp, unitHp, isFortified, isResting, onlyRests, fortifyProblem, fortifiesAtOnce, canAct, FORTIFY_BONUS, EQUIPMENT, equipTech, equipProblem, transferTargets, unitStrength, unitRangedStrength, unitHomeCity, resourcesOnTile,
-  buildCost, SWITCH_RULES, keptAfterSwitch, fights, buildExists, theUnit, theUnitCap, REPAIR_STEP_RULES, TRADE_RULES, WALL_RULES, wallOf, wallHp, wallMax, wallStrength, BUILDINGS as WALL_INFO, REPAIRS, BARE_CENTER_RULES, freshWaterFood, HARBOR_LINK_RULES, BUREAUCRACY, bureaucracyPer, BUREAUCRACY_RULES, roadProblem, hasRoad, rulesAtLeast, unitBusy, enemyZocTiles, ROAD_ROUNDS, BUILDABLE, buildIcon, buildRequires, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, buildInfo, fortProblem, FORT_ROUNDS, bridgeProblem, destroyFortProblem, razeRelationRisks, improvementOwner, moveRelationRisks, attackRelationRisks, pillageProblem, pillageRelationRisks, isRanged, RELATIONS, RELATION_NAMES, REPUTATIONS, REPUTATION_WHY, diplomacyChoices, diplomacyChoice, diplomacyDelayed, hasPassage, enemyOccupied, isCapital, foundRelationRisks, expandRelationRisks, improvementCity, bonusResources, cityFood, unitUpkeep, foundedUpkeep, harborProblem, HARBOR_ROUNDS, destroyHarborProblem, harborShore, harborShores, harborOwner, replacedWall, BUILDINGS, FORT_KINDS, fortKind, fortWall, repairProblem, repairRounds, BRIDGE_KINDS, bridgeKind } from "../shared/game.js";
+  buildCost, desertHurts, DESERT_DAMAGE, SWITCH_RULES, keptAfterSwitch, fights, buildExists, theUnit, theUnitCap, REPAIR_STEP_RULES, TRADE_RULES, WALL_RULES, wallOf, wallHp, wallMax, wallStrength, BUILDINGS as WALL_INFO, REPAIRS, BARE_CENTER_RULES, freshWaterFood, HARBOR_LINK_RULES, BUREAUCRACY, bureaucracyPer, BUREAUCRACY_RULES, roadProblem, hasRoad, rulesAtLeast, unitBusy, enemyZocTiles, ROAD_ROUNDS, BUILDABLE, buildIcon, buildRequires, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, buildInfo, fortProblem, FORT_ROUNDS, bridgeProblem, destroyFortProblem, razeRelationRisks, improvementOwner, moveRelationRisks, attackRelationRisks, pillageProblem, pillageRelationRisks, isRanged, RELATIONS, RELATION_NAMES, REPUTATIONS, REPUTATION_WHY, diplomacyChoices, diplomacyChoice, diplomacyDelayed, hasPassage, enemyOccupied, isCapital, foundRelationRisks, expandRelationRisks, improvementCity, bonusResources, cityFood, unitUpkeep, foundedUpkeep, harborProblem, HARBOR_ROUNDS, destroyHarborProblem, harborShore, harborShores, harborOwner, replacedWall, BUILDINGS, FORT_KINDS, fortKind, fortWall, repairProblem, repairRounds, BRIDGE_KINDS, bridgeKind } from "../shared/game.js";
 import { attackTargets, predictAttack, predictWall, shooterAt, landerAt, deckArcher, deckFighter, deckChoice, DECK_ATTACK } from "../shared/combat.js";
 import { renderAttackWindow, renderWallAttack } from "./attackwindow.js";
 import { terrainInfo, FEATURES, isSea } from "../shared/terrain.js";
@@ -2556,6 +2556,7 @@ function showTileInfo(panel, i) {
   const cost = tileMoveCost(pv.map, i);
   kids.push(line(cost == null ? "Går inte att gå på" : `Rörelsekostnad ${cost}`));
   if (hasRoad(pv, i)) kids.push(line(river ? `${BRIDGE_KINDS[bridgeKind(pv.map.bridges?.[i])].name}: räknas som väg; längs vägen kostar ett steg som ett fält, plus ett steg till` : "Väg: längs vägen kostar ett steg som ett fält, plus ett steg till", "hint"));
+  if (desertHurts(pv, i)) kids.push(line(`En enhet med hälsa som står här när turen avslutas förlorar ${DESERT_DAMAGE} i hälsa och läker inte. Förskansad inom egen gräns får den i stället tillbaka 1.`, "hint"));
   if (river) kids.push(line("Längs floden går det som på ett vanligt fält", "hint"));
   if (terrainInfo(t).freshWater) kids.push(line("Ger färskvatten åt rutorna runt omkring", "hint"));
   else if (river) kids.push(line(`Färskvatten (${freshText(pv, i)}) · floden ger +${Math.round((FEATURES.river.defense ?? 0) * 100)} % försvar`, "hint"));
@@ -3222,7 +3223,8 @@ async function playReplay() {
   // figurer som går eller strider i uppspelningen visas först när det är deras tur
   const involved = list.flatMap(e => (e.type === "move" ? [e.unit.id]
     : e.type === "attack" ? [e.attacker.id, e.ship?.id, e.defender?.id, ...(e.civilians ?? []).map(c => c.id)] : []));
-  drawUnits(new Set(involved.filter(id => id != null)), token.hiddenCities);
+  token.hiddenUnits = new Set(involved.filter(id => id != null));
+  drawUnits(token.hiddenUnits, token.hiddenCities);
   drawHud();
 
   const at = standPoint;
@@ -3250,6 +3252,12 @@ async function playReplay() {
       if (ev.wall && ev.defender) text += `. ${(t => t[0].toUpperCase() + t.slice(1))(wallThe(ev.wall))} ${wallHurt}`;
       $("replayText").textContent = text + count;
       await showAttack(ev, token);
+      continue;
+    }
+    if (ev.type === "desert") {   // öknen tog hälsa av en egen enhet (regelversion 108)
+      const name = (UNIT_TYPES[ev.unit.type]?.name ?? "enhet").toLowerCase();
+      $("replayText").textContent = (ev.hp > 0 ? `Din ${name} förlorade ${DESERT_DAMAGE} i hälsa i öknen, ${ev.hp} av ${ev.max} kvar` : `Din ${name} dog i öknen`) + count;
+      await showDesert(ev, token);
       continue;
     }
     if (ev.type === "found_city") {
@@ -3350,6 +3358,27 @@ async function showAttack(ev, token) {
     if (now && maxHp(now)) addHealthBar(m, unitHp(now), maxHp(now));
   }
   await sleep(900, token);
+}
+
+// Uppspelning av öknen: kameran till enheten, som står med hälsan den fick kvar eller sjunker bort om den dog
+async function showDesert(ev, token) {
+  const to = nearX(standPoint(ev.at), view.controls.target.x);
+  await glide(point(), view.controls.target.clone(), to, 500, token, { follow: followCam });
+  if (token.stopped) return;
+  // syns den inte på kartan (död, eller visas först när den strider i uppspelningen) ställs den ut här
+  let model = null;
+  if (ev.hp <= 0 || !shown.data.view.units.some(u => u.id === ev.unit.id) || token.hiddenUnits.has(ev.unit.id)) {
+    token.release(ev.unit.id);
+    model = makeUnit(ev.unit.type, colorOf(ev.unit.owner), readyGear(shown.data.view.units.find(u => u.id === ev.unit.id)), civOf(ev.unit.owner), shown.data.view.eras?.[ev.unit.owner], ev.unit.id);
+    setLoop(model, "idle", ev.unit.id);
+    model.position.copy(to);
+    if (ev.hp > 0) addHealthBar(model, ev.hp, ev.max);
+    view.scene.add(model);
+    token.extras.push(model);
+    token.kept.set(ev.unit.id, model);   // strider den senare i uppspelningen ersätts den
+  }
+  await sleep(ev.hp > 0 ? 1500 : 700, token);
+  if (ev.hp <= 0 && !token.stopped) { await sinkAway(model, token); await sleep(700, token); }
 }
 
 // En figur som faller: sjunker ned i marken och försvinner

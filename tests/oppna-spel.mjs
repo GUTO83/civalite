@@ -266,6 +266,19 @@ try {
         }
         V.showGame(games[1]); V.showGame(games[0]);
       });
+      // öknen (regelversion 108): en ruta i uppspelningen för varje drabbad enhet, först den som överlevde och sedan den som dog
+      try {
+        const must = (c, why) => { if (!c) throw new Error(why); }, g = games[0], text = () => document.getElementById("replayText").textContent;
+        const u = g.view.units.find(x => x.owner === 0 && G.maxHp(x)) ?? g.view.units[0], at = [u.q, u.r];
+        const wait = async (test, why) => { for (let k = 0; k < 300 && !test(); k++) await new Promise(r => setTimeout(r, 100)); must(test(), why); };
+        V.showGame({ ...g, replay: [{ id: 901, seat: 0, type: "desert", unit: { id: u.id, type: "warrior", owner: 0 }, at, hp: 4, max: 10 },
+          { id: 901, seat: 0, type: "desert", unit: { id: 9999, type: "archer", owner: 0 }, at, hp: 0, max: 10 }] });
+        must(text() === "Din krigare förlorade 1 i hälsa i öknen, 4 av 10 kvar · 1 av 2", `rutan: ${text()}`);
+        await wait(() => text() === "Din bågskytt dog i öknen · 2 av 2", "den andra rutan kom inte");
+        await wait(() => document.getElementById("replayBar").hidden, "uppspelningen tog inte slut");
+        V.showGame(g);
+        opened++;
+      } catch (e) { errors.push(`öken: ${e.message}`); }
       document.getElementById("yieldSwitch").click();
       await new Promise(r => setTimeout(r, 300));   // några bildrutor: fel i ritningen kommer som sidfel
       return { errors, opened };
@@ -276,5 +289,5 @@ try {
   }
 } finally { await browser.close(); server.close(); }
 assert.deepEqual(problems, []);
-assert.equal(opened, 36);
+assert.equal(opened, 40);
 console.log("spel öppnade i webbläsaren:", opened);

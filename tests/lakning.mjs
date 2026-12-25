@@ -1,6 +1,6 @@
 // Läkning (Gustafs beslut 2026-12-18, regelversion 53): skepp läker +2 i en egen hamn, och alla enheter läker inom vänligt
 // sinnades och allierades gränser som inom den egna. Version 52: inget av det.
-import { createGame, endTurn, unitHp, fortifyProblem } from "../src/shared/game.js";
+import { createGame, endTurn, unitHp, fortifyProblem, replayFor } from "../src/shared/game.js";
 import { gridOf } from "../src/shared/grid.js";
 import { isSea } from "../src/shared/terrain.js";
 let checks = 0, bad = 0;
@@ -52,5 +52,32 @@ ok(healed({ v: 83, ...canoe }) === 0 && healed({ v: 83, ...canoe, harbor: true }
 ok(healed({ v: 82, ...canoe }) === 1, "v82: i kanot +1 inom gränsen");
 ok(healed({ v: 83, ...warrior, owner: 0 }) === 1 && healed({ v: 83, ...galley, owner: 0, harbor: true }) === 2, "v83: på land och skepp som förut");
 ok(/till havs/.test(fortifyProblem({ id: 1, owner: 0, type: "warrior", ...grid.coord(sea), mp: 2, hp: 4 }, { ...st0, units: [] }) ?? ""), "förskansning i kanot");
+// regelversion 108 (Gustafs beslut 2026-12-25): öknen tar 1 när turen avslutas; ingen läkning där, utom förskansad inom gränsen (+1)
+{
+  const T2 = [...T]; T2[land] = "desert";
+  const end = (v, { owner = null, rel = "neutral", own = false, hp = 4, ...u } = {}) => {
+    const st = { ...st0, map: { ...st0.map, terrain: T2 }, rulesVersion: v, currentSeat: 0, relations: { "0-1": rel },
+      cities: [{ id: 9, owner: owner ?? 0, name: "X", ...grid.coord(own ? land : center), size: 1, territory: owner == null ? [center] : [center, land] }],
+      units: [{ id: 1, owner: 0, type: "warrior", ...grid.coord(land), mp: 1, hp, ...u }, { id: 2, owner: 1, type: "warrior", ...grid.coord(land), mp: 1, hp: 5 }] };
+    return endTurn(st, 0);
+  };
+  const hp = (...a) => { const u = end(...a).state.units.find(u => u.id === 1); return u ? unitHp(u) : 0; };
+  ok(hp(108) === 3 && hp(107) === 4, "öken: -1 från 108");
+  ok(hp(108, { acted: true }) === 3, "öken: även den som har agerat");
+  ok(hp(108, { hp: 10 }) === 9, "öken: från full hälsa");
+  ok(hp(108, { fortify: "done" }) === 3 && hp(107, { fortify: "done" }) === 5, "öken: förskansad utanför gränsen läker inte");
+  ok(hp(108, { owner: 0 }) === 3, "öken: inom gränsen utan förskansning");
+  ok(hp(108, { owner: 0, fortify: "done" }) === 5 && hp(107, { owner: 0, fortify: "done" }) === 6, "öken: förskansad inom gränsen +1 i stället för +2");
+  ok(hp(108, { owner: 0, fortify: "done", hp: 10 }) === 10, "öken: förskansad inom gränsen med full hälsa");
+  ok(hp(108, { owner: 1, rel: "war", fortify: "done" }) === 3, "öken: inom en fiendes gräns");
+  ok(hp(108, { owner: 0, own: true }) === 6, "öken: i en egen boning som förut");
+  const worker = end(108, { type: "worker", hp: null });
+  ok(worker.state.units.find(u => u.id === 1)?.hp == null && !worker.event.payload.desert, `öken: arbetaren har ingen hälsa (${JSON.stringify(worker.state.units)})`);
+  const dead = end(108, { hp: 1 });
+  ok(!dead.state.units.some(u => u.id === 1) && dead.state.units.find(u => u.id === 2).hp === 5, "öken: dör vid 0, den andres enhet rörs inte");
+  const events = [{ id: 7, ...dead.event }];
+  const seen = replayFor(events, 0).filter(e => e.type === "desert");
+  ok(seen.length === 1 && seen[0].hp === 0 && seen[0].unit.id === 1 && !replayFor(events, 1).some(e => e.type === "desert"), "öken: bara ägaren ser det i uppspelningen");
+}
 console.log(`läkning: ${checks} kontroller, bad ${bad}`);
 process.exitCode = bad ? 1 : 0;

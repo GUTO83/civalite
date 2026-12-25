@@ -225,7 +225,9 @@ import { GAME_TEMPOS } from "./players.js";
 //  107: balansering av landenheterna (Gustafs beslut 2026-12-25, efter simulering): spjutmannen har styrka 5 och kostar 24 (106: 4 och 32),
 //      krigaren får +25 % mot spjutmän bara till fots, bågskytten får inget +1 på skotten i tidiga antiken, och skadans decimaler avgörs av
 //      slumpen (2,6 ger 3 i 60 % av fallen, annars 2; damageOdds i combat.js; 106: vanlig avrundning)
-export const RULES_VERSION = 107;
+//  108: öknen tar 1 i hälsa av en enhet som står där när ägaren avslutar sin tur, och ingen läker där; vid 0 dör den. Förskansad inom
+//      egen gräns (eller väns, som vid läkning) får den i stället tillbaka 1 (inDesert i endTurn; Gustafs beslut 2026-12-25; version 107: som annan mark)
+export const RULES_VERSION = 108;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const UNIT_SIGHT = 2;   // pjäser från regelversion 49 (Gustafs beslut 2026-12-18); boningar ser fortfarande SIGHT
@@ -3245,6 +3247,10 @@ export function applyMove(state, seat, unitId, q, r, choice = null) {
 
 // Avslutar turen: spelarens boningar samlar det deras rutor ger, och nästa spelare får turen
 // och full förflyttning. Efter sista spelaren börjar en ny runda.
+// Regelversion 108 (Gustafs beslut 2026-12-25): öknen tar DESERT_DAMAGE i hälsa när ägaren avslutar sin tur. Inte enheter utan hälsa
+// (arbetare, bosättare), ombord på ett skepp eller i en egen boning.
+export const DESERT_RULES = 108, DESERT_DAMAGE = 1;
+export const desertHurts = (world, i) => rulesAtLeast(world, DESERT_RULES) && world.map.terrain[i] === "desert";
 export function endTurn(state, seat) {
   if (state.currentSeat !== seat) throw new Error("Det är inte din tur");
   if (state.pendingCapture?.seat === seat) throw new Error("Välj först om du vill ta över eller rasera boningen");
@@ -3477,10 +3483,17 @@ export function endTurn(state, seat) {
   const grid = gridOf(state.map);
   const cityTiles = new Set(state.cities.filter(c => c.owner === seat).map(c => grid.index(c.q, c.r)));
   const heals = healAmounts(state);
+  const desert = [];   // egna enheter som öknen tog hälsa av: visas i ägarens nästa uppspelning
   next.units = next.units.map(u => {
     if (u.owner !== seat) return u;
     const { acted, ...rest } = u;
-    const max = maxHp(u);
+    const max = maxHp(u), tile = grid.index(u.q, u.r);
+    if (max != null && u.aboard == null && !UNIT_TYPES[u.type]?.naval && !cityTiles.has(tile) && desertHurts(state, tile)) {
+      const change = (!acted && u.fortify && home.has(tile) ? heals.home + HEAL : 0) - DESERT_DAMAGE;   // annars läker ingen i öknen
+      const hp = Math.min(max, unitHp(u) + change);
+      if (change < 0) desert.push({ id: u.id, type: u.type, at: [u.q, u.r], hp, max });
+      return { ...rest, hp };
+    }
     if (acted || max == null || unitHp(u) >= max) return rest;
     if (u.aboard != null && rulesAtLeast(state, 82)) return rest;   // ombord: ingen läkning
     const i = grid.index(u.q, u.r);
@@ -3492,6 +3505,7 @@ export function endTurn(state, seat) {
     const heal = (cityTiles.has(i) || inHarbor ? heals.city : home.has(i) ? heals.home : u.fortify && !hostile.has(i) ? HEAL : 0) + extra;
     return { ...rest, hp: Math.min(max, unitHp(u) + heal) };
   });
+  if (desert.some(x => x.hp <= 0)) next.units = next.units.filter(u => !desert.some(x => x.id === u.id && x.hp <= 0));
 
   // forskning: boningarnas storlek ger poäng; när de räcker får spelaren teknologin
   const research = Array.from({ length: state.settings.players }, (_, s) => playerResearch(state, s));
@@ -3532,7 +3546,7 @@ export function endTurn(state, seat) {
   const units = next.units.map(u => { if (u.owner !== nextSeat) return u; const { riverStep, viaRiver, ...rest } = u; return { ...rest, mp: maxMoves(u) }; });
   return {
     state: { ...next, units, currentSeat: nextSeat, turn },
-    event: { type: "end_turn", seat, payload: { nextSeat, turn, ...(built.length ? { built } : {}), ...(improved.length ? { improved } : {}), ...(roadsBuilt.length ? { roads: roadsBuilt } : {}), ...(fortsBuilt.length ? { forts: fortsBuilt } : {}), ...(starved.length ? { starved } : {}), ...(cancelled.length ? { cancelled } : {}), ...(stalled.length ? { stalled } : {}), ...(razed.length ? { razed } : {}), ...(learned ? { learned } : {}) } },
+    event: { type: "end_turn", seat, payload: { nextSeat, turn, ...(built.length ? { built } : {}), ...(improved.length ? { improved } : {}), ...(roadsBuilt.length ? { roads: roadsBuilt } : {}), ...(fortsBuilt.length ? { forts: fortsBuilt } : {}), ...(starved.length ? { starved } : {}), ...(cancelled.length ? { cancelled } : {}), ...(stalled.length ? { stalled } : {}), ...(razed.length ? { razed } : {}), ...(desert.length ? { desert } : {}), ...(learned ? { learned } : {}) } },
   };
 }
 
@@ -3547,6 +3561,7 @@ export function endTurn(state, seat) {
 //    | { id, seat, type: "captured", name, choice }   (bara till den som förlorade boningen)
 //    | { id, seat, type: "resigned", kicked? }   (en spelare har gett upp eller kickats)
 //    | { id, seat, type: "improved", resource, city, tile }   (egen arbetare har förädlat klart en ruta)
+//    | { id, seat, type: "desert", unit: { id, type, owner }, at, hp, max }   (bara till ägaren: öknen tog 1 i hälsa; hp 0 = död)
 //    | { id, seat, type: "stalled", name, build, resource? | attacked? | full? }   (eget bygge står still)
 //    | { id, seat, type: "pillaged", resource, at }   (bara till ägaren av den förstörda utvinningen; seat = den som förstörde)
 //    | { id, seat, type: "razing", ...(p.unitType ? { unitType: p.unitType } : {}), resource, at }     (bara till ägaren: en figur har börjat bränna utvinningen)
@@ -3560,6 +3575,8 @@ export function replayFor(events, seat) {
   for (const e of events) {
     if (e.seat === seat) {
       if (e.type === "end_turn") for (const x of e.payload?.razed ?? []) if (x.kind === "improvement" && x.owner === seat) razedNote(e, x);
+      // öknen tog hälsa när spelaren avslutade sin tur (regelversion 108): först i uppspelningen, eftersom det hände före de andras drag
+      if (e.type === "end_turn") for (const x of e.payload?.desert ?? []) out.push({ id: e.id, seat, type: "desert", unit: { id: x.id, type: x.type, owner: seat }, at: x.at, hp: x.hp, max: x.max });
       continue;
     }
     if (e.type === "attack") {

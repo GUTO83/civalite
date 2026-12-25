@@ -31,6 +31,10 @@ for (let g = 0; g < 60; g++) {
       for (const ev of rep) {
         checked++;
         const src = events.find(x => x.id === ev.id);
+        if (ev.type === "desert") {   // det enda egna: öknen tog hälsa när spelaren avslutade sin tur (regelversion 108)
+          if (src.seat !== s || src.type !== "end_turn" || ev.unit.owner !== s) throw new Error("någon annans öken");
+          continue;
+        }
         if (src.seat === s) throw new Error("eget drag med");
         // platsbyte (två egna krigare): den andra figurens väg har egen seenBy
         const seen = ev.unit?.id === src.payload.swap?.unit?.id ? src.payload.swap.seenBy : src.payload.seenBy;
