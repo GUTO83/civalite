@@ -250,3 +250,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs beslut 2026-12-25 (v0.886, regelversion 105): krigaren får +25 % när den anfaller en spjutman (`antiSpear` i combat.js), inte när den försvarar sig. Raden
   "Mot spjutman" i anfallsrutan. Läggs ihop med de andra bonusarna. Gäller även från galär och till häst (Claudes val; spjutmannen har kvar sina +50 % mot häst).
   Prov: tests/spjutbonus.mjs.
+- Gustafs beslut 2026-12-25 (v0.887, regelversion 106, ändrar v0.886): krigarens +25 % mot spjutmän gäller i alla strider, även när den försvarar sig.
+  Skadan avrundas, så bonusen ändrar utfallet i ungefär hälften av fallen; +50 % erbjöds, men han behöll 25 %.

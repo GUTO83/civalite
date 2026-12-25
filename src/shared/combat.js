@@ -126,9 +126,9 @@ export function damageRolls(rules = 1) {
 // Spjutmannen får +50 % mot en enhet till häst, både när han anfaller och försvarar sig (Gustafs beslut 2026-12-16)
 export const ANTI_HORSE = 0.5;
 export const antiHorse = (u, foe) => (u?.type === "spearman" && foe?.gear?.horse?.ready ? ANTI_HORSE : 0);
-// Regelversion 105 (Gustafs beslut 2026-12-25): krigaren får +25 % när den anfaller en spjutman, inte när den försvarar sig
-export const ANTI_SPEAR_RULES = 105, ANTI_SPEAR = 0.25;
-export const antiSpear = (u, foe, rules = 1) => (rules >= ANTI_SPEAR_RULES && u?.type === "warrior" && foe?.type === "spearman" ? ANTI_SPEAR : 0);
+// Krigaren får +25 % mot en spjutman (Gustafs beslut 2026-12-25): regelversion 105 bara när den anfaller, från 106 i alla strider
+export const ANTI_SPEAR_RULES = 105, ANTI_SPEAR_ALL_RULES = 106, ANTI_SPEAR = 0.25;
+export const antiSpear = (u, foe, rules = 1, defending = false) => (rules >= (defending ? ANTI_SPEAR_ALL_RULES : ANTI_SPEAR_RULES) && u?.type === "warrior" && foe?.type === "spearman" ? ANTI_SPEAR : 0);
 // Regelversion 37 (Gustafs beslut 2026-12-16): en enhet till häst får +25 % när striden står på öppen mark (fält, tundra,
 // öken) – rutan där försvararen står, både för en ryttare som försvarar sig där och en som anfaller dit. Floden spelar ingen roll.
 export const OPEN_GROUND = ["field", "tundra", "desert"], HORSE_OPEN = 0.25;
@@ -158,6 +158,7 @@ export function predictAttack(world, unit, q, r, shoot = false) {
       { name: "Mot spjutman", value: antiSpear(u, foe, world.rulesVersion ?? 1) },
       { name: "Till häst på öppen mark", value: open }].filter(b => b.value) : [
       { name: "Mot häst", value: antiHorse(u, foe) },
+      { name: "Mot spjutman", value: antiSpear(u, foe, world.rulesVersion ?? 1, true) },
       { name: "Till häst på öppen mark", value: open },
       { name: terrainInfo(t)?.name ?? "Terrängen", value: city ? cityHillDefense(world.map, tile, world.rulesVersion ?? 1) : terrainInfo(t)?.defense ?? 0 },
       { name: "Flod", value: !city && riverHelps(world.rulesVersion ?? 1, ranged) && world.map.rivers?.[tile]?.length ? FEATURES.river?.defense ?? 0 : 0 },
@@ -169,7 +170,7 @@ export function predictAttack(world, unit, q, r, shoot = false) {
     const base = !defending && isRanged(u) ? unitRangedStrength(u, world) : unitStrength(u, world);
     return { unit: u, base, hp: unitHp(u), maxHp: maxHp(u),
       health: 0.5 + 0.5 * (unitHp(u) / maxHp(u)), bonuses,
-      strength: combatStrength(u, world.map, defending, world.cities, world.forts, world.rulesVersion ?? 1, ranged, world) * (1 + antiHorse(u, foe) + (defending ? 0 : antiSpear(u, foe, world.rulesVersion ?? 1)) + open) };
+      strength: combatStrength(u, world.map, defending, world.cities, world.forts, world.rulesVersion ?? 1, ranged, world) * (1 + antiHorse(u, foe) + antiSpear(u, foe, world.rulesVersion ?? 1, defending) + open) };
   };
   const battleTile = grid.index(military.q, military.r);   // striden står på försvararens ruta
   const attacker = side(fighter, false, military), defender = side(military, true, fighter);
@@ -355,7 +356,7 @@ export function applyAttack(state, seat, unitId, q, r, shoot = false) {
   if (military) {
     const at = grid.index(military.q, military.r), rv = state.rulesVersion ?? 1;
     const exp = expectedDamage(combatStrength(fighter, state.map, false, null, null, 1, false, state) * (1 + antiHorse(fighter, military) + antiSpear(fighter, military, rv) + horseOpen(fighter, state.map, at, rv)),
-      combatStrength(military, state.map, true, state.cities, state.forts, rv, ranged, state) * (1 + antiHorse(military, fighter) + horseOpen(military, state.map, at, rv)));
+      combatStrength(military, state.map, true, state.cities, state.forts, rv, ranged, state) * (1 + antiHorse(military, fighter) + antiSpear(military, fighter, rv, true) + horseOpen(military, state.map, at, rv)));
     toDefender = siegeOf(unit) ? 0 : Math.max(0, Math.round(exp.toDefender) + roll());
     toAttacker = ranged || shipUnharmed(state, unit, military) ? 0 : Math.max(0, Math.round(exp.toAttacker) + roll());   // den som skjuter (och skeppet mot en båt) skadas inte
     defHp -= toDefender;
