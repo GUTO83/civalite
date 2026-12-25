@@ -17,9 +17,10 @@ Läs bara det här avsnittet; resten av filen är historik, sök i den (grep) vi
    `destroyControls` (gameview.js). Inga ändrade regler: 306 av 316 funktioner är ordagrant som förut, och resten gav samma svar som den gamla koden i fyra
    datorspelade partier och 2 400 slumpade lägen. Enda skillnaden: knappen "Förstör fästningen" syns nu även när enheten bara har extrasteget kvar tack vare en
    egen boning intill (servern tillät det redan). Inte prövat i ett riktigt spel.
+   Klart i v0.913: `endTurn` (turn.js) är en lista över nio namngivna steg i stället för 270 rader; ordningen är en del av reglerna. Nytt som ska hända när en
+   tur börjar eller slutar läggs i sitt steg, och det som ska berättas i `log`. Samma svar som den gamla koden i fyra datorspelade partier och 9 000 slumpade lägen.
 4. De största funktionerna i grafiken (`buildTerrain`, `renderCityWindow`): först när vi ändå ändrar där.
 - Hopliten har kvar 7 i styrka: Gustaf tänkte på 6 men ångrade sig, eftersom den då blir lika stark som andras spjutmän med koppar.
-- Erbjudet, obesvarat: dela upp `endTurn` (turn.js, cirka 270 rader i en funktion) i namngivna steg.
 - `deno check` (går att köra med `npx -y deno check …`) ger ett typfel om `third` i `applyDiplomacy` (index.ts); det fanns före städningen och stör inte driften.
 
 **Förra chatten** (v0.903–0.909, 2026-12-25)
