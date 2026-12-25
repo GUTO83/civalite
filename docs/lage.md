@@ -37,7 +37,11 @@ rätt teknologi är klar (0 av 450 startplatser), första utvinningen började r
 till 2,3 (runda 25–50). Gjort: järnåldern och framåt dolda (v0.766, `HIDDEN_ERAS`); trädet visar alla åtta erorna, tomma efter bronsåldern (v0.767).
 Del 1: Gustaf sa nej till att börja med Träarbete och till att arbetaren räcker till två utvinningar, och nej till att dölja Pakter, Mönstring och
 Belägring: föreslå det inte igen. Obesvarat: ett arbete utan teknologi, t.ex. odla upp ett fält för +1 mat.
-Del 2: dyrare senare teknologier (regelversion 95, v0.814). Räcker det inte: +10 % forskningskostnad per boning utöver den första (förslag, obesvarat). De dolda eror
+Del 2: dyrare senare teknologier (regelversion 95, v0.814).
+Forskningen simulerad 2026-12-25 (regelversion 98, Medel, 120 datorspelare per strategi; median): Bronssmide runda 50–55 med 1–3 boningar, 72 med 6
+boningar och vägar, 76 utan vägar; allt klart runda 85 med 3 boningar; 7 rundor per teknologi i början, sedan ungefär 4. Gustafs beslut 2026-12-25: den
+som expanderar utan vägar ska straffas hårt. Byråkratin är alltså avsiktlig: föreslå inte att mildra den. +10 % forskningskostnad per boning behövs
+inte (många boningar ligger redan efter). Kvar: forskningen tar slut runt runda 85, och Mönstring och Belägring saknar effekt. De dolda eror
 som kommer efter tidiga antiken måste göras dyrare innan de visas igen.
 
 **Regelversion 93** (v0.810–0.811, Gustaf 2026-12-23): enheter kostar ingen mat, boningen har ett högsta antal enheter efter storlek (docs/beslut/boningar.md).
