@@ -17,7 +17,7 @@ import { sleep, glide, stepTo, lunge, shoot, growIn, point, tween } from "./rend
 import { extractableTiles, reachableTiles, movesLeft, maxMoves, moveStatus, newUnit, UNIT_TYPES, tileYields, tileMoveCost, hasRiver, hasFreshWater,
   foundCityProblem, cityYields, cityTerritory, borderOwners, citySize, CITY_NAME_MAX, buildTurnsLeft, buildWaitsFor, buildWaitsForRoom, speedFactor,
   improveProblem, IMPROVE_ROUNDS, researchPerRound, maxHp, unitHp, isFortified, isResting, onlyRests, fortifyProblem, fortifiesAtOnce, canAct, FORTIFY_BONUS, EQUIPMENT, equipTech, equipProblem, transferTargets, unitStrength, unitRangedStrength, unitHomeCity, resourcesOnTile,
-  buildCost, desertHurts, seaHurts, DESERT_DAMAGE, keptAfterSwitch, fights, buildExists, theUnit as theUnitIn, theUnitCap as theUnitCapIn, unitName as unitNameIn, ownKind, ownUnitFor, wallOf, wallHp, wallMax, wallStrength, BUILDINGS as WALL_INFO, REPAIRS, freshWaterFood, BUREAUCRACY, BUREAUCRACY_OUTPUT, roadProblem, hasRoad, unitBusy, enemyZocTiles, ROAD_ROUNDS, BUILDABLE, buildIcon, buildRequires, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, buildInfo, fortProblem, FORT_ROUNDS, bridgeProblem, destroyFortProblem, razeRelationRisks, improvementOwner, moveRelationRisks, attackRelationRisks, pillageProblem, pillageRelationRisks, isRanged, RELATIONS, RELATION_NAMES, REPUTATIONS, REPUTATION_WHY, diplomacyChoices, diplomacyChoice, diplomacyDelayed, hasPassage, enemyOccupied, isCapital, foundRelationRisks, expandRelationRisks, improvementCity, bonusResources, cityFood, harborProblem, HARBOR_ROUNDS, destroyHarborProblem, harborShore, harborShores, harborOwner, replacedWall, BUILDINGS, FORT_KINDS, fortKind, fortWall, repairProblem, repairRounds, BRIDGE_KINDS, bridgeKind } from "../shared/game.js";
+  buildCost, isWorker, isSettler, isSiege, desertHurts, seaHurts, DESERT_DAMAGE, keptAfterSwitch, fights, buildExists, theUnit as theUnitIn, theUnitCap as theUnitCapIn, unitName as unitNameIn, ownKind, ownUnitFor, wallOf, wallHp, wallMax, wallStrength, BUILDINGS as WALL_INFO, REPAIRS, freshWaterFood, BUREAUCRACY, BUREAUCRACY_OUTPUT, roadProblem, hasRoad, unitBusy, enemyZocTiles, ROAD_ROUNDS, BUILDABLE, buildIcon, buildRequires, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, buildInfo, fortProblem, FORT_ROUNDS, bridgeProblem, destroyFortProblem, razeRelationRisks, improvementOwner, moveRelationRisks, attackRelationRisks, pillageProblem, pillageRelationRisks, isRanged, RELATIONS, RELATION_NAMES, REPUTATIONS, REPUTATION_WHY, diplomacyChoices, diplomacyChoice, diplomacyDelayed, hasPassage, enemyOccupied, isCapital, foundRelationRisks, expandRelationRisks, improvementCity, bonusResources, cityFood, harborProblem, HARBOR_ROUNDS, destroyHarborProblem, harborShore, harborShores, harborOwner, replacedWall, BUILDINGS, FORT_KINDS, fortKind, fortWall, repairProblem, repairRounds, BRIDGE_KINDS, bridgeKind } from "../shared/game.js";
 import { attackTargets, predictAttack, predictWall, shooterAt, landerAt, deckArcher, deckFighter, deckChoice, DECK_ATTACK } from "../shared/combat.js";
 import { renderAttackWindow, renderWallAttack } from "./attackwindow.js";
 import { terrainInfo, FEATURES, isSea } from "../shared/terrain.js";
@@ -585,7 +585,7 @@ export function showGame(data, { keepCamera = false } = {}) {
     shown.attackFrom = null;
     const me = pv.units.find(u => u.id === a.unitId);
     // enhetens sort, även när den fallit: då finns den bara i den förra vyn (Gustafs önskemål 2026-12-19)
-    const myUnit = me ?? shown.data?.view?.units?.find(u => u.id === a.unitId), myType = myUnit?.type;
+    const myUnit = me ?? shown.data?.view?.units?.find(u => u.id === a.unitId);
     const mine = `Din ${(unitNameIn(myUnit, pv) ?? "enhet").toLowerCase()}`, parts = [];
     const out = data.attackOutcome;
     const w = out?.wall;   // muren anfölls också
@@ -594,7 +594,7 @@ export function showGame(data, { keepCamera = false } = {}) {
     else if (a.enemy != null) parts.push(`${mine} tog ${a.hp - unitHp(me)} i skada`);
     else if (w) parts.push(`${mine} anföll utan att skadas`);
     // skadan fienden tog (Gustafs önskemål 2026-12-15; servern skickar attackOutcome med svaret), i samma besked
-    if (out?.defender && myType !== "ram") parts.push(`fiendens ${(unitName(out.defender) ?? "enhet").toLowerCase()} tog ${out.toDefender} i skada${out.defenderDied ? " och föll" : " och står kvar"}`);
+    if (out?.defender && !isSiege(myUnit)) parts.push(`fiendens ${(unitName(out.defender) ?? "enhet").toLowerCase()} tog ${out.toDefender} i skada${out.defenderDied ? " och föll" : " och står kvar"}`);
     else if (a.enemy != null && pv.units.some(u => u.id === a.enemy)) parts.push("fienden står kvar");
     if (w) parts.push(`${wallThe(w)} tog ${w.damage} i skada${w.hp ? ` och har ${w.hp} av ${w.max} kvar` : " och är nedslagen"}`);
     const killed = (a.targets ?? []).filter(t => !pv.units.some(u => u.id === t.id));
@@ -618,7 +618,7 @@ export function showGame(data, { keepCamera = false } = {}) {
 
   if (!keepCamera || fresh) {
     expandingCity = shoringHarbor = null;   // promptExpand börjar om valet och centrerar där (rättat 2026-12-22)
-    const mine = pv.units.find(u => u.owner === seat && u.type === "settler") ?? pv.cities.find(c => c.owner === seat)
+    const mine = pv.units.find(u => u.owner === seat && isSettler(u)) ?? pv.cities.find(c => c.owner === seat)
       ?? pv.units.find(u => u.owner === seat);
     if (mine) { const p = tilePos(mine.q, mine.r); view.lookAt(p.x, p.z, 9); }
   }
@@ -1442,13 +1442,13 @@ function drawHud() {
   if (home) {
     const row = document.createElement("span");
     row.className = "homeline";
-    row.append(home.name, infoDot(unit.type === "worker" ? "Resurser arbetaren utvinner går dit."
+    row.append(home.name, infoDot(isWorker(unit) ? "Resurser arbetaren utvinner går dit."
       : "Enhetens hemboning. Resurser som enheten tar i anspråk (flinta till en flintyxa, hästar till en häst) räknas från den."));
     kids.push(row);
   }
   const acts = canAct(pv, unit);   // poäng kvar eller extrasteget längs flod/väg (Gustafs önskemål 2026-12-15)
-  if (unit.type === "settler" && myTurn() && acts) kids.push(...foundCityControls(unit));
-  if (unit.type === "worker") kids.push(...workerControls(unit));
+  if (isSettler(unit) && myTurn() && acts) kids.push(...foundCityControls(unit));
+  if (isWorker(unit)) kids.push(...workerControls(unit));
   kids.push(...(onlyRests(unit) ? restControls(unit) : fortifyControls(unit)));
   if (fights(unit)) kids.push(...equipControls(unit));
   if (fights(unit)) kids.push(...pillageControls(unit));
@@ -1894,7 +1894,7 @@ function transferControls(unit) {
       btn.classList.add("busy");
       actions.onTransfer(unit.id, c.id);
     });
-    out.push(withInfo(btn, unit.type === "worker"
+    out.push(withInfo(btn, isWorker(unit)
       ? `Arbetaren hör sedan hemma i ${c.name}: resurser den utvinner går dit, även ett påbörjat arbete. Tar arbetarens drag den här turen.`
       : `${unitName(unit) ?? "Enheten"} hör sedan hemma i ${c.name}. Tar enhetens drag den här turen.`));
   }
@@ -3260,7 +3260,7 @@ async function playReplay() {
       else if (hurt) text += ` – den tog${hurt}`;
       if (ev.attackerDied) text += ", och anfallaren föll";
       else if (ev.dealtDamage > 0) text += `, anfallaren tog ${ev.dealtDamage}`;
-      if (ev.attacker.type === "ram" && ev.wall) text = `${playerLabel(ev.seat)} anföll ${wallThe(ev.wall)} med en murbräcka. Den ${wallHurt}${ev.attackerDied ? ", och murbräckan föll" : ev.dealtDamage > 0 ? `, murbräckan tog ${ev.dealtDamage}` : ""}`;
+      if (isSiege(ev.attacker) && ev.wall) text = `${playerLabel(ev.seat)} anföll ${wallThe(ev.wall)} med en murbräcka. Den ${wallHurt}${ev.attackerDied ? ", och murbräckan föll" : ev.dealtDamage > 0 ? `, murbräckan tog ${ev.dealtDamage}` : ""}`;
       if (ev.razeStopped) text += " – förstörelsen avbröts";
       if (ev.fortifyStopped) text += onlyRests(ev.defender) ? " – vilan avbröts" : " – förskansningen avbröts";
       if (ev.wall && ev.defender) text += `. ${(t => t[0].toUpperCase() + t.slice(1))(wallThe(ev.wall))} ${wallHurt}`;

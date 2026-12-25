@@ -1,6 +1,6 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-25, main på v0.910, regelversion 111. Pågående spel (UXAQ, RMNZ, WDSP) lyfta till 111 (Gustaf 2026-12-25; inget av dem hade hamnar, så inget ändrades). Tidigare: WDSP på 107 (lyft från 97 i runda 46, senast från 103 i runda 57, Gustaf 2026-12-25), RMNZ på 107 (lyft från 97 i runda 7) och UXAQ på 107 (lyft från 92 i runda 59, båda Gustaf 2026-12-25); KBDT raderat samma dag. TPQR raderat 2026-12-22 och 2FPR
+Senast: 2026-12-25, main på v0.911, regelversion 111. Pågående spel (UXAQ, RMNZ, WDSP) lyfta till 111 (Gustaf 2026-12-25; inget av dem hade hamnar, så inget ändrades). Tidigare: WDSP på 107 (lyft från 97 i runda 46, senast från 103 i runda 57, Gustaf 2026-12-25), RMNZ på 107 (lyft från 97 i runda 7) och UXAQ på 107 (lyft från 92 i runda 59, båda Gustaf 2026-12-25); KBDT raderat samma dag. TPQR raderat 2026-12-22 och 2FPR
 2026-12-21 (Gustafs beslut).
 
 ## Börja här (överlämnat 2026-12-25)
@@ -10,9 +10,9 @@ Läs bara det här avsnittet; resten av filen är historik, sök i den (grep) vi
 1. Klart i v0.910: koden för regelversion 1–110 är borttagen, 111 är grunden (docs/beslut/regelversioner.md). `rulesAtLeast`, `rules` (enheter, byggnader, civunits.js) och
    `fromRules` (techs.js) finns kvar för nya versioner. Funktionerna tar inte längre `rules` som parameter, utom de i techs.js. Testerna prövar bara de nuvarande reglerna.
    Jämfört med koden före: de tre spelen, datorspelade partier och slumpade drag gav samma resultat, och fönstren samma texter. Enda skillnaden: galärens anfall (strid.md).
-2. Nästa, inte påbörjat: enheternas förmågor till tabellen `UNIT_TYPES`: spjutmannens +50 % mot häst (`antiHorse`), krigarens +25 % mot spjutmän (`antiSpear`), +1 i tidiga
-   antiken (`ERA_STRONG`) och "Bara en arbetare kan …" (fem ställen).
-3. Dela upp game.js i moduler (boningar, handel, arbetare, forskning, relationer, förflyttning) och slå ihop koden som förstör broar, fästningar och hamnar.
+2. Klart i v0.911: enheterna ligger i src/shared/units.js med förmågorna som fält (strid.md, tests/enheter.mjs). Inga ändrade regler, samma jämförelse som i steg 1. Kvar med
+   fasta typer: figurerna i models.js och looks.js (steg 4) och de längre texterna i unitinfo.js (`ABILITIES`; en enhet utan egen text får en allmän).
+3. Nästa, inte påbörjat: dela upp game.js i moduler (boningar, handel, arbetare, forskning, relationer, förflyttning) och slå ihop koden som förstör broar, fästningar och hamnar.
 4. De största funktionerna i grafiken (`buildTerrain`, `renderCityWindow`): först när vi ändå ändrar där.
 - Hopliten har kvar 7 i styrka: Gustaf tänkte på 6 men ångrade sig, eftersom den då blir lika stark som andras spjutmän med koppar.
 - `deno check` ger ett typfel om `third` i `applyDiplomacy` (index.ts); det fanns före städningen och stör inte driften.

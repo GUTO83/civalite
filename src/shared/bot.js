@@ -7,7 +7,7 @@
 //
 // Den går aldrig in på någon annans område och utökar aldrig gränsen över andras utvinningar, så den börjar inga krig.
 
-import { UNIT_TYPES, CITY_MIN_DIST, playerView, updateContacts, setResearch, researchOffer, setCityBuild, isProject, fights,
+import { UNIT_TYPES, BUILDABLE, buildExists, isWorker, isSettler, CITY_MIN_DIST, playerView, updateContacts, setResearch, researchOffer, setCityBuild, isProject, fights,
   foundCity, foundCityProblem, expandBorder, borderCandidates, expandRelationRisks, foundRelationRisks, borderOwners, hasPassage, reachableTiles, applyMove, unitMoveCost,
   tileMoveCost, tileYields, hasRiver, alongRiver, hasFreshWater, connectedTiles, roadsOf, roadProblem, startRoad, improveProblem, extractableTiles, startImprove, startFortify,
   transferUnit, transferProblem, unitRoomProblem, cityUnits, maxUnits, cityResources, cityResourceBalance, resourcesOnTile, isCapital, citySize, chooseCapture, respondProposal,
@@ -53,7 +53,7 @@ export function botTurn(start, seat) {
   if (state.pendingCapture?.seat === seat) act(s => chooseCapture(s, seat, "take"));
   answerOthers(me);
   pickResearch(me, () => state);
-  if (see().units.some(u => u.owner === seat && u.type === "settler")) runSettlers(me);
+  if (see().units.some(u => u.owner === seat && isSettler(u))) runSettlers(me);
   growBorders(me);
   chooseBuilds(me);
   runWorkers(me);
@@ -105,7 +105,7 @@ function distances(view, unit, start, toward = false) {
   return dist;
 }
 const tileOf = (view, o) => gridOf(view.map).index(o.q, o.r);
-const own = (view, seat, type = null) => view.units.filter(u => u.owner === seat && (!type || u.type === type));
+const own = (view, seat) => view.units.filter(u => u.owner === seat);
 const mine = (view, seat) => view.cities.filter(c => c.owner === seat);
 
 // Går så nära målet det går den här turen. Ger true om enheten står på målet.
@@ -164,7 +164,7 @@ function bestSite(view, seat, from) {
 }
 function runSettlers(me) {
   const { seat, see, act } = me;
-  for (const { id } of own(see(), seat, "settler")) {
+  for (const { id } of own(see(), seat).filter(isSettler)) {
     const settler = see().units.find(u => u.id === id), site = bestSite(see(), seat, settler);
     if (site && !walk(me, id, site.i)) continue;
     const view = see(), here = view.units.find(u => u.id === id);
@@ -201,8 +201,8 @@ function wishes(view, seat, city) {
   const out = [], cities = mine(view, seat), units = own(view, seat);
   const making = type => cities.filter(c => c.id !== city.id && c.build === type).length;
   const has = b => (city.buildings ?? []).includes(b);
-  const soldiers = units.filter(fights), workers = units.filter(u => u.type === "worker").length + making("worker");
-  const soldier = ["spearman", "archer", "warrior"], coming = soldier.reduce((n, t) => n + making(t), 0);
+  const soldiers = units.filter(fights), workers = units.filter(isWorker).length + making("worker");
+  const soldier = BUILDABLE.filter(t => UNIT_TYPES[t].guard && buildExists(t, view)).sort((a, b) => UNIT_TYPES[b].guard - UNIT_TYPES[a].guard), coming = soldier.reduce((n, t) => n + making(t), 0);
   if (soldiers.length + coming < cities.length) out.push(...soldier);   // en vakt till varje boning
   if (!has("toolshed")) out.push("toolshed");
   const roads = view.techs.includes("roadbuilding"), loose = view.loose?.length ?? 0;
@@ -210,7 +210,7 @@ function wishes(view, seat, city) {
   if (workers < Math.min(jobs + (roads && loose ? 1 : 0), cities.length + 1)) out.push("worker");
   // en boning till: när de som finns har förbindelse, och det finns en bra plats
   const wanted = Math.min(MAX_CITIES, 2 + Math.floor((view.turn ?? 1) / ROUNDS_PER_CITY));
-  if (cities.length < wanted && !loose && (roads || cities.length < 2) && !units.some(u => u.type === "settler") && !making("settler")
+  if (cities.length < wanted && !loose && (roads || cities.length < 2) && !units.some(isSettler) && !making("settler")
     && bestSite(view, seat, { type: "settler", owner: seat, q: city.q, r: city.r })) out.push("settler");
   for (const b of ["granary", "barracks"]) if (!has(b) && !(b === "barracks" && !unitRoomProblem(view, city))) out.push(b);
   if (soldiers.length + coming < cities.length * 2 + 1 && cityUnits(view.units, city).length < maxUnits(city) - 1) out.push(...soldier);
@@ -284,7 +284,7 @@ function jobsFor(view, seat, worker = null) {
 }
 function runWorkers(me) {
   const { seat, see, act } = me, claimed = new Set();
-  for (const { id } of own(see(), seat, "worker")) {
+  for (const { id } of own(see(), seat).filter(isWorker)) {
     const view = see(), worker = view.units.find(u => u.id === id);
     if (!worker || worker.work) continue;
     if (buildRoads(me, id)) continue;
@@ -302,7 +302,7 @@ function runWorkers(me) {
 function buildRoads(me, id) {
   const { seat, see, act } = me, view = see(), worker = view.units.find(u => u.id === id);
   if (!view.loose?.length || !view.techs.includes("roadbuilding")) return false;
-  const building = new Set(own(view, seat, "worker").filter(u => u.work?.road).map(u => u.work.tile));
+  const building = new Set(own(view, seat).filter(isWorker).filter(u => u.work?.road).map(u => u.work.tile));
   const link = linkCosts(view, seat), far = distances(view, worker, tileOf(view, worker));
   const todo = view.loose.map(c => view.cities.find(x => x.id === c)).filter(Boolean).flatMap(c => link.missing(tileOf(view, c)))
     .filter(i => !building.has(i) && far.has(i) && !roadProblem(view, { ...worker, ...gridOf(view.map).coord(i), mp: 1, riverStep: false }, view.techs));

@@ -10,7 +10,6 @@ import { RESOURCES } from "../../shared/resources.js";
 import { CIV_UNITS } from "../../shared/civunits.js";
 
 export { PLAYER_COLORS } from "../../shared/game.js";
-export const UNIT_TYPES = ["settler", "warrior", "archer", "horseman", "spearman"];
 
 // färger och material i palette.js
 const mat = color => Object.assign(material(color, "figure"), PIECE_STENCIL);   // märks så att gränser inte går igenom

@@ -9,7 +9,7 @@
 import { buildCost, unitName, cityAfterSwitch, cityTrades, tradableResources, tradeProblem, endTradeProblem, maxUnits, cityUnits, unitRoomProblem, buildingUnits, buildWaitsForRoom, buildIcon, onlyRests, unitHp, maxHp, cityResearch, PROJECTS, cityHarbor, BRIDGE_KINDS, BUILDABLE, BUILDINGS, BUILDING_LIST, PROJECT_LIST, isProject, buildInfo, cityClaims, EQUIPMENT, UNIT_TYPES, buildProblem, cityYields, cityFood, citySize, buildTurnsLeft, cityTiles, FOOD_PER_SIZE, isCapital,
   growthNeeded, growthOutlook, shrinkRounds, storeMax, buildExists, cityResourceBalance, bonusResources, buildResourceProblem, buildWaitsFor, resourceEffects, withoutBuildClaim, REPAIRS, wallWaits, WALL_WAIT, repairLeft, repairOf, wallOf, wallHp, wallMax, wallStrength, BUREAUCRACY, BUREAUCRACY_FLOOR, BUREAUCRACY_OUTPUT, BUREAUCRACY_FOOD_FLOOR, STORE_MAX, STORE_BIG, foodSources, productionSources } from "../shared/game.js";
 import { resourceInfo } from "../shared/resources.js";
-import { buildingShort, UNIT_SHORT } from "./unitinfo.js";
+import { buildingShort } from "./unitinfo.js";
 import { gridOf } from "../shared/grid.js";
 import { RESOURCE_ICONS, RESOURCES_ICON } from "./resourceicons.js";
 import { watch as watchIcon } from "./watch.js";
@@ -456,7 +456,7 @@ export function renderCityWindow(root, o) {
         const name = el("span", "cw-name"), building = REPAIRS[type]?.repairs ?? (BUILDINGS[type] ? type : null);
         name.append(el("span", "", info.name));
         if (building && !REPAIRS[type]) name.append(el("small", "", buildingShort(building, o, city.owner)));   // vad byggnaden ger (Gustafs önskemål 2026-12-23)
-        else if (UNIT_SHORT[type]) name.append(el("small", "", UNIT_SHORT[type]));   // vad enheten är till för (Gustafs önskemål 2026-12-25)
+        else if (UNIT_TYPES[type]?.short) name.append(el("small", "", UNIT_TYPES[type].short));   // vad enheten är till för (Gustafs önskemål 2026-12-25)
         // resursen bygget tar i anspråk kan ta bort dess bonus
         const after = bonusResources(world, { ...withoutBuildClaim(city), ...(info.needs ? { buildClaim: info.needs } : {}) }, techs);
         const then = cityAfterSwitch(city, type);   // produktionen som bygget får om man väljer det

@@ -5,7 +5,6 @@ import { ownKind, ownUnitFor, UNIT_TYPES, EQUIPMENT, FORTIFY_BONUS, UNIT_SIGHT, 
 import { resourceInfo } from "../shared/resources.js";
 import { CIV_UNITS } from "../shared/civunits.js";
 import { civName } from "../shared/civs.js";
-import { ANTI_HORSE, ANTI_SPEAR,  } from "../shared/combat.js";
 
 // [rubrik, värde] i den ordning de visas. pv: spelarens vy (era och regelversion påverkar styrkan)
 export function unitStats(unit, pv) {
@@ -26,16 +25,18 @@ const pct = `+${Math.round(FORTIFY_BONUS * 100)} %`;
 const LAND_FIGHTER = [`Kan förskansa sig och får ${pct} i försvar tills den går eller anfaller.`,
   "Kan förstöra andra spelares utvinningar, broar och fästningar."];
 const CIVIL = "Kan vila på land, utan försvarsbonus. Kan inte strida. Låt en stridande enhet stå på samma ruta som skydd.";
+const MELEE = "Anfaller fiender på rutan bredvid och kan ta över eller rasera boningar.";
+// Bonusarna mot vissa fiender (units.js, civunits.js)
+const bonusLines = info => (info.bonuses ?? []).map(b => `Får +${Math.round(b.value * 100)} % ${b.info}.`);
 const ABILITIES = {
   settler: [`Anlägger en ny boning och förbrukas då. Det måste vara minst ${CITY_MIN_DIST - 1} rutor emellan boningarna.`, CIVIL],
   worker: [`Utvinner resurser åt sin hemboning på ${IMPROVE_ROUNDS} rundor och förbrukas då. Varje resurs kräver sin teknologi.`,
     `Bygger vägar på ${ROAD_ROUNDS} rundor med Vägbygge.`, "Bygger också broar, fästningar och hamnar när du har teknologierna.",
     "Kan reparera en skadad egen fästning och förbrukas inte av det.",
     "Med Fiske kan arbetaren ta sig ut på kustvatten och sjöar.", CIVIL],
-  warrior: ["Anfaller fiender på rutan bredvid och kan ta över eller rasera boningar.",
-    `Får +${Math.round(ANTI_SPEAR * 100)} % i strid mot spjutmän, till fots.`, ...LAND_FIGHTER,
+  warrior: [MELEE, ...bonusLines(UNIT_TYPES.warrior), ...LAND_FIGHTER,
     "Kan utrustas med flintyxa eller kopparvapen (+1 styrka) och häst (+1 förflyttning)."],
-  spearman: ["Anfaller fiender på rutan bredvid och kan ta över eller rasera boningar.", `Får +${Math.round(ANTI_HORSE * 100)} % i strid mot enheter till häst.`, ...LAND_FIGHTER,
+  spearman: [MELEE, ...bonusLines(UNIT_TYPES.spearman), ...LAND_FIGHTER,
     "Kan utrustas med kopparvapen (+1 styrka)."],
   archer: [`Skjuter på fiender upp till ${UNIT_TYPES.archer.range} rutor bort utan att ta skada själv, om sikten är fri.`,
     "Är svag i närstrid och behöver skydd.", ...LAND_FIGHTER, "Kan utrustas med häst (+1 förflyttning) när du har Beridet bågskytte."],
@@ -46,7 +47,8 @@ const ABILITIES = {
     "Anfaller skepp och andra enheter på vattnet på rutan bredvid.", "Kan vila: läker som en förskansad enhet men får ingen försvarsbonus.",
     "Förlorar 1 i hälsa varje gång du avslutar turen med den på hav. Kustvatten går bra."],
 };
-export const unitAbilities = type => ABILITIES[type] ?? [];
+// En typ utan egen text får den allmänna
+export const unitAbilities = type => ABILITIES[type] ?? (UNIT_TYPES[type]?.civilian ? [CIVIL] : [MELEE, ...bonusLines(UNIT_TYPES[type] ?? {}), ...LAND_FIGHTER]);
 
 // Byggnaderna. pv: spelarens vy; owner: vems boning (murens styrka beror på eran)
 export function buildingStats(type, pv, owner) {
@@ -60,9 +62,6 @@ export function buildingStats(type, pv, owner) {
   if (b.needs) out.push(["Tar i anspråk", `1 ${(resourceInfo(b.needs)?.name ?? b.needs).toLowerCase()}`]);
   return out;
 }
-// Kort under enhetens namn i listan över byggen: vad den är till för (Gustafs texter 2026-12-25)
-export const UNIT_SHORT = { warrior: "Närstrid", archer: "Distansattack", spearman: "Närstrid, anti-kavalleri", ram: "Anfaller murar & fästningar",
-  galley: "Sjöstrid & havstransport", worker: "Bygger, utvinner resurser", settler: "Grundar boningar" };
 // Kort under namnet i listan: vad byggnaden bidrar med, inte dess egenskaper (Gustafs önskemål 2026-12-23): "+2 produktion per runda", "Försvarsbonus & hinder"
 export function buildingShort(type, pv, owner) {
   const v = Object.fromEntries(buildingStats(type, pv, owner));
@@ -89,7 +88,7 @@ function ownUnitText(unit, pv) {
   const name = own.name.toLowerCase(), base = UNIT_TYPES[own.base].name.toLowerCase(), gear = EQUIPMENT[own.gear]?.name.toLowerCase();
   const more = [own.strength ? `+${own.strength} styrka` : "", own.rangedStrength ? `+${own.rangedStrength} styrka på håll` : ""].filter(Boolean).join(" och ");
   if (!ownKind(unit, pv)) return [`Blir ${name} med ${gear}${more ? `: ${more} till` : ""}.`];
-  return [`En ${name} är en ${base}${gear ? ` med ${gear}` : ""}${more ? ` och har ${more} mer än andras` : ""}.${gear ? ` Försvinner utrustningen blir den ${base} igen.` : ""}`];
+  return [`En ${name} är en ${base}${gear ? ` med ${gear}` : ""}${more ? ` och har ${more} mer än andras` : ""}.${gear ? ` Försvinner utrustningen blir den ${base} igen.` : ""}`, ...bonusLines(own)];
 }
 // Innehållet som HTML-element: egenskaperna som rader, sedan en lista med vad enheten eller byggnaden gör
 function infoLines(stats, title, can) {

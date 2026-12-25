@@ -6,15 +6,18 @@ import { TERRAIN, FEATURES, isPassable, moveCost, terrainInfo, isSea } from "./t
 import { gridOf } from "./grid.js";
 import { CIVS } from "./civs.js";
 import { CIV_UNITS } from "./civunits.js";
+import { UNIT_TYPES, BUILDABLE, START_SETTLER, START_GUARD, fights, isWorker, isSettler } from "./units.js";
 import { RESOURCES, resourceVisible, tileResources, resourceInfo } from "./resources.js";
 import { TECHS, START_TECHS, playerTechs, availableTechs, techCost, playerEra } from "./techs.js";
 import { makeRng } from "./rng.js";
 import { GAME_TEMPOS } from "./players.js";
 
+export * from "./units.js";   // enheterna hör till reglerna: går att hämta härifrån också
+
 // Regelversion (Gustafs beslut 2026-12-09): ett spel får versionen när det skapas och behåller den. Regeländringar som
 // inte får störa pågående spel gäller bara från en viss version (rulesAtLeast); äldre spel spelar vidare som förut.
 // Höj RULES_VERSION, skriv här vad versionen innebär och skydda det nya med rulesAtLeast(state, N). Nytt i en tabell får i stället ett
-// fält med versionen: rules (enheter och byggnader här, civilisationernas enheter i civunits.js) eller fromRules (teknologier i techs.js).
+// fält med versionen: rules (enheter i units.js, byggnader här, civilisationernas enheter i civunits.js) eller fromRules (teknologier i techs.js).
 //  111: grunden. Alla spel har minst den här versionen, och koden för äldre versioner är borttagen (Gustafs beslut 2026-12-25);
 //      vad version 1–111 innebar står i docs/beslut/regelversioner.md
 export const RULES_VERSION = 111;
@@ -35,56 +38,8 @@ export const speedFactor = settings => GAME_SPEEDS[settings?.speed ?? DEFAULT_SP
 // Avrundar till en decimal, så att faktorer som 0,6 inte ger långa decimaler i förrådet
 const round1 = x => Math.round(x * 10) / 10;
 
-// Enhetstyper. Civila enheter (bosättare) kan dela ruta med en militär enhet.
-// cost: produktion det kostar att bygga enheten i en boning.
-// maxHp: hälsa och strength: styrka i strid (bara enheter som kan strida; civila har ingen).
-// icon: symbol (SVG-innehåll i en ruta 24×24, färg currentColor) på boningens produktionsknapp.
-export const UNIT_TYPES = {
-  settler: { name: "Bosättare", moves: 2, civilian: true, cost: 40,
-    icon: `<path d="M3 14h13v-3H3z" fill="currentColor"/><path d="M4.5 11c0-4 2.5-6 5-6s5 2 5 6" fill="none" stroke="currentColor" stroke-width="1.8"/>
-      <circle cx="6" cy="17.5" r="2.3" fill="currentColor"/><circle cx="13.5" cy="17.5" r="2.3" fill="currentColor"/>
-      <path d="M16 12.5h4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>` },   // vagn
-  warrior: { name: "Krigare", moves: 2, civilian: false, cost: 20, maxHp: 10, strength: 3,
-    // som det krigaren håller i (Gustafs önskemål 2026-12-19): en knölig träklubba som blir tjockare uppåt, från tidiga antiken svärdet
-    icon: `<g transform="translate(12 12) rotate(38)"><path d="M-1.4 11.2L-3.6-7.4C-4-13.2 4-13.2 3.6-7.4L1.4 11.2C1.2 12.6-1.2 12.6-1.4 11.2z" fill="currentColor"/>
-      <g fill="#8a5a34"><circle cx="-2.9" cy="-7.2" r="1.5"/><circle cx="2.8" cy="-4.6" r="1.5"/><circle cx="-2.1" cy="-1.8" r="1.3"/><circle cx=".6" cy="-9.2" r="1.2"/></g></g>`,
-    iconAncient: `<g transform="translate(12 12) rotate(38)" fill="currentColor"><path d="M0-12.5L2-9.3V4.2H-2V-9.3z"/>
-      <rect x="-5.2" y="4.2" width="10.4" height="2.1" rx=".8"/><rect x="-1.1" y="6.3" width="2.2" height="4"/><circle cy="11" r="1.7"/></g>
-      <path transform="translate(12 12) rotate(38)" d="M0-9.5V3.4" stroke="rgba(17,27,38,.45)" stroke-width=".8"/>` },
-  // Bågskytt (Gustafs beslut): distansanfall – skjuter på fienden utan att själv ta skada (combat.js).
-  // rangedStrength = styrkan när den skjuter, strength = när den själv blir anfallen; range = hur
-  // långt den skjuter (2, men bara 1 om något som skymmer sikten står emellan). requires: teknologin
-  // som behövs för att bygga den.
-  // needs: resurs som enheten kräver 1 av (tas i anspråk när den är klar, se cityResourceBalance);
-  // ingen enhet kräver någon just nu – resurser ger i stället utrustning (EQUIPMENT, Gustafs beslut 2026-12-04)
-  archer: { name: "Bågskytt", moves: 2, civilian: false, cost: 28, maxHp: 10, strength: 1, rangedStrength: 2, range: 2, requires: "archery",
-    icon: `<path d="M7 2.5c7.5 4 7.5 15 0 19" fill="none" stroke="currentColor" stroke-width="2"/>
-      <path d="M7 2.5v19" stroke="currentColor" stroke-width="1" opacity=".7"/>
-      <path d="M3 12h17.5M20.5 12l-3.2-2.6M20.5 12l-3.2 2.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>` },   // pilbåge
-  // Spjutman (Gustafs beslut 2026-12-16): kräver Bronssmide, +50 % mot enheter till häst (ANTI_HORSE i combat.js), kan inte sitta på häst (EQUIPMENT.horse.units).
-  // Styrka 5 och kostnad 24: Gustafs beslut 2026-12-25, efter simulering.
-  spearman: { name: "Spjutman", moves: 2, civilian: false, cost: 24, maxHp: 10, strength: 5, requires: "bronzeworking",
-    icon: `<path d="M4 20L18 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-      <path d="M21.5 2.5l-6.2 2.2 4 4z" fill="currentColor"/>` },   // spjut
-  // Galär (Gustafs beslut 2026-12-16): kräver Segling och en hamn i boningen, byggs i hamnen. Går bara på vatten (även
-  // hav), strider, och bär en enhet (cargo 1: enheten står på däck, unit.aboard = galärens id).
-  // needs: 1 trä i anspråk (Gustafs beslut 2026-12-16); saknas träet räknar anspråket ned och galären försvinner efter 3 rundor
-  galley: { name: "Galär", moves: 3, civilian: false, cost: 40, maxHp: 15, strength: 4, requires: "sailing", naval: true, cargo: 1, needs: "wood",
-    icon: `<path d="M2.5 14.5h19l-2.5 4h-14z" fill="currentColor"/><path d="M12 3v11" stroke="currentColor" stroke-width="1.6"/>
-      <path d="M7 5h10l-1.5 7.5h-7z" fill="currentColor" opacity=".8"/>` },   // skepp med segel
-  // Murbräcka (Gustafs beslut 2026-12-25): anfaller bara murar, från rutan bredvid, och gör dubbel skada på dem
-  // (siege: styrkan och faktorn mot muren, wallFight i combat.js). En försvarare innanför slår tillbaka som mot andra, men skadas inte.
-  // Kräver Belägring men ingen resurs (Gustafs beslut 2026-12-25). Civil som arbetare och bosättare (Gustafs beslut 2026-12-25): delar ruta med en stridande enhet,
-  // och förstörs om den anfalls utan försvarare. Claudes val: styrka 2 (bara för svaret den får), hälsa 15, kostnad 40; inte i kanot.
-  ram: { name: "Murbräcka", moves: 2, civilian: true, cost: 40, maxHp: 15, strength: 2, siege: { strength: 4, factor: 2 }, requires: "siege",
-    icon: `<path d="M12 2.500L21.500 9H2.500z" fill="currentColor"/><path d="M5.500 9v9M18.500 9v9" stroke="currentColor" stroke-width="1.700"/><path d="M9 9v4M15 9v4" stroke="currentColor" stroke-width="1"/><path d="M4.500 13.700H21" stroke="currentColor" stroke-width="2.800"/><path d="M5 11.700v4L.8 14.900v-2.400z" fill="currentColor"/><path d="M3.500 18h17" stroke="currentColor" stroke-width="1.800" stroke-linecap="round"/><circle cx="7" cy="20.2" r="2.4" fill="currentColor"/><circle cx="7" cy="20.2" r="0.77" fill="rgba(17,27,38,.85)"/><circle cx="17" cy="20.2" r="2.4" fill="currentColor"/><circle cx="17" cy="20.2" r="0.77" fill="rgba(17,27,38,.85)"/>` },
-  worker: { name: "Arbetare", moves: 2, civilian: true, cost: 30,
-    icon: `<path d="M12 9v12.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
-      <path d="M3 8.5c3-3.2 6-4.4 9-4.4s6 1.2 9 4.4c-3-1.4-6-2-9-2s-6 .6-9 2z" fill="currentColor"/>` },   // hacka
-};
 // Enhetens namn i bestämd form, för texter till spelaren: "krigaren" (Gustafs önskemål 2026-12-19: skriv vilken enhet det är, aldrig
 // "figuren"). u: en enhet eller dess typ; theUnitCap: med stor bokstav först i en mening
-const UNIT_THE = { spearman: "spjutmannen" };
 // Civilisationernas egna enheter (civunits.js, t.ex. hopliten). ownUnitFor: sorten enheten kan bli i sin civilisation, även innan den har
 // utrustningen; ownKind: sorten den är nu, eller null. Enheter i loggens händelser bär sorten själva (kind), eftersom utrustningen inte följer med.
 export const ownUnitFor = (u, world) => { const civ = world?.civs?.[u?.owner]; return (civ && Object.keys(CIV_UNITS).find(k => { const o = CIV_UNITS[k]; return o.civ === civ && o.base === u.type && rulesAtLeast(world, o.rules ?? 1); })) || null; };
@@ -97,12 +52,8 @@ export const eventUnit = (u, world) => ({ id: u.id, type: u.type, owner: u.owner
 export const unitKind = (u, world = null) => ownKind(u, world) ?? u?.type ?? u;
 export const unitName = (u, world = null) => { const k = unitKind(u, world); return (CIV_UNITS[k] ?? UNIT_TYPES[k])?.name; };
 // world (spelet eller vyn, valfritt): behövs för de egna enheternas namn
-export const theUnit = (u, world = null) => { const t = unitKind(u, world), n = unitName(u, world); return CIV_UNITS[t]?.the ?? UNIT_THE[t] ?? (n ? n.toLowerCase() + (/[aeiouyåäö]$/i.test(n) ? "n" : "en") : "enheten"); };
+export const theUnit = (u, world = null) => { const t = unitKind(u, world), n = unitName(u, world); return CIV_UNITS[t]?.the ?? UNIT_TYPES[t]?.the ?? (n ? n.toLowerCase() + (/[aeiouyåäö]$/i.test(n) ? "n" : "en") : "enheten"); };
 export const theUnitCap = (u, world = null) => { const s = theUnit(u, world); return s[0].toUpperCase() + s.slice(1); };
-// Stridande enhet i reglernas mening: kan hota rutor, inta boningar och förstöra. Inte murbräckan, som bara slår på murar
-export const fights = u => { const t = UNIT_TYPES[u?.type ?? u]; return !!t?.strength && !t.civilian && !t.siege; };
-// Det boningar kan bygga, i den ordning valen visas
-export const BUILDABLE = ["warrior", "archer", "spearman", "ram", "galley", "worker", "settler"];
 // Byggnader (Gustafs beslut 2026-12-05): byggs i boningen som en enhet (city.build) och står sedan i
 // city.buildings (en av varje). needs: resurs som tas i anspråk när byggnaden är klar (som för enheter).
 // Pallisad (trämur): vad den gör bestämmer Gustaf senare; kostnaden är Claudes förslag.
@@ -205,8 +156,6 @@ export const buildIcon = (type, era = null) => {
 };
 export const buildInfo = type => UNIT_TYPES[type] ?? BUILDINGS[type] ?? PROJECTS[type] ?? REPAIRS[type];
 export const buildCost = type => buildInfo(type)?.cost;
-// Figurer med distansanfall (bågskytt)
-export const isRanged = u => !!UNIT_TYPES[u.type]?.rangedStrength;
 // Teknologin som krävs för att bygga typen, eller null
 export const buildRequires = type => buildInfo(type)?.requires ?? null;
 // Har ett pågående bygge förlorat sin förutsättning? Ger skälet, eller null. Saknad resurs räknas inte: då väntar
@@ -257,12 +206,11 @@ export function unitMoveCost(world, unit, i) {
   const cost = tileMoveCost(world.map, i);
   if (cost != null) return cost;
   const info = terrainInfo(world.map.terrain[i]);
-  if (info.boatMove != null && unit.type === "worker" && ownerTechs(world, unit.owner).includes(info.boatTech)) return info.boatMove;
+  if (info.boatMove != null && UNIT_TYPES[unit.type]?.raft && ownerTechs(world, unit.owner).includes(info.boatTech)) return info.boatMove;
   // Kanotbygge (Gustafs beslut 2026-12-14): stridande enheter går på kustvatten och sjöar (inte hav) i en
   // urgröpt stock, med samma regler för förflyttningen som arbetarna. En enhet till häst får inte plats (Gustafs beslut 2026-12-14).
   // Bosättare med Kanotbygge går också på vattnet, på arbetarnas flotte (Gustafs beslut 2026-12-14)
-  if (info.boatMove != null && info.canoe && UNIT_TYPES[unit.type] && !UNIT_TYPES[unit.type].siege && (!UNIT_TYPES[unit.type].civilian || unit.type === "settler")
-    && !unit.gear?.horse
+  if (info.boatMove != null && info.canoe && UNIT_TYPES[unit.type]?.canoe && !unit.gear?.horse
     && ownerTechs(world, unit.owner).includes("canoebuilding")) return info.boatMove;
   return null;
 }
@@ -807,6 +755,7 @@ export function buildWaitsFor(world, city, techs = []) {
 }
 
 // ---- Arbetare ----
+const onlyWorker = what => `Bara en arbetare kan ${what}`;
 // En arbetare förädlar en ruta (inom eller utanför gränserna, inte inom någon annans) för en resurs på rutan. Arbetet tar
 // IMPROVE_ROUNDS rundor (räknas när ägaren avslutar turen); när rutan är förädlad är arbetaren
 // förbrukad och försvinner (Gustafs beslut 2026-12-03; vägar och broar förbrukar den inte). Går
@@ -816,7 +765,7 @@ export const IMPROVE_ROUNDS = 3;
 // Varför arbetaren inte kan förädla sin ruta för resursen, eller null om det går.
 // world = tillståndet (improvements) eller spelarens vy (map.improvements); techs = ägarens teknologier.
 export function improveProblem(world, unit, resource, techs = []) {
-  if (unit.type !== "worker") return "Bara en arbetare kan utvinna resurser";
+  if (!isWorker(unit)) return onlyWorker("utvinna resurser");
   if (!canAct(world, unit)) return "Arbetaren har inga förflyttningspoäng kvar";
   const i = gridOf(world.map).index(unit.q, unit.r);
   const improvements = world.improvements ?? world.map.improvements ?? {};
@@ -837,7 +786,7 @@ export function improveProblem(world, unit, resource, techs = []) {
 export const EXTRACT_RANGE = 3;
 export function extractableTiles(world, unit, techs = [], range = EXTRACT_RANGE) {
   const out = new Map();
-  if (unit?.type !== "worker") return out;
+  if (!isWorker(unit)) return out;
   const grid = gridOf(world.map), improvements = world.improvements ?? world.map.improvements ?? {};
   const foreign = new Set((world.foreignBorders ?? []).filter(b => b.owner !== unit.owner).flatMap(b => b.tiles));
   const busy = new Set((world.units ?? []).filter(u => u.id !== unit.id && u.work?.resource).map(u => u.work.tile));
@@ -876,7 +825,7 @@ export function transferProblem(world, unit, cityId) {
   if (!city || city.owner !== unit.owner) return "Det är inte din boning";
   if (unitHomeCity(world, unit)?.id === cityId) return `Enheten hör redan till ${city.name}`;
   // Gustafs beslut 2026-12-15: bosättaren hör till boningen som byggde den
-  if (unit.type === "settler") return "En bosättare kan inte överlåtas";
+  if (isSettler(unit)) return "En bosättare kan inte överlåtas";
   if (!cityTerritory(world.map, city).includes(gridOf(world.map).index(unit.q, unit.r))) return `Enheten måste stå inom ${city.name}s gräns`;
   return unitRoomProblem(world, city);
 }
@@ -930,7 +879,7 @@ export const hasRoad = (world, i) => !!roadsOf(world)[i];
 // world = tillståndet eller spelarens vy; techs = ägarens teknologier.
 // kind: "wood" (väg, eller träbro på en flodruta) eller "stone" (stenbro, bara på en flodruta)
 export function roadProblem(world, unit, techs = [], kind = "wood") {
-  if (unit.type !== "worker") return "Bara en arbetare kan bygga vägar";
+  if (!isWorker(unit)) return onlyWorker("bygga vägar");
   if (!techs.includes(ROAD_TECH)) return `Kräver ${TECHS[ROAD_TECH].name}`;
   const i = gridOf(world.map).index(unit.q, unit.r);
   const info = BRIDGE_KINDS[kind];
@@ -1058,7 +1007,7 @@ export const FORT_WAIT = "Fästningen har nyss anfallits: den kan repareras elle
 const repairStep = wall => Math.ceil(wallMax(wall) / FORT_ROUNDS);
 export const repairRounds = wall => Math.ceil((wallMax(wall) - wallHp(wall)) / repairStep(wall));
 export function repairProblem(world, unit) {
-  if (unit.type !== "worker") return "Bara en arbetare kan reparera en fästning";
+  if (!isWorker(unit)) return onlyWorker("reparera en fästning");
   const i = gridOf(world.map).index(unit.q, unit.r), wall = fortWall(world, i);
   if (!wall || wall.owner !== unit.owner) return "Här finns ingen egen fästning";
   if (unit.work?.repair && unit.work.tile === i) return "Arbetaren reparerar redan";
@@ -1079,7 +1028,7 @@ export function startRepair(state, seat, unitId) {
 }
 export function fortProblem(world, unit, techs = [], kind = "wood") {
   const info = FORT_KINDS[kind], name = info.name.toLowerCase();
-  if (unit.type !== "worker") return `Bara en arbetare kan bygga en ${name}`;
+  if (!isWorker(unit)) return onlyWorker(`bygga en ${name}`);
   if (info.requires && !techs.includes(info.requires)) return `Kräver ${TECHS[info.requires]?.name ?? info.requires}`;
   const grid = gridOf(world.map), i = grid.index(unit.q, unit.r);
   if (unit.work?.fort && unit.work.tile === i) return "Arbetaren bygger redan här";
@@ -1154,7 +1103,7 @@ export function cityHarbor(world, cityId) {
   return v ? Number(v[0]) : null;
 }
 export function harborProblem(world, unit, techs = []) {
-  if (unit.type !== "worker") return "Bara en arbetare kan bygga en hamn";
+  if (!isWorker(unit)) return onlyWorker("bygga en hamn");
   const i = gridOf(world.map).index(unit.q, unit.r);
   if (world.map.terrain[i] !== "coast") return "En hamn byggs på kustvatten";
   if (unit.work?.harbor && unit.work.tile === i) return "Arbetaren bygger redan här";
@@ -1449,20 +1398,20 @@ export const unitStrength = (u, world = null) => (UNIT_TYPES[u.type]?.strength ?
   + ownBonus(u, world, "strength");
 export const unitRangedStrength = (u, world = null) => (UNIT_TYPES[u.type]?.rangedStrength ?? 0) + gearBonus(u, "strength")
   + ownBonus(u, world, "rangedStrength");   // skotten blir inte starkare i tidiga antiken
-// Krigare och bågskyttar får +1 styrka när ägaren är i tidiga antiken eller senare (Gustafs beslut
+// Enheter med ancientStrength (krigare och bågskyttar) blir starkare när ägaren är i tidiga antiken eller senare (Gustafs beslut
 // 2026-12-15), men inte bågskyttens skott (2026-12-25). Vyn har varje spelares era (eras), spelet räknar den.
-export const ERA_STRONG = ["warrior", "archer"];
 export function eraStrength(world, u) {
-  if (!world || !ERA_STRONG.includes(u.type)) return 0;
+  const more = UNIT_TYPES[u.type]?.ancientStrength ?? 0;
+  if (!world || !more) return 0;
   const era = world.eras ? world.eras[u.owner] : playerEra(playerTechs(world, u.owner), world.rulesVersion ?? 1);
-  return era && era !== "stone" ? 1 : 0;
+  return era && era !== "stone" ? more : 0;
 }
 // Figurens hemboning: unit.home, och för en startkrigare utan hemboning spelarens första boning
 // (den får hemboningen när boningen anläggs; det här gäller spel som startade före det)
 export function unitHomeCity(world, unit) {
   const own = (world.cities ?? []).filter(c => c.owner === unit.owner);
   if (unit.home != null) return own.find(c => c.id === unit.home) ?? null;
-  return unit.type === "warrior" ? own.reduce((a, c) => (!a || c.id < a.id ? c : a), null) : null;
+  return unit.type === START_GUARD ? own.reduce((a, c) => (!a || c.id < a.id ? c : a), null) : null;
 }
 // Varför figuren inte kan få utrustningen, eller null. world = tillståndet eller ägarens vy.
 export function equipProblem(world, unit, item, techs = []) {
@@ -1761,7 +1710,7 @@ export function setCapital(state, seat, cityId) {
 }
 
 export function foundCityProblem(world, unit) {
-  if (unit.type !== "settler") return "Bara en bosättare kan anlägga en boning";
+  if (!isSettler(unit)) return "Bara en bosättare kan anlägga en boning";
   if (!canAct(world, unit)) return "Bosättaren har inga förflyttningspoäng kvar";
   const grid = gridOf(world.map);
   if (terrainInfo(world.map.terrain[grid.index(unit.q, unit.r)])?.sea) return "Det går inte att anlägga en boning på vattnet";
@@ -1803,7 +1752,7 @@ export function foundCity(state, seat, unitId) {
   if (first) city.capital = true;
   // på boningens ruta försvinner resursen och förädlingen (Gustafs beslut 2026-12-03); ett arbete där avbryts
   const units = state.units.filter(u => u.id !== unitId)
-    .map(u => (first && u.owner === seat && u.type === "warrior" && u.home == null ? { ...u, home: city.id } : u))
+    .map(u => (first && u.owner === seat && u.type === START_GUARD && u.home == null ? { ...u, home: city.id } : u))
     .map(u => (u.work?.tile === tile ? (({ work, ...rest }) => rest)(u) : u));
   const without = obj => (obj && tile in obj ? Object.fromEntries(Object.entries(obj).filter(([k]) => Number(k) !== tile)) : obj);
   // Gustafs beslut 2026-12-21: allt annat på rutan försvinner, den blir ett fält; en kulle (och en flod) blir kvar
@@ -1960,12 +1909,12 @@ export function createGame({ settings, seed, decoSalt = 1, civs = [], bots = [] 
   starts.forEach((s, seat) => {
     // bosättaren på startrutan, två krigare på de två bästa grannrutorna (lättast att gå på, sedan bäst mark)
     // (Gustafs önskemål 2026-12-12: två krigare; förut en). Bara en passerbar granne: båda krigarna där.
-    units.push(newUnit(nextId++, seat, "settler", s.q, s.r));
+    units.push(newUnit(nextId++, seat, START_SETTLER, s.q, s.r));
     const best = grid.neighbors(grid.index(s.q, s.r))
       .filter(n => n.j !== undefined && isPassable(map.terrain[n.j]))
       .map(n => ({ ...grid.coord(n.j), t: map.terrain[n.j] }))
       .sort((a, b) => moveCost(a.t) - moveCost(b.t) || terrainInfo(b.t).startValue - terrainInfo(a.t).startValue);
-    for (const k of [0, 1]) { const at = best[k] ?? best[0]; units.push(newUnit(nextId++, seat, "warrior", at.q, at.r)); }
+    for (const k of [0, 1]) { const at = best[k] ?? best[0]; units.push(newUnit(nextId++, seat, START_GUARD, at.q, at.r)); }
   });
 
   const state = {

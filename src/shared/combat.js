@@ -5,7 +5,8 @@
 // En skadad figur slåss sämre. Når hälsan 0 dör figuren; dör försvararen går anfallaren in på
 // rutan. Civila figurer (bosättare, arbetare) kan inte strida: går en fiende in på deras ruta
 // förstörs de. Ett anfall tar resten av rundans förflyttning.
-import { eventUnit, theUnitCap, reachableTiles, UNIT_TYPES, unitStrength, unitRangedStrength, movesLeft, maxHp, unitHp, visibleTiles, isFortified, FORTIFY_BONUS, isRanged, facingAngle, borderOwners, worsenRelation, addReputation, relationBetween, wallStands, fortWall, wallOf, wallHp, wallMax, wallStrength } from "./game.js";
+import { ownKind, eventUnit, theUnitCap, reachableTiles, UNIT_TYPES, unitStrength, unitRangedStrength, movesLeft, maxHp, unitHp, visibleTiles, isFortified, FORTIFY_BONUS, isRanged, facingAngle, borderOwners, worsenRelation, addReputation, relationBetween, wallStands, fortWall, wallOf, wallHp, wallMax, wallStrength } from "./game.js";
+import { CIV_UNITS } from "./civunits.js";
 import { gridOf } from "./grid.js";
 import { terrainInfo, FEATURES } from "./terrain.js";
 import { makeRng } from "./rng.js";
@@ -123,12 +124,11 @@ export function damageOdds(expected, min = 0) {
   for (const [base, pb] of bases) for (const { d, p } of DAMAGE_ROLLS) { const damage = Math.max(min, base + d); odds.set(damage, (odds.get(damage) ?? 0) + pb * p); }
   return [...odds].map(([damage, p]) => ({ damage, p })).sort((a, b) => a.damage - b.damage);
 }
-// Spjutmannen får +50 % mot en enhet till häst, både när han anfaller och försvarar sig (Gustafs beslut 2026-12-16)
-export const ANTI_HORSE = 0.5;
-export const antiHorse = (u, foe) => (u?.type === "spearman" && foe?.gear?.horse?.ready ? ANTI_HORSE : 0);
-// Krigaren får +25 % mot en spjutman i alla strider, men bara till fots (Gustafs beslut 2026-12-25)
-export const ANTI_SPEAR = 0.25;
-export const antiSpear = (u, foe) => (u?.type === "warrior" && !u.gear?.horse?.ready && foe?.type === "spearman" ? ANTI_SPEAR : 0);
+// Enhetens bonusar mot just den fienden, i anfall och försvar: bonuses i units.js, och i civunits.js för en egen enhet. [{ name, value }]
+export const foeBonuses = (u, foe, world = null) => [...(UNIT_TYPES[u?.type]?.bonuses ?? []), ...(CIV_UNITS[ownKind(u, world)]?.bonuses ?? [])]
+  .filter(({ vs, onFoot }) => foe && !(onFoot && u.gear?.horse?.ready) && (!vs.type || foe.type === vs.type) && (!vs.gear || foe.gear?.[vs.gear]?.ready))
+  .map(({ name, value }) => ({ name, value }));
+const foeBonus = (u, foe, world) => foeBonuses(u, foe, world).reduce((sum, b) => sum + b.value, 0);
 // Gustafs beslut 2026-12-16: en enhet till häst får +25 % när striden står på öppen mark (fält, tundra,
 // öken) – rutan där försvararen står, både för en ryttare som försvarar sig där och en som anfaller dit. Floden spelar ingen roll.
 export const OPEN_GROUND = ["field", "tundra", "desert"], HORSE_OPEN = 0.25;
@@ -154,11 +154,9 @@ export function predictAttack(world, unit, q, r, shoot = false) {
     const tile = grid.index(u.q, u.r), t = world.map.terrain[tile];
     const city = onCity(u, world.map, world.cities);   // i en boning: som ett fält
     const open = horseOpen(u, world.map, battleTile);
-    const bonuses = !defending ? [waterAttack(u, world.map), { name: "Mot häst", value: antiHorse(u, foe) },
-      { name: "Mot spjutman", value: antiSpear(u, foe) },
+    const bonuses = !defending ? [waterAttack(u, world.map), ...foeBonuses(u, foe, world),
       { name: "Till häst på öppen mark", value: open }].filter(b => b.value) : [
-      { name: "Mot häst", value: antiHorse(u, foe) },
-      { name: "Mot spjutman", value: antiSpear(u, foe) },
+      ...foeBonuses(u, foe, world),
       { name: "Till häst på öppen mark", value: open },
       { name: terrainInfo(t)?.name ?? "Terrängen", value: city ? cityHillDefense(world.map, tile) : terrainInfo(t)?.defense ?? 0 },
       { name: "Flod", value: !city && !ranged && world.map.rivers?.[tile]?.length ? FEATURES.river?.defense ?? 0 : 0 },
@@ -170,7 +168,7 @@ export function predictAttack(world, unit, q, r, shoot = false) {
     const base = !defending && isRanged(u) ? unitRangedStrength(u, world) : unitStrength(u, world);
     return { unit: u, base, hp: unitHp(u), maxHp: maxHp(u),
       health: 0.5 + 0.5 * (unitHp(u) / maxHp(u)), bonuses,
-      strength: combatStrength(u, world.map, defending, world.cities, world.forts, ranged, world) * (1 + antiHorse(u, foe) + antiSpear(u, foe) + open) };
+      strength: combatStrength(u, world.map, defending, world.cities, world.forts, ranged, world) * (1 + foeBonus(u, foe, world) + open) };
   };
   const battleTile = grid.index(military.q, military.r);   // striden står på försvararens ruta
   const attacker = side(fighter, false, military), defender = side(military, true, fighter);
@@ -349,8 +347,8 @@ export function applyAttack(state, seat, unitId, q, r, shoot = false) {
   let toAttacker = 0, toDefender = 0;
   if (military) {
     const at = grid.index(military.q, military.r);
-    const exp = expectedDamage(combatStrength(fighter, state.map, false, null, null, false, state) * (1 + antiHorse(fighter, military) + antiSpear(fighter, military) + horseOpen(fighter, state.map, at)),
-      combatStrength(military, state.map, true, state.cities, state.forts, ranged, state) * (1 + antiHorse(military, fighter) + antiSpear(military, fighter) + horseOpen(military, state.map, at)));
+    const exp = expectedDamage(combatStrength(fighter, state.map, false, null, null, false, state) * (1 + foeBonus(fighter, military, state) + horseOpen(fighter, state.map, at)),
+      combatStrength(military, state.map, true, state.cities, state.forts, ranged, state) * (1 + foeBonus(military, fighter, state) + horseOpen(military, state.map, at)));
     toDefender = siegeOf(unit) ? 0 : strike(exp.toDefender);
     toAttacker = ranged || shipUnharmed(state, unit, military) ? 0 : strike(exp.toAttacker);   // den som skjuter (och skeppet mot en båt) skadas inte
     defHp -= toDefender;

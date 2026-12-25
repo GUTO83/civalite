@@ -1,4 +1,5 @@
 // Symboler på knapparna i enhetens ruta (Gustafs val 2026-12-25, efter provbild: färgade på mörkt), 48×48
+import { UNIT_TYPES } from "../shared/units.js";
 import { RESOURCE_ICONS } from "./resourceicons.js";
 const SVG = body => `<svg viewBox="0 0 48 48" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${body}</svg>`;
 const WOOD = 'fill="#b97b42" stroke="#4a2c12" stroke-width="1.2"';
@@ -49,4 +50,4 @@ const GEAR = {
   spear: `<path ${POLE} stroke-width="3.400" d="M22 46V12"/><path ${COPPER} d="M22 0L27 8.500L22 16L17 8.500Z"/><circle ${COPPER} cx="13" cy="31" r="11.500"/><circle cx="13" cy="31" r="8" fill="#8a4a22"/><circle ${COPPER} cx="13" cy="31" r="3.200"/>`,   // spjutman med kopparvapen: spjut och sköld
   axe: `<path ${POLE} stroke-width="4.200" d="M11 45L21 6"/><path fill="#8d979f" stroke="#2c3238" stroke-width="1.300" d="M17 5L29 3Q33 12 27 22L14.500 17Z"/><path fill="none" stroke="#c9d1d7" stroke-width="1.300" d="M22 6L24 13L21 18"/>`,   // flintyxa
 };
-export const equipIcon = (item, type) => SVG((item === "copper" ? (type === "spearman" ? GEAR.spear : GEAR.sword) : item === "flintaxe" ? GEAR.axe : GEAR[item] ?? "") + UPGRADE);
+export const equipIcon = (item, type) => SVG((item === "copper" ? GEAR[UNIT_TYPES[type]?.weapon ?? "sword"] : item === "flintaxe" ? GEAR.axe : GEAR[item] ?? "") + UPGRADE);

@@ -276,3 +276,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   Särskilda förmågor behöver egen kod, och boningens bygglista visar grundenhetens namn. Inga ändrade regler.
 - Rättat 2026-12-25 (v0.910): galärens eget anfall räknades med −50 % (avdraget för landenheter på vattnet) i själva striden, fast det togs bort i regelversion 73 och
   anfallsrutan visade full styrka. Nu stämmer striden med rutan. Gäller alla spel; inget pågående spel hade en galär. Prov: tests/kanot.mjs.
+- **Enheternas tabell** (Gustafs önskemål 2026-12-25, v0.911): enheterna ligger i src/shared/units.js och koden frågar efter fält, aldrig efter en viss typ. Bonusar mot vissa
+  fiender är `bonuses` (`foeBonuses` i combat.js ersätter `antiHorse` och `antiSpear`), även för civilisationernas egna enheter. Fälten beskrivs överst i units.js. En ny
+  enhet är en rad där, dess plats i `BUILDABLE`, en figur och en ny regelversion. tests/enheter.mjs provar en påhittad enhet och stoppar villkor på en viss typ. Inga ändrade regler.
