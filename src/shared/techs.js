@@ -204,6 +204,13 @@ export const techRequires = (t, rules = 1) => {
   return gate && gate !== t && !own.includes(gate) ? [...own, gate] : own;
 };
 
+// Kraven som trädet visar: erans inträde utelämnas när teknologin har ett annat krav i samma era, för det säger bara att man måste
+// vara i eran (Gustafs beslut 2026-12-25: Beridet bågskytte, Belägring och Pakter)
+export const treeRequires = (t, rules = 1) => {
+  const all = techRequires(t, rules), gate = ERA_GATE[TECHS[t]?.era];
+  return all.some(r => r !== gate && TECHS[r].era === TECHS[t].era) ? all.filter(r => r !== gate) : all;
+};
+
 // Teknologier spelaren kan forska på nu: har dem inte, men har allt de kräver, och de går att
 // forska på (inte available: false)
 // rules: spelets regelversion (state.rulesVersion; saknas = 1), för teknologier med fromRules

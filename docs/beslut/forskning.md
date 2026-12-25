@@ -157,3 +157,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   kostar 90 som Pakter och Mönstring. Symbol: fjäderpenna (hans val). Tidiga antiken har nu åtta teknologier. Äldre spel har ingen Skrift.
 - Gustafs beslut 2026-12-25 (v0.879, regelversion 103): Beridet bågskytte kräver också Mönstring (utöver Hästridning, Pilbåge och Bronssmide), och Pakter kräver
   Skrift (`requires103`). Version 102: utan dem. Den som redan har teknologin behåller den. Claudes val: datorspelaren forskar på Skrift före Pakter.
+- Gustafs beslut 2026-12-25 efter provbild (v0.882): trädet visar ingen linje från erans inträde (Bronssmide) till en teknologi som har ett annat krav i samma era
+  (Beridet bågskytte, Belägring, Pakter; `treeRequires`). Kravet att vara i eran gäller som förut.

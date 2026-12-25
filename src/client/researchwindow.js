@@ -1,7 +1,7 @@
 // Forskningsfönstret (knappen uppe till vänster): vad spelaren forskar på och hur långt det
 // kommit, och valen (teknologier spelaren kan forska på nu).
 // Ritas om från grunden varje gång; gameview.js håller reda på om det är öppet.
-import { TECHS, ERAS, availableTechs, techName, eraProgress, techRequires, techCost, eraAllowed, ERA_GATE, ERA_GATE_RULES, techEffect } from "../shared/techs.js";
+import { TECHS, ERAS, availableTechs, techName, eraProgress, treeRequires, techCost, eraAllowed, ERA_GATE, ERA_GATE_RULES, techEffect } from "../shared/techs.js";
 import { RESOURCES } from "../shared/resources.js";
 import { researchTurnsLeft, UNIT_TYPES, BUILDABLE, BUILDINGS, BUILDING_LIST, buildRequires, buildExists } from "../shared/game.js";
 import { watch as watchIcon } from "./watch.js";
@@ -59,7 +59,7 @@ function techTree(o) {
   };
   // djup inom eran: krav från tidigare eror räknas inte
   const depth = {};
-  const d = t => depth[t] ?? (depth[t] = Math.max(0, ...techRequires(t, rules).filter(r => list.includes(r) && TECHS[r].era === TECHS[t].era).map(r => d(r) + 1)));
+  const d = t => depth[t] ?? (depth[t] = Math.max(0, ...treeRequires(t, rules).filter(r => list.includes(r) && TECHS[r].era === TECHS[t].era).map(r => d(r) + 1)));
   list.forEach(d);
   const cols = [];   // alla kolumner i ordning, era för era
   const eraStart = {};   // eran -> första kolumnen
@@ -71,7 +71,7 @@ function techTree(o) {
   }
   const colOf = t => eraStart[TECHS[t].era] + depth[t];
   // krav från en tidigare era har en linje bara när teknologin är markerad, och väger lätt i placeringen
-  const links = list.flatMap(t => techRequires(t, rules).filter(r => list.includes(r)).map(r => ({ a: r, b: t, w: TECHS[r].era === TECHS[t].era ? 1 : 0.15 })));
+  const links = list.flatMap(t => treeRequires(t, rules).filter(r => list.includes(r)).map(r => ({ a: r, b: t, w: TECHS[r].era === TECHS[t].era ? 1 : 0.15 })));
   const key = JSON.stringify([cols, links]);
   if (!placed.has(key)) placed.set(key, placeRows(cols, links));
   const { y: row, rows: rowsMax } = placed.get(key);
@@ -130,7 +130,7 @@ function techTree(o) {
   // markeringen ändrar bara klasser, så att trädet inte hoppar
   function select(t) {
     treeSel = list.includes(t) ? t : null;
-    const back = treeSel ? techRequires(treeSel, rules).filter(r => list.includes(r)) : [], forward = links.filter(l => l.a === treeSel).map(l => l.b);
+    const back = treeSel ? treeRequires(treeSel, rules).filter(r => list.includes(r)) : [], forward = links.filter(l => l.a === treeSel).map(l => l.b);
     area.classList.toggle("marked", !!treeSel);
     for (const n of area.querySelectorAll(".tt-node")) {
       n.classList.toggle("sel", n.dataset.tech === treeSel);
