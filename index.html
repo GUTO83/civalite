@@ -189,6 +189,20 @@
   .unitpanel .choices button { margin-top: 0; padding: 0 12px; }
   .unitpanel button.attack { background: #d8352b; color: #fff; }
   .unitpanel button.skull { padding: 0; width: 44px; font-size: 22px; line-height: 1; }   /* upplös enheten */
+  /* symboler i stället för text (Gustafs val 2026-12-25): färgade på mörkt med guldkant, som dödskallen; trycker man pulserar symbolen */
+  .unitpanel .act button.sym { width: 62px; min-height: 58px; padding: 6px 14px 4px 6px; display: grid; place-items: center; border-radius: 12px; color: var(--ink);
+    background: #16222e; border: 1.5px solid rgba(241, 193, 91, .75); box-shadow: 0 5px 0 rgba(0, 0, 0, .4); transition: transform .08s, box-shadow .08s; }
+  .unitpanel .act button.sym:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 1px 0 rgba(0, 0, 0, .4); }
+  .unitpanel button.sym > svg { width: 38px; height: 38px; display: block; overflow: visible; }
+  .unitpanel button.sym > small { font-size: 11px; line-height: 1.1; max-width: 54px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .unitpanel button.sym.busy { opacity: 1; }
+  .unitpanel button.sym.busy > svg { animation: symbusy .9s ease-in-out infinite; }
+  @keyframes symbusy { 50% { opacity: .35; } }
+  @media (prefers-reduced-motion: reduce) { .unitpanel button.sym.busy > svg { animation: none; opacity: .5; } }
+  .unitpanel .act button.sym + .infodot { color: var(--gold); border-color: rgba(241, 193, 91, .8); }
+  .unitpanel .act button.sym + .infodot::after { content: ""; position: absolute; inset: -7px -8px -5px -5px; }   /* större yta att träffa */
+  .unitpanel .actrow > button.skull { width: 58px; min-height: 58px; border-radius: 12px; }
+  .infopop .infotitle { display: block; margin-bottom: 2px; color: #fff; }
   .unitpanel button.secondary.on { background: var(--gold); color: #1d1a12; border-color: var(--gold); }
   .unitpanel form.rename { display: flex; gap: 6px; align-items: center; margin-bottom: 4px; }
   .unitpanel form.rename button { margin-top: 0; padding: 0 12px; }
@@ -845,7 +859,7 @@
 </script>
 </head>
 <body>
-<div class="version" id="version">v0.906</div>
+<div class="version" id="version">v0.907</div>
 <section id="start" class="sea">
   <div class="start-inner">
     <img class="art" src="logga.webp" width="1320" height="1200" alt="Civalites logga: ett gyllene evighetstecken framför ett jordklot med skog, berg, städer, en kogg och en rymdfärja">

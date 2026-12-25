@@ -4,6 +4,7 @@
 import { notifyControl } from "./notify.js";
 import { shortTurnTime, formatTurnTime, turnSeconds, mergeSeen } from "../shared/players.js";
 import { RESOURCE_ICONS } from "./resourceicons.js";
+import { ACTION_ICONS, improveIcon, equipIcon } from "./actionicons.js";
 import * as THREE from "three";
 import { DIRS as HEX_DIRS } from "../shared/hex.js";
 import { createScene, startRenderer } from "./render/scene.js";
@@ -1515,10 +1516,11 @@ function groupButtons(kids) {
 
 // Stå över (Gustafs önskemål 2026-12-12): alla förflyttningspoäng går åt, enheten gör inget mer den här turen
 function skipButton(unit) {
-  const btn = Object.assign(document.createElement("button"), { type: "button", className: "primary", textContent: "Stå över" });
+  const btn = symBtn("over", "Stå över");
   btn.addEventListener("click", () => {
     if (!actions || replaying || walking) return;
     btn.disabled = true;
+    btn.classList.add("busy");
     actions.onSkip(unit.id);
   });
   return withInfo(btn, "Enheten står kvar och gör inget mer den här turen; alla förflyttningspoäng går åt. Den läker som om den stått still.");
@@ -1563,12 +1565,23 @@ function infoDot(text) {
   b.addEventListener("click", e => { e.stopPropagation(); toggleInfoPop(b, text); });
   return b;
 }
-// En knapp med infosymbolen uppe i högra hörnet
+// En knapp med infosymbolen uppe i högra hörnet. Har knappen en symbol i stället för text börjar rutan med vad den gör.
 function withInfo(btn, text) {
   const wrap = document.createElement("span");
   wrap.className = "act";
+  if (btn.classList.contains("sym")) {
+    const body = document.createElement("div");
+    body.append(Object.assign(document.createElement("b"), { className: "infotitle", textContent: btn.title }), text);
+    text = body;
+  }
   wrap.append(btn, infoDot(text));
   return wrap;
+}
+// En knapp med en symbol (actionicons.js) i enhetens ruta (Gustafs önskemål 2026-12-25); texten finns som title och för skärmläsare
+function symBtn(icon, label, disabled = false) {
+  const btn = Object.assign(document.createElement("button"), { type: "button", className: "sym", title: label, disabled, innerHTML: ACTION_ICONS[icon] ?? icon });
+  btn.setAttribute("aria-label", label);
+  return btn;
 }
 addEventListener("click", e => { if (infoPopFor && !$("infoPop").contains(e.target)) hideInfoPop(); });
 addEventListener("keydown", e => { if (e.key === "Escape" && infoPopFor) hideInfoPop(); });
@@ -1648,11 +1661,11 @@ function fortifyControls(unit) {
   if (unit.fortify === "done") { panelHints.push(`Går eller anfaller ${theUnit(unit)} bryts förskansningen.`); return [span(`Förskansad: +${pct} % i försvar.`)]; }
   if (unit.fortify === "pending") return [span(`Förskansar sig – klar när din nästa tur börjar. Anfalls ${theUnit(unit)} innan dess avbryts det.`)];
   if (!myTurn() || fortifyProblem(unit, shown.data.view)) return [];   // extrasteget kvar räcker (canAct)
-  const btn = Object.assign(document.createElement("button"), { type: "button", className: "primary", textContent: "Förskansa" });
+  const btn = symBtn("forskansa", "Förskansa");
   btn.addEventListener("click", () => {
     if (!actions || replaying || walking) return;
     btn.disabled = true;
-    btn.textContent = "Förskansar…";
+    btn.classList.add("busy");
     actions.onFortify(unit.id);
   });
   const now = fortifiesAtOnce(shown.data.view, unit);   // på en egen boning (regelversion 39)
@@ -1663,10 +1676,11 @@ function fortifyControls(unit) {
 function restControls(unit) {
   if (unit.fortify) { panelHints.push(`Vilan bryts när ${theUnit(unit)} går eller gör något annat.`); return [Object.assign(document.createElement("span"), { textContent: "Vilar" })]; }
   if (!myTurn() || fortifyProblem(unit, shown.data.view)) return [];
-  const btn = Object.assign(document.createElement("button"), { type: "button", className: "primary", textContent: "Vila" });
+  const btn = symBtn("vila", "Vila");
   btn.addEventListener("click", () => {
     if (!actions || replaying || walking) return;
     btn.disabled = true;
+    btn.classList.add("busy");
     actions.onFortify(unit.id);
   });
   return [withInfo(btn, `Tar ${theUnit(unit)}s tur. Enheten står kvar tills du ger den något annat att göra, och räknas inte bland dem som har förflyttning kvar.`
@@ -1680,13 +1694,13 @@ function pillageControls(unit) {
   if (unit.raze) return [span(`${unit.raze.kind === "bridge" ? "Förstör bron" : unit.raze.kind === "fort" ? "Förstör träfästningen" : unit.raze.kind === "harbor" ? "Förstör hamnen" : "Förstör utvinningen"} – klart när din nästa tur börjar. Anfalls ${theUnit(unit)} innan dess avbryts det.`)];
   if (!myTurn() || pillageProblem(pv, unit)) return [];
   const res = pv.map.improvements?.[tileIndex(unit.q, unit.r)];
-  const btn = Object.assign(document.createElement("button"), { type: "button", className: "primary", textContent: "Förstör utvinningen" });
+  const btn = symBtn("forstor", "Förstör utvinningen");
   btn.addEventListener("click", () => {
     if (!actions || replaying || walking) return;
     const go = () => {
       if (!actions || replaying || walking) return;
       btn.disabled = true;
-      btn.textContent = "Tänder facklan…";
+      btn.classList.add("busy");
       actions.onPillage(unit.id);
     };
     const risks = pillageRelationRisks(pv, unit, relationNow);
@@ -1724,12 +1738,11 @@ function equipControls(unit) {
     if (!myTurn() || !techs.includes(equipTech(g, unit.type))) continue;   // knappen syns först med teknologin
     if (!resourceVisible(e.resource, techs)) continue;   // resursen borta (flinta i tidiga antiken): ingen knapp (2026-12-17)
     const problem = equipProblem({ map: pv.map, units: pv.units, cities: pv.cities }, unit, g, techs);
-    const btn = Object.assign(document.createElement("button"), { type: "button", className: "primary",
-      textContent: e.name, disabled: !!problem });
+    const btn = symBtn(equipIcon(g), `Utrusta: ${e.name.toLowerCase()}`, !!problem);
     btn.addEventListener("click", () => {
       if (!actions || replaying || walking || problem) return;
       btn.disabled = true;
-      btn.textContent = "Utrustar…";
+      btn.classList.add("busy");
       actions.onEquip(unit.id, g);
     });
     out.push(withInfo(btn, (problem ? problem + " " : "") + `${e.name}: ${what}. Tar ${theUnit(unit)}s tur; klar när din nästa tur börjar. Tar 1 ${resName} från ${home?.name ?? "hemboningen"} så länge ${theUnit(unit)} har den.`));
@@ -1756,8 +1769,8 @@ function roadControls(unit) {
     if (problem === BRIDGE_NEEDED) { if (kind === "wood") panelHints.push(`Vägen tar stopp vid floden. ${BRIDGE_NEEDED}.`); return []; }
     const info = BRIDGE_KINDS[kind], res = (resourceInfo(info.resource)?.name ?? info.resource).toLowerCase();
     const label = river ? `Bygg ${info.name.toLowerCase()}` : "Bygg väg";
-    const btn = Object.assign(document.createElement("button"), { type: "button", className: "primary", textContent: label, disabled: !!problem });
-    const go = () => { btn.disabled = true; btn.textContent = "Börjar…"; actions.onBuildRoad(unit.id, kind); };
+    const btn = symBtn(river ? (kind === "stone" ? "stenbro" : "trabro") : "vag", label, !!problem);
+    const go = () => { btn.disabled = true; btn.classList.add("busy"); actions.onBuildRoad(unit.id, kind); };
     btn.addEventListener("click", () => {
       if (!actions || replaying || walking) return;
       if (here) {
@@ -1773,10 +1786,10 @@ function roadControls(unit) {
 function bridgeControls(unit) {
   const { view: pv } = shown.data;
   if (!myTurn() || bridgeProblem({ map: pv.map }, unit)) return [];
-  const btn = Object.assign(document.createElement("button"), { type: "button", className: "primary", textContent: "Förstör bron" });
+  const btn = symBtn("forstor", "Förstör bron");
   btn.addEventListener("click", () => {
     if (!actions || replaying || walking) return;
-    const go = () => { btn.disabled = true; btn.textContent = "Tänder facklan…"; actions.onDestroyBridge(unit.id); };
+    const go = () => { btn.disabled = true; btn.classList.add("busy"); actions.onDestroyBridge(unit.id); };
     const risks = razeRelationRisks(pv, unit, "bridge", relationNow);
     if (risks.length) warnRelation(risks, go); else go();
   });
@@ -1789,10 +1802,10 @@ function destroyFortControls(unit) {
   const { view: pv } = shown.data;
   if (!myTurn() || destroyFortProblem({ map: pv.map, forts: pv.forts }, unit)) return [];
   const fname = FORT_KINDS[fortKind((pv.map.forts ?? {})[tileIndex(unit.q, unit.r)])].name, fres = fname === "Stenfästning" ? "stenen" : "trät";
-  const btn = Object.assign(document.createElement("button"), { type: "button", className: "primary", textContent: `Förstör ${fname.toLowerCase()}en` });
+  const btn = symBtn("forstor", `Förstör ${fname.toLowerCase()}en`);
   btn.addEventListener("click", () => {
     if (!actions || replaying || walking) return;
-    const go = () => { btn.disabled = true; btn.textContent = "Tänder facklan…"; actions.onDestroyFort(unit.id); };
+    const go = () => { btn.disabled = true; btn.classList.add("busy"); actions.onDestroyFort(unit.id); };
     const risks = razeRelationRisks(pv, unit, "fort", relationNow);
     if (risks.length) warnRelation(risks, go); else go();
   });
@@ -1804,10 +1817,10 @@ function destroyFortControls(unit) {
 function destroyHarborControls(unit) {
   const { view: pv } = shown.data;
   if (!myTurn() || destroyHarborProblem({ map: pv.map, cities: pv.cities }, unit)) return [];
-  const btn = Object.assign(document.createElement("button"), { type: "button", className: "primary", textContent: "Förstör hamnen" });
+  const btn = symBtn("forstor", "Förstör hamnen");
   btn.addEventListener("click", () => {
     if (!actions || replaying || walking) return;
-    const go = () => { btn.disabled = true; btn.textContent = "Tänder facklan…"; actions.onDestroyHarbor(unit.id); };
+    const go = () => { btn.disabled = true; btn.classList.add("busy"); actions.onDestroyHarbor(unit.id); };
     const risks = razeRelationRisks({ ...pv, cities: pv.cities }, unit, "harbor", relationNow);
     if (risks.length) warnRelation(risks, go); else go();
   });
@@ -1827,8 +1840,8 @@ function fortControls(unit) {
     if (["Arbetaren bygger redan här", `Rutan har redan en ${name}`, "Inte på en boning", `Det går inte att bygga en ${name} här`,
       `${info.name} finns inte i det här spelet`, `Bara en arbetare kan bygga en ${name}`].includes(problem)
       || (info.requires && problem === `Kräver ${TECHS[info.requires]?.name ?? info.requires}`)) return [];
-    const btn = Object.assign(document.createElement("button"), { type: "button", className: "primary", textContent: `Bygg ${name}`, disabled: !!problem });
-    const go = () => { btn.disabled = true; btn.textContent = "Börjar…"; actions.onBuildFort(unit.id, kind); };
+    const btn = symBtn(kind === "stone" ? "stenfast" : "trafast", `Bygg ${name}`, !!problem);
+    const go = () => { btn.disabled = true; btn.classList.add("busy"); actions.onBuildFort(unit.id, kind); };
     btn.addEventListener("click", () => {
       if (!actions || replaying || walking) return;
       if (here) {   // ersätter fästningen som står (Gustafs beslut 2026-12-18)
@@ -1846,11 +1859,11 @@ function repairControls(unit) {
   const { view: pv } = shown.data, i = tileIndex(unit.q, unit.r), wall = fortWall(pv, i);
   if (!wall || wall.owner !== unit.owner || wallHp(wall) >= wallMax(wall)) return [];
   const problem = repairProblem(pv, unit), n = repairRounds(wall);
-  const btn = Object.assign(document.createElement("button"), { type: "button", className: "primary", textContent: "Reparera fästningen", disabled: !!problem });
+  const btn = symBtn("reparera", "Reparera fästningen", !!problem);
   btn.addEventListener("click", () => {
     if (!actions || replaying || walking) return;
     btn.disabled = true;
-    btn.textContent = "Börjar…";
+    btn.classList.add("busy");
     actions.onRepairFort(unit.id);
   });
   return [withInfo(btn, problem ?? `Hälsa ${wallHp(wall)} av ${wallMax(wall)}. Tar ${n} ${n === 1 ? "runda" : "rundor"}; fästningen får hälsa varje runda. Arbetaren förbrukas inte. `
@@ -1861,11 +1874,11 @@ function harborControls(unit) {
   const { view: pv } = shown.data;
   const problem = harborProblem({ map: pv.map, cities: pv.cities, units: pv.units }, unit, pv.techs);
   if (["Bara en arbetare kan bygga en hamn", "En hamn byggs på kustvatten", "Arbetaren bygger redan här", "Rutan har redan en hamn", "Kräver Segling"].includes(problem)) return [];
-  const btn = Object.assign(document.createElement("button"), { type: "button", className: "primary", textContent: "Bygg hamn", disabled: !!problem });
+  const btn = symBtn("hamn", "Bygg hamn", !!problem);
   btn.addEventListener("click", () => {
     if (!actions || replaying || walking) return;
     btn.disabled = true;
-    btn.textContent = "Börjar…";
+    btn.classList.add("busy");
     actions.onBuildHarbor(unit.id);
   });
   return [withInfo(btn, problem ?? `Tar ${HARBOR_ROUNDS} rundor; arbetaren förbrukas. Dina enheter går ut på vattnet och i land via hamnen utan att förlora förflyttning.`)];
@@ -1875,12 +1888,14 @@ function transferControls(unit) {
   const { view: pv } = shown.data;
   const out = [];
   // överlåta till en annan egen boning vars gräns enheten står inom (Gustafs beslut 2026-12-04; alla enheter och tar draget 2026-12-05)
-  if (myTurn()) for (const c of transferTargets({ map: pv.map, cities: pv.cities, units: pv.units, rulesVersion: pv.rulesVersion }, unit)) {
-    const btn = Object.assign(document.createElement("button"), { type: "button", className: "primary", textContent: `Överlåt till ${c.name}` });
+  const targets = myTurn() ? transferTargets({ map: pv.map, cities: pv.cities, units: pv.units, rulesVersion: pv.rulesVersion }, unit) : [];
+  for (const c of targets) {
+    const btn = symBtn("overlat", `Överlåt till ${c.name}`);
+    if (targets.length > 1) btn.append(Object.assign(document.createElement("small"), { textContent: c.name }));   // flera att välja på: namnet också
     btn.addEventListener("click", () => {
       if (!actions || replaying || walking) return;
       btn.disabled = true;
-      btn.textContent = "Överlåter…";
+      btn.classList.add("busy");
       actions.onTransfer(unit.id, c.id);
     });
     out.push(withInfo(btn, unit.type === "worker"
@@ -1909,7 +1924,7 @@ function workerControls(unit) {
     // medan arbetaren arbetar: inga andra knappar, bara vad den gör och Avbryt arbetet (Gustafs önskemål 2026-12-06)
     out.push(Object.assign(document.createElement("span"), { textContent: `${what} – ${when}.` }));
     if (myTurn()) {
-      const btn = Object.assign(document.createElement("button"), { type: "button", className: "secondary", textContent: "Avbryt arbetet" });
+      const btn = symBtn("avbryt", "Avbryt arbetet");
       btn.addEventListener("click", () => {
         if (!actions || replaying || walking) return;
         showNotice("Avbryta arbetet?", `${what} (${when}). ${unit.work.repair ? "Det som lagats finns kvar." : "Avbryter du går arbetet förlorat."} Vill du avbryta?`, null, null, () => {
@@ -1934,12 +1949,11 @@ function workerControls(unit) {
   const world = { map: pv.map, cities: pv.cities };
   for (const r of res) {
     const problem = improveProblem(world, unit, r, pv.techs);
-    const btn = Object.assign(document.createElement("button"), { type: "button", className: "primary",
-      textContent: `Utvinn ${(resourceInfo(r)?.name ?? r).toLowerCase()}`, disabled: !!problem });
+    const btn = symBtn(improveIcon(r), `Utvinn ${(resourceInfo(r)?.name ?? r).toLowerCase()}`, !!problem);
     btn.addEventListener("click", () => {
       if (!actions || replaying || walking) return;
       btn.disabled = true;
-      btn.textContent = "Börjar…";
+      btn.classList.add("busy");
       actions.onImprove(unit.id, r);
     });
     out.push(withInfo(btn, problem ?? `Tar ${IMPROVE_ROUNDS} rundor; sedan är arbetaren förbrukad och boningen har ${amountText(pv, r)} av resursen så länge resursen utvinns.`));
@@ -1955,13 +1969,13 @@ function foundCityControls(unit) {
   const here = problem ?? `En boning här samlar ${y.food} mat och ${num(y.production)} produktion per runda` + (hasFreshWater(pv.map, tileIndex(unit.q, unit.r)) ? " · färskvatten" : "")
     // byråkratin (regelversion 56)
     + (rulesAtLeast(pv, BUREAUCRACY_RULES) && pv.cities.some(c => c.owner === unit.owner) ? `. Tills den är sammanknuten med ditt säte med ${rulesAtLeast(pv, HARBOR_LINK_RULES) ? "väg, flod eller hamnar" : "väg eller flod"} får alla dina boningar −${BUREAUCRACY} mat, −${bureaucracyPer(pv.rulesVersion ?? 1)} produktion och −${bureaucracyPer(pv.rulesVersion ?? 1)} forskning.` : "");
-  const btn = Object.assign(document.createElement("button"), { type: "button", className: "primary", textContent: "Anlägg boning", disabled: !!problem });
+  const btn = symBtn("boning", "Anlägg boning", !!problem);
   btn.addEventListener("click", () => {
     if (!actions || replaying || walking) return;
     const go = () => {
       if (!actions || replaying || walking) return;
       btn.disabled = true;
-      btn.textContent = "Anlägger…";
+      btn.classList.add("busy");
       foundingAt = tileIndex(unit.q, unit.r);
       actions.onFoundCity(unit.id);
     };

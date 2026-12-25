@@ -135,6 +135,12 @@ try {
         document.querySelectorAll("#cityWindow .cw-tabs button")[2].click();
         document.querySelector("#cityWindow .cw-unit").click();
         must($("cityWindow").hidden && !$("cityMin").hidden && !$("unitPanel").hidden, "fönstret minimerades inte när enheten visades");
+        // enhetens knappar har symboler i stället för text (Gustafs önskemål 2026-12-25), och infosymbolens ruta säger vad knappen gör
+        const syms = [...document.querySelectorAll("#unitPanel .act button.sym")];
+        must(syms.length && syms.every(b => b.querySelector("svg") && !b.textContent && b.title), `knappar utan symbol eller namn (${syms.length})`);
+        syms[0].nextElementSibling.click();
+        must(!$("infoPop").hidden && $("infoPop").querySelector(".infotitle").textContent === syms[0].title, "rutan säger inte vad knappen gör");
+        syms[0].nextElementSibling.click();
         document.querySelector("#cityMin .cw-min").click();
         must(!$("cityWindow").hidden && $("cityMin").hidden && document.querySelector("#cityWindow .cw-unit"), "raden öppnade inte fönstret igen");
         document.querySelector("#cityWindow .cw-min").click();
