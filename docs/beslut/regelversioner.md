@@ -1,7 +1,7 @@
 # Regelversionerna 1–111 (historik)
 
 Koden för version 1–110 togs bort 2026-12-25 (v0.910, Gustafs beslut): alla pågående spel låg på 111, som är grunden. Ett spel på en äldre version går inte
-längre att spela eller lyfta. Nya versioner (112 och framåt) skrivs i kommentaren vid `RULES_VERSION` i src/shared/game.js. Namnen på konstanter och fält nedan
+längre att spela eller lyfta. Nya versioner (112 och framåt) skrivs i kommentaren vid `RULES_VERSION` i src/shared/rules.js. Namnen på konstanter och fält nedan
 kan vara borttagna ur koden.
 
 ```text

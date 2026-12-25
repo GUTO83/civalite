@@ -12,10 +12,15 @@ Läs bara det här avsnittet; resten av filen är historik, sök i den (grep) vi
    Jämfört med koden före: de tre spelen, datorspelade partier och slumpade drag gav samma resultat, och fönstren samma texter. Enda skillnaden: galärens anfall (strid.md).
 2. Klart i v0.911: enheterna ligger i src/shared/units.js med förmågorna som fält (strid.md, tests/enheter.mjs). Inga ändrade regler, samma jämförelse som i steg 1. Kvar med
    fasta typer: figurerna i models.js och looks.js (steg 4) och de längre texterna i unitinfo.js (`ABILITIES`; en enhet utan egen text får en allmän).
-3. Nästa, inte påbörjat: dela upp game.js i moduler (boningar, handel, arbetare, forskning, relationer, förflyttning) och slå ihop koden som förstör broar, fästningar och hamnar.
+3. Klart i v0.912: game.js är delad i 26 moduler med listan i game.js (vad varje modul gör, från grunden och uppåt). Inga cirklar, vaktas av tests/moduler.mjs.
+   Broar, fästningar och hamnar förstörs med samma kod: en rad per slag i `RAZABLE` (raze.js), `destroyProblem` och `destroyStructure` med slaget sist; knapparna i
+   `destroyControls` (gameview.js). Inga ändrade regler: 306 av 316 funktioner är ordagrant som förut, och resten gav samma svar som den gamla koden i fyra
+   datorspelade partier och 2 400 slumpade lägen. Enda skillnaden: knappen "Förstör fästningen" syns nu även när enheten bara har extrasteget kvar tack vare en
+   egen boning intill (servern tillät det redan). Inte prövat i ett riktigt spel.
 4. De största funktionerna i grafiken (`buildTerrain`, `renderCityWindow`): först när vi ändå ändrar där.
 - Hopliten har kvar 7 i styrka: Gustaf tänkte på 6 men ångrade sig, eftersom den då blir lika stark som andras spjutmän med koppar.
-- `deno check` ger ett typfel om `third` i `applyDiplomacy` (index.ts); det fanns före städningen och stör inte driften.
+- Erbjudet, obesvarat: dela upp `endTurn` (turn.js, cirka 270 rader i en funktion) i namngivna steg.
+- `deno check` (går att köra med `npx -y deno check …`) ger ett typfel om `third` i `applyDiplomacy` (index.ts); det fanns före städningen och stör inte driften.
 
 **Förra chatten** (v0.903–0.909, 2026-12-25)
 - Knapparna i enhetens ruta har symboler i stället för text (v0.907, granssnitt.md; `symBtn` i gameview.js, symbolerna i actionicons.js). Gustaf testar förslag C (färgade på
@@ -57,7 +62,7 @@ Läs bara det här avsnittet; resten av filen är historik, sök i den (grep) vi
 
 **Tidigare** (v0.875–0.883, 2026-12-25)
 - Rykte: titlar i dialogen med en civilisation, rubrik och ruta med en infosymbol per titel; det egna med ett tryck på den egna symbolen. Första titeln Förrädare (anfall mot
-  en allierads enhet). Inga varningar om rykte. Fler titlar läggs i `REPUTATIONS` och `REPUTATION_WHY` i game.js (spel.md). Erbjudet, obesvarat: Svikare (hedrade inte en
+  en allierads enhet). Inga varningar om rykte. Fler titlar läggs i `REPUTATIONS` och `REPUTATION_WHY` i relations.js (spel.md). Erbjudet, obesvarat: Svikare (hedrade inte en
   allians), Fredsmäklare, Erövrare, och att bli av med en titel efter ett antal rundor.
 - Regelversion 103: Beridet bågskytte kräver Mönstring, Pakter kräver Skrift; trädet visar ingen linje från Bronssmide när teknologin har ett annat krav i eran (forskning.md).
   Allianser kommer därför senare: forskningssimuleringen är inte gjord om.
@@ -84,7 +89,7 @@ och om väntan efter "Avsluta runda" känns kort. Kvar, börja med steg 2 när h
 
 **Ännu tidigare** (v0.839–0.855, 2026-12-24; detaljer i docs/beslut/granssnitt.md, boningar.md, grafik.md och spel.md)
 - Jordgloben (globewindow.js) har tre lägen: Världen | Sammanknytning | Handel, från första boningen. Boningarna är flaggbrickor som diplomatiknapparna (`cityCoins`), vattnet sexkanter.
-  Sammanknytning: linjer längs den verkliga vägen till sätet (`homeRoutes` i game.js), röd etikett utan förbindelse. Handel: en linje per handel med resursen och en svart pil (trades.js).
+  Sammanknytning: linjer längs den verkliga vägen till sätet (`homeRoutes` i connections.js), röd etikett utan förbindelse. Handel: en linje per handel med resursen och en svart pil (trades.js).
   Första trycket på en egen boning får dess linjer att lysa (`pickCity`), nästa öppnar fönstret. Hamnar och broar syns i de två lägena (`linkWorks`).
 - Handelsknappen på spelplanen och den gamla handelsöversikten (tradewindow.js) är borttagna.
 - Klotet följer fingret mjukt och snurrar vidare bara efter ett svep. Hamnar och broar slås ihop till en form (`bake`): många små delar gav 289 ritanrop per bild och hackade.

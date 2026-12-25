@@ -199,7 +199,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs rättelse 2026-12-19 (v0.592): hammaren i redskapsbodens symbol är svart, inte orange.
 - Gustafs önskemål 2026-12-19 (v0.595): Samla mat har samma symbol som mat i boningens fönster (gult ax), förut en droppe.
 - Gustafs önskemål 2026-12-19 (v0.596): krigarens symbol i produktionen är klubban figuren håller i (knölig, tjockare uppåt) i stenåldern
-  och svärdet från tidiga antiken (`iconAncient`, `buildIcon` i game.js; boningens ägares era avgör).
+  och svärdet från tidiga antiken (`iconAncient`, `buildIcon` i buildings.js; boningens ägares era avgör).
 - Gustafs önskemål 2026-12-19 (v0.597): rutinfons rubrik säger om det finns en väg: "Skog med väg · Trä, Vilt"; där vägen korsar en flod
   "Fält med flod och bro".
 - Gustafs beslut 2026-12-19 (v0.616): från och med tidiga antiken heter boningar städer i allt spelaren läser (hemboning → hemstad);
@@ -212,7 +212,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Fel rättat 2026-12-19 (v0.620): öppnades ett spel precis när en ny version lagts upp blandades gamla och nya filer ("Importing binding
   name … is not found"). Nu jämförs versionen när spelvyn hämtas, och sidan laddas om av sig själv (`loadMatching` i update.js, högst en gång per minut).
 - Gustafs önskemål 2026-12-19 (v0.637): texter till spelaren säger vilken enhet det är ("krigaren", "spjutmannen") i stället för "figuren" (`theUnit`,
-  `theUnitCap` i game.js); flera sorter: "stridande enheter", "civila enheter". Vakt: tests/enhetsnamn.mjs.
+  `theUnitCap` i unitnames.js); flera sorter: "stridande enheter", "civila enheter". Vakt: tests/enhetsnamn.mjs.
 - Fel rättat 2026-12-19 (v0.643): spelet kunde inte laddas ("shown.grid.index") när mat och produktion visades på rutorna och ett spel med
   regelversion 57+ var det första som öppnades. `showGame` sätter nu `shown.grid` samtidigt som kartan, före `drawYields`.
 - Gustafs beslut 2026-12-19 (v0.644): `tests/oppna-spel.mjs` (i kor-alla.sh) öppnar spel i huvudlös Chrome före varje sjösättning, utan
@@ -316,7 +316,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   rundan" till vänster om jordgloben, och andelen utforskat under rubriken. Huvudkartan ritas inte under tiden (`setPaused`).
 - Sammanknytning på jordgloben (Gustafs önskemål och val efter provbild 2026-12-24, v0.839): knapparna Världen | Sammanknytning längst ned (`gw-modes`, bara med fler än en egen
   boning; börjar alltid i Världen, "Norr uppåt" ligger ovanför). I Sammanknytning döljs alla enheter, och en streckad linje går från varje egen boning längs den verkliga, kortaste vägen till
-  sätet (väg, flod, båtleden mellan hamnar: `homeRoutes` i game.js, samma regler som `connectedTiles`). Boningar som delar väg delar linje, strecken rör sig mot sätet. Sätet har en stjärna,
+  sätet (väg, flod, båtleden mellan hamnar: `homeRoutes` i connections.js, samma regler som `connectedTiles`). Boningar som delar väg delar linje, strecken rör sig mot sätet. Sätet har en stjärna,
   boningar utan förbindelse röd etikett och ingen linje. Går vägen genom outforskat ritas den biten rak. Raka linjer valdes bort. Strecken ritas i 30 bilder/s utan att skuggorna räknas om.
 - Handel på jordgloben (Gustafs önskemål och val efter provbild 2026-12-24, v0.840): tredje läget (från regelversion 94, trades.js och `tradeLinesOn`). En streckad linje per avsändare och
   mottagare längs den verkliga vägen, med pil vid mottagaren och resurserna på linjen; delar flera samma väg ligger de bredvid varandra, till höger i sin riktning. Rött: står still, blekt: på väg;

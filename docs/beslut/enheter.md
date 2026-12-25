@@ -14,7 +14,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   den hackan med dammoln (`work` i render/motions.js); andra ser det (`working` i vyn, inte vilken resurs). (Kostnad och 3 rundor är
   Claudes förslag.)
 - Vägar (Gustafs beslut): teknologin Vägbygge (12, kräver Träarbete) låter arbetare bygga väg på sin
-  ruta (serveråtgärd `build_road`, `startRoad`/`roadProblem` i game.js) på all land man kan gå på,
+  ruta (serveråtgärd `build_road`, `startRoad`/`roadProblem` i workers.js) på all land man kan gå på,
   även utanför egna gränser. Vid en flod tar vägen stopp; med Brobygge (16, kräver Vägbygge) bygger
   arbetaren en bro på flodrutan ("Bygg bro"; sparas som väg på flodrutan, `BRIDGE_NEEDED` annars),
   som räknas som väg så att vägen fortsätter på andra sidan och man korsar floden utan att stanna
@@ -37,7 +37,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   Teknologier kan ha `effect` (text om vad de låter en göra) i techs.js.
 - Utrustning (Gustafs beslut 2026-12-04, ersätter uppgradering till yxkrigare från 2026-12-03; yxkrigaren finns inte
   längre som enhetstyp): resurser ger inte nya enhetstyper som i Civilization, utan utrustning till stridande figurer
-  (`EQUIPMENT` i game.js, `equipProblem`/`equipUnit`, serveråtgärd `equip`). Flintyxa: +1 styrka, krigaren, kräver
+  (`EQUIPMENT` i equipment.js, `equipProblem`/`equipUnit`, serveråtgärd `equip`). Flintyxa: +1 styrka, krigaren, kräver
   Flintarbete och 1 flinta. Häst: +1 förflyttning, krigare och bågskytt ("alla stridande"), kräver 1 hästar och för krigaren
   Hästridning, för bågskytten Skjuta från hästryggen (`equipTech`; Gustafs beslut 2026-12-04).
   En figur kan ha båda. Figuren måste stå inom sin hembonings gräns och hemboningen ha resursen ledig; den tas i anspråk
@@ -72,7 +72,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   rutans vanliga kostnad (skog kostar för skogen) – men vägen stoppar inte (till skillnad från en flodruta utan bro), och en bro stoppar
   aldrig, inte heller upp på den utifrån. Bara steg från väg till väg kostar som ett fält och ger extrasteget.
 - Gustafs beslut 2026-12-05 (v0.177): stridande figurer och arbetare kan förstöra broar – allas, ingen relationspåverkan, bara broar
-  (inte vägar). Figuren står på bron och trycker "Förstör bron" (`destroyBridge`/`bridgeProblem`, serveråtgärd `destroy_bridge`); rutan
+  (inte vägar). Figuren står på bron och trycker "Förstör bron" (`destroyStructure`/`destroyProblem` i raze.js, serveråtgärd `destroy_bridge`); rutan
   blir en flodruta utan väg. Claudes val: tar figurens tur.
 - Gustafs beslut 2026-12-05 (v0.178, ändrar v0.177): bara stridande figurer kan förstöra broar; arbetare bygger, de river inte.
 - Gustafs önskemål 2026-12-06 (v0.209): två egna figurer av samma slag kan byta plats (man går till den andras ruta). Claudes val (godkänt av Gustaf 2026-12-07):
@@ -92,7 +92,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-07 (v0.240): att förstöra en bro tar en hel runda och avbryts om figuren anfalls (se strid.md).
 - Gustafs beslut 2026-12-09 (v0.257): enheten nybyggare heter bosättare (bara namnet; typen är fortfarande `settler`).
 - Gustafs önskemål 2026-12-09 (v0.277): arbetare vars ägare har Fiske går på kustvatten (inte hav eller sjö), 1 poäng per
-  ruta (`boatMove`/`boatTech` i terrain.js, `unitMoveCost` i game.js). På vattnet står arbetaren i en liten båt i stället för
+  ruta (`boatMove`/`boatTech` i terrain.js, `unitMoveCost` i tiles.js). På vattnet står arbetaren i en liten båt i stället för
   sockeln; båten växer fram när den går ut (models.js `setAfloat`). Fisk utvinns som vilt: arbetaren förbrukas efter
   IMPROVE_ROUNDS rundor och boningen får 1 fisk (1 mat per runda). Den utvunna fisken får en fiskebåt med ägarens flagga.
   Claudes val: andra figurer kan inte gå ut på vattnet, så en arbetare i båt kan inte tas.
@@ -112,7 +112,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   förflyttningspoäng (`skipUnit`, serveråtgärd `skip`). Claudes val: räknas inte som att enheten agerat (den läker som om den stått
   still). Inte för en upptagen enhet (v0.352, `unitBusy`): arbetar, förskansar sig eller är förskansad, förstör något eller utrustas.
 - Gustafs önskemål 2026-12-13 (v0.362): stridande figurer kan förstöra en träfästning de står på ("Förstör träfästningen",
-  `destroyFort`/`destroyFortProblem`, serveråtgärd `destroy_fort`). Som broar: allas fästningar, tar en hel runda (försvinner när
+  `destroyStructure`/`destroyProblem` i raze.js, serveråtgärd `destroy_fort`). Som broar: allas fästningar, tar en hel runda (försvinner när
   ens nästa tur börjar, avbryts om figuren anfalls eller går därifrån); trät fästningen höll blir ledigt. Nytt val, ingen ny regelversion.
 - Gustafs önskemål 2026-12-13 (v0.363): att bränna någon annans bro eller träfästning gör relationen fientlig (redan när det börjar;
   är den redan fientlig eller krig ändras inget). Varning innan, och ägaren får en ruta ("… har börjat bränna en bro/träfästning hos
@@ -145,7 +145,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-16 (v0.497): hamnen har en kaj (stenskoning och trädäck i landets höjd) längs hela kanten mot land,
   med pollare och en liten sjöbod med sadeltak; bryggan går från kajen ut mot rutans mitt. Hamnar kan förstöras som en
   träfästning: en stridande figur på hamnens ruta väljer "Förstör hamnen"; klar när dess nästa tur börjar, avbryts om den
-  anfalls, och någon annans hamn gör relationen fientlig (`destroyHarbor`, servern `destroy_harbor`, ägaren får besked).
+  anfalls, och någon annans hamn gör relationen fientlig (`destroyStructure` i raze.js, servern `destroy_harbor`, ägaren får besked).
 - Gustafs beslut 2026-12-16 (v0.498): **galär** (`galley`, `naval: true`): kräver Segling och en hamn i boningen, byggs i hamnen
   (väntar om hamnen saknas eller är upptagen), styrka 4, förflyttning 3, kostnad 40. Går bara på vatten, även hav, och kan strida
   mot det som står på vatten. Bär en enhet (`cargo: 1`): en egen enhet som går ut till galären går ombord (`unit.aboard`), det
@@ -210,10 +210,10 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   en krigare med 1 kvar inte in i York på skog). En ny boning gör sin ruta till ett fält: skog, tundra och öken försvinner, en kulle och en flod
   blir kvar (resurs, förädling, fästning, bro och lämning försvann redan). Boningar anlagda före regelversion 77 behåller sin terräng.
 - Gustafs önskemål 2026-12-22 (v0.712): finns flera vägar till samma ruta tar enheten den som lämnar mest förflyttning kvar, sedan den som
-  har extrasteget kvar, sedan den kortaste och sist den som följer vägen mest (`betterRoute` i game.js, testet `vagval.mjs`). Förut
+  har extrasteget kvar, sedan den kortaste och sist den som följer vägen mest (`betterRoute` i movement.js, testet `vagval.mjs`). Förut
   avgjorde slumpen vid lika poäng. Ingen ny regelversion (tar bort en nackdel, inga nya spärrar).
 - Gustafs önskemål 2026-12-23 (v0.806, efter spelares synpunkt att det är svårt att se vad en arbetare kan göra; efter provbild): med en egen arbetare vald på sin tur visas vita brickor
-  med resursens symbol på rutor inom tre rutor (`EXTRACT_RANGE`) där den kan utvinna något (`extractableTiles` i game.js, `extractMaterial` i gameview.js). Resursen ska vara framforskad.
+  med resursens symbol på rutor inom tre rutor (`EXTRACT_RANGE`) där den kan utvinna något (`extractableTiles` i workers.js, `extractMaterial` i gameview.js). Resursen ska vara framforskad.
   Brickan försvinner när rutan utvinns och kommer tillbaka om utvinningen förstörs, även med ruinerna kvar. Inte på arbetarens egen ruta, inom andras gränser eller där en annan
   arbetare håller på. Avståndet är fågelvägen.
 - Gustafs beslut 2026-12-25 (v0.868, regelversion 100): ny enhet Murbräcka (`ram`), kräver Belägring men ingen resurs (v0.869; i v0.868 1 trä i anspråk). Anfaller bara murar, från

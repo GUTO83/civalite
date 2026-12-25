@@ -15,7 +15,7 @@
 //                         eventuell annan resurs på rutan.
 //
 // En resurs ger ingen extra mat eller produktion på rutan. Den gör nytta först när en arbetare har
-// förädlat rutan för resursen: då har boningen 1 av resursen så länge rutan är förädlad (game.js,
+// förädlat rutan för resursen: då har boningen 1 av resursen så länge rutan är förädlad (cityresources.js,
 // cityResources). En ruta förädlas för en resurs, även om den har flera (t.ex. trä och vilt).
 //   revealedBy  teknologin som krävs för resursen: när spelaren forskat fram den syns resursen
 //   hiddenBy  teknologin som får resursen att försvinna igen för spelaren (inte syns, inte ger något, ingen utrustning)
@@ -75,7 +75,7 @@ export const RESOURCES = {
     improvement: "mine",
     look: { model: "shards", color: 0xe8e2d0 },
   },
-  // Hästar (Gustafs beslut 2026-12-04): ger stridande figurer en häst (+1 förflyttning, game.js EQUIPMENT)
+  // Hästar (Gustafs beslut 2026-12-04): ger stridande figurer en häst (+1 förflyttning, EQUIPMENT i equipment.js)
   horse: {
     name: "Hästar",
     place: { terrains: ["field", "tundra"], chance: 0.04 },

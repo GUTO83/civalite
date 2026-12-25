@@ -7,10 +7,10 @@
 // Fält per teknologi:
 //   name      namnet i spelet
 //   cost      forskning som krävs (forskningen per runda är summan av spelarens boningars
-//             storlek, gånger spelets hastighet – se game.js, researchPerRound)
+//             storlek, gånger spelets hastighet – se research.js, researchPerRound)
 //   requires  teknologier spelaren måste ha innan den kan forska på den här
 //   available false = finns men går inte att forska på än (kommer senare)
-//   fromRules   går bara att forska på i spel med minst den regelversionen (RULES_VERSION i game.js)
+//   fromRules   går bara att forska på i spel med minst den regelversionen (RULES_VERSION i rules.js)
 //   effect    vad teknologin låter spelaren göra, utöver resurser (visas i forskningsfönstret)
 //   era       vilken era teknologin hör till (ERAS nedan)
 //   icon      symbol (SVG-innehåll i en ruta 24×24, färg currentColor) som visas på forskningsknappen
@@ -49,7 +49,7 @@ export const TECHS = {
       <path d="M7 2.5v19" stroke="currentColor" stroke-width="1" opacity=".7"/>
       <path d="M3 12h17.5M20.5 12l-3.2-2.6M20.5 12l-3.2 2.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>` },   // pilbåge
   // Hästar (Gustafs beslut 2026-12-04): Hästtämjning visar hästarna och låter arbetare förädla dem;
-  // Hästridning ger krigare häst, Beridet bågskytte ger bågskyttar häst (game.js, EQUIPMENT)
+  // Hästridning ger krigare häst, Beridet bågskytte ger bågskyttar häst (equipment.js, EQUIPMENT)
   horsetaming: { era: "stone", name: "Hästtämjning", cost: 35, requires: ["hunting"],
     icon: HORSE_ICON },   // hästhuvud
   horseriding: { era: "stone", name: "Hästridning", cost: 60, requires: ["horsetaming"], effect: "häst till krigare (+1 förflyttning)",
@@ -67,7 +67,7 @@ export const TECHS = {
       <path d="M19 5l-5 .8M19 5l-.8 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
       <path d="M5 19l1-3.5M5 19l3.5-1M7.5 16.5l1-3.5M7.5 16.5l3.5-1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>` },   // pil
   // Kanotbygge (Gustafs beslut 2026-12-14): stridande enheter går på kustvatten och sjöar, inte hav
-  // (game.js, unitMoveCost). Kostnad 24: Claudes förslag.
+  // (tiles.js, unitMoveCost). Kostnad 24: Claudes förslag.
   canoebuilding: { era: "stone", name: "Kanotbygge", cost: 45, requires: ["woodworking", "fishing"],
     effect: "stridande enheter kan gå på kustvatten och sjöar",
     icon: `<path d="M2 12h20c-1.5 4-5 6-10 6S3.5 16 2 12z" fill="currentColor"/>
@@ -97,7 +97,7 @@ export const TECHS = {
     icon: `<path d="M12 2.5l6.5 7.5-3 11.5H8.5L5.5 10z" fill="currentColor"/>
       <path d="M12 2.5l-1.5 9 5 10" stroke="#000" stroke-opacity=".35" stroke-width="1.1" fill="none"/>` },   // kantig flintskärva, samma form som resursen flinta (Gustafs önskemål 2026-12-13)
   // Vägar (Gustafs beslut; kostnaderna Claudes förslag): arbetare bygger vägar, som tar stopp vid
-  // floder; med Brobygge kan de bygga en bro över floden så att vägen fortsätter (game.js, roadProblem)
+  // floder; med Brobygge kan de bygga en bro över floden så att vägen fortsätter (workers.js, roadProblem)
   roadbuilding: { era: "stone", name: "Vägbygge", cost: 24, requires: ["earlytools"], effect: "arbetare kan bygga vägar",
     icon: `<path d="M9 2.5L5 21.5M15 2.5l4 19" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
       <path d="M12 3.5v3M12 10.5v3M12 17.5v3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>` },   // väg
@@ -114,26 +114,26 @@ export const TECHS = {
     icon: `<g fill="currentColor"><rect x="2.5" y="14" width="9" height="6" rx="1"/><rect x="12.5" y="14" width="9" height="6" rx="1"/>
       <rect x="7.5" y="7" width="9" height="6" rx="1"/></g>` },   // stenblock
   // Pakter (Gustafs önskemål 2026-12-22): krävs för allianser och gemensamt krig (pactsMissing i
-  // game.js, Gustafs beslut 2026-12-24); förut ingen effekt. Kräver bara Bronssmide (ERA_GATE).
+  // relations.js, Gustafs beslut 2026-12-24); förut ingen effekt. Kräver bara Bronssmide (ERA_GATE).
   // Kostnad 40: Claudes förslag, som Stenhuggning.
   pacts: { era: "ancient", name: "Pakter", cost: 90, requires: ["writing"], effect: "allianser och krig tillsammans med en annan spelare",
     icon: `<g fill="currentColor"><path d="M1.5 7l4.2-1.6 1.6 8L3 15z"/><path d="M22.5 7l-4.2-1.6-1.6 8L21 15z"/>
       <path d="M7 7.2l4-1.2 6 1.2.2 6-5.2 5.3c-.8.8-1.8.6-2.4-.1l-3.4-4.6z"/></g>
       <path d="M12.2 7.2L8.8 10.6c.9 1.3 2.5 1 3.4 0l1-.9 4 4M12 18.2l-2-2.2M14 16.2l-2.2-2.4" fill="none" stroke="rgba(17,27,38,.85)" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>` },   // handslag (Gustafs val 2026-12-22)
-  // Mönstring (Gustafs önskemål 2026-12-22): ger byggnaden Barack (game.js); förut ingen effekt. Kräver bara Bronssmide
+  // Mönstring (Gustafs önskemål 2026-12-22): ger byggnaden Barack (buildings.js); förut ingen effekt. Kräver bara Bronssmide
   // (ERA_GATE). Kostnad 40: Claudes förslag, som Pakter.
   muster: { era: "ancient", name: "Mönstring", cost: 90, requires: [],
     icon: `<path d="M12 2v20.5M4 5h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
       <path d="M5.5 6v11l3.25-2.5L12 17l3.25-2.5L18.5 17V6z" fill="currentColor"/>
       <path d="M12 7.8l1 2.1 2.3.3-1.7 1.6.4 2.3-2-1.1-2 1.1.4-2.3-1.7-1.6 2.3-.3z" fill="rgba(17,27,38,.85)"/>` },   // fälttecken (Gustafs val 2026-12-22)
-  // Skrift (Gustafs beslut 2026-12-25): ger byggnaden Bibliotek (game.js). Kräver bara Bronssmide (ERA_GATE). Kostnad 90 som
+  // Skrift (Gustafs beslut 2026-12-25): ger byggnaden Bibliotek (buildings.js). Kräver bara Bronssmide (ERA_GATE). Kostnad 90 som
   // Pakter och Mönstring. Symbol: fjäderpenna (Gustafs val 2026-12-25)
   writing: { era: "ancient", name: "Skrift", cost: 90, requires: [],
     icon: `<path d="M21.500 2C12 2.300 6.500 7.500 5 16l2.600 1.300C15.500 16.500 20.500 11 21.500 2z" fill="currentColor"/><path d="M17.500 6C12.500 8.700 8.500 12.700 6 18" fill="none" stroke="rgba(17,27,38,.85)" stroke-width="1.200" stroke-linecap="round"/>
       <path d="M6.300 15.800L3 22" stroke="currentColor" stroke-width="1.900" stroke-linecap="round"/><path d="M9 21.500h12" stroke="currentColor" stroke-width="1.800" stroke-linecap="round"/>` },
   // Belägring (Gustafs önskemål 2026-12-22): kräver Stenhuggning. Ingen effekt än; kostnad 48: Claudes förslag, som Segling.
   // Symbol: murbräcka (Gustafs val 2026-12-22)
-  siege: { era: "ancient", name: "Belägring", cost: 120, requires: ["masonry"],   // ger Murbräckan (game.js)
+  siege: { era: "ancient", name: "Belägring", cost: 120, requires: ["masonry"],   // ger Murbräckan (units.js)
     icon: `<path d="M12 2.500L21.500 9H2.500z" fill="currentColor"/><path d="M5.500 9v9M18.500 9v9" stroke="currentColor" stroke-width="1.700"/><path d="M9 9v4M15 9v4" stroke="currentColor" stroke-width="1"/><path d="M4.500 13.700H21" stroke="currentColor" stroke-width="2.800"/><path d="M5 11.700v4L.8 14.900v-2.400z" fill="currentColor"/><path d="M3.500 18h17" stroke="currentColor" stroke-width="1.800" stroke-linecap="round"/><circle cx="7" cy="20.2" r="2.4" fill="currentColor"/><circle cx="7" cy="20.2" r="0.77" fill="rgba(17,27,38,.85)"/><circle cx="17" cy="20.2" r="2.4" fill="currentColor"/><circle cx="17" cy="20.2" r="0.77" fill="rgba(17,27,38,.85)"/>` },
   // Järnsmide (Gustafs önskemål 2026-12-22): inträdet i sena antiken – järnåldern, som Bronssmide i tidiga antiken.
   // Går att forska på när man har 80 % av tidiga antiken. Ingen effekt än; kostnad 60: Claudes förslag (mer än bronsålderns dyraste).

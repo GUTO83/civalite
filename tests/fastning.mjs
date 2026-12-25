@@ -2,7 +2,7 @@
 // hemboning (tas i anspråk när bygget börjar), tar 3 rundor och förbrukar arbetaren. Vägar går igenom den.
 import { createGame } from "./hjalp-tra.mjs";   // med Träarbete från start
 import { foundCity, startFort, fortProblem, endTurn, cityResourceBalance, cityTerritory, playerView,
-  startRoad, FORT_ROUNDS, startImprove, replayFor, hasRiver, cancelWork, destroyFort, destroyFortProblem, relationBetween } from "../src/shared/game.js";
+  startRoad, FORT_ROUNDS, startImprove, replayFor, hasRiver, cancelWork, destroyStructure, destroyProblem, relationBetween } from "../src/shared/game.js";
 import { combatStrength } from "../src/shared/combat.js";
 import { gridOf } from "../src/shared/grid.js";
 const KNOWN = ["earlytools", "woodworking"];   // teknologierna i proven: med Träarbete syns trä
@@ -69,22 +69,22 @@ for (let g = 0; g < 30 && games < 12; g++) {
   const enemy = st0.units.find(u => u.owner === 1 && u.type === "warrior");
   const i = grid.index(enemy.q, enemy.r);
   const st = { ...st0, currentSeat: 1, forts: { [i]: { owner: 0, city: 99 } } };
-  ok(destroyFortProblem(st, enemy) === null, "kan inte förstöra träfästningen");
+  ok(destroyProblem(st, enemy, "fort") === null, "kan inte förstöra träfästningen");
   const settler = st0.units.find(u => u.owner === 1 && u.type === "settler");
-  ok(destroyFortProblem({ ...st, forts: { [grid.index(settler.q, settler.r)]: { owner: 0 } } }, settler) !== null, "civil fick förstöra");
+  ok(destroyProblem({ ...st, forts: { [grid.index(settler.q, settler.r)]: { owner: 0 } } }, settler, "fort") !== null, "civil fick förstöra");
   // någon annans träfästning (Gustafs önskemål 2026-12-13): fientlig redan när det börjar, ägaren får en ruta
-  const sr = destroyFort({ ...st, met: [[1], [0]] }, 1, enemy.id);
+  const sr = destroyStructure({ ...st, met: [[1], [0]] }, 1, enemy.id, "fort");
   ok(relationBetween(sr.state, 0, 1) === "hostile", "någon annans träfästning: inte fientlig");
-  ok(relationBetween(destroyFort({ ...st, relations: { "0-1": "war" } }, 1, enemy.id).state, 0, 1) === "war", "krig förblev inte krig");
+  ok(relationBetween(destroyStructure({ ...st, relations: { "0-1": "war" } }, 1, enemy.id, "fort").state, 0, 1) === "war", "krig förblev inte krig");
   ok(replayFor([{ id: 1, seat: 1, type: "raze", payload: sr.event.payload }], 0).some(e => e.type === "razing" && e.kind === "fort"), "ägaren fick ingen ruta");
-  const started = destroyFort(st, 1, enemy.id).state;
+  const started = destroyStructure(st, 1, enemy.id, "fort").state;
   ok(started.forts[i] && started.units.find(u => u.id === enemy.id).raze?.kind === "fort", "började inte förstöra");
-  expectError(() => destroyFort({ ...started, units: started.units.map(u => (u.id === enemy.id ? { ...u, mp: 2 } : u)) }, 1, enemy.id), "förstör redan");
+  expectError(() => destroyStructure({ ...started, units: started.units.map(u => (u.id === enemy.id ? { ...u, mp: 2 } : u)) }, 1, enemy.id, "fort"), "förstör redan");
   const done = endTurn(endTurn(started, 1).state, 0).state;
   ok(done.forts[i] == null && !done.units.find(u => u.id === enemy.id).raze, "träfästningen försvann inte när turen började");
   // lämningen syns kvar utan egenskaper, och försvinner när en ny fästning står klar (Gustafs önskemål 2026-12-19)
   ok(done.wrecks?.[i]?.fort === "wood" && playerView(done, 1).map.wrecks[i]?.fort === "wood" && playerView(done, 1).map.forts[i] == null, "ingen lämning");
-  const doneStone = endTurn(endTurn(destroyFort({ ...st, forts: { [i]: { owner: 0, city: 99, kind: "stone" } } }, 1, enemy.id).state, 1).state, 0).state;
+  const doneStone = endTurn(endTurn(destroyStructure({ ...st, forts: { [i]: { owner: 0, city: 99, kind: "stone" } } }, 1, enemy.id, "fort").state, 1).state, 0).state;
   ok(doneStone.wrecks?.[i]?.fort === "stone", "lämningen är inte av sten");
   const worker = { id: 901, owner: 1, type: "worker", q: enemy.q, r: enemy.r, mp: 0, work: { tile: i, fort: true, left: 1, city: 99 } };
   const rebuilt = endTurn(endTurn({ ...done, units: [...done.units, worker] }, 1).state, 0).state;

@@ -10,7 +10,7 @@
 //   cost            produktion det kostar att bygga enheten i en boning
 //   requires        teknologin som behövs för att bygga den
 //   needs           resurs som enheten kräver 1 av (tas i anspråk när den är klar, se cityResourceBalance)
-//   rules           finns bara i spel med minst den regelversionen (RULES_VERSION i game.js)
+//   rules           finns bara i spel med minst den regelversionen (RULES_VERSION i rules.js)
 //   civilian        civil: kan dela ruta med en militär enhet
 //   maxHp, strength hälsa och styrka i strid (bara enheter som kan strida)
 //   ancientStrength styrka till när ägaren är i tidiga antiken eller senare (inte skotten)

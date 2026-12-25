@@ -8,6 +8,8 @@ Struktur, terräng, driftsättning i detalj och nästa steg: README.md (läs bar
 - Server: Supabase-projektet `civalite` (ref `pmyzfnsfdtaeftpbchpc`), Edge Function `game`. Tabellerna
   är låsta (RLS utan policies); bara funktionen läser och skriver. Varje enhet loggar in anonymt och kopplas
   till ett spelarkonto (spelarnamn + fyrsiffrig kod, tabellerna accounts och account_sessions).
+- Reglerna är delade i moduler (v0.912): listan i src/shared/game.js säger vad som ligger var. En modul använder bara dem som står före den i listan
+  (tests/moduler.mjs); servern, webbläsaren och testerna hämtar allt från game.js. Filerna måste ligga direkt i src/shared/ för att komma med till servern.
 - Servern bestämmer allt och skickar bara spelarens vy; reglerna i `src/shared/` är samma kod på
   servern och i webbläsaren; grafiken i `src/client/render/`.
 
@@ -33,7 +35,7 @@ Struktur, terräng, driftsättning i detalj och nästa steg: README.md (läs bar
 - Grafik (Gustafs beslut 2026-12-22): visa alltid ett bildförslag och vänta på hans ja innan en ändring i grafiken läggs på main,
   även små ändringar. Gäller före regeln om sjösättning utan att fråga.
 - Regelversion (Gustafs beslut 2026-12-09): allt går till main, även regeländringar, men en regeländring som
-  skulle störa pågående spel gäller bara spel med ny regelversion. Koden för version 1–110 är borttagen (v0.910); 111 är grunden. Höj `RULES_VERSION` i src/shared/game.js
+  skulle störa pågående spel gäller bara spel med ny regelversion. Koden för version 1–110 är borttagen (v0.910); 111 är grunden. Höj `RULES_VERSION` i src/shared/rules.js
   (skriv vad versionen innebär i kommentaren där) och skydda det nya med `rulesAtLeast(state, N)`; äldre spel
   behåller sin version och spelar vidare som förut. Testa båda versionerna. Ändringar som inte påverkar
   pågående spel (utseende, texter, gränssnitt, nya tabeller och serveranrop) behöver ingen ny version.

@@ -17,7 +17,10 @@ src/shared/             regler och kartgenerator – körs både i webbläsaren 
   resources.js          resurserna: vilken terräng de ligger på, hur vanliga, teknologi, utseende
   techs.js              teknologierna: namn, kostnad, vad de kräver, och vilka alla har från början
   mapgen.js             kartgenerator: former, storlekar, floder, startplatser
-  game.js               spelets tillstånd och regler: skapa/starta parti, synlighet, förflyttning, boningar, produktion, turer
+  game.js               skapar ett spel, och skickar vidare allt från reglernas moduler: listan där säger vad varje modul gör (rules.js, cities.js,
+                        trade.js, workers.js, research.js, relations.js, movement.js, raze.js, turn.js …). Hämta reglerna härifrån
+  units.js, civunits.js enheterna, och civilisationernas egna
+  combat.js, bot.js     strid, och datorspelaren
   civs.js               civilisationer (Sverige, England, Frankrike, Rom)
 src/client/             webbläsaren
   main.js               växlar mellan sidorna
@@ -100,7 +103,7 @@ ingen modell. Formerna (`look.model`) finns i `src/client/render/resources.js`: 
 Alla färger i grafiken står i `src/client/render/palette.js` (`COLORS`, grupperade: himmel och
 hav, terräng, figurer, boningar, resurser, markeringar), utom terrängtypernas och resursernas
 egna färger (`look` i `src/shared/terrain.js` och `resources.js`) och spelarnas färger
-(`PLAYER_COLORS` i `src/shared/game.js`). `SURFACES` anger hur matta eller blanka ytorna är.
+(`PLAYER_COLORS` i `src/shared/rules.js`). `SURFACES` anger hur matta eller blanka ytorna är.
 `TONE` ändrar hela spelets färgton på en gång: `saturation` (mättnad), `brightness` (ljushet)
 och `warmth` (kallare/varmare); 1, 1 och 0 betyder oförändrat. Markeringar, gränser, skyltar
 och knappar påverkas inte av `TONE`.

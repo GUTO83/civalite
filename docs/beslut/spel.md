@@ -11,7 +11,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Start: en nybyggare och en krigare (grottmänniska med klubba) per spelare.
 - Uppspelning av andras drag (det man kunde se) när ens tur börjar, med Hoppa över och
   "▶ Förra rundan".
-- Hastighet väljs i "Nytt spel" (`settings.speed`, `GAME_SPEEDS` i game.js): Långsam 0,6, Medel 1,
+- Hastighet väljs i "Nytt spel" (`settings.speed`, `GAME_SPEEDS` i rules.js): Långsam 0,6, Medel 1,
   Snabb 1,4. Bara Medel går att välja än (`available`). Faktorn multipliceras med produktionen
   (`cityYields(map, city, speedFactor(settings))`), senare även forskning m.m. Mat påverkas inte (än).
   Produktionen avrundas till en decimal. Spel utan `speed` räknas som Medel.
@@ -31,7 +31,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   turer det tar är oförändrat; texterna säger "klar när din nästa tur börjar". Test: `tests/turstart.mjs`.
 
 ## Relationer mellan civilisationer (2026-12-04)
-- Gustafs beslut 2026-12-04: fem stadier – Krig, Fientlig, Neutral, Vänlig, Allierade (`RELATIONS`, `RELATION_NAMES` i game.js).
+- Gustafs beslut 2026-12-04: fem stadier – Krig, Fientlig, Neutral, Vänlig, Allierade (`RELATIONS`, `RELATION_NAMES` i relations.js).
   Alla börjar på Neutral. Vad som flyttar mellan stadierna och vad de innebär beskriver Gustaf senare.
 - Relationen gäller ett par och är densamma åt båda hållen (`state.relations` { "a-b": stadium }, saknas = neutral; Claudes förslag).
 - Upptäckt (Claudes förslag om hur): ömsesidig – när någon av två spelare ser en enhet eller boning som tillhör den andra har
@@ -44,8 +44,8 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs beslut 2026-12-04: anfall mot en annan spelares enhet utanför dennes gränser → relationen blir Fientlig (för båda).
   Att gå in på en ruta inom en annan spelares gräns (utan lov – lov finns inte än) eller anfalla dennes enheter inom gränsen
   → Krig. Relationen blir aldrig bättre av detta (krig förblir krig); de två räknas också som upptäckta (`worsenRelation`,
-  `borderOwners` i game.js; i applyMove och applyAttack). Hur man blir vänner igen bestäms senare.
-- Gustafs beslut 2026-12-04: ingen chatt i dialogrutan, bara val som beror på relationen (`DIPLOMACY` i game.js, fylls på
+  `borderOwners` i relations.js och territory.js; i applyMove och applyAttack). Hur man blir vänner igen bestäms senare.
+- Gustafs beslut 2026-12-04: ingen chatt i dialogrutan, bara val som beror på relationen (`DIPLOMACY` i relations.js, fylls på
   över tid; `applyDiplomacy`, serveråtgärd `diplomacy`, bara på den egna turen). Neutral: "Förolämpning" → Fientlig,
   "Förklara krig" → Krig. Infosymbolen på valet säger vad relationen blir.
 - Gustafs beslut 2026-12-04: den som ett diplomatival riktas mot får en ruta när hens tur börjar ("England har förklarat krig
@@ -90,7 +90,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs beslut 2026-12-05 (v0.153): varningsruta före ett drag som försämrar relationen – en förflyttning in i en annan spelares
   gräns (→ Krig) eller ett anfall (inom den anfallnas gräns → Krig, annars → Fientlig). Texten "Varning – detta kommer innebära" och
   sedan "Krig" eller "Fientlighet" (med vem), knapparna "Ja" (fortsätt) och "Nej" (avbryt). Visas bara om relationen blir sämre än den
-  är (`moveRelationRisks`/`attackRelationRisks` i game.js, samma regler som servern; `warnRelation` i gameview.js). Vid anfall visas
+  är (`moveRelationRisks`/`attackRelationRisks` i relations.js, samma regler som servern; `warnRelation` i gameview.js). Vid anfall visas
   den när man tryckt Anfall i anfallsrutan; vid intåg i en boning före valet ta över/rasera. Med vem: Claudes tillägg.
 - Rättelse 2026-12-10 (v0.303, efter att en spelare i 7WF6 hamnade i krig utan varning): andras gränser syntes bara om boningens
   egen ruta var utforskad, men servern räknade hela gränsen. Gick man in på en gränsruta till en boning man inte sett kom ingen
@@ -105,7 +105,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs beslut 2026-12-05 (v0.168): pilen ‹ (till startsidan) under ett pågående spel frågar "Vill du ge upp eller bara ta en paus?" med
   "Ge upp", "Paus" (till startsidan som förut) och "Avbryt" (`askLeave` i gameview.js). Ge upp = samma som att förlora sin sista boning:
   ute, enheterna försvinner; boningarna blir ruiner (Claudes val). Går även utanför ens tur; är det ens tur går turen vidare. Är bara en
-  spelare kvar har hen vunnit (`resign` i game.js, serveråtgärd `resign`). De andra får rutan "X har gett upp." Den som gett upp kommer
+  spelare kvar har hen vunnit (`resign` i leaving.js, serveråtgärd `resign`). De andra får rutan "X har gett upp." Den som gett upp kommer
   till startsidan.
 - Gustafs beslut 2026-12-06: alla spel och alla anonyma inloggningar raderades. Webbläsaren loggar nu in på nytt av sig själv när servern svarar att inloggningen inte finns (401 i `call`, api.js; v0.227).
 - Gustafs beslut 2026-12-06 (v0.228): att anlägga en boning vars gräns omfattar en annan spelares förädling, eller utöka gränsen över en sådan ruta, är en fientlig handling: relationen blir fientlig (om den inte redan är sämre). Först kommer varningsrutan ("Varning – detta kommer innebära … Fientlig med …") med Ja och Nej (`foundRelationRisks`, `expandRelationRisks`, `claimedImprovementOwners`). Vid Nej vid utökning väljer man en annan ruta.
@@ -120,7 +120,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   skickas strax efter 09.00. pg_cron-jobbet `civalite-remind` anropar servern var 15:e minut med hemligheten i tabellen
   `cron_config`; skickade påminnelser i `turn_reminders`. Claudes val: påminnelsen upprepas var tredje timme så länge
   ingenting händer.
-- Gustafs beslut 2026-12-09 (v0.255): regelversion per spel (`RULES_VERSION`, `state.rulesVersion`, `rulesAtLeast` i game.js).
+- Gustafs beslut 2026-12-09 (v0.255): regelversion per spel (`RULES_VERSION`, `state.rulesVersion`, `rulesAtLeast` i rules.js).
   Ett spel får versionen när det skapas och behåller den, så att regeländringar kan läggas på main utan att störa pågående
   spel. Version 2: att förstöra en utvinning eller bro tar en runda och avbryts vid anfall; påbörjad förskansning avbryts
   vid anfall. Spel skapade före v0.255 har version 1 och spelar vidare med de gamla reglerna.
@@ -315,7 +315,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   överst. Man ser det den ser, även forskningen och vad boningarna bygger, men kan inte göra några drag. `get_game` med `watch: plats` ger vyn (`watching: true`). Claudes
   val: bara när man är ensam människa i spelet, även om andra människor har åkt ut, så att ingen kan fuska.
 - Gustafs önskemål 2026-12-25 (v0.875): rykte. Överst i dialogen med en civilisation, under namnet, står "Rykte:" med titlar i punktform (`REPUTATIONS`,
-  `state.reputation`, `addReputation` i game.js; `contacts[].reputation` i vyn). Första titeln: Förrädare, när man har anfallit en enhet som tillhör en allierad
+  `state.reputation`, `addReputation` i relations.js; `contacts[].reputation` i vyn). Första titeln: Förrädare, när man har anfallit en enhet som tillhör en allierad
   (`applyAttack`, tests/relationer.mjs). Ingen ny regelversion: ryktet påverkar inga regler och gäller även pågående spel, men bara anfall från och med v0.875.
   Claudes val: titeln är kvar resten av spelet; alla som har mött civilisationen ser den; utan titlar står "Rykte: inget än"; att anfalla en tom mur eller
   fästning, eller att först avsluta alliansen och anfalla när det har börjat gälla, ger ingen titel.

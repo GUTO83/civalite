@@ -1,7 +1,7 @@
 // Fästningar med hälsa (Gustafs beslut 2026-12-25): som pallisaden och ringmuren i en boning; en arbetare lagar dem
 import assert from "node:assert/strict";
 import { createGame, endTurn, reachableTiles, UNIT_TYPES, fortWall, wallHp, wallMax, wallStrength, startRepair, repairProblem, cancelWork, fortProblem,
-  destroyFort, playerView, attackRelationRisks, relationBetween, FORT_ROUNDS } from "../src/shared/game.js";
+  destroyStructure, playerView, attackRelationRisks, relationBetween, FORT_ROUNDS } from "../src/shared/game.js";
 import { applyAttack, attackProblem, predictWall, predictAttack, wallAt } from "../src/shared/combat.js";
 import { gridOf } from "../src/shared/grid.js";
 
@@ -73,5 +73,5 @@ for (const [kind, max] of [["wood", 10], ["stone", 20]]) {
   // någon annans fästning går inte att laga, men en nedslagen går att bränna
   assert.ok(repairProblem(s, u(8, "worker", 0, at)));
   const ruin = game({ fort: { hp: 0 } }), inside = { ...ruin, units: [{ ...ruin.units[0], q, r }] };
-  assert.equal(endTurn(endTurn(destroyFort(inside, 0, 1).state, 0).state, 1).state.forts?.[at], undefined); }
+  assert.equal(endTurn(endTurn(destroyStructure(inside, 0, 1, "fort").state, 0).state, 1).state.forts?.[at], undefined); }
 console.log("fästningshälsa ok");

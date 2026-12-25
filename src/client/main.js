@@ -426,9 +426,7 @@ async function loadGameView() {
     onRepairFort: unitId => play("repair_fort", { unitId }),
     onBuildHarbor: unitId => play("build_harbor", { unitId }),
     onRevoke: (cityId, claim) => play("revoke", { cityId, claim }),
-    onDestroyBridge: unitId => play("destroy_bridge", { unitId }),
-    onDestroyFort: unitId => play("destroy_fort", { unitId }),
-    onDestroyHarbor: unitId => play("destroy_harbor", { unitId }),
+    onDestroy: (unitId, kind) => play(`destroy_${kind}`, { unitId }),   // kind: bridge | fort | harbor
     onHarborShore: (tile, q, r) => play("harbor_shore", { tile, q, r }),
     onExpandBorder: (cityId, q, r) => play("expand_border", { cityId, q, r }),
     // ge upp (Gustafs beslut 2026-12-05): spelaren är ute, sedan startsidan

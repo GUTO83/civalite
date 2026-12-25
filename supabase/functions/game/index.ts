@@ -72,7 +72,7 @@
 
 import { createClient } from "npm:@supabase/supabase-js@2.119.1";
 import webpush from "npm:web-push@3.6.7";
-import { createGame, checkSettings, applyMove, foundCity, renameCity, setCityBuild, setCapital, startTrade, endTrade, cancelWork, disbandUnit, startImprove, startRoad, startFortify, skipUnit, pillage, startFort, startRepair, startHarbor, chooseHarborShore, destroyBridge, destroyFort, destroyHarbor, revokeClaim, equipUnit, transferUnit, applyDiplomacy, respondProposal, answerCall, chooseCapture, resign, voteKick, settleKicks, expandBorder, setResearch, endTurn, updateContacts, playerView, replayFor, REPLAY_TYPES, PLAYER_COLORS } from "../../../src/shared/game.js";
+import { createGame, checkSettings, applyMove, foundCity, renameCity, setCityBuild, setCapital, startTrade, endTrade, cancelWork, disbandUnit, startImprove, startRoad, startFortify, skipUnit, pillage, startFort, startRepair, startHarbor, chooseHarborShore, destroyStructure, revokeClaim, equipUnit, transferUnit, applyDiplomacy, respondProposal, answerCall, chooseCapture, resign, voteKick, settleKicks, expandBorder, setResearch, endTurn, updateContacts, playerView, replayFor, REPLAY_TYPES, PLAYER_COLORS } from "../../../src/shared/game.js";
 import { CIVS } from "../../../src/shared/civs.js";
 import { cleanPlayerName, DEFAULT_TEMPO, turnSeconds, gameTurnTime, playerStats, mergeSeen } from "../../../src/shared/players.js";
 import { applyAttack } from "../../../src/shared/combat.js";
@@ -832,12 +832,8 @@ const harborShoreAction = (userId: string, body: any) =>
   playAction(userId, body, (state, seat) => chooseHarborShore(state, seat, Number(body?.tile), Number(body?.q), Number(body?.r)));
 const buildRoadAction = (userId: string, body: any) =>
   playAction(userId, body, (state, seat) => startRoad(state, seat, Number(body?.unitId), body?.kind === "stone" ? "stone" : "wood"));
-const destroyBridgeAction = (userId: string, body: any) =>
-  playAction(userId, body, (state, seat) => destroyBridge(state, seat, Number(body?.unitId)));
-const destroyHarborAction = (userId: string, body: any) =>
-  playAction(userId, body, (state, seat) => destroyHarbor(state, seat, Number(body?.unitId)));
-const destroyFortAction = (userId: string, body: any) =>
-  playAction(userId, body, (state, seat) => destroyFort(state, seat, Number(body?.unitId)));
+const destroyAction = (userId: string, body: any, kind: "bridge" | "fort" | "harbor") =>
+  playAction(userId, body, (state, seat) => destroyStructure(state, seat, Number(body?.unitId), kind));
 const revokeAction = (userId: string, body: any) =>
   playAction(userId, body, (state, seat) => revokeClaim(state, seat, Number(body?.cityId), {
     kind: String(body?.claim?.kind ?? ""), unitId: Number(body?.claim?.unitId), item: String(body?.claim?.item ?? ""),
@@ -972,9 +968,9 @@ Deno.serve(async (req) => {
       case "build_harbor": return json(await buildHarborAction(userId, body));
       case "harbor_shore": return json(await harborShoreAction(userId, body));
       case "revoke": return json(await revokeAction(userId, body));
-      case "destroy_bridge": return json(await destroyBridgeAction(userId, body));
-      case "destroy_fort": return json(await destroyFortAction(userId, body));
-      case "destroy_harbor": return json(await destroyHarborAction(userId, body));
+      case "destroy_bridge": return json(await destroyAction(userId, body, "bridge"));
+      case "destroy_fort": return json(await destroyAction(userId, body, "fort"));
+      case "destroy_harbor": return json(await destroyAction(userId, body, "harbor"));
       case "equip": return json(await equipAction(userId, body));
       case "trade": return json(await tradeAction(userId, body));
       case "transfer": return json(await transferAction(userId, body));

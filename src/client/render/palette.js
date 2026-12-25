@@ -1,6 +1,6 @@
 // Spelets färger och material på ett ställe. Ändra en färg här så ändras den överallt.
 // Terrängtypernas och resursernas egna färger står i src/shared/terrain.js och resources.js
-// (look), spelarnas färger i src/shared/game.js (PLAYER_COLORS). Listor med flera färger
+// (look), spelarnas färger i src/shared/rules.js (PLAYER_COLORS). Listor med flera färger
 // betyder att varje sak slumpar en av dem, så att det inte ser likadant ut överallt.
 import * as THREE from "three";
 

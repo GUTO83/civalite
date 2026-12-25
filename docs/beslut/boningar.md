@@ -76,14 +76,14 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs beslut 2026-12-04: Vilt och Vete ger boningen +1 mat per runda för varje sådan resurs den har tillgänglig (förädlad
   ruta som hör till boningen; `cityFood` på resursens rad i resources.js, `cityYields(map, city, speed, resources)`). Ersätter att
   resurser inte ger någon mat (de ger fortfarande inget på själva rutan).
-- Gustafs beslut 2026-12-05 (v0.151): första byggnaden, Pallisad (trämur, `palisade` i `BUILDINGS` i game.js). Kräver att boningen
+- Gustafs beslut 2026-12-05 (v0.151): första byggnaden, Pallisad (trämur, `palisade` i `BUILDINGS` i buildings.js). Kräver att boningen
   har 1 ledigt trä; byggs som en enhet (`city.build`) och står sedan i `city.buildings` (en av varje), trät tas i anspråk när den
   är klar (`resourcesInUse`). Kostnad 30 produktion (Claudes förslag). Visas under Byggnader i produktionsfliken och i Översikt.
   Vad den gör (försvar) bestämmer Gustaf senare. Från v0.152 syns den som en trämur på kartan, även för andra som ser boningen
   (Claudes val: vyn skickar boningens `buildings` till alla som ser den; se grafik.md).
 - Gustafs beslut 2026-12-05 (v0.158): resursikonerna i boningsfönstret (Översikt och Resurser) går att klicka på; ett litet fönster
   (samma som infosymbolerna) förklarar vad resursen ger, t.ex. "Vete: +1 mat per runda." Texten byggs ur regeldata
-  (`resourceEffects` i game.js: mat, utrustning, enheter/byggnader som kräver resursen; annars "Ger inget än").
+  (`resourceEffects` i cityresources.js: mat, utrustning, enheter/byggnader som kräver resursen; annars "Ger inget än").
 - Gustafs beslut 2026-12-05 (v0.162): i fliken Resurser visar märket på resursikonen lediga/alla (t.ex. 0/1: täljaren är de som inte
   tagits i anspråk, nämnaren alla boningen har); texten "N i anspråk"/"alla lediga" är borttagen. Översikt visar bara antalet som förut.
 - Gustafs beslut 2026-12-05 (v0.164): i produktionslistan visas en resurs som saknas för en enhet eller byggnad bara som resursens symbol
@@ -93,14 +93,14 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   produktionen kvar. Produktionsfliken säger det i en rad. Arbetare börjar redan om från början när arbetet avbryts (de går därifrån).
 - Gustafs beslut 2026-12-05 (v0.188, ändrar ovanstående om improvedFor): en förädlad ruta inom en boningsgräns ger sin resurs till den
   boningen – även om en arbetare från en annan boning förädlat den, eller om gränsen växer över rutan efteråt. Utanför alla gränser går
-  den till boningen som förädlade den (`improvedFor`). `improvementCity` i game.js. Gäller även en annan spelares boning vars gräns
+  den till boningen som förädlade den (`improvedFor`). `improvementCity` i cityresources.js. Gäller även en annan spelares boning vars gräns
   växer över rutan (Claudes tolkning).
 - Gustafs beslut 2026-12-05 (v0.190): allokering av boningens resurser. Fliken Resurser listar under "I anspråk" det som tagit
   resurserna: utrustning på figurer, pallisaden och träfästningar, med knappen "Återkalla" (`cityClaims`/`revokeClaim`, serveråtgärd
   `revoke`). Ett återkallat anspråk räknar ned 3 av ägarens turer och håller resursen så länge (utrustningen och byggnaden fungerar
   under tiden); sedan försvinner utrustningen (figuren blir som förut: krigare med flintyxa → krigare, bågskytt med häst → bågskytt),
   pallisaden rivs eller fästningen försvinner, och resursen är ledig. Saknas resursen (rutan förlorad m.m.) räknar även byggnader och
-  fästningar ned som utrustningen gör och rivs (`settleClaims` i game.js, `city.buildingLoss`, `forts[ruta].lost`); kommer resursen
+  fästningar ned som utrustningen gör och rivs (`settleClaims` i claims.js, `city.buildingLoss`, `forts[ruta].lost`); kommer resursen
   tillbaka innan dess avbryts nedräkningen. Ett återkallande går inte att ångra (Claudes val). Översikt visar "Pallisad (rivs om N rundor)".
 - Gustafs önskemål 2026-12-06 (v0.210): byter man ett pågående bygge som har produktion frågar en ruta mitt på skärmen först ("Byta produktion i …?", att produktionen går förlorad och bygget börjar från början) med Ja och Nej.
 - Gustafs önskemål 2026-12-06 (v0.211): står en stridande figur från en spelare man är i krig med på en av boningens rutor ger rutan varken mat eller produktion (`enemyOccupied`, `blocked` i cityYields). Boningens fönster säger hur många rutor som är ockuperade. Fientlig (inte krig) och civila figurer stoppar inte.
@@ -109,7 +109,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs beslut 2026-12-06 (v0.220): varje enhet kostar sin hemboning (`unit.home`, samma ägare) 1 mat per runda (`UNIT_FOOD`, `unitUpkeep`; läggs till det invånarna äter i cityFood). Enheter utan hemboning kostar inget; startkrigaren får den första boningen som hemboning och kostar alltså också. Matens rad i boningens fönster visar "varav enheter".
 - Gustafs beslut 2026-12-06 (v0.221): säte. Spelarens första boning blir automatiskt sätet (`city.capital`), med en liten guldstjärna i
   namnskyltens övre vänstra hörn (syns för alla). Med fler än en boning kan sätet flyttas i boningens Översikt ("Gör till säte",
-  serveråtgärd `set_capital`, `setCapital` i game.js). Det tar en tur: Claudes tolkning, som förskansningen – boningen markeras och blir
+  serveråtgärd `set_capital`, `setCapital` i founding.js). Det tar en tur: Claudes tolkning, som förskansningen – boningen markeras och blir
   säte när spelarens nästa tur börjar; flytten kan ångras innan dess. Claudes val: tas eller raseras sätet (och i äldre spel utan säte)
   räknas spelarens äldsta kvarvarande boning som säte (`isCapital`). Sätet ger ännu inga fördelar.
 - Gustafs beslut 2026-12-06 (v0.222): erövras eller raseras enheternas hemboning får de sätet som ny hemboning (`captureCity`; förut blev de utan hemboning). Var det sätet som togs går de till den boning som då räknas som säte (den äldsta kvarvarande).
@@ -170,7 +170,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   "Kan flyttas hit på din tur" i grått. Länkknappar som inte går att trycka på (`.cw-link:disabled`) är grå.
 - Gustafs beslut 2026-12-15 (v0.472, regelversion 33): en boning med minst ett utvunnet trä får +1 produktion per runda, och med
   minst en utvunnen flinta +1, oavsett hur många den har och om de är i anspråk (`cityProduction` i resources.js,
-  `resourceProduction`/`cityYields` i game.js; läggs till efter spelets hastighet, som Redskapsboden). Översikten visar raden
+  `resourceProduction`/`cityYields` i cities.js; läggs till efter spelets hastighet, som Redskapsboden). Översikten visar raden
   "varav resurser: +1 från trä, +1 från flinta" under Produktion, och resursens inforuta säger det.
 - Gustafs beslut 2026-12-17 (v0.538, regelversion 45): hästar ger också +1 produktion om boningen har minst en, oavsett
   antal, som trä (`productionRules: 45` i resources.js).
@@ -178,7 +178,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   tas bort (`foundedUpkeep` ger 0 från version 35, `founder` sätts inte längre). Bosättare kan fortfarande inte överlåtas. De
   pågående spelen AA5T och PH2M lyftes från 34 till 35 (nystartade, Gustafs beslut).
 - Gustafs beslut 2026-12-16 (v0.501, regelversion 38): en utvunnen resurs ger 1 eller 2 (50 %) till boningen. Mängden är fast
-  för rutan och resursen (`resourceAmount` i game.js, räknad ur den hemliga `state.amountSalt`), så den blir densamma om
+  för rutan och resursen (`resourceAmount` i cityresources.js, räknad ur den hemliga `state.amountSalt`), så den blir densamma om
   utvinningen förstörs och görs om, byter boning eller tas av en annan spelare. Resurser som ger mat (vete, vilt, fisk, boskap)
   ger alltid 1 och 1 mat. Spelaren ser mängden först när rutan utvinns (vyns `map.amounts`, bara utvunna rutor; inforutan
   "Utvinns (trä, ger 2)"). Äldre spel: alltid 1. AA5T och PH2M lyftes från 37 till 38 samma dag (Gustafs beslut). Produktionsbonusen från trä/flinta (version 33) är oförändrad (+1 om minst en).

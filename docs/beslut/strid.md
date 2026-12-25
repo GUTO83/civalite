@@ -36,7 +36,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   båge till målet (`shoot` i animate.js, `makeArrow`, `archer` i motions.js); anfallsrutan säger
   "Skjuta?", "tar ingen skada" och bedömer skottets verkan.
 - Förskansning (Gustafs beslut): figurer som kan strida kan förskansa sig (serveråtgärd `fortify`,
-  `startFortify` i game.js). Det tar figurens tur (förflyttningen går åt) och blir klart när ägaren
+  `startFortify` i unitstate.js). Det tar figurens tur (förflyttningen går åt) och blir klart när ägaren
   avslutar turen (`unit.fortify` "pending" → "done"; Claudes tolkning av "tar en tur"). Förskansad
   figur får +`FORTIFY_BONUS` (25 %) i styrka när den försvarar sig, utöver terrängens (`defenseBonus`
   i combat.js), och en sköld i spelarens färg som svävar och vrider sig ovanför den – syns för alla
@@ -57,12 +57,12 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   görs först när boningen intagits, inte i anfallsrutan. Anfallsrutan har bara "Anfall". Faller försvararen går figuren in och
   boningen väntar på valet (`state.pendingCapture { seat, tile }`, i vyn `pendingCapture { q, r }`); en ruta "Du har intagit X!"
   med "Ta över" och "Rasera" (ingen Avbryt) visas direkt och igen tills valet är gjort. Servern tar inte emot andra drag och
-  turen kan inte avslutas förrän spelaren valt (serveråtgärd `choose_capture`, `chooseCapture` i game.js; Claudes lösning).
+  turen kan inte avslutas förrän spelaren valt (serveråtgärd `choose_capture`, `chooseCapture` i conquest.js; Claudes lösning).
   Den förra ägaren får rutan när valet är gjort. Att gå in i en tom boning frågar som förut innan figuren går.
 - Gustafs beslut 2026-12-04: enheter i andra spelares boningar kan anfallas. En boning försvarar som ett fält: ingen bonus för
   terrängen eller en flod på boningens ruta (förskansning gäller). Kommande: byggnaden pallisad (trämur) ska ge försvar.
 - Gustafs beslut 2026-12-05 (v0.161): stridande figurer kan förstöra andra spelares förädlingar. Figuren står på den förädlade rutan och
-  trycker "Förstör förädlingen" (`pillage`/`pillageProblem` i game.js, serveråtgärd `pillage`); förädlingen försvinner och ägarens
+  trycker "Förstör förädlingen" (`pillage`/`pillageProblem` i raze.js, serveråtgärd `pillage`); förädlingen försvinner och ägarens
   boning förlorar resursen. Inom ägarens gräns → Krig, annars → Fientlig (blir aldrig bättre; varningsrutan visas först om relationen
   blir sämre, `pillageRelationRisks`). Claudes val: tar figurens tur, bara andras förädlingar (inte vägar), ägaren får en ruta
   ("X har förstört en förädling (vete) hos dig!"), och vyn visar vems en förädlad ruta är (`map.improvementOwners`).
@@ -152,14 +152,14 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   60 % av fallen och 1 mindre eller 1 mer med 20 % chans vardera (`damageRolls`, `DAMAGE_SWING` i combat.js; samma i
   förhandsbeskedets sannolikheter). Förut ±1 med en tredjedel var. Version 32–33: ingen slump; 1–31: som förut.
 - Gustafs beslut 2026-12-15 (v0.488): krigare och bågskyttar får +1 styrka (bågskyttar även +1 distansstyrka) när ägaren är i
-  tidiga antiken eller senare (`eraStrength` i game.js; Bronssmide, alltså regelversion 36 och senare – ingen ny version, ingen i
+  tidiga antiken eller senare (`eraStrength` i equipment.js; Bronssmide, alltså regelversion 36 och senare – ingen ny version, ingen i
   AA5T/PH2M är där än). Syns i styrkemärket, figurens ruta och anfallsrutans Grundstyrka; vyn har allas era (`eras`).
 - Gustafs beslut 2026-12-16 (v0.493, regelversion 37): en enhet till häst (krigare eller bågskytt) får +25 % när striden står på
   fält, tundra eller öken, alltså på försvararens ruta – både när ryttaren försvarar sig där och när den anfaller (även skjuter)
   en enhet där. Floden spelar ingen roll. Raden "Till häst på öppen mark +25 %" i anfallsrutan (`horseOpen` i combat.js).
   Claudes tolkning: en boning på ett fält räknas också som fält.
 - Gustafs beslut 2026-12-16 (v0.507, regelversion 39): en figur som förskansar sig på en av ägarens boningar är förskansad direkt
-  (sköld och +25 % med en gång, `fortifiesAtOnce` i game.js). Utanför ägarens boningar som förut: klar när ägarens nästa tur börjar.
+  (sköld och +25 % med en gång, `fortifiesAtOnce` i unitstate.js). Utanför ägarens boningar som förut: klar när ägarens nästa tur börjar.
   AA5T och PH2M lyftes från 38 till 39 samma dag (Gustafs beslut).
 - Fel rättat 2026-12-17 (v0.514, sett i SHBN): anfall ut på vattnet (fiende i kanot) markerades inte i webbläsaren, eftersom anfallsrutorna räknades utan spelarens teknologier (att gå ut på vattnet kräver Kanotbygge). Nu samma värld som för förflyttningen. Servern tillät anfallet hela tiden.
 - Gustafs beslut 2026-12-17 (v0.529): sjöenheter (galären) kan inte förskansa sig (`fortifyProblem`); knappen syns inte. Ingen ny regelversion: ingen galär var förskansad.
@@ -272,7 +272,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   `type` är oförändrad. Spel före version 110: som förut.
 - **Civilisationernas egna enheter** (Gustafs beslut 2026-12-25, v0.902): en tabell, `CIV_UNITS` i src/shared/civunits.js, med en rad per enhet: civilisation, grundenhet,
   utrustning (eller ingen), regelversion, extra styrka, namn och figur. Hopliten är första raden. `ownKind` (vad enheten är nu), `ownUnitFor` (vad den kan bli), `unitName` och
-  `theUnit` i game.js tar spelet eller vyn; händelser i loggen har sorten i `kind` (`eventUnit`), så att uppspelningen visar rätt figur och namn även när enheten fallit.
+  `theUnit` i unitnames.js tar spelet eller vyn; händelser i loggen har sorten i `kind` (`eventUnit`), så att uppspelningen visar rätt figur och namn även när enheten fallit.
   Särskilda förmågor behöver egen kod, och boningens bygglista visar grundenhetens namn. Inga ändrade regler.
 - Rättat 2026-12-25 (v0.910): galärens eget anfall räknades med −50 % (avdraget för landenheter på vattnet) i själva striden, fast det togs bort i regelversion 73 och
   anfallsrutan visade full styrka. Nu stämmer striden med rutan. Gäller alla spel; inget pågående spel hade en galär. Prov: tests/kanot.mjs.

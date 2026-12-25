@@ -308,7 +308,7 @@ export function attackTargets(world, unit) {
 
 // Anfallet. Ger nytt tillstånd och en händelse (med vilka andra spelare som såg det).
 // Vid närstrid mot en annan spelares boning: faller försvararen går anfallaren in, och först då väljer
-// spelaren att ta över eller rasera den (state.pendingCapture, chooseCapture i game.js; Gustafs beslut 2026-12-04)
+// spelaren att ta över eller rasera den (state.pendingCapture, chooseCapture i conquest.js; Gustafs beslut 2026-12-04)
 // shoot: se shooterAt
 export function applyAttack(state, seat, unitId, q, r, shoot = false) {
   if (state.currentSeat !== seat) throw new Error("Det är inte din tur");

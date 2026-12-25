@@ -19,7 +19,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   (`horsearchery`, kräver Hästridning, 18, nu 36) ger bågskyttar häst. Kostnaderna är Claudes förslag. Utrustning kräver alltid sin teknologi. Flintarbete ger nu flintyxa till krigare (inte uppgradering till yxkrigare).
 - Gustafs beslut 2026-12-04: forskningsvalen slumpas. Varje gång spelaren ska välja dras `RESEARCH_CHOICES` (3) teknologier
   bland dem spelaren kan forska på (alla förutsättningar klara); finns färre visas alla. Valen står kvar tills en teknologi
-  blir klar och dras då om (`researchOffer` i game.js; beror på spelaren och antalet teknologier hen har, Claudes lösning så att
+  blir klar och dras då om (`researchOffer` i research.js; beror på spelaren och antalet teknologier hen har, Claudes lösning så att
   de inte går att slumpa om genom att ladda om). Bara de tre kan väljas (servern nekar andra); man kan byta mellan dem.
   Spelets hemliga slump `state.researchSalt` skickas inte till spelarna (äldre spel använder decoSalt). Vyn: `researchOptions`.
 - Gustafs beslut 2026-12-04: Fiske är gömd (available: false) tills fisk kan förädlas; fisken syns därför inte på kartan så länge.
@@ -48,7 +48,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   era); senare eror kostar mer. Stenhuggning kostar 40 (Claudes förslag; inga spel med regelversion 24 fanns, så ingen ny version).
 - Gustafs beslut 2026-12-14 (v0.400, regelversion 25): byggnaderna kräver teknologi: Pallisad – Träarbete (som man har från start),
   Större förråd – Jordbruk, Redskapsbod – Tidiga redskap. Tidiga redskap (`earlytools`) är en ny teknologi i stenåldern; kostnad 20
-  och krav Träarbete är Claudes förslag. `requires`/`requiresRules` på byggnaden (game.js), `buildProblem(type, techs, world)`.
+  och krav Träarbete är Claudes förslag. `requires`/`requiresRules` på byggnaden (buildings.js), `buildProblem(type, techs, world)`.
   Byggnader man inte kan bygga syns inte; forskningen visar byggnaden bland det teknologin låser upp. Äldre spel: som förut.
 - Gustafs beslut 2026-12-14 (v0.401, regelversion 25, inga spel med den versionen fanns): Tidiga redskap är teknologin man har
   från start (kostnad 0) i stället för Träarbete. Träarbete kräver Tidiga redskap och forskas fram (kostnad 12, Claudes förslag);
