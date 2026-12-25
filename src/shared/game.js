@@ -232,7 +232,9 @@ import { GAME_TEMPOS } from "./players.js";
 //      2026-12-25; version 108: bara öknen)
 //  110: hopliten: en grekisk spjutman med färdiga kopparvapen heter hoplit och har +1 i styrka till, alltså 7 mot andras 6 (civunits.js;
 //      Gustafs beslut 2026-12-25; version 109: en vanlig spjutman med koppar)
-export const RULES_VERSION = 110;
+//  111: förstörs hamnen försvinner också det arbete på skepp som ligger kvar efter ett byte (city.saved, regelversion 104) när ägarens tur
+//      börjar (withoutShipWork; Gustafs beslut 2026-12-25; version 110: bara det pågående bygget)
+export const RULES_VERSION = 111;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const UNIT_SIGHT = 2;   // pjäser från regelversion 49 (Gustafs beslut 2026-12-18); boningar ser fortfarande SIGHT
@@ -446,6 +448,11 @@ export function buildGone(world, city) {
   if (UNIT_TYPES[city.build]?.naval && cityHarbor(world, city.id) == null) return "hamnen finns inte längre";
   if (BUILDINGS[city.build] && (city.buildings ?? []).includes(city.build)) return "boningen har den redan";
   return null;
+}
+// Regelversion 111: utan hamn finns inget sparat arbete på skepp kvar i boningen
+export function withoutShipWork(world, city) {
+  if (!city.saved || !rulesAtLeast(world, 111) || cityHarbor(world, city.id) != null) return city;
+  return withSaved(city, Object.fromEntries(Object.entries(city.saved).filter(([build]) => !UNIT_TYPES[build]?.naval)));
 }
 export const buildProblem = (type, techs = [], world = null) => {
   const req = buildRequires(type, world);
@@ -3339,6 +3346,7 @@ export function endTurn(state, seat) {
       cancelled.push({ cityId: c.id, name: c.name, build: c.build, why: gone, ...(lost ? { lost: true } : {}) });
       city = { ...withoutBuildClaim(city), build: null, ...(lost ? { production: 0 } : {}) };
     }
+    city = withoutShipWork(next, city);
     // ny största storlek som ger en ruta till gränsen
     const peak = Math.max(c.peak ?? citySize(c), citySize(c));
     if (city.size > peak) {

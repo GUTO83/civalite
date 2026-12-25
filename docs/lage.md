@@ -1,6 +1,6 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-25, main på v0.903, regelversion 110. Pågående spel (UXAQ, RMNZ, WDSP) lyfta till 110 (Gustaf 2026-12-25). Tidigare: WDSP på 107 (lyft från 97 i runda 46, senast från 103 i runda 57, Gustaf 2026-12-25), RMNZ på 107 (lyft från 97 i runda 7) och UXAQ på 107 (lyft från 92 i runda 59, båda Gustaf 2026-12-25); KBDT raderat samma dag. TPQR raderat 2026-12-22 och 2FPR
+Senast: 2026-12-25, main på v0.904, regelversion 111. Pågående spel (UXAQ, RMNZ, WDSP) är på 110 (Gustaf 2026-12-25), inte lyfta till 111. Tidigare: WDSP på 107 (lyft från 97 i runda 46, senast från 103 i runda 57, Gustaf 2026-12-25), RMNZ på 107 (lyft från 97 i runda 7) och UXAQ på 107 (lyft från 92 i runda 59, båda Gustaf 2026-12-25); KBDT raderat samma dag. TPQR raderat 2026-12-22 och 2FPR
 2026-12-21 (Gustafs beslut).
 
 ## Börja här (överlämnat 2026-12-25)
@@ -29,7 +29,7 @@ Läs bara det här avsnittet; resten av filen är historik, sök i den (grep) vi
 - WDSP lyft från 103 till 107 i runda 57: bara `rulesVersion` ändrades.
 - Löpande ljus bara på knappar där det finns något att göra; inga fler knappar nu (granssnitt.md).
 - Inte sett i spelet av Claude eller kommenterat: varningsrutorna vid byte, "6 av 30" i listorna, enhetstexterna, "Mot spjutman" i anfallsrutan. Fråga hur striderna känns i WDSP.
-- Beslutat: ett bygge som avbryts för att hamnen förstörts förlorar allt, som i dag (regelversion 76, Gustaf 2026-12-25).
+- Klart: förstörs hamnen förloras allt arbete på skepp, det pågående (regelversion 76) och det sparade (regelversion 111, v0.904, boningar.md).
 - Kvar i balansen: bågskytten är svag på stenåldern (31 % mot krigare); Claude föreslog att vänta tills de har spelat. Spjutmannen vinner 93 % mot ryttare; +25 % i stället för
   +50 % mot häst ger ungefär 86 %. Murar, boningar och floder var inte med i simuleringen.
 - Simulera strid igen: kopiera src utanför repot, ställ upp två lag på en fältkarta och spela med `applyMove`, `applyAttack`, `startFortify` och `endTurn` (cirka 50 ms per slag),

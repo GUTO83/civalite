@@ -56,6 +56,13 @@ for (let seed = 1; seed < 80 && cases < 4; seed++) {
     else if (rulesVersion === 72) ok(c2.build == null && !c2.buildClaim && c2.production > 12 && note?.why === "hamnen finns inte längre" && note.build === "galley", `v72: galären avbryts ${JSON.stringify([c2.build, note])}`);
     else ok(c2.build === "galley" && !note, "v71: galären väntar");
   }
+  // regelversion 111 (Gustafs beslut 2026-12-25): även det sparade arbetet på skepp (v104) försvinner med hamnen, annat ligger kvar
+  for (const rulesVersion of [110, 111]) for (const harbor of [false, true]) {
+    const from = harbor ? { ...st, currentSeat: 1 } : rz;
+    const after = endTurn({ ...from, rulesVersion, cities: from.cities.map(c => (c.id === city.id ? { ...c, build: "warrior", production: 1, saved: { galley: 6, worker: 3 } } : c)) }, 1);
+    const c2 = after.state.cities.find(c => c.id === city.id), want = rulesVersion === 111 && !harbor ? { worker: 3 } : { galley: 6, worker: 3 };
+    ok(JSON.stringify(c2.saved) === JSON.stringify(want) && c2.build === "warrior" && c2.production > 1, `v${rulesVersion}, hamn ${harbor}: sparat arbete ${JSON.stringify(c2.saved)}`);
+  }
   { const withHarbor = endTurn({ ...st, currentSeat: 1, rulesVersion: 72, cities: st.cities.map(c => (c.id === city.id ? { ...c, build: "galley", production: 0 } : c)) }, 1).state;
     ok(withHarbor.cities.find(c => c.id === city.id).build === "galley", "v72: med hamn byggs galären vidare"); }
   const noHarbor = { ...st, harbors: {} };
