@@ -1738,7 +1738,7 @@ function equipControls(unit) {
     if (!myTurn() || !techs.includes(equipTech(g, unit.type))) continue;   // knappen syns först med teknologin
     if (!resourceVisible(e.resource, techs)) continue;   // resursen borta (flinta i tidiga antiken): ingen knapp (2026-12-17)
     const problem = equipProblem({ map: pv.map, units: pv.units, cities: pv.cities }, unit, g, techs);
-    const btn = symBtn(equipIcon(g), `Utrusta: ${e.name.toLowerCase()}`, !!problem);
+    const btn = symBtn(equipIcon(g, unit.type), `Utrusta: ${e.name.toLowerCase()}`, !!problem);
     btn.addEventListener("click", () => {
       if (!actions || replaying || walking || problem) return;
       btn.disabled = true;

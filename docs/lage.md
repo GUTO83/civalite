@@ -1,12 +1,12 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-25, main på v0.907, regelversion 111. Pågående spel (UXAQ, RMNZ, WDSP) lyfta till 111 (Gustaf 2026-12-25; inget av dem hade hamnar, så inget ändrades). Tidigare: WDSP på 107 (lyft från 97 i runda 46, senast från 103 i runda 57, Gustaf 2026-12-25), RMNZ på 107 (lyft från 97 i runda 7) och UXAQ på 107 (lyft från 92 i runda 59, båda Gustaf 2026-12-25); KBDT raderat samma dag. TPQR raderat 2026-12-22 och 2FPR
+Senast: 2026-12-25, main på v0.908, regelversion 111. Pågående spel (UXAQ, RMNZ, WDSP) lyfta till 111 (Gustaf 2026-12-25; inget av dem hade hamnar, så inget ändrades). Tidigare: WDSP på 107 (lyft från 97 i runda 46, senast från 103 i runda 57, Gustaf 2026-12-25), RMNZ på 107 (lyft från 97 i runda 7) och UXAQ på 107 (lyft från 92 i runda 59, båda Gustaf 2026-12-25); KBDT raderat samma dag. TPQR raderat 2026-12-22 och 2FPR
 2026-12-21 (Gustafs beslut).
 
 ## Börja här (överlämnat 2026-12-25)
 Läs bara det här avsnittet; resten av filen är historik, sök i den (grep) vid behov. All kod ligger på main. Inget är påbörjat eller halvfärdigt.
 
-**Symboler på enhetens knappar** (v0.907, 2026-12-25): klart, se granssnitt.md. Gustaf provar förslag C: fråga om symbolerna går att förstå utan text och om
+**Symboler på enhetens knappar** (v0.907–0.908, 2026-12-25): klart, se granssnitt.md. Gustaf provar förslag C: fråga om symbolerna går att förstå utan text och om
 knapparna syns tillräckligt mot mörkt. Bortvalt men möjligt att gå tillbaka till: A, B och D (samma symboler, andra färger).
 
 **Hopliten** (v0.901, regelversion 110, Gustaf 2026-12-25): klar, se strid.md och grafik.md, tests/hoplit.mjs. Vald efter provbild, inte kommenterad i spelet.

@@ -362,3 +362,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-25, valt efter provbild (v0.907): knapparna i enhetens ruta har färgade symboler på mörk botten med guldkant i stället för text
   (`symBtn` i gameview.js, symbolerna i actionicons.js). Infosymbolen är kvar och rutan börjar med vad knappen gör (Claudes förslag). Tryckt knapp: symbolen
   pulserar i stället för "Börjar…". "Återkalla" har kvar texten, den står i en mening. Bortvalt: mörka eller färgade symboler på guld, runda ljusa knappar.
+- Gustafs önskemål 2026-12-25, valt efter provbild (v0.908): uppgraderingarna (`equipIcon` i actionicons.js) visar det enheten får med dubbla vinklar uppåt i guld:
+  hästhuvud, svärd i koppar för krigaren, spjut och sköld i koppar för spjutmannen, flintyxa. Bortvalt: grön pil, vit pil i grön bricka.

@@ -35,11 +35,18 @@ export const ACTION_ICONS = {
   boning: SVG(`<path ${WOOD} d="M9 23H39V43H9Z"/><path ${ROOF} d="M24 4L46 25H2Z"/><path ${LINE} d="M13 20L22 11M22 23L28 13M35 23L30 15"/><path ${DARK} d="M19 43V33a5 5 0 0 1 10 0V43Z"/>`),   // Anlägg boning
   overlat: SVG(`<path ${ROOF} d="M31 12L47 27H15Z"/><path ${WOOD} d="M19 26H43V43H19Z"/><path ${DARK} d="M28 43V35h6v8Z"/><path ${ARROW} d="M3 25V14Q3 8 9 8H16"/><path ${TIP} d="M15 1L25 8L15 15Z"/>`),   // Överlåt till en annan boning
   avbryt: SVG(`<path ${CROSS} d="M10 10L38 38M38 10L10 38"/>`),   // Avbryt arbetet
-  utrusta: SVG(`<g transform="translate(0 9) scale(.82)"><path ${METAL} d="M44 3L42 13L20 35L13 28L35 6Z"/><path ${LINE} d="M39 8L18 30"/><path ${SHAFT} d="M8 25L23 40M14 34L5 43"/></g>`),   // Utrusta med vapen
 };
 const small = (r, at) => (RESOURCE_ICONS[r] ?? "").replace("<svg ", `<svg ${at} `);
 // Utvinn: resursens egen symbol med en hacka
 const PICK = `<g transform="translate(24 22.7) scale(.892) translate(-14 -14)"><g transform="translate(31 31) rotate(8)"><path ${SHAFT} d="M-10 13L6-7"/><path ${METAL} d="M-6-12Q8-13 15 4Q6-5-6-12Z"/></g></g>`;
 export const improveIcon = r => SVG(small(r, 'x="-2" y="-1" width="40" height="40"') + PICK);
-// Utrustning: svärd för kopparvapen, annars resursens symbol (häst, flinta)
-export const equipIcon = item => (item === "copper" ? ACTION_ICONS.utrusta : SVG(small(item === "flintaxe" ? "flint" : item, 'x="2" y="2" width="44" height="44"')));
+// Uppgradera en enhet: det den får, med dubbla vinklar uppåt i guld (Gustafs val 2026-12-25, efter provbild)
+const EDGE = 'stroke="#4d2410" stroke-width="1.3"', COPPER = `fill="#d98a4a" ${EDGE}`, SHINE = 'fill="none" stroke="#f8cfa0" stroke-width="1.8"', POLE = 'fill="none" stroke="#a8713c"';
+const UPGRADE = `<path fill="none" stroke="#16222e" stroke-width="8" d="M30 34L38.500 25.500L47 34M30 44L38.500 35.500L47 44"/><path fill="none" stroke="#ffd45e" stroke-width="4.200" d="M30 34L38.500 25.500L47 34M30 44L38.500 35.500L47 44"/>`;
+const GEAR = {
+  horse: `<path fill="#c08650" stroke="#3a2110" stroke-width="1.3" d="M13 3L18 9C27 11 32 19 32 30V46H12C12 39 17 35 16.500 28.500C13 29.500 11 32 8 32C4 32 1.500 29 2.500 25.500C5 20 7.500 13 11 10Z"/><path fill="#4b2b16" d="M18 9C27 11 32 19 32 32C29 33 27 31 27 28C24 28 23 25 23.500 22C20 20 18 15 16 10.500Z"/><circle cx="12.500" cy="17" r="1.700" fill="#1d120a"/><path fill="none" stroke="#e9c46a" stroke-width="1.800" d="M6 19.500L11 30M9 25L17 22"/>`,
+  sword: `<g transform="rotate(-8 16 24)"><path ${COPPER} d="M16 1L20.500 7V29H11.500V7Z"/><path ${SHINE} d="M16 7V26"/><path ${COPPER} d="M6 29H26V33.500H6Z"/><path ${POLE} stroke-width="5" d="M16 35.500V41"/><circle ${COPPER} cx="16" cy="44" r="2.800"/></g>`,   // krigare med kopparvapen
+  spear: `<path ${POLE} stroke-width="3.400" d="M22 46V12"/><path ${COPPER} d="M22 0L27 8.500L22 16L17 8.500Z"/><circle ${COPPER} cx="13" cy="31" r="11.500"/><circle cx="13" cy="31" r="8" fill="#8a4a22"/><circle ${COPPER} cx="13" cy="31" r="3.200"/>`,   // spjutman med kopparvapen: spjut och sköld
+  axe: `<path ${POLE} stroke-width="4.200" d="M11 45L21 6"/><path fill="#8d979f" stroke="#2c3238" stroke-width="1.300" d="M17 5L29 3Q33 12 27 22L14.500 17Z"/><path fill="none" stroke="#c9d1d7" stroke-width="1.300" d="M22 6L24 13L21 18"/>`,   // flintyxa
+};
+export const equipIcon = (item, type) => SVG((item === "copper" ? (type === "spearman" ? GEAR.spear : GEAR.sword) : item === "flintaxe" ? GEAR.axe : GEAR[item] ?? "") + UPGRADE);
