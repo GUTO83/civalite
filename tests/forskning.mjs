@@ -111,7 +111,7 @@ console.log({ games, learned, bad, leaks });
 // Regelversion 95 (Gustafs beslut 2026-12-23): senare teknologier dyrare, de första i stenåldern som förut
 {
   const same = ["woodworking", "hunting", "fishing", "flintknapping", "roadbuilding"];
-  for (const t of Object.keys(TECHS).filter(t => ["stone", "ancient"].includes(TECHS[t].era))) {
+  for (const t of Object.keys(TECHS).filter(t => ["stone", "ancient"].includes(TECHS[t].era) && (TECHS[t].fromRules ?? 1) <= 94)) {   // de som fanns före höjningen
     const [was, now] = [techCost(t, 94), techCost(t, 95)];
     if (same.includes(t) || t === "earlytools" ? now !== was : now < was * 1.3) { bad++; console.log("fel kostnad", t, was, now); }
     for (const r of techRequires(t, 95)) if (techCost(r, 95) > now) { bad++; console.log(`${t} är billigare än ${r}, som den kräver`); }

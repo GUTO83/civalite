@@ -49,6 +49,7 @@ export function buildingStats(type, pv, owner) {
   if (WALLS.includes(type) && rules >= WALL_RULES) { const own = { owner, buildings: [type] }; out.push(["Hälsa", wallMax(own)], ["Styrka", wallStrength(pv, own)]); }
   if (b.production) out.push(["Produktion", `+${b.production} per runda`]);
   if (b.food && rules >= CITY_FOOD_RULES) out.push(["Mat", `+${b.food} per runda`]);
+  if (b.research) out.push(["Forskning", `+${b.research} per runda`]);
   if (type === "granary") out.push(["Matförråd", `${STORE_BIG} i stället för ${STORE_MAX}`]);
   if (b.units) out.push(["Enheter", `plats för ${b.units} till`]);
   if (b.needs) out.push(["Tar i anspråk", `1 ${(resourceInfo(b.needs)?.name ?? b.needs).toLowerCase()}`]);
@@ -58,7 +59,7 @@ export function buildingStats(type, pv, owner) {
 export function buildingShort(type, pv, owner) {
   const v = Object.fromEntries(buildingStats(type, pv, owner));
   if (WALLS.includes(type)) return (pv.rulesVersion ?? 1) >= WALL_RULES ? "Försvarsbonus & hinder" : "Försvarsbonus";   // muren hindrar andra från regelversion 60
-  return [v.Produktion?.replace(" per", " produktion per"), v.Mat?.replace(" per", " mat per"), v.Matförråd ? "större matförråd" : null, v.Enheter ? "plats för en enhet till" : null].filter(Boolean).join(" & ").replace(/^[sp]/, x => x.toUpperCase());
+  return [v.Produktion?.replace(" per", " produktion per"), v.Mat?.replace(" per", " mat per"), v.Forskning?.replace(" per", " forskning per"), v.Matförråd ? "större matförråd" : null, v.Enheter ? "plats för en enhet till" : null].filter(Boolean).join(" & ").replace(/^[sp]/, x => x.toUpperCase());
 }
 export function buildingAbilities(type, rules = 1) {
   if (WALLS.includes(type)) return rules >= WALL_RULES
@@ -67,6 +68,7 @@ export function buildingAbilities(type, rules = 1) {
     : ["Skyddar boningen vid anfall."];
   if (type === "granary") return ["Boningen klarar längre perioder av brist på mat.", ...(rules >= CITY_FOOD_RULES ? ["Maten den ger hjälper boningen att växa."] : [])];
   if (type === "barracks") return ["Boningen kan hålla en enhet till, oavsett storlek.", "Kräver ingen resurs."];
+  if (type === "library") return ["Teknologierna blir klara snabbare.", "Kräver ingen resurs."];
   if (type === "toolshed") return ["Allt boningen bygger blir klart snabbare.", "Kräver ingen resurs."];
   return [];
 }

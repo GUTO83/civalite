@@ -382,6 +382,7 @@ export function renderCityWindow(root, o) {
     line("", title, `${num(science.total)} per runda`);
     line(" cw-muted", `invånare (storlek ${citySize(city)})`, `+${num(science.size)}`);
     if (science.project) line(" cw-muted", PROJECTS[city.build].name, `+${num(science.project)}`);
+    for (const b of (city.buildings ?? []).filter(b => BUILDINGS[b]?.research)) line(" cw-muted", BUILDINGS[b].name.toLowerCase(), `+${num(BUILDINGS[b].research)}`);
     if (science.bureaucracy) line(" cw-muted", "byråkrati", `−${num(science.bureaucracy)}`, "cw-lack");
     body.append(facts);
     body.append(el("div", "cw-hint", "Varje invånare ger 1 forskning per runda."));
@@ -724,6 +725,7 @@ function buildingText(b, city, o) {
   if (b === "granary") return `${info.name}: matförrådet rymmer ${STORE_BIG} i stället för ${STORE_MAX}, så att boningen klarar längre perioder av brist på mat.${(o.rulesVersion ?? 1) >= CITY_FOOD_RULES ? ` Ger också +${info.food} mat per runda.` : ""}${held}`;
   if (b === "toolshed") return `${info.name}: +${info.production} produktion per runda.${held}`;
   if (b === "barracks") return `${info.name}: boningen kan hålla ${info.units} enhet till.${held}`;
+  if (b === "library") return `${info.name}: +${info.research} forskning per runda.${held}`;
   return (info?.name ?? b) + "." + held;
 }
 

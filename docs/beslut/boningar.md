@@ -279,3 +279,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs beslut 2026-12-25 (v0.867, regelversion 99): Mönstring ger byggnaden Barack (`barracks`), och en boning med barack kan hålla en enhet
   till (`units` i BUILDINGS, `maxUnits`). En per boning, ingen resurs. Kostnad 40: Claudes förslag, som ringmuren. Symbol: hus med korsade
   svärd (Gustafs val). Äldre spel har ingen barack.
+- Gustafs beslut 2026-12-25 (v0.874, regelversion 102): Skrift ger byggnaden Bibliotek (`library`): +2 forskning per runda (`research` i BUILDINGS, `buildingResearch`),
+  oavsett boningens storlek och spelets hastighet. En per boning, ingen resurs, kostnad 40 som baracken. Byråkratin drar av som på annan forskning. Egen rad i boningens
+  flik Forskning. Symbol: hus med uppslagen bok (hans val). Prov: tests/bibliotek.mjs.

@@ -1,15 +1,19 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-25, main på v0.873, regelversion 101. Pågående spel: WDSP och RMNZ på 97 (RMNZ lyft från 92 i runda 7, Gustaf 2026-12-24), UXAQ kvar på 92 tills Gustaf säger till (2026-12-23); KBDT raderat samma dag. TPQR raderat 2026-12-22 och 2FPR
+Senast: 2026-12-25, main på v0.874, regelversion 102. Pågående spel: WDSP och RMNZ på 97 (RMNZ lyft från 92 i runda 7, Gustaf 2026-12-24), UXAQ kvar på 92 tills Gustaf säger till (2026-12-23); KBDT raderat samma dag. TPQR raderat 2026-12-22 och 2FPR
 2026-12-21 (Gustafs beslut).
 
 ## Börja här (överlämnat 2026-12-25)
 Läs bara det här avsnittet; resten av filen är historik, sök i den (grep) vid behov. All kod ligger på main. Inget är påbörjat eller halvfärdigt.
 
-**Datorspelaren** (Gustafs beslut 2026-12-25): steg 1 klart i v0.872, detaljer i docs/beslut/spel.md. Gustaf har inte provspelat än: fråga hur den spelar
+**Skrift och Bibliotek** (v0.874, regelversion 102, Gustaf 2026-12-25): klart, se forskning.md och boningar.md. Inte kommenterat i spelet. Forskningen tog slut runt runda 85
+redan före biblioteket: räkna om med det när de dolda erorna ska visas.
+
+**Datorspelaren** (pausad av Gustaf 2026-12-25; ta inte upp den självmant): steg 1 klart i v0.872, detaljer i docs/beslut/spel.md. Gustaf har inte provspelat än: fråga hur den spelar
 och om väntan efter "Avsluta runda" känns kort. Kvar, börja med steg 2 när han säger till:
 2. Försvar och diplomati: vaktar boningar, bygger murar, svarar på förslag om fred och allians. I dag slår den inte tillbaka och svarar nej på allt utom fred.
 3. Anfall: samlar trupper, väljer mål, drar sig tillbaka. Svårast, kräver mest provspel.
+- Den bygger inte bibliotek än (`wishes` i bot.js).
 - Se AI:ns karta i spelet: kugghjulet → "Visa karta: AI 1" (v0.873, bara utan andra människor i spelet).
 - Prova utan server: en slinga med `botTurn` på alla platser (`createGame({ …, bots })`), se tests/dator.mjs. I provspel 1–100 rundor: 3–5 boningar och alla teknologier runt runda 100.
 - Servern är inte prövad mot den riktiga databasen, bara mot en attrapp i minnet: följ upp det första riktiga spelet.

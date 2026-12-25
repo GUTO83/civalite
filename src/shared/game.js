@@ -213,7 +213,9 @@ import { GAME_TEMPOS } from "./players.js";
 //  101: fästningar har hälsa och styrka som murarna (träfästningen som pallisaden, stenfästningen som ringmuren), stänger ute alla andra
 //      så länge de står och kan lagas av en arbetare, som inte förbrukas (fortWall, startRepair, forts[ruta].hp/.hit; Gustafs beslut
 //      2026-12-25; version 100: bara +50 % försvar)
-export const RULES_VERSION = 101;
+//  102: ny teknologi Skrift i tidiga antiken, som ger byggnaden Bibliotek: +2 forskning per runda (BUILDINGS.library; Gustafs beslut 2026-12-25).
+//      Skrift räknas i erans 80 % (version 101: ingen Skrift)
+export const RULES_VERSION = 102;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const UNIT_SIGHT = 2;   // pjäser från regelversion 49 (Gustafs beslut 2026-12-18); boningar ser fortfarande SIGHT
@@ -322,8 +324,13 @@ export const BUILDINGS = {
   barracks: { name: "Barack", cost: 40, units: 1, rules: 99, requires: "muster",
     icon: `<path d="M1.500 10.500L12 1.500l10.500 9V22.500h-21z" fill="currentColor"/>
       <g stroke="#111b26" stroke-linecap="round" fill="none"><path d="M7.200 10.200l8.600 8.600M16.800 10.200l-8.600 8.600" stroke-width="2"/><path d="M6.900 15.700l3.200 3.200M17.100 15.700l-3.200 3.200" stroke-width="1.500"/></g>` },   // hus med korsade svärd (Gustafs val 2026-12-25)
+  // Bibliotek (Gustafs beslut 2026-12-25, regelversion 102): research forskning per runda till ägaren (inte gånger hastigheten, som redskapsbodens
+  // produktion). Kräver Skrift men ingen resurs. Kostnad 40, som baracken.
+  library: { name: "Bibliotek", cost: 40, research: 2, rules: 102, requires: "writing",
+    icon: `<path d="M1.500 10.500L12 1.500l10.500 9V22.500h-21z" fill="currentColor"/>
+      <path d="M12 11.800C10.300 10.400 7.800 10.200 5.600 10.700v8c2.200-.5 4.700-.3 6.400 1.100 1.700-1.400 4.200-1.600 6.400-1.100v-8c-2.200-.5-4.700-.3-6.400 1.100z" fill="#111b26"/><path d="M12 12v7.500" stroke="currentColor" stroke-width="1"/>` },   // hus med bok (Gustafs val 2026-12-25)
 };
-export const BUILDING_LIST = ["palisade", "stonewall", "granary", "toolshed", "barracks"];
+export const BUILDING_LIST = ["palisade", "stonewall", "granary", "toolshed", "barracks", "library"];
 // Murar runt en boning: bara en åt gången; en ny ersätter den som står (Gustafs beslut 2026-12-18)
 export const WALLS = ["palisade", "stonewall"];
 // Muren som byggnaden `build` skulle ersätta i boningen, eller null
@@ -1898,17 +1905,19 @@ export const playerResearch = (state, seat) => state.research?.[seat] ?? { tech:
 // Forskning per runda för en spelare. cities: alla boningar som syns (bara spelarens egna räknas).
 // loose: antal egna boningar utan förbindelse med sätet (looseCities); avdraget och golvet räknas per boning
 export function researchPerRound(cities, seat, speed = 1, loose = 0, rules = 1) {
-  const mine = cities.filter(c => c.owner === seat), project = c => PROJECTS[c.build]?.research ?? 0;
-  return round1(mine.reduce((sum, c) => sum + citySize(c), 0) * speed + mine.reduce((sum, c) => sum + project(c), 0)
-    - mine.reduce((sum, c) => sum + bureaucracyCost(citySize(c) * speed + project(c), loose, BUREAUCRACY_FLOOR, bureaucracyPer(rules)), 0));
+  const mine = cities.filter(c => c.owner === seat), extra = c => (PROJECTS[c.build]?.research ?? 0) + buildingResearch(c);
+  return round1(mine.reduce((sum, c) => sum + citySize(c), 0) * speed + mine.reduce((sum, c) => sum + extra(c), 0)
+    - mine.reduce((sum, c) => sum + bureaucracyCost(citySize(c) * speed + extra(c), loose, BUREAUCRACY_FLOOR, bureaucracyPer(rules)), 0));
 }
 
-// En bonings del av forskningen per runda: invånarna, projektet (Byäldste tänker) och byråkratins avdrag. Summan av alla egna
+// Forskningen boningens byggnader ger (Bibliotek, regelversion 102)
+export const buildingResearch = city => (city.buildings ?? []).reduce((sum, b) => sum + (BUILDINGS[b]?.research ?? 0), 0);
+// En bonings del av forskningen per runda: invånarna, projektet (Byäldste tänker), byggnaderna och byråkratins avdrag. Summan av alla egna
 // boningars total är researchPerRound.
 export function cityResearch(city, speed = 1, loose = 0, rules = 1) {
-  const size = round1(citySize(city) * speed), project = PROJECTS[city.build]?.research ?? 0;
-  const bureaucracy = bureaucracyCost(citySize(city) * speed + project, loose, BUREAUCRACY_FLOOR, bureaucracyPer(rules));
-  return { size, project, bureaucracy, total: round1(citySize(city) * speed + project - bureaucracy) };
+  const size = round1(citySize(city) * speed), project = PROJECTS[city.build]?.research ?? 0, buildings = buildingResearch(city);
+  const bureaucracy = bureaucracyCost(citySize(city) * speed + project + buildings, loose, BUREAUCRACY_FLOOR, bureaucracyPer(rules));
+  return { size, project, buildings, bureaucracy, total: round1(citySize(city) * speed + project + buildings - bureaucracy) };
 }
 
 // Hur många gånger spelaren ska avsluta sin tur innan teknologin är klar, eller null om aldrig
