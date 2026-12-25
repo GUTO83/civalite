@@ -58,8 +58,9 @@ const civLabel = id => {
 };
 // Platserna i ett spel, i ordning. Den som skapade spelet har plats 1.
 // mySeat: min plats (där väljer jag civilisation i en lista). onJoin: knapp på första lediga plats.
+// onAddBot: värden kan sätta en datorspelare på första lediga plats, och väljer dess civilisation (onBotCiv; Gustafs beslut 2026-12-25)
 // onKick(seat): värden kan kicka andra spelare med ett rött kryss längst till höger (Gustafs önskemål 2026-12-14)
-function seatList(game, { mySeat = null, onCiv = null, onJoin = null, onColor = null, onKick = null } = {}) {
+function seatList(game, { mySeat = null, onCiv = null, onJoin = null, onColor = null, onKick = null, onAddBot = null, onBotCiv = null } = {}) {
   const list = el("ol", { className: "seats" });
   const firstFree = [...Array(game.settings.players).keys()].find(s => !game.players.some(p => p.seat === s));
   for (let seat = 0; seat < game.settings.players; seat++) {
@@ -68,30 +69,34 @@ function seatList(game, { mySeat = null, onCiv = null, onJoin = null, onColor = 
     if (p) dot.style.background = p.color;
     const mine = p && seat === mySeat;
     // namnet från spelarkontot; ett tryck visar rutan om spelaren (Gustafs önskemål 2026-12-13)
-    const label = p ? el("button", { type: "button", className: "who", textContent: p.name, onclick: () => showPlayerInfo(game.code, seat, p.name) })
+    const label = p?.bot ? el("b", { textContent: p.name }) : p ? el("button", { type: "button", className: "who", textContent: p.name, onclick: () => showPlayerInfo(game.code, seat, p.name) })
       : el("b", { textContent: "Ledig plats" });
     const who = el("span", { className: "name" }, dot, label,
       ...(mine ? [el("small", { textContent: "du" })] : []));
     let civ;
-    if (p && seat === mySeat && onCiv) {
-      // Min plats: välj civilisation; de som andra har valt går inte att välja
+    const pick = p && (seat === mySeat ? onCiv : p.bot && onBotCiv ? id => onBotCiv(seat, id) : null);
+    if (pick) {
+      // Min plats (eller en datorspelares, för värden): välj civilisation; de som andra har valt går inte att välja
       civ = el("button", { type: "button", className: "civbtn" }, ...(p.civ ? civLabel(p.civ) : ["Välj civilisation…"]));
       civ.setAttribute("aria-haspopup", "dialog");
       civ.addEventListener("click", () => openCivPicker({ chosen: p.civ, takenBy: id => game.players.find(x => x.civ === id && x.seat !== seat)?.name ?? null,
-        onPick: id => { civ.disabled = true; civ.replaceChildren(...civLabel(id)); onCiv(id); } }));
+        onPick: id => { civ.disabled = true; civ.replaceChildren(...civLabel(id)); pick(id); } }));
     } else if (p) {
       civ = el("span", { className: p.civ ? "civ" : "civ muted" }, ...(p.civ ? civLabel(p.civ) : ["väljer civilisation…"]));
     } else if (onJoin && seat === firstFree) {
       civ = el("button", { type: "button", className: "primary", textContent: "Ta platsen" });
       civ.addEventListener("click", () => { civ.disabled = true; onJoin(); });
+    } else if (onAddBot && seat === firstFree) {
+      civ = el("button", { type: "button", textContent: "Lägg till AI" });
+      civ.addEventListener("click", () => { civ.disabled = true; onAddBot(); });
     } else {
       civ = el("span", { className: "civ muted", textContent: "" });
     }
     // ingen numrering och ingen värd-etikett: värden är alltid den överst (Gustafs beslut 2026-12-03)
     const row = el("li", { className: p ? "" : "open" }, who, civ);
     if (p && onKick && seat !== mySeat) {
-      const kick = el("button", { type: "button", className: "kick", textContent: "✕", ariaLabel: `Kicka ${p.name}`, title: `Kicka ${p.name}` });
-      kick.addEventListener("click", async () => { kick.disabled = true; await onKick(seat, p.name); kick.disabled = false; });
+      const kick = el("button", { type: "button", className: "kick", textContent: "✕", ariaLabel: `${p.bot ? "Ta bort" : "Kicka"} ${p.name}`, title: `${p.bot ? "Ta bort" : "Kicka"} ${p.name}` });
+      kick.addEventListener("click", async () => { kick.disabled = true; await onKick(seat, p.name, !!p.bot); kick.disabled = false; });
       row.classList.add("kickable");
       row.append(kick);
     }
@@ -220,8 +225,9 @@ function showLobby(game, seat, { force = false } = {}) {
     catch { copy.textContent = link; }
   });
   const allChosen = game.players.every(p => p.civ);
-  const chooseCiv = async civ => {
-    try { await call("choose_civ", { code: game.code, civ }); }
+  // seat: en datorspelares plats (värden väljer åt den), annars min egen
+  const chooseCiv = async (civ, botSeat = null) => {
+    try { await call("choose_civ", { code: game.code, civ, ...(botSeat != null ? { seat: botSeat } : {}) }); }
     catch (err) { flash(err.message); }
     showLobby.last = null;   // rita om även om inget ändrades, så att listan går att använda igen
     openGame(game.code, { quiet: true });
@@ -234,9 +240,16 @@ function showLobby(game, seat, { force = false } = {}) {
     openGame(game.code, { quiet: true });
   };
 
-  // frågan först (Gustafs beslut 2026-12-19): den kickade kan inte gå med igen
-  const kickPlayer = async (kickSeat, name) => {
-    if (!(await ask(`Kicka ${name}?`, `${name} förlorar sin plats och kan inte gå med i det här spelet igen.`, "Kicka"))) return;
+  const addBot = async () => {
+    try { await call("add_bot", { code: game.code }); }
+    catch (err) { flash(err.message); }
+    showLobby.last = null;
+    openGame(game.code, { quiet: true });
+  };
+
+  // frågan först (Gustafs beslut 2026-12-19): den kickade kan inte gå med igen; en datorspelare tas bort direkt
+  const kickPlayer = async (kickSeat, name, bot) => {
+    if (!bot && !(await ask(`Kicka ${name}?`, `${name} förlorar sin plats och kan inte gå med i det här spelet igen.`, "Kicka"))) return;
     try { await call("kick_player", { code: game.code, seat: kickSeat, name }); }
     catch (err) { flash(err.message); }
     showLobby.last = null;
@@ -246,7 +259,8 @@ function showLobby(game, seat, { force = false } = {}) {
   const kids = [
     el("h3", { textContent: "Lobby" }),
     el("div", { className: "coderow" }, el("div", { className: "code", textContent: game.code }), copy),
-    seatList(game, { mySeat: seat, onCiv: chooseCiv, onColor: chooseColor, onKick: isHost ? kickPlayer : null }),
+    seatList(game, { mySeat: seat, onCiv: civ => chooseCiv(civ), onColor: chooseColor, onKick: isHost ? kickPlayer : null,
+      onAddBot: isHost ? addBot : null, onBotCiv: isHost ? (botSeat, civ) => chooseCiv(civ, botSeat) : null }),
     ...[tempoLine(game)].filter(Boolean),
     (showLobby.notify ??= notifyControl()),   // notis när det blir ens tur (Gustafs önskemål 2026-12-08)
   ];

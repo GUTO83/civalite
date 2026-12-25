@@ -82,7 +82,9 @@ const gameOverShown = new Set();
 function announceGameOver() {
   if (!shown?.data?.view?.eliminated?.includes(shown.data.seat) || gameOverShown.has(shown.code)) return;
   gameOverShown.add(shown.code);
-  showNotice("Game over", "Du har förlorat alla dina boningar.");
+  // bara datorspelare kvar (Gustafs beslut 2026-12-25): spelet är slut, och OK tar bort det som efter en vinst
+  const ended = shown.data.game.status === "finished" && !!shown.data.view.bots?.length;
+  showNotice("Game over", "Du har förlorat alla dina boningar.", null, ended ? () => actions?.onCloseGame?.() : null);
 }
 // Kugghjulet uppe till vänster (Gustafs önskemål 2026-12-09, ersätter pilen): inställningar i en ruta med
 // "Gå till huvudmenyn", notiser av/på och "Ge upp" (bara under ett pågående spel där spelaren är kvar; frågar först).
@@ -118,7 +120,7 @@ export function openSettings() {
     menu.focus();
   };
   // kicka en spelare genom omröstning (Gustafs önskemål 2026-12-18): mer än två spelare kvar
-  const rivals = d.game.players.filter(p => p.seat !== d.seat && !d.view.eliminated?.includes(p.seat));
+  const rivals = d.game.players.filter(p => p.seat !== d.seat && !p.bot && !d.view.eliminated?.includes(p.seat));
   const canKick = canResign && rivals.length >= 2;
   const para = (text, cls = "") => { const p = Object.assign(document.createElement("p"), { className: cls, textContent: text }); p.style.margin = "0"; return p; };
   const kickList = () => {

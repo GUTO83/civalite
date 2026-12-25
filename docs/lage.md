@@ -1,24 +1,17 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-25, main på v0.871, regelversion 101. Pågående spel: WDSP och RMNZ på 97 (RMNZ lyft från 92 i runda 7, Gustaf 2026-12-24), UXAQ kvar på 92 tills Gustaf säger till (2026-12-23); KBDT raderat samma dag. TPQR raderat 2026-12-22 och 2FPR
+Senast: 2026-12-25, main på v0.872, regelversion 101. Pågående spel: WDSP och RMNZ på 97 (RMNZ lyft från 92 i runda 7, Gustaf 2026-12-24), UXAQ kvar på 92 tills Gustaf säger till (2026-12-23); KBDT raderat samma dag. TPQR raderat 2026-12-22 och 2FPR
 2026-12-21 (Gustafs beslut).
 
 ## Börja här (överlämnat 2026-12-25)
 Läs bara det här avsnittet; resten av filen är historik, sök i den (grep) vid behov. All kod ligger på main. Inget är påbörjat eller halvfärdigt.
 
-**Nästa uppgift: en datorspelare** (Gustaf sa ja 2026-12-25: "Ok vi gör så"). Ny chatt med Opus. Börja med steg 1. Inget är byggt än; ingen gammal kod finns i repot.
-Den som skapar ett spel ska kunna välja "Dator" som motståndare, och servern gör datorns tur direkt efter spelarens. Tre steg som vart och ett går att spela:
-1. Grunden: välja datorspelare när spelet skapas; den anlägger boningar, bygger, forskar, utvinner och avslutar sin tur.
-2. Försvar och diplomati: vaktar boningar, bygger murar, svarar på förslag om fred och allians.
+**Datorspelaren** (Gustafs beslut 2026-12-25): steg 1 klart i v0.872, detaljer i docs/beslut/spel.md. Gustaf har inte provspelat än: fråga hur den spelar
+och om väntan efter "Avsluta runda" känns kort. Kvar, börja med steg 2 när han säger till:
+2. Försvar och diplomati: vaktar boningar, bygger murar, svarar på förslag om fred och allians. I dag slår den inte tillbaka och svarar nej på allt utom fred.
 3. Anfall: samlar trupper, väljer mål, drar sig tillbaka. Svårast, kräver mest provspel.
-- Tekniskt förslag (Claudes, inte prövat): en ren funktion i src/shared/ (t.ex. bot.js) som får `playerView(state, seat)` och väljer drag, som sedan görs med samma regelfunktioner som spelarnas
-  (`foundCity`, `setCityBuild`, `setResearch`, `startImprove`, `applyMove`, `endTurn`). Den ska bara veta det den själv har upptäckt. Då går den att prova i Node utan server.
-- Servern: `playAction` i supabase/functions/game/index.ts gör ett drag åt en inloggad spelare. Efter `end_turn` ska datorns turer köras tills en människa står på tur, med ett tak för antal drag.
-  `updateContacts` ska köras efter varje drag, och händelserna sparas så att uppspelningen visar datorns drag.
-- Se upp: `game_players.user_id` är ett spelarkonto, så datorns plats behöver en lösning (kolla tabellens nycklar först). Notiser, turloggen (`logTurn`), kick-omröstningar, statistik och Mina spel ska
-  hoppa över datorn. `pendingCapture`, gränsrutor att välja (`expandBorder`), hamnsidan, allianskallelser och förslag måste datorn svara på, annars fastnar spelet.
-- Mät tiden för en datortur på servern, särskilt stora kartor med flera datorspelare. Väljs den bara i nya spel behövs troligen ingen ny regelversion.
-- Fråga Gustaf innan bygget: antal datorspelare per spel, namn och civilisation, svårighetsgrader (förslag: en nivå först).
+- Prova utan server: en slinga med `botTurn` på alla platser (`createGame({ …, bots })`), se tests/dator.mjs. I provspel 1–100 rundor: 3–5 boningar och alla teknologier runt runda 100.
+- Servern är inte prövad mot den riktiga databasen, bara mot en attrapp i minnet: följ upp det första riktiga spelet.
 
 **Förra chatten** (v0.870–0.871, 2026-12-25; detaljer i docs/beslut/strid.md): löpande ljus på produktionsknappen; fästningar med hälsa som arbetare kan reparera (regelversion 101).
 

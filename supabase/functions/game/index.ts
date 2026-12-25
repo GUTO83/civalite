@@ -9,6 +9,8 @@
 //   choose_civ  { code, civ }                            -> { code }   (i lobbyn, unik per spel)
 //   choose_color { code, color }                         -> { code }   (i lobbyn, en av PLAYER_COLORS, unik per spel)
 //   rename_player { code, name }                         -> { code }   (i lobbyn: spelarens namn, unikt per spel)
+//   add_bot     { code }                                 -> { code }   (i lobbyn: värden sätter en datorspelare på första lediga plats;
+//                                                                       choose_civ { code, civ, seat } byter dess civilisation, kick_player tar bort den)
 //   start_game  { code }                                 -> { code }   (bara den som skapade spelet, när alla valt civilisation;
 //                                                                       skapar världen och lottar startplatserna)
 //   move        { code, unitId, q, r }                   -> samma som get_game
@@ -73,6 +75,7 @@ import { createGame, checkSettings, applyMove, foundCity, renameCity, setCityBui
 import { CIVS } from "../../../src/shared/civs.js";
 import { cleanPlayerName, DEFAULT_TEMPO, turnSeconds, gameTurnTime, playerStats, mergeSeen } from "../../../src/shared/players.js";
 import { applyAttack } from "../../../src/shared/combat.js";
+import { playBots, gameEnded, humansLeft } from "../../../src/shared/bot.js";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -89,6 +92,20 @@ class UserError extends Error {
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
   auth: { persistSession: false, autoRefreshToken: false },
 });
+
+// Datorspelarna (Gustafs beslut 2026-12-25) har inget spelarkonto och därför ingen rad i game_players. De står i spelets inställningar,
+// settings.bots = [{ seat, name, civ, color }], och loadGame lägger dem bland spelarna med user_id null. Servern gör deras turer direkt
+// efter människans drag (playAction). De får inga notiser och syns inte i turloggen eller statistiken.
+const isBotPlayer = (p: any) => p.user_id == null;
+const withBots = (players: any[], settings: any) =>
+  [...players, ...(settings?.bots ?? []).map((b: any) => ({ ...b, user_id: null, seen: null }))].sort((a, b) => a.seat - b.seat);
+// Sparar lobbyns datorspelare; false om lobbyn ändrades samtidigt (games.version)
+async function saveBots(game: any, bots: any[]) {
+  const { data, error } = await db.from("games").update({ settings: { ...game.settings, bots }, version: game.version + 1 })
+    .eq("id", game.id).eq("status", "lobby").eq("version", game.version).select("id");
+  if (error) throw error;
+  return !!data?.length;
+}
 
 const randomU32 = () => crypto.getRandomValues(new Uint32Array(1))[0];
 
@@ -142,8 +159,8 @@ async function loadGame(codeInput: unknown) {
     .eq("code", code).order("seat", { referencedTable: "game_players" }).maybeSingle();
   if (error) throw error;
   if (!data) throw new UserError("Det finns inget spel med koden " + code, 404);
-  const { game_players: players, ...game } = data;
-  return { game, players };
+  const { game_players: people, ...game } = data;
+  return { game, players: withBots(people, game.settings) };
 }
 
 // Spelet börjar hämtas samtidigt som spelarkontot. Åtgärden tar det med takeGame, först när kontot är klart; bara en gång,
@@ -187,6 +204,7 @@ async function gameTurnTimes(game: any, players: any[]) {
   }
   const out: Record<string, any> = {};
   for (const p of players) {
+    if (isBotPlayer(p)) continue;
     const s = hit.sums.get(p.user_id) ?? { total: 0, count: 0 };
     const running = p.seat === game.current_seat && game.turn_started_at ? turnSeconds(game.settings?.tempo, Date.parse(game.turn_started_at), Date.now()) : null;
     const t = gameTurnTime(s.total, s.count, running);
@@ -203,7 +221,7 @@ const publicGame = (game: any, players: any[], times: Record<string, any> = {}) 
   turn: game.turn,
   currentSeat: game.current_seat,
   turnStartedAt: game.turn_started_at ?? null,   // när turen gick över till den som har den nu (rutan "Väntar på")
-  players: players.map(p => ({ seat: p.seat, name: p.name, color: p.color, civ: p.civ, ...(times[p.user_id] ? { turnTime: times[p.user_id] } : {}) })),
+  players: players.map(p => ({ seat: p.seat, name: p.name, color: p.color, civ: p.civ, ...(isBotPlayer(p) ? { bot: true } : {}), ...(times[p.user_id] ? { turnTime: times[p.user_id] } : {}) })),
 });
 
 async function getGameAction(userId: string, body: any) {
@@ -285,13 +303,41 @@ async function joinGameAction(userId: string, body: any, playerName: string) {
       await db.from("game_players").delete().eq("game_id", game.id).eq("user_id", userId);
       throw new UserError("Spelet har redan börjat");
     }
+    if (now?.settings?.bots?.some((b: any) => b.seat === seat)) {   // värden satte en datorspelare där samtidigt: en annan plats
+      await db.from("game_players").delete().eq("game_id", game.id).eq("user_id", userId);
+      continue;
+    }
     await db.from("game_events").insert({ game_id: game.id, turn: game.turn, seat, type: "join_game", payload: {} });
     return { code: game.code };
   }
   throw new UserError("Kunde inte gå med, försök igen");
 }
 
-// Välj civilisation i lobbyn. En civilisation kan bara tas av en spelare per spel.
+// Värden lägger till en datorspelare på första lediga plats (Gustafs beslut 2026-12-25): så många det finns plats för, med slumpad civilisation
+async function addBotAction(userId: string, body: any) {
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const { game, players } = await takeGame(body);
+    if (game.created_by !== userId) throw new UserError("Bara värden kan lägga till en AI-spelare", 403);
+    if (game.status !== "lobby") throw new UserError("Spelet har redan börjat");
+    const seat = [...Array(game.settings.players).keys()].find(s => !players.some(p => p.seat === s));
+    if (seat === undefined) throw new UserError("Spelet är fullt");
+    const free = Object.keys(CIVS).filter(c => !players.some(p => p.civ === c));
+    let n = 1;
+    while (players.some(p => p.name === `AI ${n}`)) n++;
+    const bot = { seat, name: `AI ${n}`, civ: free[randomU32() % free.length],
+      color: [PLAYER_COLORS[seat], ...PLAYER_COLORS].find(c => !players.some(p => p.color === c)) ?? PLAYER_COLORS[seat] };
+    const bots = game.settings.bots ?? [];
+    if (!(await saveBots(game, [...bots, bot]))) continue;   // lobbyn ändrades samtidigt: försök igen
+    // tog en människa platsen precis innan? Då får hen den, och datorspelaren en annan
+    const { data: taken, error } = await db.from("game_players").select("seat").eq("game_id", game.id).eq("seat", seat);
+    if (error) throw error;
+    if (taken.length) { await saveBots({ ...game, version: game.version + 1 }, bots); continue; }
+    return { code: game.code };
+  }
+  throw new UserError("Kunde inte lägga till en AI-spelare, försök igen");
+}
+
+// Välj civilisation i lobbyn (värden också åt en datorspelare: seat). En civilisation kan bara tas av en spelare per spel.
 async function chooseCivAction(userId: string, body: any) {
   const civ = String(body?.civ ?? "");
   if (!CIVS[civ as keyof typeof CIVS]) throw new UserError("Okänd civilisation");
@@ -299,6 +345,14 @@ async function chooseCivAction(userId: string, body: any) {
   const me = players.find(p => p.user_id === userId);
   if (!me) throw new UserError("Du är inte med i det här spelet", 403);
   if (game.status !== "lobby") throw new UserError("Spelet har redan börjat");
+  const target = body?.seat == null ? me : players.find(p => p.seat === Number(body.seat));
+  if (!target || (target !== me && !(isBotPlayer(target) && game.created_by === userId))) throw new UserError("Du kan inte välja civilisation åt den spelaren", 403);
+  const other = players.find(p => p.civ === civ && p !== target);
+  if (other && (isBotPlayer(target) || isBotPlayer(other))) throw new UserError(`${CIVS[civ as keyof typeof CIVS].name} är redan vald av ${other.name}`);
+  if (isBotPlayer(target)) {
+    if (!(await saveBots(game, game.settings.bots.map((b: any) => (b.seat === target.seat ? { ...b, civ } : b))))) throw new UserError("Lobbyn ändrades samtidigt, försök igen", 409);
+    return { code: game.code };
+  }
   const { error } = await db.from("game_players").update({ civ }).eq("game_id", game.id).eq("user_id", userId);
   if (error?.code === "23505") {
     const taker = players.find(p => p.civ === civ);
@@ -394,11 +448,18 @@ async function startGameAction(userId: string, body: any) {
 
   // Stäng lobbyn först, så att ingen hinner gå med under tiden; läs sedan vilka som är med
   const { data: closed, error } = await db.from("games").update({ status: "active" })
-    .eq("id", game.id).eq("status", "lobby").select("id");
+    .eq("id", game.id).eq("status", "lobby").select("id, settings");
   if (error) throw error;
   if (!closed?.length) throw new UserError("Spelet har redan börjat");
-  const { data: players, error: pErr } = await db.from("game_players").select("seat, civ, user_id").eq("game_id", game.id).order("seat");
+  const { data: people, error: pErr } = await db.from("game_players").select("seat, civ, color, user_id").eq("game_id", game.id).order("seat");
   if (pErr) throw pErr;
+  const players = withBots(people, closed[0].settings);
+  // valde en människa samma civilisation eller färg i samma ögonblick som datorspelaren fick den: datorspelaren byter
+  for (const b of players.filter(isBotPlayer)) {
+    const others = players.filter(p => p !== b);
+    if (others.some(p => p.civ === b.civ)) b.civ = Object.keys(CIVS).find(c => !others.some(p => p.civ === c));
+    if (others.some(p => p.color === b.color)) b.color = PLAYER_COLORS.find(c => !others.some(p => p.color === c)) ?? b.color;
+  }
   const count = players.length;
   const problem = count < 2 ? "Minst två spelare behövs för att starta"
     : players.some(p => !p.civ) ? "Alla spelare måste välja civilisation först" : null;
@@ -407,22 +468,36 @@ async function startGameAction(userId: string, body: any) {
     throw new UserError(problem);
   }
 
+  // Platserna numreras om utan luckor: tillståndet räknar spelarna 0, 1, 2 …, och någon kan ha lämnat en plats i mitten (kickad ur lobbyn)
+  for (const [seat, p] of players.entries()) {
+    if (p.seat === seat) continue;
+    const { error: sErr } = isBotPlayer(p) ? { error: null } : await db.from("game_players").update({ seat }).eq("game_id", game.id).eq("user_id", p.user_id);
+    if (sErr) {
+      await db.from("games").update({ status: "lobby" }).eq("id", game.id);
+      throw sErr;
+    }
+    p.seat = seat;
+  }
+
   // Skapa världen för just de här spelarna och lotta startplatserna
   let state;
   try {
-    state = createGame({ settings: { ...game.settings, players: count }, seed: randomU32(), decoSalt: randomU32(), civs: players.map(p => p.civ) });
+    const { bots: _bots, ...settings } = game.settings;
+    state = createGame({ settings: { ...settings, players: count }, seed: randomU32(), decoSalt: randomU32(), civs: players.map(p => p.civ),
+      bots: players.filter(isBotPlayer).map(p => p.seat) } as any);
   } catch (e) {
     await db.from("games").update({ status: "lobby" }).eq("id", game.id);
     throw new UserError((e as Error).message);
   }
+  const bots = players.filter(isBotPlayer).map(({ seat, name, civ, color }) => ({ seat, name, civ, color }));
   const { error: uErr } = await db.from("games").update({
-    state, settings: state.settings, turn: state.turn, current_seat: state.currentSeat,
+    state, settings: { ...state.settings, ...(bots.length ? { bots } : {}) }, turn: state.turn, current_seat: state.currentSeat,
     turn_started_at: new Date().toISOString(),   // klockan för spelets första tur börjar när spelet startar (Gustafs önskemål 2026-12-18)
   }).eq("id", game.id);
   if (uErr) throw uErr;
   await db.from("game_events").insert({ game_id: game.id, turn: state.turn, seat: null, type: "start_game", payload: { players: count } });
   // alla utom värden får en notis om att spelet har startat; den som börjar får veta det i samma notis (Gustafs önskemål 2026-12-19)
-  for (const p of players) if (p.user_id !== userId) inBackground(notifyStart(p.user_id, game.code, p.seat === state.currentSeat));
+  for (const p of players) if (p.user_id !== userId && !isBotPlayer(p)) inBackground(notifyStart(p.user_id, game.code, p.seat === state.currentSeat));
   return { code: game.code };
 }
 
@@ -518,7 +593,7 @@ function notifyIfTurnPassed(code: string, players: any[], before: number | null,
   const next = state?.currentSeat;
   if (state?.winner != null || next == null || next === before) return;
   const p = players.find(x => x.seat === next);
-  if (p && p.user_id !== actorId) inBackground(notifyTurn(p.user_id, code, state.turn));
+  if (p && p.user_id !== actorId && !isBotPlayer(p)) inBackground(notifyTurn(p.user_id, code, state.turn));
 }
 
 // Påminnelse (Gustafs önskemål 2026-12-08): den vars tur det är får en notis efter tre timmar utan aktivitet
@@ -554,7 +629,7 @@ async function remindAction(req: Request) {
     const since = Math.max(Date.parse(g.updated_at), last ? Date.parse(last) : 0);
     if (now - since < REMIND_AFTER_MS) continue;
     const p = players?.find((x: any) => x.game_id === g.id && x.seat === g.current_seat);
-    if (!p) continue;
+    if (!p) continue;   // också en datorspelare: de finns inte i game_players
     const { error: uErr } = await db.from("turn_reminders").upsert({ game_id: g.id, sent_at: new Date(now).toISOString() }, { onConflict: "game_id" });
     if (uErr) throw uErr;
     await notifyTurn(p.user_id, g.code, g.turn, true).catch(e => console.error("påminnelse:", e));
@@ -563,22 +638,25 @@ async function remindAction(req: Request) {
   return { sent: count };
 }
 
+const passedOn = (before: any, after: any) => after.currentSeat !== before.currentSeat || after.turn !== before.turn;
+
 // Sparar nytt tillstånd och händelser. Versionsnumret ser till att två samtidiga drag inte
 // skriver över varandra: den som kommer sist får ladda om och försöka igen.
 async function saveState(game: any, state: any, events: any[]) {
-  const handedOver = state.currentSeat !== game.state.currentSeat;
+  // rundan också: med bara datorspelare emellan är det samma spelares tur igen
+  const handedOver = passedOn(game.state, state);
   const { data, error } = await db.from("games").update({
     state, turn: state.turn, current_seat: state.currentSeat, version: game.version + 1,
     // när turen lämnas över till en annan spelare börjar klockan för hens drag (turloggen)
     ...(handedOver ? { turn_started_at: new Date().toISOString() } : {}),
-    // bara en spelare kvar: spelet är slut (Gustafs beslut 2026-12-05)
-    ...(state.winner != null ? { status: "finished" } : {}),
+    // bara en spelare kvar: spelet är slut (Gustafs beslut 2026-12-05); eller bara datorspelare kvar
+    ...(gameEnded(state) ? { status: "finished" } : {}),
   }).eq("id", game.id).eq("version", game.version).select("id");
   if (error) throw error;
   if (!data?.length) throw new UserError("Spelet ändrades samtidigt. Ladda om sidan och försök igen.", 409);
   if (events.length) {
     const { error: eErr } = await db.from("game_events").insert(events.map(e => ({
-      game_id: game.id, turn: game.state.turn, seat: e.seat, type: e.type, payload: e.payload,
+      game_id: game.id, turn: e.turn ?? game.state.turn, seat: e.seat, type: e.type, payload: e.payload,
     })));
     if (eErr) throw eErr;
   }
@@ -605,7 +683,10 @@ async function playAction(userId: string, body: any, rule: (state: any, seat: nu
   const kicks = settleKicks(result.state);
   if (kicks.kicked.length) kicks.state = updateContacts(kicks.state);
   result = { ...result, state: kicks.state };
-  await saveState(game, result.state, [result.event, ...kicks.events]);
+  // datorspelarna gör sina turer direkt, tills en människa står på tur (Gustafs beslut 2026-12-25); allt sparas på en gång
+  const bots = playBots(result.state);
+  result = { ...result, state: bots.state };
+  await saveState(game, result.state, [result.event, ...kicks.events, ...bots.events]);
   // beskedet till den som kickats, visas nästa gång hen öppnar spelet eller startmenyn (game_kicks)
   if (kicks.kicked.length) {
     const { error } = await db.from("game_kicks").upsert(players.filter(p => kicks.kicked.includes(p.seat))
@@ -615,20 +696,22 @@ async function playAction(userId: string, body: any, rule: (state: any, seat: nu
   const vote = result.event?.type === "kick_vote" ? result.event.payload : null;
   if (vote?.started) {
     const name = players.find(p => p.seat === vote.target)?.name ?? "spelaren";
-    for (const p of players) if (p.seat !== vote.target && p.seat !== me.seat && !result.state.eliminated?.includes(p.seat))
+    for (const p of players) if (p.seat !== vote.target && p.seat !== me.seat && !isBotPlayer(p) && !result.state.eliminated?.includes(p.seat))
       inBackground(notifyKickVote(p.user_id, game.code, name));
   }
   if (result.event?.type === "end_turn") await logTurn(game, me.user_id);
   notifyIfTurnPassed(game.code, players, game.state.currentSeat, result.state, userId);
   const after = { ...game, state: result.state, turn: result.state.turn, current_seat: result.state.currentSeat,
-    ...(result.state.currentSeat !== game.state.currentSeat ? { turn_started_at: new Date().toISOString() } : {}),
-    ...(result.state.winner != null ? { status: "finished" } : {}) };
+    ...(passedOn(game.state, result.state) ? { turn_started_at: new Date().toISOString() } : {}),
+    ...(gameEnded(result.state) ? { status: "finished" } : {}) };
+  // turen är tillbaka hos samma spelare (bara datorspelare emellan): deras drag spelas upp, som när spelet hämtas
+  const replay = bots.events.length && after.status === "active" && after.current_seat === me.seat ? await loadReplay(game.id, me.seat) : undefined;
   // efter ett anfall får anfallaren veta hur mycket skada den andras enhet tog (Gustafs önskemål 2026-12-15)
   const p = result.event?.type === "attack" ? result.event.payload : null;
   const attackOutcome = p?.defender ? { attacker: p.attacker.type, defender: p.defender.type, toDefender: p.toDefender,
     toAttacker: p.toAttacker, defenderDied: !!p.defenderDied, attackerDied: !!p.attackerDied, ranged: !!p.ranged, ...(p.wall ? { wall: p.wall } : {}) }
     : p?.wall ? { attacker: p.attacker.type, wall: p.wall, ranged: !!p.ranged } : null;   // bara muren anfölls (regelversion 60)
-  return { game: publicGame(after, players, await gameTurnTimes(after, players)), seat: me.seat, view: playerView(result.state, me.seat), ...(attackOutcome ? { attackOutcome } : {}) };
+  return { game: publicGame(after, players, await gameTurnTimes(after, players)), seat: me.seat, view: playerView(result.state, me.seat), ...(replay ? { replay } : {}), ...(attackOutcome ? { attackOutcome } : {}) };
 }
 
 // Turloggen (Gustafs önskemål 2026-12-13): tiden från att turen lämnades över till spelaren tills hen avslutar den.
@@ -671,6 +754,10 @@ async function kickPlayerAction(userId: string, body: any) {
   if (p.user_id === userId) throw new UserError("Värden kan inte kicka sig själv");
   // platsen kan ha bytt spelare medan värden hade frågan uppe
   if (body?.name != null && body.name !== p.name) throw new UserError("Platsen har bytt spelare, försök igen");
+  if (isBotPlayer(p)) {   // en datorspelare tas bara bort; platsen blir ledig
+    if (!(await saveBots(game, game.settings.bots.filter((b: any) => b.seat !== p.seat)))) throw new UserError("Lobbyn ändrades samtidigt, försök igen", 409);
+    return { ok: true };
+  }
   // spärren först, så att den kickade aldrig hinner gå med igen (isBanned)
   const { error: eErr } = await db.from("game_events").insert({ game_id: game.id, turn: game.turn, seat: p.seat, type: "kick_player", payload: { user: p.user_id } });
   if (eErr) throw eErr;
@@ -689,6 +776,7 @@ async function playerInfoAction(userId: string, body: any) {
     const { players } = await takeGame(body);
     const found = players.find(x => x.seat === Number(body?.seat));
     if (!found) throw new UserError("Ingen spelare på den platsen", 404);
+    if (isBotPlayer(found)) throw new UserError("Det är en AI-spelare");
     p = found;
   }
   const [{ data: acc, error }, { data: rows, error: gErr }, log] = await Promise.all([
@@ -780,7 +868,9 @@ async function closeGameAction(userId: string, body: any) {
   const { game, players } = await takeGame(body);
   const me = players.find(p => p.user_id === userId);
   if (!me) throw new UserError("Du är inte med i det här spelet", 403);
-  if (game.status !== "finished" || game.state?.winner !== me.seat) throw new UserError("Bara vinnaren kan stänga ett avslutat spel", 403);
+  // har bara datorspelare blivit kvar finns ingen vinnare som kan stänga det: då får de som var med göra det
+  const onlyBots = game.state?.bots?.length && !humansLeft(game.state).length;
+  if (game.status !== "finished" || (game.state?.winner !== me.seat && !onlyBots)) throw new UserError("Bara vinnaren kan stänga ett avslutat spel", 403);
   for (const table of ["game_events", "game_players"]) {
     const { error } = await db.from(table).delete().eq("game_id", game.id);
     if (error) throw error;
@@ -810,7 +900,7 @@ async function myGamesAction(userId: string) {
       turn: r.games.turn,
       currentSeat: r.games.current_seat,
       seat: r.seat,
-      joined: counts[r.games.id] ?? 1,
+      joined: (counts[r.games.id] ?? 1) + (r.games.settings?.bots?.length ?? 0),
       updatedAt: r.games.updated_at,
     }))
     .sort((a: any, b: any) => b.updatedAt.localeCompare(a.updatedAt));
@@ -852,6 +942,7 @@ Deno.serve(async (req) => {
       case "join_game": return json(await joinGameAction(userId, body, account.name));
       case "choose_civ": return json(await chooseCivAction(userId, body));
       case "choose_color": return json(await chooseColorAction(userId, body));
+      case "add_bot": return json(await addBotAction(userId, body));
       case "start_game": return json(await startGameAction(userId, body));
       case "move": return json(await moveAction(userId, body));
       case "found_city": return json(await foundCityAction(userId, body));

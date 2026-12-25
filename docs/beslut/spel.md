@@ -296,3 +296,13 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   ett krig man redan är i. Claudes val: båda ska ha mött den tredje, ingen av dem får vara allierad med den och den tillfrågade får inte redan vara
   i krig med den (`jointTargets`); en begäran i taget per spelare; avböjt ändrar inget; den tredje får veta vilka två det är när kriget börjar;
   övriga allierade får den vanliga frågan om att hedra alliansen. Äldre spel behåller allians utan Pakter och har inte gemensamt krig.
+- Gustafs beslut 2026-12-25 (v0.872): datorspelare, steg 1. Värden trycker "Lägg till AI" på en ledig plats i lobbyn; så många det finns plats för.
+  De heter AI 1, AI 2 …, får en slumpad civilisation som värden kan byta, och det finns en nivå. Röda krysset tar bort dem utan fråga.
+  Ingen ny regelversion: bara spel med datorspelare har `state.bots` (platserna). Koden: src/shared/bot.js (`botTurn`, `playBots`), prov: tests/dator.mjs.
+  Så fungerar den: allt bestäms ur `playerView`, så den vet bara det den har upptäckt. Den anlägger 2 boningar och sedan en till var 25:e runda (högst 6), bara
+  när de andra har förbindelse; bygger vägar till sätet, utvinner, utökar gränser, forskar i ordningen `RESEARCH`, har en vakt i varje boning och utforskar med resten.
+  Claudes val: den går aldrig in på andras område, tackar ja till fred och nej till allt annat (även allianskallelser), och anfaller inte.
+  Servern: inget konto och ingen rad i game_players, utan `games.settings.bots` (`withBots` i loadGame, user_id null). `playAction` kör `playBots` efter varje drag tills en
+  människa står på tur och sparar allt på en gång. Ger ett fel i datorns tur en tom tur. Omröstningar räknar bara människor. Är bara datorer kvar är spelet
+  slut, och OK i Game over tar bort det. Platserna numreras om utan luckor när spelet startar (förut kunde en kickad spelares lucka ge fel plats).
+  Tid: högst cirka 75 ms för fem datorspelare på stor karta (mätt på Claudes dator); `visibleTiles` gjordes om för det och är snabbare för alla drag.

@@ -2187,7 +2187,9 @@ export const movesLeft = u => (u.mp ?? maxMoves(u));
 // fram hela världen). `decoSalt` är ett separat slumptal för utseendet (träd, stenar) som får skickas.
 // civs: vald civilisation per plats (unika), eller tom.
 /** @param {{ settings: { shape: string, size: string, players: number }, seed: number, decoSalt?: number, civs?: string[] }} opts */
-export function createGame({ settings, seed, decoSalt = 1, civs = [] }) {
+// bots: platserna som datorn spelar (state.bots, Gustafs beslut 2026-12-25; bot.js). Reglerna är desamma för dem, så ingen ny regelversion
+export const isBot = (state, seat) => !!state?.bots?.includes(seat);
+export function createGame({ settings, seed, decoSalt = 1, civs = [], bots = [] }) {
   checkSettings(settings);
   const { shape, size, players, speed = DEFAULT_SPEED, tempo } = settings;
   if (civs.length && (civs.length !== players || civs.some(c => !CIVS[c]) || new Set(civs).size !== players))
@@ -2231,6 +2233,7 @@ export function createGame({ settings, seed, decoSalt = 1, civs = [] }) {
     researchSalt: Math.floor(rng() * 4294967296) >>> 0,   // slumpen för forskningsvalen (hemlig, researchOffer)
     amountSalt: Math.floor(makeRng((seed ^ 0x51ed27a3) >>> 0)() * 4294967296) >>> 0,   // resursmängderna (hemlig, resourceAmount)
     civs: civs.length ? [...civs] : undefined,
+    ...(bots.length ? { bots: [...bots] } : {}),
     turn: 1,
     currentSeat: 0,
     nextId,
@@ -2581,13 +2584,17 @@ export function visibleTiles(state, seat) {
   const grid = gridOf(state.map);
   const seen = new Set();
   const unitRange = rulesAtLeast(state, 49) ? UNIT_SIGHT : SIGHT;   // pjäser ser 2 rutor från regelversion 49
-  const eyes = [...state.units.filter(o => o.owner === seat).map(o => [o, unitRange]),
-                ...state.cities.filter(o => o.owner === seat).map(o => [o, SIGHT])];
-  for (let i = 0; i < grid.count; i++) {
-    const h = grid.coord(i);
-    if (eyes.some(([e, r]) => grid.dist(e, h) <= r)) seen.add(i);
-  }
+  for (const o of state.units) if (o.owner === seat) for (const i of tilesWithin(grid, o, unitRange)) seen.add(i);
+  for (const o of state.cities) if (o.owner === seat) for (const i of tilesWithin(grid, o, SIGHT)) seen.add(i);
   return seen;
+}
+// Rutorna inom radien runt en ruta, sparade per rutnät: sikten räknas för alla spelare i varje drag (2026-12-25, för datorspelarnas turer)
+const discs = new WeakMap();
+function tilesWithin(grid, center, radius) {
+  if (!discs.has(grid)) discs.set(grid, new Map());
+  const known = discs.get(grid), id = grid.index(center.q, center.r) * 10 + radius;
+  if (!known.has(id)) known.set(id, grid.indices().filter(i => grid.dist(center, grid.coord(i)) <= radius));
+  return known.get(id);
 }
 
 // Det en spelare får se av partiet: utforskad terräng (övrigt är null), enheter och
@@ -2648,6 +2655,7 @@ export function playerView(state, seat) {
     },
     decoSalt: state.decoSalt,
     civs: state.civs,
+    ...(state.bots?.length ? { bots: state.bots } : {}),   // platserna som datorn spelar
     // civilisationer spelaren har upptäckt och relationen till dem
     contacts: (state.met?.[seat] ?? []).map(s => ({ seat: s, relation: relationBetween(state, seat, s), ...(state.eliminated?.includes(s) ? { out: true } : {}),
       // varför allians inte går (bara vid Vänlig)
@@ -3044,9 +3052,12 @@ export function resign(state, seat) {
 // hälften ja är spelaren ute, som om hen gett upp; annars är hen kvar (lika antal räcker inte). Den som startar röstar ja.
 // state.kickVotes = { plats: { by, votes: { röstande: true|false } } }; kickKept = { plats: { yes, no } } från senaste nejet.
 export const activeSeats = state => [...Array(state.settings.players).keys()].filter(s => !state.eliminated?.includes(s));
+// Datorspelare räknas inte: de röstar inte och kan inte kickas
+const votingSeats = state => activeSeats(state).filter(s => !isBot(state, s));
 export function voteKick(state, seat, target, yes) {
   if (state.winner != null) throw new Error("Spelet är slut");
-  const active = activeSeats(state);
+  if (isBot(state, target)) throw new Error("Det går inte att kicka en datorspelare");
+  const active = votingSeats(state);
   if (!active.includes(seat)) throw new Error("Du är ute ur spelet och kan inte rösta");
   if (active.length < 3) throw new Error("Det krävs mer än två spelare för att kicka någon");
   if (target === seat) throw new Error("Du kan inte kicka dig själv");
@@ -3067,7 +3078,7 @@ export function settleKicks(state) {
   let next = state;
   const events = [], kicked = [];
   for (const t of Object.keys(state.kickVotes ?? {}).map(Number)) {
-    const active = activeSeats(next), vote = next.kickVotes[t];
+    const active = votingSeats(next), vote = next.kickVotes[t];
     const voters = active.filter(s => s !== t), dropped = next.winner != null || !active.includes(t) || active.length < 3;
     if (!dropped && voters.some(s => vote.votes[s] == null)) continue;   // någon har inte röstat än
     const { [t]: _done, ...rest } = next.kickVotes;
@@ -3084,7 +3095,7 @@ export function settleKicks(state) {
 }
 // Omröstningarna i spelarens vy: bara antalet röster och den egna rösten. Den det gäller ser inget, inte heller den som är ute.
 function kickVotesFor(state, seat) {
-  const active = activeSeats(state);
+  const active = votingSeats(state);
   if (!active.includes(seat)) return { votes: [], kept: [] };
   return {
     votes: Object.entries(state.kickVotes ?? {}).filter(([t]) => Number(t) !== seat).map(([t, v]) => {
