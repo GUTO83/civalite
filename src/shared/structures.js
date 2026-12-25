@@ -7,7 +7,7 @@ import { cityTerritory } from "./territory.js";
 
 export const ROAD_MOVE = RIVER_MOVE;   // väg till väg: som ett fält, som längs floden (Gustafs beslut 2026-12-05)
 export const roadsOf = world => world.roads ?? world.map.roads ?? {};
-// En bro kräver 1 ledigt trä i arbetarens hemboning, precis som träfästningen (Gustafs beslut 2026-12-06): det tas i
+// En bro kräver 1 ledigt trä, precis som träfästningen (Gustafs beslut 2026-12-06; från vilken boning: resourceSource i claims.js): det tas i
 // anspråk när bygget börjar och hålls sedan av bron (state.bridges { rutindex: { owner, city } }, map.bridges i vyn,
 // city bara för egna). Återkallas anspråket försvinner bron efter nedräkningen. Broar byggda före detta håller inget.
 // Stenbro (Gustafs beslut 2026-12-18): som träbron men kräver Stenhuggning och tar 1 sten. bridges[ruta].kind =
@@ -24,7 +24,7 @@ export const hasRoad = (world, i) => !!roadsOf(world)[i];
 
 // ---- Träfästning (Gustafs beslut 2026-12-05) ----
 // En arbetare bygger en träfästning på sin ruta (land, inte en boning, inte inom en annan spelares gräns). Det
-// kräver 1 ledigt trä i arbetarens hemboning, som tas i anspråk när bygget börjar (så att samma trä inte räcker
+// kräver 1 ledigt trä (från vilken boning: resourceSource i claims.js), som tas i anspråk när bygget börjar (så att samma trä inte räcker
 // till två) och sedan hålls av fästningen. Tar FORT_ROUNDS rundor; arbetaren förbrukas. Fästningen fungerar
 // som pallisaden (gör inget än) och ritas som en trämur runt rutan; vägar går igenom den.
 // state.forts: { rutindex: { owner, city } } (map.forts i spelarens vy, city bara för egna).

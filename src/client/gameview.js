@@ -16,7 +16,7 @@ import { setLoop, playOnce, updateMotions } from "./render/motions.js";
 import { sleep, glide, stepTo, lunge, shoot, growIn, point, tween } from "./render/animate.js";
 import { extractableTiles, reachableTiles, movesLeft, maxMoves, moveStatus, newUnit, UNIT_TYPES, tileYields, tileMoveCost, hasRiver, hasFreshWater,
   foundCityProblem, cityYields, cityTerritory, borderOwners, citySize, CITY_NAME_MAX, buildTurnsLeft, buildWaitsFor, buildWaitsForRoom, speedFactor,
-  improveProblem, IMPROVE_ROUNDS, researchPerRound, maxHp, unitHp, isFortified, isResting, onlyRests, fortifyProblem, fortifiesAtOnce, canAct, FORTIFY_BONUS, EQUIPMENT, equipTech, equipProblem, transferTargets, unitStrength, unitRangedStrength, unitHomeCity, resourcesOnTile,
+  improveProblem, IMPROVE_ROUNDS, researchPerRound, maxHp, unitHp, isFortified, isResting, onlyRests, fortifyProblem, fortifiesAtOnce, canAct, FORTIFY_BONUS, EQUIPMENT, equipTech, equipProblem, resourceSource, rulesAtLeast, transferTargets, unitStrength, unitRangedStrength, resourcesOnTile,
   buildCost, isWorker, isSettler, isSiege, desertHurts, seaHurts, DESERT_DAMAGE, keptAfterSwitch, fights, buildExists, theUnit as theUnitIn, theUnitCap as theUnitCapIn, unitName as unitNameIn, ownKind, ownUnitFor, wallOf, wallHp, wallMax, wallStrength, BUILDINGS as WALL_INFO, REPAIRS, freshWaterFood, BUREAUCRACY, BUREAUCRACY_OUTPUT, roadProblem, hasRoad, unitBusy, enemyZocTiles, ROAD_ROUNDS, BUILDABLE, buildIcon, buildRequires, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, buildInfo, fortProblem, FORT_ROUNDS, destroyProblem, razeRelationRisks, improvementOwner, moveRelationRisks, attackRelationRisks, pillageProblem, pillageRelationRisks, isRanged, RELATIONS, RELATION_NAMES, REPUTATIONS, REPUTATION_WHY, diplomacyChoices, diplomacyChoice, diplomacyDelayed, hasPassage, enemyOccupied, isCapital, foundRelationRisks, expandRelationRisks, improvementCity, bonusResources, cityFood, harborProblem, HARBOR_ROUNDS, harborShore, harborShores, harborOwner, replacedWall, BUILDINGS, FORT_KINDS, fortKind, fortWall, repairProblem, repairRounds, BRIDGE_KINDS, bridgeKind } from "../shared/game.js";
 import { attackTargets, predictAttack, predictWall, shooterAt, landerAt, deckArcher, deckFighter, deckChoice, DECK_ATTACK } from "../shared/combat.js";
 import { renderAttackWindow, renderWallAttack } from "./attackwindow.js";
@@ -1443,6 +1443,7 @@ function drawHud() {
     const row = document.createElement("span");
     row.className = "homeline";
     row.append(home.name, infoDot(isWorker(unit) ? "Resurser arbetaren utvinner går dit."
+      : rulesAtLeast(pv, 112) ? "Enhetens hemboning: enheten räknas in i boningens högsta antal."
       : "Enhetens hemboning. Resurser som enheten tar i anspråk (flinta till en flintyxa, hästar till en häst) räknas från den."));
     kids.push(row);
   }
@@ -1710,7 +1711,8 @@ function pillageControls(unit) {
 function equipControls(unit) {
   const { view: pv } = shown.data;
   const techs = pv.techs ?? [];
-  const home = unitHomeCity({ cities: pv.cities }, unit);
+  const world = { map: pv.map, units: pv.units, cities: pv.cities, links: pv.links, rulesVersion: pv.rulesVersion };
+  const cityName = id => pv.cities.find(c => c.id === id)?.name ?? "boningen";
   const out = [];
   // enheten håller en resurs (galären: 1 trä); saknas den räknar den ned (Gustafs beslut 2026-12-16)
   if (unit.uses?.lost != null) {
@@ -1725,13 +1727,13 @@ function equipControls(unit) {
     const resName = (RESOURCES[e.resource]?.name ?? e.resource).toLowerCase();
     if (have) {
       panelHints.push(have.lost != null
-        ? `${e.name}: ${home?.name ?? "hemboningen"} har ${have.revoked ? "återkallat anspråket" : `ingen ${resName} till den`} – försvinner om ${have.lost} ${have.lost === 1 ? "runda" : "rundor"}.`
+        ? `${e.name}: ${cityName(have.city)} har ${have.revoked ? "återkallat anspråket" : `ingen ${resName} till den`} – försvinner om ${have.lost} ${have.lost === 1 ? "runda" : "rundor"}.`
         : have.ready ? `${e.name}: ${what}.` : `${e.name}: klar när din nästa tur börjar.`);
       continue;
     }
     if (!myTurn() || !techs.includes(equipTech(g, unit.type))) continue;   // knappen syns först med teknologin
     if (!resourceVisible(e.resource, techs)) continue;   // resursen borta (flinta i tidiga antiken): ingen knapp (2026-12-17)
-    const problem = equipProblem({ map: pv.map, units: pv.units, cities: pv.cities }, unit, g, techs);
+    const problem = equipProblem(world, unit, g, techs), from = resourceSource(world, unit, e.resource, techs).city;
     const btn = symBtn(equipIcon(g, unit.type), `Utrusta: ${e.name.toLowerCase()}`, !!problem);
     btn.addEventListener("click", () => {
       if (!actions || replaying || walking || problem) return;
@@ -1739,7 +1741,7 @@ function equipControls(unit) {
       btn.classList.add("busy");
       actions.onEquip(unit.id, g);
     });
-    out.push(withInfo(btn, (problem ? problem + " " : "") + `${e.name}: ${what}. Tar ${theUnit(unit)}s tur; klar när din nästa tur börjar. Tar 1 ${resName} från ${home?.name ?? "hemboningen"} så länge ${theUnit(unit)} har den.`));
+    out.push(withInfo(btn, (problem ? problem + " " : "") + `${e.name}: ${what}. Tar ${theUnit(unit)}s tur; klar när din nästa tur börjar. Tar 1 ${resName}${from ? ` från ${from.name}` : ""} så länge ${theUnit(unit)} har den.`));
   }
   return out;
 }
@@ -1750,7 +1752,7 @@ const moves = n => { const w = Math.floor(n + 1e-9), t = Math.round((n - w) * 3)
 function roadControls(unit) {
   const { view: pv } = shown.data;
   if (!(pv.techs ?? []).includes(ROAD_TECH)) return [];
-  const world = { map: pv.map, cities: pv.cities, units: pv.units.filter(u => u.owner === unit.owner), rulesVersion: pv.rulesVersion };   // enheterna: bron kräver ledig resurs
+  const world = { map: pv.map, cities: pv.cities, units: pv.units.filter(u => u.owner === unit.owner), links: pv.links, rulesVersion: pv.rulesVersion };   // enheterna: bron kräver ledig resurs
   const i = tileIndex(unit.q, unit.r), river = hasRiver(pv.map, i);
   const hidden = ["Rutan har redan en väg", "Rutan har redan en bro", ...Object.values(BRIDGE_KINDS).map(k => `Rutan har redan en ${k.name.toLowerCase()}`), "Boningen räknas redan som väg",
     "Arbetaren bygger redan här", "Stenbro finns inte i det här spelet", "En stenbro byggs över en flod", "Kräver Stenhuggning", "Bron är någon annans"];
@@ -1772,7 +1774,7 @@ function roadControls(unit) {
         showNotice(`Ersätta ${old}?`, `När ${now} är klar rivs ${old}. Vill du fortsätta?`, null, null, go);
       } else go();
     });
-    return [withInfo(btn, problem ?? (river ? `Tar ${ROAD_ROUNDS} rundor och 1 ${res} från arbetarens boning (hålls av bron); arbetaren förbrukas. Bron räknas som väg, så vägen kan fortsätta på andra sidan.${here ? ` ${here.def} som står här rivs när den nya är klar.` : ""}`
+    return [withInfo(btn, problem ?? (river ? `Tar ${ROAD_ROUNDS} rundor och 1 ${res} från ${resourceSource(world, unit, info.resource, pv.techs).city?.name} (hålls av bron); arbetaren förbrukas. Bron räknas som väg, så vägen kan fortsätta på andra sidan.${here ? ` ${here.def} som står här rivs när den nya är klar.` : ""}`
       : `Tar ${ROAD_ROUNDS} rundor; längs vägen kostar ett steg som ett fält oavsett terräng, och ${theUnit(unit)} får ett steg till (som längs floden).`))];
   });
 }
@@ -1805,7 +1807,7 @@ function destroyControls(unit) {
 // gråad med förklaring när det inte går. Står det en fästning av det andra slaget på rutan frågar en ruta först (den ersätts).
 function fortControls(unit) {
   const { view: pv } = shown.data;
-  const world = { map: pv.map, cities: pv.cities, units: pv.units, rulesVersion: pv.rulesVersion };
+  const world = { map: pv.map, cities: pv.cities, units: pv.units, links: pv.links, rulesVersion: pv.rulesVersion };
   const here = (pv.map.forts ?? {})[tileIndex(unit.q, unit.r)];
   const hp = kind => { const w = fortWall({ map: { ...pv.map, forts: { 0: { owner: unit.owner, kind } } }, rulesVersion: pv.rulesVersion }, 0); return w ? wallMax(w) : null; };
   return ["wood", "stone"].flatMap(kind => {
@@ -1824,7 +1826,7 @@ function fortControls(unit) {
       } else go();
     });
     const res = (resourceInfo(info.resource)?.name ?? info.resource).toLowerCase();
-    return [withInfo(btn, problem ?? `Tar ${FORT_ROUNDS} rundor och 1 ${res} från arbetarens boning; arbetaren förbrukas. Ger +50 % i försvar${hp(kind) ? ` och har ${hp(kind)} i hälsa: så länge den står kommer ingen annan in` : ""}. `
+    return [withInfo(btn, problem ?? `Tar ${FORT_ROUNDS} rundor och 1 ${res} från ${resourceSource(world, unit, info.resource, pv.techs).city?.name}; arbetaren förbrukas. Ger +50 % i försvar${hp(kind) ? ` och har ${hp(kind)} i hälsa: så länge den står kommer ingen annan in` : ""}. `
       + `Vägar kan gå igenom fästningen.${here ? " Fästningen som står här rivs när den nya är klar." : ""}`)];
   });
 }

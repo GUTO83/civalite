@@ -6,7 +6,9 @@
 // fält med versionen: rules (enheter i units.js, byggnader i buildings.js, civilisationernas enheter i civunits.js) eller fromRules (teknologier i techs.js).
 //  111: grunden. Alla spel har minst den här versionen, och koden för äldre versioner är borttagen (Gustafs beslut 2026-12-25);
 //      vad version 1–111 innebar står i docs/beslut/regelversioner.md
-export const RULES_VERSION = 111;
+//  112: utrustning, broar och fästningar tar sin resurs från boningen på platsen eller en boning med förbindelse dit, inte bara från
+//      hemboningen; en enhet utrustas inom vilken egen gräns som helst (resourceSource i claims.js; Gustafs beslut 2026-12-25)
+export const RULES_VERSION = 112;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const UNIT_SIGHT = 2;   // pjäser (Gustafs beslut 2026-12-18); boningar ser fortfarande SIGHT

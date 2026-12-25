@@ -225,4 +225,7 @@ kan vara borttagna ur koden.
       Gustafs beslut 2026-12-25; version 109: en vanlig spjutman med koppar)
   111: förstörs hamnen försvinner också det arbete på skepp som ligger kvar efter ett byte (city.saved, regelversion 104) när ägarens tur
       börjar (withoutShipWork; Gustafs beslut 2026-12-25; version 110: bara det pågående bygget)
+  112: utrustning, broar och fästningar tar resursen från boningen på platsen eller en boning med förbindelse dit, och en enhet utrustas
+      inom vilken egen gräns som helst (resourceSource i claims.js; Gustafs beslut 2026-12-25; version 111: bara hemboningen, och bara
+      inom dess gräns)
 ```

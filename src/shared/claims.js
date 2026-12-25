@@ -8,7 +8,37 @@ import { cityTerritory } from "./territory.js";
 import { fortsOf, fortResource, bridgesOf, bridgeResource } from "./structures.js";
 import { EQUIPMENT, equipTech, GEAR_LOSS_ROUNDS } from "./equipment.js";
 import { canAct, unitHomeCity } from "./unitstate.js";
+import { linksOf } from "./connections.js";
 import { cityResourceBalance } from "./cityresources.js";
+import { rulesAtLeast } from "./rules.js";
+
+// Vilken boning som ger resursen till en enhets utrustning eller en arbetares bro eller fästning (Gustafs beslut 2026-12-25, version 112):
+// boningen vars gräns enheten står inom, annars den närmaste egna boningen med förbindelse dit som har en ledig. Utanför de egna gränserna
+// (bara arbetaren) räknas det från den närmaste egna boningen (Claudes val). Före version 112: bara enhetens hemboning.
+// Ger { site: boningen det räknas från, city: boningen som ger resursen, eller null }. world = tillståndet eller ägarens vy.
+export function resourceSource(world, unit, resource, techs = []) {
+  const free = c => (cityResourceBalance(world, c, techs)[resource]?.free ?? 0) > 0;
+  if (!rulesAtLeast(world, 112)) {
+    const home = unitHomeCity(world, unit);
+    return { site: home, city: home && free(home) ? home : null };
+  }
+  const grid = gridOf(world.map), far = c => grid.dist(unit, c);
+  const own = (world.cities ?? []).filter(c => c.owner === unit.owner).sort((a, b) => far(a) - far(b) || a.id - b.id);
+  if (!own.length) return { site: null, city: null };
+  const inside = ownBorderCity(world, unit);
+  const near = inside ? [inside] : own.filter(c => far(c) === far(own[0]));   // lika nära: alla räknas
+  const city = near.find(free);
+  if (city) return { site: city, city };
+  const ready = own.filter(c => !near.includes(c) && free(c));
+  if (!ready.length) return { site: near[0], city: null };
+  const links = linksOf(world, unit.owner);
+  return { site: near[0], city: ready.find(c => near.some(n => links[n.id] != null && links[n.id] === links[c.id])) ?? null };
+}
+// Den egna boningen vars gräns enheten står inom
+const ownBorderCity = (world, unit) => { const i = gridOf(world.map).index(unit.q, unit.r); return (world.cities ?? []).find(c => c.owner === unit.owner && cityTerritory(world.map, c).includes(i)) ?? null; };
+// Texten när resursen saknas (site: från resourceSource)
+export const lacksResource = (world, resource, site) => `Kräver 1 ${(resourceInfo(resource)?.name ?? resource).toLowerCase()} i ${site.name}`
+  + (rulesAtLeast(world, 112) ? " eller en boning med förbindelse dit" : "");
 
 // Varför figuren inte kan få utrustningen, eller null. world = tillståndet eller ägarens vy.
 export function equipProblem(world, unit, item, techs = []) {
@@ -18,23 +48,26 @@ export function equipProblem(world, unit, item, techs = []) {
   if (!techs.includes(tech)) return `Kräver ${TECHS[tech]?.name ?? tech}`;
   if (unit.gear?.[item]) return `${theUnitCap(unit, world)} har redan ${e.name.toLowerCase()}`;
   if (!canAct(world, unit)) return `${theUnitCap(unit, world)} har inga förflyttningspoäng kvar`;
-  const home = unitHomeCity(world, unit);
-  if (!home) return `${theUnitCap(unit, world)} hör inte till någon boning`;
-  if (!cityTerritory(world.map, home).includes(gridOf(world.map).index(unit.q, unit.r))) return `${theUnitCap(unit, world)} måste stå inom ${home.name}s gräns`;
-  if ((cityResourceBalance(world, home, techs)[e.resource]?.free ?? 0) < 1)
-    return `Kräver 1 ${(resourceInfo(e.resource)?.name ?? e.resource).toLowerCase()} i ${home.name} (ingen ledig)`;
-  return null;
+  if (rulesAtLeast(world, 112)) {
+    if (!ownBorderCity(world, unit)) return `${theUnitCap(unit, world)} måste stå inom en egen gräns`;
+  } else {
+    const home = unitHomeCity(world, unit);
+    if (!home) return `${theUnitCap(unit, world)} hör inte till någon boning`;
+    if (!cityTerritory(world.map, home).includes(gridOf(world.map).index(unit.q, unit.r))) return `${theUnitCap(unit, world)} måste stå inom ${home.name}s gräns`;
+  }
+  const { site, city } = resourceSource(world, unit, e.resource, techs);
+  return city ? null : `${lacksResource(world, e.resource, site)} (ingen ledig)`;
 }
 export function equipUnit(state, seat, unitId, item) {
   if (state.currentSeat !== seat) throw new Error("Det är inte din tur");
   const unit = state.units.find(u => u.id === unitId);
   if (!unit || unit.owner !== seat) throw new Error("Det är inte din enhet");
-  const problem = equipProblem(state, unit, item, playerTechs(state, seat));
+  const techs = playerTechs(state, seat), problem = equipProblem(state, unit, item, techs);
   if (problem) throw new Error(problem);
-  const home = unitHomeCity(state, unit);
+  const home = unitHomeCity(state, unit), from = resourceSource(state, unit, EQUIPMENT[item].resource, techs).city;
   const { fortify, work, ...rest } = unit;   // en förskansning bryts
   const units = state.units.map(u => (u.id !== unitId ? u
-    : { ...rest, home: home.id, mp: 0, riverStep: true, acted: true, gear: { ...(unit.gear ?? {}), [item]: { city: home.id, ready: false } } }));
+    : { ...rest, ...(home ? { home: home.id } : {}), mp: 0, riverStep: true, acted: true, gear: { ...(unit.gear ?? {}), [item]: { city: from.id, ready: false } } }));
   return { state: { ...state, units }, event: { type: "equip", seat, payload: { unitId, item } } };
 }
 // ---- Resursanspråk (Gustafs beslut 2026-12-05) ----

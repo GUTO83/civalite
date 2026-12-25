@@ -6,8 +6,8 @@ import { ownBonus } from "./unitnames.js";
 // ---- Utrustning (Gustafs beslut 2026-12-04, ersätter uppgradering till yxkrigare) ----
 // Resurser ger inte nya enhetstyper utan utrustning till stridande figurer: en flintyxa (+1 styrka)
 // och en häst (+1 förflyttning); en figur kan ha båda. Varje sak kräver en teknologi (equipTech). Att utrusta tar figurens tur och är klart när
-// ägarens nästa tur börjar. Figuren måste stå inom sin hembonings gräns, och hemboningen måste ha en
-// ledig av resursen, som sedan är i anspråk så länge figuren har utrustningen (dör figuren blir den
+// ägarens nästa tur börjar. Figuren måste stå inom en egen gräns, och boningen där eller en med förbindelse dit måste ha en
+// ledig av resursen (resourceSource i claims.js; före regelversion 112 bara hemboningen), som sedan är i anspråk så länge figuren har utrustningen (dör figuren blir den
 // ledig). Räcker hemboningens resurser inte längre (rutan förlorad m.m.) börjar en nedräkning på
 // GEAR_LOSS_ROUNDS av ägarens turer; sedan försvinner utrustningen (kommer resursen tillbaka innan
 // dess avbryts nedräkningen); behålls den tills anspråket återkallas. unit.gear = { flintaxe: { city, ready, lost? } }.

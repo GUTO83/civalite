@@ -222,3 +222,9 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   och förstör inget annat. Claudes val: kostnad 40, hälsa 15, styrka 2 mot svaret, 2 i förflyttning, inte i kanot men på galären. Utseende: stock med
   bronsspets under tak av hudar; ingen egen animation, bara utfallet mot boningen (Gustafs val). Äldre spel har den inte.
 - Gustafs beslut 2026-12-25 (v0.888, regelversion 107): spjutmannen har styrka 5 och kostar 24; mer i strid.md.
+- Gustafs beslut 2026-12-25 (v0.914, regelversion 112): enklare resursanspråk. En enhet utrustas inom vilken egen gräns som helst, och resursen tas från boningen
+  där eller automatiskt från en boning med förbindelse dit. Arbetarens broar och fästningar kostar fortfarande 1 resurs och hämtar den på samma sätt (Gustaf sa
+  nej till att göra dem gratis). Hemboningen spelar ingen roll för resurser längre, bara för antalet enheter och för vad arbetaren utvinner utanför gränserna.
+  Claudes val: finns resursen i flera boningar tas den i den på platsen, sedan den närmaste; bygger arbetaren utanför de egna gränserna räknas det från den närmaste
+  egna boningen; bryts förbindelsen efteråt behålls det som är byggt. Oförändrat: allt håller 1 var tills det återkallas eller försvinner, och byggnader och
+  galärer tar från den egna boningen. `resourceSource` i claims.js, tests/resurskalla.mjs.

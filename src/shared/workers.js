@@ -1,6 +1,5 @@
 // Arbetarens arbeten: utvinna, bygga vägar, broar, fästningar och hamnar, reparera, och att överlåta en enhet.
 import { gridOf } from "./grid.js";
-import { resourceInfo } from "./resources.js";
 import { playerTechs, TECHS } from "./techs.js";
 import { isWorker, isSettler } from "./units.js";
 import { wallHp, wallMax } from "./buildings.js";
@@ -8,7 +7,8 @@ import { hasRiver, tileMoveCost } from "./tiles.js";
 import { cityTerritory } from "./territory.js";
 import { BRIDGE_KINDS, bridgesOf, hasRoad, bridgeKind, fortWall, fortsOf, repairRounds, FORT_KINDS, fortKind, FORT_ROUNDS, harborsOf, cityHarbor } from "./structures.js";
 import { canAct, awake, unitHomeCity } from "./unitstate.js";
-import { resourcesOnTile, cityResourceBalance } from "./cityresources.js";
+import { resourcesOnTile } from "./cityresources.js";
+import { resourceSource, lacksResource } from "./claims.js";
 import { unitRoomProblem } from "./cities.js";
 
 // ---- Arbetare ----
@@ -140,10 +140,9 @@ export function roadProblem(world, unit, techs = [], kind = "wood") {
   if (hasRiver(world.map, i) && !techs.includes(BRIDGE_TECH)) return BRIDGE_NEEDED;
   if (unit.work?.road && unit.work.tile === i) return "Arbetaren bygger redan här";
   if (hasRiver(world.map, i)) {
-    const home = unitHomeCity(world, unit);
-    if (!home || home.owner !== unit.owner) return "Arbetaren hör inte till någon boning";
-    if ((cityResourceBalance(world, home, techs)[info.resource]?.free ?? 0) < 1)
-      return `Kräver 1 ${(resourceInfo(info.resource)?.name ?? info.resource).toLowerCase()} i ${home.name}`;
+    const { site, city } = resourceSource(world, unit, info.resource, techs);
+    if (!site) return "Arbetaren hör inte till någon boning";
+    if (!city) return lacksResource(world, info.resource, site);
   }
   if (!canAct(world, unit)) return "Arbetaren har inga förflyttningspoäng kvar";
   return null;
@@ -158,8 +157,8 @@ export function startRoad(state, seat, unitId, kind = "wood") {
   const problem = roadProblem(state, unit, playerTechs(state, seat), kind);
   if (problem) throw new Error(problem);
   const tile = gridOf(state.map).index(unit.q, unit.r);
-  // bro: trät (stenen) tas i anspråk i hemboningen redan nu
-  const bridge = hasRiver(state.map, tile) ? { bridge: true, city: unitHomeCity(state, unit).id, ...(kind === "stone" ? { kind } : {}) } : {};
+  // bro: trät (stenen) tas i anspråk redan nu
+  const bridge = hasRiver(state.map, tile) ? { bridge: true, city: resourceSource(state, unit, BRIDGE_KINDS[kind].resource, playerTechs(state, seat)).city.id, ...(kind === "stone" ? { kind } : {}) } : {};
   const units = state.units.map(u => (u.id === unitId ? { ...awake(u), mp: 0, riverStep: true, work: { tile, road: true, left: ROAD_ROUNDS, ...bridge } } : u));
   return { state: { ...state, units }, event: { type: "road_start", seat, payload: { unitId, tile } } };
 }
@@ -207,10 +206,9 @@ export function fortProblem(world, unit, techs = [], kind = "wood") {
   if ((world.cities ?? []).some(c => grid.index(c.q, c.r) === i)) return "Inte på en boning";
   const cityOf = (world.cities ?? []).find(c => cityTerritory(world.map, c).includes(i));
   if (cityOf && cityOf.owner !== unit.owner) return "Rutan ligger inom en annan spelares gräns";
-  const home = unitHomeCity(world, unit);
-  if (!home || home.owner !== unit.owner) return "Arbetaren hör inte till någon boning";
-  const free = cityResourceBalance(world, home, techs)[info.resource]?.free ?? 0;
-  if (free < 1) return `Kräver 1 ${(resourceInfo(info.resource)?.name ?? info.resource).toLowerCase()} i ${home.name}`;
+  const { site, city } = resourceSource(world, unit, info.resource, techs);
+  if (!site) return "Arbetaren hör inte till någon boning";
+  if (!city) return lacksResource(world, info.resource, site);
   if (!canAct(world, unit)) return "Arbetaren har inga förflyttningspoäng kvar";
   return null;
 }
@@ -221,7 +219,7 @@ export function startFort(state, seat, unitId, kind = "wood") {
   if (!FORT_KINDS[kind]) throw new Error("Okänd fästning");
   const problem = fortProblem(state, unit, playerTechs(state, seat), kind);
   if (problem) throw new Error(problem);
-  const tile = gridOf(state.map).index(unit.q, unit.r), city = unitHomeCity(state, unit).id;
+  const tile = gridOf(state.map).index(unit.q, unit.r), city = resourceSource(state, unit, FORT_KINDS[kind].resource, playerTechs(state, seat)).city.id;
   const units = state.units.map(u => (u.id === unitId ? { ...awake(u), mp: 0, riverStep: true, work: { tile, fort: true, left: FORT_ROUNDS, city, ...(kind === "stone" ? { kind } : {}) } } : u));
   return { state: { ...state, units }, event: { type: "fort_start", seat, payload: { unitId, tile } } };
 }
