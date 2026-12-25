@@ -223,7 +223,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   ritas av relations.js): alla platser i spelet i en ring med dig längst ner, streckade linjer i relationens färg med smiley mellan dem
   som har mötts. De du inte har mött är tomma platser (antalet spelare syns ändå i lobbyn). Civilisationen du kom från är framlyft; ett
   tryck på en annan lyfter fram dess linjer, ett tryck till eller på tom yta visar alla. Utslagna: nedtonade, utan linjer. Krysset, Esc
-  och klick utanför går tillbaka till dialogen. Bakgrunden är beige som oupptäckt mark på jordgloben (hans val före kartans gråvita).
+  och klick utanför går tillbaka till dialogen. v0.894: knappen finns också i den egna rutan och öppnar då med alla linjer tända. Bakgrunden är beige som oupptäckt mark på jordgloben (hans val före kartans gråvita).
 - Gustafs önskemål 2026-12-18 (v0.557): snitt per drag i spelet som ett märke med klocka uppe till höger på varje civilisations knapp
   (`turnTimeBadge`, `shortTurnTime`): min, tim, d. Röd text när snittet är längre än speltempots max (`tooSlow`), annars svart; spel
   utan tempo är alltid svarta. Servern räknar ur `turn_log` (`gameTurnTimes`, utan natten) och skickar `players[].turnTime`. Claudes

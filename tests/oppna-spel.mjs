@@ -91,6 +91,12 @@ try {
         must(document.querySelector("#dialogWindow .dlg-all") && !document.getElementById("dialogWindow").hidden, "krysset ska gå tillbaka till dialogen");
         document.querySelector("#dialogWindow .cw-close").click();
         must(document.getElementById("dialogWindow").hidden, "dialogen stängdes inte");
+        // från den egna rutan: inget framlyft
+        document.querySelector("#contacts .contactwrap.self .contact").click();
+        document.querySelector("#dialogWindow .dlg-all").click();
+        must(all(".rr-node").length === 3 && all(".rr-node.on").length === 0, "översikten från den egna rutan");
+        document.querySelector("#dialogWindow .cw-close").click();
+        document.querySelector("#dialogWindow .cw-close").click();
         V.showGame(g, { keepCamera: true });
       });
       // boningens fönster: flikarna, och infosymbolerna i Produktion som öppnar en faktaruta (Gustafs önskemål 2026-12-23)

@@ -1067,7 +1067,16 @@ function openDialog(seat) {
   fame.append(Object.assign(document.createElement("div"), { className: "cw-sub", textContent: "Rykte" }), list);
   body.append(fame);
   const reveal = () => { box.append(head, body); win.replaceChildren(box); win.hidden = false; };
-  if (mine) return reveal();
+  if (mine) {   // den egna: också knappen till översikten, med alla linjer tända (Gustafs önskemål 2026-12-25)
+    if (!pv.eliminated?.includes(seat)) {
+      const row = Object.assign(document.createElement("div"), { className: "dlg-rel" });
+      const all = Object.assign(document.createElement("button"), { type: "button", className: "dlg-all", textContent: "Se alla relationer" });
+      all.addEventListener("click", () => openRelations(null));
+      row.append(all);
+      body.append(row);
+    }
+    return reveal();
+  }
   // "Din relation:" med smiley och namn, och till höger en knapp till översikten över alla relationer (openRelations)
   // (Gustafs önskemål 2026-12-15; förut stod listan direkt i dialogen och bara när de hade mött fler)
   const rel = Object.assign(document.createElement("div"), { className: "dlg-rel" });
