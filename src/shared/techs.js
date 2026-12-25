@@ -127,7 +127,7 @@ export const TECHS = {
     icon: `<g fill="currentColor"><path d="M1.5 7l4.2-1.6 1.6 8L3 15z"/><path d="M22.5 7l-4.2-1.6-1.6 8L21 15z"/>
       <path d="M7 7.2l4-1.2 6 1.2.2 6-5.2 5.3c-.8.8-1.8.6-2.4-.1l-3.4-4.6z"/></g>
       <path d="M12.2 7.2L8.8 10.6c.9 1.3 2.5 1 3.4 0l1-.9 4 4M12 18.2l-2-2.2M14 16.2l-2.2-2.4" fill="none" stroke="rgba(17,27,38,.85)" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>` },   // handslag (Gustafs val 2026-12-22)
-  // Mönstring (Gustafs önskemål 2026-12-22, regelversion 81): ingen effekt än, Gustaf bestämmer senare. Kräver bara Bronssmide
+  // Mönstring (Gustafs önskemål 2026-12-22, regelversion 81): ger byggnaden Barack från regelversion 99 (game.js); förut ingen effekt. Kräver bara Bronssmide
   // (ERA_GATE). Kostnad 40: Claudes förslag, som Pakter.
   muster: { era: "ancient", name: "Mönstring", cost: 40, cost95: 90, requires: [], fromRules: 81,
     icon: `<path d="M12 2v20.5M4 5h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>

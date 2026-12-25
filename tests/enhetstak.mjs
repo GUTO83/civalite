@@ -51,4 +51,18 @@ ok(transferProblem(world(2, 93), unit(world(2, 93)), 9500) === null, "överlåte
 ok(/högst 3/.test(transferProblem(world(3, 93), unit(world(3, 93)), 9500) ?? ""), "överlåtelse till full boning");
 ok(transferProblem(world(3, 92), unit(world(3, 92)), 9500) === null, "v92: överlåtelse");
 ok(unitRoomProblem(playerView(filled(3, 93), 0), c) !== null, "samma svar ur vyn");
+// Barack (regelversion 99, Gustafs beslut 2026-12-25): Mönstring ger byggnaden, och boningen håller en enhet till
+{
+  const B = { buildings: ["barracks"] }, tech = (s, t = ["earlytools", "bronzeworking", "muster"]) => ({ ...s, techs: s.techs?.map((x, k) => (k ? x : t)) ?? [t, []] });
+  [4, 4, 5, 5, 6].forEach((n, k) => ok(maxUnits({ size: k + 1, ...B }) === n, `barack, storlek ${k + 1}`));
+  ok(!fails(() => setCityBuild(tech(filled(1, 99)), 0, c.id, "barracks")), "går att bygga med Mönstring");
+  ok(/Mönstring/.test(fails(() => setCityBuild(tech(filled(1, 99), ["earlytools", "bronzeworking"]), 0, c.id, "barracks")) ?? ""), "kräver Mönstring");
+  ok(fails(() => setCityBuild(tech(filled(1, 98)), 0, c.id, "barracks")), "v98: finns inte");
+  ok(!fails(() => setCityBuild(tech(filled(3, 99, B)), 0, c.id, "warrior")) && /högst 4/.test(fails(() => setCityBuild(tech(filled(4, 99, B)), 0, c.id, "warrior")) ?? ""), "en fjärde enhet men inte en femte");
+  ok(fails(() => setCityBuild(tech(filled(1, 99, B)), 0, c.id, "barracks")), "bara en barack per boning");
+  // en full boning kan bygga baracken, och en enhet som väntat på plats blir klar när den står
+  const done = round(tech(filled(3, 99, { build: "barracks", production: 100 })));
+  ok(done.cities[0].buildings?.join() === "barracks" && done.cities[0].build == null, "baracken blir klar i en full boning");
+  ok(cityUnits(round(tech(filled(3, 99, { ...B, build: "warrior", production: 100 }))).units, c).length === 4, "enheten får plats");
+}
 console.log(`enhetstak: ${checks} kontroller, bad ${bad}`);

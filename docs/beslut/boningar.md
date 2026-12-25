@@ -276,3 +276,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-24 (v0.849): raden "varav" i fliken Mat visar all mat utöver rutornas (`foodSources`): färskvatten, Större förråd, resurser och projektet Samla mat. Det som en annan boning
   skickar har avsändaren inom parentes: "+1 från vilt (Aten)". Bara visning, reglerna är oförändrade. v0.851: en rad per del, och likadant i fliken Produktion (`productionSources`): storlek, byggnader (Redskapsbod),
   resurser med avsändaren, och minus för byråkrati.
+- Gustafs beslut 2026-12-25 (v0.867, regelversion 99): Mönstring ger byggnaden Barack (`barracks`), och en boning med barack kan hålla en enhet
+  till (`units` i BUILDINGS, `maxUnits`). En per boning, ingen resurs. Kostnad 40: Claudes förslag, som ringmuren. Symbol: hus med korsade
+  svärd (Gustafs val). Äldre spel har ingen barack.

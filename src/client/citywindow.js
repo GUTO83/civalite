@@ -6,7 +6,7 @@
 //   Resurser:   vad boningen har
 //   Handel:     resurser till och från andra egna boningar (regelversion 94)
 // Fönstret ritas om från grunden varje gång (render); gameview.js håller reda på läget.
-import { TRADE_START_RULES, FREE_BONUS_RULES, localResources, TRADE_RULES, cityTrades, tradableResources, tradeProblem, endTradeProblem, UNIT_CAP_RULES, maxUnits, cityUnits, unitRoomProblem, buildWaitsForRoom, buildIcon, onlyRests, unitHp, maxHp, cityResearch, PROJECTS, cityHarbor, BRIDGE_KINDS, BUILDABLE, BUILDINGS, BUILDING_LIST, PROJECT_LIST, isProject, buildInfo, cityClaims, EQUIPMENT, UNIT_TYPES, buildProblem, cityYields, cityFood, citySize, buildTurnsLeft, cityTiles, unitUpkeep, foundedUpkeep, FOUNDED_FOOD, UNIT_FOOD, FOOD_PER_SIZE, isCapital,
+import { TRADE_START_RULES, FREE_BONUS_RULES, localResources, TRADE_RULES, cityTrades, tradableResources, tradeProblem, endTradeProblem, UNIT_CAP_RULES, maxUnits, cityUnits, unitRoomProblem, buildingUnits, buildWaitsForRoom, buildIcon, onlyRests, unitHp, maxHp, cityResearch, PROJECTS, cityHarbor, BRIDGE_KINDS, BUILDABLE, BUILDINGS, BUILDING_LIST, PROJECT_LIST, isProject, buildInfo, cityClaims, EQUIPMENT, UNIT_TYPES, buildProblem, cityYields, cityFood, citySize, buildTurnsLeft, cityTiles, unitUpkeep, foundedUpkeep, FOUNDED_FOOD, UNIT_FOOD, FOOD_PER_SIZE, isCapital,
   growthNeeded, growthOutlook, shrinkRounds, storeMax, buildExists, cityResourceBalance, bonusResources, buildResourceProblem, buildWaitsFor, resourceEffects, withoutBuildClaim, REPAIRS, wallWaits, wallWaitText, REPAIR_STEP_RULES, repairLeft, repairOf, wallOf, wallHp, wallMax, wallStrength, WALL_RULES, BUREAUCRACY, BUREAUCRACY_FLOOR, bureaucracyPer, bureaucracyFoodFloor, HARBOR_LINK_RULES, STORE_MAX, STORE_BIG, CITY_FOOD_RULES, foodSources, productionSources } from "../shared/game.js";
 import { resourceInfo } from "../shared/resources.js";
 import { buildingShort } from "./unitinfo.js";
@@ -373,7 +373,7 @@ export function renderCityWindow(root, o) {
     for (let k = mine.length; k < (unitCap ?? 0); k++) list.append(el("div", "cw-empty", "Ledig plats"));
     body.append(list.childElementCount ? list : el("div", "cw-hint", "Inga enheter har boningen som hemboning."));
     if (mine.length) body.append(el("div", "cw-hint", "Tryck på en enhet för att visa den på kartan."));
-    if (unitCap != null) body.append(el("div", "cw-hint", `${mine.length > unitCap ? "Boningen har fler enheter än den kan hålla. De får vara kvar, men den kan inte få nya, och krymper boningen försvinner en slumpad enhet. " : ""}Plats för en enhet till vid storlek ${2 * unitCap - 3}.`));
+    if (unitCap != null) body.append(el("div", "cw-hint", `${mine.length > unitCap ? "Boningen har fler enheter än den kan hålla. De får vara kvar, men den kan inte få nya, och krymper boningen försvinner en slumpad enhet. " : ""}Plats för en enhet till vid storlek ${2 * (unitCap - buildingUnits(city)) - 3}.`));
   } else if (tab === "research") {
     // bara vad boningen bidrar med: teknologierna hör till civilisationen, inte till en boning (Gustafs beslut 2026-12-23)
     const facts = el("div", "cw-facts"), title = el("span", "amount");
@@ -599,7 +599,7 @@ export function renderCityWindow(root, o) {
       storeParts.push(storeRow, storeBar);
     }
     const loss = out.unit ? "en enhet från boningen försvinner"
-      : unitCap != null && size > 1 && homeUnits.length > maxUnits({ size: size - 1 }) ? "boningen krymper och en slumpad enhet försvinner" : "boningen krymper";
+      : unitCap != null && size > 1 && homeUnits.length > maxUnits({ ...city, size: size - 1 }) ? "boningen krymper och en slumpad enhet försvinner" : "boningen krymper";
     const growText = out.kind === "grow" ? (out.rounds === 1 ? "Växer när din nästa tur börjar" : `Växer om ${out.rounds} rundor`)
       : out.kind === "draw" ? `Brist på mat – förrådet räcker ${out.rounds === 1 ? "1 runda" : `${out.rounds} rundor`}, sedan en varningsrunda innan ${loss}`
       : out.kind === "starve" && out.rounds === 2 ? `Brist på mat och förrådet räcker inte – består bristen ${loss} om 2 rundor`
@@ -723,6 +723,7 @@ function buildingText(b, city, o) {
   }
   if (b === "granary") return `${info.name}: matförrådet rymmer ${STORE_BIG} i stället för ${STORE_MAX}, så att boningen klarar längre perioder av brist på mat.${(o.rulesVersion ?? 1) >= CITY_FOOD_RULES ? ` Ger också +${info.food} mat per runda.` : ""}${held}`;
   if (b === "toolshed") return `${info.name}: +${info.production} produktion per runda.${held}`;
+  if (b === "barracks") return `${info.name}: boningen kan hålla ${info.units} enhet till.${held}`;
   return (info?.name ?? b) + "." + held;
 }
 

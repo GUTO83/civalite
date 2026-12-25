@@ -3,7 +3,7 @@
 // Ritas om från grunden varje gång; gameview.js håller reda på om det är öppet.
 import { TECHS, ERAS, availableTechs, techName, eraProgress, techRequires, techCost, eraAllowed, ERA_GATE, ERA_GATE_RULES, techEffect } from "../shared/techs.js";
 import { RESOURCES } from "../shared/resources.js";
-import { researchTurnsLeft, UNIT_TYPES, BUILDABLE, BUILDINGS, BUILDING_LIST, buildRequires } from "../shared/game.js";
+import { researchTurnsLeft, UNIT_TYPES, BUILDABLE, BUILDINGS, BUILDING_LIST, buildRequires, buildExists } from "../shared/game.js";
 import { watch as watchIcon } from "./watch.js";
 import { placeRows } from "./techlayout.js";
 
@@ -22,7 +22,7 @@ export function unlocksText(tech, rules = 1) {   // rules: spelets regelversion 
     ...(effect ? [effect] : []),
     ...BUILDABLE.filter(u => buildRequires(u, { rulesVersion: rules }) === tech).map(u => UNIT_TYPES[u].name.toLowerCase()).filter(n => !effect.includes(n)),
     // byggnader (regelversion 25)
-    ...BUILDING_LIST.filter(b => buildRequires(b, { rulesVersion: rules }) === tech).map(b => BUILDINGS[b].name.toLowerCase())];
+    ...BUILDING_LIST.filter(b => buildExists(b, { rulesVersion: rules }) && buildRequires(b, { rulesVersion: rules }) === tech).map(b => BUILDINGS[b].name.toLowerCase())];
   return names.length ? names.map((n, i) => (i ? n.toLowerCase() : n[0].toUpperCase() + n.slice(1))).join(" och ") : "";
 }
 const watch = n => watchIcon(n, "ingen forskning");

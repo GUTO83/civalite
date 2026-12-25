@@ -206,7 +206,9 @@ import { GAME_TEMPOS } from "./players.js";
 //      fram först när ägarens nästa tur har börjat (Gustafs beslut 2026-12-23; version 96: direkt)
 //  98: allianser kräver att båda spelarna har Pakter; med Pakter kan två vänliga eller allierade också komma överens om att
 //      förklara en tredje spelare krig tillsammans (requestWar; Gustafs beslut 2026-12-24; version 97: allians utan teknologi)
-export const RULES_VERSION = 98;
+//  99: Mönstring ger byggnaden Barack: boningen håller en enhet till (BUILDINGS.barracks, maxUnits; Gustafs beslut 2026-12-25;
+//      version 98: Mönstring utan effekt)
+export const RULES_VERSION = 99;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const UNIT_SIGHT = 2;   // pjäser från regelversion 49 (Gustafs beslut 2026-12-18); boningar ser fortfarande SIGHT
@@ -302,8 +304,13 @@ export const BUILDINGS = {
     needs: "stone", rules: 50, requires: "masonry", requiresRules: 25,
     icon: `<path d="M3 21V9h3V6h3v3h2V6h2v3h2V6h3v3h3v12z" fill="currentColor"/>
       <path d="M3 13.5h18M3 17.5h18M8 13.5v4M16 13.5v4M12 17.5v3.5M12 9.5v4" stroke="rgba(17,27,38,.7)" stroke-width="1.2"/>` },   // murkrön
+  // Barack (Gustafs beslut 2026-12-25, regelversion 99): boningen håller units enheter till (maxUnits). Kräver Mönstring men ingen resurs.
+  // Kostnaden 40 är Claudes förslag, som ringmuren.
+  barracks: { name: "Barack", cost: 40, units: 1, rules: 99, requires: "muster",
+    icon: `<path d="M1.500 10.500L12 1.500l10.500 9V22.500h-21z" fill="currentColor"/>
+      <g stroke="#111b26" stroke-linecap="round" fill="none"><path d="M7.200 10.200l8.600 8.600M16.800 10.200l-8.600 8.600" stroke-width="2"/><path d="M6.900 15.700l3.200 3.200M17.100 15.700l-3.200 3.200" stroke-width="1.500"/></g>` },   // hus med korsade svärd (Gustafs val 2026-12-25)
 };
-export const BUILDING_LIST = ["palisade", "stonewall", "granary", "toolshed"];
+export const BUILDING_LIST = ["palisade", "stonewall", "granary", "toolshed", "barracks"];
 // Murar runt en boning: bara en åt gången; en ny ersätter den som står (Gustafs beslut 2026-12-18)
 export const WALLS = ["palisade", "stonewall"];
 // Muren som byggnaden `build` skulle ersätta i boningen, eller null
@@ -650,7 +657,9 @@ export const unitUpkeep = (units, city, rules = 1) => (rules >= UNIT_CAP_RULES ?
   .filter(u => u.home === city.id && u.owner === city.owner && !(rules >= 44 && rules < 51 && UNIT_TYPES[u.type]?.naval)).length * UNIT_FOOD);
 // Regelversion 93 (Gustafs beslut 2026-12-23): högsta antal enheter efter boningens storlek: 3 vid storlek 1, sedan en till vid 3, 5, 7 …
 export const UNIT_CAP_RULES = 93;
-export const maxUnits = city => 3 + Math.floor((citySize(city) - 1) / 2);
+// och byggnaderna som ger plats för fler (Barack, regelversion 99)
+export const buildingUnits = city => (city?.buildings ?? []).reduce((sum, b) => sum + (BUILDINGS[b]?.units ?? 0), 0);
+export const maxUnits = city => 3 + Math.floor((citySize(city) - 1) / 2) + buildingUnits(city);
 export const cityUnits = (units, city) => (units ?? []).filter(u => u.home === city.id && u.owner === city.owner);
 // Varför boningen inte kan få en enhet till, eller null. world: spelet eller ägarens vy (units, rulesVersion)
 export function unitRoomProblem(world, city) {
