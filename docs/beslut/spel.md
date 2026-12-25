@@ -306,3 +306,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   människa står på tur och sparar allt på en gång. Ger ett fel i datorns tur en tom tur. Omröstningar räknar bara människor. Är bara datorer kvar är spelet
   slut, och OK i Game over tar bort det. Platserna numreras om utan luckor när spelet startar (förut kunde en kickad spelares lucka ge fel plats).
   Tid: högst cirka 75 ms för fem datorspelare på stor karta (mätt på Claudes dator); `visibleTiles` gjordes om för det och är snabbare för alla drag.
+- Gustafs önskemål 2026-12-25 (v0.873): för att prova datorspelaren går det att se dess karta: kugghjulet → "Visa karta: AI 1" (flera: en lista), och "Tillbaka" i raden
+  överst. Man ser det den ser, även forskningen och vad boningarna bygger, men kan inte göra några drag. `get_game` med `watch: plats` ger vyn (`watching: true`). Claudes
+  val: bara när man är ensam människa i spelet, även om andra människor har åkt ut, så att ingen kan fuska.

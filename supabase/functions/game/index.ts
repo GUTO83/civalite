@@ -5,6 +5,7 @@
 //   create_game { settings: { shape, size, players, speed, tempo } }  -> { code }   (en lobby; världen skapas när spelet startar)
 //   get_game    { code }                                 -> { game, seat, view, replay? }  (eller { game, notPlayer: true })
 //               replay: andras drag sedan spelarens förra tur, det hen kunde se (bara när det är hens tur)
+//               med watch: en datorspelares plats: dess vy i stället (watching: true), bara när man är ensam människa i spelet
 //   join_game   { code }                                 -> { code }
 //   choose_civ  { code, civ }                            -> { code }   (i lobbyn, unik per spel)
 //   choose_color { code, color }                         -> { code }   (i lobbyn, en av PLAYER_COLORS, unik per spel)
@@ -232,6 +233,13 @@ async function getGameAction(userId: string, body: any) {
     const { data: kick } = await db.from("game_kicks").delete().eq("game_id", game.id).eq("user_id", userId).select("user_id");
     return { game: publicGame(game, players), notPlayer: true, ...(kick?.length ? { kicked: true } : {}),
       ...(game.status === "lobby" && await isBanned(game.id, userId) ? { banned: true } : {}) };
+  }
+  // se en datorspelares karta, för att prova den (Gustafs önskemål 2026-12-25). Bara i spel utan andra människor: där luras ingen
+  if (body?.watch != null) {
+    const bot = players.find(p => p.seat === Number(body.watch));
+    if (!game.state || !bot || !isBotPlayer(bot) || players.filter(p => !isBotPlayer(p)).length > 1)
+      throw new UserError("Du kan bara se en AI-spelares karta när du är den enda människan i spelet", 403);
+    return { game: publicGame(game, players), seat: bot.seat, view: playerView(game.state, bot.seat), watching: true };
   }
   // kickad ur ett pågående spel (omröstningen): beskedet en gång, sedan kan hen titta på spelet som den som gett upp
   if (game.state?.eliminated?.includes(me.seat)) {

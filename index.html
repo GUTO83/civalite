@@ -804,6 +804,9 @@
   .citywin { padding-left: max(12px, env(safe-area-inset-left)); padding-right: max(12px, env(safe-area-inset-right)); }
   .sea { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
   @media (max-width: 720px) { #start { padding-top: calc(12px + env(safe-area-inset-top)); } }
+  /* datorspelarens karta: raden ligger under civilisationerna, så att den inte täcker enhetens ruta eller jordgloben */
+  #gameView #watchBar { top: calc(84px + env(safe-area-inset-top)); bottom: auto; left: 50%; right: auto; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 156px); padding: 5px 5px 5px 14px; gap: 12px; }
+  #watchBar button { padding: 0 12px; }
 </style>
 <script type="importmap">
 { "imports": {
@@ -813,7 +816,7 @@
 </script>
 </head>
 <body>
-<div class="version" id="version">v0.872</div>
+<div class="version" id="version">v0.873</div>
 <section id="start" class="sea">
   <div class="start-inner">
     <img class="art" src="logga.webp" width="1320" height="1200" alt="Civalites logga: ett gyllene evighetstecken framför ett jordklot med skog, berg, städer, en kogg och en rymdfärja">
@@ -987,6 +990,7 @@
   </button>
   <button id="replayAgain" class="replayagain" type="button" hidden>▶ Förra rundan</button>
   <div id="replayBar" class="replaybar" hidden><span id="replayText"></span><button id="replaySkip" type="button">Hoppa över</button></div>
+  <div id="watchBar" class="replaybar" hidden><span id="watchText"></span><button id="watchBack" type="button">Tillbaka</button></div>
   <div id="gameMsg" class="gamemsg" role="alert" hidden></div>
 </section>
 

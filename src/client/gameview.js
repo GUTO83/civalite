@@ -105,7 +105,7 @@ export function openSettings() {
   const close = () => { closeOverlay(); };
   const title = Object.assign(document.createElement("h3"), { textContent: "Inställningar" });
   const menu = btn("Huvudmeny", "primary", () => { close(); location.hash = ""; });
-  const canResign = d.game.status === "active" && !d.view.eliminated?.includes(d.seat) && !replaying;
+  const canResign = d.game.status === "active" && !d.view.eliminated?.includes(d.seat) && !replaying && !d.watching;
   const main = () => {
     // när rundan får avslutas (Gustafs önskemål 2026-12-12); trycket växlar läget
     const endLabel = () => endTurnWhenDone() ? "Allt som kan göras har gåtts igenom" : "Oavsett om det finns saker att göra";
@@ -116,6 +116,8 @@ export function openSettings() {
     const mapLabel = () => `Karta: ${curvedMap() ? "välvd" : "platt"}`;
     const mapBtn = btn(mapLabel(), "endmode", () => { setCurvedMap(!curvedMap()); mapBtn.textContent = mapLabel(); });
     body.replaceChildren(title, menu, notifyControl({ allGames: true }), endNote, endBtn, mapBtn,
+      ...(d.watching ? [btn("Visa min karta", "", () => { close(); actions?.onWatch?.(null); })] : []),
+      ...(!canWatch ? [] : bots.length === 1 ? (d.watching ? [] : [watchBtn(bots[0])]) : [btn("Visa AI-spelarens karta", "", watchList)]),
       ...(canKick ? [btn("Kicka spelare", "", kickList)] : []), ...(canResign ? [btn("Ge upp", "danger", confirmResign)] : []), btn("Stäng", "secondary", close));
     menu.focus();
   };
@@ -136,6 +138,14 @@ export function openSettings() {
     const back = btn("Tillbaka", "secondary", main);
     body.replaceChildren(Object.assign(document.createElement("h3"), { textContent: "Kicka spelare" }),
       para("Alla utom den det gäller måste rösta. Röstar mer än hälften ja är spelaren ute ur spelet.", "hint"), ...rows, back);
+    back.focus();
+  };
+  // datorspelarnas kartor, för att prova dem (Gustafs önskemål 2026-12-25): bara när man är ensam människa i spelet
+  const bots = d.game.players.filter(p => p.bot), canWatch = bots.length > 0 && d.game.players.length === bots.length + 1 && !replaying;
+  const watchBtn = p => btn(`Visa karta: ${p.name}`, "", () => { close(); actions?.onWatch?.(p.seat); });
+  const watchList = () => {
+    const back = btn("Tillbaka", "secondary", main);
+    body.replaceChildren(Object.assign(document.createElement("h3"), { textContent: "Visa AI-spelarens karta" }), ...bots.filter(p => !d.watching || p.seat !== d.seat).map(watchBtn), back);
     back.focus();
   };
   const confirmKick = p => {
@@ -242,7 +252,7 @@ function takeSeen({ game, seat, seen }) {
   } catch { /* inget minne i webbläsaren */ }
 }
 function reportSeen(part) {
-  if (!shown) return;
+  if (!shown || shown.data?.watching) return;
   const code = shown.code, id = `${code}:${shown.data.seat}`, before = onServer.get(id) ?? {}, after = mergeSeen(before, part);
   if (JSON.stringify(mergeSeen(before, null)) === JSON.stringify(after)) return;
   onServer.set(id, after);
@@ -502,7 +512,7 @@ export function showGame(data, { keepCamera = false } = {}) {
   const { game, seat, view: pv } = data;
   // boningar heter städer när ägaren är i tidiga antiken eller senare (words.js)
   useCityWords(pv.eras, seat, [...pv.cities.map(c => c.name), ...game.players.map(p => p.name)]);
-  takeSeen(data);   // före allt som visar rutor eller spelar upp drag
+  if (!data.watching) takeSeen(data);   // före allt som visar rutor eller spelar upp drag
   if (!view) {
     view = createScene($("gameCanvas"), renderer);
     view.setCurved(curvedMap());
@@ -524,7 +534,8 @@ export function showGame(data, { keepCamera = false } = {}) {
     });
   }
   stopReplay();
-  const fresh = shown?.code !== game.code;   // första gången spelet visas: kameran till egna enheter
+  // första gången spelet visas, eller en annan spelares karta (datorspelarens, data.watching): kameran till egna enheter
+  const fresh = shown?.code !== game.code || shown?.data?.seat !== seat;
 
   // kartan ritas om när man utforskat nya rutor, och när resurser (ny teknologi), förädlade rutor,
   // vägar eller boningar (vägarna går in i dem) ändrats
@@ -552,9 +563,9 @@ export function showGame(data, { keepCamera = false } = {}) {
     shown = { ...(shown ?? {}), terrain, exploredKey, grid };   // rutnätet måste finnas före drawYields (fel rättat 2026-12-19)
     drawYields(pv);
   }
-  if (shown.code !== game.code) { selectedId = null; selectedTile = null; researchOpen = globeOpen = false; }
+  if (fresh) { selectedId = null; selectedTile = null; cityPanelId = null; researchOpen = globeOpen = false; }
   // ny teknologi sedan förra gången spelet visades: säg till
-  if (shown.code === game.code && shown.techs) {
+  if (!fresh && shown.techs) {
     const learned = (pv.techs ?? []).filter(t => !shown.techs.includes(t));
     if (learned.length) drawYields(pv);   // t.ex. trä syns först nu (kartan själv ändras inte)
     if (learned.length) showToast(learned.map(t => {
@@ -566,7 +577,7 @@ export function showGame(data, { keepCamera = false } = {}) {
   }
   shown.techs = [...(pv.techs ?? [])];
   // resultatet av ett eget anfall
-  if (shown.attackFrom && shown.code === game.code) {
+  if (shown.attackFrom && !fresh) {
     const a = shown.attackFrom;
     shown.attackFrom = null;
     const me = pv.units.find(u => u.id === a.unitId);
@@ -610,6 +621,7 @@ export function showGame(data, { keepCamera = false } = {}) {
   }
   drawHud();
 
+  if (data.watching) return;   // datorspelarens karta: inga rutor och ingen uppspelning
   // Ny tur med drag som inte spelats upp: spela upp dem
   const last = data.replay?.at(-1)?.id;
   if (myTurn() && last && last > seenReplay(game.code)) playReplay();
@@ -1185,9 +1197,11 @@ function drawHud() {
 
   // Turknappen: timglas på ens egen tur, annars en klocka och vem man väntar på
   $("turnBox").hidden = game.status !== "active" || !!replaying;
+  $("watchBar").hidden = !shown.data.watching;
+  if (shown.data.watching) $("watchText").textContent = `Karta: ${game.players.find(p => p.seat === seat)?.name ?? "AI"}`;
   $("endTurn").hidden = !myTurn();
   $("endTurn").classList.remove("busy");
-  $("waiting").hidden = myTurn();
+  $("waiting").hidden = myTurn() || !!shown.data.watching;
   if (!myTurn()) {
     $("waitName").textContent = playerLabel(game.currentSeat);
     $("waiting").style.setProperty("--who", colorOf(game.currentSeat));
@@ -3325,6 +3339,7 @@ function stopReplay() {
 }
 
 $("replaySkip").addEventListener("click", stopReplay);
+$("watchBack").addEventListener("click", () => actions?.onWatch?.(null));   // från datorspelarens karta till den egna
 $("replayAgain").addEventListener("click", () => playReplay());
 addEventListener("hashchange", () => { if (replaying) stopReplay(); });
 

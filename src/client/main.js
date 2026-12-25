@@ -284,11 +284,18 @@ function showLobby(game, seat, { force = false } = {}) {
 // Det som avgör om kartan ritas om när sidan frågat servern igen (även en omröstning om att kicka någon)
 const stampOf = d => `${d.game.status}|${d.view.turn}|${d.game.currentSeat}|${d.game.players.length}|${JSON.stringify(d.view.kick ?? null)}`;
 
+// Datorspelarens karta (Gustafs önskemål 2026-12-25): { code, seat } medan man tittar på den, annars null. Inga drag går att göra då
+let watched = null;
+const watchBot = seat => { if (!current || busy) return; watched = seat == null ? null : { code: current.game.code, seat }; openGame(current.game.code); };
+
 async function openGame(code, { quiet = false } = {}) {
   clearTimeout(pollTimer);
+  if (watched?.code !== code) watched = null;
   if (!quiet) { $("gameLoading").hidden = false; $("gameLoading").textContent = "Hämtar spelet…"; showPanel(); }
   try {
-    const data = await call("get_game", { code });
+    const watch = watched;
+    const data = await call("get_game", { code, ...(watch ? { watch: watch.seat } : {}) });
+    if (watch !== watched) return;   // man bytte karta under tiden
     if (location.hash.toUpperCase() !== "#SPEL-" + code) return;   // man har hunnit gå därifrån
     // Lobbyn (och den som inte är med) visas utan karta; världen finns först när spelet startat
     const lobby = data.notPlayer || data.game.status === "lobby";
@@ -318,6 +325,7 @@ async function openGame(code, { quiet = false } = {}) {
     schedulePoll(data);
   } catch (err) {
     console.error(err);
+    if (watched) { watched = null; flash(err.message); openGame(code); return; }
     // syns spelet inte än (t.ex. när lobbyn just blivit ett spel) skulle ett tyst fel ge en vit sida: visa felet
     // en lobby som redan syns räknas också: ett tillfälligt nätfel när lobbyn frågar igen ska inte visas (2026-12-09)
     const shown = String(openGame.stamp ?? "").startsWith("active") || current?.game?.code === code;
@@ -336,7 +344,7 @@ let current = null, busy = false;
 // syns (varje fråga är ett anrop till servern, och gratisplanen har en månadskvot). När man
 // kommer tillbaka till fliken frågar den direkt.
 const POLL_VISIBLE = 5000, POLL_HIDDEN = 5 * 60 * 1000;
-const isWaiting = data => data.game.status === "lobby" || (data.game.status === "active" && data.game.currentSeat !== data.seat);
+const isWaiting = data => !data.watching && (data.game.status === "lobby" || (data.game.status === "active" && data.game.currentSeat !== data.seat));
 function schedulePoll(data) {
   clearTimeout(pollTimer);
   if (isWaiting(data)) pollTimer = setTimeout(() => openGame(data.game.code, { quiet: true }), document.hidden ? POLL_HIDDEN : POLL_VISIBLE);
@@ -369,6 +377,7 @@ function flash(message, info = false, ms = 4000) {
 // Skickar ett drag till servern och visar resultatet
 async function play(action, data) {
   if (busy || !current) return;
+  if (current.watching) { flash("Du tittar på AI-spelarens karta", true); return; }
   busy = true;
   try {
     const result = await call(action, { code: current.game.code, ...data });
@@ -433,6 +442,7 @@ async function loadGameView() {
     // vad spelaren fått visat, till servern (Gustafs önskemål 2026-12-19); misslyckas det visas rutan bara igen på nästa enhet
     onSeen: (code, seen) => call("mark_seen", { code, seen }).catch(err => console.error("mark_seen:", err)),
     // röst om att kicka en spelare (Gustafs önskemål 2026-12-18)
+    onWatch: watchBot,   // en datorspelares karta; null: tillbaka till den egna
     onVoteKick: (seat, yes) => play("vote_kick", { seat, yes }),
     // vinnaren stänger det avslutade spelet: det raderas, sedan startsidan (Gustafs beslut 2026-12-05)
     onCloseGame: async () => {
