@@ -373,5 +373,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 
 - v0.862 (Gustaf 2026-12-24, ja efter provbild): hälsomätare, siffror och namnskyltar (sprites) bakom horisonten ritas inte; förut lyste de igenom marken i himlens färg (BEHIND i bend.js).
 - **Hopliten** (Gustafs val 2026-12-25 efter provbild med fyra förslag, v0.901): korintisk hjälm som täcker ansiktet, röd tagelkam framifrån och bak, kopparharnesk,
-  läderflikar, benskydd och en större kopparsköld med ett rött lambda (förslag A med märket från B). `hoplite` i models.js, väljs av `gear.hoplite` (`readyGear` i
-  gameview.js). De fasta delarna är sammanslagna: 35 delar mot 33 för spjutmannen med koppar.
+  läderflikar, benskydd och en större kopparsköld med ett rött lambda (förslag A med märket från B). `hoplite` i models.js, väljs av `build` i
+  civunits.js. De fasta delarna är sammanslagna: 35 delar mot 33 för spjutmannen med koppar.

@@ -38,6 +38,8 @@ export const CIV_LOOKS = {
   rome: {},
 };
 
+// Egna enheter med eget namn och bonus (t.ex. hopliten) ligger i src/shared/civunits.js, inte här.
+
 // Hudfärg och hårfärg per folkgrupp (Gustafs val 2026-12-22): skin = hudton, hair = hårnyanser; varje enhet får en av dem efter
 // sitt nummer och behåller den. Bara färger, samma figurer för alla.
 const PEOPLES = {

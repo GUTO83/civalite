@@ -269,5 +269,8 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   (som i strid), och landenheter i kanot påverkas inte. Rutan i uppspelningen: "Din galär förlorade 1 i hälsa på havet" eller "Din galär sjönk på havet med en bosättare ombord".
 - **Hopliten** (Gustafs beslut 2026-12-25, v0.901, regelversion 110): Greklands egen enhet. En grekisk spjutman vars kopparvapen är klara är en hoplit och har
   +1 i styrka till, alltså 7 mot andras 6. Försvinner kopparn blir den spjutman igen. I övrigt räknas den som spjutman (+50 % mot häst, krigarens +25 % mot den);
-  `type` är oförändrad. `isHoplite` i game.js; namnet genom `unitName` och `theUnit` med spelet eller vyn. Händelser i loggen har märket `hoplite`
-  (`eventUnit`), så att uppspelningen visar rätt figur och namn även när den fallit. Spel före version 110: som förut.
+  `type` är oförändrad. Spel före version 110: som förut.
+- **Civilisationernas egna enheter** (Gustafs beslut 2026-12-25, v0.902): en tabell, `CIV_UNITS` i src/shared/civunits.js, med en rad per enhet: civilisation, grundenhet,
+  utrustning (eller ingen), regelversion, extra styrka, namn och figur. Hopliten är första raden. `ownKind` (vad enheten är nu), `ownUnitFor` (vad den kan bli), `unitName` och
+  `theUnit` i game.js tar spelet eller vyn; händelser i loggen har sorten i `kind` (`eventUnit`), så att uppspelningen visar rätt figur och namn även när enheten fallit.
+  Särskilda förmågor behöver egen kod, och boningens bygglista visar grundenhetens namn. Inga ändrade regler.

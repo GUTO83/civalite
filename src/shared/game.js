@@ -5,6 +5,7 @@ import { generateMap, findStartPositions, shapeFits, MAP_SHAPES, MAP_SIZES, PLAY
 import { TERRAIN, FEATURES, isPassable, moveCost, terrainInfo, isSea } from "./terrain.js";
 import { gridOf } from "./grid.js";
 import { CIVS } from "./civs.js";
+import { CIV_UNITS } from "./civunits.js";
 import { RESOURCES, resourceVisible, tileResources, resourceInfo } from "./resources.js";
 import { TECHS, START_TECHS, startTechs, playerTechs, availableTechs, techCost, playerEra } from "./techs.js";
 import { makeRng } from "./rng.js";
@@ -229,7 +230,7 @@ import { GAME_TEMPOS } from "./players.js";
 //      egen gräns (eller väns, som vid läkning) får den i stället tillbaka 1 (inDesert i endTurn; Gustafs beslut 2026-12-25; version 107: som annan mark)
 //  109: samma sak för skepp (galären) på hav, inte i kustvatten eller sjö; sjunker skeppet går lasten under (hazardFor; Gustafs beslut
 //      2026-12-25; version 108: bara öknen)
-//  110: hopliten: en grekisk spjutman med färdiga kopparvapen heter hoplit och har +1 i styrka till, alltså 7 mot andras 6 (isHoplite;
+//  110: hopliten: en grekisk spjutman med färdiga kopparvapen heter hoplit och har +1 i styrka till, alltså 7 mot andras 6 (civunits.js;
 //      Gustafs beslut 2026-12-25; version 109: en vanlig spjutman med koppar)
 export const RULES_VERSION = 110;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
@@ -300,19 +301,19 @@ export const UNIT_TYPES = {
 // Enhetens namn i bestämd form, för texter till spelaren: "krigaren" (Gustafs önskemål 2026-12-19: skriv vilken enhet det är, aldrig
 // "figuren"). u: en enhet eller dess typ; theUnitCap: med stor bokstav först i en mening
 const UNIT_THE = { spearman: "spjutmannen" };
-// Hopliten (Gustafs beslut 2026-12-25, regelversion 110): Greklands egen enhet. En spjutman vars kopparvapen är klara är en hoplit så länge
-// den har dem; i allt annat är den en spjutman (type är oförändrad). Händelser i loggen har märket hoplite, eftersom utrustningen inte följer med dem.
-export const HOPLITE_RULES = 110, HOPLITE_STRENGTH = 1, HOPLITE_CIV = "greece";
-export const canBeHoplite = (u, world) => u?.type === "spearman" && world?.civs?.[u.owner] === HOPLITE_CIV && rulesAtLeast(world, HOPLITE_RULES);
-export const isHoplite = (u, world = null) => !!(u?.hoplite || (u?.gear?.copper?.ready && canBeHoplite(u, world)));
-const hopliteMark = (u, world) => (isHoplite(u, world) ? { hoplite: true } : {});
-// Enheten i en händelse: id, typ och ägare (och märket hoplite)
-export const eventUnit = (u, world) => ({ id: u.id, type: u.type, owner: u.owner, ...hopliteMark(u, world) });
-// Enhetens sort i texter: "hoplite" eller typen. u: en enhet, en typ eller en sort
-export const unitKind = (u, world = null) => (isHoplite(u, world) ? "hoplite" : u?.type ?? u);
-export const unitName = (u, world = null) => { const k = unitKind(u, world); return k === "hoplite" ? "Hoplit" : UNIT_TYPES[k]?.name; };
-// world (spelet eller vyn, valfritt): behövs för att en hoplit ska kallas hoplit
-export const theUnit = (u, world = null) => { const t = unitKind(u, world), n = unitName(u, world); return UNIT_THE[t] ?? (n ? n.toLowerCase() + (/[aeiouyåäö]$/i.test(n) ? "n" : "en") : "enheten"); };
+// Civilisationernas egna enheter (civunits.js, t.ex. hopliten). ownUnitFor: sorten enheten kan bli i sin civilisation, även innan den har
+// utrustningen; ownKind: sorten den är nu, eller null. Enheter i loggens händelser bär sorten själva (kind), eftersom utrustningen inte följer med.
+export const ownUnitFor = (u, world) => { const civ = world?.civs?.[u?.owner]; return (civ && Object.keys(CIV_UNITS).find(k => { const o = CIV_UNITS[k]; return o.civ === civ && o.base === u.type && rulesAtLeast(world, o.rules); })) || null; };
+export const ownKind = (u, world = null) => { if (u?.kind) return u.kind; const k = ownUnitFor(u, world), g = CIV_UNITS[k]?.gear; return k && (!g || u.gear?.[g]?.ready) ? k : null; };
+const ownBonus = (u, world, key) => CIV_UNITS[ownKind(u, world)]?.[key] ?? 0;
+const kindMark = (u, world) => { const kind = ownKind(u, world); return kind ? { kind } : {}; };
+// Enheten i en händelse: id, typ och ägare (och sorten, för en egen enhet)
+export const eventUnit = (u, world) => ({ id: u.id, type: u.type, owner: u.owner, ...kindMark(u, world) });
+// Enhetens sort i texter: den egna enhetens nyckel eller typen. u: en enhet, en typ eller en sort
+export const unitKind = (u, world = null) => ownKind(u, world) ?? u?.type ?? u;
+export const unitName = (u, world = null) => { const k = unitKind(u, world); return (CIV_UNITS[k] ?? UNIT_TYPES[k])?.name; };
+// world (spelet eller vyn, valfritt): behövs för de egna enheternas namn
+export const theUnit = (u, world = null) => { const t = unitKind(u, world), n = unitName(u, world); return CIV_UNITS[t]?.the ?? UNIT_THE[t] ?? (n ? n.toLowerCase() + (/[aeiouyåäö]$/i.test(n) ? "n" : "en") : "enheten"); };
 export const theUnitCap = (u, world = null) => { const s = theUnit(u, world); return s[0].toUpperCase() + s.slice(1); };
 // Stridande enhet i reglernas mening: kan hota rutor, inta boningar och förstöra. Inte murbräckan, som bara slår på murar
 export const fights = u => { const t = UNIT_TYPES[u?.type ?? u]; return !!t?.strength && !t.civilian && !t.siege; };
@@ -1711,10 +1712,10 @@ export const GEAR_LOSS_ROUNDS = 3;
 export const gearBonus = (u, key) => Object.entries(u.gear ?? {}).reduce((s, [g, v]) => s + (v?.ready ? EQUIPMENT[g]?.[key] ?? 0 : 0), 0);
 // world (spelet eller vyn, valfritt): ägarens era kan ge mer styrka (eraStrength)
 export const unitStrength = (u, world = null) => ((rulesAtLeast(world ?? {}, BALANCE_RULES) ? UNIT_TYPES[u.type]?.strength107 : null) ?? UNIT_TYPES[u.type]?.strength ?? 0) + gearBonus(u, "strength") + eraStrength(world, u)
-  + (isHoplite(u, world) ? HOPLITE_STRENGTH : 0);
+  + ownBonus(u, world, "strength");
 // rangedStrength71: från regelversion 71
 export const unitRangedStrength = (u, world = null) => ((rulesAtLeast(world ?? {}, 71) ? UNIT_TYPES[u.type]?.rangedStrength71 : null) ?? UNIT_TYPES[u.type]?.rangedStrength ?? 0) + gearBonus(u, "strength")
-  + (rulesAtLeast(world ?? {}, BALANCE_RULES) ? 0 : eraStrength(world, u));   // regelversion 107: skotten blir inte starkare i tidiga antiken
+  + ownBonus(u, world, "rangedStrength") + (rulesAtLeast(world ?? {}, BALANCE_RULES) ? 0 : eraStrength(world, u));   // regelversion 107: skotten blir inte starkare i tidiga antiken
 // Krigare och bågskyttar får +1 styrka (och distansstyrka) när ägaren är i tidiga antiken eller senare (Gustafs beslut
 // 2026-12-15; Bronssmide, så bara regelversion 36 och senare). Vyn har varje spelares era (eras), spelet räknar den.
 export const ERA_STRONG = ["warrior", "archer"];
@@ -3513,7 +3514,7 @@ export function endTurn(state, seat) {
     if (!cityTiles.has(tile) && hazardFor(state, u, tile)) {
       const change = (!acted && u.fortify && home.has(tile) ? heals.home + HEAL : 0) - DESERT_DAMAGE;   // annars läker ingen där
       const hp = Math.min(max, unitHp(u) + change);
-      if (change < 0) desert.push({ id: u.id, type: u.type, ...hopliteMark(u, state), at: [u.q, u.r], hp, max, ...(UNIT_TYPES[u.type]?.naval ? { sea: true, ...(hp <= 0 ? { cargo: state.units.filter(x => x.aboard === u.id).map(x => unitKind(x, state)) } : {}) } : {}) });
+      if (change < 0) desert.push({ id: u.id, type: u.type, ...kindMark(u, state), at: [u.q, u.r], hp, max, ...(UNIT_TYPES[u.type]?.naval ? { sea: true, ...(hp <= 0 ? { cargo: state.units.filter(x => x.aboard === u.id).map(x => unitKind(x, state)) } : {}) } : {}) });
       return { ...rest, hp };
     }
     if (acted || max == null || unitHp(u) >= max) return rest;
@@ -3598,7 +3599,7 @@ export function replayFor(events, seat) {
     if (e.seat === seat) {
       if (e.type === "end_turn") for (const x of e.payload?.razed ?? []) if (x.kind === "improvement" && x.owner === seat) razedNote(e, x);
       // öknen tog hälsa när spelaren avslutade sin tur (regelversion 108): först i uppspelningen, eftersom det hände före de andras drag
-      if (e.type === "end_turn") for (const x of e.payload?.desert ?? []) out.push({ id: e.id, seat, type: "desert", unit: { id: x.id, type: x.type, owner: seat, ...(x.hoplite ? { hoplite: true } : {}) }, at: x.at, hp: x.hp, max: x.max, ...(x.sea ? { sea: true, cargo: x.cargo ?? [] } : {}) });
+      if (e.type === "end_turn") for (const x of e.payload?.desert ?? []) out.push({ id: e.id, seat, type: "desert", unit: { id: x.id, type: x.type, owner: seat, ...(x.kind ? { kind: x.kind } : {}) }, at: x.at, hp: x.hp, max: x.max, ...(x.sea ? { sea: true, cargo: x.cargo ?? [] } : {}) });
       continue;
     }
     if (e.type === "attack") {

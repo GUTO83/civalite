@@ -16,7 +16,7 @@ import { sleep, glide, stepTo, lunge, shoot, growIn, point, tween } from "./rend
 import { extractableTiles, reachableTiles, movesLeft, maxMoves, moveStatus, newUnit, UNIT_TYPES, tileYields, tileMoveCost, hasRiver, hasFreshWater,
   foundCityProblem, cityYields, cityTerritory, borderOwners, citySize, CITY_NAME_MAX, buildTurnsLeft, buildWaitsFor, buildWaitsForRoom, speedFactor,
   improveProblem, IMPROVE_ROUNDS, researchPerRound, maxHp, unitHp, isFortified, isResting, onlyRests, fortifyProblem, fortifiesAtOnce, canAct, FORTIFY_BONUS, EQUIPMENT, equipTech, equipProblem, transferTargets, unitStrength, unitRangedStrength, unitHomeCity, resourcesOnTile,
-  buildCost, desertHurts, seaHurts, DESERT_DAMAGE, SWITCH_RULES, keptAfterSwitch, fights, buildExists, theUnit as theUnitIn, theUnitCap as theUnitCapIn, unitName as unitNameIn, isHoplite, canBeHoplite, HOPLITE_STRENGTH, REPAIR_STEP_RULES, TRADE_RULES, WALL_RULES, wallOf, wallHp, wallMax, wallStrength, BUILDINGS as WALL_INFO, REPAIRS, BARE_CENTER_RULES, freshWaterFood, HARBOR_LINK_RULES, BUREAUCRACY, bureaucracyPer, BUREAUCRACY_RULES, roadProblem, hasRoad, rulesAtLeast, unitBusy, enemyZocTiles, ROAD_ROUNDS, BUILDABLE, buildIcon, buildRequires, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, buildInfo, fortProblem, FORT_ROUNDS, bridgeProblem, destroyFortProblem, razeRelationRisks, improvementOwner, moveRelationRisks, attackRelationRisks, pillageProblem, pillageRelationRisks, isRanged, RELATIONS, RELATION_NAMES, REPUTATIONS, REPUTATION_WHY, diplomacyChoices, diplomacyChoice, diplomacyDelayed, hasPassage, enemyOccupied, isCapital, foundRelationRisks, expandRelationRisks, improvementCity, bonusResources, cityFood, unitUpkeep, foundedUpkeep, harborProblem, HARBOR_ROUNDS, destroyHarborProblem, harborShore, harborShores, harborOwner, replacedWall, BUILDINGS, FORT_KINDS, fortKind, fortWall, repairProblem, repairRounds, BRIDGE_KINDS, bridgeKind } from "../shared/game.js";
+  buildCost, desertHurts, seaHurts, DESERT_DAMAGE, SWITCH_RULES, keptAfterSwitch, fights, buildExists, theUnit as theUnitIn, theUnitCap as theUnitCapIn, unitName as unitNameIn, ownKind, ownUnitFor, REPAIR_STEP_RULES, TRADE_RULES, WALL_RULES, wallOf, wallHp, wallMax, wallStrength, BUILDINGS as WALL_INFO, REPAIRS, BARE_CENTER_RULES, freshWaterFood, HARBOR_LINK_RULES, BUREAUCRACY, bureaucracyPer, BUREAUCRACY_RULES, roadProblem, hasRoad, rulesAtLeast, unitBusy, enemyZocTiles, ROAD_ROUNDS, BUILDABLE, buildIcon, buildRequires, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, buildInfo, fortProblem, FORT_ROUNDS, bridgeProblem, destroyFortProblem, razeRelationRisks, improvementOwner, moveRelationRisks, attackRelationRisks, pillageProblem, pillageRelationRisks, isRanged, RELATIONS, RELATION_NAMES, REPUTATIONS, REPUTATION_WHY, diplomacyChoices, diplomacyChoice, diplomacyDelayed, hasPassage, enemyOccupied, isCapital, foundRelationRisks, expandRelationRisks, improvementCity, bonusResources, cityFood, unitUpkeep, foundedUpkeep, harborProblem, HARBOR_ROUNDS, destroyHarborProblem, harborShore, harborShores, harborOwner, replacedWall, BUILDINGS, FORT_KINDS, fortKind, fortWall, repairProblem, repairRounds, BRIDGE_KINDS, bridgeKind } from "../shared/game.js";
 import { attackTargets, predictAttack, predictWall, shooterAt, landerAt, deckArcher, deckFighter, deckChoice, DECK_ATTACK } from "../shared/combat.js";
 import { renderAttackWindow, renderWallAttack } from "./attackwindow.js";
 import { terrainInfo, FEATURES, isSea } from "../shared/terrain.js";
@@ -30,6 +30,7 @@ import { drawMiniGlobe } from "./miniglobe.js";
 import { tradeOverview } from "./trades.js";
 import { relationsRing } from "./relations.js";
 import { unitInfoLines, buildingInfoLines } from "./unitinfo.js";
+import { CIV_UNITS } from "../shared/civunits.js";
 import { gridOf } from "../shared/grid.js";
 import { civName, CIVS } from "../shared/civs.js";
 
@@ -681,8 +682,8 @@ function drawBorders(hiddenCities = null) {
 const civOf = owner => shown?.data?.view?.civs?.[owner] ?? null;
 
 // Färdig utrustning som syns på figuren (yxa, häst)
-const readyGear = u => ({ ...Object.fromEntries(Object.entries(u?.gear ?? {}).filter(([, v]) => v?.ready).map(([g]) => [g, true])), ...(isHoplite(u, shown?.data?.view) ? { hoplite: true } : {}) });
-// Enhetens namn i texter, med spelarens vy så att en hoplit heter hoplit. u: en enhet eller dess typ
+const readyGear = u => ({ ...Object.fromEntries(Object.entries(u?.gear ?? {}).filter(([, v]) => v?.ready).map(([g]) => [g, true])), kind: ownKind(u, shown?.data?.view) });
+// Enhetens namn i texter, med spelarens vy så att en egen enhet (civunits.js) får sitt namn. u: en enhet eller dess typ
 const theUnit = u => theUnitIn(u, shown?.data?.view), theUnitCap = u => theUnitCapIn(u, shown?.data?.view), unitName = u => unitNameIn(u, shown?.data?.view);
 
 // Enheter och boningar. hidden: enheter som inte ska ritas (de som spelas upp);
@@ -1598,7 +1599,7 @@ function showAttackWindow(unit) {
       if (!actions || replaying || walking) return;
       const military = prediction.military;
       // vilka som står på rutan, för "Du förstörde …" efteråt (Gustafs önskemål 2026-12-13)
-      const targets = wall && !military ? [] : [military, ...(prediction.civilians ?? [])].filter(Boolean).map(u => ({ id: u.id, type: u.type, owner: u.owner, home: u.home, ...(isHoplite(u, shown.data.view) ? { hoplite: true } : {}) }));
+      const targets = wall && !military ? [] : [military, ...(prediction.civilians ?? [])].filter(Boolean).map(u => ({ id: u.id, type: u.type, owner: u.owner, home: u.home, kind: ownKind(u, shown.data.view) }));
       const own = !shoot && landerAt(shown.data.view, unit, a.q, a.r);   // enheten på däck strider: dess skada i beskedet
       shown.attackFrom = { unitId: own ? own.id : a.unitId, hp: unitHp(own || unit), enemy: military?.id ?? null, enemyType: military?.type, targets };
       lungeOwn(a.unitId, a.q, a.r, shoot);
@@ -1711,7 +1712,8 @@ function equipControls(unit) {
   for (const [g, e] of Object.entries(EQUIPMENT)) {
     if (!e.units.includes(unit.type)) continue;
     const have = unit.gear?.[g];
-    const what = g === "copper" && canBeHoplite(unit, pv) ? `+${e.strength + HOPLITE_STRENGTH} styrka som hoplit` : e.strength ? `+${e.strength} styrka` : `+${e.moves} förflyttning`;
+    const own = CIV_UNITS[ownUnitFor(unit, pv)];   // utrustningen gör den till civilisationens egen enhet
+    const what = own?.gear === g ? `+${(e.strength ?? 0) + (own.strength ?? 0)} styrka som ${own.name.toLowerCase()}` : e.strength ? `+${e.strength} styrka` : `+${e.moves} förflyttning`;
     const resName = (RESOURCES[e.resource]?.name ?? e.resource).toLowerCase();
     if (have) {
       panelHints.push(have.lost != null

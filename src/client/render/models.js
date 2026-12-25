@@ -7,6 +7,7 @@ import { COLORS, material, tone, PIECE_STENCIL } from "./palette.js";
 import { horseModel, HORSE_TOP } from "./resources.js";
 import { conformedHex, groundPlate, plateColor, TOWN_R } from "./ground.js";
 import { RESOURCES } from "../../shared/resources.js";
+import { CIV_UNITS } from "../../shared/civunits.js";
 
 export { PLAYER_COLORS } from "../../shared/game.js";
 export const UNIT_TYPES = ["settler", "warrior", "archer", "horseman", "spearman"];
@@ -804,6 +805,8 @@ function ancientArcher(color) {
 }
 
 const BUILDERS = {
+  // civilisationernas egna enheter (build i civunits.js)
+  hoplite() { return hoplite(); },
   // Grottmänniska: bar överkropp, pälshöftskynke, hår och skägg, stor klubba över axeln.
   // Spelarfärgen syns på remmen över bröstet och på bältet.
   warrior(color) { return caveman(color, clubWeapon()); },
@@ -835,7 +838,7 @@ const BUILDERS = {
     return [g];
   },
   // Spjutman (Gustafs önskemål 2026-12-16): som krigaren i tidiga antiken, med ett långt brunt spjut i stället för svärdet
-  spearman(color, gear = {}) { return gear.hoplite ? hoplite() : swordsman(color, spearWeapon(!!gear.copper), !!gear.copper); },
+  spearman(color, gear = {}) { return swordsman(color, spearWeapon(!!gear.copper), !!gear.copper); },
   horseman(color) {
     const g = new THREE.Group();
     const HORSE = F.horse, MANE = F.mane;
@@ -986,8 +989,8 @@ function buildUnit(type, color, gear = {}, civ = null, era = null, id = 0) {
     if (look.model && !file) loadModelFile(look.model);
     // en krigare med flintyxa har yxan i stället för klubban
     const ancient = era && era !== "stone";   // tidiga antiken och senare (Gustafs önskemål 2026-12-15)
-    const build = type === "warrior" && ancient ? "swordsman" : type === "archer" && ancient ? "ancientArcher"
-      : type === "warrior" && gear.flintaxe ? "axeman" : look.build ?? type;
+    const build = CIV_UNITS[gear.kind]?.build ?? (type === "warrior" && ancient ? "swordsman" : type === "archer" && ancient ? "ancientArcher"
+      : type === "warrior" && gear.flintaxe ? "axeman" : look.build ?? type);
     const people = peopleLook(civ, id);
     SKIN = people?.skin ?? F.skin; HAIR_OF = people?.hair ?? null;
     const parts = (BUILDERS[build] ?? BUILDERS.warrior)(color, gear);
