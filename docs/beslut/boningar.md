@@ -285,4 +285,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs beslut 2026-12-25 (v0.884, regelversion 104): byter eller avbryter man ett bygge försvinner hälften av produktionen, och resten ligger kvar på det bygget
   (`city.saved`, `cityAfterSwitch`). Den räknas med när man väljer bygget igen; varje byte halverar på nytt. Finns produktion på bygget varnar en ruta och frågar om man
   vill fortsätta. Listan visar det som ligger kvar ("6 av 30"). Den som intar boningen får inget av det. Version 103: allt går förlorat. Oförändrat: ett bygge som avbryts
-  för att hamnen är borta förlorar allt (regelversion 76). Rättat i alla versioner: listans rundor räknade med produktion som ändå försvann vid bytet. Prov: tests/byte.mjs.
+  för att hamnen är borta förlorar allt (regelversion 76; bekräftat av Gustaf 2026-12-25: allt arbete ska försvinna om hamnen förstörs). Rättat i alla versioner: listans rundor räknade med produktion som ändå försvann vid bytet. Prov: tests/byte.mjs.
