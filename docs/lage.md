@@ -1,12 +1,13 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-25, main på v0.898, regelversion 109. Pågående spel (UXAQ, RMNZ, WDSP) lyfta till 109 (Gustaf 2026-12-25). Tidigare: WDSP på 107 (lyft från 97 i runda 46, senast från 103 i runda 57, Gustaf 2026-12-25), RMNZ på 107 (lyft från 97 i runda 7) och UXAQ på 107 (lyft från 92 i runda 59, båda Gustaf 2026-12-25); KBDT raderat samma dag. TPQR raderat 2026-12-22 och 2FPR
+Senast: 2026-12-25, main på v0.899, regelversion 109. Pågående spel (UXAQ, RMNZ, WDSP) lyfta till 109 (Gustaf 2026-12-25). Tidigare: WDSP på 107 (lyft från 97 i runda 46, senast från 103 i runda 57, Gustaf 2026-12-25), RMNZ på 107 (lyft från 97 i runda 7) och UXAQ på 107 (lyft från 92 i runda 59, båda Gustaf 2026-12-25); KBDT raderat samma dag. TPQR raderat 2026-12-22 och 2FPR
 2026-12-21 (Gustafs beslut).
 
 ## Börja här (överlämnat 2026-12-25)
 Läs bara det här avsnittet; resten av filen är historik, sök i den (grep) vid behov. All kod ligger på main. Inget är påbörjat eller halvfärdigt.
 
-**Senaste chatten** (v0.891–0.898, 2026-12-25)
+**Senaste chatten** (v0.891–0.899, 2026-12-25)
+- Uppspelningens ruta ligger överst, där "Väntar på" står (v0.899, granssnitt.md): inte kommenterad i spelet.
 - Havet tar 1 i hälsa av galärer på samma sätt (regelversion 109, v0.897, strid.md); inte kustvatten, sjö eller egen hamn. Alla spel lyfta till 109; ingen galär fanns då.
 - Öknen tar 1 i hälsa när turen avslutas (regelversion 108, v0.895, strid.md), med en ruta i uppspelningen. Alla spel lyfta till 108. Inte sett i spelet av Claude: fråga hur rutan
   och tempot känns. Datorspelaren undviker inte öknen.
