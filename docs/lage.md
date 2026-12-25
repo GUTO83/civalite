@@ -1,6 +1,6 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-25, main på v0.879, regelversion 103. Pågående spel: WDSP på 103 (lyft från 97 i runda 46 till 102 och i runda 47 till 103, Gustaf 2026-12-25), RMNZ på 97 (lyft från 92 i runda 7, Gustaf 2026-12-24), UXAQ kvar på 92 tills Gustaf säger till (2026-12-23); KBDT raderat samma dag. TPQR raderat 2026-12-22 och 2FPR
+Senast: 2026-12-25, main på v0.881, regelversion 103. Pågående spel: WDSP på 103 (lyft från 97 i runda 46 till 102 och i runda 47 till 103, Gustaf 2026-12-25), RMNZ på 97 (lyft från 92 i runda 7, Gustaf 2026-12-24), UXAQ kvar på 92 tills Gustaf säger till (2026-12-23); KBDT raderat samma dag. TPQR raderat 2026-12-22 och 2FPR
 2026-12-21 (Gustafs beslut).
 
 ## Börja här (överlämnat 2026-12-25)
@@ -8,7 +8,7 @@ Läs bara det här avsnittet; resten av filen är historik, sök i den (grep) vi
 
 **Regelversion 103** (v0.879, Gustaf 2026-12-25): Beridet bågskytte kräver Mönstring, Pakter kräver Skrift (forskning.md). WDSP lyft dit.
 
-**Rykte** (v0.875–0.876, Gustaf 2026-12-25): titlar överst i dialogen med en civilisation (det egna: tryck på den egna symbolen; inga varningar om rykte), först Förrädare (anfall mot en allierads enhet), se docs/beslut/spel.md.
+**Rykte** (v0.875–0.881, Gustaf 2026-12-25): titlar överst i dialogen med en civilisation (det egna: tryck på den egna symbolen; inga varningar om rykte), först Förrädare (anfall mot en allierads enhet), se docs/beslut/spel.md.
 Fler titlar läggs i `REPUTATIONS` i game.js. Inte sett i spelet än.
 
 **Skrift och Bibliotek** (v0.874, regelversion 102, Gustaf 2026-12-25): klart, se forskning.md och boningar.md. Inte kommenterat i spelet. Forskningen tog slut runt runda 85

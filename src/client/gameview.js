@@ -16,7 +16,7 @@ import { sleep, glide, stepTo, lunge, shoot, growIn, point, tween } from "./rend
 import { extractableTiles, reachableTiles, movesLeft, maxMoves, moveStatus, newUnit, UNIT_TYPES, tileYields, tileMoveCost, hasRiver, hasFreshWater,
   foundCityProblem, cityYields, cityTerritory, borderOwners, citySize, CITY_NAME_MAX, buildTurnsLeft, buildWaitsFor, buildWaitsForRoom, speedFactor,
   improveProblem, IMPROVE_ROUNDS, researchPerRound, maxHp, unitHp, isFortified, isResting, onlyRests, fortifyProblem, fortifiesAtOnce, canAct, FORTIFY_BONUS, EQUIPMENT, equipTech, equipProblem, transferTargets, unitStrength, unitRangedStrength, unitHomeCity, resourcesOnTile,
-  fights, buildExists, theUnit, theUnitCap, REPAIR_STEP_RULES, TRADE_RULES, WALL_RULES, wallOf, wallHp, wallMax, wallStrength, BUILDINGS as WALL_INFO, REPAIRS, BARE_CENTER_RULES, freshWaterFood, HARBOR_LINK_RULES, BUREAUCRACY, bureaucracyPer, BUREAUCRACY_RULES, roadProblem, hasRoad, rulesAtLeast, unitBusy, enemyZocTiles, ROAD_ROUNDS, BUILDABLE, buildIcon, buildRequires, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, buildInfo, fortProblem, FORT_ROUNDS, bridgeProblem, destroyFortProblem, razeRelationRisks, improvementOwner, moveRelationRisks, attackRelationRisks, pillageProblem, pillageRelationRisks, isRanged, RELATION_NAMES, REPUTATIONS, diplomacyChoices, diplomacyChoice, diplomacyDelayed, hasPassage, enemyOccupied, isCapital, foundRelationRisks, expandRelationRisks, improvementCity, bonusResources, cityFood, unitUpkeep, foundedUpkeep, harborProblem, HARBOR_ROUNDS, destroyHarborProblem, harborShore, harborShores, harborOwner, replacedWall, BUILDINGS, FORT_KINDS, fortKind, fortWall, repairProblem, repairRounds, BRIDGE_KINDS, bridgeKind } from "../shared/game.js";
+  fights, buildExists, theUnit, theUnitCap, REPAIR_STEP_RULES, TRADE_RULES, WALL_RULES, wallOf, wallHp, wallMax, wallStrength, BUILDINGS as WALL_INFO, REPAIRS, BARE_CENTER_RULES, freshWaterFood, HARBOR_LINK_RULES, BUREAUCRACY, bureaucracyPer, BUREAUCRACY_RULES, roadProblem, hasRoad, rulesAtLeast, unitBusy, enemyZocTiles, ROAD_ROUNDS, BUILDABLE, buildIcon, buildRequires, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, buildInfo, fortProblem, FORT_ROUNDS, bridgeProblem, destroyFortProblem, razeRelationRisks, improvementOwner, moveRelationRisks, attackRelationRisks, pillageProblem, pillageRelationRisks, isRanged, RELATION_NAMES, REPUTATIONS, REPUTATION_WHY, diplomacyChoices, diplomacyChoice, diplomacyDelayed, hasPassage, enemyOccupied, isCapital, foundRelationRisks, expandRelationRisks, improvementCity, bonusResources, cityFood, unitUpkeep, foundedUpkeep, harborProblem, HARBOR_ROUNDS, destroyHarborProblem, harborShore, harborShores, harborOwner, replacedWall, BUILDINGS, FORT_KINDS, fortKind, fortWall, repairProblem, repairRounds, BRIDGE_KINDS, bridgeKind } from "../shared/game.js";
 import { attackTargets, predictAttack, predictWall, shooterAt, landerAt, deckArcher, deckFighter, deckChoice, DECK_ATTACK } from "../shared/combat.js";
 import { renderAttackWindow, renderWallAttack } from "./attackwindow.js";
 import { terrainInfo, FEATURES, isSea } from "../shared/terrain.js";
@@ -1045,15 +1045,22 @@ function openDialog(seat) {
   close.addEventListener("click", closeDialog);
   head.append(flag, h, close);
   const body = Object.assign(document.createElement("div"), { className: "cw-body" });
-  // ryktet överst, titlarna i punktform (Gustafs önskemål 2026-12-25)
+  // ryktet överst: rubrik och en ruta med titlarna i punktform, var och en med en infosymbol som säger varför (Gustafs önskemål 2026-12-25)
   const fame = Object.assign(document.createElement("div"), { className: "dlg-fame" });
-  const titles = (contact.reputation ?? []).map(id => REPUTATIONS[id]).filter(Boolean);
-  fame.append(Object.assign(document.createElement("span"), { className: "cw-muted", textContent: titles.length ? "Rykte:" : "Rykte: inget än" }));
+  const titles = (contact.reputation ?? []).filter(id => REPUTATIONS[id]);
+  const list = Object.assign(document.createElement("div"), { className: "dlg-famebox" });
   if (titles.length) {
     const ul = document.createElement("ul");
-    ul.append(...titles.map(t => Object.assign(document.createElement("li"), { textContent: t })));
-    fame.append(ul);
-  }
+    ul.append(...titles.map(id => {
+      const li = document.createElement("li"), dot = Object.assign(document.createElement("button"), { type: "button", className: "infodot", textContent: "i" });
+      dot.setAttribute("aria-label", `Om ${REPUTATIONS[id]}`);
+      dot.addEventListener("click", e => { e.stopPropagation(); toggleInfoPop(dot, REPUTATION_WHY[id]); });
+      li.append(REPUTATIONS[id], " ", dot);
+      return li;
+    }));
+    list.append(ul);
+  } else list.append(Object.assign(document.createElement("span"), { className: "cw-muted", textContent: "Inget än" }));
+  fame.append(Object.assign(document.createElement("div"), { className: "cw-sub", textContent: "Rykte" }), list);
   body.append(fame);
   const reveal = () => { box.append(head, body); win.replaceChildren(box); win.hidden = false; };
   if (mine) return reveal();

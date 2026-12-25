@@ -2325,6 +2325,7 @@ export function attackRelationRisks(world, seat, q, r, current) {
 // state.reputation = { plats: [id, …] }, varje titel en gång. Påverkar inga regler, så alla spel har det (ingen ny regelversion).
 //   traitor   har anfallit en enhet som tillhör en allierad (applyAttack i combat.js)
 export const REPUTATIONS = { traitor: "Förrädare" };
+export const REPUTATION_WHY = { traitor: "Angrep en allierad." };   // bakom titelns infosymbol
 export const reputationOf = (state, seat) => state.reputation?.[seat] ?? [];
 export const addReputation = (state, seat, id) => (reputationOf(state, seat).includes(id) ? state
   : { ...state, reputation: { ...(state.reputation ?? {}), [seat]: [...reputationOf(state, seat), id] } });
