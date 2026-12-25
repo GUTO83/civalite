@@ -217,7 +217,10 @@ import { GAME_TEMPOS } from "./players.js";
 //      Skrift räknas i erans 80 % (version 101: ingen Skrift)
 //  103: Beridet bågskytte kräver också Mönstring, och Pakter kräver Skrift (requires103 i techs.js; Gustafs beslut 2026-12-25; version 102:
 //      Hästridning och Pilbåge, och för Pakter bara Bronssmide)
-export const RULES_VERSION = 103;
+//  104: byter eller avbryter man ett bygge eller en forskning försvinner bara hälften: resten ligger kvar på det man lämnade och räknas med
+//      när man väljer det igen (city.saved { bygge: produktion }, research[plats].saved { teknologi: poäng }; Gustafs beslut 2026-12-25;
+//      version 103: allt går förlorat)
+export const RULES_VERSION = 104;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const UNIT_SIGHT = 2;   // pjäser från regelversion 49 (Gustafs beslut 2026-12-18); boningar ser fortfarande SIGHT
@@ -1941,14 +1944,34 @@ export const RESEARCH_CHOICES = 3;
 export function researchOffer(state, seat) {
   return availableTechs(playerTechs(state, seat), state.rulesVersion ?? 1);
 }
+// Byte av bygge eller forskning (regelversion 104): så mycket ligger kvar på det man lämnar
+export const SWITCH_RULES = 104;
+export const keptAfterSwitch = amount => round1((amount ?? 0) / 2);
+// Förrådet efter ett val. cur: det som pågår (null = inget), next: det man väljer, stock: samlat nu, saved: det som ligger kvar på annat.
+// Ger { stock, saved }. Pågår inget följer det samlade med till valet, som förut.
+function switchStock(cur, next, stock, saved, rules) {
+  if (cur === next) return { stock, saved };
+  if (rules < SWITCH_RULES) return { stock: cur != null ? 0 : stock, saved };
+  const { [next]: back = 0, ...rest } = saved ?? {}, kept = cur != null ? keptAfterSwitch(stock) : 0;
+  return { stock: round1((cur != null ? 0 : stock) + back), saved: kept > 0 ? { ...rest, [cur]: kept } : rest };
+}
+const withSaved = (o, saved) => { const { saved: _s, ...rest } = o; return Object.keys(saved ?? {}).length ? { ...rest, saved } : rest; };
+// Boningen med valt bygge, och forskningen med vald teknologi: som det blir när spelaren väljer det (även för listorna i fönstren)
+export function cityAfterSwitch(city, build, rules = 1) {
+  const { stock, saved } = switchStock(city.build ?? null, build ?? null, city.production ?? 0, city.saved, rules);
+  return { ...withSaved(city, saved), build: build ?? null, production: stock };
+}
+export function researchAfterSwitch(research, tech, rules = 1) {   // före regelversion 10 följer poängen med vid byte
+  const { stock, saved } = switchStock(rules >= 10 ? research.tech ?? null : null, tech ?? null, research.points ?? 0, research.saved, rules);
+  return { ...withSaved(research, saved), tech: tech ?? null, points: stock };
+}
 export function setResearch(state, seat, tech) {
   if (state.currentSeat !== seat) throw new Error("Det är inte din tur");
   if (tech != null && !availableTechs(playerTechs(state, seat), state.rulesVersion ?? 1).includes(tech)) throw new Error("Det går inte att forska på den teknologin");
   if (tech != null && !researchOffer(state, seat).includes(tech)) throw new Error("Den teknologin finns inte bland valen just nu");
   const research = Array.from({ length: state.settings.players }, (_, s) => playerResearch(state, s));
-  // regelversion 10: byter eller avbryter man en pågående forskning går poängen förlorade (som för produktionen)
-  const lose = rulesAtLeast(state, 10) && research[seat].tech != null && research[seat].tech !== (tech ?? null);
-  research[seat] = { ...research[seat], tech: tech ?? null, ...(lose ? { points: 0 } : {}) };
+  // regelversion 10: byter eller avbryter man en pågående forskning går poängen förlorade (som för produktionen); 104: hälften ligger kvar
+  research[seat] = researchAfterSwitch(research[seat], tech, state.rulesVersion ?? 1);
   return { state: { ...state, research }, event: { type: "set_research", seat, payload: { tech: tech ?? null } } };
 }
 
@@ -2117,13 +2140,14 @@ export function setCityBuild(state, seat, cityId, build) {
   const full = UNIT_TYPES[build] && city.build !== build ? unitRoomProblem(state, city) : null;
   if (full) throw new Error(full);
   // byter man eller avbryter ett pågående bygge går produktionen förlorad och nästa bygge börjar från noll
-  // (Gustafs beslut 2026-12-05); väljer man något när boningen inte bygger något finns produktionen kvar
+  // (Gustafs beslut 2026-12-05); väljer man något när boningen inte bygger något finns produktionen kvar. Regelversion 104: hälften
+  // ligger kvar på det man lämnade (cityAfterSwitch)
   const reset = city.build != null && city.build !== (build ?? null);
   // regelversion 15 (Gustafs önskemål 2026-12-12): resursen bygget kräver tas i anspråk direkt (city.buildClaim) och blir
   // ledig igen om bygget byts eller avbryts; när bygget är klart tar enheten eller byggnaden över anspråket
   const claim = build != null && rulesAtLeast(state, 15) ? buildInfo(build)?.needs ?? null : null;
-  const cities = state.cities.map(c => (c.id === cityId ? { ...withoutBuildClaim(c), build: build ?? null, ...(claim ? { buildClaim: claim } : {}),
-    ...(reset ? { production: 0 } : {}) } : c));
+  const cities = state.cities.map(c => (c.id === cityId ? { ...cityAfterSwitch(withoutBuildClaim(c), build, state.rulesVersion ?? 1),
+    ...(claim ? { buildClaim: claim } : {}) } : c));
   return { state: { ...state, cities }, event: { type: "set_build", seat, payload: { cityId, build: build ?? null, ...(reset ? { reset: true } : {}) } } };
 }
 
@@ -3007,7 +3031,7 @@ export function captureCity(state, seat, ti, choice) {
     if (n) captured.revoked = n;
   }
   if (choice === "take") {
-    next.cities = state.cities.map(c => (c.id !== city.id ? c : (({ capital, capitalPending, buildClaim: _bc, wallHit: _wh, trades: _tr, ...rest }) => ({ ...rest, owner: seat, build: null, production: 0, expand: 0 }))(c)));
+    next.cities = state.cities.map(c => (c.id !== city.id ? c : (({ capital, capitalPending, buildClaim: _bc, wallHit: _wh, trades: _tr, saved: _sv, ...rest }) => ({ ...rest, owner: seat, build: null, production: 0, expand: 0 }))(c)));
   } else {
     // regelversion 21 (Gustafs önskemål 2026-12-13): boningens utvinningar förstörs också (ruiner på rutorna, som när en
     // utvinning bränns). Vilka som hörde till den räknas innan den försvinner.
@@ -3486,7 +3510,7 @@ export function endTurn(state, seat) {
       const { gear: _g, ...rest } = u;
       return Object.keys(gear).length ? { ...rest, gear } : rest;
     });
-    mine = { tech: null, points: rulesAtLeast(state, 10) ? 0 : round1(mine.points - techCost(learned, state.rulesVersion ?? 1)) };   // v10: inget överskott
+    mine = { ...mine, tech: null, points: rulesAtLeast(state, 10) ? 0 : round1(mine.points - techCost(learned, state.rulesVersion ?? 1)) };   // v10: inget överskott
   }
   research[p] = mine;
   next.research = research;

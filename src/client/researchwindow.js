@@ -3,7 +3,7 @@
 // Ritas om från grunden varje gång; gameview.js håller reda på om det är öppet.
 import { TECHS, ERAS, availableTechs, techName, eraProgress, treeRequires, techCost, eraAllowed, ERA_GATE, ERA_GATE_RULES, techEffect } from "../shared/techs.js";
 import { RESOURCES } from "../shared/resources.js";
-import { researchTurnsLeft, UNIT_TYPES, BUILDABLE, BUILDINGS, BUILDING_LIST, buildRequires, buildExists } from "../shared/game.js";
+import { SWITCH_RULES, researchAfterSwitch, researchTurnsLeft, UNIT_TYPES, BUILDABLE, BUILDINGS, BUILDING_LIST, buildRequires, buildExists } from "../shared/game.js";
 import { watch as watchIcon } from "./watch.js";
 import { placeRows } from "./techlayout.js";
 
@@ -235,7 +235,8 @@ export function renderResearchWindow(root, o) {
       const name = el("span", "cw-name");
       name.append(el("span", "", techName(t)));
       if (unlocksText(t, o.rulesVersion ?? 1)) name.append(el("small", "", unlocksText(t, o.rulesVersion ?? 1)));
-      const left = research.tech === t ? researchTurnsLeft(research, t, perRound, o.rulesVersion ?? 1) : researchTurnsLeft({ points: research.points ?? 0 }, t, perRound, o.rulesVersion ?? 1);
+      if (research.tech !== t && research.saved?.[t]) name.append(el("small", "", `${num(research.saved[t])} av ${techCost(t, o.rulesVersion ?? 1)} ligger kvar`));   // sedan ett byte (regelversion 104)
+      const left = researchTurnsLeft(researchAfterSwitch(research, t, o.rulesVersion ?? 1), t, perRound, o.rulesVersion ?? 1);
       row.append(name, watch(left));
       row.addEventListener("click", () => { if (research.tech !== t) o.onChoose(t); });
       list.append(row);
@@ -243,7 +244,8 @@ export function renderResearchWindow(root, o) {
     body.append(list);
     if (!myTurn) body.append(el("div", "cw-hint", "Du väljer när det är din tur."));
     // regelversion 10: som produktionen (Gustafs önskemål 2026-12-11)
-    if ((o.rulesVersion ?? 1) >= 10) body.append(el("div", "cw-hint", "Byter du forskning går poängen förlorade, och när något är klart börjar forskningen om från 0."));
+    if ((o.rulesVersion ?? 1) >= 10) body.append(el("div", "cw-hint", (o.rulesVersion ?? 1) >= SWITCH_RULES ? "Byter du forskning försvinner hälften av poängen, och resten ligger kvar på teknologin. När något är klart börjar forskningen om från 0."
+      : "Byter du forskning går poängen förlorade, och när något är klart börjar forskningen om från 0."));
   } else {
     body.append(toggle, el("div", "cw-hint", "Det finns inget mer att forska på just nu."));
   }

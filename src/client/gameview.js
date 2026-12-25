@@ -16,7 +16,7 @@ import { sleep, glide, stepTo, lunge, shoot, growIn, point, tween } from "./rend
 import { extractableTiles, reachableTiles, movesLeft, maxMoves, moveStatus, newUnit, UNIT_TYPES, tileYields, tileMoveCost, hasRiver, hasFreshWater,
   foundCityProblem, cityYields, cityTerritory, borderOwners, citySize, CITY_NAME_MAX, buildTurnsLeft, buildWaitsFor, buildWaitsForRoom, speedFactor,
   improveProblem, IMPROVE_ROUNDS, researchPerRound, maxHp, unitHp, isFortified, isResting, onlyRests, fortifyProblem, fortifiesAtOnce, canAct, FORTIFY_BONUS, EQUIPMENT, equipTech, equipProblem, transferTargets, unitStrength, unitRangedStrength, unitHomeCity, resourcesOnTile,
-  fights, buildExists, theUnit, theUnitCap, REPAIR_STEP_RULES, TRADE_RULES, WALL_RULES, wallOf, wallHp, wallMax, wallStrength, BUILDINGS as WALL_INFO, REPAIRS, BARE_CENTER_RULES, freshWaterFood, HARBOR_LINK_RULES, BUREAUCRACY, bureaucracyPer, BUREAUCRACY_RULES, roadProblem, hasRoad, rulesAtLeast, unitBusy, enemyZocTiles, ROAD_ROUNDS, BUILDABLE, buildIcon, buildRequires, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, buildInfo, fortProblem, FORT_ROUNDS, bridgeProblem, destroyFortProblem, razeRelationRisks, improvementOwner, moveRelationRisks, attackRelationRisks, pillageProblem, pillageRelationRisks, isRanged, RELATION_NAMES, REPUTATIONS, REPUTATION_WHY, diplomacyChoices, diplomacyChoice, diplomacyDelayed, hasPassage, enemyOccupied, isCapital, foundRelationRisks, expandRelationRisks, improvementCity, bonusResources, cityFood, unitUpkeep, foundedUpkeep, harborProblem, HARBOR_ROUNDS, destroyHarborProblem, harborShore, harborShores, harborOwner, replacedWall, BUILDINGS, FORT_KINDS, fortKind, fortWall, repairProblem, repairRounds, BRIDGE_KINDS, bridgeKind } from "../shared/game.js";
+  SWITCH_RULES, keptAfterSwitch, fights, buildExists, theUnit, theUnitCap, REPAIR_STEP_RULES, TRADE_RULES, WALL_RULES, wallOf, wallHp, wallMax, wallStrength, BUILDINGS as WALL_INFO, REPAIRS, BARE_CENTER_RULES, freshWaterFood, HARBOR_LINK_RULES, BUREAUCRACY, bureaucracyPer, BUREAUCRACY_RULES, roadProblem, hasRoad, rulesAtLeast, unitBusy, enemyZocTiles, ROAD_ROUNDS, BUILDABLE, buildIcon, buildRequires, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, buildInfo, fortProblem, FORT_ROUNDS, bridgeProblem, destroyFortProblem, razeRelationRisks, improvementOwner, moveRelationRisks, attackRelationRisks, pillageProblem, pillageRelationRisks, isRanged, RELATION_NAMES, REPUTATIONS, REPUTATION_WHY, diplomacyChoices, diplomacyChoice, diplomacyDelayed, hasPassage, enemyOccupied, isCapital, foundRelationRisks, expandRelationRisks, improvementCity, bonusResources, cityFood, unitUpkeep, foundedUpkeep, harborProblem, HARBOR_ROUNDS, destroyHarborProblem, harborShore, harborShores, harborOwner, replacedWall, BUILDINGS, FORT_KINDS, fortKind, fortWall, repairProblem, repairRounds, BRIDGE_KINDS, bridgeKind } from "../shared/game.js";
 import { attackTargets, predictAttack, predictWall, shooterAt, landerAt, deckArcher, deckFighter, deckChoice, DECK_ATTACK } from "../shared/combat.js";
 import { renderAttackWindow, renderWallAttack } from "./attackwindow.js";
 import { terrainInfo, FEATURES, isSea } from "../shared/terrain.js";
@@ -851,12 +851,15 @@ function unitGroundAt(model, i, cx, cz) {
   };
 }
 // Valt bygge i boningsfönstret: byter man ett pågående bygge går produktionen förlorad, så fråga först (Gustafs önskemål
-// 2026-12-06); go: välj bygget
+// 2026-12-06); go: välj bygget. Regelversion 104: hälften ligger kvar (Gustafs beslut 2026-12-25)
 function buildChosen(c, type, go) {
   if (c.build != null && c.build !== (type ?? null) && (c.production ?? 0) > 0) {
     const now = (buildInfo(c.build)?.name ?? c.build).toLowerCase();
     const amountText = `${c.name} har ${String(c.production).replace(".", ",")} produktion på ${now}.`;
-    if (type == null) showNotice(`Avbryta bygget i ${c.name}?`, `${amountText} Avbryter du går den förlorad och boningen bygger inget.`, null, null, go);
+    if (rulesAtLeast(shown.data.view, SWITCH_RULES)) {
+      showNotice(type == null ? `Avbryta bygget i ${c.name}?` : `Byta produktion i ${c.name}?`,
+        `${amountText} ${type == null ? "Avbryter" : "Byter"} du försvinner hälften, och ${String(keptAfterSwitch(c.production)).replace(".", ",")} ligger kvar till nästa gång du väljer det bygget. Vill du fortsätta?`, null, null, go);
+    } else if (type == null) showNotice(`Avbryta bygget i ${c.name}?`, `${amountText} Avbryter du går den förlorad och boningen bygger inget.`, null, null, go);
     else showNotice(`Byta produktion i ${c.name}?`, `${amountText} Byter du går den förlorad och det nya bygget börjar från början.`, null, null, go);
   } else go();
 }
@@ -1300,13 +1303,15 @@ function drawHud() {
   if (researchOpen && !replaying) {
     renderResearchWindow(rwin, { research, techs: pv.techs ?? [], options: pv.researchOptions, perRound, bureaucracy: pv.loose?.length ? researchPerRound(pv.cities, seat, speed()) - perRound : 0, myTurn: myTurn(),
       // fönstret stängs direkt när man valt (Gustafs beslut 2026-12-03)
-      // regelversion 10: byter man en pågående forskning går poängen förlorade – fråga först (som för produktionen)
+      // regelversion 10: byter man en pågående forskning går poängen (från 104 hälften) förlorade – fråga först (som för produktionen)
       onChoose: tech => {
         if (!actions) return;
         const go = () => { closeResearchWindow(); actions.onSetResearch(tech); };
         const cur = research?.tech;
         if ((pv.rulesVersion ?? 1) >= 10 && cur && cur !== (tech ?? null) && (research?.points ?? 0) > 0)
-          showNotice(`Byta forskning?`, `Du har ${String(research.points).replace(".", ",")} forskning på ${TECHS[cur]?.name.toLowerCase() ?? cur}. Byter du går den förlorad och den nya forskningen börjar från början.`, null, null, go);
+          showNotice(`Byta forskning?`, `Du har ${String(research.points).replace(".", ",")} forskning på ${TECHS[cur]?.name.toLowerCase() ?? cur}. `
+            + (rulesAtLeast(pv, SWITCH_RULES) ? `Byter du försvinner hälften, och ${String(keptAfterSwitch(research.points)).replace(".", ",")} ligger kvar till nästa gång du väljer den teknologin. Vill du fortsätta?`
+              : "Byter du går den förlorad och den nya forskningen börjar från början."), null, null, go);
         else go();
       },
       rulesVersion: pv.rulesVersion,

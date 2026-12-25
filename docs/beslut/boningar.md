@@ -282,3 +282,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs beslut 2026-12-25 (v0.874, regelversion 102): Skrift ger byggnaden Bibliotek (`library`): +2 forskning per runda (`research` i BUILDINGS, `buildingResearch`),
   oavsett boningens storlek och spelets hastighet. En per boning, ingen resurs, kostnad 40 som baracken. Byråkratin drar av som på annan forskning. Egen rad i boningens
   flik Forskning. Symbol: hus med uppslagen bok (hans val). Prov: tests/bibliotek.mjs.
+- Gustafs beslut 2026-12-25 (v0.884, regelversion 104): byter eller avbryter man ett bygge försvinner hälften av produktionen, och resten ligger kvar på det bygget
+  (`city.saved`, `cityAfterSwitch`). Den räknas med när man väljer bygget igen; varje byte halverar på nytt. Finns produktion på bygget varnar en ruta och frågar om man
+  vill fortsätta. Listan visar det som ligger kvar ("6 av 30"). Den som intar boningen får inget av det. Version 103: allt går förlorat. Oförändrat: ett bygge som avbryts
+  för att hamnen är borta förlorar allt (regelversion 76). Rättat i alla versioner: listans rundor räknade med produktion som ändå försvann vid bytet. Prov: tests/byte.mjs.

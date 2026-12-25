@@ -1,10 +1,14 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-25, main på v0.883, regelversion 103. Pågående spel: WDSP på 103 (lyft från 97 i runda 46 till 102 och i runda 47 till 103, Gustaf 2026-12-25), RMNZ på 97 (lyft från 92 i runda 7, Gustaf 2026-12-24), UXAQ kvar på 92 tills Gustaf säger till (2026-12-23); KBDT raderat samma dag. TPQR raderat 2026-12-22 och 2FPR
+Senast: 2026-12-25, main på v0.884, regelversion 104. Pågående spel: WDSP på 103 (lyft från 97 i runda 46 till 102 och i runda 47 till 103, Gustaf 2026-12-25), RMNZ på 97 (lyft från 92 i runda 7, Gustaf 2026-12-24), UXAQ kvar på 92 tills Gustaf säger till (2026-12-23); KBDT raderat samma dag. TPQR raderat 2026-12-22 och 2FPR
 2026-12-21 (Gustafs beslut).
 
 ## Börja här (överlämnat 2026-12-25)
 Läs bara det här avsnittet; resten av filen är historik, sök i den (grep) vid behov. All kod ligger på main. Inget är påbörjat eller halvfärdigt.
+
+**Byte av bygge och forskning** (v0.884, regelversion 104, Gustaf 2026-12-25): hälften försvinner, resten ligger kvar på det man lämnade; en ruta varnar och
+frågar först (boningar.md, forskning.md, tests/byte.mjs). Inte sett i spelet av Claude. WDSP (103) är inte lyft. Fråga ställd: ska även ett bygge som avbryts för att
+hamnen försvunnit behålla hälften (i dag förloras allt, regelversion 76)?
 
 **Förra chatten** (v0.875–0.883, 2026-12-25)
 - Rykte: titlar i dialogen med en civilisation, rubrik och ruta med en infosymbol per titel; det egna med ett tryck på den egna symbolen. Första titeln Förrädare (anfall mot
@@ -48,7 +52,6 @@ och om väntan efter "Avsluta runda" känns kort. Kvar, börja med steg 2 när h
 v0.871 fästningar med hälsa, som arbetare kan reparera (regelversion 101, docs/beslut/strid.md).
 
 **Nästa steg, erbjudet men obesvarat**
-- Gustaf vill ha knappstilen med löpande ljus på alla knappar.
 - Lyfta UXAQ (92) eller RMNZ (97) till senaste regelversionen: bara när han säger till. Räkna först på en kopia (enhetstaket, erorna, kostnaderna), som för RMNZ.
 - Fälten: han såg fyra förslag 2026-12-24 (böljande kullar, högt gräs med skuggad kant, blomsterstråk, böljande äng med blommor och buskar) och lade det åt sidan "så länge". Ta inte upp det
   självmant. Koden är inte sparad i repot: höjden kom från `softNoise` i `addField`, med ljus och skugga efter lutningen som i öknen, platt mot annan mark, floder och byggnader.

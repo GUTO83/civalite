@@ -159,3 +159,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   Skrift (`requires103`). Version 102: utan dem. Den som redan har teknologin behåller den. Claudes val: datorspelaren forskar på Skrift före Pakter.
 - Gustafs beslut 2026-12-25 efter provbild (v0.882): trädet visar ingen linje från erans inträde (Bronssmide) till en teknologi som har ett annat krav i samma era
   (Beridet bågskytte, Belägring, Pakter; `treeRequires`). Kravet att vara i eran gäller som förut.
+- Gustafs beslut 2026-12-25 (v0.884, regelversion 104): byter man forskning försvinner hälften av poängen, och resten ligger kvar på den teknologin
+  (`research[plats].saved`, `researchAfterSwitch`), som för produktionen (boningar.md). En ruta varnar och frågar först. Version 103: allt går förlorat.

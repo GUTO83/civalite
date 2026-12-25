@@ -6,7 +6,7 @@
 //   Resurser:   vad boningen har
 //   Handel:     resurser till och från andra egna boningar (regelversion 94)
 // Fönstret ritas om från grunden varje gång (render); gameview.js håller reda på läget.
-import { TRADE_START_RULES, FREE_BONUS_RULES, localResources, TRADE_RULES, cityTrades, tradableResources, tradeProblem, endTradeProblem, UNIT_CAP_RULES, maxUnits, cityUnits, unitRoomProblem, buildingUnits, buildWaitsForRoom, buildIcon, onlyRests, unitHp, maxHp, cityResearch, PROJECTS, cityHarbor, BRIDGE_KINDS, BUILDABLE, BUILDINGS, BUILDING_LIST, PROJECT_LIST, isProject, buildInfo, cityClaims, EQUIPMENT, UNIT_TYPES, buildProblem, cityYields, cityFood, citySize, buildTurnsLeft, cityTiles, unitUpkeep, foundedUpkeep, FOUNDED_FOOD, UNIT_FOOD, FOOD_PER_SIZE, isCapital,
+import { SWITCH_RULES, cityAfterSwitch, TRADE_START_RULES, FREE_BONUS_RULES, localResources, TRADE_RULES, cityTrades, tradableResources, tradeProblem, endTradeProblem, UNIT_CAP_RULES, maxUnits, cityUnits, unitRoomProblem, buildingUnits, buildWaitsForRoom, buildIcon, onlyRests, unitHp, maxHp, cityResearch, PROJECTS, cityHarbor, BRIDGE_KINDS, BUILDABLE, BUILDINGS, BUILDING_LIST, PROJECT_LIST, isProject, buildInfo, cityClaims, EQUIPMENT, UNIT_TYPES, buildProblem, cityYields, cityFood, citySize, buildTurnsLeft, cityTiles, unitUpkeep, foundedUpkeep, FOUNDED_FOOD, UNIT_FOOD, FOOD_PER_SIZE, isCapital,
   growthNeeded, growthOutlook, shrinkRounds, storeMax, buildExists, cityResourceBalance, bonusResources, buildResourceProblem, buildWaitsFor, resourceEffects, withoutBuildClaim, REPAIRS, wallWaits, wallWaitText, REPAIR_STEP_RULES, repairLeft, repairOf, wallOf, wallHp, wallMax, wallStrength, WALL_RULES, BUREAUCRACY, BUREAUCRACY_FLOOR, bureaucracyPer, bureaucracyFoodFloor, HARBOR_LINK_RULES, STORE_MAX, STORE_BIG, CITY_FOOD_RULES, foodSources, productionSources } from "../shared/game.js";
 import { resourceInfo } from "../shared/resources.js";
 import { buildingShort } from "./unitinfo.js";
@@ -461,12 +461,14 @@ export function renderCityWindow(root, o) {
         if (building && !REPAIRS[type]) name.append(el("small", "", buildingShort(building, o, city.owner)));   // vad byggnaden ger (Gustafs önskemål 2026-12-23)
         // resursen bygget tar i anspråk kan ta bort dess bonus (regelversion 96)
         const after = bonusResources(world, { ...withoutBuildClaim(city), ...(info.needs ? { buildClaim: info.needs } : {}) }, techs);
-        const turns = buildTurnsLeft(map, { ...city, build: type }, speed, o.blocked, after, o.rulesVersion ?? 1, loose);
+        const then = cityAfterSwitch(city, type, o.rulesVersion ?? 1);   // produktionen som bygget får om man väljer det
+        const turns = buildTurnsLeft(map, then, speed, o.blocked, after, o.rulesVersion ?? 1, loose);
         const meta = el("span", "cw-meta");
         const needs = info.needs;
         // rundor som ett fickur (Gustafs beslut 2026-12-03)
         // reparation från regelversion 62: bara det som fattas
-        meta.append(amount("production", REPAIRS[type] && (o.rulesVersion ?? 1) >= REPAIR_STEP_RULES ? repairLeft(city.build === type ? city : { ...city, production: 0 }) : info.cost));
+        meta.append(amount("production", REPAIRS[type] && (o.rulesVersion ?? 1) >= REPAIR_STEP_RULES ? repairLeft(then)
+          : city.build !== type && city.saved?.[type] ? `${num(city.saved[type])} av ${info.cost}` : info.cost));   // det som ligger kvar sedan ett byte
         // saknas resursen: bara resursens symbol i rött, ingen text (Gustafs beslut 2026-12-05)
         if (lack) {
           const miss = el("span", "cw-res-missing");
@@ -532,7 +534,8 @@ export function renderCityWindow(root, o) {
     body.append(el("div", "cw-hint", (o.rulesVersion ?? 1) >= 7 ? "När något är klart börjar produktionen om från 0."
       : "Det som blir över när något är klart sparas till nästa bygge."));
     // byta eller avbryta ett pågående bygge nollställer produktionen (Gustafs beslut 2026-12-05)
-    if (city.build) body.append(el("div", "cw-hint", "Byter du bygge går produktionen förlorad och det nya börjar från noll."));
+    if (city.build) body.append(el("div", "cw-hint", (o.rulesVersion ?? 1) >= SWITCH_RULES ? "Byter du bygge försvinner hälften av produktionen. Resten ligger kvar på bygget."
+      : "Byter du bygge går produktionen förlorad och det nya börjar från noll."));
   } else {
     // Översikt, och Mat med förråd och tillväxt (Gustafs önskemål 2026-12-21: Mat egen flik; i Översikt bara stapeln)
     const full = tab === "food";

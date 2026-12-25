@@ -30,6 +30,8 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   löper runt (`shinerun` i index.html). Stilla sken för den som valt mindre rörelse. Nej till: fyllda röda och gula knappar, antal, pulserande sken.
   v0.836: samma löpande ljus runt timglaset när allt är gjort (i stället för det pulserande blå skenet) och runt forskningsknappen när man inte forskar. Gustaf vill att
   stilen (tunn linje, löpande ljus när något väntar) används för alla knappar framöver.
+  Gustafs beslut 2026-12-25: löpande ljus bara på knappar där det finns något att göra, inte på alla. Så är det i dag (utropstecknet, frågetecknet, timglaset,
+  forskningsknappen och produktionsknappen), och inga fler knappar ska ha det nu.
 - Gustafs önskemål 2026-12-06: rund guldknapp med frågetecken under utropstecknet (på ens tur) när någon egen
   figur har rörelsepoäng kvar. Varje tryck väljer nästa sådan figur och centrerar kameran på den; efter den
   sista börjar det om från början. Ingen meny. Förskansade och vilande enheter, och de som håller på att förskansa sig, räknas inte
