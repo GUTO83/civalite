@@ -1,12 +1,14 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-25, main på v0.891, regelversion 107. Pågående spel: WDSP på 107 (lyft från 97 i runda 46, senast från 103 i runda 57, Gustaf 2026-12-25), RMNZ på 97 (lyft från 92 i runda 7, Gustaf 2026-12-24), UXAQ kvar på 92 tills Gustaf säger till (2026-12-23); KBDT raderat samma dag. TPQR raderat 2026-12-22 och 2FPR
+Senast: 2026-12-25, main på v0.892, regelversion 107. Pågående spel: WDSP på 107 (lyft från 97 i runda 46, senast från 103 i runda 57, Gustaf 2026-12-25), RMNZ på 107 (lyft från 97 i runda 7) och UXAQ på 107 (lyft från 92 i runda 59, båda Gustaf 2026-12-25); KBDT raderat samma dag. TPQR raderat 2026-12-22 och 2FPR
 2026-12-21 (Gustafs beslut).
 
 ## Börja här (överlämnat 2026-12-25)
 Läs bara det här avsnittet; resten av filen är historik, sök i den (grep) vid behov. All kod ligger på main. Inget är påbörjat eller halvfärdigt.
 
-**Senaste chatten** (v0.891, 2026-12-25)
+**Senaste chatten** (v0.891–0.892, 2026-12-25)
+- Alla pågående spel ligger på 107. RMNZ och UXAQ: bara `rulesVersion` ändrades, efter räkning på kopior. RMNZ påverkades inte. UXAQ: enheterna äter ingen mat, Stenhuggning och
+  de andra senare teknologierna kostar mer (40 → 90 poäng, två spelare forskar på den), Hedeby och Ulundi är fulla (5 av 5 och 6 av 6). Fråga hur det känns.
 - "Se alla relationer" i diplomatin öppnar en översikt med alla civilisationer i en ring och streckade linjer med smiley (relations.js, spel.md). Vald efter provbild, inte
   kommenterad i spelet: fråga om linjerna går att läsa på iPhone med många spelare.
 
@@ -15,7 +17,7 @@ Läs bara det här avsnittet; resten av filen är historik, sök i den (grep) vi
 - Kort text under varje enhet i bygglistan (v0.885, `UNIT_SHORT` i unitinfo.js). Texterna är Gustafs; "Grundar boningar" är Claudes förslag, inte kommenterat.
 - Krigaren får +25 % mot spjutmän i alla strider (105–106), och balansering av landenheterna (107): spjutman 5 i styrka och 24 i kostnad, krigarens bonus bara till fots,
   inget +1 på bågskyttens skott i tidiga antiken, decimalen i skadan avgörs av slumpen (strid.md, tests/spjutbonus.mjs, tests/balans.mjs).
-- WDSP lyft från 103 till 107 i runda 57: bara `rulesVersion` ändrades. RMNZ (97) och UXAQ (92) är kvar.
+- WDSP lyft från 103 till 107 i runda 57: bara `rulesVersion` ändrades.
 - Löpande ljus bara på knappar där det finns något att göra; inga fler knappar nu (granssnitt.md).
 - Inte sett i spelet av Claude eller kommenterat: varningsrutorna vid byte, "6 av 30" i listorna, enhetstexterna, "Mot spjutman" i anfallsrutan. Fråga hur striderna känns i WDSP.
 - Obesvarat: ska även ett bygge som avbryts för att hamnen försvunnit behålla hälften (i dag förloras allt, regelversion 76)?
@@ -66,7 +68,6 @@ och om väntan efter "Avsluta runda" känns kort. Kvar, börja med steg 2 när h
 v0.871 fästningar med hälsa, som arbetare kan reparera (regelversion 101, docs/beslut/strid.md).
 
 **Nästa steg, erbjudet men obesvarat**
-- Lyfta UXAQ (92) eller RMNZ (97) till senaste regelversionen: bara när han säger till. Räkna först på en kopia (enhetstaket, erorna, kostnaderna), som för RMNZ.
 - Fälten: han såg fyra förslag 2026-12-24 (böljande kullar, högt gräs med skuggad kant, blomsterstråk, böljande äng med blommor och buskar) och lade det åt sidan "så länge". Ta inte upp det
   självmant. Koden är inte sparad i repot: höjden kom från `softNoise` i `addField`, med ljus och skugga efter lutningen som i öknen, platt mot annan mark, floder och byggnader.
 
@@ -352,7 +353,7 @@ animationer på terrängrutor, notiserna på iPhone, gulare hud för östasien (
   ~50 dagliga spelare. Erbjudet: se vad anropen består av och minska dem (obesvarat).
 
 ## Pågående spel
-- UXAQ (regelversion 92), RMNZ (97) och WDSP (103). 2FPR raderades 2026-12-21 (Gustafs beslut); var på regelversion 54. FFAP spelades klart och stängdes av vinnaren 2026-12-19. Gustaf har lovat testarna att inte störa dem:
+- UXAQ, RMNZ och WDSP, alla på regelversion 107 (2026-12-25). 2FPR raderades 2026-12-21 (Gustafs beslut); var på regelversion 54. FFAP spelades klart och stängdes av vinnaren 2026-12-19. Gustaf har lovat testarna att inte störa dem:
   regeländringar gäller bara nya spel om han inte ber om att lyfta. Lyft: ändra `rulesVersion` i state och räkna upp `games.version` i samma fråga.
 - SHBN, AA5T, PH2M och lobbyn JP6Y raderades 2026-12-18 samt XRGT och C5TQ 2026-12-19 (Gustafs beslut). Konton och turloggen är kvar.
   Radering via Supabase-kopplingen kräver att Gustaf godkänner en fråga i appen inom två minuter.
