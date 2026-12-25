@@ -464,8 +464,7 @@ export function renderCityWindow(root, o) {
         const turns = buildTurnsLeft(map, { ...city, build: type }, speed, o.blocked, after, o.rulesVersion ?? 1, loose);
         const meta = el("span", "cw-meta");
         const needs = info.needs;
-        const needText = needs ? `tar 1 ${(resourceInfo(needs)?.name ?? needs).toLowerCase()}` : "";
-        // rundor som ett fickur (Gustafs beslut 2026-12-03); text bara om resursen saknas eller behövs
+        // rundor som ett fickur (Gustafs beslut 2026-12-03)
         // reparation från regelversion 62: bara det som fattas
         meta.append(amount("production", REPAIRS[type] && (o.rulesVersion ?? 1) >= REPAIR_STEP_RULES ? repairLeft(city.build === type ? city : { ...city, production: 0 }) : info.cost));
         // saknas resursen: bara resursens symbol i rött, ingen text (Gustafs beslut 2026-12-05)
@@ -475,7 +474,13 @@ export function renderCityWindow(root, o) {
           miss.title = lack;
           miss.setAttribute("aria-label", lack);
           meta.append(miss);
-        } else if (needText) meta.append(el("span", "cw-muted", needText));
+        } else if (needs) {   // resursen finns: symbolen i en grå bricka (Gustafs val 2026-12-25; förut texten "tar 1 trä")
+          const need = el("span", "cw-res-need"), text = `Tar 1 ${(resourceInfo(needs)?.name ?? needs).toLowerCase()}`;
+          need.innerHTML = RESOURCE_ICONS[needs] ?? "";
+          need.title = text;
+          need.setAttribute("aria-label", text);
+          meta.append(need);
+        }
         if (city.build !== type || !buildWaitsFor({ map, units: o.units ?? [], cities: o.cities }, city, o.techs ?? [])) meta.append(watch(turns));
         row.append(name, meta);
         row.addEventListener("click", () => { if (city.build !== type) o.onBuild(type); });
