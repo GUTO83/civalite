@@ -1,15 +1,23 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-25, main på v0.882, regelversion 103. Pågående spel: WDSP på 103 (lyft från 97 i runda 46 till 102 och i runda 47 till 103, Gustaf 2026-12-25), RMNZ på 97 (lyft från 92 i runda 7, Gustaf 2026-12-24), UXAQ kvar på 92 tills Gustaf säger till (2026-12-23); KBDT raderat samma dag. TPQR raderat 2026-12-22 och 2FPR
+Senast: 2026-12-25, main på v0.883, regelversion 103. Pågående spel: WDSP på 103 (lyft från 97 i runda 46 till 102 och i runda 47 till 103, Gustaf 2026-12-25), RMNZ på 97 (lyft från 92 i runda 7, Gustaf 2026-12-24), UXAQ kvar på 92 tills Gustaf säger till (2026-12-23); KBDT raderat samma dag. TPQR raderat 2026-12-22 och 2FPR
 2026-12-21 (Gustafs beslut).
 
 ## Börja här (överlämnat 2026-12-25)
 Läs bara det här avsnittet; resten av filen är historik, sök i den (grep) vid behov. All kod ligger på main. Inget är påbörjat eller halvfärdigt.
 
-**Regelversion 103** (v0.879, Gustaf 2026-12-25): Beridet bågskytte kräver Mönstring, Pakter kräver Skrift (forskning.md). WDSP lyft dit.
-
-**Rykte** (v0.875–0.881, Gustaf 2026-12-25): titlar överst i dialogen med en civilisation (det egna: tryck på den egna symbolen; inga varningar om rykte), först Förrädare (anfall mot en allierads enhet), se docs/beslut/spel.md.
-Fler titlar läggs i `REPUTATIONS` i game.js. Inte sett i spelet än.
+**Förra chatten** (v0.875–0.883, 2026-12-25)
+- Rykte: titlar i dialogen med en civilisation, rubrik och ruta med en infosymbol per titel; det egna med ett tryck på den egna symbolen. Första titeln Förrädare (anfall mot
+  en allierads enhet). Inga varningar om rykte. Fler titlar läggs i `REPUTATIONS` och `REPUTATION_WHY` i game.js (spel.md). Erbjudet, obesvarat: Svikare (hedrade inte en
+  allians), Fredsmäklare, Erövrare, och att bli av med en titel efter ett antal rundor.
+- Regelversion 103: Beridet bågskytte kräver Mönstring, Pakter kräver Skrift; trädet visar ingen linje från Bronssmide när teknologin har ett annat krav i eran (forskning.md).
+  Allianser kommer därför senare: forskningssimuleringen är inte gjord om.
+- Bygglistan visar resursen som symbol i en grå bricka (granssnitt.md).
+- Lyft WDSP: kopiera spelets `state`, jämför vyn och några rundor med `endTurn` under båda versionerna, kontrollera att ingen har eller forskar på något som får nya
+  krav, och ändra sedan `rulesVersion` och `version` i samma fråga, villkorad på den `version` man läste.
+- Inte sett i spelet av Claude eller kommenterat: ryktesrutan, resursbrickan och trädet utan linjer.
+- Provbilder av fönster: rendera spelets egna moduler och stilar i huvudlös Chrome med en route som serverar repot (playwright finns under
+  /home/claude/.npm-global/lib/node_modules/@playwright/mcp), nu och förslag i samma bild.
 
 **Skrift och Bibliotek** (v0.874, regelversion 102, Gustaf 2026-12-25): klart, se forskning.md och boningar.md. Inte kommenterat i spelet. Forskningen tog slut runt runda 85
 redan före biblioteket: räkna om med det när de dolda erorna ska visas.
@@ -23,9 +31,9 @@ och om väntan efter "Avsluta runda" känns kort. Kvar, börja med steg 2 när h
 - Prova utan server: en slinga med `botTurn` på alla platser (`createGame({ …, bots })`), se tests/dator.mjs. I provspel 1–100 rundor: 3–5 boningar och alla teknologier runt runda 100.
 - Servern är inte prövad mot den riktiga databasen, bara mot en attrapp i minnet: följ upp det första riktiga spelet.
 
-**Förra chatten** (v0.870–0.871, 2026-12-25; detaljer i docs/beslut/strid.md): löpande ljus på produktionsknappen; fästningar med hälsa som arbetare kan reparera (regelversion 101).
+**Chatten dessförinnan** (v0.870–0.871, 2026-12-25; detaljer i docs/beslut/strid.md): löpande ljus på produktionsknappen; fästningar med hälsa som arbetare kan reparera (regelversion 101).
 
-**Chatten dessförinnan** (v0.839–0.855, 2026-12-24; detaljer i docs/beslut/granssnitt.md, boningar.md, grafik.md och spel.md)
+**Ännu tidigare** (v0.839–0.855, 2026-12-24; detaljer i docs/beslut/granssnitt.md, boningar.md, grafik.md och spel.md)
 - Jordgloben (globewindow.js) har tre lägen: Världen | Sammanknytning | Handel, från första boningen. Boningarna är flaggbrickor som diplomatiknapparna (`cityCoins`), vattnet sexkanter.
   Sammanknytning: linjer längs den verkliga vägen till sätet (`homeRoutes` i game.js), röd etikett utan förbindelse. Handel: en linje per handel med resursen och en svart pil (trades.js).
   Första trycket på en egen boning får dess linjer att lysa (`pickCity`), nästa öppnar fönstret. Hamnar och broar syns i de två lägena (`linkWorks`).
@@ -41,7 +49,7 @@ v0.871 fästningar med hälsa, som arbetare kan reparera (regelversion 101, docs
 
 **Nästa steg, erbjudet men obesvarat**
 - Gustaf vill ha knappstilen med löpande ljus på alla knappar.
-- Lyfta UXAQ från regelversion 92 till 97: bara när han säger till. Räkna först på en kopia (enhetstaket, erorna, kostnaderna), som för RMNZ.
+- Lyfta UXAQ (92) eller RMNZ (97) till senaste regelversionen: bara när han säger till. Räkna först på en kopia (enhetstaket, erorna, kostnaderna), som för RMNZ.
 - Fälten: han såg fyra förslag 2026-12-24 (böljande kullar, högt gräs med skuggad kant, blomsterstråk, böljande äng med blommor och buskar) och lade det åt sidan "så länge". Ta inte upp det
   självmant. Koden är inte sparad i repot: höjden kom från `softNoise` i `addField`, med ljus och skugga efter lutningen som i öknen, platt mot annan mark, floder och byggnader.
 
