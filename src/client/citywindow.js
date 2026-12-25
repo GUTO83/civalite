@@ -6,7 +6,7 @@
 //   Resurser:   vad boningen har
 //   Handel:     resurser till och från andra egna boningar (regelversion 94)
 // Fönstret ritas om från grunden varje gång (render); gameview.js håller reda på läget.
-import { SWITCH_RULES, cityAfterSwitch, TRADE_START_RULES, FREE_BONUS_RULES, localResources, TRADE_RULES, cityTrades, tradableResources, tradeProblem, endTradeProblem, UNIT_CAP_RULES, maxUnits, cityUnits, unitRoomProblem, buildingUnits, buildWaitsForRoom, buildIcon, onlyRests, unitHp, maxHp, cityResearch, PROJECTS, cityHarbor, BRIDGE_KINDS, BUILDABLE, BUILDINGS, BUILDING_LIST, PROJECT_LIST, isProject, buildInfo, cityClaims, EQUIPMENT, UNIT_TYPES, buildProblem, cityYields, cityFood, citySize, buildTurnsLeft, cityTiles, unitUpkeep, foundedUpkeep, FOUNDED_FOOD, UNIT_FOOD, FOOD_PER_SIZE, isCapital,
+import { buildCost, SWITCH_RULES, cityAfterSwitch, TRADE_START_RULES, FREE_BONUS_RULES, localResources, TRADE_RULES, cityTrades, tradableResources, tradeProblem, endTradeProblem, UNIT_CAP_RULES, maxUnits, cityUnits, unitRoomProblem, buildingUnits, buildWaitsForRoom, buildIcon, onlyRests, unitHp, maxHp, cityResearch, PROJECTS, cityHarbor, BRIDGE_KINDS, BUILDABLE, BUILDINGS, BUILDING_LIST, PROJECT_LIST, isProject, buildInfo, cityClaims, EQUIPMENT, UNIT_TYPES, buildProblem, cityYields, cityFood, citySize, buildTurnsLeft, cityTiles, unitUpkeep, foundedUpkeep, FOUNDED_FOOD, UNIT_FOOD, FOOD_PER_SIZE, isCapital,
   growthNeeded, growthOutlook, shrinkRounds, storeMax, buildExists, cityResourceBalance, bonusResources, buildResourceProblem, buildWaitsFor, resourceEffects, withoutBuildClaim, REPAIRS, wallWaits, wallWaitText, REPAIR_STEP_RULES, repairLeft, repairOf, wallOf, wallHp, wallMax, wallStrength, WALL_RULES, BUREAUCRACY, BUREAUCRACY_FLOOR, bureaucracyPer, bureaucracyFoodFloor, HARBOR_LINK_RULES, STORE_MAX, STORE_BIG, CITY_FOOD_RULES, foodSources, productionSources } from "../shared/game.js";
 import { resourceInfo } from "../shared/resources.js";
 import { buildingShort, UNIT_SHORT } from "./unitinfo.js";
@@ -410,7 +410,7 @@ export function renderCityWindow(root, o) {
         now.append(stop);
       }
     } else if (city.build) {
-      const cost = buildInfo(city.build).cost;
+      const cost = buildCost(city.build, o.rulesVersion ?? 1);
       const steps = REPAIRS[city.build] && (o.rulesVersion ?? 1) >= REPAIR_STEP_RULES;   // muren lagas drag för drag: visa dess hälsa
       // saknas resursen blir bygget inte klart: säg det i stället för att visa rundor (Gustafs beslut 2026-12-22)
       const waitsFor = buildWaitsFor({ map, units: o.units ?? [], cities: o.cities }, city, o.techs ?? []);
@@ -469,7 +469,7 @@ export function renderCityWindow(root, o) {
         // rundor som ett fickur (Gustafs beslut 2026-12-03)
         // reparation från regelversion 62: bara det som fattas
         meta.append(amount("production", REPAIRS[type] && (o.rulesVersion ?? 1) >= REPAIR_STEP_RULES ? repairLeft(then)
-          : city.build !== type && city.saved?.[type] ? `${num(city.saved[type])} av ${info.cost}` : info.cost));   // det som ligger kvar sedan ett byte
+          : city.build !== type && city.saved?.[type] ? `${num(city.saved[type])} av ${buildCost(type, o.rulesVersion ?? 1)}` : buildCost(type, o.rulesVersion ?? 1)));   // det som ligger kvar sedan ett byte
         // saknas resursen: bara resursens symbol i rött, ingen text (Gustafs beslut 2026-12-05)
         if (lack) {
           const miss = el("span", "cw-res-missing");

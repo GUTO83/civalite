@@ -252,3 +252,10 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   Prov: tests/spjutbonus.mjs.
 - Gustafs beslut 2026-12-25 (v0.887, regelversion 106, ändrar v0.886): krigarens +25 % mot spjutmän gäller i alla strider, även när den försvarar sig.
   Skadan avrundas, så bonusen ändrar utfallet i ungefär hälften av fallen; +50 % erbjöds, men han behöll 25 %.
+- Gustafs beslut 2026-12-25 (v0.888, regelversion 107, Claudes förslag efter cirka 37 000 simulerade slag med spelets regler): balansering av landenheterna.
+  1) Spjutmannen: styrka 5 (förut 4) och kostnad 24 (förut 32; `strength107`, `cost107`, `buildCost`). 2) Krigarens +25 % mot spjutmän gäller bara till fots.
+  3) Bågskytten får inget +1 på skotten i tidiga antiken (2, förut 3); i närstrid som förut. 4) Decimalen i den väntade skadan är chansen till en poäng till (2,6 ger 3 i
+  60 % av fallen, annars 2; `damageOdds`), även mot murar; sedan ±1 med 20 % som förut. Förut åt avrundningen upp bonusarna: +1 styrka gav 52 % i en jämn duell, nu 81 %.
+  Vinst för samma produktion i tidiga antiken, 106 → 107: krigare mot spjutman 100 → 77 %, spjutman mot ryttare 13 → 93 %, ryttare mot bågskytt 72 → 88 %, bågskytt mot
+  spjutman 100 → 68 %, bågskytt mot krigare 81 → 58 % (±12 procentenheter). Krigare och bågskyttar tillsammans är starkast. Stenåldern är nästan oförändrad; bågskytten är
+  svag där (31 % mot krigare). Häst och koppar räknades som 5 produktion. Prov: tests/balans.mjs.

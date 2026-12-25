@@ -1,9 +1,9 @@
 // Fakta om en enhet eller byggnad i rutan vid dubbelklick på kartan och vid infosymbolen i boningens fönster (Gustafs önskemål 2026-12-23): dess egenskaper, och vad en sådan enhet kan göra.
 // Inget om turen just nu: rörelsepoängen som är kvar står i den lilla inforutan. Texterna ska följa reglerna i src/shared/.
-import { UNIT_TYPES, UNIT_CAP_RULES, EQUIPMENT, FORTIFY_BONUS, UNIT_SIGHT, UNIT_FOOD, CITY_MIN_DIST, IMPROVE_ROUNDS, ROAD_ROUNDS, isRanged, maxHp, unitHp, maxMoves,
+import { BALANCE_RULES, UNIT_TYPES, UNIT_CAP_RULES, EQUIPMENT, FORTIFY_BONUS, UNIT_SIGHT, UNIT_FOOD, CITY_MIN_DIST, IMPROVE_ROUNDS, ROAD_ROUNDS, isRanged, maxHp, unitHp, maxMoves,
   unitStrength, unitRangedStrength, BUILDINGS, WALLS, WALL_RULES, FORT_HP_RULES, REPAIR_STEP_RULES, CITY_FOOD_RULES, STORE_MAX, STORE_BIG, wallMax, wallStrength } from "../shared/game.js";
 import { resourceInfo } from "../shared/resources.js";
-import { ANTI_SPEAR, ANTI_SPEAR_RULES, ANTI_SPEAR_ALL_RULES } from "../shared/combat.js";
+import { ANTI_HORSE, ANTI_SPEAR, ANTI_SPEAR_RULES, ANTI_SPEAR_ALL_RULES } from "../shared/combat.js";
 
 // [rubrik, värde] i den ordning de visas. pv: spelarens vy (era och regelversion påverkar styrkan)
 export function unitStats(unit, pv) {
@@ -31,9 +31,9 @@ const ABILITIES = {
     ...(rules >= FORT_HP_RULES ? ["Kan reparera en skadad egen fästning och förbrukas inte av det."] : []),
     "Med Fiske kan arbetaren ta sig ut på kustvatten och sjöar.", CIVIL],
   warrior: rules => ["Anfaller fiender på rutan bredvid och kan ta över eller rasera boningar.",
-    ...(rules >= ANTI_SPEAR_RULES ? [`Får +${Math.round(ANTI_SPEAR * 100)} % ${rules >= ANTI_SPEAR_ALL_RULES ? "i strid mot spjutmän" : "när den anfaller en spjutman"}.`] : []), ...LAND_FIGHTER,
+    ...(rules >= ANTI_SPEAR_RULES ? [`Får +${Math.round(ANTI_SPEAR * 100)} % ${rules >= ANTI_SPEAR_ALL_RULES ? `i strid mot spjutmän${rules >= BALANCE_RULES ? ", till fots" : ""}` : "när den anfaller en spjutman"}.`] : []), ...LAND_FIGHTER,
     "Kan utrustas med flintyxa eller kopparvapen (+1 styrka) och häst (+1 förflyttning)."],
-  spearman: () => ["Anfaller fiender på rutan bredvid och kan ta över eller rasera boningar.", ...LAND_FIGHTER,
+  spearman: () => ["Anfaller fiender på rutan bredvid och kan ta över eller rasera boningar.", `Får +${Math.round(ANTI_HORSE * 100)} % i strid mot enheter till häst.`, ...LAND_FIGHTER,
     "Kan utrustas med kopparvapen (+1 styrka)."],
   archer: () => [`Skjuter på fiender upp till ${UNIT_TYPES.archer.range} rutor bort utan att ta skada själv, om sikten är fri.`,
     "Är svag i närstrid och behöver skydd.", ...LAND_FIGHTER, "Kan utrustas med häst (+1 förflyttning) när du har Beridet bågskytte."],

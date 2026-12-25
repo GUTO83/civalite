@@ -221,3 +221,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   inte. Civil som arbetare och bosättare: delar ruta med en stridande enhet, förstörs direkt om den anfalls utan försvarare, tar inga boningar
   och förstör inget annat. Claudes val: kostnad 40, hälsa 15, styrka 2 mot svaret, 2 i förflyttning, inte i kanot men på galären. Utseende: stock med
   bronsspets under tak av hudar; ingen egen animation, bara utfallet mot boningen (Gustafs val). Äldre spel har den inte.
+- Gustafs beslut 2026-12-25 (v0.888, regelversion 107): spjutmannen har styrka 5 och kostar 24; mer i strid.md.

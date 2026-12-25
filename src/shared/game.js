@@ -222,7 +222,10 @@ import { GAME_TEMPOS } from "./players.js";
 //      version 103: allt går förlorat)
 //  105: krigaren får +25 % när den anfaller en spjutman (ANTI_SPEAR i combat.js; Gustafs beslut 2026-12-25; version 104: ingen bonus)
 //  106: krigaren får sina +25 % mot spjutmän i alla strider, även när den försvarar sig (Gustafs beslut 2026-12-25; version 105: bara i anfall)
-export const RULES_VERSION = 106;
+//  107: balansering av landenheterna (Gustafs beslut 2026-12-25, efter simulering): spjutmannen har styrka 5 och kostar 24 (106: 4 och 32),
+//      krigaren får +25 % mot spjutmän bara till fots, bågskytten får inget +1 på skotten i tidiga antiken, och skadans decimaler avgörs av
+//      slumpen (2,6 ger 3 i 60 % av fallen, annars 2; damageOdds i combat.js; 106: vanlig avrundning)
+export const RULES_VERSION = 107;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const UNIT_SIGHT = 2;   // pjäser från regelversion 49 (Gustafs beslut 2026-12-18); boningar ser fortfarande SIGHT
@@ -268,8 +271,8 @@ export const UNIT_TYPES = {
       <path d="M3 12h17.5M20.5 12l-3.2-2.6M20.5 12l-3.2 2.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>` },   // pilbåge
   // Spjutman (Gustafs beslut 2026-12-16): kräver Bronssmide (finns bara från regelversion 36). Styrka 4 (som krigaren i
   // tidiga antiken), +50 % mot enheter till häst (ANTI_HORSE i combat.js), kan inte sitta på häst (EQUIPMENT.horse.units).
-  // Kostnad 32: Claudes förslag.
-  spearman: { name: "Spjutman", moves: 2, civilian: false, cost: 32, maxHp: 10, strength: 4, requires: "bronzeworking",
+  // Kostnad 32: Claudes förslag. Regelversion 107: styrka 5 och kostnad 24 (strength107, cost107; Gustafs beslut 2026-12-25).
+  spearman: { name: "Spjutman", moves: 2, civilian: false, cost: 32, cost107: 24, maxHp: 10, strength: 4, strength107: 5, requires: "bronzeworking",
     icon: `<path d="M4 20L18 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
       <path d="M21.5 2.5l-6.2 2.2 4 4z" fill="currentColor"/>` },   // spjut
   // Galär (Gustafs beslut 2026-12-16): kräver Segling och en hamn i boningen, byggs i hamnen. Går bara på vatten (även
@@ -404,6 +407,9 @@ export const buildIcon = (type, era = null) => {
   return (era && era !== "stone" ? info?.iconAncient : null) ?? info?.icon ?? "";
 };
 export const buildInfo = type => UNIT_TYPES[type] ?? BUILDINGS[type] ?? PROJECTS[type] ?? REPAIRS[type];
+// Vad bygget kostar i spelets regelversion
+export const BALANCE_RULES = 107;
+export const buildCost = (type, rules = 1) => { const info = buildInfo(type); return (rules >= BALANCE_RULES ? info?.cost107 : null) ?? info?.cost; };
 // Figurer med distansanfall (bågskytt)
 export const isRanged = u => !!UNIT_TYPES[u.type]?.rangedStrength;
 // Varför spelaren inte kan bygga typen (saknar teknologin), eller null. world: spelet eller vyn (rulesVersion), för
@@ -1686,9 +1692,10 @@ export const GEAR_LOSS_ROUNDS = 3;
 // Det figuren får av sin färdiga utrustning (key: "strength" eller "moves")
 export const gearBonus = (u, key) => Object.entries(u.gear ?? {}).reduce((s, [g, v]) => s + (v?.ready ? EQUIPMENT[g]?.[key] ?? 0 : 0), 0);
 // world (spelet eller vyn, valfritt): ägarens era kan ge mer styrka (eraStrength)
-export const unitStrength = (u, world = null) => (UNIT_TYPES[u.type]?.strength ?? 0) + gearBonus(u, "strength") + eraStrength(world, u);
+export const unitStrength = (u, world = null) => ((rulesAtLeast(world ?? {}, BALANCE_RULES) ? UNIT_TYPES[u.type]?.strength107 : null) ?? UNIT_TYPES[u.type]?.strength ?? 0) + gearBonus(u, "strength") + eraStrength(world, u);
 // rangedStrength71: från regelversion 71
-export const unitRangedStrength = (u, world = null) => ((rulesAtLeast(world ?? {}, 71) ? UNIT_TYPES[u.type]?.rangedStrength71 : null) ?? UNIT_TYPES[u.type]?.rangedStrength ?? 0) + gearBonus(u, "strength") + eraStrength(world, u);
+export const unitRangedStrength = (u, world = null) => ((rulesAtLeast(world ?? {}, 71) ? UNIT_TYPES[u.type]?.rangedStrength71 : null) ?? UNIT_TYPES[u.type]?.rangedStrength ?? 0) + gearBonus(u, "strength")
+  + (rulesAtLeast(world ?? {}, BALANCE_RULES) ? 0 : eraStrength(world, u));   // regelversion 107: skotten blir inte starkare i tidiga antiken
 // Krigare och bågskyttar får +1 styrka (och distansstyrka) när ägaren är i tidiga antiken eller senare (Gustafs beslut
 // 2026-12-15; Bronssmide, så bara regelversion 36 och senare). Vyn har varje spelares era (eras), spelet räknar den.
 export const ERA_STRONG = ["warrior", "archer"];
@@ -2157,7 +2164,7 @@ export function setCityBuild(state, seat, cityId, build) {
 // nu), eller null om boningen inte bygger något eller aldrig blir klar (ingen produktion).
 export function buildTurnsLeft(map, city, speed = 1, blocked = null, resources = null, rules = 1, loose = 0) {
   if (!city.build || isProject(city.build)) return null;   // ett projekt blir aldrig klart
-  const missing = REPAIRS[city.build] && rules >= REPAIR_STEP_RULES ? repairLeft(city) : buildInfo(city.build).cost - (city.production ?? 0);
+  const missing = REPAIRS[city.build] && rules >= REPAIR_STEP_RULES ? repairLeft(city) : buildCost(city.build, rules) - (city.production ?? 0);
   const per = cityYields(map, city, speed, resources, blocked, rules, loose).production;
   const wait = wallWaits(city, city.build, rules) ? 1 : 0;   // reparationen står still en runda efter ett anfall
   if (missing <= per) return 1 + wait;
@@ -3310,7 +3317,7 @@ export function endTurn(state, seat) {
       if (growsBorderAt(city.size, state)) city.expand = (c.expand ?? 0) + 1;
     }
     if (isProject(city.build)) city.production = 0;   // projekt: ingen produktion sparas
-    const cost = city.build && !isProject(city.build) ? buildInfo(city.build).cost : null;
+    const cost = city.build && !isProject(city.build) ? buildCost(city.build, state.rulesVersion ?? 1) : null;
     const leftover = () => (rulesAtLeast(state, 7) ? 0 : round1(city.production - cost));   // regelversion 7: ingen överproduktion
     // kräver bygget en resurs som inte längre är ledig väntar det (produktionen sparas)
     const lacks = city.build ? buildResourceProblem(city.build, cityResourceBalance({ ...next, cities: state.cities }, withoutBuildClaim(city), playerTechs(state, p))) : null;

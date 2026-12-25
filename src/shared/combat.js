@@ -5,7 +5,7 @@
 // En skadad figur slåss sämre. Når hälsan 0 dör figuren; dör försvararen går anfallaren in på
 // rutan. Civila figurer (bosättare, arbetare) kan inte strida: går en fiende in på deras ruta
 // förstörs de. Ett anfall tar resten av rundans förflyttning.
-import { theUnitCap, reachableTiles, UNIT_TYPES, unitStrength, unitRangedStrength, movesLeft, maxHp, unitHp, visibleTiles, isFortified, FORTIFY_BONUS, isRanged, facingAngle, borderOwners, worsenRelation, addReputation, relationBetween, rulesAtLeast, wallStands, fortWall, FORT_HP_RULES, wallOf, wallHp, wallMax, wallStrength } from "./game.js";
+import { BALANCE_RULES, theUnitCap, reachableTiles, UNIT_TYPES, unitStrength, unitRangedStrength, movesLeft, maxHp, unitHp, visibleTiles, isFortified, FORTIFY_BONUS, isRanged, facingAngle, borderOwners, worsenRelation, addReputation, relationBetween, rulesAtLeast, wallStands, fortWall, FORT_HP_RULES, wallOf, wallHp, wallMax, wallStrength } from "./game.js";
 import { gridOf } from "./grid.js";
 import { terrainInfo, FEATURES } from "./terrain.js";
 import { makeRng } from "./rng.js";
@@ -123,12 +123,21 @@ export function damageRolls(rules = 1) {
   if (rules >= 32) return [{ d: 0, p: 1 }];
   return Array.from({ length: 2 * DAMAGE_SPREAD + 1 }, (_, k) => ({ d: k - DAMAGE_SPREAD, p: 1 / (2 * DAMAGE_SPREAD + 1) }));
 }
+// Skadan i hela poäng med sannolikheter, utifrån den väntade skadan: [{ damage, p }]. Regelversion 107 (Gustafs beslut 2026-12-25): decimalen
+// är chansen till en poäng till (2,6 ger 3 i 60 % av fallen, annars 2), så att varje bonus märks; förut vanlig avrundning. Sedan slumpen ovan.
+export function damageOdds(expected, rules = 1, min = 0) {
+  const low = Math.floor(expected + 1e-9), part = Math.max(0, expected - low), odds = new Map();
+  const bases = rules >= BALANCE_RULES ? [[low, 1 - part], [low + 1, part]].filter(([, p]) => p > 1e-9) : [[Math.round(expected), 1]];
+  for (const [base, pb] of bases) for (const { d, p } of damageRolls(rules)) { const damage = Math.max(min, base + d); odds.set(damage, (odds.get(damage) ?? 0) + pb * p); }
+  return [...odds].map(([damage, p]) => ({ damage, p })).sort((a, b) => a.damage - b.damage);
+}
 // Spjutmannen får +50 % mot en enhet till häst, både när han anfaller och försvarar sig (Gustafs beslut 2026-12-16)
 export const ANTI_HORSE = 0.5;
 export const antiHorse = (u, foe) => (u?.type === "spearman" && foe?.gear?.horse?.ready ? ANTI_HORSE : 0);
 // Krigaren får +25 % mot en spjutman (Gustafs beslut 2026-12-25): regelversion 105 bara när den anfaller, från 106 i alla strider
 export const ANTI_SPEAR_RULES = 105, ANTI_SPEAR_ALL_RULES = 106, ANTI_SPEAR = 0.25;
-export const antiSpear = (u, foe, rules = 1, defending = false) => (rules >= (defending ? ANTI_SPEAR_ALL_RULES : ANTI_SPEAR_RULES) && u?.type === "warrior" && foe?.type === "spearman" ? ANTI_SPEAR : 0);
+export const antiSpear = (u, foe, rules = 1, defending = false) => (rules >= (defending ? ANTI_SPEAR_ALL_RULES : ANTI_SPEAR_RULES) && u?.type === "warrior" && !(rules >= BALANCE_RULES && u.gear?.horse?.ready) && foe?.type === "spearman" ? ANTI_SPEAR : 0);
+// Regelversion 107 (Gustafs beslut 2026-12-25): bara till fots
 // Regelversion 37 (Gustafs beslut 2026-12-16): en enhet till häst får +25 % när striden står på öppen mark (fält, tundra,
 // öken) – rutan där försvararen står, både för en ryttare som försvarar sig där och en som anfaller dit. Floden spelar ingen roll.
 export const OPEN_GROUND = ["field", "tundra", "desert"], HORSE_OPEN = 0.25;
@@ -177,11 +186,9 @@ export function predictAttack(world, unit, q, r, shoot = false) {
   const expected = expectedDamage(attacker.strength, defender.strength);
   const unharmed = ranged || shipUnharmed(world, unit, military), siege = !!siegeOf(unit);   // murbräckan skadar inte försvararen
   if (unharmed) expected.toAttacker = 0;
-  const rolls = damageRolls(world.rulesVersion ?? 1);
+  const rules = world.rulesVersion ?? 1, none = [{ damage: 0, p: 1 }];
   const outcomes = [];
-  for (const { d: a, p: pa } of rolls) for (const { d: b, p: pb } of rolls) {
-    const toDefender = siege ? 0 : Math.max(0, Math.round(expected.toDefender) + a);
-    const toAttacker = unharmed ? 0 : Math.max(0, Math.round(expected.toAttacker) + b);
+  for (const { damage: toDefender, p: pa } of siege ? none : damageOdds(expected.toDefender, rules)) for (const { damage: toAttacker, p: pb } of unharmed ? none : damageOdds(expected.toAttacker, rules)) {
     let defHp = defender.hp - toDefender, attHp = attacker.hp - toAttacker;
     if (defHp <= 0 && attHp <= 0) attHp = 1;   // som i applyAttack: båda kan inte falla
     outcomes.push({ toDefender, toAttacker, defenderFalls: defHp <= 0, attackerFalls: attHp <= 0, p: pa * pb });
@@ -230,7 +237,7 @@ function wallFight(world, unit, city) {
 export function predictWall(world, attackingUnit, q, r) {
   const city = wallTarget(world, attackingUnit.owner, gridOf(world.map).index(q, r));
   if (!city) return null;
-  const f = wallFight(world, attackingUnit, city), damage = damageRolls(world.rulesVersion ?? 1).map(x => Math.max(1, Math.round(f.expected) + x.d));
+  const f = wallFight(world, attackingUnit, city), damage = damageOdds(f.expected, world.rulesVersion ?? 1, 1).map(x => x.damage);
   const unit = shooterAt(world, attackingUnit, q, r) ?? landerAt(world, attackingUnit, q, r) ?? attackingUnit;
   const base = siegeOf(unit)?.strength ?? (isRanged(unit) ? unitRangedStrength(unit, world) : unitStrength(unit, world));
   return { city, siege: siegeOf(unit), building: wallOf(city), ranged: isRanged(unit), damage: [Math.min(...damage), Math.max(...damage)],
@@ -346,6 +353,14 @@ export function applyAttack(state, seat, unitId, q, r, shoot = false) {
     for (const r of rolls) { acc += r.p; if (x < acc) return r.d; }
     return rolls[rolls.length - 1].d;
   };
+  // skadan av ett anfall: från regelversion 107 en dragning ur damageOdds, förut avrundad plus slumpen
+  const strike = (expected, min = 0) => {
+    if (!rulesAtLeast(state, BALANCE_RULES)) return Math.max(min, Math.round(expected) + roll());
+    const x = rng(), odds = damageOdds(expected, state.rulesVersion, min);
+    let acc = 0;
+    for (const o of odds) { acc += o.p; if (x < acc) return o.damage; }
+    return odds[odds.length - 1].damage;
+  };
 
   const shooter = shooterAt(state, unit, q, r, shoot), ranged = !!shooter, lander = shooter ? null : landerAt(state, unit, q, r), fighter = shooter ?? lander ?? unit;   // enheten på däck strider för galären
   // muren och försvararen anfalls var för sig i samma anfall (Gustafs beslut 2026-12-19): muren ger försvararen skydd om den stod när
@@ -357,14 +372,14 @@ export function applyAttack(state, seat, unitId, q, r, shoot = false) {
     const at = grid.index(military.q, military.r), rv = state.rulesVersion ?? 1;
     const exp = expectedDamage(combatStrength(fighter, state.map, false, null, null, 1, false, state) * (1 + antiHorse(fighter, military) + antiSpear(fighter, military, rv) + horseOpen(fighter, state.map, at, rv)),
       combatStrength(military, state.map, true, state.cities, state.forts, rv, ranged, state) * (1 + antiHorse(military, fighter) + antiSpear(military, fighter, rv, true) + horseOpen(military, state.map, at, rv)));
-    toDefender = siegeOf(unit) ? 0 : Math.max(0, Math.round(exp.toDefender) + roll());
-    toAttacker = ranged || shipUnharmed(state, unit, military) ? 0 : Math.max(0, Math.round(exp.toAttacker) + roll());   // den som skjuter (och skeppet mot en båt) skadas inte
+    toDefender = siegeOf(unit) ? 0 : strike(exp.toDefender);
+    toAttacker = ranged || shipUnharmed(state, unit, military) ? 0 : strike(exp.toAttacker);   // den som skjuter (och skeppet mot en båt) skadas inte
     defHp -= toDefender;
     attHp -= toAttacker;
     if (defHp <= 0 && attHp <= 0) attHp = 1;   // båda kan inte falla: anfallaren klarar sig knappt
   }
   if (walled) {
-    const before = wallHp(walled), damage = Math.min(before, Math.max(1, Math.round(wallFight(state, unit, walled).expected) + roll()));
+    const before = wallHp(walled), damage = Math.min(before, strike(wallFight(state, unit, walled).expected, 1));
     wall = { ...(walled.fort != null ? { fort: walled.fort } : { cityId: walled.id, city: walled.name }), owner: walled.owner, building: wallOf(walled), damage, hp: before - damage, max: wallMax(walled) };
   }
   const shut = !!wall && wall.hp > 0;   // muren står kvar: ingen går in, och civila innanför klarar sig
