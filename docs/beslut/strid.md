@@ -247,3 +247,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   Reparation: en arbetare på den egna fästningen (`startRepair`, `repair_fort`), förbrukas inte, ingen ny resurs, står still rundan efter ett anfall.
   Claudes val: från grunden tar det 3 rundor som att bygga, mindre skada går fortare; den som gått in i en ruin kan bränna den men inte ta över den; en
   anfallen fästning kan inte heller ersättas samma runda. Version 100 och äldre: bara +50 % försvar.
+- Gustafs beslut 2026-12-25 (v0.886, regelversion 105): krigaren får +25 % när den anfaller en spjutman (`antiSpear` i combat.js), inte när den försvarar sig. Raden
+  "Mot spjutman" i anfallsrutan. Läggs ihop med de andra bonusarna. Gäller även från galär och till häst (Claudes val; spjutmannen har kvar sina +50 % mot häst).
+  Prov: tests/spjutbonus.mjs.

@@ -220,7 +220,8 @@ import { GAME_TEMPOS } from "./players.js";
 //  104: byter eller avbryter man ett bygge eller en forskning försvinner bara hälften: resten ligger kvar på det man lämnade och räknas med
 //      när man väljer det igen (city.saved { bygge: produktion }, research[plats].saved { teknologi: poäng }; Gustafs beslut 2026-12-25;
 //      version 103: allt går förlorat)
-export const RULES_VERSION = 104;
+//  105: krigaren får +25 % när den anfaller en spjutman (ANTI_SPEAR i combat.js; Gustafs beslut 2026-12-25; version 104: ingen bonus)
+export const RULES_VERSION = 105;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const UNIT_SIGHT = 2;   // pjäser från regelversion 49 (Gustafs beslut 2026-12-18); boningar ser fortfarande SIGHT
