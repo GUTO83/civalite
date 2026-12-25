@@ -1,19 +1,19 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-25, main på v0.888, regelversion 107. Pågående spel: WDSP på 103 (lyft från 97 i runda 46 till 102 och i runda 47 till 103, Gustaf 2026-12-25), RMNZ på 97 (lyft från 92 i runda 7, Gustaf 2026-12-24), UXAQ kvar på 92 tills Gustaf säger till (2026-12-23); KBDT raderat samma dag. TPQR raderat 2026-12-22 och 2FPR
+Senast: 2026-12-25, main på v0.889, regelversion 107. Pågående spel: WDSP på 107 (lyft från 97 i runda 46, senast från 103 i runda 57, Gustaf 2026-12-25), RMNZ på 97 (lyft från 92 i runda 7, Gustaf 2026-12-24), UXAQ kvar på 92 tills Gustaf säger till (2026-12-23); KBDT raderat samma dag. TPQR raderat 2026-12-22 och 2FPR
 2026-12-21 (Gustafs beslut).
 
 ## Börja här (överlämnat 2026-12-25)
 Läs bara det här avsnittet; resten av filen är historik, sök i den (grep) vid behov. All kod ligger på main. Inget är påbörjat eller halvfärdigt.
 
 **Balansering av landenheterna** (v0.888, regelversion 107, Gustaf 2026-12-25, efter simulering; strid.md, tests/balans.mjs): spjutman 5 i styrka och 24 i kostnad, krigarens
-bonus bara till fots, inget +1 på bågskyttens skott i tidiga antiken, decimalen i skadan avgörs av slumpen. Inte sett i spelet av Claude; fråga hur det känns. Erbjudet,
-obesvarat: lyfta WDSP (103) till 107. Inte med i simuleringen: murar, boningar och floder.
+bonus bara till fots, inget +1 på bågskyttens skott i tidiga antiken, decimalen i skadan avgörs av slumpen. Inte sett i spelet av Claude; fråga hur det känns. WDSP är lyft
+till 107. Inte med i simuleringen: murar, boningar och floder.
 
 **Krigare mot spjutman** (v0.887, regelversion 106, Gustaf 2026-12-25): +25 % i alla strider, han vet att det bara märks ungefär varannan gång (strid.md, tests/spjutbonus.mjs). Inte sett i spelet av Claude.
 
 **Byte av bygge och forskning** (v0.884, regelversion 104, Gustaf 2026-12-25): hälften försvinner, resten ligger kvar på det man lämnade; en ruta varnar och
-frågar först (boningar.md, forskning.md, tests/byte.mjs). Inte sett i spelet av Claude. WDSP (103) är inte lyft. Fråga ställd: ska även ett bygge som avbryts för att
+frågar först (boningar.md, forskning.md, tests/byte.mjs). Inte sett i spelet av Claude. WDSP är lyft. Fråga ställd: ska även ett bygge som avbryts för att
 hamnen försvunnit behålla hälften (i dag förloras allt, regelversion 76)?
 
 **Förra chatten** (v0.875–0.883, 2026-12-25)
