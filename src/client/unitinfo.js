@@ -1,7 +1,7 @@
 // Fakta om en enhet eller byggnad i rutan vid dubbelklick på kartan och vid infosymbolen i boningens fönster (Gustafs önskemål 2026-12-23): dess egenskaper, och vad en sådan enhet kan göra.
 // Inget om turen just nu: rörelsepoängen som är kvar står i den lilla inforutan. Texterna ska följa reglerna i src/shared/.
 import { UNIT_TYPES, UNIT_CAP_RULES, EQUIPMENT, FORTIFY_BONUS, UNIT_SIGHT, UNIT_FOOD, CITY_MIN_DIST, IMPROVE_ROUNDS, ROAD_ROUNDS, isRanged, maxHp, unitHp, maxMoves,
-  unitStrength, unitRangedStrength, BUILDINGS, WALLS, WALL_RULES, REPAIR_STEP_RULES, CITY_FOOD_RULES, STORE_MAX, STORE_BIG, wallMax, wallStrength } from "../shared/game.js";
+  unitStrength, unitRangedStrength, BUILDINGS, WALLS, WALL_RULES, FORT_HP_RULES, REPAIR_STEP_RULES, CITY_FOOD_RULES, STORE_MAX, STORE_BIG, wallMax, wallStrength } from "../shared/game.js";
 import { resourceInfo } from "../shared/resources.js";
 
 // [rubrik, värde] i den ordning de visas. pv: spelarens vy (era och regelversion påverkar styrkan)
@@ -25,8 +25,9 @@ const LAND_FIGHTER = [`Kan förskansa sig och får ${pct} i försvar tills den g
 const CIVIL = "Kan vila på land, utan försvarsbonus. Kan inte strida. Låt en stridande enhet stå på samma ruta som skydd.";
 const ABILITIES = {
   settler: () => [`Anlägger en ny boning och förbrukas då. Det måste vara minst ${CITY_MIN_DIST - 1} rutor emellan boningarna.`, CIVIL],
-  worker: () => [`Utvinner resurser åt sin hemboning på ${IMPROVE_ROUNDS} rundor och förbrukas då. Varje resurs kräver sin teknologi.`,
+  worker: rules => [`Utvinner resurser åt sin hemboning på ${IMPROVE_ROUNDS} rundor och förbrukas då. Varje resurs kräver sin teknologi.`,
     `Bygger vägar på ${ROAD_ROUNDS} rundor med Vägbygge.`, "Bygger också broar, fästningar och hamnar när du har teknologierna.",
+    ...(rules >= FORT_HP_RULES ? ["Kan reparera en skadad egen fästning och förbrukas inte av det."] : []),
     "Med Fiske kan arbetaren ta sig ut på kustvatten och sjöar.", CIVIL],
   warrior: () => ["Anfaller fiender på rutan bredvid och kan ta över eller rasera boningar.", ...LAND_FIGHTER,
     "Kan utrustas med flintyxa eller kopparvapen (+1 styrka) och häst (+1 förflyttning)."],
@@ -34,7 +35,7 @@ const ABILITIES = {
     "Kan utrustas med kopparvapen (+1 styrka)."],
   archer: () => [`Skjuter på fiender upp till ${UNIT_TYPES.archer.range} rutor bort utan att ta skada själv, om sikten är fri.`,
     "Är svag i närstrid och behöver skydd.", ...LAND_FIGHTER, "Kan utrustas med häst (+1 förflyttning) när du har Beridet bågskytte."],
-  ram: () => ["Anfaller bara murar, från rutan bredvid, och gör dubbel skada på dem.", "En försvarare innanför muren slår tillbaka mot den.",
+  ram: rules => [`Anfaller bara murar${rules >= FORT_HP_RULES ? " och fästningar" : ""}, från rutan bredvid, och gör dubbel skada på dem.`, "En försvarare innanför muren slår tillbaka mot den.",
     "Kan inte ta över boningar. Det måste en annan enhet göra när muren har fallit.", "Kan inte försvara sig: låt en stridande enhet stå på samma ruta som skydd.", "Kan vila på land, utan försvarsbonus. Får inte plats i en kanot, men kan åka med en galär."],
   galley: rules => ["Går bara på vatten, även ute på havet.", `Bär ${UNIT_TYPES.galley.cargo} landenhet på däck och kan landsätta den.`,
     ...(rules >= 84 ? ["En bågskytt på däck kan skjuta därifrån, och en krigare eller spjutman kan anfalla land bredvid."] : []),

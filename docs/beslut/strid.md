@@ -240,3 +240,10 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   serveråtgärd, tar turen, bryts när enheten går eller börjar arbeta, galären läker som förskansad) men utan försvarsbonus (`onlyRests`, `isResting`).
   Landenheter på vattenrutor kan varken förskansa sig eller vila. Claudes val: ingen sköld (den betyder försvarsbonus) och inget dammoln; ingen ny
   regelversion (bara ett nytt val, gäller även pågående spel).
+- Gustafs beslut 2026-12-25 (v0.871, regelversion 101): fästningar har samma egenskaper som murarna i boningar: träfästningen som pallisaden (hälsa 10,
+  styrka 3, 4 från tidiga antiken), stenfästningen som ringmuren (20, 4). `fortWall` gör fästningen till en boning med bara muren, så att murens
+  funktioner gäller båda; `forts[ruta].hp` (bara när den är skadad) och `.hit`. Ett anfall träffar fästningen och försvararen var för sig, murbräckan gör
+  dubbel skada, och ingen annan spelare (inte heller allierade) kommer in så länge den står. Nedslagen (0): ruin utan skydd, håller kvar sin resurs.
+  Reparation: en arbetare på den egna fästningen (`startRepair`, `repair_fort`), förbrukas inte, ingen ny resurs, står still rundan efter ett anfall.
+  Claudes val: från grunden tar det 3 rundor som att bygga, mindre skada går fortare; den som gått in i en ruin kan bränna den men inte ta över den; en
+  anfallen fästning kan inte heller ersättas samma runda. Version 100 och äldre: bara +50 % försvar.

@@ -210,7 +210,10 @@ import { GAME_TEMPOS } from "./players.js";
 //      version 98: Mönstring utan effekt)
 //  100: Belägring ger enheten Murbräcka: anfaller bara murar, med dubbel skada (UNIT_TYPES.ram, siege; Gustafs beslut 2026-12-25;
 //      version 99: Belägring utan effekt)
-export const RULES_VERSION = 100;
+//  101: fästningar har hälsa och styrka som murarna (träfästningen som pallisaden, stenfästningen som ringmuren), stänger ute alla andra
+//      så länge de står och kan lagas av en arbetare, som inte förbrukas (fortWall, startRepair, forts[ruta].hp/.hit; Gustafs beslut
+//      2026-12-25; version 100: bara +50 % försvar)
+export const RULES_VERSION = 101;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const UNIT_SIGHT = 2;   // pjäser från regelversion 49 (Gustafs beslut 2026-12-18); boningar ser fortfarande SIGHT
@@ -1260,6 +1263,45 @@ export const FORT_KINDS = {
 export const fortKind = f => (f?.kind === "stone" ? "stone" : "wood");
 export const fortResource = f => FORT_KINDS[fortKind(f)].resource;   // f: en fästning eller ett arbete (work)
 export const fortsOf = world => world.forts ?? world.map.forts ?? {};
+// Fästningens hälsa (regelversion 101, Gustafs beslut 2026-12-25): fästningen som en boning med bara muren, så att murens funktioner
+// (wallHp, wallMax, wallStrength, wallStands) gäller även den. forts[ruta].hp sparas bara när den är skadad; 0 = nedslagen: en ruin
+// utan skydd som vem som helst kan gå in i, men som kan repareras. forts[ruta].hit: anfallen sedan ägarens senaste tur tog slut –
+// då går den varken att reparera eller ersätta. Ger null i äldre spel.
+export const FORT_HP_RULES = 101;
+export function fortWall(world, i) {
+  const f = rulesAtLeast(world, FORT_HP_RULES) ? fortsOf(world)[i] : null;
+  if (!f) return null;
+  return { ...gridOf(world.map).coord(Number(i)), owner: f.owner, buildings: [fortKind(f) === "stone" ? "stonewall" : "palisade"], fort: Number(i),
+    ...(f.hp != null ? { wallHp: f.hp } : {}) };
+}
+// Rutorna med andras fästningar som står
+const closedForts = (world, owner) => (rulesAtLeast(world, FORT_HP_RULES) ? Object.keys(fortsOf(world)).map(Number)
+  .filter(i => fortsOf(world)[i].owner !== owner && wallStands(world, fortWall(world, i))) : []);
+export const FORT_WAIT = "Fästningen har nyss anfallits: den kan repareras eller ersättas tidigast nästa tur, om den inte anfalls igen";
+// Reparationen (regelversion 101): en arbetare på en egen skadad fästning lagar den drag för drag; från grunden tar det lika lång tid
+// som att bygga den (FORT_ROUNDS). Arbetaren förbrukas inte och ingen ny resurs behövs. Står still rundan efter ett anfall.
+const repairStep = wall => Math.ceil(wallMax(wall) / FORT_ROUNDS);
+export const repairRounds = wall => Math.ceil((wallMax(wall) - wallHp(wall)) / repairStep(wall));
+export function repairProblem(world, unit) {
+  if (unit.type !== "worker") return "Bara en arbetare kan reparera en fästning";
+  const i = gridOf(world.map).index(unit.q, unit.r), wall = fortWall(world, i);
+  if (!wall || wall.owner !== unit.owner) return "Här finns ingen egen fästning";
+  if (unit.work?.repair && unit.work.tile === i) return "Arbetaren reparerar redan";
+  if (wallHp(wall) >= wallMax(wall)) return "Fästningen är hel";
+  if (fortsOf(world)[i].hit) return FORT_WAIT;
+  if (!canAct(world, unit)) return "Arbetaren har inga förflyttningspoäng kvar";
+  return null;
+}
+export function startRepair(state, seat, unitId) {
+  if (state.currentSeat !== seat) throw new Error("Det är inte din tur");
+  const unit = state.units.find(u => u.id === unitId);
+  if (!unit || unit.owner !== seat) throw new Error("Det är inte din enhet");
+  const problem = repairProblem(state, unit);
+  if (problem) throw new Error(problem);
+  const tile = gridOf(state.map).index(unit.q, unit.r), left = repairRounds(fortWall(state, tile));
+  const units = state.units.map(u => (u.id === unitId ? { ...awake(u), mp: 0, riverStep: true, work: { tile, repair: true, left } } : u));
+  return { state: { ...state, units }, event: { type: "repair_start", seat, payload: { unitId, tile } } };
+}
 export function fortProblem(world, unit, techs = [], kind = "wood") {
   const info = FORT_KINDS[kind], name = info.name.toLowerCase();
   if (info.rules && !rulesAtLeast(world, info.rules)) return `${info.name} finns inte i det här spelet`;
@@ -1269,6 +1311,7 @@ export function fortProblem(world, unit, techs = [], kind = "wood") {
   if (unit.work?.fort && unit.work.tile === i) return "Arbetaren bygger redan här";
   if (fortsOf(world)[i] && fortKind(fortsOf(world)[i]) === kind) return `Rutan har redan en ${name}`;
   if (tileMoveCost(world.map, i) == null) return `Det går inte att bygga en ${name} här`;
+  if (fortsOf(world)[i]?.hit) return FORT_WAIT;   // regelversion 101, som när en mur ska ersättas
   if ((world.cities ?? []).some(c => grid.index(c.q, c.r) === i)) return "Inte på en boning";
   const cityOf = (world.cities ?? []).find(c => cityTerritory(world.map, c).includes(i));
   if (cityOf && cityOf.owner !== unit.owner) return "Rutan ligger inom en annan spelares gräns";
@@ -2259,7 +2302,8 @@ export function moveRelationRisks(world, seat, path, current) {
 export function attackRelationRisks(world, seat, q, r, current) {
   const grid = gridOf(world.map), i = grid.index(q, r);
   const victim = (world.units ?? []).find(u => u.owner !== seat && grid.index(u.q, u.r) === i)?.owner
-    ?? (world.cities ?? []).find(c => c.owner !== seat && grid.index(c.q, c.r) === i && wallStands(world, c))?.owner;   // en mur utan någon innanför
+    ?? (world.cities ?? []).find(c => c.owner !== seat && grid.index(c.q, c.r) === i && wallStands(world, c))?.owner   // en mur utan någon innanför
+    ?? closedForts(world, seat).filter(k => k === i).map(k => fortsOf(world)[k].owner)[0];   // eller en tom fästning (regelversion 101)
   if (victim == null) return [];
   return relationRisks([{ other: victim, to: borderOwners(world).get(i) === victim ? "war" : "hostile" }], current);
 }
@@ -2597,7 +2641,7 @@ export function playerView(state, seat) {
           ...(h.shore != null ? { shore: h.shore } : {}) }])),
       // träfästningar på utforskade rutor (hemboningen bara för egna, för resursanspråket)
       forts: Object.fromEntries(Object.entries(state.forts ?? {}).filter(([i]) => explored.has(Number(i)))
-        .map(([i, f]) => [i, f.owner === seat ? f : { owner: f.owner, ...(f.kind ? { kind: f.kind } : {}) }])),   // slaget syns för alla
+        .map(([i, f]) => [i, f.owner === seat ? f : { owner: f.owner, ...(f.kind ? { kind: f.kind } : {}), ...(f.hp != null ? { hp: f.hp } : {}) }])),   // hälsan också, som murens   // slaget syns för alla
       // broar: egna med anspråket (för resursen), andras på utforskade rutor bara med ägaren (för varningen om relationen)
       bridges: Object.fromEntries(Object.entries(state.bridges ?? {}).filter(([i, b]) => b.owner === seat || explored.has(Number(i)))
         .map(([i, b]) => [i, b.owner === seat ? b : { owner: b.owner, ...(b.kind ? { kind: b.kind } : {}) }])),   // slaget syns för alla
@@ -2722,7 +2766,9 @@ export function reachableTiles(world, unit, opts = {}) {
   }
   const foreignCities = new Set((world.cities ?? []).filter(c => c.owner !== unit.owner).map(c => grid.index(c.q, c.r)));
   // en mur som står stänger ute alla andra (regelversion 60); opts.ignoreWalls: när muren själv anfalls (attackProblem)
-  const walled = new Set(opts.ignoreWalls ? [] : (world.cities ?? []).filter(c => c.owner !== unit.owner && wallStands(world, c)).map(c => grid.index(c.q, c.r)));
+  // och en fästning som står (regelversion 101)
+  const walled = new Set(opts.ignoreWalls ? [] : [...(world.cities ?? []).filter(c => c.owner !== unit.owner && wallStands(world, c)).map(c => grid.index(c.q, c.r)),
+    ...closedForts(world, unit.owner)]);
   // väg till väg (en boning räknas som väg) kostar ROAD_MOVE och längs floden RIVER_MOVE (båda som ett fält),
   // annars rutans vanliga kostnad. Längs floden = rivers[från] har riktningen d mot grannen (floden rinner dit);
   // två flodrutor bredvid varandra som inte hänger ihop räknas inte.
@@ -3257,11 +3303,25 @@ export function endTurn(state, seat) {
   const improvedFor = { ...(state.improvedFor ?? {}) };
   const roads = { ...(state.roads ?? {}) };
   const forts = { ...(state.forts ?? {}) };
+  // turen efter ett anfall mot fästningen är slut för ägaren: sedan går den att reparera, om den inte anfalls igen (som muren)
+  for (const [i, f] of Object.entries(forts)) if (f.hit && f.owner === seat) { const { hit, ...rest } = f; forts[i] = rest; }
   const bridges = { ...(state.bridges ?? {}) };
   const harbors = { ...(state.harbors ?? {}) }, wrecks = { ...(state.wrecks ?? {}) };
   const improved = [], roadsBuilt = [], fortsBuilt = [];
   next.units = next.units.map(u => {
     if (u.owner !== p || !u.work) return u;
+    const { tile } = u.work;
+    if (forts[tile]?.hit && (u.work.fort || u.work.repair)) return u.work.repair ? { ...u, work: { ...u.work, left: repairRounds(fortWall({ ...next, forts }, tile)) } } : u;   // anfallen: arbetet står still (regelversion 101)
+    if (u.work.repair) {   // fästningen lagas ett steg; arbetaren står kvar
+      const wall = forts[tile]?.owner === u.owner ? fortWall({ ...next, forts }, tile) : null, hp = wall ? wallHp(wall) + repairStep(wall) : 0;
+      if (wall && hp < wallMax(wall)) {
+        forts[tile] = { ...forts[tile], hp };
+        return { ...u, work: { ...u.work, left: repairRounds({ ...wall, wallHp: hp }) } };
+      }
+      if (wall) { const { hp: _hp, ...whole } = forts[tile]; forts[tile] = whole; }
+      const { work, ...rest } = u;
+      return rest;
+    }
     const left = u.work.left - 1;
     if (left > 0) return { ...u, work: { ...u.work, left } };
     if (u.work.road) {

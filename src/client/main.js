@@ -400,6 +400,7 @@ async function loadGameView() {
     onAnswerCall: (callId, accept) => play("answer_call", { callId, accept }),
     onBuildRoad: (unitId, kind = "wood") => play("build_road", { unitId, ...(kind === "stone" ? { kind } : {}) }),
     onBuildFort: (unitId, kind = "wood") => play("build_fort", { unitId, ...(kind === "stone" ? { kind } : {}) }),
+    onRepairFort: unitId => play("repair_fort", { unitId }),
     onBuildHarbor: unitId => play("build_harbor", { unitId }),
     onRevoke: (cityId, claim) => play("revoke", { cityId, claim }),
     onDestroyBridge: unitId => play("destroy_bridge", { unitId }),

@@ -702,7 +702,7 @@ const looseNames = o => {
   return names.length > 1 ? `${names.slice(0, -1).join(", ")} och ${names.at(-1)}` : names[0] ?? "";
 };
 // Vad en enhet håller på med, och var den är, i listan över boningens enheter
-const unitDoing = u => (u.work ? (u.work.road ? (u.work.bridge ? "Bygger bro" : "Bygger väg") : u.work.fort ? "Bygger fästning" : u.work.harbor ? "Bygger hamn"
+const unitDoing = u => (u.work ? (u.work.road ? (u.work.bridge ? "Bygger bro" : "Bygger väg") : u.work.fort ? "Bygger fästning" : u.work.repair ? "Reparerar fästning" : u.work.harbor ? "Bygger hamn"
   : u.work.resource ? `Utvinner ${(resourceInfo(u.work.resource)?.name ?? u.work.resource).toLowerCase()}` : "Arbetar")
   : u.raze ? "Förstör" : u.fortify && onlyRests(u) ? "Vilar" : u.fortify === "done" ? "Förskansad" : u.fortify === "pending" ? "Förskansar sig" : u.aboard != null ? "Ombord på ett skepp" : "");
 const unitWhere = (grid, city, u) => { const d = grid.dist(city, u); return d === 0 ? "I boningen" : `${d} ${d === 1 ? "ruta" : "rutor"} bort`; };

@@ -5,7 +5,7 @@
 // En skadad figur slåss sämre. Når hälsan 0 dör figuren; dör försvararen går anfallaren in på
 // rutan. Civila figurer (bosättare, arbetare) kan inte strida: går en fiende in på deras ruta
 // förstörs de. Ett anfall tar resten av rundans förflyttning.
-import { theUnitCap, reachableTiles, UNIT_TYPES, unitStrength, unitRangedStrength, movesLeft, maxHp, unitHp, visibleTiles, isFortified, FORTIFY_BONUS, isRanged, facingAngle, borderOwners, worsenRelation, relationBetween, rulesAtLeast, wallStands, wallOf, wallHp, wallMax, wallStrength } from "./game.js";
+import { theUnitCap, reachableTiles, UNIT_TYPES, unitStrength, unitRangedStrength, movesLeft, maxHp, unitHp, visibleTiles, isFortified, FORTIFY_BONUS, isRanged, facingAngle, borderOwners, worsenRelation, relationBetween, rulesAtLeast, wallStands, fortWall, FORT_HP_RULES, wallOf, wallHp, wallMax, wallStrength } from "./game.js";
 import { gridOf } from "./grid.js";
 import { terrainInfo, FEATURES } from "./terrain.js";
 import { makeRng } from "./rng.js";
@@ -74,7 +74,7 @@ export function wallAt(unit, map, cities = null, forts = null) {
   if (b?.includes("stonewall")) return "Ringmur";   // stenmur: samma +50 % (Gustafs beslut 2026-12-18)
   if (b?.includes("palisade")) return "Träpallisad";
   const f = (forts ?? map.forts ?? {})[gridOf(map).index(unit.q, unit.r)];
-  if (f) return f.kind === "stone" ? "Stenfästning" : "Träfästning";   // stenfästning: samma +50 % (2026-12-18)
+  if (f && f.hp !== 0) return f.kind === "stone" ? "Stenfästning" : "Träfästning";   // stenfästning: samma +50 % (2026-12-18)
   return null;
 }
 // I kanot (Gustafs beslut 2026-12-14): en stridande enhet på vattnet försvarar sig med −50 % (CANOE_DEFENSE) och anfaller
@@ -201,12 +201,16 @@ function enemiesAt(world, seat, i) {
 // styrka (wallStrength) plus boningens bonus för kulle och flod (floden inte mot skott; Claudes val).
 export function wallTarget(world, seat, i) {
   const grid = gridOf(world.map);
-  return (world.cities ?? []).find(c => c.owner !== seat && grid.index(c.q, c.r) === i && wallStands(world, c)) ?? null;
+  const city = (world.cities ?? []).find(c => c.owner !== seat && grid.index(c.q, c.r) === i && wallStands(world, c));
+  if (city) return city;
+  // en annan spelares fästning (regelversion 101, Gustafs beslut 2026-12-25): som en mur, med .fort = rutan
+  const fort = fortWall(world, i);
+  return fort && fort.owner !== seat && wallStands(world, fort) ? fort : null;
 }
 function wallDefenses(world, city, ranged) {
   const i = gridOf(world.map).index(city.q, city.r), rules = world.rulesVersion ?? 1;
   return [{ name: "Kulle", value: cityHillDefense(world.map, i, rules) },
-    { name: "Boning vid flod", value: world.map.rivers?.[i]?.length && riverHelps(rules, ranged) ? RIVER_CITY_DEFENSE : 0 }].filter(b => b.value);
+    { name: city.fort != null ? "Flod" : "Boning vid flod", value: world.map.rivers?.[i]?.length && riverHelps(rules, ranged) ? RIVER_CITY_DEFENSE : 0 }].filter(b => b.value);
 }
 // Anfallarens och murens styrka och den väntade skadan på muren
 function wallFight(world, unit, city) {
@@ -356,7 +360,7 @@ export function applyAttack(state, seat, unitId, q, r, shoot = false) {
   }
   if (walled) {
     const before = wallHp(walled), damage = Math.min(before, Math.max(1, Math.round(wallFight(state, unit, walled).expected) + roll()));
-    wall = { cityId: walled.id, city: walled.name, owner: walled.owner, building: wallOf(walled), damage, hp: before - damage, max: wallMax(walled) };
+    wall = { ...(walled.fort != null ? { fort: walled.fort } : { cityId: walled.id, city: walled.name }), owner: walled.owner, building: wallOf(walled), damage, hp: before - damage, max: wallMax(walled) };
   }
   const shut = !!wall && wall.hp > 0;   // muren står kvar: ingen går in, och civila innanför klarar sig
   const defenderDied = !military || defHp <= 0;
@@ -395,10 +399,13 @@ export function applyAttack(state, seat, unitId, q, r, shoot = false) {
     return u;
   });
   let next = { ...state, units, combats: combats + 1,
-    ...(wall ? { cities: state.cities.map(c => (c.id === wall.cityId ? { ...c, wallHp: wall.hp, wallHit: true } : c)) }
+    ...(wall?.cityId != null ? { cities: state.cities.map(c => (c.id === wall.cityId ? { ...c, wallHp: wall.hp, wallHit: true } : c)) }
       // regelversion 69 (Gustafs beslut 2026-12-20): även ett anfall mot en boning med nedslagen mur hindrar arbetet på muren;
       // regelversion 75 (2026-12-21): alla anfall mot en boning, även utan mur
       : rulesAtLeast(state, 69) ? { cities: state.cities.map(c => (c.owner !== seat && (wallOf(c) || rulesAtLeast(state, 75)) && grid.index(c.q, c.r) === to ? { ...c, wallHit: true } : c)) } : {}) };
+  // fästningen (regelversion 101): skadan, och ett anfall mot den, även när den redan är nedslagen, stoppar reparationen en runda
+  const fort = rulesAtLeast(state, FORT_HP_RULES) ? state.forts?.[to] : null;
+  if (fort && fort.owner !== seat) next.forts = { ...state.forts, [to]: { ...fort, ...(wall?.fort != null ? { hp: wall.hp } : {}), hit: true } };
   if (capturing) next.pendingCapture = { seat, tile: to };
   const explored = new Set(state.explored[seat]);
   for (const i of visibleTiles(next, seat)) explored.add(i);
