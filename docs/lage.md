@@ -1,13 +1,16 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-25, main på v0.892, regelversion 107. Pågående spel: WDSP på 107 (lyft från 97 i runda 46, senast från 103 i runda 57, Gustaf 2026-12-25), RMNZ på 107 (lyft från 97 i runda 7) och UXAQ på 107 (lyft från 92 i runda 59, båda Gustaf 2026-12-25); KBDT raderat samma dag. TPQR raderat 2026-12-22 och 2FPR
+Senast: 2026-12-25, main på v0.896, regelversion 108. Pågående spel (UXAQ, RMNZ, WDSP) lyfta till 108 (Gustaf 2026-12-25). Tidigare: WDSP på 107 (lyft från 97 i runda 46, senast från 103 i runda 57, Gustaf 2026-12-25), RMNZ på 107 (lyft från 97 i runda 7) och UXAQ på 107 (lyft från 92 i runda 59, båda Gustaf 2026-12-25); KBDT raderat samma dag. TPQR raderat 2026-12-22 och 2FPR
 2026-12-21 (Gustafs beslut).
 
 ## Börja här (överlämnat 2026-12-25)
 Läs bara det här avsnittet; resten av filen är historik, sök i den (grep) vid behov. All kod ligger på main. Inget är påbörjat eller halvfärdigt.
 
-**Senaste chatten** (v0.891–0.892, 2026-12-25)
-- Alla pågående spel ligger på 107. RMNZ och UXAQ: bara `rulesVersion` ändrades, efter räkning på kopior. RMNZ påverkades inte. UXAQ: enheterna äter ingen mat, Stenhuggning och
+**Senaste chatten** (v0.891–0.896, 2026-12-25)
+- Öknen tar 1 i hälsa när turen avslutas (regelversion 108, v0.895, strid.md), med en ruta i uppspelningen. Alla spel lyfta till 108. Inte sett i spelet av Claude: fråga hur rutan
+  och tempot känns. Datorspelaren undviker inte öknen.
+- Bygglistan visar byggtiden men inte kostnaden (v0.893). Obesvarat: ska "18 av 20" vid det pågående bygget också bort? "Se alla relationer" även i den egna rutan (v0.894).
+- RMNZ och UXAQ till 107 (v0.892): bara `rulesVersion` ändrades, efter räkning på kopior. RMNZ påverkades inte. UXAQ: enheterna äter ingen mat, Stenhuggning och
   de andra senare teknologierna kostar mer (40 → 90 poäng, två spelare forskar på den), Hedeby och Ulundi är fulla (5 av 5 och 6 av 6). Fråga hur det känns.
 - "Se alla relationer" i diplomatin öppnar en översikt med alla civilisationer i en ring och streckade linjer med smiley (relations.js, spel.md). Vald efter provbild, inte
   kommenterad i spelet: fråga om linjerna går att läsa på iPhone med många spelare.
@@ -353,7 +356,7 @@ animationer på terrängrutor, notiserna på iPhone, gulare hud för östasien (
   ~50 dagliga spelare. Erbjudet: se vad anropen består av och minska dem (obesvarat).
 
 ## Pågående spel
-- UXAQ, RMNZ och WDSP, alla på regelversion 107 (2026-12-25). 2FPR raderades 2026-12-21 (Gustafs beslut); var på regelversion 54. FFAP spelades klart och stängdes av vinnaren 2026-12-19. Gustaf har lovat testarna att inte störa dem:
+- UXAQ, RMNZ och WDSP, alla på regelversion 108 (2026-12-25). 2FPR raderades 2026-12-21 (Gustafs beslut); var på regelversion 54. FFAP spelades klart och stängdes av vinnaren 2026-12-19. Gustaf har lovat testarna att inte störa dem:
   regeländringar gäller bara nya spel om han inte ber om att lyfta. Lyft: ändra `rulesVersion` i state och räkna upp `games.version` i samma fråga.
 - SHBN, AA5T, PH2M och lobbyn JP6Y raderades 2026-12-18 samt XRGT och C5TQ 2026-12-19 (Gustafs beslut). Konton och turloggen är kvar.
   Radering via Supabase-kopplingen kräver att Gustaf godkänner en fråga i appen inom två minuter.
