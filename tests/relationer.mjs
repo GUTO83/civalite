@@ -61,6 +61,7 @@ for (let g = 0; g < 40 && fights < 10; g++) {
   for (const rulesVersion of [54, st.rulesVersion]) {
     const t = applyAttack({ ...st, rulesVersion, relations: { "0-1": "allied" } }, 0, 1, foe.q, foe.r).state;
     ok(fame(t)?.join() === "traitor" && !t.reputation[1], `förrädare efter anfall mot en allierad (regelversion ${rulesVersion})`);
+    ok(playerView(t, 0).reputation?.join() === "traitor" && !playerView(t, 1).reputation, "det egna ryktet i den egna vyn");
     const t2 = applyAttack({ ...st, rulesVersion, relations: { "0-1": "allied" }, reputation: t.reputation }, 0, 1, foe.q, foe.r).state;
     ok(fame(t2)?.join() === "traitor", "titeln bara en gång");
   }

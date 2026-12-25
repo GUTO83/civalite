@@ -986,7 +986,7 @@ function drawContacts() {
   const active = game.status === "active" && !replaying;
   const list = active ? pv.contacts ?? [] : [];   // utslagna blir genomskinliga
   box.hidden = !active;
-  // den egna civilisationen närmast turknappen, som de andra men utan smiley; gör inget än (Gustafs beslut 2026-12-05)
+  // den egna civilisationen närmast turknappen, som de andra men utan smiley (Gustafs beslut 2026-12-05); ett tryck visar det egna ryktet
   const me = shown.data.seat;
   const own = Object.assign(document.createElement("button"), { type: "button", className: "contact" });
   const ownFlag = CIVS[pv.civs?.[me]]?.flag;
@@ -995,6 +995,7 @@ function drawContacts() {
   own.title = `${civName(pv.civs?.[me]) || playerLabel(me)} (du)`;
   own.setAttribute("aria-label", own.title);
   own.style.setProperty("--civ", colorOf(me));
+  own.addEventListener("click", () => openDialog(me));
   const ownWrap = Object.assign(document.createElement("span"), { className: "contactwrap self" });
   ownWrap.append(own, ...[turnTimeBadge(me)].filter(Boolean));
   box.replaceChildren(ownWrap, ...list.map(({ seat, relation, out }) => {
@@ -1023,7 +1024,8 @@ let dialogSeat = null;
 function openDialog(seat) {
   if (!shown || replaying) return;
   const pv = shown.data.view;
-  const contact = (pv.contacts ?? []).find(c => c.seat === seat);
+  const mine = seat === shown.data.seat;   // den egna: bara ryktet (Gustafs önskemål 2026-12-25)
+  const contact = mine ? { reputation: pv.reputation } : (pv.contacts ?? []).find(c => c.seat === seat);
   if (!contact) return;
   dialogSeat = seat;
   const win = $("dialogWindow");
@@ -1053,6 +1055,8 @@ function openDialog(seat) {
     fame.append(ul);
   }
   body.append(fame);
+  const reveal = () => { box.append(head, body); win.replaceChildren(box); win.hidden = false; };
+  if (mine) return reveal();
   // "Din relation:" med smiley och namn, och till höger en knapp som visar deras alla relationer i en liten ruta
   // (Gustafs önskemål 2026-12-15; förut stod listan direkt i dialogen och bara när de hade mött fler)
   const rel = Object.assign(document.createElement("div"), { className: "dlg-rel" });
@@ -1141,9 +1145,7 @@ function openDialog(seat) {
       : `Relationen blir ${(RELATION_NAMES[c.to] ?? c.to).toLowerCase()}${diplomacyDelayed(c, pv) ? " från nästa spelares tur" : ""}.`));
     }
   }
-  box.append(head, body);
-  win.replaceChildren(box);
-  win.hidden = false;
+  reveal();
 }
 // Gemensamt krig: valen byts mot dem man kan förklara krig tillsammans med seat, och Tillbaka
 function chooseJointEnemy(row, seat, targets) {

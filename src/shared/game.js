@@ -2672,6 +2672,7 @@ export function playerView(state, seat) {
     decoSalt: state.decoSalt,
     civs: state.civs,
     ...(state.bots?.length ? { bots: state.bots } : {}),   // platserna som datorn spelar
+    ...(reputationOf(state, seat).length ? { reputation: reputationOf(state, seat) } : {}),   // det egna ryktet
     // civilisationer spelaren har upptäckt och relationen till dem
     contacts: (state.met?.[seat] ?? []).map(s => ({ seat: s, relation: relationBetween(state, seat, s), ...(state.eliminated?.includes(s) ? { out: true } : {}),
       ...(reputationOf(state, s).length ? { reputation: reputationOf(state, s) } : {}),   // titlarna i deras rykte

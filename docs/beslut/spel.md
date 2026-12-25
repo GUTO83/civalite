@@ -314,3 +314,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   (`applyAttack`, tests/relationer.mjs). Ingen ny regelversion: ryktet påverkar inga regler och gäller även pågående spel, men bara anfall från och med v0.875.
   Claudes val: titeln är kvar resten av spelet; alla som har mött civilisationen ser den; utan titlar står "Rykte: inget än"; att anfalla en tom mur eller
   fästning, eller att först avsluta alliansen och anfalla när det har börjat gälla, ger ingen titel.
+- Gustafs beslut 2026-12-25 (v0.876): spelet ger inga varningar som rör ryktet. Det egna ryktet visas med ett tryck på den egna civilisationens symbol uppe till höger.
