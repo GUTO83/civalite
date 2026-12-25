@@ -1,22 +1,26 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-25, main på v0.889, regelversion 107. Pågående spel: WDSP på 107 (lyft från 97 i runda 46, senast från 103 i runda 57, Gustaf 2026-12-25), RMNZ på 97 (lyft från 92 i runda 7, Gustaf 2026-12-24), UXAQ kvar på 92 tills Gustaf säger till (2026-12-23); KBDT raderat samma dag. TPQR raderat 2026-12-22 och 2FPR
+Senast: 2026-12-25, main på v0.890, regelversion 107. Pågående spel: WDSP på 107 (lyft från 97 i runda 46, senast från 103 i runda 57, Gustaf 2026-12-25), RMNZ på 97 (lyft från 92 i runda 7, Gustaf 2026-12-24), UXAQ kvar på 92 tills Gustaf säger till (2026-12-23); KBDT raderat samma dag. TPQR raderat 2026-12-22 och 2FPR
 2026-12-21 (Gustafs beslut).
 
 ## Börja här (överlämnat 2026-12-25)
 Läs bara det här avsnittet; resten av filen är historik, sök i den (grep) vid behov. All kod ligger på main. Inget är påbörjat eller halvfärdigt.
 
-**Balansering av landenheterna** (v0.888, regelversion 107, Gustaf 2026-12-25, efter simulering; strid.md, tests/balans.mjs): spjutman 5 i styrka och 24 i kostnad, krigarens
-bonus bara till fots, inget +1 på bågskyttens skott i tidiga antiken, decimalen i skadan avgörs av slumpen. Inte sett i spelet av Claude; fråga hur det känns. WDSP är lyft
-till 107. Inte med i simuleringen: murar, boningar och floder.
+**Förra chatten** (v0.884–0.890, 2026-12-25)
+- Byte av bygge och forskning (regelversion 104): hälften försvinner, resten ligger kvar på det man lämnade; en ruta varnar och frågar först (boningar.md, forskning.md, tests/byte.mjs).
+- Kort text under varje enhet i bygglistan (v0.885, `UNIT_SHORT` i unitinfo.js). Texterna är Gustafs; "Grundar boningar" är Claudes förslag, inte kommenterat.
+- Krigaren får +25 % mot spjutmän i alla strider (105–106), och balansering av landenheterna (107): spjutman 5 i styrka och 24 i kostnad, krigarens bonus bara till fots,
+  inget +1 på bågskyttens skott i tidiga antiken, decimalen i skadan avgörs av slumpen (strid.md, tests/spjutbonus.mjs, tests/balans.mjs).
+- WDSP lyft från 103 till 107 i runda 57: bara `rulesVersion` ändrades. RMNZ (97) och UXAQ (92) är kvar.
+- Löpande ljus bara på knappar där det finns något att göra; inga fler knappar nu (granssnitt.md).
+- Inte sett i spelet av Claude eller kommenterat: varningsrutorna vid byte, "6 av 30" i listorna, enhetstexterna, "Mot spjutman" i anfallsrutan. Fråga hur striderna känns i WDSP.
+- Obesvarat: ska även ett bygge som avbryts för att hamnen försvunnit behålla hälften (i dag förloras allt, regelversion 76)?
+- Kvar i balansen: bågskytten är svag på stenåldern (31 % mot krigare); Claude föreslog att vänta tills de har spelat. Spjutmannen vinner 93 % mot ryttare; +25 % i stället för
+  +50 % mot häst ger ungefär 86 %. Murar, boningar och floder var inte med i simuleringen.
+- Simulera strid igen: kopiera src utanför repot, ställ upp två lag på en fältkarta och spela med `applyMove`, `applyAttack`, `startFortify` och `endTurn` (cirka 50 ms per slag),
+  lika mycket produktion på båda sidor, växla vem som börjar och vem som anfaller. Skripten är inte sparade.
 
-**Krigare mot spjutman** (v0.887, regelversion 106, Gustaf 2026-12-25): +25 % i alla strider, han vet att det bara märks ungefär varannan gång (strid.md, tests/spjutbonus.mjs). Inte sett i spelet av Claude.
-
-**Byte av bygge och forskning** (v0.884, regelversion 104, Gustaf 2026-12-25): hälften försvinner, resten ligger kvar på det man lämnade; en ruta varnar och
-frågar först (boningar.md, forskning.md, tests/byte.mjs). Inte sett i spelet av Claude. WDSP är lyft. Fråga ställd: ska även ett bygge som avbryts för att
-hamnen försvunnit behålla hälften (i dag förloras allt, regelversion 76)?
-
-**Förra chatten** (v0.875–0.883, 2026-12-25)
+**Chatten före den** (v0.875–0.883, 2026-12-25)
 - Rykte: titlar i dialogen med en civilisation, rubrik och ruta med en infosymbol per titel; det egna med ett tryck på den egna symbolen. Första titeln Förrädare (anfall mot
   en allierads enhet). Inga varningar om rykte. Fler titlar läggs i `REPUTATIONS` och `REPUTATION_WHY` i game.js (spel.md). Erbjudet, obesvarat: Svikare (hedrade inte en
   allians), Fredsmäklare, Erövrare, och att bli av med en titel efter ett antal rundor.
@@ -41,7 +45,7 @@ och om väntan efter "Avsluta runda" känns kort. Kvar, börja med steg 2 när h
 - Prova utan server: en slinga med `botTurn` på alla platser (`createGame({ …, bots })`), se tests/dator.mjs. I provspel 1–100 rundor: 3–5 boningar och alla teknologier runt runda 100.
 - Servern är inte prövad mot den riktiga databasen, bara mot en attrapp i minnet: följ upp det första riktiga spelet.
 
-**Chatten dessförinnan** (v0.870–0.871, 2026-12-25; detaljer i docs/beslut/strid.md): löpande ljus på produktionsknappen; fästningar med hälsa som arbetare kan reparera (regelversion 101).
+**Tidigare samma dag** (v0.870–0.871, 2026-12-25; detaljer i docs/beslut/strid.md): löpande ljus på produktionsknappen; fästningar med hälsa som arbetare kan reparera (regelversion 101).
 
 **Ännu tidigare** (v0.839–0.855, 2026-12-24; detaljer i docs/beslut/granssnitt.md, boningar.md, grafik.md och spel.md)
 - Jordgloben (globewindow.js) har tre lägen: Världen | Sammanknytning | Handel, från första boningen. Boningarna är flaggbrickor som diplomatiknapparna (`cityCoins`), vattnet sexkanter.
