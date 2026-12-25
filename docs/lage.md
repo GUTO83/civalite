@@ -1,13 +1,14 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-25, main på v0.901, regelversion 110. Pågående spel (UXAQ, RMNZ, WDSP) ligger på 109 (lyfta av Gustaf 2026-12-25). Tidigare: WDSP på 107 (lyft från 97 i runda 46, senast från 103 i runda 57, Gustaf 2026-12-25), RMNZ på 107 (lyft från 97 i runda 7) och UXAQ på 107 (lyft från 92 i runda 59, båda Gustaf 2026-12-25); KBDT raderat samma dag. TPQR raderat 2026-12-22 och 2FPR
+Senast: 2026-12-25, main på v0.901, regelversion 110. Pågående spel (UXAQ, RMNZ, WDSP) lyfta till 110 (Gustaf 2026-12-25). Tidigare: WDSP på 107 (lyft från 97 i runda 46, senast från 103 i runda 57, Gustaf 2026-12-25), RMNZ på 107 (lyft från 97 i runda 7) och UXAQ på 107 (lyft från 92 i runda 59, båda Gustaf 2026-12-25); KBDT raderat samma dag. TPQR raderat 2026-12-22 och 2FPR
 2026-12-21 (Gustafs beslut).
 
 ## Börja här (överlämnat 2026-12-25)
 Läs bara det här avsnittet; resten av filen är historik, sök i den (grep) vid behov. All kod ligger på main. Inget är påbörjat eller halvfärdigt.
 
 **Hopliten** (v0.901, regelversion 110, Gustaf 2026-12-25): klar, se strid.md och grafik.md, tests/hoplit.mjs. Vald efter provbild, inte kommenterad i spelet.
-- Obesvarat: ska UXAQ, RMNZ och WDSP lyftas från 109 till 110? Till dess finns hopliten bara i nya spel. Kolla först om någon spelar Grekland.
+- Alla spel lyfta till 110. Bara WDSP har Grekland (plats 0): två spjutmän utan koppar i runda 66, så inget ändrades vid lyftet.
+- Hopliten är hårdkodad (`HOPLITE_CIV`, `isHoplite`). Erbjudet, obesvarat: en tabell över civilisationernas egna enheter (`CIV_UNITS`), utan ändrade regler.
 - Nästa enhet som bara en civilisation har: följ `isHoplite`, `unitKind` och `unitName` i game.js; `theUnit`, `theUnitCap` och `unitName` i gameview.js har redan spelarens vy.
 
 **Chatten före den** (v0.891–0.900, 2026-12-25)
