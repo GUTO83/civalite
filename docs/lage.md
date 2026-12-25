@@ -1,23 +1,16 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-25, main på v0.900, regelversion 109. Pågående spel (UXAQ, RMNZ, WDSP) lyfta till 109 (Gustaf 2026-12-25). Tidigare: WDSP på 107 (lyft från 97 i runda 46, senast från 103 i runda 57, Gustaf 2026-12-25), RMNZ på 107 (lyft från 97 i runda 7) och UXAQ på 107 (lyft från 92 i runda 59, båda Gustaf 2026-12-25); KBDT raderat samma dag. TPQR raderat 2026-12-22 och 2FPR
+Senast: 2026-12-25, main på v0.901, regelversion 110. Pågående spel (UXAQ, RMNZ, WDSP) ligger på 109 (lyfta av Gustaf 2026-12-25). Tidigare: WDSP på 107 (lyft från 97 i runda 46, senast från 103 i runda 57, Gustaf 2026-12-25), RMNZ på 107 (lyft från 97 i runda 7) och UXAQ på 107 (lyft från 92 i runda 59, båda Gustaf 2026-12-25); KBDT raderat samma dag. TPQR raderat 2026-12-22 och 2FPR
 2026-12-21 (Gustafs beslut).
 
 ## Börja här (överlämnat 2026-12-25)
 Läs bara det här avsnittet; resten av filen är historik, sök i den (grep) vid behov. All kod ligger på main. Inget är påbörjat eller halvfärdigt.
 
-**Nästa uppgift: hopliten** (Gustaf 2026-12-25; ingen kod skriven, ingen provbild gjord)
-- Hans ord: "Grekland ska ha en egen enhet: om en spjutman blir utrustad med koppar ska denne bli en hoplit. Ska ha ett särskilt utseende och ha +1 i styrka jämfört med andra."
-- Det är en regeländring (regelversion 110) och en ny figur: Opus. Börja med provbild av 3–4 utseenden bredvid dagens spjutman med koppar, och vänta på hans ja innan något läggs på main.
-- Claudes tolkning, inte bekräftad: +1 jämfört med andras spjutmän med koppar, alltså 7 i styrka (5 + 1 för kopparn + 1) mot deras 6. Bara när kopparn är klar (`gear.copper.ready`);
-  försvinner kopparn blir den spjutman igen. Räknas i övrigt som spjutman (+50 % mot häst, krigarens +25 % mot den). Fråga om de pågående spelen ska lyftas.
-- I koden: civilisationen är `greece` (civs.js), ägarens civ finns i `state.civs`. Styrkan räknas i `unitStrength(u, world)` och utrustningen i `EQUIPMENT.copper` (game.js). Kolla att `world`
-  skickas med och har `civs` överallt där styrkan räknas eller visas. Namnet hämtas som `UNIT_TYPES[typ].name` på ett tjugotal ställen (även i uppspelningen, där enheten bara har
-  id, typ och ägare) och genom `theUnit`; en gemensam funktion för namnet behövs. Enhetens information: unitinfo.js. Kopparknappen: "Kopparvapen: +1 styrka" i gameview.js.
-- Figuren: `BUILDERS.spearman` → `swordsman(color, spearWeapon(true), true)` i render/models.js; `buildUnit` får `civ`, och utseende per civilisation väljs i looks.js. Rörelserna för
-  spjutmannen i motions.js bygger på lederna armL, armR, legL och legR: behåll dem. Figuren måste också se rätt ut i kanot och på galärens däck.
+**Hopliten** (v0.901, regelversion 110, Gustaf 2026-12-25): klar, se strid.md och grafik.md, tests/hoplit.mjs. Vald efter provbild, inte kommenterad i spelet.
+- Obesvarat: ska UXAQ, RMNZ och WDSP lyftas från 109 till 110? Till dess finns hopliten bara i nya spel. Kolla först om någon spelar Grekland.
+- Nästa enhet som bara en civilisation har: följ `isHoplite`, `unitKind` och `unitName` i game.js; `theUnit`, `theUnitCap` och `unitName` i gameview.js har redan spelarens vy.
 
-**Senaste chatten** (v0.891–0.900, 2026-12-25)
+**Chatten före den** (v0.891–0.900, 2026-12-25)
 - Uppspelningens ruta ligger överst, där "Väntar på" står (v0.899, granssnitt.md): inte kommenterad i spelet.
 - Havet tar 1 i hälsa av galärer på samma sätt (regelversion 109, v0.897, strid.md); inte kustvatten, sjö eller egen hamn. Alla spel lyfta till 109; ingen galär fanns då.
 - Öknen tar 1 i hälsa när turen avslutas (regelversion 108, v0.895, strid.md), med en ruta i uppspelningen. Alla spel lyfta till 108. Gustaf har sett rutan i spelet
@@ -28,7 +21,7 @@ Läs bara det här avsnittet; resten av filen är historik, sök i den (grep) vi
 - "Se alla relationer" i diplomatin öppnar en översikt med alla civilisationer i en ring och streckade linjer med smiley (relations.js, spel.md). Vald efter provbild, inte
   kommenterad i spelet: fråga om linjerna går att läsa på iPhone med många spelare.
 
-**Chatten före den** (v0.884–0.890, 2026-12-25)
+**Dessförinnan** (v0.884–0.890, 2026-12-25)
 - Byte av bygge och forskning (regelversion 104): hälften försvinner, resten ligger kvar på det man lämnade; en ruta varnar och frågar först (boningar.md, forskning.md, tests/byte.mjs).
 - Kort text under varje enhet i bygglistan (v0.885, `UNIT_SHORT` i unitinfo.js). Texterna är Gustafs; "Grundar boningar" är Claudes förslag, inte kommenterat.
 - Krigaren får +25 % mot spjutmän i alla strider (105–106), och balansering av landenheterna (107): spjutman 5 i styrka och 24 i kostnad, krigarens bonus bara till fots,

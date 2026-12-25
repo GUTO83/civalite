@@ -716,7 +716,7 @@ async function playAction(userId: string, body: any, rule: (state: any, seat: nu
   const replay = bots.events.length && after.status === "active" && after.current_seat === me.seat ? await loadReplay(game.id, me.seat) : undefined;
   // efter ett anfall får anfallaren veta hur mycket skada den andras enhet tog (Gustafs önskemål 2026-12-15)
   const p = result.event?.type === "attack" ? result.event.payload : null;
-  const attackOutcome = p?.defender ? { attacker: p.attacker.type, defender: p.defender.type, toDefender: p.toDefender,
+  const attackOutcome = p?.defender ? { attacker: p.attacker.type, defender: p.defender.hoplite ? "hoplite" : p.defender.type, toDefender: p.toDefender,
     toAttacker: p.toAttacker, defenderDied: !!p.defenderDied, attackerDied: !!p.attackerDied, ranged: !!p.ranged, ...(p.wall ? { wall: p.wall } : {}) }
     : p?.wall ? { attacker: p.attacker.type, wall: p.wall, ranged: !!p.ranged } : null;   // bara muren anfölls (regelversion 60)
   return { game: publicGame(after, players, await gameTurnTimes(after, players)), seat: me.seat, view: playerView(result.state, me.seat), ...(replay ? { replay } : {}), ...(attackOutcome ? { attackOutcome } : {}) };

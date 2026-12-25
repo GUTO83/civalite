@@ -1,6 +1,6 @@
 // Fakta om en enhet eller byggnad i rutan vid dubbelklick på kartan och vid infosymbolen i boningens fönster (Gustafs önskemål 2026-12-23): dess egenskaper, och vad en sådan enhet kan göra.
 // Inget om turen just nu: rörelsepoängen som är kvar står i den lilla inforutan. Texterna ska följa reglerna i src/shared/.
-import { BALANCE_RULES, SEA_RULES, UNIT_TYPES, UNIT_CAP_RULES, EQUIPMENT, FORTIFY_BONUS, UNIT_SIGHT, UNIT_FOOD, CITY_MIN_DIST, IMPROVE_ROUNDS, ROAD_ROUNDS, isRanged, maxHp, unitHp, maxMoves,
+import { BALANCE_RULES, HOPLITE_STRENGTH, isHoplite, canBeHoplite, SEA_RULES, UNIT_TYPES, UNIT_CAP_RULES, EQUIPMENT, FORTIFY_BONUS, UNIT_SIGHT, UNIT_FOOD, CITY_MIN_DIST, IMPROVE_ROUNDS, ROAD_ROUNDS, isRanged, maxHp, unitHp, maxMoves,
   unitStrength, unitRangedStrength, BUILDINGS, WALLS, WALL_RULES, FORT_HP_RULES, REPAIR_STEP_RULES, CITY_FOOD_RULES, STORE_MAX, STORE_BIG, wallMax, wallStrength } from "../shared/game.js";
 import { resourceInfo } from "../shared/resources.js";
 import { ANTI_HORSE, ANTI_SPEAR, ANTI_SPEAR_RULES, ANTI_SPEAR_ALL_RULES } from "../shared/combat.js";
@@ -16,6 +16,7 @@ export function unitStats(unit, pv) {
   if ((pv.rulesVersion ?? 1) >= 49) out.push(["Ser", `${UNIT_SIGHT} rutor`]);
   const gear = Object.entries(unit.gear ?? {}).filter(([g, v]) => v?.ready && EQUIPMENT[g]).map(([g]) => EQUIPMENT[g].name);
   if (gear.length) out.push(["Utrustning", gear.join(", ")]);
+  if (isHoplite(unit, pv)) out.push(["Egen enhet", "Grekland"]);
   if (unit.home != null && (pv.rulesVersion ?? 1) < UNIT_CAP_RULES) out.push(["Kostar hemboningen", `${UNIT_FOOD} mat per runda`]);
   return out;
 }
@@ -80,7 +81,9 @@ export function buildingAbilities(type, rules = 1) {
 }
 export const buildingInfoLines = (type, pv, owner) => infoLines(buildingStats(type, pv, owner), "Det här gör byggnaden", buildingAbilities(type, pv.rulesVersion ?? 1));
 
-export const unitInfoLines = (unit, pv) => infoLines(unitStats(unit, pv), "Det här kan enheten", unitAbilities(unit.type, pv.rulesVersion ?? 1));
+export const unitInfoLines = (unit, pv) => infoLines(unitStats(unit, pv), "Det här kan enheten", [...unitAbilities(unit.type, pv.rulesVersion ?? 1),
+  ...(isHoplite(unit, pv) ? [`En hoplit är en spjutman med kopparvapen och har +${HOPLITE_STRENGTH} styrka mer än andras. Försvinner kopparn blir den spjutman igen.`]
+    : canBeHoplite(unit, pv) ? [`Blir hoplit med kopparvapen: +${HOPLITE_STRENGTH} styrka till.`] : [])]);
 // Innehållet som HTML-element: egenskaperna som rader, sedan en lista med vad enheten eller byggnaden gör
 function infoLines(stats, title, can) {
   const el = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls, textContent: text ?? "" });

@@ -6,7 +6,7 @@
 //   Resurser:   vad boningen har
 //   Handel:     resurser till och från andra egna boningar (regelversion 94)
 // Fönstret ritas om från grunden varje gång (render); gameview.js håller reda på läget.
-import { buildCost, SWITCH_RULES, cityAfterSwitch, TRADE_START_RULES, FREE_BONUS_RULES, localResources, TRADE_RULES, cityTrades, tradableResources, tradeProblem, endTradeProblem, UNIT_CAP_RULES, maxUnits, cityUnits, unitRoomProblem, buildingUnits, buildWaitsForRoom, buildIcon, onlyRests, unitHp, maxHp, cityResearch, PROJECTS, cityHarbor, BRIDGE_KINDS, BUILDABLE, BUILDINGS, BUILDING_LIST, PROJECT_LIST, isProject, buildInfo, cityClaims, EQUIPMENT, UNIT_TYPES, buildProblem, cityYields, cityFood, citySize, buildTurnsLeft, cityTiles, unitUpkeep, foundedUpkeep, FOUNDED_FOOD, UNIT_FOOD, FOOD_PER_SIZE, isCapital,
+import { buildCost, unitName, SWITCH_RULES, cityAfterSwitch, TRADE_START_RULES, FREE_BONUS_RULES, localResources, TRADE_RULES, cityTrades, tradableResources, tradeProblem, endTradeProblem, UNIT_CAP_RULES, maxUnits, cityUnits, unitRoomProblem, buildingUnits, buildWaitsForRoom, buildIcon, onlyRests, unitHp, maxHp, cityResearch, PROJECTS, cityHarbor, BRIDGE_KINDS, BUILDABLE, BUILDINGS, BUILDING_LIST, PROJECT_LIST, isProject, buildInfo, cityClaims, EQUIPMENT, UNIT_TYPES, buildProblem, cityYields, cityFood, citySize, buildTurnsLeft, cityTiles, unitUpkeep, foundedUpkeep, FOUNDED_FOOD, UNIT_FOOD, FOOD_PER_SIZE, isCapital,
   growthNeeded, growthOutlook, shrinkRounds, storeMax, buildExists, cityResourceBalance, bonusResources, buildResourceProblem, buildWaitsFor, resourceEffects, withoutBuildClaim, REPAIRS, wallWaits, wallWaitText, REPAIR_STEP_RULES, repairLeft, repairOf, wallOf, wallHp, wallMax, wallStrength, WALL_RULES, BUREAUCRACY, BUREAUCRACY_FLOOR, bureaucracyPer, bureaucracyFoodFloor, HARBOR_LINK_RULES, STORE_MAX, STORE_BIG, CITY_FOOD_RULES, foodSources, productionSources } from "../shared/game.js";
 import { resourceInfo } from "../shared/resources.js";
 import { buildingShort, UNIT_SHORT } from "./unitinfo.js";
@@ -319,7 +319,7 @@ export function renderCityWindow(root, o) {
       const list = el("div", "cw-facts");
       for (const c of claims) {
         const row = el("div", "cw-row");
-        const name = c.kind === "gear" ? `${UNIT_TYPES[c.unitType]?.name ?? "Enhet"} – ${EQUIPMENT[c.item]?.name.toLowerCase()}`
+        const name = c.kind === "gear" ? `${unitName((o.units ?? []).find(u => u.id === c.unitId) ?? c.unitType, o) ?? "Enhet"} – ${EQUIPMENT[c.item]?.name.toLowerCase()}`
           : c.kind === "unit" ? UNIT_TYPES[c.unitType]?.name ?? "Enhet"
           : c.kind === "building" ? BUILDINGS[c.building]?.name ?? c.building : c.kind === "bridge" ? BRIDGE_KINDS[c.resource === "stone" ? "stone" : "wood"].name : c.resource === "stone" ? "Stenfästning" : "Träfästning";
         const left = el("span", "cw-claim");
@@ -364,7 +364,7 @@ export function renderCityWindow(root, o) {
       b.type = "button";
       b.title = "Visa på kartan";
       pic.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${buildIcon(u.type, o.eras?.[u.owner])}</svg>`;
-      name.append(el("span", "", UNIT_TYPES[u.type]?.name ?? u.type), el("small", "", [unitDoing(u), unitWhere(grid, city, u)].filter(Boolean).join(" · ")));
+      name.append(el("span", "", unitName(u, o) ?? u.type), el("small", "", [unitDoing(u), unitWhere(grid, city, u)].filter(Boolean).join(" · ")));
       b.append(pic, name, el("span", "cw-muted", hp ? `Hälsa ${unitHp(u)} av ${hp}` : ""));
       b.addEventListener("click", () => o.onUnit?.(u.id));
       list.append(b);

@@ -697,6 +697,66 @@ function swordsman(color, weapon = null, copper = false) {
   return [g];
 }
 
+// Hopliten, Greklands spjutman med kopparvapen (Gustafs val 2026-12-25 efter provbild): korintisk hjälm som täcker ansiktet, röd tagelkam
+// framifrån och bak, harnesk, läderflikar, benskydd och en större kopparsköld med ett rött lambda. Samma leder som spjutmannen (motions.js).
+const HOPLITE_RED = 0xa8281f, HOPLITE_DARK = 0x26211d, HELM_Y = 0.5, HELM_Z = -0.004;
+// Ett målat band på den välvda skölden från p till q ([upp, åt sidan] från mitten), w brett; följer kopparskivans yta
+function shieldStripe(p, q, w, color, N = 8) {
+  const pos = [], idx = [], dx = q[0] - p[0], dz = q[1] - p[1], l = Math.hypot(dx, dz);
+  for (let i = 0; i <= N; i++) for (const s of [-1, 1]) {
+    const x = p[0] + dx * i / N - dz / l * w / 2 * s, z = p[1] + dz * i / N + dx / l * w / 2 * s;
+    pos.push(x, Math.sqrt(0.134 ** 2 - x * x - z * z) - 0.097, z);
+  }
+  for (let i = 0; i < N; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  return part(geo, color);
+}
+// En båge över hjälmen från pannan till nacken: ri och ro är inre och yttre radien, w bredden
+function crestArc(ri, ro, w, from = 25, to = 205, N = 14) {
+  const sh = new THREE.Shape(), at = (r, k) => { const a = (from + (to - from) * k / N) * Math.PI / 180; return [Math.cos(a) * r, Math.sin(a) * r]; };
+  sh.moveTo(...at(ro, 0));
+  for (let k = 1; k <= N; k++) sh.lineTo(...at(ro, k));
+  for (let k = N; k >= 0; k--) sh.lineTo(...at(ri, k));
+  return new THREE.ExtrudeGeometry(sh, { depth: w, bevelEnabled: false }).translate(0, 0, -w / 2).rotateY(-Math.PI / 2);
+}
+function hoplite() {
+  const g = new THREE.Group(), still = new THREE.Group();   // still: allt utom lederna, sammanslaget till en del per färg
+  const lathe = (pts, open = 0) => new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), 24, open, Math.PI * 2 - open * 2);
+  still.add(cpart(lathe([[0.09, 0.285], [0.093, 0.325], [0.102, 0.36], [0.106, 0.39], [0.1, 0.415], [0.082, 0.432], [0.045, 0.441]])),   // harnesk
+    part(cyl(0.085, 0.115, 0.13, 8), TUNIC, 0, 0.215, 0), part(cyl(0.097, 0.097, 0.022, 18), LEATHER, 0, 0.288, 0),                      // kjol och bälte
+    part(cyl(0.035, 0.04, 0.03, 6), SKIN, 0, 0.44, 0));
+  for (let i = 0; i < 12; i++) {   // läderflikar runt midjan
+    const a = i / 6 * Math.PI, f = part(box(0.036, 0.075, 0.008), LEATHER, Math.sin(a) * 0.103, 0.245, Math.cos(a) * 0.103);
+    f.rotation.set(-0.2, a, 0, "YXZ");
+    still.add(f);
+  }
+  // hjälmen: kalott, öppning för ögonen, kindskydd med en springa och näsben; mörkt innanför i stället för ett ansikte
+  still.add(part(ico(0.069), HOPLITE_DARK, 0, 0.478, HELM_Z), cpart(new THREE.SphereGeometry(0.076, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), 0, HELM_Y, HELM_Z),
+    cpart(lathe([[0.0755, 0.476], [0.076, 0.501]], 0.72), 0, 0, HELM_Z), cpart(lathe([[0.083, 0.415], [0.077, 0.44], [0.0755, 0.477]], 0.2), 0, 0, HELM_Z),
+    cpart(box(0.013, 0.05, 0.008), 0, 0.478, 0.072, 0, 0, 0, COPPER_RIM),
+    cpart(crestArc(0.066, 0.09, 0.016), 0, HELM_Y, HELM_Z, 0, 0, 0, COPPER_RIM), part(crestArc(0.088, 0.132, 0.026), HOPLITE_RED, 0, HELM_Y, HELM_Z));
+  g.add(mergeByMaterial(still));
+  for (const [name, x] of [["legL", -0.036], ["legR", 0.036]])
+    g.add(joint(name, x, 0.21, 0, part(cyl(0.036, 0.04, 0.14, 6), SKIN, 0, -0.07, 0), part(box(0.05, 0.02, 0.075), LEATHER, 0, -0.135, 0.01),
+      cpart(cyl(0.046, 0.041, 0.075, 10), 0, -0.088, 0.002), cpart(new THREE.SphereGeometry(0.02, 8, 6), 0, -0.05, 0.036, 0, 0, 0, COPPER_RIM)));   // benskydd
+  const shield = new THREE.Group();
+  shield.add(cpart(new THREE.SphereGeometry(0.134, 28, 6, 0, Math.PI * 2, 0, 0.64), 0, -0.1, 0), part(cyl(0.079, 0.079, 0.01, 18), SHIELD_BROWN, 0, -0.002, 0),
+    cpart(new THREE.TorusGeometry(0.08, 0.008, 8, 28), 0, 0, 0, Math.PI / 2, 0, 0, COPPER_RIM),
+    ...[1, -1].map(s => shieldStripe([0.056, 0], [-0.05, 0.04 * s], 0.018, HOPLITE_RED)));   // lambda
+  shield.scale.setScalar(1.5);
+  shield.rotation.z = Math.PI / 2;
+  shield.position.set(-0.056, -0.13, 0.025);
+  g.add(joint("armL", -0.092, 0.405, 0, ...limb([-0.03, -0.14, 0.03], 0.03, TUNIC, [-0.005, 0, -0.022]), shield));
+  const spear = spearWeapon(true);
+  spear.position.set(0.071, -0.15, 0.006);
+  spear.rotation.z = -0.08;
+  g.add(joint("armR", 0.097, 0.405, 0.028, ...limb([0.083, -0.112, 0.006], 0.031, TUNIC, [0.008, -0.008, -0.025]), spear));
+  return [g];
+}
+
 // Bågskytt i tidiga antiken (Gustafs önskemål 2026-12-15): kortare vit tunika, läderbälte, sandaler, pannband, en
 // sammansatt båge med svängda ändar och ett koger med fjädrade pilar på ryggen. Samma led för bågen som förut (bow).
 function ancientArcher(color) {
@@ -775,7 +835,7 @@ const BUILDERS = {
     return [g];
   },
   // Spjutman (Gustafs önskemål 2026-12-16): som krigaren i tidiga antiken, med ett långt brunt spjut i stället för svärdet
-  spearman(color, gear = {}) { return swordsman(color, spearWeapon(!!gear.copper), !!gear.copper); },
+  spearman(color, gear = {}) { return gear.hoplite ? hoplite() : swordsman(color, spearWeapon(!!gear.copper), !!gear.copper); },
   horseman(color) {
     const g = new THREE.Group();
     const HORSE = F.horse, MANE = F.mane;

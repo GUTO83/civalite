@@ -267,3 +267,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs beslut 2026-12-25 (v0.897, regelversion 109): samma sak för galärer på hav (`seaHurts`, `hazardFor`): −1 i hälsa när ägaren avslutar sin tur, ingen läkning, vid 0
   sjunker den; vilande inom egen gräns +1. Kustvatten och sjöar räknas inte. Claudes val: en egen hamn skyddar, lasten rörs inte så länge galären flyter men går under med den
   (som i strid), och landenheter i kanot påverkas inte. Rutan i uppspelningen: "Din galär förlorade 1 i hälsa på havet" eller "Din galär sjönk på havet med en bosättare ombord".
+- **Hopliten** (Gustafs beslut 2026-12-25, v0.901, regelversion 110): Greklands egen enhet. En grekisk spjutman vars kopparvapen är klara är en hoplit och har
+  +1 i styrka till, alltså 7 mot andras 6. Försvinner kopparn blir den spjutman igen. I övrigt räknas den som spjutman (+50 % mot häst, krigarens +25 % mot den);
+  `type` är oförändrad. `isHoplite` i game.js; namnet genom `unitName` och `theUnit` med spelet eller vyn. Händelser i loggen har märket `hoplite`
+  (`eventUnit`), så att uppspelningen visar rätt figur och namn även när den fallit. Spel före version 110: som förut.

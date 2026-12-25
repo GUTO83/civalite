@@ -229,7 +229,9 @@ import { GAME_TEMPOS } from "./players.js";
 //      egen gräns (eller väns, som vid läkning) får den i stället tillbaka 1 (inDesert i endTurn; Gustafs beslut 2026-12-25; version 107: som annan mark)
 //  109: samma sak för skepp (galären) på hav, inte i kustvatten eller sjö; sjunker skeppet går lasten under (hazardFor; Gustafs beslut
 //      2026-12-25; version 108: bara öknen)
-export const RULES_VERSION = 109;
+//  110: hopliten: en grekisk spjutman med färdiga kopparvapen heter hoplit och har +1 i styrka till, alltså 7 mot andras 6 (isHoplite;
+//      Gustafs beslut 2026-12-25; version 109: en vanlig spjutman med koppar)
+export const RULES_VERSION = 110;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const UNIT_SIGHT = 2;   // pjäser från regelversion 49 (Gustafs beslut 2026-12-18); boningar ser fortfarande SIGHT
@@ -298,8 +300,20 @@ export const UNIT_TYPES = {
 // Enhetens namn i bestämd form, för texter till spelaren: "krigaren" (Gustafs önskemål 2026-12-19: skriv vilken enhet det är, aldrig
 // "figuren"). u: en enhet eller dess typ; theUnitCap: med stor bokstav först i en mening
 const UNIT_THE = { spearman: "spjutmannen" };
-export const theUnit = u => { const t = u?.type ?? u, n = UNIT_TYPES[t]?.name; return UNIT_THE[t] ?? (n ? n.toLowerCase() + (/[aeiouyåäö]$/i.test(n) ? "n" : "en") : "enheten"); };
-export const theUnitCap = u => { const s = theUnit(u); return s[0].toUpperCase() + s.slice(1); };
+// Hopliten (Gustafs beslut 2026-12-25, regelversion 110): Greklands egen enhet. En spjutman vars kopparvapen är klara är en hoplit så länge
+// den har dem; i allt annat är den en spjutman (type är oförändrad). Händelser i loggen har märket hoplite, eftersom utrustningen inte följer med dem.
+export const HOPLITE_RULES = 110, HOPLITE_STRENGTH = 1, HOPLITE_CIV = "greece";
+export const canBeHoplite = (u, world) => u?.type === "spearman" && world?.civs?.[u.owner] === HOPLITE_CIV && rulesAtLeast(world, HOPLITE_RULES);
+export const isHoplite = (u, world = null) => !!(u?.hoplite || (u?.gear?.copper?.ready && canBeHoplite(u, world)));
+const hopliteMark = (u, world) => (isHoplite(u, world) ? { hoplite: true } : {});
+// Enheten i en händelse: id, typ och ägare (och märket hoplite)
+export const eventUnit = (u, world) => ({ id: u.id, type: u.type, owner: u.owner, ...hopliteMark(u, world) });
+// Enhetens sort i texter: "hoplite" eller typen. u: en enhet, en typ eller en sort
+export const unitKind = (u, world = null) => (isHoplite(u, world) ? "hoplite" : u?.type ?? u);
+export const unitName = (u, world = null) => { const k = unitKind(u, world); return k === "hoplite" ? "Hoplit" : UNIT_TYPES[k]?.name; };
+// world (spelet eller vyn, valfritt): behövs för att en hoplit ska kallas hoplit
+export const theUnit = (u, world = null) => { const t = unitKind(u, world), n = unitName(u, world); return UNIT_THE[t] ?? (n ? n.toLowerCase() + (/[aeiouyåäö]$/i.test(n) ? "n" : "en") : "enheten"); };
+export const theUnitCap = (u, world = null) => { const s = theUnit(u, world); return s[0].toUpperCase() + s.slice(1); };
 // Stridande enhet i reglernas mening: kan hota rutor, inta boningar och förstöra. Inte murbräckan, som bara slår på murar
 export const fights = u => { const t = UNIT_TYPES[u?.type ?? u]; return !!t?.strength && !t.civilian && !t.siege; };
 // Det boningar kan bygga, i den ordning valen visas
@@ -1250,8 +1264,8 @@ export function bridgeProblem(world, unit) {
   if (!fights(unit)) return "Bara stridande enheter kan förstöra broar";
   const i = gridOf(world.map).index(unit.q, unit.r);
   if (!hasRiver(world.map, i) || !hasRoad(world, i)) return "Här finns ingen bro";
-  if (unit.raze) return `${theUnitCap(unit)} håller redan på att förstöra något`;
-  if (!canAct(world, unit)) return `${theUnitCap(unit)} har inga förflyttningspoäng kvar`;
+  if (unit.raze) return `${theUnitCap(unit, world)} håller redan på att förstöra något`;
+  if (!canAct(world, unit)) return `${theUnitCap(unit, world)} har inga förflyttningspoäng kvar`;
   return null;
 }
 export function destroyBridge(state, seat, unitId) {
@@ -1267,7 +1281,7 @@ export function destroyBridge(state, seat, unitId) {
   const units = state.units.map(u => { if (u.id !== unitId) return u; const { fortify, work, ...rest } = u; return { ...rest, mp: 0, riverStep: true, acted: true, raze: { kind: "bridge", tile: i } }; });
   const owner = razeOwner(state, unit, "bridge");
   const next = owner == null ? { ...state, units } : worsenRelation({ ...state, units }, seat, owner, "hostile");
-  return { state: next, event: { type: "raze", seat, payload: { unitId, unitType: unit.type, kind: "bridge", tile: i, at: [unit.q, unit.r], ...(owner != null ? { owner } : {}) } } };
+  return { state: next, event: { type: "raze", seat, payload: { unitId, unitType: unitKind(unit, state), kind: "bridge", tile: i, at: [unit.q, unit.r], ...(owner != null ? { owner } : {}) } } };
 }
 
 // ---- Träfästning (Gustafs beslut 2026-12-05) ----
@@ -1452,10 +1466,10 @@ export function fortifyProblem(unit, world = null) {
   // inte landenheter på vattnet (kanot, eka eller ombord på galären; Gustafs beslut 2026-12-17, ingen ny regelversion:
   // det stoppar bara nya förskansningar)
   if (!UNIT_TYPES[unit.type]?.naval && world?.map && isSea(world.map.terrain[gridOf(world.map).index(unit.q, unit.r)])) return `Landenheter till havs kan inte ${rest ? "vila" : "förskansa sig"}`;
-  if (unit.work) return `${theUnitCap(unit)} arbetar`;
-  if (unit.fortify === "done") return `${theUnitCap(unit)} ${rest ? "vilar redan" : "är redan förskansad"}`;
-  if (unit.fortify === "pending") return `${theUnitCap(unit)} ${rest ? "vilar redan" : "förskansar sig redan"}`;
-  if (!canAct(world, unit)) return `${theUnitCap(unit)} har inga förflyttningspoäng kvar`;
+  if (unit.work) return `${theUnitCap(unit, world)} arbetar`;
+  if (unit.fortify === "done") return `${theUnitCap(unit, world)} ${rest ? "vilar redan" : "är redan förskansad"}`;
+  if (unit.fortify === "pending") return `${theUnitCap(unit, world)} ${rest ? "vilar redan" : "förskansar sig redan"}`;
+  if (!canAct(world, unit)) return `${theUnitCap(unit, world)} har inga förflyttningspoäng kvar`;
   return null;
 }
 
@@ -1476,8 +1490,8 @@ export function pillageProblem(world, unit) {
   if (!(world.improvements ?? world.map.improvements ?? {})[i]) return "Här finns ingen utvinning";
   const owner = improvementOwner(world, i);
   if (owner == null || owner === unit.owner) return "Bara andra spelares utvinningar kan förstöras";
-  if (unit.raze) return `${theUnitCap(unit)} håller redan på att förstöra något`;
-  if (!canAct(world, unit)) return `${theUnitCap(unit)} har inga förflyttningspoäng kvar`;
+  if (unit.raze) return `${theUnitCap(unit, world)} håller redan på att förstöra något`;
+  if (!canAct(world, unit)) return `${theUnitCap(unit, world)} har inga förflyttningspoäng kvar`;
   return null;
 }
 // Hur relationen till ägaren skulle ändras (för varningen; current(other) = relationen nu)
@@ -1512,7 +1526,7 @@ export function pillage(state, seat, unitId) {
   // redan nu, när förstörelsen börjar (det är då handlingen syns), och ägaren får veta det direkt.
   const units = state.units.map(u => { if (u.id !== unitId) return u; const { fortify, ...rest } = u; return { ...rest, mp: 0, riverStep: true, acted: true, raze: { kind: "improvement", tile: i } }; });
   const next = worsenRelation({ ...state, units }, seat, owner, inside ? "war" : "hostile");
-  return { state: next, event: { type: "raze", seat, payload: { unitId, unitType: unit.type, kind: "improvement", tile: i, at: [unit.q, unit.r], resource, owner, inside } } };
+  return { state: next, event: { type: "raze", seat, payload: { unitId, unitType: unitKind(unit, state), kind: "improvement", tile: i, at: [unit.q, unit.r], resource, owner, inside } } };
 }
 
 // När ägarens nästa tur börjar: figurer som bränner (unit.raze) och står kvar på rutan förstör det de bränner.
@@ -1538,8 +1552,8 @@ export function destroyFortProblem(world, unit) {
   if (!fights(unit)) return "Bara stridande enheter kan förstöra träfästningar";
   const i = gridOf(world.map).index(unit.q, unit.r);
   if (fortsOf(world)[i] == null) return "Här finns ingen träfästning";
-  if (unit.raze) return `${theUnitCap(unit)} håller redan på att förstöra något`;
-  if (!canAct(world, unit)) return `${theUnitCap(unit)} har inga förflyttningspoäng kvar`;
+  if (unit.raze) return `${theUnitCap(unit, world)} håller redan på att förstöra något`;
+  if (!canAct(world, unit)) return `${theUnitCap(unit, world)} har inga förflyttningspoäng kvar`;
   return null;
 }
 export function destroyFort(state, seat, unitId) {
@@ -1552,7 +1566,7 @@ export function destroyFort(state, seat, unitId) {
   const units = state.units.map(u => { if (u.id !== unitId) return u; const { fortify, work, ...rest } = u; return { ...rest, mp: 0, riverStep: true, acted: true, raze: { kind: "fort", tile: i } }; });
   const owner = razeOwner(state, unit, "fort");
   const next = owner == null ? { ...state, units } : worsenRelation({ ...state, units }, seat, owner, "hostile");
-  return { state: next, event: { type: "raze", seat, payload: { unitId, unitType: unit.type, kind: "fort", tile: i, at: [unit.q, unit.r], ...(owner != null ? { owner } : {}) } } };
+  return { state: next, event: { type: "raze", seat, payload: { unitId, unitType: unitKind(unit, state), kind: "fort", tile: i, at: [unit.q, unit.r], ...(owner != null ? { owner } : {}) } } };
 }
 // ---- Förstöra hamnar (Gustafs önskemål 2026-12-16) ----
 // Som en träfästning: en stridande figur som står på hamnens ruta (i båten) bränner den; klar när ägarens nästa tur börjar,
@@ -1561,8 +1575,8 @@ export function destroyHarborProblem(world, unit) {
   if (!fights(unit)) return "Bara stridande enheter kan förstöra hamnar";
   const i = gridOf(world.map).index(unit.q, unit.r);
   if (harborsOf(world)[i] == null) return "Här finns ingen hamn";
-  if (unit.raze) return `${theUnitCap(unit)} håller redan på att förstöra något`;
-  if (!canAct(world, unit)) return `${theUnitCap(unit)} har inga förflyttningspoäng kvar`;
+  if (unit.raze) return `${theUnitCap(unit, world)} håller redan på att förstöra något`;
+  if (!canAct(world, unit)) return `${theUnitCap(unit, world)} har inga förflyttningspoäng kvar`;
   return null;
 }
 export function destroyHarbor(state, seat, unitId) {
@@ -1575,7 +1589,7 @@ export function destroyHarbor(state, seat, unitId) {
   const units = state.units.map(u => { if (u.id !== unitId) return u; const { fortify, work, ...rest } = u; return { ...rest, mp: 0, riverStep: true, acted: true, raze: { kind: "harbor", tile: i } }; });
   const owner = razeOwner(state, unit, "harbor");
   const next = owner == null ? { ...state, units } : worsenRelation({ ...state, units }, seat, owner, "hostile");
-  return { state: next, event: { type: "raze", seat, payload: { unitId, unitType: unit.type, kind: "harbor", tile: i, at: [unit.q, unit.r], ...(owner != null ? { owner } : {}) } } };
+  return { state: next, event: { type: "raze", seat, payload: { unitId, unitType: unitKind(unit, state), kind: "harbor", tile: i, at: [unit.q, unit.r], ...(owner != null ? { owner } : {}) } } };
 }
 // Lämningar (Gustafs önskemål 2026-12-19): en förstörd fästning eller bro syns kvar som ruin men har inga egenskaper och håller
 // ingen resurs. state.wrecks: { rutindex: { fort?: "wood" | "stone", bridge?: "wood" | "stone", harbor?: landrutan bryggan gick ut från } } (map.wrecks i vyn). De försvinner när
@@ -1696,7 +1710,8 @@ export const GEAR_LOSS_ROUNDS = 3;
 // Det figuren får av sin färdiga utrustning (key: "strength" eller "moves")
 export const gearBonus = (u, key) => Object.entries(u.gear ?? {}).reduce((s, [g, v]) => s + (v?.ready ? EQUIPMENT[g]?.[key] ?? 0 : 0), 0);
 // world (spelet eller vyn, valfritt): ägarens era kan ge mer styrka (eraStrength)
-export const unitStrength = (u, world = null) => ((rulesAtLeast(world ?? {}, BALANCE_RULES) ? UNIT_TYPES[u.type]?.strength107 : null) ?? UNIT_TYPES[u.type]?.strength ?? 0) + gearBonus(u, "strength") + eraStrength(world, u);
+export const unitStrength = (u, world = null) => ((rulesAtLeast(world ?? {}, BALANCE_RULES) ? UNIT_TYPES[u.type]?.strength107 : null) ?? UNIT_TYPES[u.type]?.strength ?? 0) + gearBonus(u, "strength") + eraStrength(world, u)
+  + (isHoplite(u, world) ? HOPLITE_STRENGTH : 0);
 // rangedStrength71: från regelversion 71
 export const unitRangedStrength = (u, world = null) => ((rulesAtLeast(world ?? {}, 71) ? UNIT_TYPES[u.type]?.rangedStrength71 : null) ?? UNIT_TYPES[u.type]?.rangedStrength ?? 0) + gearBonus(u, "strength")
   + (rulesAtLeast(world ?? {}, BALANCE_RULES) ? 0 : eraStrength(world, u));   // regelversion 107: skotten blir inte starkare i tidiga antiken
@@ -1718,14 +1733,14 @@ export function unitHomeCity(world, unit) {
 // Varför figuren inte kan få utrustningen, eller null. world = tillståndet eller ägarens vy.
 export function equipProblem(world, unit, item, techs = []) {
   const e = EQUIPMENT[item];
-  if (!e || !e.units.includes(unit.type)) return `${theUnitCap(unit)} kan inte få den utrustningen`;
+  if (!e || !e.units.includes(unit.type)) return `${theUnitCap(unit, world)} kan inte få den utrustningen`;
   const tech = equipTech(item, unit.type);
   if (!techs.includes(tech)) return `Kräver ${TECHS[tech]?.name ?? tech}`;
-  if (unit.gear?.[item]) return `${theUnitCap(unit)} har redan ${e.name.toLowerCase()}`;
-  if (!canAct(world, unit)) return `${theUnitCap(unit)} har inga förflyttningspoäng kvar`;
+  if (unit.gear?.[item]) return `${theUnitCap(unit, world)} har redan ${e.name.toLowerCase()}`;
+  if (!canAct(world, unit)) return `${theUnitCap(unit, world)} har inga förflyttningspoäng kvar`;
   const home = unitHomeCity(world, unit);
-  if (!home) return `${theUnitCap(unit)} hör inte till någon boning`;
-  if (!cityTerritory(world.map, home).includes(gridOf(world.map).index(unit.q, unit.r))) return `${theUnitCap(unit)} måste stå inom ${home.name}s gräns`;
+  if (!home) return `${theUnitCap(unit, world)} hör inte till någon boning`;
+  if (!cityTerritory(world.map, home).includes(gridOf(world.map).index(unit.q, unit.r))) return `${theUnitCap(unit, world)} måste stå inom ${home.name}s gräns`;
   if ((cityResourceBalance(world, home, techs)[e.resource]?.free ?? 0) < 1)
     return `Kräver 1 ${(resourceInfo(e.resource)?.name ?? e.resource).toLowerCase()} i ${home.name} (ingen ledig)`;
   return null;
@@ -3240,9 +3255,9 @@ export function applyMove(state, seat, unitId, q, r, choice = null) {
     .filter(o => o != null && o !== seat && relationBetween(state, seat, o) !== "war" && relationBetween(out, seat, o) === "war");
   return {
     state: out,
-    event: { type: "move", seat, payload: { unit: { id: unit.id, type: unit.type, owner: unit.owner }, path: target.path, seenBy, ...(captured ? { captured } : {}),
+    event: { type: "move", seat, payload: { unit: eventUnit(unit, state), path: target.path, seenBy, ...(captured ? { captured } : {}),
       ...(intruded.length ? { intruded } : {}),
-      ...(swap ? { swap: (m => ({ unit: { id: m.id, type: m.type, owner: m.owner }, path: [[target.q, target.r], [unit.q, unit.r]],
+      ...(swap ? { swap: (m => ({ unit: eventUnit(m, state), path: [[target.q, target.r], [unit.q, unit.r]],
         seenBy: [[target.q, target.r], [unit.q, unit.r]].map(([pq, pr]) => others.filter(([, vis]) => vis.has(grid.index(pq, pr))).map(([s]) => s)) }))(state.units.find(u => u.id === swap.id)) } : {}) } },
   };
 }
@@ -3294,14 +3309,14 @@ export function endTurn(state, seat) {
       if (dies) {
         const victim = homed[(((state.turn ?? 0) * 7919 + c.id * 104729 + (state.decoSalt ?? 0)) >>> 0) % homed.length];
         next.units = next.units.filter(u => u.id !== victim.id);
-        starved.push({ cityId: c.id, name: c.name, unitType: victim.type });
+        starved.push({ cityId: c.id, name: c.name, unitType: unitKind(victim, state) });
       } else if (shrank) {
         // regelversion 93 (Gustafs beslut 2026-12-23): har den krympta boningen fler enheter än taket försvinner en slumpad.
         // Ett skepp med last lottas inte (Claudes val: annars blir lasten kvar ute på vattnet)
         const pool = rulesAtLeast(state, UNIT_CAP_RULES) && homed.length > maxUnits(fed) ? homed.filter(u => !next.units.some(x => x.aboard === u.id)) : [];
         const lost = pool.length ? pool[(((state.turn ?? 0) * 7919 + c.id * 104729 + (state.decoSalt ?? 0)) >>> 0) % pool.length] : null;
         if (lost) next.units = next.units.filter(u => u.id !== lost.id);
-        starved.push({ cityId: c.id, name: c.name, shrank: true, ...(lost ? { unitType: lost.type } : {}) });
+        starved.push({ cityId: c.id, name: c.name, shrank: true, ...(lost ? { unitType: unitKind(lost, state) } : {}) });
       }
       grown = { ...fed, starving };
     } else if (surplus < 0) {
@@ -3309,7 +3324,7 @@ export function endTurn(state, seat) {
       if (homed.length) {
         const victim = homed[(((state.turn ?? 0) * 7919 + c.id * 104729 + (state.decoSalt ?? 0)) >>> 0) % homed.length];
         next.units = next.units.filter(u => u.id !== victim.id);
-        starved.push({ cityId: c.id, name: c.name, unitType: victim.type });
+        starved.push({ cityId: c.id, name: c.name, unitType: unitKind(victim, state) });
       } else if (citySize(c) > 1) starved.push({ cityId: c.id, name: c.name, shrank: true });
       grown = { size: homed.length ? citySize(c) : Math.max(1, citySize(c) - 1), food: c.food ?? 0 };
     } else grown = growCity(c, surplus);
@@ -3498,7 +3513,7 @@ export function endTurn(state, seat) {
     if (!cityTiles.has(tile) && hazardFor(state, u, tile)) {
       const change = (!acted && u.fortify && home.has(tile) ? heals.home + HEAL : 0) - DESERT_DAMAGE;   // annars läker ingen där
       const hp = Math.min(max, unitHp(u) + change);
-      if (change < 0) desert.push({ id: u.id, type: u.type, at: [u.q, u.r], hp, max, ...(UNIT_TYPES[u.type]?.naval ? { sea: true, ...(hp <= 0 ? { cargo: state.units.filter(x => x.aboard === u.id).map(x => x.type) } : {}) } : {}) });
+      if (change < 0) desert.push({ id: u.id, type: u.type, ...hopliteMark(u, state), at: [u.q, u.r], hp, max, ...(UNIT_TYPES[u.type]?.naval ? { sea: true, ...(hp <= 0 ? { cargo: state.units.filter(x => x.aboard === u.id).map(x => unitKind(x, state)) } : {}) } : {}) });
       return { ...rest, hp };
     }
     if (acted || max == null || unitHp(u) >= max) return rest;
@@ -3583,7 +3598,7 @@ export function replayFor(events, seat) {
     if (e.seat === seat) {
       if (e.type === "end_turn") for (const x of e.payload?.razed ?? []) if (x.kind === "improvement" && x.owner === seat) razedNote(e, x);
       // öknen tog hälsa när spelaren avslutade sin tur (regelversion 108): först i uppspelningen, eftersom det hände före de andras drag
-      if (e.type === "end_turn") for (const x of e.payload?.desert ?? []) out.push({ id: e.id, seat, type: "desert", unit: { id: x.id, type: x.type, owner: seat }, at: x.at, hp: x.hp, max: x.max, ...(x.sea ? { sea: true, cargo: x.cargo ?? [] } : {}) });
+      if (e.type === "end_turn") for (const x of e.payload?.desert ?? []) out.push({ id: e.id, seat, type: "desert", unit: { id: x.id, type: x.type, owner: seat, ...(x.hoplite ? { hoplite: true } : {}) }, at: x.at, hp: x.hp, max: x.max, ...(x.sea ? { sea: true, cargo: x.cargo ?? [] } : {}) });
       continue;
     }
     if (e.type === "attack") {

@@ -5,7 +5,7 @@
 // En skadad figur slåss sämre. Når hälsan 0 dör figuren; dör försvararen går anfallaren in på
 // rutan. Civila figurer (bosättare, arbetare) kan inte strida: går en fiende in på deras ruta
 // förstörs de. Ett anfall tar resten av rundans förflyttning.
-import { BALANCE_RULES, theUnitCap, reachableTiles, UNIT_TYPES, unitStrength, unitRangedStrength, movesLeft, maxHp, unitHp, visibleTiles, isFortified, FORTIFY_BONUS, isRanged, facingAngle, borderOwners, worsenRelation, addReputation, relationBetween, rulesAtLeast, wallStands, fortWall, FORT_HP_RULES, wallOf, wallHp, wallMax, wallStrength } from "./game.js";
+import { BALANCE_RULES, eventUnit, theUnitCap, reachableTiles, UNIT_TYPES, unitStrength, unitRangedStrength, movesLeft, maxHp, unitHp, visibleTiles, isFortified, FORTIFY_BONUS, isRanged, facingAngle, borderOwners, worsenRelation, addReputation, relationBetween, rulesAtLeast, wallStands, fortWall, FORT_HP_RULES, wallOf, wallHp, wallMax, wallStrength } from "./game.js";
 import { gridOf } from "./grid.js";
 import { terrainInfo, FEATURES } from "./terrain.js";
 import { makeRng } from "./rng.js";
@@ -269,8 +269,8 @@ export function hasLineOfSight(map, from, to) {
 // Varför figuren inte kan anfalla rutan, eller null om det går
 export function attackProblem(world, unit, q, r, shoot = false) {
   if (!isMilitary(unit) && !siegeOf(unit)) return "Bara stridande enheter kan anfalla";
-  if (unit.aboard != null) return `${theUnitCap(unit)} är ombord på en galär`;
-  if (movesLeft(unit) <= 0) return `${theUnitCap(unit)} har inga förflyttningspoäng kvar`;
+  if (unit.aboard != null) return `${theUnitCap(unit, world)} är ombord på en galär`;
+  if (movesLeft(unit) <= 0) return `${theUnitCap(unit, world)} har inga förflyttningspoäng kvar`;
   const grid = gridOf(world.map);
   const dist = grid.dist(unit, { q, r });
   const shooter = shooterAt(world, unit, q, r, shoot), ranged = !!shooter;
@@ -287,15 +287,15 @@ export function attackProblem(world, unit, q, r, shoot = false) {
   const wall = wallTarget(world, unit.owner, i);
   if (!military && !civilians.length && !wall) return "Det finns ingen fiende där";
   if (ranged && !military && !wall && !rulesAtLeast(world, 86)) return "Distansanfall träffar bara stridande enheter";
-  if (siegeOf(unit) && !wall) return `${theUnitCap(unit)} kan bara anfalla murar`;
+  if (siegeOf(unit) && !wall) return `${theUnitCap(unit, world)} kan bara anfalla murar`;
   // regelversion 78 (Gustafs beslut 2026-12-21): en landenhet utan distansanfall kan inte anfalla ett skepp
   if (!ranged && military && rulesAtLeast(world, 78) && UNIT_TYPES[military.type]?.naval && !UNIT_TYPES[unit.type]?.naval)
-    return `${theUnitCap(unit)} kan inte anfalla ett skepp – bara skepp och bågskyttar kan det`;
+    return `${theUnitCap(unit, world)} kan inte anfalla ett skepp – bara skepp och bågskyttar kan det`;
   // närstrid: figuren måste ha kunnat gå in på rutan om fienden inte stått där (Gustafs beslut 2026-12-04)
   if (!ranged) {
     const empty = { ...world, units: (world.units ?? []).filter(u => u.owner === unit.owner || grid.index(u.q, u.r) !== i) };
     const goes = landerAt(world, unit, q, r) ?? unit;   // enheten på däck: måste kunna landsättas på rutan
-    if (!reachableTiles(empty, goes, { attackAt: i, ignoreWalls: !!wall }).has(i)) return `${theUnitCap(goes)} har inte förflyttning nog för att gå in på rutan`;
+    if (!reachableTiles(empty, goes, { attackAt: i, ignoreWalls: !!wall }).has(i)) return `${theUnitCap(goes, world)} har inte förflyttning nog för att gå in på rutan`;
   }
   return null;
 }
@@ -431,7 +431,7 @@ export function applyAttack(state, seat, unitId, q, r, shoot = false) {
   for (const i of visibleTiles(next, seat)) explored.add(i);
   next.explored = state.explored.map((e, s) => (s === seat ? [...explored].sort((a, b) => a - b) : e));
 
-  const info = u => ({ id: u.id, type: u.type, owner: u.owner });
+  const info = u => eventUnit(u, state);
   // relationen (Gustafs beslut 2026-12-04): anfall inom den anfallnas gränser → krig, annars fientlig
   const unitOwner = state.units.find(u => u.owner !== seat && grid.index(u.q, u.r) === to)?.owner;
   const victim = unitOwner ?? wall?.owner;

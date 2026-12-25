@@ -16,7 +16,7 @@ import { sleep, glide, stepTo, lunge, shoot, growIn, point, tween } from "./rend
 import { extractableTiles, reachableTiles, movesLeft, maxMoves, moveStatus, newUnit, UNIT_TYPES, tileYields, tileMoveCost, hasRiver, hasFreshWater,
   foundCityProblem, cityYields, cityTerritory, borderOwners, citySize, CITY_NAME_MAX, buildTurnsLeft, buildWaitsFor, buildWaitsForRoom, speedFactor,
   improveProblem, IMPROVE_ROUNDS, researchPerRound, maxHp, unitHp, isFortified, isResting, onlyRests, fortifyProblem, fortifiesAtOnce, canAct, FORTIFY_BONUS, EQUIPMENT, equipTech, equipProblem, transferTargets, unitStrength, unitRangedStrength, unitHomeCity, resourcesOnTile,
-  buildCost, desertHurts, seaHurts, DESERT_DAMAGE, SWITCH_RULES, keptAfterSwitch, fights, buildExists, theUnit, theUnitCap, REPAIR_STEP_RULES, TRADE_RULES, WALL_RULES, wallOf, wallHp, wallMax, wallStrength, BUILDINGS as WALL_INFO, REPAIRS, BARE_CENTER_RULES, freshWaterFood, HARBOR_LINK_RULES, BUREAUCRACY, bureaucracyPer, BUREAUCRACY_RULES, roadProblem, hasRoad, rulesAtLeast, unitBusy, enemyZocTiles, ROAD_ROUNDS, BUILDABLE, buildIcon, buildRequires, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, buildInfo, fortProblem, FORT_ROUNDS, bridgeProblem, destroyFortProblem, razeRelationRisks, improvementOwner, moveRelationRisks, attackRelationRisks, pillageProblem, pillageRelationRisks, isRanged, RELATIONS, RELATION_NAMES, REPUTATIONS, REPUTATION_WHY, diplomacyChoices, diplomacyChoice, diplomacyDelayed, hasPassage, enemyOccupied, isCapital, foundRelationRisks, expandRelationRisks, improvementCity, bonusResources, cityFood, unitUpkeep, foundedUpkeep, harborProblem, HARBOR_ROUNDS, destroyHarborProblem, harborShore, harborShores, harborOwner, replacedWall, BUILDINGS, FORT_KINDS, fortKind, fortWall, repairProblem, repairRounds, BRIDGE_KINDS, bridgeKind } from "../shared/game.js";
+  buildCost, desertHurts, seaHurts, DESERT_DAMAGE, SWITCH_RULES, keptAfterSwitch, fights, buildExists, theUnit as theUnitIn, theUnitCap as theUnitCapIn, unitName as unitNameIn, isHoplite, canBeHoplite, HOPLITE_STRENGTH, REPAIR_STEP_RULES, TRADE_RULES, WALL_RULES, wallOf, wallHp, wallMax, wallStrength, BUILDINGS as WALL_INFO, REPAIRS, BARE_CENTER_RULES, freshWaterFood, HARBOR_LINK_RULES, BUREAUCRACY, bureaucracyPer, BUREAUCRACY_RULES, roadProblem, hasRoad, rulesAtLeast, unitBusy, enemyZocTiles, ROAD_ROUNDS, BUILDABLE, buildIcon, buildRequires, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, buildInfo, fortProblem, FORT_ROUNDS, bridgeProblem, destroyFortProblem, razeRelationRisks, improvementOwner, moveRelationRisks, attackRelationRisks, pillageProblem, pillageRelationRisks, isRanged, RELATIONS, RELATION_NAMES, REPUTATIONS, REPUTATION_WHY, diplomacyChoices, diplomacyChoice, diplomacyDelayed, hasPassage, enemyOccupied, isCapital, foundRelationRisks, expandRelationRisks, improvementCity, bonusResources, cityFood, unitUpkeep, foundedUpkeep, harborProblem, HARBOR_ROUNDS, destroyHarborProblem, harborShore, harborShores, harborOwner, replacedWall, BUILDINGS, FORT_KINDS, fortKind, fortWall, repairProblem, repairRounds, BRIDGE_KINDS, bridgeKind } from "../shared/game.js";
 import { attackTargets, predictAttack, predictWall, shooterAt, landerAt, deckArcher, deckFighter, deckChoice, DECK_ATTACK } from "../shared/combat.js";
 import { renderAttackWindow, renderWallAttack } from "./attackwindow.js";
 import { terrainInfo, FEATURES, isSea } from "../shared/terrain.js";
@@ -411,7 +411,7 @@ function announceDiplomacy() {
       continue;
     }
     if (e.type === "starved") {   // matbrist (Gustafs beslut 2026-12-06)
-      showNotice(e.shrank ? `${e.name} har krympt av brist på mat.${e.unitType ? ` Den har inte längre plats för alla sina enheter: en ${(UNIT_TYPES[e.unitType]?.name ?? "enhet").toLowerCase()} har försvunnit.` : ""}` : `Brist på mat i ${e.name}: en ${(UNIT_TYPES[e.unitType]?.name ?? "enhet").toLowerCase()} har försvunnit.`);
+      showNotice(e.shrank ? `${e.name} har krympt av brist på mat.${e.unitType ? ` Den har inte längre plats för alla sina enheter: en ${(unitName(e.unitType) ?? "enhet").toLowerCase()} har försvunnit.` : ""}` : `Brist på mat i ${e.name}: en ${(unitName(e.unitType) ?? "enhet").toLowerCase()} har försvunnit.`);
       continue;
     }
     if (e.type === "razing" && (e.kind === "bridge" || e.kind === "fort" || e.kind === "harbor")) {   // din bro, träfästning eller hamn
@@ -583,8 +583,8 @@ export function showGame(data, { keepCamera = false } = {}) {
     shown.attackFrom = null;
     const me = pv.units.find(u => u.id === a.unitId);
     // enhetens sort, även när den fallit: då finns den bara i den förra vyn (Gustafs önskemål 2026-12-19)
-    const myType = (me ?? shown.data?.view?.units?.find(u => u.id === a.unitId))?.type;
-    const mine = `Din ${(UNIT_TYPES[myType]?.name ?? "enhet").toLowerCase()}`, parts = [];
+    const myUnit = me ?? shown.data?.view?.units?.find(u => u.id === a.unitId), myType = myUnit?.type;
+    const mine = `Din ${(unitNameIn(myUnit, pv) ?? "enhet").toLowerCase()}`, parts = [];
     const out = data.attackOutcome;
     const w = out?.wall;   // muren anfölls också (regelversion 60)
     if (!me) parts.push(`${mine} föll i striden`);
@@ -592,11 +592,11 @@ export function showGame(data, { keepCamera = false } = {}) {
     else if (a.enemy != null) parts.push(`${mine} tog ${a.hp - unitHp(me)} i skada`);
     else if (w) parts.push(`${mine} anföll utan att skadas`);
     // skadan fienden tog (Gustafs önskemål 2026-12-15; servern skickar attackOutcome med svaret), i samma besked
-    if (out?.defender && myType !== "ram") parts.push(`fiendens ${(UNIT_TYPES[out.defender]?.name ?? "enhet").toLowerCase()} tog ${out.toDefender} i skada${out.defenderDied ? " och föll" : " och står kvar"}`);
+    if (out?.defender && myType !== "ram") parts.push(`fiendens ${(unitName(out.defender) ?? "enhet").toLowerCase()} tog ${out.toDefender} i skada${out.defenderDied ? " och föll" : " och står kvar"}`);
     else if (a.enemy != null && pv.units.some(u => u.id === a.enemy)) parts.push("fienden står kvar");
     if (w) parts.push(`${wallThe(w)} tog ${w.damage} i skada${w.hp ? ` och har ${w.hp} av ${w.max} kvar` : " och är nedslagen"}`);
     const killed = (a.targets ?? []).filter(t => !pv.units.some(u => u.id === t.id));
-    showToast([...(parts.length ? [parts.join(", ") + "."] : []), ...killed.map(t => destroyedText(UNIT_TYPES[t.type]?.name ?? "en enhet", t.owner,
+    showToast([...(parts.length ? [parts.join(", ") + "."] : []), ...killed.map(t => destroyedText(unitName(t) ?? "en enhet", t.owner,
       shown.data.view.cities.find(c => c.id === t.home)?.name))].join(" "));
   }
   if (shown.data && shown.code === game.code && shown.data.seat === seat) razedToast(shown.data.view, pv, seat);
@@ -681,7 +681,9 @@ function drawBorders(hiddenCities = null) {
 const civOf = owner => shown?.data?.view?.civs?.[owner] ?? null;
 
 // Färdig utrustning som syns på figuren (yxa, häst)
-const readyGear = u => Object.fromEntries(Object.entries(u?.gear ?? {}).filter(([, v]) => v?.ready).map(([g]) => [g, true]));
+const readyGear = u => ({ ...Object.fromEntries(Object.entries(u?.gear ?? {}).filter(([, v]) => v?.ready).map(([g]) => [g, true])), ...(isHoplite(u, shown?.data?.view) ? { hoplite: true } : {}) });
+// Enhetens namn i texter, med spelarens vy så att en hoplit heter hoplit. u: en enhet eller dess typ
+const theUnit = u => theUnitIn(u, shown?.data?.view), theUnitCap = u => theUnitCapIn(u, shown?.data?.view), unitName = u => unitNameIn(u, shown?.data?.view);
 
 // Enheter och boningar. hidden: enheter som inte ska ritas (de som spelas upp);
 // hiddenCities: boningar som anläggs i uppspelningen och visas först då.
@@ -938,7 +940,7 @@ function drawSelection() {
   if (unit) {
     if (myTurn()) {
       // samma värld för förflyttning och anfall: utan techs kunde närstrid ut på vattnet (kräver Kanotbygge) inte markeras
-      const world = { map: pv.map, units: pv.units, cities: pv.cities, techs: pv.techs, relationTo: relationNow, rulesVersion: pv.rulesVersion,
+      const world = { map: pv.map, units: pv.units, cities: pv.cities, techs: pv.techs, relationTo: relationNow, rulesVersion: pv.rulesVersion, civs: pv.civs,
         foreignBorders: pv.foreignBorders, passage: pv.passage };
       shown.reach = reachableTiles(world, unit);
       const zoc = enemyZocTiles({ map: pv.map, units: pv.units, relationTo: relationNow, rulesVersion: pv.rulesVersion }, unit);
@@ -1359,7 +1361,7 @@ function drawHud() {
   if (openCity) {
     panel.hidden = true;
     renderCityWindow(win, {
-      city: openCity, map: pv.map, units: pv.units.filter(u => u.owner === seat), blocked: enemyTiles(), cities: pv.cities, harbors: pv.harbors, loose: pv.loose, links: pv.links, eras: pv.eras,
+      city: openCity, map: pv.map, units: pv.units.filter(u => u.owner === seat), blocked: enemyTiles(), cities: pv.cities, harbors: pv.harbors, loose: pv.loose, links: pv.links, eras: pv.eras, civs: pv.civs,
       onTrade: (...trade) => { if (actions && !replaying && !walking) actions.onTrade(...trade); },
       onCapital: id => { if (actions && !replaying && !walking) actions.onSetCapital(id); }, speed: speed(), techs: pv.techs, rulesVersion: pv.rulesVersion, color: colorOf(seat), myTurn: myTurn(), tab: cityTab,
       renameForm: renamingId === openCity.id && myTurn() ? renameForm(openCity) : null,
@@ -1402,7 +1404,7 @@ function drawHud() {
   if (!unit && !replaying && selectedTile != null) { showTileInfo(panel, selectedTile); return; }
   if (!unit) { panel.hidden = true; return; }
   const title = document.createElement("b");
-  title.textContent = UNIT_TYPES[unit.type]?.name ?? unit.type;
+  title.textContent = unitName(unit) ?? unit.type;
   // Lilla inforutan visar bara typen (och knapparna); resten i den centrerade rutan vid dubbelklick
   // (Gustafs beslut 2026-12-03)
   const details = unitInfoLines(unit, pv);   // egenskaper och vad enheten kan göra (Gustafs önskemål 2026-12-23)
@@ -1413,7 +1415,7 @@ function drawHud() {
   if (ut?.naval) {
     const aboard = pv.units.filter(u => u.aboard === unit.id);
     details.push(Object.assign(document.createElement("span"), { textContent: `Last ${aboard.length} av ${ut.cargo ?? 0} landenhet${(ut.cargo ?? 0) === 1 ? "" : "er"}`
-      + (aboard.length ? ` (${aboard.map(u => (UNIT_TYPES[u.type]?.name ?? "enhet").toLowerCase()).join(", ")})` : "") }));
+      + (aboard.length ? ` (${aboard.map(u => (unitName(u) ?? "enhet").toLowerCase()).join(", ")})` : "") }));
   }
   const landing = deckFighter(pv, unit);   // krigare eller spjutman på däck
   if (landing) details.push(Object.assign(document.createElement("span"), { textContent: `${theUnitCap(landing)} ombord anfaller land bredvid: styrka ${unitStrength(landing, pv)}, −${-DECK_ATTACK * 100} % från galär` }));
@@ -1471,7 +1473,7 @@ function claimControls(unit) {
   if (unit.owner !== seat) return [];
   const rows = [];
   for (const [g, v] of Object.entries(unit.gear ?? {})) if (v?.city != null && EQUIPMENT[g]) rows.push({ kind: "gear", item: g, city: v.city, resource: EQUIPMENT[g].resource, what: EQUIPMENT[g].name, gone: "försvinner", v });
-  if (unit.uses?.city != null) rows.push({ kind: "unit", city: unit.uses.city, resource: unit.uses.resource, what: UNIT_TYPES[unit.type]?.name ?? "Enheten", gone: "försvinner", v: unit.uses });
+  if (unit.uses?.city != null) rows.push({ kind: "unit", city: unit.uses.city, resource: unit.uses.resource, what: unitName(unit) ?? "Enheten", gone: "försvinner", v: unit.uses });
   return rows.flatMap(c => {
     const home = pv.cities.find(x => x.id === c.city);
     if (!home) return [];
@@ -1522,7 +1524,7 @@ function skipButton(unit) {
 }
 // Dödskalle som upplöser enheten, efter en fråga med Ja och Nej (Gustafs önskemål 2026-12-06)
 function disbandButton(unit) {
-  const name = UNIT_TYPES[unit.type]?.name ?? "Enheten";
+  const name = unitName(unit) ?? "Enheten";
   const btn = Object.assign(document.createElement("button"), { type: "button", className: "secondary skull", textContent: "💀",
     title: "Upplös enheten" });
   btn.setAttribute("aria-label", `Upplös ${name.toLowerCase()}`);
@@ -1576,7 +1578,7 @@ addEventListener("keydown", e => { if (e.key === "Escape" && infoPopFor) hideInf
 function showAttackWindow(unit) {
   const { view: pv } = shown.data;
   const { q, r } = pendingAttack;
-  const world = { map: pv.map, units: pv.units, cities: pv.cities, forts: pv.map?.forts, rulesVersion: pv.rulesVersion, eras: pv.eras };
+  const world = { map: pv.map, units: pv.units, cities: pv.cities, forts: pv.map?.forts, rulesVersion: pv.rulesVersion, eras: pv.eras, civs: pv.civs };
   const wall = predictWall(world, unit, q, r);   // en mur som står tar anfallet (regelversion 60)
   // bågskytt på däck och ett mål på vattnet på rutan bredvid: spelaren väljer vem som anfaller (Gustafs beslut 2026-12-22)
   const deck = deckChoice(shown.world ?? world, unit, q, r);
@@ -1596,7 +1598,7 @@ function showAttackWindow(unit) {
       if (!actions || replaying || walking) return;
       const military = prediction.military;
       // vilka som står på rutan, för "Du förstörde …" efteråt (Gustafs önskemål 2026-12-13)
-      const targets = wall && !military ? [] : [military, ...(prediction.civilians ?? [])].filter(Boolean).map(u => ({ id: u.id, type: u.type, owner: u.owner, home: u.home }));
+      const targets = wall && !military ? [] : [military, ...(prediction.civilians ?? [])].filter(Boolean).map(u => ({ id: u.id, type: u.type, owner: u.owner, home: u.home, ...(isHoplite(u, shown.data.view) ? { hoplite: true } : {}) }));
       const own = !shoot && landerAt(shown.data.view, unit, a.q, a.r);   // enheten på däck strider: dess skada i beskedet
       shown.attackFrom = { unitId: own ? own.id : a.unitId, hp: unitHp(own || unit), enemy: military?.id ?? null, enemyType: military?.type, targets };
       lungeOwn(a.unitId, a.q, a.r, shoot);
@@ -1609,19 +1611,19 @@ function showAttackWindow(unit) {
   // bara civila figurer på rutan (arbetare, bosättare): ingen anfallsruta, anfallet sker direkt
   // (varningen om relationen visas fortfarande; Gustafs beslut 2026-12-05)
   if (wall && !prediction.military) {   // bara muren: ingen försvarar den
-    renderWallAttack($("attackWindow"), { wall, attackerName: UNIT_TYPES[wall.attacker.unit.type]?.name ?? "Enhet", wallName: wallNameOf(target), wallThe: target.fort != null ? "fästningen" : "muren",
+    renderWallAttack($("attackWindow"), { wall, attackerName: unitName(wall.attacker.unit) ?? "Enhet", wallName: wallNameOf(target), wallThe: target.fort != null ? "fästningen" : "muren",
       cityName: wall.city.name ?? null, owner: playerLabel(wall.city.owner), myColor: colorOf(unit.owner), theirColor: colorOf(wall.city.owner), onAttack, onCancel: cancelAttack });
     return;
   }
   if (!prediction.military) { onAttack(); return; }
-  const name = t => UNIT_TYPES[t]?.name ?? "Enhet";
-  const civs = prediction.civilians.map(u => name(u.type).toLowerCase()).join(" och ");
+  const name = u => unitName(u) ?? "Enhet";
+  const civs = prediction.civilians.map(u => name(u).toLowerCase()).join(" och ");
   renderAttackWindow($("attackWindow"), {
     prediction,
-    attackerName: name(prediction.fighter.type),   // bågskytten på däck när den skjuter
-    defenderName: prediction.military ? name(prediction.military.type) : civs[0].toUpperCase() + civs.slice(1),
+    attackerName: name(prediction.fighter),   // bågskytten på däck när den skjuter
+    defenderName: prediction.military ? name(prediction.military) : civs[0].toUpperCase() + civs.slice(1),
     defenderOwner: playerLabel(enemy.owner),
-    defenderThe: theUnit(prediction.military), civiliansThe: prediction.civilians.map(theUnit).join(" och "),
+    defenderThe: theUnit(prediction.military), civiliansThe: prediction.civilians.map(u => theUnit(u)).join(" och "),
     myColor: colorOf(unit.owner), theirColor: colorOf(enemy.owner),
     cityName: prediction.siege ? null : (c => (c && c.owner !== unit.owner ? c.name : null))(cityAt(q, r)) ?? (target?.fort != null && !prediction.siege ? "fästningen" : null),
     wall, wallName: wall ? wallNameOf(target) : null, wallThe: target?.fort != null ? "fästningen" : "muren",
@@ -1709,7 +1711,7 @@ function equipControls(unit) {
   for (const [g, e] of Object.entries(EQUIPMENT)) {
     if (!e.units.includes(unit.type)) continue;
     const have = unit.gear?.[g];
-    const what = e.strength ? `+${e.strength} styrka` : `+${e.moves} förflyttning`;
+    const what = g === "copper" && canBeHoplite(unit, pv) ? `+${e.strength + HOPLITE_STRENGTH} styrka som hoplit` : e.strength ? `+${e.strength} styrka` : `+${e.moves} förflyttning`;
     const resName = (RESOURCES[e.resource]?.name ?? e.resource).toLowerCase();
     if (have) {
       panelHints.push(have.lost != null
@@ -1881,7 +1883,7 @@ function transferControls(unit) {
     });
     out.push(withInfo(btn, unit.type === "worker"
       ? `Arbetaren hör sedan hemma i ${c.name}: resurser den utvinner går dit, även ett påbörjat arbete. Tar arbetarens drag den här turen.`
-      : `${UNIT_TYPES[unit.type]?.name ?? "Enheten"} hör sedan hemma i ${c.name}. Tar enhetens drag den här turen.`));
+      : `${unitName(unit) ?? "Enheten"} hör sedan hemma i ${c.name}. Tar enhetens drag den här turen.`));
   }
   return out;
 }
@@ -2567,7 +2569,7 @@ function showTileInfo(panel, i) {
   const here = pv.units.filter(u => u.q === q && u.r === r).sort((a, b) => (b.owner === shown.data.seat) - (a.owner === shown.data.seat));
   for (const u of here) {
     const whose = u.owner === shown.data.seat ? "din" : playerLabel(u.owner);
-    kids.push(line(`${UNIT_TYPES[u.type]?.name ?? "Enhet"}, ${whose}${isFortified(u) ? " – förskansad" : isResting(u) ? " – vilar" : ""}`, "hint"));
+    kids.push(line(`${unitName(u) ?? "Enhet"}, ${whose}${isFortified(u) ? " – förskansad" : isResting(u) ? " – vilar" : ""}`, "hint"));
   }
   if (!pv.visible.includes(i)) kids.push(line("Utom synhåll just nu", "hint"));
   // lilla inforutan: bara vad det är (boningens namn eller terrängen); resten vid dubbelklick
@@ -2893,7 +2895,7 @@ function giveOrder(tile) {
     const what = u => u.work.fort ? (u.work.kind === "stone" ? "bygger en stenfästning" : "bygger en träfästning") : u.work.repair ? "reparerar fästningen" : u.work.harbor ? "bygger en hamn" : u.work.road ? (hasRiver(shown.data.view.map, u.work.tile) ? `bygger en ${BRIDGE_KINDS[bridgeKind(u.work)].name.toLowerCase()}` : "bygger en väg")
       : `utvinner ${(resourceInfo(u.work.resource)?.name ?? u.work.resource ?? "").toLowerCase()}`;
     const left = u => u.work.left === 1 ? "1 runda kvar" : `${u.work.left} rundor kvar`;
-    const lines = busy.map(u => `${UNIT_TYPES[u.type]?.name ?? "Arbetaren"} ${what(u)} (${left(u)}).`).join(" ");
+    const lines = busy.map(u => `${unitName(u) ?? "Arbetaren"} ${what(u)} (${left(u)}).`).join(" ");
     showNotice("Avbryta arbetet?", `${lines} Går den härifrån avbryts arbetet${busy.every(u => u.work.repair) ? "; det som lagats finns kvar" : " och det som gjorts går förlorat"}. Vill du ändå flytta?`, null, null, relationThenGo);
   } else relationThenGo();
   return true;
@@ -2996,11 +2998,11 @@ function askLanding(tile) {
   const ship = pv.units.find(u => u.id === selectedId && UNIT_TYPES[u.type]?.naval);
   const cargo = ship ? pv.units.find(u => u.aboard === ship.id && u.owner === seat) : null;
   if (!cargo) return false;
-  const world = { map: pv.map, units: pv.units, cities: pv.cities, techs: pv.techs, relationTo: relationNow, rulesVersion: pv.rulesVersion,
+  const world = { map: pv.map, units: pv.units, cities: pv.cities, techs: pv.techs, relationTo: relationNow, rulesVersion: pv.rulesVersion, civs: pv.civs,
     foreignBorders: pv.foreignBorders, passage: pv.passage };
   const reach = reachableTiles(world, cargo);
   if (!landingTiles(ship, cargo, world).includes(tile.index)) return false;
-  const name = (UNIT_TYPES[cargo.type]?.name ?? "enheten").toLowerCase();
+  const name = (unitName(cargo) ?? "enheten").toLowerCase();
   // i egen hamn kostar landsättningen bara steget (regelversion 41–42); texten sa förut alltid att allt gick åt
   const at = tileIndex(ship.q, ship.r);
   const harbor = harborOwner(pv, at) === shown.data.seat && ((pv.rulesVersion ?? 1) < 46 || harborShore(pv.map, at) === tile.index);
@@ -3047,7 +3049,7 @@ function onTile(tile, { orders = true, hitUnitId = null } = {}) {
     && shown.reach.get(tile.index)?.board === hitUnitId ? pv.units.find(u => u.id === hitUnitId) : null;
   if (boardOn) {
     const choose = () => { selectedId = hitUnitId; selectedTile = null; pendingAttack = null; drawSelection(); drawHud(); };
-    showNotice(`Gå ombord på ${(UNIT_TYPES[boardOn.type]?.name ?? "skeppet").toLowerCase()}en?`, "", null, null,
+    showNotice(`Gå ombord på ${(unitName(boardOn) ?? "skeppet").toLowerCase()}en?`, "", null, null,
       { yes: () => giveOrder(tile), no: choose, yesText: "Gå ombord", noText: "Välj den" });
     return;
   }
@@ -3235,8 +3237,8 @@ async function playReplay() {
     if (ev.type === "attack") {
       // anfall: kameran till rutan och vad som hände (skadan bara på egna figurer)
       const mine = (ev.defender?.owner ?? ev.civilians?.[0]?.owner ?? ev.wall?.owner) === shown.data.seat;
-      const name = t => UNIT_TYPES[t]?.name.toLowerCase() ?? "enhet";
-      const target = ev.wall && !ev.defender ? `${wallNameOf(ev.wall).toLowerCase()}${ev.wall.fort != null ? "" : ` i ${ev.wall.city}`}` : ev.defender ? name(ev.defender.type) : (ev.civilians ?? []).map(u => name(u.type)).join(" och ");
+      const name = u => unitName(u)?.toLowerCase() ?? "enhet";
+      const target = ev.wall && !ev.defender ? `${wallNameOf(ev.wall).toLowerCase()}${ev.wall.fort != null ? "" : ` i ${ev.wall.city}`}` : ev.defender ? name(ev.defender) : (ev.civilians ?? []).map(u => name(u)).join(" och ");
       let text = `${playerLabel(ev.seat)} anföll ${mine ? "din" : "en"} ${target}`;
       // egen figur: skadan den tog och skadan den gav tillbaka (Gustafs önskemål 2026-12-06)
       const hurt = ev.yourDamage != null ? ` ${ev.yourDamage} i skada` : "";
@@ -3256,9 +3258,9 @@ async function playReplay() {
       continue;
     }
     if (ev.type === "desert") {   // öknen eller havet tog hälsa av en egen enhet (regelversion 108 och 109)
-      const name = (UNIT_TYPES[ev.unit.type]?.name ?? "enhet").toLowerCase();
+      const name = (unitName(ev.unit) ?? "enhet").toLowerCase();
       $("replayText").textContent = (ev.hp > 0 ? `Din ${name} förlorade ${DESERT_DAMAGE} i hälsa ${ev.sea ? "på havet" : "i öknen"}, ${ev.hp} av ${ev.max} kvar`
-        : ev.sea ? `Din ${name} sjönk på havet${ev.cargo?.length ? ` med ${ev.cargo.map(t => `en ${(UNIT_TYPES[t]?.name ?? "enhet").toLowerCase()}`).join(" och ")} ombord` : ""}` : `Din ${name} dog i öknen`) + count;
+        : ev.sea ? `Din ${name} sjönk på havet${ev.cargo?.length ? ` med ${ev.cargo.map(t => `en ${(unitName(t) ?? "enhet").toLowerCase()}`).join(" och ")} ombord` : ""}` : `Din ${name} dog i öknen`) + count;
       await showDesert(ev, token);
       continue;
     }
@@ -3267,9 +3269,9 @@ async function playReplay() {
       await showFounding(ev.city, token);
       continue;
     }
-    $("replayText").textContent = `${playerLabel(ev.seat)} flyttar ${(UNIT_TYPES[ev.unit.type]?.name ?? "enhet").toLowerCase()}${count}`;
+    $("replayText").textContent = `${playerLabel(ev.seat)} flyttar ${(unitName(ev.unit) ?? "enhet").toLowerCase()}${count}`;
     token.release(ev.unit.id);   // går den igen: den gamla figuren tas bort
-    const model = makeUnit(ev.unit.type, colorOf(ev.unit.owner), readyGear(shown.data.view.units.find(u => u.id === ev.unit.id)), civOf(ev.unit.owner), shown.data.view.eras?.[ev.unit.owner], ev.unit.id);
+    const model = makeUnit(ev.unit.type, colorOf(ev.unit.owner), readyGear(shown.data.view.units.find(u => u.id === ev.unit.id) ?? ev.unit), civOf(ev.unit.owner), shown.data.view.eras?.[ev.unit.owner], ev.unit.id);
     setLoop(model, "idle", ev.unit.id);
     addCargo(model, ev.unit.id);   // galären: med det den bär nu
     model.visible = false;
@@ -3371,7 +3373,7 @@ async function showDesert(ev, token) {
   let model = null;
   if (ev.hp <= 0 || !shown.data.view.units.some(u => u.id === ev.unit.id) || token.hiddenUnits.has(ev.unit.id)) {
     token.release(ev.unit.id);
-    model = makeUnit(ev.unit.type, colorOf(ev.unit.owner), readyGear(shown.data.view.units.find(u => u.id === ev.unit.id)), civOf(ev.unit.owner), shown.data.view.eras?.[ev.unit.owner], ev.unit.id);
+    model = makeUnit(ev.unit.type, colorOf(ev.unit.owner), readyGear(shown.data.view.units.find(u => u.id === ev.unit.id) ?? ev.unit), civOf(ev.unit.owner), shown.data.view.eras?.[ev.unit.owner], ev.unit.id);
     setLoop(model, "idle", ev.unit.id);
     model.position.copy(to);
     afloatSize(model, onWater(ev.at));
