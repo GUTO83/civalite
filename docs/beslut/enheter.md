@@ -216,7 +216,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   med resursens symbol på rutor inom tre rutor (`EXTRACT_RANGE`) där den kan utvinna något (`extractableTiles` i game.js, `extractMaterial` i gameview.js). Resursen ska vara framforskad.
   Brickan försvinner när rutan utvinns och kommer tillbaka om utvinningen förstörs, även med ruinerna kvar. Inte på arbetarens egen ruta, inom andras gränser eller där en annan
   arbetare håller på. Avståndet är fågelvägen.
-- Gustafs beslut 2026-12-25 (v0.868, regelversion 100): ny enhet Murbräcka (`ram`), kräver Belägring och 1 trä i anspråk. Anfaller bara murar, från
+- Gustafs beslut 2026-12-25 (v0.868, regelversion 100): ny enhet Murbräcka (`ram`), kräver Belägring men ingen resurs (v0.869; i v0.868 1 trä i anspråk). Anfaller bara murar, från
   rutan bredvid, och gör dubbel skada (`siege`: styrka 4, faktor 2; ungefär 6 per anfall mot ringmuren). En försvarare innanför slår tillbaka men skadas
   inte. Civil som arbetare och bosättare: delar ruta med en stridande enhet, förstörs direkt om den anfalls utan försvarare, tar inga boningar
   och förstör inget annat. Claudes val: kostnad 40, hälsa 15, styrka 2 mot svaret, 2 i förflyttning, inte i kanot men på galären. Utseende: stock med

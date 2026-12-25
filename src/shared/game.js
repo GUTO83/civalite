@@ -268,9 +268,9 @@ export const UNIT_TYPES = {
       <path d="M7 5h10l-1.5 7.5h-7z" fill="currentColor" opacity=".8"/>` },   // skepp med segel
   // Murbräcka (Gustafs beslut 2026-12-25, regelversion 100): anfaller bara murar, från rutan bredvid, och gör dubbel skada på dem
   // (siege: styrkan och faktorn mot muren, wallFight i combat.js). En försvarare innanför slår tillbaka som mot andra, men skadas inte.
-  // Kräver Belägring och 1 trä i anspråk. Civil som arbetare och bosättare (Gustafs beslut 2026-12-25): delar ruta med en stridande enhet,
+  // Kräver Belägring men ingen resurs (Gustafs beslut 2026-12-25). Civil som arbetare och bosättare (Gustafs beslut 2026-12-25): delar ruta med en stridande enhet,
   // och förstörs om den anfalls utan försvarare. Claudes val: styrka 2 (bara för svaret den får), hälsa 15, kostnad 40; inte i kanot.
-  ram: { name: "Murbräcka", moves: 2, civilian: true, cost: 40, maxHp: 15, strength: 2, siege: { strength: 4, factor: 2 }, requires: "siege", needs: "wood", rules: 100,
+  ram: { name: "Murbräcka", moves: 2, civilian: true, cost: 40, maxHp: 15, strength: 2, siege: { strength: 4, factor: 2 }, requires: "siege", rules: 100,
     icon: `<path d="M12 2.500L21.500 9H2.500z" fill="currentColor"/><path d="M5.500 9v9M18.500 9v9" stroke="currentColor" stroke-width="1.700"/><path d="M9 9v4M15 9v4" stroke="currentColor" stroke-width="1"/><path d="M4.500 13.700H21" stroke="currentColor" stroke-width="2.800"/><path d="M5 11.700v4L.8 14.900v-2.400z" fill="currentColor"/><path d="M3.500 18h17" stroke="currentColor" stroke-width="1.800" stroke-linecap="round"/><circle cx="7" cy="20.2" r="2.4" fill="currentColor"/><circle cx="7" cy="20.2" r="0.77" fill="rgba(17,27,38,.85)"/><circle cx="17" cy="20.2" r="2.4" fill="currentColor"/><circle cx="17" cy="20.2" r="0.77" fill="rgba(17,27,38,.85)"/>` },
   worker: { name: "Arbetare", moves: 2, civilian: true, cost: 30,
     icon: `<path d="M12 9v12.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
