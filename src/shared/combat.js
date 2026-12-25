@@ -13,7 +13,8 @@ import { makeRng } from "./rng.js";
 export const BASE_DAMAGE = 3;     // skada vid lika styrka
 export const DAMAGE_SPREAD = 1;   // slump: ± så mycket
 
-const isMilitary = u => !!UNIT_TYPES[u.type]?.strength;
+const siegeOf = u => UNIT_TYPES[u?.type]?.siege ?? null;   // murbräckan (regelversion 100): slår bara på murar
+const isMilitary = u => !!UNIT_TYPES[u.type]?.strength && !UNIT_TYPES[u.type].civilian;
 
 // Bågskytten på däck (Gustafs beslut 2026-12-22, regelversion 84): bär galären en bågskytt kan den skjuta på upp till två rutors håll
 // med bågskyttens distansstyrka och hälsa. Står målet på vattnet på rutan bredvid väljer spelaren (deckChoice): närstrid med galärens
@@ -43,7 +44,7 @@ export function deckChoice(world, unit, q, r) {
 // och faller fienden går den i land. Den måste kunna landsättas där (reachableTiles). null = ingen sådan enhet eller annat mål
 export const DECK_ATTACK = -0.25, FROM_DECK = "Från galär";
 export const deckFighter = (world, unit) => ((world?.rulesVersion ?? 1) >= DECK_ARCHER_RULES && UNIT_TYPES[unit.type]?.naval
-  ? (world.units ?? []).find(u => u.aboard === unit.id && u.owner === unit.owner && isMilitary(u) && !UNIT_TYPES[u.type]?.civilian && !isRanged(u)) ?? null : null);
+  ? (world.units ?? []).find(u => u.aboard === unit.id && u.owner === unit.owner && isMilitary(u) && !siegeOf(u) && !UNIT_TYPES[u.type]?.civilian && !isRanged(u)) ?? null : null);
 export function landerAt(world, unit, q, r) {
   const fighter = deckFighter(world, unit), grid = gridOf(world.map);
   if (!fighter || grid.dist(unit, { q, r }) !== 1 || terrainInfo(world.map.terrain[grid.index(q, r)])?.sea) return null;
@@ -169,12 +170,12 @@ export function predictAttack(world, unit, q, r, shoot = false) {
   const battleTile = grid.index(military.q, military.r);   // striden står på försvararens ruta
   const attacker = side(fighter, false, military), defender = side(military, true, fighter);
   const expected = expectedDamage(attacker.strength, defender.strength);
-  const unharmed = ranged || shipUnharmed(world, unit, military);
+  const unharmed = ranged || shipUnharmed(world, unit, military), siege = !!siegeOf(unit);   // murbräckan skadar inte försvararen
   if (unharmed) expected.toAttacker = 0;
   const rolls = damageRolls(world.rulesVersion ?? 1);
   const outcomes = [];
   for (const { d: a, p: pa } of rolls) for (const { d: b, p: pb } of rolls) {
-    const toDefender = Math.max(0, Math.round(expected.toDefender) + a);
+    const toDefender = siege ? 0 : Math.max(0, Math.round(expected.toDefender) + a);
     const toAttacker = unharmed ? 0 : Math.max(0, Math.round(expected.toAttacker) + b);
     let defHp = defender.hp - toDefender, attHp = attacker.hp - toAttacker;
     if (defHp <= 0 && attHp <= 0) attHp = 1;   // som i applyAttack: båda kan inte falla
@@ -182,7 +183,7 @@ export function predictAttack(world, unit, q, r, shoot = false) {
   }
   const range = k => [Math.min(...outcomes.map(o => o[k])), Math.max(...outcomes.map(o => o[k]))];
   const chance = k => outcomes.filter(o => o[k]).reduce((s, o) => s + o.p, 0);
-  return { military, civilians, ranged, fighter, unharmed, attacker, defender, expected, outcomes,
+  return { military, civilians, ranged, fighter, unharmed, siege, attacker, defender, expected, outcomes,
     toDefender: range("toDefender"), toAttacker: range("toAttacker"),
     defenderFalls: chance("defenderFalls"), attackerFalls: chance("attackerFalls") };
 }
@@ -211,9 +212,10 @@ function wallDefenses(world, city, ranged) {
 function wallFight(world, unit, city) {
   const shooter = shooterAt(world, unit, city.q, city.r);
   const bonuses = wallDefenses(world, city, !!shooter);
-  const attack = combatStrength(shooter ?? landerAt(world, unit, city.q, city.r) ?? unit, world.map, false, null, null, 1, false, world);
+  const siege = siegeOf(unit);   // murbräckan: egen styrka mot muren och dubbel skada
+  const attack = combatStrength(shooter ?? landerAt(world, unit, city.q, city.r) ?? unit, world.map, false, null, null, 1, false, world) * (siege ? siege.strength / unitStrength(unit, world) : 1);
   const strength = wallStrength(world, city) * (1 + bonuses.reduce((s, b) => s + b.value, 0));
-  return { bonuses, attack, strength, expected: expectedDamage(attack, strength).toDefender };
+  return { bonuses, attack, strength, expected: expectedDamage(attack, strength).toDefender * (siege?.factor ?? 1) };
 }
 // Siffrorna till anfallsrutan när muren är målet
 export function predictWall(world, attackingUnit, q, r) {
@@ -221,8 +223,8 @@ export function predictWall(world, attackingUnit, q, r) {
   if (!city) return null;
   const f = wallFight(world, attackingUnit, city), damage = damageRolls(world.rulesVersion ?? 1).map(x => Math.max(1, Math.round(f.expected) + x.d));
   const unit = shooterAt(world, attackingUnit, q, r) ?? landerAt(world, attackingUnit, q, r) ?? attackingUnit;
-  const base = isRanged(unit) ? unitRangedStrength(unit, world) : unitStrength(unit, world);
-  return { city, building: wallOf(city), ranged: isRanged(unit), damage: [Math.min(...damage), Math.max(...damage)],
+  const base = siegeOf(unit)?.strength ?? (isRanged(unit) ? unitRangedStrength(unit, world) : unitStrength(unit, world));
+  return { city, siege: siegeOf(unit), building: wallOf(city), ranged: isRanged(unit), damage: [Math.min(...damage), Math.max(...damage)],
     attacker: { unit, base, hp: unitHp(unit), maxHp: maxHp(unit), health: 0.5 + 0.5 * (unitHp(unit) / maxHp(unit)), strength: f.attack,
       bonuses: [waterAttack(unit, world.map, world.rulesVersion ?? 1)].filter(b => b.value) },
     defender: { base: wallStrength(world, city), hp: wallHp(city), maxHp: wallMax(city), bonuses: f.bonuses, strength: f.strength } };
@@ -250,7 +252,7 @@ export function hasLineOfSight(map, from, to) {
 
 // Varför figuren inte kan anfalla rutan, eller null om det går
 export function attackProblem(world, unit, q, r, shoot = false) {
-  if (!isMilitary(unit)) return "Bara stridande enheter kan anfalla";
+  if (!isMilitary(unit) && !siegeOf(unit)) return "Bara stridande enheter kan anfalla";
   if (unit.aboard != null) return `${theUnitCap(unit)} är ombord på en galär`;
   if (movesLeft(unit) <= 0) return `${theUnitCap(unit)} har inga förflyttningspoäng kvar`;
   const grid = gridOf(world.map);
@@ -269,6 +271,7 @@ export function attackProblem(world, unit, q, r, shoot = false) {
   const wall = wallTarget(world, unit.owner, i);
   if (!military && !civilians.length && !wall) return "Det finns ingen fiende där";
   if (ranged && !military && !wall && !rulesAtLeast(world, 86)) return "Distansanfall träffar bara stridande enheter";
+  if (siegeOf(unit) && !wall) return `${theUnitCap(unit)} kan bara anfalla murar`;
   // regelversion 78 (Gustafs beslut 2026-12-21): en landenhet utan distansanfall kan inte anfalla ett skepp
   if (!ranged && military && rulesAtLeast(world, 78) && UNIT_TYPES[military.type]?.naval && !UNIT_TYPES[unit.type]?.naval)
     return `${theUnitCap(unit)} kan inte anfalla ett skepp – bara skepp och bågskyttar kan det`;
@@ -285,7 +288,7 @@ export function attackProblem(world, unit, q, r, shoot = false) {
 export function attackTargets(world, unit) {
   const grid = gridOf(world.map);
   const out = new Set();
-  if (!isMilitary(unit) || movesLeft(unit) <= 0) return out;
+  if ((!isMilitary(unit) && !siegeOf(unit)) || movesLeft(unit) <= 0) return out;
   const shooter = isRanged(unit) ? unit : deckArcher(world, unit);
   const reach = shooter ? UNIT_TYPES[shooter.type].range : 1;
   let ring = [grid.index(unit.q, unit.r)];
@@ -345,7 +348,7 @@ export function applyAttack(state, seat, unitId, q, r, shoot = false) {
     const at = grid.index(military.q, military.r), rv = state.rulesVersion ?? 1;
     const exp = expectedDamage(combatStrength(fighter, state.map, false, null, null, 1, false, state) * (1 + antiHorse(fighter, military) + horseOpen(fighter, state.map, at, rv)),
       combatStrength(military, state.map, true, state.cities, state.forts, rv, ranged, state) * (1 + antiHorse(military, fighter) + horseOpen(military, state.map, at, rv)));
-    toDefender = Math.max(0, Math.round(exp.toDefender) + roll());
+    toDefender = siegeOf(unit) ? 0 : Math.max(0, Math.round(exp.toDefender) + roll());
     toAttacker = ranged || shipUnharmed(state, unit, military) ? 0 : Math.max(0, Math.round(exp.toAttacker) + roll());   // den som skjuter (och skeppet mot en båt) skadas inte
     defHp -= toDefender;
     attHp -= toAttacker;

@@ -794,6 +794,27 @@ const BUILDERS = {
     g.scale.setScalar(1.05);
     return [g];
   },
+  // Murbräcka (Gustafs beslut 2026-12-25): en stock med bronsspets som hänger i rep under ett tak av hudar, på hjul (Gustafs val).
+  // Ingen egen rörelse: den gör bara utfallet mot muren (lunge i animate.js)
+  ram(color) {
+    const g = new THREE.Group(), W = 0.115, L = 0.19, TOP = 0.4;
+    for (const x of [-W, W]) {
+      g.add(part(box(0.035, 0.04, 0.46), WOOD, x, 0.12, 0));                                       // underrede
+      for (const z of [-L, L]) g.add(part(cyl(0.016, 0.02, TOP - 0.12, 5), WOOD, x * 0.96, 0.12 + (TOP - 0.12) / 2, z));   // stolpar
+      g.add(part(box(0.03, 0.03, 0.46), WOOD, x * 0.96, TOP, 0));                                  // hammarband
+      for (const z of [-0.15, 0.15]) g.add(Object.assign(part(cyl(0.075, 0.075, 0.03, 10), DARK, x + Math.sign(x) * 0.035, 0.075, z, 0, 0, Math.PI / 2), { name: "wheel" }),
+        part(cyl(0.022, 0.022, 0.045, 6), BRONZE, x + Math.sign(x) * 0.035, 0.075, z, 0, 0, Math.PI / 2));
+    }
+    for (const z of [-L, L]) g.add(part(box(W * 2.1, 0.028, 0.03), WOOD, 0, TOP + 0.005, z));      // tvärbjälkar
+    for (const s of [-1, 1]) g.add(part(box(0.2, 0.022, 0.5), LEATHER, s * 0.079, TOP + 0.075, 0, 0, 0, -s * 0.72),   // tak av hudar
+      part(box(0.205, 0.024, 0.045), color, s * 0.08, TOP + 0.077, 0.2, 0, 0, -s * 0.72));       // färgad kant
+    g.add(part(cyl(0.014, 0.014, 0.52, 5), WOOD, 0, TOP + 0.143, 0, Math.PI / 2, 0, 0));         // nock
+    const ropes = [-0.13, 0.13].flatMap(z => [-1, 1].map(s => part(cyl(0.006, 0.006, 0.17, 4), CLOTH, s * 0.05, -0.08, z, 0, 0, s * 0.35)));
+    g.add(joint("log", 0, TOP, 0, ...ropes, part(cyl(0.045, 0.05, 0.62, 8), F.quiver, 0, -0.17, 0.05, Math.PI / 2, 0, 0),   // stocken
+      ...[-0.13, 0.13].map(z => part(cyl(0.054, 0.054, 0.03, 8), DARK, 0, -0.17, z, Math.PI / 2, 0, 0)),
+      part(cyl(0.062, 0.056, 0.08, 8), BRONZE, 0, -0.17, 0.35, Math.PI / 2, 0, 0), part(cone(0.06, 0.075, 8), BRONZE, 0, -0.17, 0.425, Math.PI / 2, 0, 0)));   // spets
+    return [g];
+  },
   // Arbetare: mössa, förkläde i spelarfärg och en hacka över axeln
   worker(color) {
     const g = figure(color, { hat: "cap" });

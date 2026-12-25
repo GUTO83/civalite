@@ -41,7 +41,7 @@ Del 2: dyrare senare teknologier (regelversion 95, v0.814).
 Forskningen simulerad 2026-12-25 (regelversion 98, Medel, 120 datorspelare per strategi; median): Bronssmide runda 50–55 med 1–3 boningar, 72 med 6
 boningar och vägar, 76 utan vägar; allt klart runda 85 med 3 boningar; 7 rundor per teknologi i början, sedan ungefär 4. Gustafs beslut 2026-12-25: den
 som expanderar utan vägar ska straffas hårt. Byråkratin är alltså avsiktlig: föreslå inte att mildra den. +10 % forskningskostnad per boning behövs
-inte (många boningar ligger redan efter). Kvar: forskningen tar slut runt runda 85, och Belägring saknar effekt. De dolda eror
+inte (många boningar ligger redan efter). Kvar: forskningen tar slut runt runda 85. De dolda eror
 som kommer efter tidiga antiken måste göras dyrare innan de visas igen.
 
 **Regelversion 93** (v0.810–0.811, Gustaf 2026-12-23): enheter kostar ingen mat, boningen har ett högsta antal enheter efter storlek (docs/beslut/boningar.md).
@@ -54,9 +54,7 @@ Vila för arbetare, bosättare och sjöenheter (v0.809, docs/beslut/strid.md).
   Trebuchet → Kanoner. Järnåldern, medeltiden och renässansen har ingen egen bonus eller eget utseende än.
 - Kostnaderna från Belägring och framåt är Claudes förslag; Gustaf har sett dem men inte kommenterat dem.
 - Pakter: klart i regelversion 98 (v0.864, docs/beslut/spel.md). Mönstring: Barack, klart i regelversion 99 (v0.867, docs/beslut/boningar.md).
-- Belägring har fortfarande ingen effekt. Claudes förslag 2026-12-25, Gustaf tar det strax: 1) murbräcka, utrustning till krigare och spjutmän,
-  1 trä, extra skada mot murar (rekommenderat); 2) +1 styrka mot murar för alla enheter; 3) utsvältning: minst två fiender intill boningen
-  hindrar reparation av muren och ger mindre mat.
+- Belägring: enheten Murbräcka, klart i regelversion 100 (v0.868, docs/beslut/enheter.md).
 - Ny teknologi i en era höjer 80 %-kravet för nästa: kolla före lyft av spel att ingen faller tillbaka en era (`playerEra`).
 - Symboler till teknologier: visa 3–4 förslag i en bild, stort och i 26 px på mörk bakgrund, och vänta på hans val.
 

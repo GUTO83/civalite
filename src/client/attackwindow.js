@@ -68,7 +68,7 @@ export function renderWallAttack(root, o) {
   wall.append(el("div", "aw-who", `${o.wallName} i ${o.cityName}, ${o.owner}`), facts, total);
   sides.append(sideCard(w.attacker, { title: `Din ${o.attackerName.toLowerCase()}`, color: o.myColor, defending: false, ranged: w.ranged }), el("div", "aw-vs", "mot"), wall);
   const [lo, hi] = w.damage;
-  body.append(sides, row("Väntad skada på muren", lo === hi ? String(lo) : `${lo}–${hi}`));
+  body.append(sides, ...(w.siege ? [row("Mot murar", "dubbel skada")] : []), row("Väntad skada på muren", lo === hi ? String(lo) : `${lo}–${hi}`));
   body.append(el("p", "cw-hint", `Ingen försvarar muren, så din ${o.attackerName.toLowerCase()} tar ingen skada. Så länge muren står går det inte att inta platsen.`));
   const buttons = el("div", "choices aw-buttons"), go = el("button", "primary attack", w.ranged ? "Skjut" : "Anfall"), cancel = el("button", "secondary", "Avbryt");
   go.type = cancel.type = "button";
@@ -130,6 +130,7 @@ export function renderAttackWindow(root, o) {
     body.append(sides);
     // styrkeförhållandet som en delad stapel
     const balance = el("div", "aw-balance");
+    balance.hidden = !!p.siege;   // murbräckan slåss inte med försvararen
     const bar = el("div", "aw-bar");
     const mine = el("i", "mine"), theirs = el("i", "theirs");
     mine.style.width = `${(100 * p.attacker.strength) / (p.attacker.strength + p.defender.strength)}%`;
@@ -145,7 +146,8 @@ export function renderAttackWindow(root, o) {
   if (o.wall) {   // muren anfalls i samma anfall (regelversion 60, Gustafs beslut 2026-12-19)
     const [lo, hi] = o.wall.damage, d = o.wall.defender;
     body.append(row(`${o.wallName}: hälsa ${d.hp} av ${d.maxHp} · styrka ${num(d.strength)}`, `${lo === hi ? lo : `${lo}–${hi}`} i skada`));
-    body.append(el("p", "cw-hint", `Anfallet träffar både ${o.defenderThe} och muren. Muren skyddar ${o.defenderThe} så länge den har hälsa kvar, men skadar inte din ${o.attackerName.toLowerCase()}.`));
+    body.append(el("p", "cw-hint", p.siege ? `Din ${o.attackerName.toLowerCase()} gör dubbel skada på muren men skadar inte ${o.defenderThe}, som slår tillbaka. Väntad skada på din ${o.attackerName.toLowerCase()}: ${p.toAttacker[0] === p.toAttacker[1] ? p.toAttacker[0] : p.toAttacker.join("–")}.`
+      : `Anfallet träffar både ${o.defenderThe} och muren. Muren skyddar ${o.defenderThe} så länge den har hälsa kvar, men skadar inte din ${o.attackerName.toLowerCase()}.`));
   }
   const buttons = el("div", "choices aw-buttons");
   const cancel = el("button", "secondary", "Avbryt");

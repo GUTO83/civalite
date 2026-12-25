@@ -488,7 +488,7 @@ export function renderCityWindow(root, o) {
       }
       return list;
     };
-    body.append(el("div", "cw-sub", "Enheter"), choices(BUILDABLE));
+    body.append(el("div", "cw-sub", "Enheter"), choices(BUILDABLE.filter(u => buildExists(u, o))));
     if (unitRoomProblem(o, city)) body.append(el("div", "cw-hint", `${unitRoomProblem(o, city)}. Upplös eller överlåt en enhet, eller låt boningen växa.`));
     body.append(el("div", "cw-sub", "Byggnader"));
     const buildings = BUILDING_LIST.filter(b => !(city.buildings ?? []).includes(b) && buildExists(b, o));   // o.rulesVersion: spelets regelversion

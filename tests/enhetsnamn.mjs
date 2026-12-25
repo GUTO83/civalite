@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { theUnit, theUnitCap, UNIT_TYPES, replayFor } from "../src/shared/game.js";
-assert.deepEqual(Object.keys(UNIT_TYPES).map(theUnit).sort(), ["arbetaren", "bosättaren", "bågskytten", "galären", "krigaren", "spjutmannen"]);
+assert.deepEqual(Object.keys(UNIT_TYPES).map(theUnit).sort(), ["arbetaren", "bosättaren", "bågskytten", "galären", "krigaren", "murbräckan", "spjutmannen"]);
 assert.equal(theUnitCap({ type: "spearman" }), "Spjutmannen");
 assert.equal(theUnit(undefined), "enheten");
 const root = new URL("..", import.meta.url), files = ["index.html", "supabase/functions/game/index.ts"];

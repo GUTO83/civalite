@@ -208,7 +208,9 @@ import { GAME_TEMPOS } from "./players.js";
 //      förklara en tredje spelare krig tillsammans (requestWar; Gustafs beslut 2026-12-24; version 97: allians utan teknologi)
 //  99: Mönstring ger byggnaden Barack: boningen håller en enhet till (BUILDINGS.barracks, maxUnits; Gustafs beslut 2026-12-25;
 //      version 98: Mönstring utan effekt)
-export const RULES_VERSION = 99;
+//  100: Belägring ger enheten Murbräcka: anfaller bara murar, med dubbel skada (UNIT_TYPES.ram, siege; Gustafs beslut 2026-12-25;
+//      version 99: Belägring utan effekt)
+export const RULES_VERSION = 100;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const UNIT_SIGHT = 2;   // pjäser från regelversion 49 (Gustafs beslut 2026-12-18); boningar ser fortfarande SIGHT
@@ -264,6 +266,12 @@ export const UNIT_TYPES = {
   galley: { name: "Galär", moves: 3, civilian: false, cost: 40, maxHp: 10, maxHp85: 15, strength: 4, requires: "sailing", naval: true, cargo: 1, needs: "wood",
     icon: `<path d="M2.5 14.5h19l-2.5 4h-14z" fill="currentColor"/><path d="M12 3v11" stroke="currentColor" stroke-width="1.6"/>
       <path d="M7 5h10l-1.5 7.5h-7z" fill="currentColor" opacity=".8"/>` },   // skepp med segel
+  // Murbräcka (Gustafs beslut 2026-12-25, regelversion 100): anfaller bara murar, från rutan bredvid, och gör dubbel skada på dem
+  // (siege: styrkan och faktorn mot muren, wallFight i combat.js). En försvarare innanför slår tillbaka som mot andra, men skadas inte.
+  // Kräver Belägring och 1 trä i anspråk. Civil som arbetare och bosättare (Gustafs beslut 2026-12-25): delar ruta med en stridande enhet,
+  // och förstörs om den anfalls utan försvarare. Claudes val: styrka 2 (bara för svaret den får), hälsa 15, kostnad 40; inte i kanot.
+  ram: { name: "Murbräcka", moves: 2, civilian: true, cost: 40, maxHp: 15, strength: 2, siege: { strength: 4, factor: 2 }, requires: "siege", needs: "wood", rules: 100,
+    icon: `<path d="M12 2.500L21.500 9H2.500z" fill="currentColor"/><path d="M5.500 9v9M18.500 9v9" stroke="currentColor" stroke-width="1.700"/><path d="M9 9v4M15 9v4" stroke="currentColor" stroke-width="1"/><path d="M4.500 13.700H21" stroke="currentColor" stroke-width="2.800"/><path d="M5 11.700v4L.8 14.900v-2.400z" fill="currentColor"/><path d="M3.500 18h17" stroke="currentColor" stroke-width="1.800" stroke-linecap="round"/><circle cx="7" cy="20.2" r="2.4" fill="currentColor"/><circle cx="7" cy="20.2" r="0.77" fill="rgba(17,27,38,.85)"/><circle cx="17" cy="20.2" r="2.4" fill="currentColor"/><circle cx="17" cy="20.2" r="0.77" fill="rgba(17,27,38,.85)"/>` },
   worker: { name: "Arbetare", moves: 2, civilian: true, cost: 30,
     icon: `<path d="M12 9v12.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
       <path d="M3 8.5c3-3.2 6-4.4 9-4.4s6 1.2 9 4.4c-3-1.4-6-2-9-2s-6 .6-9 2z" fill="currentColor"/>` },   // hacka
@@ -273,8 +281,10 @@ export const UNIT_TYPES = {
 const UNIT_THE = { spearman: "spjutmannen" };
 export const theUnit = u => { const t = u?.type ?? u, n = UNIT_TYPES[t]?.name; return UNIT_THE[t] ?? (n ? n.toLowerCase() + (/[aeiouyåäö]$/i.test(n) ? "n" : "en") : "enheten"); };
 export const theUnitCap = u => { const s = theUnit(u); return s[0].toUpperCase() + s.slice(1); };
+// Stridande enhet i reglernas mening: kan hota rutor, inta boningar och förstöra. Inte murbräckan, som bara slår på murar
+export const fights = u => { const t = UNIT_TYPES[u?.type ?? u]; return !!t?.strength && !t.civilian && !t.siege; };
 // Det boningar kan bygga, i den ordning valen visas
-export const BUILDABLE = ["warrior", "archer", "spearman", "galley", "worker", "settler"];
+export const BUILDABLE = ["warrior", "archer", "spearman", "ram", "galley", "worker", "settler"];
 // Byggnader (Gustafs beslut 2026-12-05): byggs i boningen som en enhet (city.build) och står sedan i
 // city.buildings (en av varje). needs: resurs som tas i anspråk när byggnaden är klar (som för enheter).
 // Pallisad (trämur): vad den gör bestämmer Gustaf senare; kostnaden är Claudes förslag.
@@ -436,7 +446,7 @@ export function unitMoveCost(world, unit, i) {
   // Kanotbygge (Gustafs beslut 2026-12-14, regelversion 25): stridande enheter går på kustvatten och sjöar (inte hav) i en
   // urgröpt stock, med samma regler för förflyttningen som arbetarna. En enhet till häst får inte plats (Gustafs beslut 2026-12-14).
   // Bosättare med Kanotbygge går också på vattnet, på arbetarnas flotte (Gustafs beslut 2026-12-14)
-  if (info.boatMove != null && info.canoe && UNIT_TYPES[unit.type] && (!UNIT_TYPES[unit.type].civilian || unit.type === "settler")
+  if (info.boatMove != null && info.canoe && UNIT_TYPES[unit.type] && !UNIT_TYPES[unit.type].siege && (!UNIT_TYPES[unit.type].civilian || unit.type === "settler")
     && !unit.gear?.horse && rulesAtLeast(world, 25)
     && ownerTechs(world, unit.owner).includes("canoebuilding")) return info.boatMove;
   return null;
@@ -614,7 +624,7 @@ export function enemyOccupied(world, owner) {
   const grid = gridOf(world.map), out = new Set();
   const relationTo = other => (world.relationTo ? world.relationTo(other) : relationBetween(world, owner, other));
   for (const u of world.units ?? []) {
-    if (u.owner === owner || UNIT_TYPES[u.type]?.civilian || !UNIT_TYPES[u.type]?.strength) continue;
+    if (u.owner === owner || !fights(u)) continue;
     if (relationTo(u.owner) === "war") out.add(grid.index(u.q, u.r));
   }
   return out;
@@ -1210,7 +1220,7 @@ export function cancelWork(state, seat, unitId) {
 // En stridande figur som står på en bro (väg på en flodruta) kan förstöra den, oavsett vem som byggt den.
 // Arbetare bygger bara, de river inte (Gustafs beslut 2026-12-05). Rutan blir en flodruta utan väg igen. Påverkar inte relationen; tar figurens tur (Claudes val).
 export function bridgeProblem(world, unit) {
-  if (!UNIT_TYPES[unit.type]?.strength) return "Bara stridande enheter kan förstöra broar";
+  if (!fights(unit)) return "Bara stridande enheter kan förstöra broar";
   const i = gridOf(world.map).index(unit.q, unit.r);
   if (!hasRiver(world.map, i) || !hasRoad(world, i)) return "Här finns ingen bro";
   if (unit.raze) return `${theUnitCap(unit)} håller redan på att förstöra något`;
@@ -1362,7 +1372,7 @@ export function startHarbor(state, seat, unitId) {
 export const FORTIFY_BONUS = 0.25;
 // Arbetare, bosättare och sjöenheter vilar i stället (Gustafs önskemål 2026-12-23): samma sak (unit.fortify), men utan
 // försvarsbonus och sköld. Ingen ny regelversion: det är bara ett nytt val.
-export const onlyRests = u => !UNIT_TYPES[u.type]?.strength || !!UNIT_TYPES[u.type]?.naval;
+export const onlyRests = u => !fights(u) || !!UNIT_TYPES[u.type]?.naval;
 export const isResting = u => onlyRests(u) && (u.fortify === "done" || u.fortified === true);
 export const isFortified = u => !onlyRests(u) && (u.fortify === "done" || u.fortified === true);
 // En arbetare som börjar arbeta vilar inte längre
@@ -1394,7 +1404,7 @@ export function improvementOwner(world, i) {
   return id == null ? null : (world.cities ?? []).find(c => c.id === id)?.owner ?? null;
 }
 export function pillageProblem(world, unit) {
-  if (!UNIT_TYPES[unit.type]?.strength) return "Bara stridande enheter kan förstöra utvinningar";
+  if (!fights(unit)) return "Bara stridande enheter kan förstöra utvinningar";
   const i = gridOf(world.map).index(unit.q, unit.r);
   if (!(world.improvements ?? world.map.improvements ?? {})[i]) return "Här finns ingen utvinning";
   const owner = improvementOwner(world, i);
@@ -1458,7 +1468,7 @@ export function razeRelationRisks(world, unit, kind, current) {
   return owner == null ? [] : relationRisks([{ other: owner, to: "hostile" }], current);
 }
 export function destroyFortProblem(world, unit) {
-  if (!UNIT_TYPES[unit.type]?.strength || UNIT_TYPES[unit.type]?.civilian) return "Bara stridande enheter kan förstöra träfästningar";
+  if (!fights(unit)) return "Bara stridande enheter kan förstöra träfästningar";
   const i = gridOf(world.map).index(unit.q, unit.r);
   if (fortsOf(world)[i] == null) return "Här finns ingen träfästning";
   if (unit.raze) return `${theUnitCap(unit)} håller redan på att förstöra något`;
@@ -1481,7 +1491,7 @@ export function destroyFort(state, seat, unitId) {
 // Som en träfästning: en stridande figur som står på hamnens ruta (i båten) bränner den; klar när ägarens nästa tur börjar,
 // avbryts om figuren anfalls; någon annans hamn gör relationen fientlig.
 export function destroyHarborProblem(world, unit) {
-  if (!UNIT_TYPES[unit.type]?.strength || UNIT_TYPES[unit.type]?.civilian) return "Bara stridande enheter kan förstöra hamnar";
+  if (!fights(unit)) return "Bara stridande enheter kan förstöra hamnar";
   const i = gridOf(world.map).index(unit.q, unit.r);
   if (harborsOf(world)[i] == null) return "Här finns ingen hamn";
   if (unit.raze) return `${theUnitCap(unit)} håller redan på att förstöra något`;
@@ -2681,7 +2691,7 @@ export function enemyZocTiles(world, unit) {
   const grid = gridOf(world.map);
   const relationTo = other => (world.relationTo ? world.relationTo(other) : relationBetween(world, unit.owner, other));
   for (const o of world.units ?? []) {
-    if (o.owner === unit.owner || !UNIT_TYPES[o.type]?.strength || UNIT_TYPES[o.type]?.civilian || PASSABLE_RELATION(relationTo(o.owner)) || !sameZoc(world, unit, o)) continue;
+    if (o.owner === unit.owner || !fights(o) || PASSABLE_RELATION(relationTo(o.owner)) || !sameZoc(world, unit, o)) continue;
     const i = grid.index(o.q, o.r);
     for (const k of [i, ...grid.neighbors(i).map(({ j }) => j)]) if (k !== undefined) out.add(k);
   }
@@ -2734,7 +2744,7 @@ export function reachableTiles(world, unit, opts = {}) {
     : (unitMoveCost(world, unit, to) ?? 1) + (embarks(from, to) ? FEATURES.river.move ?? 0 : 0));   // ombord: som ett fält
   // en stridande figur får gå in på en annan spelares boning där ingen av dennes enheter står, som sista
   // steg (capture: ta över eller rasera, Gustafs beslut 2026-12-04); andra går inte in på andras boningar
-  const military = !civilian && !!UNIT_TYPES[unit.type]?.strength;
+  const military = civilian ? !!UNIT_TYPES[unit.type].siege && opts.attackAt != null : !!UNIT_TYPES[unit.type]?.strength;   // murbräckan anfaller muren men går inte in
   const relationTo = other => (world.relationTo ? world.relationTo(other) : relationBetween(world, unit.owner, other));
   // ombord (Gustafs beslut 2026-12-16): en egen galär med plats tar en enhet som går ut till den; det tar resten av
   // förflyttningen. Gäller inte andra skepp.
@@ -2760,7 +2770,7 @@ export function reachableTiles(world, unit, opts = {}) {
   const zoneNow = o => !PASSABLE_RELATION(relationTo(o));
   if (rulesAtLeast(world, 8))
     for (const o of world.units)
-      if (o.owner !== unit.owner && UNIT_TYPES[o.type]?.strength && !UNIT_TYPES[o.type]?.civilian && sameZoc(world, unit, o) && (zoneNow(o.owner) || (sameMove && !passTo(o.owner)))) {
+      if (o.owner !== unit.owner && fights(o) && sameZoc(world, unit, o) && (zoneNow(o.owner) || (sameMove && !passTo(o.owner)))) {
         const i = grid.index(o.q, o.r);
         for (const k of [i, ...grid.neighbors(i).map(({ j }) => j)]) if (k !== undefined) (zoc.get(k) ?? zoc.set(k, new Set()).get(k)).add(o.owner);
       }

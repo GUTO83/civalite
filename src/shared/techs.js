@@ -135,7 +135,7 @@ export const TECHS = {
       <path d="M12 7.8l1 2.1 2.3.3-1.7 1.6.4 2.3-2-1.1-2 1.1.4-2.3-1.7-1.6 2.3-.3z" fill="rgba(17,27,38,.85)"/>` },   // fälttecken (Gustafs val 2026-12-22)
   // Belägring (Gustafs önskemål 2026-12-22, regelversion 89): kräver Stenhuggning. Ingen effekt än; kostnad 48: Claudes förslag, som Segling.
   // Symbol: murbräcka (Gustafs val 2026-12-22)
-  siege: { era: "ancient", name: "Belägring", cost: 48, cost95: 120, requires: ["masonry"], fromRules: 89,
+  siege: { era: "ancient", name: "Belägring", cost: 48, cost95: 120, requires: ["masonry"], fromRules: 89,   // ger Murbräckan från regelversion 100 (game.js)
     icon: `<path d="M12 2.500L21.500 9H2.500z" fill="currentColor"/><path d="M5.500 9v9M18.500 9v9" stroke="currentColor" stroke-width="1.700"/><path d="M9 9v4M15 9v4" stroke="currentColor" stroke-width="1"/><path d="M4.500 13.700H21" stroke="currentColor" stroke-width="2.800"/><path d="M5 11.700v4L.8 14.900v-2.400z" fill="currentColor"/><path d="M3.500 18h17" stroke="currentColor" stroke-width="1.800" stroke-linecap="round"/><circle cx="7" cy="20.2" r="2.4" fill="currentColor"/><circle cx="7" cy="20.2" r="0.77" fill="rgba(17,27,38,.85)"/><circle cx="17" cy="20.2" r="2.4" fill="currentColor"/><circle cx="17" cy="20.2" r="0.77" fill="rgba(17,27,38,.85)"/>` },
   // Järnsmide (Gustafs önskemål 2026-12-22, regelversion 80): inträdet i sena antiken – järnåldern, som Bronssmide i tidiga antiken.
   // Går att forska på när man har 80 % av tidiga antiken. Ingen effekt än; kostnad 60: Claudes förslag (mer än bronsålderns dyraste).

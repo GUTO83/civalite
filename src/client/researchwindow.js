@@ -20,7 +20,7 @@ export function unlocksText(tech, rules = 1) {   // rules: spelets regelversion 
   const effect = techEffect(tech, rules);
   const names = [...Object.keys(RESOURCES).filter(r => RESOURCES[r].revealedBy === tech).map(r => RESOURCES[r].name),
     ...(effect ? [effect] : []),
-    ...BUILDABLE.filter(u => buildRequires(u, { rulesVersion: rules }) === tech).map(u => UNIT_TYPES[u].name.toLowerCase()).filter(n => !effect.includes(n)),
+    ...BUILDABLE.filter(u => buildExists(u, { rulesVersion: rules }) && buildRequires(u, { rulesVersion: rules }) === tech).map(u => UNIT_TYPES[u].name.toLowerCase()).filter(n => !effect.includes(n)),
     // byggnader (regelversion 25)
     ...BUILDING_LIST.filter(b => buildExists(b, { rulesVersion: rules }) && buildRequires(b, { rulesVersion: rules }) === tech).map(b => BUILDINGS[b].name.toLowerCase())];
   return names.length ? names.map((n, i) => (i ? n.toLowerCase() : n[0].toUpperCase() + n.slice(1))).join(" och ") : "";

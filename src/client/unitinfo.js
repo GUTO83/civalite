@@ -8,7 +8,8 @@ import { resourceInfo } from "../shared/resources.js";
 export function unitStats(unit, pv) {
   const t = UNIT_TYPES[unit.type] ?? {}, out = [];
   if (maxHp(unit)) out.push(["Hälsa", `${unitHp(unit)} av ${maxHp(unit)}`]);
-  if (t.strength) out.push([isRanged(unit) ? "Styrka i närstrid" : "Styrka", unitStrength(unit, pv)]);
+  if (t.strength && !t.siege) out.push([isRanged(unit) ? "Styrka i närstrid" : "Styrka", unitStrength(unit, pv)]);
+  if (t.siege) out.push(["Styrka mot murar", `${t.siege.strength}, dubbel skada`]);
   if (isRanged(unit)) out.push(["Styrka på håll", unitRangedStrength(unit, pv)], ["Räckvidd", `${t.range} rutor`]);
   out.push(["Förflyttning", `${maxMoves(unit)} per runda`]);
   if ((pv.rulesVersion ?? 1) >= 49) out.push(["Ser", `${UNIT_SIGHT} rutor`]);
@@ -33,6 +34,8 @@ const ABILITIES = {
     "Kan utrustas med kopparvapen (+1 styrka)."],
   archer: () => [`Skjuter på fiender upp till ${UNIT_TYPES.archer.range} rutor bort utan att ta skada själv, om sikten är fri.`,
     "Är svag i närstrid och behöver skydd.", ...LAND_FIGHTER, "Kan utrustas med häst (+1 förflyttning) när du har Beridet bågskytte."],
+  ram: () => ["Anfaller bara murar, från rutan bredvid, och gör dubbel skada på dem.", "En försvarare innanför muren slår tillbaka mot den.",
+    "Kan inte ta över boningar. Det måste en annan enhet göra när muren har fallit.", "Kan inte försvara sig: låt en stridande enhet stå på samma ruta som skydd.", "Kan vila på land, utan försvarsbonus. Får inte plats i en kanot, men kan åka med en galär."],
   galley: rules => ["Går bara på vatten, även ute på havet.", `Bär ${UNIT_TYPES.galley.cargo} landenhet på däck och kan landsätta den.`,
     ...(rules >= 84 ? ["En bågskytt på däck kan skjuta därifrån, och en krigare eller spjutman kan anfalla land bredvid."] : []),
     "Anfaller skepp och andra enheter på vattnet på rutan bredvid.", "Kan vila: läker som en förskansad enhet men får ingen försvarsbonus."],
