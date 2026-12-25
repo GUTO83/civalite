@@ -1,6 +1,6 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-24, main på v0.855, regelversion 97. Pågående spel: WDSP och RMNZ på 97 (RMNZ lyft från 92 i runda 7, Gustaf 2026-12-24), UXAQ kvar på 92 tills Gustaf säger till (2026-12-23); KBDT raderat samma dag. TPQR raderat 2026-12-22 och 2FPR
+Senast: 2026-12-25, main på v0.870, regelversion 100. Pågående spel: WDSP och RMNZ på 97 (RMNZ lyft från 92 i runda 7, Gustaf 2026-12-24), UXAQ kvar på 92 tills Gustaf säger till (2026-12-23); KBDT raderat samma dag. TPQR raderat 2026-12-22 och 2FPR
 2026-12-21 (Gustafs beslut).
 
 ## Börja här (överlämnat 2026-12-24)
@@ -17,12 +17,11 @@ Läs bara det här avsnittet; resten av filen är historik, sök i den (grep) vi
 - Boningens fönster: "varav" med en rad per del i Mat och Produktion, även det andra boningar skickar (`foodSources`, `productionSources`).
 - Lobbyn: egen lista över civilisationer (civpicker.js) och flaggor. RMNZ lyft till regelversion 97.
 
+**Gjort 2026-12-25:** kameran flyter bra på mobilen (Gustaf). v0.870 löpande ljus runt produktionsknappen när inget byggs; inte kommenterat i spelet.
+
 **Nästa steg, erbjudet men obesvarat**
-- v0.856: mjukare kamera på mobilen (prestanda.md): fråga om det flyter på hans telefon.
-- Löpande ljus runt produktionsknappen vid en boning som inget bygger: provbild visad 2026-12-24 (`.citybadge.idle` med `--shine: 255, 140, 50` i samma regler som `.researchbtn.alert`), inte godkänd än.
 - Raden under rubriken på jordgloben följer läget: "1 boning saknar förbindelse" i Sammanknytning, "6 handelsvägar, 1 står still" i Handel (nu alltid andelen utforskat). Erbjudet flera gånger.
 - Gustaf vill ha knappstilen med löpande ljus på alla knappar.
-- Nytt försök av sig självt och en knapp "Försök igen" när ett spel inte går att öppna (ett tappat mobilnät gav ett serverfel 2026-12-24).
 - Lyfta UXAQ från regelversion 92 till 97: bara när han säger till. Räkna först på en kopia (enhetstaket, erorna, kostnaderna), som för RMNZ.
 - Fälten: han såg fyra förslag 2026-12-24 (böljande kullar, högt gräs med skuggad kant, blomsterstråk, böljande äng med blommor och buskar) och lade det åt sidan "så länge". Ta inte upp det
   självmant. Koden är inte sparad i repot: höjden kom från `softNoise` i `addField`, med ljus och skugga efter lutningen som i öknen, platt mot annan mark, floder och byggnader.

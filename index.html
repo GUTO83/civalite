@@ -244,19 +244,21 @@
   button.turnbtn.ready, .researchbtn.alert { position: relative; isolation: isolate; }
   button.turnbtn.ready { --shine: 0, 229, 255; }
   .researchbtn.alert { --shine: 86, 170, 255; }
-  .researchbtn .alertdot { z-index: 1; }   /* ovanpå ljuset */
+  /* och runt produktionsknappen vid en boning som inget bygger (Gustafs val efter provbild 2026-12-25) */
+  .citybadge.idle { isolation: isolate; --shine: 255, 140, 50; }
+  .researchbtn .alertdot, .citybadge .alertdot { z-index: 1; }   /* ovanpå ljuset */
   .turnalert { --shine: 255, 62, 48; --ink2: #ff7a6e; }
   .turnmoves { --shine: 255, 190, 60; --ink2: #ffd67c; }
   .turnalert[hidden], .turnmoves[hidden] { display: none; }
   .turnalert svg, .turnmoves svg { width: 27px; height: 27px; filter: drop-shadow(0 0 3px rgba(var(--shine), .8)); }
-  :is(.turnalert, .turnmoves, button.turnbtn.ready, .researchbtn.alert)::before, :is(.turnalert, .turnmoves, button.turnbtn.ready, .researchbtn.alert)::after { content: ""; position: absolute; border-radius: 50%; animation: shinerun 2.4s linear infinite; pointer-events: none;
+  :is(.turnalert, .turnmoves, button.turnbtn.ready, .researchbtn.alert, .citybadge.idle)::before, :is(.turnalert, .turnmoves, button.turnbtn.ready, .researchbtn.alert, .citybadge.idle)::after { content: ""; position: absolute; border-radius: 50%; animation: shinerun 2.4s linear infinite; pointer-events: none;
     background: conic-gradient(rgba(var(--shine), 0) 0 52%, rgba(var(--shine), .75) 76%, rgb(var(--shine)) 85%, #fff 94%, #fff 97%, rgba(var(--shine), 0) 99.5%); }
-  :is(.turnalert, .turnmoves, button.turnbtn.ready, .researchbtn.alert)::before { z-index: -1; inset: -16px; filter: blur(3px);   /* skenet: tonar ut mjukt utåt */
+  :is(.turnalert, .turnmoves, button.turnbtn.ready, .researchbtn.alert, .citybadge.idle)::before { z-index: -1; inset: -16px; filter: blur(3px);   /* skenet: tonar ut mjukt utåt */
     -webkit-mask: radial-gradient(farthest-side, transparent 49%, #000 57%, rgba(0, 0, 0, .45) 72%, transparent 97%); mask: radial-gradient(farthest-side, transparent 49%, #000 57%, rgba(0, 0, 0, .45) 72%, transparent 97%); }
-  :is(.turnalert, .turnmoves, button.turnbtn.ready, .researchbtn.alert)::after { inset: 0;   /* ljuspunkten på ringen */
+  :is(.turnalert, .turnmoves, button.turnbtn.ready, .researchbtn.alert, .citybadge.idle)::after { inset: 0;   /* ljuspunkten på ringen */
     -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3.5px), #000 calc(100% - 3px)); mask: radial-gradient(farthest-side, transparent calc(100% - 3.5px), #000 calc(100% - 3px)); }
   @keyframes shinerun { to { transform: rotate(360deg); } }
-  @media (prefers-reduced-motion: reduce) { :is(.turnalert, .turnmoves, button.turnbtn.ready, .researchbtn.alert)::before, :is(.turnalert, .turnmoves, button.turnbtn.ready, .researchbtn.alert)::after { animation: none; background: rgba(var(--shine), .8); } }
+  @media (prefers-reduced-motion: reduce) { :is(.turnalert, .turnmoves, button.turnbtn.ready, .researchbtn.alert, .citybadge.idle)::before, :is(.turnalert, .turnmoves, button.turnbtn.ready, .researchbtn.alert, .citybadge.idle)::after { animation: none; background: rgba(var(--shine), .8); } }
   .turnalertlist { position: absolute; top: calc(100% + 8px); right: 0; width: 240px; display: grid; gap: 4px; padding: 8px; border-radius: 12px;
     background: rgba(17, 27, 38, .95); border: 1px solid var(--line); box-shadow: 0 10px 28px rgba(0, 0, 0, .35); }
   .turnalertlist[hidden] { display: none; }
@@ -811,7 +813,7 @@
 </script>
 </head>
 <body>
-<div class="version" id="version">v0.869</div>
+<div class="version" id="version">v0.870</div>
 <section id="start" class="sea">
   <div class="start-inner">
     <img class="art" src="logga.webp" width="1320" height="1200" alt="Civalites logga: ett gyllene evighetstecken framför ett jordklot med skog, berg, städer, en kogg och en rymdfärja">
