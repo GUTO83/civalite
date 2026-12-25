@@ -129,6 +129,10 @@ console.log({ games, learned, bad, leaks });
 {
   const all = Object.keys(TECHS).filter(t => t !== "horsearchery"), without = all.filter(t => t !== "archery");
   const can = (known, rules) => availableTechs(known, rules).includes("horsearchery");
+  // regelversion 103 (Gustafs beslut 2026-12-25): Beridet bågskytte kräver också Mönstring, och Pakter kräver Skrift
+  const lacks = (t, r, rules) => availableTechs(Object.keys(TECHS).filter(x => x !== t && x !== r), rules).includes(t);
+  if (!lacks("horsearchery", "muster", 102) || lacks("horsearchery", "muster", 103) || !lacks("horsearchery", null, 103)) { bad++; console.log("fel krav på Mönstring"); }
+  if (!lacks("pacts", "writing", 102) || lacks("pacts", "writing", 103) || !lacks("pacts", null, 103)) { bad++; console.log("fel krav på Skrift"); }
   if (!can(without, 54) || can(without, 55) || !can(all, 55) || can(all.filter(t => t !== "horseriding"), 55)) { bad++; console.log("fel krav för Beridet bågskytte"); }
   if (bad) process.exit(1);
 }

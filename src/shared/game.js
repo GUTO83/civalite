@@ -215,7 +215,9 @@ import { GAME_TEMPOS } from "./players.js";
 //      2026-12-25; version 100: bara +50 % försvar)
 //  102: ny teknologi Skrift i tidiga antiken, som ger byggnaden Bibliotek: +2 forskning per runda (BUILDINGS.library; Gustafs beslut 2026-12-25).
 //      Skrift räknas i erans 80 % (version 101: ingen Skrift)
-export const RULES_VERSION = 102;
+//  103: Beridet bågskytte kräver också Mönstring, och Pakter kräver Skrift (requires103 i techs.js; Gustafs beslut 2026-12-25; version 102:
+//      Hästridning och Pilbåge, och för Pakter bara Bronssmide)
+export const RULES_VERSION = 103;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const UNIT_SIGHT = 2;   // pjäser från regelversion 49 (Gustafs beslut 2026-12-18); boningar ser fortfarande SIGHT

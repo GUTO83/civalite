@@ -14,6 +14,7 @@
 //   requires25  kraven i spel med regelversion 25 eller senare, om de skiljer sig (techRequires)
 //   requires55  samma för regelversion 55 eller senare
 //   requires91  samma för regelversion 91 eller senare
+//   requires103 samma för regelversion 103 eller senare
 //   available false = finns men går inte att forska på än (kommer senare)
 //   fromRules   går bara att forska på i spel med minst den regelversionen (RULES_VERSION i game.js)
 //   effect    vad teknologin låter spelaren göra, utöver resurser (visas i forskningsfönstret)
@@ -61,7 +62,7 @@ export const TECHS = {
     icon: HORSE_ICON },   // hästhuvud
   horseriding: { era: "stone", name: "Hästridning", cost: 28, cost95: 60, requires: ["horsetaming"], effect: "häst till krigare (+1 förflyttning)",
     icon: HORSE_ICON },
-  horsearchery: { era: "ancient", name: "Beridet bågskytte", cost: 36, cost25: 44, cost95: 110, requires: ["horseriding"], requires55: ["horseriding", "archery"], effect: "häst till bågskyttar (+1 förflyttning)",
+  horsearchery: { era: "ancient", name: "Beridet bågskytte", cost: 36, cost25: 44, cost95: 110, requires: ["horseriding"], requires55: ["horseriding", "archery"], requires103: ["horseriding", "archery", "muster"], effect: "häst till bågskyttar (+1 förflyttning)",
     icon: HORSE_ICON },
   // gömd 2026-12-04 tills fisk kunde utvinnas; tillbaka 2026-12-09 (Gustafs önskemål)
   // Tidiga redskap (Gustafs beslut 2026-12-14, regelversion 25): teknologin man har från start; ger Redskapsbod.
@@ -123,7 +124,7 @@ export const TECHS = {
   // Pakter (Gustafs önskemål 2026-12-22, regelversion 80): från regelversion 98 krävs den för allianser och gemensamt krig (PACTS_RULES i
   // game.js, Gustafs beslut 2026-12-24); förut ingen effekt. Kräver bara Bronssmide (ERA_GATE).
   // Kostnad 40: Claudes förslag, som Stenhuggning.
-  pacts: { era: "ancient", name: "Pakter", cost: 40, cost95: 90, requires: [], fromRules: 80, effect: "allianser och krig tillsammans med en annan spelare", effectRules: 98,
+  pacts: { era: "ancient", name: "Pakter", cost: 40, cost95: 90, requires: [], requires103: ["writing"], fromRules: 80, effect: "allianser och krig tillsammans med en annan spelare", effectRules: 98,
     icon: `<g fill="currentColor"><path d="M1.5 7l4.2-1.6 1.6 8L3 15z"/><path d="M22.5 7l-4.2-1.6-1.6 8L21 15z"/>
       <path d="M7 7.2l4-1.2 6 1.2.2 6-5.2 5.3c-.8.8-1.8.6-2.4-.1l-3.4-4.6z"/></g>
       <path d="M12.2 7.2L8.8 10.6c.9 1.3 2.5 1 3.4 0l1-.9 4 4M12 18.2l-2-2.2M14 16.2l-2.2-2.4" fill="none" stroke="rgba(17,27,38,.85)" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>` },   // handslag (Gustafs val 2026-12-22)
@@ -196,8 +197,9 @@ export const techCost = (t, rules = 1) => (rules >= 95 && TECHS[t]?.cost95) || (
 export const ERA_GATE = { ancient: "bronzeworking", iron: "ironworking", medieval: "chivalry", renaissance: "gunpowder" };
 export const ERA_GATE_RULES = 36;
 export const techRequires = (t, rules = 1) => {
-  // Beridet bågskytte kräver också Pilbåge från version 55 (Gustafs beslut 2026-12-19)
-  const own = (rules >= 91 && TECHS[t]?.requires91) || (rules >= 55 && TECHS[t]?.requires55) || (rules >= 25 && TECHS[t]?.requires25) || TECHS[t]?.requires || [];
+  // Beridet bågskytte kräver också Pilbåge från version 55 (Gustafs beslut 2026-12-19) och Mönstring från version 103; Pakter kräver då
+  // Skrift (Gustafs beslut 2026-12-25)
+  const own = (rules >= 103 && TECHS[t]?.requires103) || (rules >= 91 && TECHS[t]?.requires91) || (rules >= 55 && TECHS[t]?.requires55) || (rules >= 25 && TECHS[t]?.requires25) || TECHS[t]?.requires || [];
   const gate = rules >= ERA_GATE_RULES ? ERA_GATE[TECHS[t]?.era] : null;
   return gate && gate !== t && !own.includes(gate) ? [...own, gate] : own;
 };

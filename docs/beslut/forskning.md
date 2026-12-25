@@ -155,3 +155,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   Beridet bågskytte 44 → 110, Segling 48 → 110, Belägring 48 → 120. De dolda erorna (60–110) måste höjas innan de visas igen.
 - Gustafs beslut 2026-12-25 (v0.874, regelversion 102): ny teknologi Skrift (`writing`) i tidiga antiken, som ger byggnaden Bibliotek (boningar.md). Kräver bara Bronssmide,
   kostar 90 som Pakter och Mönstring. Symbol: fjäderpenna (hans val). Tidiga antiken har nu åtta teknologier. Äldre spel har ingen Skrift.
+- Gustafs beslut 2026-12-25 (v0.879, regelversion 103): Beridet bågskytte kräver också Mönstring (utöver Hästridning, Pilbåge och Bronssmide), och Pakter kräver
+  Skrift (`requires103`). Version 102: utan dem. Den som redan har teknologin behåller den. Claudes val: datorspelaren forskar på Skrift före Pakter.

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { TECHS, ERAS, techRequires } from "../src/shared/techs.js";
 import { RULES_VERSION } from "../src/shared/game.js";
 import { placeRows, crossings } from "../src/client/techlayout.js";
-for (const rules of [1, 24, 25, 36, 54, RULES_VERSION]) {
+for (const rules of [1, 24, 25, 36, 54, 102, RULES_VERSION]) {
   const list = Object.keys(TECHS).filter(t => TECHS[t].available !== false && (TECHS[t].fromRules ?? 1) <= rules), depth = {};
   const same = (a, b) => TECHS[a].era === TECHS[b].era;
   const d = t => depth[t] ??= Math.max(0, ...techRequires(t, rules).filter(r => same(r, t)).map(r => d(r) + 1));

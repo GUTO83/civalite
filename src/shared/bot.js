@@ -18,7 +18,7 @@ import { resourceInfo } from "./resources.js";
 
 // I den här ordningen forskar den; det som inte står här tas sist, det billigaste först
 const RESEARCH = ["woodworking", "roadbuilding", "hunting", "agriculture", "archery", "husbandry", "bridgebuilding", "fishing", "horsetaming", "flintknapping",
-  "horseriding", "bronzeworking", "masonry", "muster", "pacts"];
+  "horseriding", "bronzeworking", "masonry", "muster", "writing", "pacts"];
 const MAX_CITIES = 6;
 const ROUNDS_PER_CITY = 25;   // så ofta vill den ha en boning till, utöver de två första
 const EXTRACT_REACH = 6;      // så långt går arbetaren för en resurs
