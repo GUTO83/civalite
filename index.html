@@ -367,6 +367,13 @@
   .dial span { position: absolute; top: 0; left: 0; right: 0; text-align: center; line-height: 18px; }
   .dial input { position: absolute; left: 50%; top: calc(50% + 10px); width: 122px; height: 32px; margin: 0;
     transform: translate(-50%, -50%) rotate(-90deg); accent-color: var(--gold); pointer-events: none; }
+  /* mobilen på höjden: kortare reglage, strax under reglaget för mat/produktion, så att de går fria från inforutan (Gustafs önskemål 2026-12-26) */
+  @media (pointer: coarse) and (max-width: 600px) and (min-height: 501px) {
+    #gameView .camdials:not([hidden]) { top: calc(118px + env(safe-area-inset-top)); transform: none; left: 19px; gap: 4px; padding: 0; margin-top: 0; }
+    #gameView:has(.fsbtn:not([hidden])) .camdials:not([hidden]) { top: calc(162px + env(safe-area-inset-top)); }
+    .dial { height: 108px; font-size: 14px; }
+    .dial input { width: 86px; }
+  }
   /* mörkblå timglasknapp med vitt timglas (Gustafs önskemål 2026-12-06; förut guld, en stund grå) */
   .turnbtn { width: 70px; height: 70px; display: grid; place-items: center; padding: 0; border-radius: 50%; background: #1f3f6e; color: #fff;
     box-shadow: 0 4px 0 #11233d, 0 10px 20px rgba(6, 28, 46, .35); transition: transform .08s, box-shadow .08s; }
@@ -742,8 +749,13 @@
     line-height: 1.25; justify-self: stretch; }
   .settings .cw-body button:not(.primary) { background: rgba(255, 255, 255, .06); color: #fff; border: 1px solid rgba(241, 193, 91, .6); }
   .settings .cw-body button:disabled { opacity: .75; }
-  .claimrow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
-  .claimrow .act > button, .claimrow > button { min-height: 40px; padding: 4px 34px 4px 14px; font-size: 15px; }
+  /* resursen enheten håller, med en liten Återkalla på samma rad (Gustafs önskemål 2026-12-26) */
+  .claimrow { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
+  .claimrow > span:first-child { flex: 0 1 auto; min-width: 0; line-height: 1.25; }
+  .unitpanel .claimrow .act { margin: 0; flex: none; }
+  .unitpanel .claimrow .act button.mini { min-height: 34px; padding: 0 12px; border-radius: 9px; font-size: 13.5px; position: relative;
+    touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  .unitpanel .claimrow .act button.mini::after { content: ""; position: absolute; inset: -6px -8px; }   /* större yta att träffa */
   /* teknologiträdet i forskningsfönstret (Gustafs önskemål 2026-12-13) */
   .cw-box.tt-box { width: min(980px, 100%); }
   .tt-wrap { touch-action: pan-x pan-y; }
@@ -886,7 +898,7 @@
 </script>
 </head>
 <body>
-<div class="version" id="version">v0.931</div>
+<div class="version" id="version">v0.932</div>
 <section id="start" class="sea">
   <div class="start-inner">
     <img class="art" src="logga.webp" width="1320" height="1200" alt="Civalites logga: ett gyllene evighetstecken framför ett jordklot med skog, berg, städer, en kogg och en rymdfärja">

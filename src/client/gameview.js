@@ -1478,6 +1478,9 @@ function drawHud() {
   if (isSettler(unit) && myTurn() && acts) kids.push(...foundCityControls(unit));
   if (isWorker(unit)) kids.push(...workerControls(unit));
   kids.push(...(onlyRests(unit) ? restControls(unit) : fortifyControls(unit)));
+  // förskansad eller vilande: på samma rad som var enheten står, så att rutan blir lägre (Gustafs önskemål 2026-12-26)
+  const status = kids.findIndex(k => k.classList?.contains("statusline")), stands = kids.find(k => k.classList?.contains("standsline"));
+  if (status >= 0 && stands) stands.append(" · ", ...kids.splice(status, 1)[0].childNodes);
   if (fights(unit)) kids.push(...equipControls(unit));
   if (fights(unit)) kids.push(...pillageControls(unit));
   kids.push(...destroyControls(unit));
@@ -1505,12 +1508,12 @@ function claimControls(unit) {
     const row = document.createElement("div");
     row.className = "claimrow";
     if (c.v.revoked || c.v.lost != null) {
-      row.textContent = `${label} håller 1 ${res} från ${home.name} – ${c.v.revoked ? "återkallad" : "saknar resurs"}, ${c.gone} om ${c.v.lost} ${c.v.lost === 1 ? "runda" : "rundor"}.`;
+      row.textContent = `${label} håller 1 ${res} – ${c.v.revoked ? "återkallad" : "saknar resurs"}, ${c.gone} om ${c.v.lost} ${c.v.lost === 1 ? "runda" : "rundor"}.`;
       return [row];
     }
-    row.append(Object.assign(document.createElement("span"), { textContent: `${label} håller 1 ${res} från ${home.name}. ` }));
+    row.append(Object.assign(document.createElement("span"), { textContent: `${label} håller 1 ${res}` }));
     if (myTurn()) {
-      const b = Object.assign(document.createElement("button"), { type: "button", className: "secondary", textContent: "Återkalla" });
+      const b = Object.assign(document.createElement("button"), { type: "button", className: "secondary mini", textContent: "Återkalla" });
       const why = `Resursen i ${home.name} blir ledig om 3 rundor; då ${c.gone} ${c.kind === "unit" ? theUnit(unit) : "utrustningen"}.`;
       b.title = why;
       b.addEventListener("click", () => {
@@ -1597,6 +1600,7 @@ function withInfo(btn, text) {
     text = body;
   }
   if (btn.classList.contains("sym")) { wrap.classList.add("symact"); wrap.append(btn); holdForInfo(wrap, btn, text); return wrap; }
+  if (btn.classList.contains("mini")) { wrap.append(btn); holdForInfo(wrap, btn, text); return wrap; }   // liten knapp på en textrad: håll inne för förklaringen
   wrap.append(btn, infoDot(text));
   return wrap;
 }
@@ -1705,8 +1709,8 @@ addEventListener("keydown", e => { if (e.key === "Escape" && pendingAttack) canc
 function fortifyControls(unit) {
   const span = (text, cls = "") => Object.assign(document.createElement("span"), { textContent: text, className: cls });
   const pct = Math.round(FORTIFY_BONUS * 100);
-  if (unit.fortify === "done") { panelHints.push(`Går eller anfaller ${theUnit(unit)} bryts förskansningen.`); return [span(`Förskansad: +${pct} % i försvar.`)]; }
-  if (unit.fortify === "pending") return [span(`Förskansar sig – klar när din nästa tur börjar. Anfalls ${theUnit(unit)} innan dess avbryts det.`)];
+  if (unit.fortify === "done") { panelHints.push(`Går eller anfaller ${theUnit(unit)} bryts förskansningen.`); return [span(`Förskansad +${pct} % försvar`, "statusline")]; }
+  if (unit.fortify === "pending") { panelHints.push(`Förskansningen är klar när din nästa tur börjar. Anfalls ${theUnit(unit)} innan dess avbryts den.`); return [span("Förskansar sig", "statusline")]; }
   if (!myTurn() || fortifyProblem(unit, shown.data.view)) return [];   // extrasteget kvar räcker (canAct)
   const btn = symBtn("forskansa", "Förskansa");
   btn.addEventListener("click", () => {
@@ -1721,7 +1725,7 @@ function fortifyControls(unit) {
 }
 // Vila: arbetare, bosättare och sjöenheter (Gustafs önskemål 2026-12-23); som förskansning men utan försvarsbonus
 function restControls(unit) {
-  if (unit.fortify) { panelHints.push(`Vilan bryts när ${theUnit(unit)} går eller gör något annat.`); return [Object.assign(document.createElement("span"), { textContent: "Vilar" })]; }
+  if (unit.fortify) { panelHints.push(`Vilan bryts när ${theUnit(unit)} går eller gör något annat.`); return [Object.assign(document.createElement("span"), { className: "statusline", textContent: "Vilar" })]; }
   if (!myTurn() || fortifyProblem(unit, shown.data.view)) return [];
   const btn = symBtn("vila", "Vila");
   btn.addEventListener("click", () => {
@@ -2638,11 +2642,11 @@ function showTileInfo(panel, i) {
     const row = document.createElement("div");
     row.className = "claimrow";
     if (held.revoked || held.lost != null) {
-      row.textContent = `${label} håller 1 ${stone ? "sten" : "trä"} från ${home.name} – ${held.revoked ? "återkallad" : "saknar resurs"}, ${gone} om ${held.lost} ${held.lost === 1 ? "runda" : "rundor"}.`;
+      row.textContent = `${label} håller 1 ${stone ? "sten" : "trä"} – ${held.revoked ? "återkallad" : "saknar resurs"}, ${gone} om ${held.lost} ${held.lost === 1 ? "runda" : "rundor"}.`;
     } else {
-      row.append(Object.assign(document.createElement("span"), { textContent: `${label} håller 1 ${stone ? "sten" : "trä"} från ${home.name}. ` }));
+      row.append(Object.assign(document.createElement("span"), { textContent: `${label} håller 1 ${stone ? "sten" : "trä"}` }));
       if (myTurn()) {
-        const b = Object.assign(document.createElement("button"), { type: "button", className: "secondary", textContent: "Återkalla" });
+        const b = Object.assign(document.createElement("button"), { type: "button", className: "secondary mini", textContent: "Återkalla" });
         b.title = `${stone ? "Stenen" : "Trät"} blir ledig${stone ? "" : "t"} om 3 rundor; då ${gone} ${label.toLowerCase()}.`;
         b.addEventListener("click", () => {
           if (!actions || replaying || walking) return;
