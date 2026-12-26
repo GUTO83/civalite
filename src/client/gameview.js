@@ -576,6 +576,7 @@ export function showGame(data, { keepCamera = false } = {}) {
     + JSON.stringify(pv.map.roads ?? {}) + Object.entries(pv.map.harbors ?? {}).map(([k, h]) => `${k}:${h.pick ? "?" : h.shore ?? ""}`).join(",") + cityTiles.join(",")
     + "p" + Object.keys(pv.map.pillaged ?? {}).join(",")   // förstörda utvinningar ritas som utbrända byggnader
     + "f" + Object.keys(pv.map.forts ?? {}).join(",")   // vägen går genom fästningens port
+    + "l" + Object.keys(pv.map.lanes ?? {}).join(",")   // vägen går fram till sjövägens brygga
     + "w" + Object.entries(pv.map.wrecks ?? {}).filter(([, w]) => w.bridge || w.harbor != null).map(([k, w]) => `${k}${w.bridge ?? ""}${w.harbor ?? ""}`).join(",")   // förstörda broar och hamnar
     + Object.entries(pv.map.bridges ?? {}).filter(([, b]) => b?.kind === "stone").map(([k]) => k).join(",");   // stenbroar ritas i stenfärg
   if (!shown || shown.exploredKey !== exploredKey || shown.code !== game.code) {
@@ -885,7 +886,8 @@ function roadGates(i) {
   if (!roads[i] && !isCity) return [];
   // en väg på rutan hamnens brygga går ut från fortsätter fram till bryggan (Gustafs önskemål 2026-12-17)
   const toHarbor = j => roads[i] && harbors[j] && !harbors[j].pick && harborShore(pv.map, j) === i;
-  return shown.grid.neighbors(i).filter(({ j }) => j !== undefined && (roads[j] || (!isCity && cityTiles.has(j)) || toHarbor(j))).map(({ d }) => {
+  const toLane = j => roads[i] && lanesOf(pv)[j] && !harbors[j];   // och till bryggan vid en sjöväg
+  return shown.grid.neighbors(i).filter(({ j }) => j !== undefined && (roads[j] || (!isCity && cityTiles.has(j)) || toHarbor(j) || toLane(j))).map(({ d }) => {
     const [dq, dr] = HEX_DIRS[d], a = Math.atan2(1.5 * dr, Math.sqrt(3) * (dq + dr / 2)) * 180 / Math.PI;
     return ((Math.round((a - 120) / 60) % 6) + 6) % 6;
   });

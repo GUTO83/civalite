@@ -404,7 +404,7 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
     if (t[0] < -1e-6 || (Math.abs(t[0]) <= 1e-6 && t[1] < 0)) t = [-t[0], -t[1]];   // samma riktning i världen från båda håll
     if ((map.rivers?.[i] ?? []).includes(d)) return { p: [ex + t[0] * 0.22, ez + t[1] * 0.22], out };
     const mirrored = grid.neighbors(j).some(n => n.j === i && DIRS[n.d][0] === -DIRS[d][0] && DIRS[n.d][1] === -DIRS[d][1]);
-    if (!mirrored || [i, j].some(k => cityTiles.has(k) || map.forts?.[k] || map.harbors?.[k])) return { p: [ex, ez], out };
+    if (!mirrored || [i, j].some(k => cityTiles.has(k) || map.forts?.[k] || map.harbors?.[k] || map.lanes?.[k])) return { p: [ex, ez], out };
     const rnd = roadRng(Math.min(i, j), Math.max(i, j)), off = (rnd() - 0.5) * 0.24, a = (rnd() - 0.5) * 0.45;
     const co = Math.cos(a), si = Math.sin(a);
     return { p: [ex + t[0] * off, ez + t[1] * off], out: [out[0] * co - out[1] * si, out[0] * si + out[1] * co] };
@@ -1073,7 +1073,8 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
     const harborFrom = j => (!map.harbors?.[j] && map.wrecks?.[j]?.harbor != null ? map.wrecks[j].harbor : map.harbors?.[j] && !map.harbors[j].pick ? map.harbors[j].shore ?? grid.neighbors(j).find(({ j: k }) => k !== undefined && !isSea(map.terrain[k]))?.j : undefined);
     if (roadHere || cityTiles.has(i)) {
       const toward = grid.neighbors(i).filter(({ j }) => j !== undefined && isShown(j)
-        && (roadHere ? roadAt(j) || cityTiles.has(j) || harborFrom(j) === i : roadAt(j))).map(({ d, j }) => roadEdge(i, d, j));
+        // även fram till bryggan vid en sjöväg intill (Gustafs önskemål 2026-12-26)
+        && (roadHere ? roadAt(j) || cityTiles.has(j) || harborFrom(j) === i || (!!map.lanes?.[j] && !map.harbors?.[j]) : roadAt(j))).map(({ d, j }) => roadEdge(i, d, j));
       const rnd = roadRng(i, i);   // egen slump, så att träd och stenar står kvar när vägen byggs
       const lines = riverLines.get(i);
       const line = (a, b, n) => Array.from({ length: n + 1 }, (_, s) => [a[0] + (b[0] - a[0]) * s / n, a[1] + (b[1] - a[1]) * s / n]);
