@@ -14,7 +14,8 @@
 //  115: en skillnad i styrka märks tydligare i skadan (DAMAGE_POWER i combat.js; Gustafs beslut 2026-12-26)
 //  116: det som kräver en teknologi från tidiga antiken är dyrare (costWas i units.js och buildings.js),
 //      och skott räknas som före 115 (expectedDamage; Gustafs beslut 2026-12-26)
-export const RULES_VERSION = 116;
+//  117: en boning håller en enhet färre, men aldrig under 3 (maxUnits i cities.js; Gustafs beslut 2026-12-26)
+export const RULES_VERSION = 117;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const UNIT_SIGHT = 2;   // pjäser (Gustafs beslut 2026-12-18); boningar ser fortfarande SIGHT

@@ -213,7 +213,7 @@ function wishes(view, seat, city) {
   if (cities.length < wanted && !loose && (roads || cities.length < 2) && !units.some(isSettler) && !making("settler")
     && bestSite(view, seat, { type: "settler", owner: seat, q: city.q, r: city.r })) out.push("settler");
   for (const b of ["granary", "barracks"]) if (!has(b) && !(b === "barracks" && !unitRoomProblem(view, city))) out.push(b);
-  if (soldiers.length + coming < cities.length * 2 + 1 && cityUnits(view.units, city).length < maxUnits(city) - 1) out.push(...soldier);
+  if (soldiers.length + coming < cities.length * 2 + 1 && cityUnits(view.units, city).length < maxUnits(city, view) - 1) out.push(...soldier);
   out.push(...(citySize(city) < 4 ? ["gatherFood", "elderThinks"] : ["elderThinks", "gatherFood"]));
   return out;
 }

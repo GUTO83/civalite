@@ -234,4 +234,5 @@ kan vara borttagna ur koden.
   115: en skillnad i styrka märks tydligare i skadan: 3 × förhållandet^0,75 i stället för roten (DAMAGE_POWER i combat.js; Gustafs beslut 2026-12-26)
   116: dyrare tidig antik: spjutman 30 (24), galär, murbräcka, ringmur, barack och bibliotek 60 (40), costWas i units.js och buildings.js; skott räknas
       med roten som före 115 (expectedDamage; Gustafs beslut 2026-12-26)
+  117: en boning håller en enhet färre, men aldrig under 3: 3, 3, 3, 3, 4, 4, 5 (maxUnits i cities.js; Gustafs beslut 2026-12-26; version 116: 3, 3, 4, 4, 5, 5, 6)
 ```

@@ -115,7 +115,7 @@ function feedRound({ state, next, log }, c, surplus) {
   if (shrank) {
     // Gustafs beslut 2026-12-23: har den krympta boningen fler enheter än taket försvinner en slumpad.
     // Ett skepp med last lottas inte (Claudes val: annars blir lasten kvar ute på vattnet)
-    const pool = homed.length > maxUnits(fed) ? homed.filter(u => !next.units.some(x => x.aboard === u.id)) : [];
+    const pool = homed.length > maxUnits(fed, state) ? homed.filter(u => !next.units.some(x => x.aboard === u.id)) : [];
     const lost = pool.length ? pool[(((state.turn ?? 0) * 7919 + c.id * 104729 + (state.decoSalt ?? 0)) >>> 0) % pool.length] : null;
     if (lost) next.units = next.units.filter(u => u.id !== lost.id);
     log.starved.push({ cityId: c.id, name: c.name, shrank: true, ...(lost ? { unitType: unitKind(lost, state) } : {}) });

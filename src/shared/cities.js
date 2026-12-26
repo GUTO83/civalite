@@ -131,11 +131,16 @@ export function feedCity(city, surplus, world = null) {
 // Gustafs beslut 2026-12-23: högsta antal enheter efter boningens storlek: 3 vid storlek 1, sedan en till vid 3, 5, 7 …
 // och byggnaderna som ger plats för fler (Barack)
 export const buildingUnits = city => (city?.buildings ?? []).reduce((sum, b) => sum + (BUILDINGS[b]?.units ?? 0), 0);
-export const maxUnits = city => 3 + Math.floor((citySize(city) - 1) / 2) + buildingUnits(city);
+// Regelversion 117 (Gustafs beslut 2026-12-26): en färre, men aldrig under 3 (startkrigarna fyller annars den första boningen): 3, 3, 3, 3, 4, 4, 5.
+// world: spelet eller vyn; utan den gäller de nuvarande reglerna
+export const maxUnits = (city, world = null) => {
+  const step = Math.floor((citySize(city) - 1) / 2);
+  return (!world || rulesAtLeast(world, 117) ? Math.max(3, 2 + step) : 3 + step) + buildingUnits(city);
+};
 export const cityUnits = (units, city) => (units ?? []).filter(u => u.home === city.id && u.owner === city.owner);
 // Varför boningen inte kan få en enhet till, eller null. world: spelet eller ägarens vy (units)
 export function unitRoomProblem(world, city) {
-  const n = cityUnits(world.units, city).length, max = maxUnits(city);
+  const n = cityUnits(world.units, city).length, max = maxUnits(city, world);
   return n >= max ? `${city.name} håller redan ${n} av högst ${max} enheter` : null;
 }
 // Står det pågående bygget av en enhet still för att boningen är full?

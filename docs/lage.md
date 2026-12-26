@@ -1,6 +1,6 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-26, main på v0.952, regelversion 116. Pågående spel: UXAQ, RMNZ och WR75, alla på 116 (V2PP och PH52 är lobbyer). WDSP raderat 2026-12-26 (Gustafs beslut); det som står om WDSP nedan är historik. Förut till 111 (Gustaf 2026-12-25; inget av dem hade hamnar, så inget ändrades). Tidigare: WDSP på 107 (lyft från 97 i runda 46, senast från 103 i runda 57, Gustaf 2026-12-25), RMNZ på 107 (lyft från 97 i runda 7) och UXAQ på 107 (lyft från 92 i runda 59, båda Gustaf 2026-12-25); KBDT raderat samma dag. TPQR raderat 2026-12-22 och 2FPR
+Senast: 2026-12-26, main på v0.953, regelversion 117. Pågående spel: UXAQ, RMNZ och WR75, alla på 117 (V2PP och PH52 är lobbyer). WDSP raderat 2026-12-26 (Gustafs beslut); det som står om WDSP nedan är historik. Förut till 111 (Gustaf 2026-12-25; inget av dem hade hamnar, så inget ändrades). Tidigare: WDSP på 107 (lyft från 97 i runda 46, senast från 103 i runda 57, Gustaf 2026-12-25), RMNZ på 107 (lyft från 97 i runda 7) och UXAQ på 107 (lyft från 92 i runda 59, båda Gustaf 2026-12-25); KBDT raderat samma dag. TPQR raderat 2026-12-22 och 2FPR
 2026-12-21 (Gustafs beslut).
 
 ## Börja här (överlämnat 2026-12-26)
@@ -17,7 +17,8 @@ Läs bara det här avsnittet; resten av filen är historik, sök i den (grep) vi
 - v0.948: vägar går fram till bryggan vid en sjöväg intill (grafik.md, godkänt efter provbild).
 - v0.950: smalare och krokigare sjöväg (grafik.md, sist). Båtarnas gång längs den är kontrollerad med räkning, inte sedd på skärm.
 - v0.951: en skillnad i styrka märks tydligare i skadan (regelversion 115, strid.md, sist). Alla spel lyfta från 114.
-- v0.952: dyrare tidig antik (boningar.md) och skotten som före 115 (strid.md), regelversion 116. Alla spel lyfta. **Obesvarat:** hur taket för enheter ska sänkas utan att starten låser sig (boningar.md, sist).
+- v0.952: dyrare tidig antik (boningar.md) och skotten som före 115 (strid.md), regelversion 116. Alla spel lyfta.
+- v0.953: en enhet färre per boning, aldrig under 3 (regelversion 117, boningar.md, sist). Alla spel lyfta; Hedeby och Ulundi i UXAQ har en enhet över taket. **Fråga hur priserna, taket och striderna känns.**
 - Gustaf bad om förslag på en snyggare diplomativy, såg provbilden (relationen under namnet, linje "Fientligt" mellan knapparna) och sa "skippa det": ta inte upp det.
 
 **Chatten före den** (v0.924–0.941, 2026-12-26). Detaljer sist i granssnitt.md, grafik.md, enheter.md och forskning.md.

@@ -1,10 +1,14 @@
-// (Gustafs beslut 2026-12-23) Enheter kostar ingen mat, men en boning håller ett högsta antal enheter efter storlek
+// (Gustafs beslut 2026-12-23) Enheter kostar ingen mat, men en boning håller ett högsta antal enheter efter storlek.
+// Allt provas i båda versionerna: 116, och 117 med en enhet färre men aldrig under 3 (Gustafs beslut 2026-12-26)
 import { createGame, foundCity, endTurn, setCityBuild, maxUnits, cityUnits, unitRoomProblem, transferProblem, buildWaitsForRoom, replayFor, playerView } from "../src/shared/game.js";
 import { gridOf } from "../src/shared/grid.js";
 let checks = 0, bad = 0;
 const ok = (c, m) => { checks++; if (!c) { bad++; console.log("fel:", m); } };
-[3, 3, 4, 4, 5, 5, 6].forEach((n, k) => ok(maxUnits({ size: k + 1 }) === n, `storlek ${k + 1}`));
-const base = createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 5150 });
+ok(maxUnits({ size: 7 }) === 5, "utan värld: de nuvarande reglerna");
+for (const V of [116, 117]) {
+const NEW = V === 117, W = { rulesVersion: V };
+(NEW ? [3, 3, 3, 3, 4, 4, 5] : [3, 3, 4, 4, 5, 5, 6]).forEach((n, k) => ok(maxUnits({ size: k + 1 }, W) === n, `${V}: storlek ${k + 1}`));
+const base = { ...createGame({ settings: { shape: "pangea", size: "small", players: 2 }, seed: 5150 }), ...W };
 const start = foundCity(base, 0, base.units.find(u => u.owner === 0 && u.type === "settler").id).state;
 const c = start.cities[0], round = s => endTurn(endTurn(s, 0).state, 1).state;
 const filled = (n, city = {}) => ({ ...start, cities: [{ ...c, ...city }],
@@ -13,7 +17,8 @@ const fails = fn => { try { fn(); return null; } catch (e) { return e.message; }
 // börja bygga
 ok(!fails(() => setCityBuild(filled(2), 0, c.id, "warrior")), "plats kvar");
 ok(/högst 3/.test(fails(() => setCityBuild(filled(3), 0, c.id, "warrior")) ?? ""), "full boning kan inte börja bygga en enhet");
-ok(!fails(() => setCityBuild(filled(3, { size: 3 }), 0, c.id, "warrior")), "storlek 3 har plats för en fjärde");
+ok(!!fails(() => setCityBuild(filled(3, { size: 3 }), 0, c.id, "warrior")) === NEW, "storlek 3 har plats för en fjärde bara i 116");
+ok(!fails(() => setCityBuild(filled(3, { size: 5 }), 0, c.id, "warrior")), "storlek 5 har plats för en fjärde");
 ok(!fails(() => setCityBuild(filled(3), 0, c.id, "gatherFood")), "projekt går alltid");
 // ett pågående bygge väntar, produktionen sparas, och ägaren får veta det en gång
 const building = { build: "warrior", production: 100 };
@@ -31,7 +36,7 @@ ok(told.length === 1 && told[0].city === c.id && told[0].build === "warrior", "�
 ok(!replayFor([{ id: 3, ...doneTurn, seat: 0, payload: { ...doneTurn.payload } }], 1).some(e => e.type === "built"), "andra får inte veta det");
 // svält: boningen krymper, och har den då fler enheter än taket försvinner en slumpad enhet (Gustafs beslut 2026-12-23)
 const hungry = { size: 3, store: 0, starving: true, territory: [gridOf(start.map).index(c.q, c.r)] };
-for (const [n, size, left] of [[7, 9, 6], [6, 9, 6], [6, 8, 6], [9, 8, 8], [5, 7, 5], [6, 7, 5]]) {
+for (const [n, size, left] of NEW ? [[7, 9, 6], [6, 9, 5], [5, 9, 5], [6, 8, 5], [9, 8, 8], [5, 7, 4], [4, 7, 4]] : [[7, 9, 6], [6, 9, 6], [6, 8, 6], [9, 8, 8], [5, 7, 5], [6, 7, 5]]) {
   const r = endTurn(endTurn(filled(n, { ...hungry, size }), 0).state, 1), note = replayFor([{ id: 3, ...r.event }], 0).find(e => e.type === "starved");
   ok(cityUnits(r.state.units, c).length === left && r.state.cities[0].size === size - 1, `svält ${size}, ${n} enheter: ${cityUnits(r.state.units, c).length} kvar, storlek ${r.state.cities[0].size}`);
   ok(note?.shrank && note.unitType === (left < n ? "worker" : null), "ägaren får veta om en enhet försvann");
@@ -52,7 +57,7 @@ ok(unitRoomProblem(playerView(filled(3), 0), c) !== null, "samma svar ur vyn");
 // Barack (Gustafs beslut 2026-12-25): Mönstring ger byggnaden, och boningen håller en enhet till
 {
   const B = { buildings: ["barracks"] }, tech = (s, t = ["earlytools", "bronzeworking", "muster"]) => ({ ...s, techs: s.techs?.map((x, k) => (k ? x : t)) ?? [t, []] });
-  [4, 4, 5, 5, 6].forEach((n, k) => ok(maxUnits({ size: k + 1, ...B }) === n, `barack, storlek ${k + 1}`));
+  (NEW ? [4, 4, 4, 4, 5] : [4, 4, 5, 5, 6]).forEach((n, k) => ok(maxUnits({ size: k + 1, ...B }, W) === n, `barack, storlek ${k + 1}`));
   ok(!fails(() => setCityBuild(tech(filled(1)), 0, c.id, "barracks")), "går att bygga med Mönstring");
   ok(/Mönstring/.test(fails(() => setCityBuild(tech(filled(1), ["earlytools", "bronzeworking"]), 0, c.id, "barracks")) ?? ""), "kräver Mönstring");
   ok(!fails(() => setCityBuild(tech(filled(3, B)), 0, c.id, "warrior")) && /högst 4/.test(fails(() => setCityBuild(tech(filled(4, B)), 0, c.id, "warrior")) ?? ""), "en fjärde enhet men inte en femte");
@@ -61,5 +66,6 @@ ok(unitRoomProblem(playerView(filled(3), 0), c) !== null, "samma svar ur vyn");
   const done = round(tech(filled(3, { build: "barracks", production: 100 })));
   ok(done.cities[0].buildings?.join() === "barracks" && done.cities[0].build == null, "baracken blir klar i en full boning");
   ok(cityUnits(round(tech(filled(3, { ...B, build: "warrior", production: 100 }))).units, c).length === 4, "enheten får plats");
+}
 }
 console.log(`enhetstak: ${checks} kontroller, bad ${bad}`);

@@ -194,7 +194,7 @@ export function renderCityWindow(root, o) {
   const resourceHead = () => { const h = el("div", "cw-sub cw-reshead"); h.append(icon("resources"), el("span", "", "Resurser")); return h; };
   const homeUnits = cityUnits(o.units, city);   // boningens enheter
   // antal/högsta antal (Gustafs önskemål 2026-12-23), rött om boningen har fler än den kan hålla
-  const unitCap = maxUnits(city);
+  const unitCap = maxUnits(city, o);
   const unitCount = () => {
     const n = el("span", unitCap != null && homeUnits.length > unitCap ? "cw-lack" : "", unitCap != null ? `${homeUnits.length}/${unitCap}` : String(homeUnits.length));
     if (unitCap != null) n.title = `${homeUnits.length} av högst ${unitCap} enheter`;
@@ -614,7 +614,7 @@ export function renderCityWindow(root, o) {
     const storeFill = el("i");
     storeFill.style.width = `${Math.min(100, ((city.store ?? 0) / storeMax(city)) * 100)}%`;
     storeBar.append(storeFill);
-    const loss = size > 1 && homeUnits.length > maxUnits({ ...city, size: size - 1 }) ? "boningen krymper och en slumpad enhet försvinner" : "boningen krymper";
+    const loss = size > 1 && homeUnits.length > maxUnits({ ...city, size: size - 1 }, o) ? "boningen krymper och en slumpad enhet försvinner" : "boningen krymper";
     const growText = out.kind === "grow" ? (out.rounds === 1 ? "Växer när din nästa tur börjar" : `Växer om ${out.rounds} rundor`)
       : out.kind === "draw" ? `Brist på mat – förrådet räcker ${out.rounds === 1 ? "1 runda" : `${out.rounds} rundor`}, sedan en varningsrunda innan ${loss}`
       : out.kind === "starve" && out.rounds === 2 ? `Brist på mat och förrådet räcker inte – består bristen ${loss} om 2 rundor`

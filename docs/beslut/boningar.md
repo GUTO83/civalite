@@ -294,5 +294,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   teknologier (21) i runda 100. Andra förslag: bara kostnaden (6 och 8), bara maten (6 och 7), 4 mat från den fjärde (5 och 6). Prov: tests/tillvaxt.mjs.
 - Gustafs beslut 2026-12-26 (v0.952, regelversion 116): det som kräver en teknologi från tidiga antiken är dyrare: spjutman 24 → 30, galär, murbräcka, ringmur, barack och
   bibliotek 40 → 60. Den gamla kostnaden står i `costWas`, och `buildCost(typ, världen)` väljer. Att reparera en ringmur följer dess pris. Prov: tests/priser.mjs.
-- **Inte infört än: en enhet färre per boning** (2, 2, 3, 3, 4, 4, 5). Gustaf valde det 2026-12-26, men i ett nytt spel hör båda startkrigarna till den första boningen, som då är full direkt: varken
-  arbetare eller bosättare går att bygga förrän storlek 3 (median runda 8, som värst 31 i 30 slumpade spel), och Romas bosättare i RMNZ hade fastnat. Väntar på hans svar.
+- Gustafs beslut 2026-12-26 (v0.953, regelversion 117): en boning håller en enhet färre, men aldrig under 3: 3, 3, 3, 3, 4, 4, 5 (`maxUnits`; förut 3, 3, 4, 4, 5, 5, 6). Baracken ger en till som
+  förut. Först valde han en färre överallt (2 vid storlek 1), men båda startkrigarna hör till den första boningen, som då är full direkt: varken arbetare eller bosättare gick att bygga förrän
+  storlek 3 (median runda 8, som värst 31 i 30 slumpade spel). Enheter över taket är kvar tills boningen krymper. Prov: tests/enhetstak.mjs (båda versionerna).
