@@ -385,7 +385,7 @@ function bake(group) {
   out.add(mesh);
   return out;
 }
-// Hamnar och broar (Gustafs önskemål 2026-12-24): syns i Sammanknytning och Handel. Bron är låg, så att linjen går över den
+// Hamnar och broar (Gustafs önskemål 2026-12-24): syns i Styre och Handel. Bron är låg, så att linjen går över den
 const WOOD = [0xa9793f, 0x8a5f2e, 0xc79a5a], STONE = [0xb9b6ae, 0x8f8c85, 0xd3d0c8];
 function linkWorks(map, { grid, at, heightOf }, P, sizeAt, toward) {
   const group = new THREE.Group(), roads = roadsOf({ map });
@@ -570,7 +570,7 @@ function faceUnits(units, turn) {
 // Handelns märken läggs på sin linje, på första lediga plats efter de egna boningarna
 // Utzoomat står bara boningarnas namn; resurserna och handelns märken dyker upp när man zoomat in (Gustafs önskemål 2026-12-26). CLOSE: g.dist
 // där de tänds (1 = hela klotet, 0,45 = närmast); de släcks lite längre ut, så att de inte blinkar vid gränsen
-const CLOSE = 0.6;
+const CLOSE = 0.85;
 function placeNames(g) {
   const near = g.dist < CLOSE + (g.near ? 0.03 : 0);
   if (near !== g.near) { g.near = near; g.tags.classList.toggle("far", !near); for (const n of g.names) n.wide = n.high = null; }
@@ -662,7 +662,7 @@ function clearTrees({ trees, lines }, mode) {
     mesh.instanceMatrix.needsUpdate = true;
   }
 }
-// Markerar en egen boning i Sammanknytning eller Handel (Gustafs önskemål 2026-12-24): dess linjer lyser i guld och de andra bleknar. Ger false om den inte har
+// Markerar en egen boning i Styre eller Handel (Gustafs önskemål 2026-12-24): dess linjer lyser i guld och de andra bleknar. Ger false om den inte har
 // några linjer. id null: ingen markerad
 function pickCity(g, id) {
   const layer = g.world.lines[g.mode], own = id == null ? [] : layer?.of(id) ?? [];
@@ -788,12 +788,12 @@ export function openGlobe(root, o) {
   const world = buildWorld(o), title = el("div");
   title.append(el("h2", "", "Den kända världen"), el("small", "", `${Math.max(1, Math.round(world.known * 100))} % utforskat`));
   head.append(title, close);
-  // Världen | Sammanknytning | Handel, när man har minst en boning (Gustafs önskemål 2026-12-24; förut två). Börjar alltid i Världen
+  // Världen | Styre | Handel & Resurser, när man har minst en boning (Gustafs önskemål 2026-12-24; förut två). Börjar alltid i Världen
   const modes = el("div", "gw-modes");
   modes.setAttribute("role", "group");
   modes.setAttribute("aria-label", "Vad jordgloben visar");
   modes.hidden = o.cities.filter(c => c.owner === o.seat).length < 1;
-  for (const [mode, text] of [["world", "Världen"], ["links", "Sammanknytning"], ...(o.trade ? [["trade", "Handel"]] : [])]) {
+  for (const [mode, text] of [["world", "Världen"], ["links", "Styre"], ...(o.trade ? [["trade", "Handel & Resurser"]] : [])]) {
     const b = el("button", "", text);
     b.type = "button"; b.dataset.mode = mode;
     b.addEventListener("click", () => { if (globe && !globe.leaving) showMode(globe, mode); });
@@ -862,7 +862,7 @@ export function openGlobe(root, o) {
     g.speed = g.free = 0;
     again();
     if (type !== "pointerup" || g.moved >= TOUCH || g.fingers.size) return;
-    // ett tryck i Världen: dit på kartan. I Sammanknytning och Handel: en egen boning markeras så att dess linjer lyser, och ett tryck till öppnar dess fönster.
+    // ett tryck i Världen: dit på kartan. I Styre och Handel: en egen boning markeras så att dess linjer lyser, och ett tryck till öppnar dess fönster.
     // Har den inga linjer öppnas fönstret direkt. Ett tryck någon annanstans tar bort markeringen (Gustafs önskemål 2026-12-24)
     const go = spot => {
       if (g.mode === "world") { o.onPick?.(spot); return; }

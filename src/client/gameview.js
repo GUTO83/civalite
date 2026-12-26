@@ -2295,7 +2295,7 @@ function goFromGlobe({ q, r, unitId = null }) {
   view.travel(p.x, p.z);
   closeGlobeWindow();
 }
-// En boning i Handel eller Sammanknytning: spelkartan flyttas dit och boningens fönster öppnas, på fliken Handel eller Översikt (där förbindelsen med sätet står)
+// En boning i Handel & Resurser eller Styre: spelkartan flyttas dit och boningens fönster öppnas, på fliken Handel eller Översikt (där förbindelsen med sätet står)
 function cityFromGlobe(id, mode) {
   const c = shown.data.view.cities.find(x => x.id === id);
   if (!c) return;

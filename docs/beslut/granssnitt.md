@@ -383,3 +383,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   symbolen, lista med förklaring, guldfylld huvudknapp, blågrå eller svart botten. Inte valda för kategorin: hela knappen tonad, färgat fält bakom ordet eller symbolen.
 - v0.928 (Gustaf 2026-12-26, ja efter provbild): det byggnader och projekt ger i mat, produktion och forskning visas med siffra och symbol ("+2 [hammare]", `gains` i citywindow.js) i Översikt,
   bygglistan och projekten, utan "per runda". Annat (murar, barack, större matförråd) har kvar texten. Upplös har rutans egen bakgrund med tunn guldkant och dämpad text, inte mörkröd (ändrar v0.927).
+- v0.929 (Gustaf 2026-12-26): jordglobens lägen heter Världen, Styre (förut Sammanknytning: hur sätet styr de andra boningarna) och Handel & Resurser (förut Handel). Boningarnas resurser och
+  handelns märken syns redan vid 0,85 av hela klotets avstånd i stället för 0,6 (`CLOSE`). Bortvalda namn: Vägnät, Nätverk, Förbindelser, Riket, Kontroll, Makt, Välde.
