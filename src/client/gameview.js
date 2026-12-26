@@ -1441,7 +1441,7 @@ function drawHud() {
   if (!unit) { panel.hidden = true; return; }
   const title = document.createElement("b");
   // färdig utrustning står i namnet: "Krigare med flintyxa och häst" (Gustafs önskemål 2026-12-26)
-  const worn = [["flintaxe", "flintyxa"], ["copper", "kopparrustning"], ["horse", "häst"]].filter(([g]) => unit.gear?.[g]?.ready).map(([, word]) => word);
+  const worn = [["flintaxe", "flintyxa"], ["copper", "kopparvapen"], ["horse", "häst"]].filter(([g]) => unit.gear?.[g]?.ready).map(([, word]) => word);
   title.textContent = (unitName(unit) ?? unit.type) + (worn.length ? ` med ${[worn.slice(0, -1).join(", "), worn.at(-1)].filter(Boolean).join(" och ")}` : "");
   // Lilla inforutan visar bara typen (och knapparna); resten i den centrerade rutan vid dubbelklick
   // (Gustafs beslut 2026-12-03)
