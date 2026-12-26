@@ -304,7 +304,7 @@ function groundHeight({ grid, at, heightOf }, layers) {
 }
 // Streckade linjer på klotet, tätt mot marken. Strecken rör sig framåt (flow, i rutor)
 const DASH = 0.38, PERIOD = 0.66, FLOW = 0.45, DOT = 0.55;   // FLOW: rutor per sekund, DOT: boningens prick, radien i rutor
-const CREAM = 0xfff6d8, STUCK = 0xff7d70;
+const CREAM = 0xfff6d8, STUCK = 0xff7d70, TRADING = 0x3fe07f;
 const spots = ({ grid, at, heightOf }) => i => { const c = grid.coord(i), p = grid.pos(c.q, c.r); return new THREE.Vector3(...at(p.x, p.z, heightOf(i))); };
 // Mjuk linje genom rutorna
 // (into: rutan efter den sista, när linjen ska glida in i en annan som fortsätter dit)
@@ -487,7 +487,7 @@ function linkLines(o, ground) {
   return { ...dashedLines(lines, ground), of };
 }
 // Handeln (Gustafs val efter provbild 2026-12-24): en linje per par av boningar längs den verkliga vägen, och resurserna på märken med en pil åt det håll de går. Finns
-// ingen väg längre (bruten förbindelse) går den rakt. Rött: står still. Blekt: på väg. goods: märkena med resurserna, som läggs på linjen (placeNames)
+// ingen väg längre (bruten förbindelse) går den rakt. Grönt: i gång. Rött: står still. Blekt: på väg. Förbindelser utan handel: CREAM, och strecken står still (Gustafs önskemål 2026-12-26). goods: märkena med resurserna, som läggs på linjen (placeNames)
 function tradeLinesOn(o, ground) {
   const { grid } = ground, spot = spots(ground), tile = id => { const c = o.cities.find(x => x.id === id); return grid.index(c.q, c.r); }, list = o.trade?.lines ?? [], lines = [], goods = [];
   const routes = list.map(l => homeRoutes(o.world, o.seat, o.cities.find(c => c.id === l.to))[l.from] ?? null);
@@ -508,7 +508,7 @@ function tradeLinesOn(o, ground) {
       if (shift) points = points.map((p, m) => { const side = points[Math.min(points.length - 1, m + 6)].clone().sub(points[Math.max(0, m - 6)]).cross(p).setLength(shift); return p.clone().add(side); });
     } else points = straight(spot(tile(l.from)), spot(tile(l.to)), 0);
     const both = [l, list[back[k]]].filter(Boolean), stuck = both.every(m => m.state === "stuck");   // röd eller blek bara när det gäller åt båda hållen
-    lines.push(lineOf[k] = { points, still: stuck || both.length > 1, color: stuck ? STUCK : CREAM, opacity: both.every(m => m.state === "new") ? 0.6 : 1 });
+    lines.push(lineOf[k] = { points, still: stuck || both.length > 1, color: stuck ? STUCK : both.some(m => m.state === "on") ? TRADING : CREAM, opacity: both.every(m => m.state === "new") ? 0.6 : 1 });
     // märket sitter mitt på linjen, eller så nära mitten det får plats, med en svart pil åt det håll resursen går
     const last = points.length - 1;
     goods.push({ line: l, spots: Array.from({ length: 25 }, (_, m) => {
@@ -516,6 +516,18 @@ function tradeLinesOn(o, ground) {
       return { at: points[k], ahead: points[Math.min(last, k + 4)] };
     }) });
   });
+  // förbindelserna utan handel, bara de sträckor där ingen handelsväg går; varje sträcka ritas en gång
+  const drawn = new Set(steps.flatMap(s => [...s]).flatMap(x => [x, turned(x)]));
+  for (const p of o.trade?.open ?? []) {
+    const route = homeRoutes(o.world, o.seat, o.cities.find(c => c.id === p.to))[p.from] ?? [];
+    let part = route.slice(0, 1);
+    const put = () => { if (part.length > 1) lines.push({ points: alongTiles(part, spot), still: true }); };
+    for (let k = 1; k < route.length; k++) {
+      const x = `${route[k - 1]}>${route[k]}`;
+      if (drawn.has(x)) { put(); part = [route[k]]; } else { part.push(route[k]); drawn.add(x).add(turned(x)); }
+    }
+    put();
+  }
   return { ...dashedLines(lines, ground), goods, of: id => [...new Set(lineOf.filter((_, k) => list[k].from === id || list[k].to === id))] };
 }
 // En figur som två ytor med färgerna i hörnen: { foot: plattan den står på, body: resten }
@@ -578,6 +590,18 @@ function placeNames(g) {
     n.el.style.visibility = n.box ? "visible" : "hidden";
     if (n.box) taken.push(n.box);
   }
+}
+// Överst i Handel: allt riket utvinner, lediga/alla, som på boningarna (Gustafs önskemål och val efter provbild 2026-12-26)
+function showRealm(g) {
+  const list = g.mode === "trade" ? g.trade?.all ?? [] : [];
+  g.realm.replaceChildren(...list.map(([r, x]) => {
+    const one = el("span"), name = resourceInfo(r)?.name ?? r;
+    one.setAttribute("role", "img");
+    one.setAttribute("aria-label", `${name}: ${x.free} av ${x.total} lediga`);
+    one.append(pic(r), el("b", x.free ? "cw-res-free" : "cw-res-full", `${x.free}/${x.total}`));
+    return one;
+  }));
+  g.realm.hidden = !list.length;
 }
 const pic = r => { const s = el("span", "cw-claim-icon"); s.innerHTML = RESOURCE_ICONS[r] ?? ""; return s; };
 function makeNames(g) {
@@ -672,6 +696,7 @@ function showMode(g, mode) {
   g.world.works.visible = mode !== "world";
   for (const b of g.modes.children) { const on = b.dataset.mode === mode; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); }
   clearTrees(g.world, mode);
+  showRealm(g);
   makeNames(g);
   again();
 }
@@ -785,7 +810,7 @@ export function openGlobe(root, o) {
   globe = { root, renderer, scene, camera, sun, world, north, unitKey, map: o.map, cities: o.cities, turn: to.clone(), to: null, dist: 1, far: 5, vx: 0, vy: 0, free: 0, time: performance.now(), fingers: new Map(), moved: 0, dragX: 0, dragY: 0, timer: null, modes, still, mode: "world", trade: o.trade };
   if (!still) { roll(globe.turn, AY, -1.6); globe.to = to; }   // snurrar fram till det egna sätet
   const g = globe;
-  g.tags = el("div", "gw-names"); g.box = box;
+  g.tags = el("div", "gw-names"); g.box = box; g.realm = el("div", "gw-realm"); box.append(g.realm);
   stage.append(g.tags);
   showMode(g, "world");
   document.fonts?.ready.then(() => { if (globe === g) { makeNames(g); again(); } });

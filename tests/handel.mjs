@@ -1,5 +1,6 @@
 // Handel (Gustafs beslut 2026-12-23): 1 av en resurs per handelsväg, från en egen boning till en annan med förbindelse
 import { createGame, foundCity, endTurn, playerView, startTrade, endTrade, tradeProblem, tradableResources, cityTrades, cityLinks, cityResources, cityResourceBalance, bonusResources, cityYields, foodSources, productionSources, captureCity } from "../src/shared/game.js";
+import { tradeOverview } from "../src/client/trades.js";
 import { gridOf } from "../src/shared/grid.js";
 let checks = 0, bad = 0;
 const ok = (c, m) => { checks++; if (!c) { bad++; console.log("fel:", m); } };
@@ -69,6 +70,12 @@ ok(tradableResources(held, at(held, 1), T).wood === 1, "bara lediga går att ski
 const pv = playerView(t, 0), w = { map: pv.map, units: pv.units, cities: pv.cities, rulesVersion: pv.rulesVersion, links: pv.links };
 ok(cityResources(w, at(pv, 2), T).wood === 1 && tradeProblem(w, at(pv, 1), at(pv, 2), "wood", T) === null && tradeProblem(w, at(pv, 1), at(pv, 3), null, T), "vyn");
 ok(!JSON.stringify(playerView({ ...t, explored: [t.explored[0], [...Array(grid.count).keys()]] }, 1).cities).includes("trades"), "motståndaren ser inte handeln");
+// jordgloben: rikets resurser (det som skickas räknas en gång) och förbindelserna, B3 saknar förbindelse
+{
+  const o = tradeOverview(pv, 0, T), busy = tradeOverview({ ...pv, cities: pv.cities.map(c => (c.id === 2 ? { ...c, buildClaim: "wood" } : c)) }, 0, T);
+  ok(JSON.stringify(o.all) === '[["wood",{"free":2,"total":2}]]' && busy.all[0][1].free === 1, `rikets trä: ${JSON.stringify(o.all)}`);
+  ok(JSON.stringify(o.open) === '[{"from":2,"to":1}]' && o.lines[0].state === "on", `förbindelserna: ${JSON.stringify(o.open)}`);
+}
 // avsluta: inte när mottagaren använder resursen
 const used = { ...t, cities: t.cities.map(c => (c.id === 2 ? { ...c, buildClaim: "wood" } : c)) };
 ok(/tagit resursen i anspråk/.test(fails(() => endTrade(used, 0, 1, 2, "wood"))), "använd resurs kan inte tas tillbaka");

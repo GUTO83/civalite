@@ -630,7 +630,7 @@
   /* på väg ned till den lilla globen: spelplanen syns och går att ta i */
   #globeWindow:has(.leaving), .gw-box.leaving, .gw-box.leaving * { pointer-events: none !important; }
   #globeWindow:has(.leaving) { background: none; }
-  .gw-box.leaving::before, .gw-box.leaving .tw-head, .gw-box.leaving .gw-modes { opacity: 0; }
+  .gw-box.leaving::before, .gw-box.leaving .tw-head, .gw-box.leaving .gw-modes, .gw-box.leaving .gw-realm { opacity: 0; }
   .gw-names { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
   .gw-name { position: absolute; left: 0; top: 0; visibility: hidden; padding: 2px 7px 2px 6px; border-left: 4px solid var(--owner); border-radius: 5px; background: rgba(12, 20, 29, .84); color: #f3f6f8; font: 400 13px/1.25 Marcellus, Georgia, serif; white-space: nowrap; }
   .gw-stage { position: absolute; inset: 0; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
@@ -645,6 +645,13 @@
   .gw-modes button { min-height: 44px; padding: 0 16px; border: 0; border-radius: 22px; background: none; color: #c9d4dc; font: 400 16px Marcellus, Georgia, serif; white-space: nowrap; }
   @media (max-width: 350px) { .gw-modes button { padding: 0 11px; font-size: 15px; } }
   .gw-modes .on { background: #f4f0e2; color: #17222c; }
+  /* rikets resurser överst i Handel */
+  .gw-realm { position: absolute; left: 50%; top: calc(78px + env(safe-area-inset-top)); transform: translateX(-50%); width: max-content; max-width: calc(100% - 28px); box-sizing: border-box; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; padding: 8px 16px; border-radius: 14px; background: rgba(12, 20, 29, .84); font: 400 16px/1.2 system-ui, sans-serif; pointer-events: none; transition: opacity .3s; }
+  .gw-realm[hidden] { display: none; }
+  .gw-realm > span { display: inline-flex; align-items: center; gap: 5px; }
+  .gw-realm .cw-claim-icon svg { width: 24px; height: 24px; }
+  .gw-realm .cw-res-free { color: #8fdca6; }
+  .gw-realm .cw-res-full { color: #ff9a90; }
   .gw-name.loose { background: #b3261e; color: #fff; }
   /* Handel: boningens resurser under namnet, och resurserna på linjen */
   .gw-res { display: grid; grid-template-columns: repeat(var(--cols), auto); gap: 1px 7px; margin-top: 1px; font: 400 12px/1.2 system-ui, sans-serif; }
@@ -859,7 +866,7 @@
 </script>
 </head>
 <body>
-<div class="version" id="version">v0.916</div>
+<div class="version" id="version">v0.917</div>
 <section id="start" class="sea">
   <div class="start-inner">
     <img class="art" src="logga.webp" width="1320" height="1200" alt="Civalites logga: ett gyllene evighetstecken framför ett jordklot med skog, berg, städer, en kogg och en rymdfärja">

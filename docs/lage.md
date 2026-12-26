@@ -1,6 +1,6 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-25, main på v0.916, regelversion 113. Pågående spel (UXAQ, RMNZ, WDSP) lyfta till 113 (Gustaf 2026-12-26); förut till 111 (Gustaf 2026-12-25; inget av dem hade hamnar, så inget ändrades). Tidigare: WDSP på 107 (lyft från 97 i runda 46, senast från 103 i runda 57, Gustaf 2026-12-25), RMNZ på 107 (lyft från 97 i runda 7) och UXAQ på 107 (lyft från 92 i runda 59, båda Gustaf 2026-12-25); KBDT raderat samma dag. TPQR raderat 2026-12-22 och 2FPR
+Senast: 2026-12-25, main på v0.917, regelversion 113. Pågående spel (UXAQ, RMNZ, WDSP) lyfta till 113 (Gustaf 2026-12-26); förut till 111 (Gustaf 2026-12-25; inget av dem hade hamnar, så inget ändrades). Tidigare: WDSP på 107 (lyft från 97 i runda 46, senast från 103 i runda 57, Gustaf 2026-12-25), RMNZ på 107 (lyft från 97 i runda 7) och UXAQ på 107 (lyft från 92 i runda 59, båda Gustaf 2026-12-25); KBDT raderat samma dag. TPQR raderat 2026-12-22 och 2FPR
 2026-12-21 (Gustafs beslut).
 
 ## Börja här (överlämnat 2026-12-25)
@@ -9,6 +9,9 @@ Läs bara det här avsnittet; resten av filen är historik, sök i den (grep) vi
 **Enklare resursanspråk** (v0.914, regelversion 112, Gustaf 2026-12-25): klart, se enheter.md. Resursen till utrustning, broar och fästningar tas från boningen på platsen
 eller en med förbindelse dit; enheten måste stå inom en egen gräns. Inte sett i spelet. UXAQ (runda 59), RMNZ (runda 7) och WDSP (runda 79) lyfta till 112 2026-12-26: bara `rulesVersion` ändrades, efter
 jämförelse på kopior (samma vy, samma fem rundor, ingen enhet eller arbetare förlorade en möjlighet där den stod).
+
+**Handel på jordgloben** (v0.917, Gustaf 2026-12-26): rikets resurser överst, gröna linjer där handeln är i gång, dagens färg där den är möjlig (granssnitt.md). Vald efter
+provbild, inte kommenterad i spelet.
 
 **Spjutmannen** (v0.916, regelversion 113, Gustaf 2026-12-26): stark mot ryttare, svag mot krigare till fots; krigaren får +50 % mot den (strid.md). Alla tre spelen lyfta.
 Fråga hur striderna känns.

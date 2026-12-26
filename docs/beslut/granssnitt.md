@@ -364,3 +364,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   pulserar i stället för "Börjar…". "Återkalla" har kvar texten, den står i en mening. Bortvalt: mörka eller färgade symboler på guld, runda ljusa knappar.
 - Gustafs önskemål 2026-12-25, valt efter provbild (v0.908): uppgraderingarna (`equipIcon` i actionicons.js) visar det enheten får med dubbla vinklar uppåt i guld:
   hästhuvud, svärd i koppar för krigaren, spjut och sköld i koppar för spjutmannen, flintyxa. Bortvalt: grön pil, vit pil i grön bricka.
+- Gustafs önskemål 2026-12-26 (v0.917, ja efter provbild): i Handel på jordgloben ligger rikets resurser i en ruta överst (`showRealm`, `realmStock` i trades.js): symbol och
+  lediga/alla för allt boningarna utvinner; det som skickas räknas en gång. Linjerna: grön när en handelsväg är i gång (`TRADING`), dagens färg med stillastående streck där
+  det finns förbindelse men ingen handel (`openRoutes`), även blekt första rundan, och röd när handeln står still. Inte vald: rutan med resursernas namn (täcker klotets överkant).
