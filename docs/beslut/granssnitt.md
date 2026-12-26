@@ -400,3 +400,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - v0.939 (Gustaf 2026-12-26): boningarnas produktionsring på spelkartan har en bit per runda och rundorna kvar i siffra, som forskningsringen
   (`ringBits`, `buildRounds`). Projekt: hel ring utan siffra. Väntar bygget på en resurs eller plats visas ingen siffra.
 - v0.942 (Gustaf 2026-12-26), diplomatin: utan egen Pakter syns varken "Begär allians" eller "Förklara krig tillsammans". "Förklara krig tillsammans" är blå (`.primary.joint`).
+- v0.945 (Gustaf 2026-12-26): uppspelningens ruta ligger längst ned igen (ändrar v0.899). Jordgloben och "Förra rundan" är dolda under uppspelningen.

@@ -324,9 +324,10 @@ try {
           { id: 901, seat: 0, type: "desert", unit: { id: 9998, type: "galley", owner: 0 }, at: sea, hp: 3, max: 15, sea: true, cargo: [] },
           { id: 901, seat: 0, type: "desert", unit: { id: 9998, type: "galley", owner: 0 }, at: sea, hp: 0, max: 15, sea: true, cargo: ["settler"] }] });
         must(text() === "Din krigare förlorade 1 i hälsa i öknen, 4 av 10 kvar · 1 av 4", `rutan: ${text()}`);
-        // rutan ligger överst, fritt från knapparna till vänster, och "Hoppa över" ryms i knappen (v0.899)
+        // rutan ligger längst ned, utan jordgloben och "Förra rundan" (v0.945), och "Hoppa över" ryms i knappen (v0.899)
         const box = e => e.getBoundingClientRect(), bar = document.getElementById("replayBar"), skipBtn = document.getElementById("replaySkip"), b = box(bar);
-        must(Math.round(b.top) === 88 && b.right <= innerWidth && b.bottom < innerHeight / 2, `rutans plats ${JSON.stringify(b)}`);
+        must(Math.round(innerHeight - b.bottom) === 16 && b.left >= 0 && b.right <= innerWidth, `rutans plats ${JSON.stringify(b)}`);
+        must(document.getElementById("globeBtn").hidden && document.getElementById("replayAgain").hidden, "jordgloben och Förra rundan ska vara dolda under uppspelningen");
         must(skipBtn.scrollWidth <= skipBtn.clientWidth && box(skipBtn).right <= b.right, "Hoppa över ryms inte");
         for (const e of document.querySelectorAll("#gameView button, #gameView input")) {
           const c = box(e);
