@@ -24,7 +24,7 @@ import { attackTargets, predictAttack, predictWall, shooterAt, landerAt, deckArc
 import { renderAttackWindow, renderWallAttack } from "./attackwindow.js";
 import { terrainInfo, FEATURES, isSea } from "../shared/terrain.js";
 import { resourceInfo, RESOURCES, resourceVisible } from "../shared/resources.js";
-import { TECHS, techName, availableTechs, techCost, techEffect, ERA_GATE } from "../shared/techs.js";
+import { TECHS, techName, availableTechs, techCost, ERA_GATE } from "../shared/techs.js";
 import { useCityWords, placeText } from "./words.js";
 import { renderResearchWindow, unlocksText } from "./researchwindow.js";
 import { renderCityWindow } from "./citywindow.js";
@@ -595,16 +595,10 @@ export function showGame(data, { keepCamera = false } = {}) {
     drawYields(pv);
   }
   if (fresh) { selectedId = null; selectedTile = null; cityPanelId = null; researchOpen = globeOpen = false; }
-  // ny teknologi sedan förra gången spelet visades: säg till
+  // ny teknologi sedan förra gången spelet visades: rita om resurserna (rutan om den, announceTechs, säger vad den ger)
   if (!fresh && shown.techs) {
     const learned = (pv.techs ?? []).filter(t => !shown.techs.includes(t));
     if (learned.length) drawYields(pv);   // t.ex. trä syns först nu (kartan själv ändras inte)
-    if (learned.length) showToast(learned.map(t => {
-      const unlocks = Object.keys(RESOURCES).filter(r => RESOURCES[r].revealedBy === t).map(r => RESOURCES[r].name.toLowerCase());
-      return `Ny teknologi: ${techName(t)}` + (unlocks.length ? ` – nu syns ${unlocks.join(" och ")} på kartan` : "")
-        + (techEffect(t) ? ` – ${techEffect(t)}` : "")
-        + (BUILDABLE.filter(u => buildExists(u, pv) && buildRequires(u) === t).map(u => ` – nu kan du bygga ${UNIT_TYPES[u].name.toLowerCase()}`).join(""));
-    }).join(". "));
   }
   shown.techs = [...(pv.techs ?? [])];
   // resultatet av ett eget anfall
