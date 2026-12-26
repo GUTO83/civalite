@@ -162,3 +162,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs beslut 2026-12-25 (v0.884, regelversion 104): byter man forskning försvinner hälften av poängen, och resten ligger kvar på den teknologin
   (`research[plats].saved`, `researchAfterSwitch`), som för produktionen (boningar.md). En ruta varnar och frågar först. Version 103: allt går förlorat.
 - v0.929 (Gustaf 2026-12-26): kort beskrivning av Brobygge: "broar och bryggor, så att enheter inte stannar vid floder". Reglerna är oförändrade.
+- v0.937 (Gustaf 2026-12-26, val B av två förslag): forskningsknappens ring har en bit per runda forskningen tar med dagens takt, de
+  avklarade blå, och rundorna kvar står i en siffra nere till höger. Ersätter ringen efter forskningspoäng. Boningarnas produktionsring
+  är oförändrad.

@@ -17,7 +17,7 @@ import { setLoop, playOnce, updateMotions } from "./render/motions.js";
 import { sleep, glide, stepTo, lunge, shoot, growIn, point, tween } from "./render/animate.js";
 import { extractableTiles, reachableTiles, movesLeft, maxMoves, moveStatus, newUnit, UNIT_TYPES, tileYields, tileMoveCost, hasRiver, hasFreshWater,
   foundCityProblem, cityYields, cityTerritory, borderOwners, citySize, CITY_NAME_MAX, buildTurnsLeft, buildWaitsFor, buildWaitsForRoom, speedFactor,
-  improveProblem, IMPROVE_ROUNDS, researchPerRound, maxHp, unitHp, isFortified, isResting, onlyRests, fortifyProblem, fortifiesAtOnce, canAct, FORTIFY_BONUS, EQUIPMENT, equipTech, equipProblem, resourceSource, rulesAtLeast, transferTargets, unitStrength, unitRangedStrength, resourcesOnTile,
+  improveProblem, IMPROVE_ROUNDS, researchPerRound, researchTurnsLeft, maxHp, unitHp, isFortified, isResting, onlyRests, fortifyProblem, fortifiesAtOnce, canAct, FORTIFY_BONUS, EQUIPMENT, equipTech, equipProblem, resourceSource, rulesAtLeast, transferTargets, unitStrength, unitRangedStrength, resourcesOnTile,
   buildCost, isWorker, isSettler, isSiege, desertHurts, seaHurts, DESERT_DAMAGE, keptAfterSwitch, fights, buildExists, theUnit as theUnitIn, theUnitCap as theUnitCapIn, unitName as unitNameIn, ownKind, ownUnitFor, wallOf, wallHp, wallMax, wallStrength, BUILDINGS as WALL_INFO, REPAIRS, freshWaterFood, BUREAUCRACY, BUREAUCRACY_OUTPUT, roadProblem, hasRoad, unitBusy, enemyZocTiles, ROAD_ROUNDS, BUILDABLE, buildIcon, buildRequires, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, buildInfo, fortProblem, FORT_ROUNDS, destroyProblem, razeRelationRisks, improvementOwner, moveRelationRisks, attackRelationRisks, pillageProblem, pillageRelationRisks, isRanged, RELATIONS, RELATION_NAMES, REPUTATIONS, REPUTATION_WHY, diplomacyChoices, diplomacyChoice, diplomacyDelayed, hasPassage, enemyOccupied, isCapital, foundRelationRisks, expandRelationRisks, improvementCity, bonusResources, cityFood, harborProblem, HARBOR_ROUNDS, harborShore, harborShores, harborOwner, replacedWall, BUILDINGS, FORT_KINDS, fortKind, fortWall, repairProblem, repairRounds, BRIDGE_KINDS, bridgeKind } from "../shared/game.js";
 import { attackTargets, predictAttack, predictWall, shooterAt, landerAt, deckArcher, deckFighter, deckChoice, DECK_ATTACK } from "../shared/combat.js";
 import { renderAttackWindow, renderWallAttack } from "./attackwindow.js";
@@ -1312,14 +1312,17 @@ function drawHud() {
   const rbtn = $("researchBtn");
   rbtn.hidden = game.status !== "active";
   rbtn.classList.toggle("alert", !research.tech && canChoose);   // rött utropstecken
-  // forskar man på något: teknologins symbol, och en ring som sluts i takt med forskningen
+  // forskar man på något: teknologins symbol, en ring med en bit per runda och rundorna kvar i siffra (Gustafs val 2026-12-26)
   const researching = research.tech && TECHS[research.tech];
   rbtn.classList.toggle("researching", !!researching);
   if (researching) {
-    const cost = techCost(research.tech) || 1, done = Math.min(1, (research.points ?? 0) / cost);
     if (rbtn.dataset.tech !== research.tech) { $("researchIcon").innerHTML = TECHS[research.tech].icon ?? ""; rbtn.dataset.tech = research.tech; }
-    $("researchRing").setAttribute("stroke-dashoffset", String(100 - done * 100));
-    rbtn.title = `Forskar på ${techName(research.tech).toLowerCase()} – ${String(Math.min(research.points ?? 0, cost)).replace(".", ",")} av ${cost}`;
+    // hela forskningen i rundor med dagens takt; utan takt (null) visas en tom ring utan siffra
+    const left = researchTurnsLeft(research, research.tech, perRound);
+    const total = left == null ? 1 : Math.max(left, Math.ceil((techCost(research.tech) || 1) / perRound));
+    drawResearchRing(total, left == null ? 0 : total - left);
+    $("researchLeft").textContent = left ?? "";
+    rbtn.title = `Forskar på ${techName(research.tech).toLowerCase()}${left == null ? "" : ` – ${left} ${left === 1 ? "runda" : "rundor"} kvar`}`;
   } else {
     rbtn.dataset.tech = "";
     rbtn.title = "Forskning";
@@ -2061,6 +2064,16 @@ function openCityProduction(c, pan = false) {
   if (pan) { const p = tilePos(c.q, c.r); view.panTo(p.x, p.z); }
   drawSelection();
   drawHud();
+}
+
+// Ringen runt forskningsknappen: total bitar, varav de done första är avklarade rundor
+function drawResearchRing(total, done) {
+  const ring = $("researchRing"), key = `${done}/${total}`;
+  if (ring.dataset.key === key) return;
+  ring.dataset.key = key;
+  const step = 100 / total, gap = total > 1 ? Math.min(3, 35 / total) : 0;
+  ring.innerHTML = Array.from({ length: total }, (_, i) => `<circle class="${i < done ? "fill" : "track"}" cx="24" cy="24" r="21" pathLength="100"`
+    + ` stroke-dasharray="${step - gap} ${100 - step + gap}" stroke-dashoffset="${-(i * step + gap / 2)}"/>`).join("");
 }
 
 // Produktionsknappar: en rund knapp ovanför varje egen boning. Hammare och rött utropstecken när
