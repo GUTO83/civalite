@@ -244,14 +244,15 @@ try {
         win.querySelector(".cw-tradego").click();
         must(JSON.stringify(sent) === JSON.stringify([[a.id, 901, "wood", true], [a.id, 901, "wood", false, 2]]), `anropen: ${JSON.stringify(sent)}`);
         V.setActions(null);
-        // handeln på jordgloben (Gustafs val 2026-12-24): resurserna på etiketterna och ett märke med pil per handelslinje
+        // handeln på jordgloben (Gustafs val 2026-12-24): resurserna på etiketterna och ett märke per handelslinje, med en rad och en pil per resurs (2026-12-26)
         document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
         document.getElementById("globeBtn").click();
         const gt = document.getElementById("globeWindow"), mode = gt.querySelector(".gw-modes [data-mode=trade]");
         must(mode && gt.querySelectorAll(".gw-goods, .gw-res").length === 0, "läget Handel på jordgloben");
         mode.click();
-        must(gt.querySelectorAll(".gw-goods").length === 1 && gt.querySelectorAll(".gw-goods .gw-arrow").length === 1 && gt.querySelectorAll(".gw-goods > span").length === 2 && /\d\/\d/.test(gt.querySelector(".gw-res").textContent), "handeln på jordgloben");
-        must(/till Konstantinopel: 1 trä; 1 sten, står still/.test(gt.querySelector(".gw-goods").getAttribute("aria-label")), `märket: ${gt.querySelector(".gw-goods").getAttribute("aria-label")}`);
+        const rows = [...gt.querySelectorAll(".gw-pair .gw-goods")];
+        must(gt.querySelectorAll(".gw-pair").length === 1 && rows.length === 2 && rows.every(x => x.querySelectorAll(".gw-arrow").length === 1) && rows[1].classList.contains("stuck") && !rows[0].classList.contains("stuck") && /\d\/\d/.test(gt.querySelector(".gw-res").textContent), "handeln på jordgloben");
+        must(/till Konstantinopel: 1 trä$/.test(rows[0].getAttribute("aria-label")) && /till Konstantinopel: 1 sten, står still$/.test(rows[1].getAttribute("aria-label")), `märket: ${rows.map(x => x.getAttribute("aria-label"))}`);
         document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
         // jordgloben: öppnas, stängs med Escape och lämnar ingen grafikyta efter sig, och går att öppna igen
         const gw = document.getElementById("globeWindow"), gb = document.getElementById("globeBtn");

@@ -568,7 +568,12 @@ function faceUnits(units, turn) {
 }
 // Boningarnas namn: små etiketter ovanpå klotet, ovanför husen och den som står där (lift). Döljs på baksidan, och när två krockar visas den egna eller den närmast mitten.
 // Handelns märken läggs på sin linje, på första lediga plats efter de egna boningarna
+// Utzoomat står bara boningarnas namn; resurserna och handelns märken dyker upp när man zoomat in (Gustafs önskemål 2026-12-26). CLOSE: g.dist
+// där de tänds (1 = hela klotet, 0,45 = närmast); de släcks lite längre ut, så att de inte blinkar vid gränsen
+const CLOSE = 0.6;
 function placeNames(g) {
+  const near = g.dist < CLOSE + (g.near ? 0.03 : 0);
+  if (near !== g.near) { g.near = near; g.tags.classList.toggle("far", !near); for (const n of g.names) n.wide = n.high = null; }
   const w = g.renderer.domElement.clientWidth, h = g.renderer.domElement.clientHeight, eye = g.camera.position, taken = [], v = new THREE.Vector3(), top = AY.clone().applyQuaternion(g.turn);
   const seen = (at, lift = 0) => { v.copy(at).addScaledVector(top, lift).project(g.camera); return { x: (v.x + 1) / 2 * w, y: (1 - v.y) / 2 * h, front: at.dot(eye) > g.world.R * at.length() * 1.12 }; };
   const list = g.names.map(n => ({ n, tries: n.spots ? n.spots.map(p => { const a = seen(p.at), b = seen(p.ahead); return { ...a, way: Math.atan2(b.y - a.y, b.x - a.x) }; }) : [seen(n.at, n.lift)] })), off = t => Math.hypot(t.tries[0].x - w / 2, t.tries[0].y - h / 2);
@@ -579,12 +584,12 @@ function placeNames(g) {
     n.wide ??= n.el.offsetWidth; n.high ??= n.el.offsetHeight;
     const below = n.spots ? n.high / 2 : 0;
     n.box = null;
-    for (const { x, y, front, way } of g.leaving ? [] : tries) {
+    for (const { x, y, front, way } of g.leaving || (n.spots && !near) ? [] : tries) {
       const pad = n.arrows ? 2 : 0, box = [x - n.wide / 2 - pad, y - n.high + below - pad, x + n.wide / 2 + pad, y + below + pad];
       if (!front || (n.spots ? [...taken, ...towns] : taken).some(t => box[0] < t[2] && box[2] > t[0] && box[1] < t[3] && box[3] > t[1])) continue;
       n.box = box;
       n.el.style.transform = `translate(${x}px, ${y + below}px) translate(-50%, -100%)`;
-      n.arrows?.forEach((a, k) => { a.style.transform = `rotate(${way + k * Math.PI}rad)`; });   // åt det håll resursen går på skärmen
+      for (const a of n.arrows ?? []) a.arrow.style.transform = `rotate(${way + (a.back ? Math.PI : 0)}rad)`;   // åt det håll resursen går på skärmen
       break;
     }
     n.el.style.visibility = n.box ? "visible" : "hidden";
@@ -610,29 +615,32 @@ function makeNames(g) {
     const e = el("span", g.mode === "links" && n.loose ? "gw-name loose" : "gw-name", g.mode !== "world" && n.seat ? `★ ${n.name}` : n.name), stock = g.mode === "trade" && n.own ? g.trade?.stock(n.id) ?? [] : [];
     if (stock.length) {   // boningens resurser, lediga/alla
       const res = el("span", "gw-res");
-      res.style.setProperty("--cols", stock.length === 4 ? 2 : Math.min(3, stock.length));
+      res.style.setProperty("--cols", Math.min(2, stock.length));
       for (const [r, x] of stock) { const one = el("span"); one.append(pic(r), el("b", x.free ? "cw-res-free" : "cw-res-full", `${x.free}/${x.total}`)); res.append(one); }
       e.append(res);
     }
     e.style.setProperty("--owner", n.color); g.tags.append(e);
     return { ...n, el: e };
   });
-  const badge = line => {
-    const e = el("span", `tw-goods gw-goods ${line.state}`);
+  // en rad per resurs, med en egen pil (Gustafs önskemål 2026-12-26). back: handeln åt andra hållet på samma linje
+  const badge = (line, x, back) => {
+    const e = el("span", `tw-goods gw-goods ${x.state}`);
     const name = id => g.world.names.find(n => n.id === id)?.name ?? "", say = { on: "", new: ", på väg, framme nästa runda", stuck: ", står still" };
     e.setAttribute("role", "img");
-    e.setAttribute("aria-label", `${name(line.from)} till ${name(line.to)}: ${line.goods.map(x => `${x.n} ${(resourceInfo(x.resource)?.name ?? x.resource).toLowerCase()}${say[x.state]}`).join("; ")}`);
-    for (const x of line.goods) { const one = el("span", x.state === line.state ? "" : x.state); one.append(pic(x.resource), el("b", "", String(x.n))); e.append(one); }
+    e.setAttribute("aria-label", `${name(line.from)} till ${name(line.to)}: ${x.n} ${(resourceInfo(x.resource)?.name ?? x.resource).toLowerCase()}${say[x.state]}`);
+    const one = el("span");
+    one.append(pic(x.resource), el("b", "", String(x.n)));
+    e.append(one);
     const arrow = el("i", "gw-arrow");
     arrow.innerHTML = `<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 7.500h8V3l8 7-8 7v-4.500H2z" fill="currentColor"/></svg>`;
     e.append(arrow);
-    return { e, arrow };
+    return { e, arrow, back };
   };
   if (g.mode === "trade") for (const { line, back, spots } of g.world.lines.trade.goods) {
-    const parts = [line, back].filter(Boolean).map(badge), e = back ? el("span", "gw-pair") : parts[0].e;
-    if (back) e.append(...parts.map(x => x.e));
+    const parts = [line, back].filter(Boolean).flatMap(l => l.goods.map(x => badge(l, x, l === back))), e = parts.length > 1 ? el("span", "gw-pair") : parts[0].e;
+    if (parts.length > 1) e.append(...parts.map(x => x.e));
     g.tags.append(e);
-    g.names.push({ spots, line, el: e, arrows: parts.map(x => x.arrow), first: 0.5 });
+    g.names.push({ spots, line, el: e, arrows: parts, first: 0.5 });
   }
 }
 // Klotets läge är en fri vridning (turn): dess z pekar på platsen i mitten av bilden och y uppåt i bilden. Så går det att rulla åt alla håll, även

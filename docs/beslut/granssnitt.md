@@ -367,3 +367,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-26 (v0.917, ja efter provbild): i Handel på jordgloben ligger rikets resurser i en ruta överst (`showRealm`, `realmStock` i trades.js): symbol och
   lediga/alla för allt boningarna utvinner; det som skickas räknas en gång. Linjerna: grön när en handelsväg är i gång (`TRADING`), dagens färg med stillastående streck där
   det finns förbindelse men ingen handel (`openRoutes`), även blekt första rundan, och röd när handeln står still. Inte vald: rutan med resursernas namn (täcker klotets överkant).
+- Gustafs önskemål 2026-12-26 (v0.918, ja efter provbild): Handel på jordgloben. Utzoomat står bara boningarnas namn; boningarnas resurser och handelns märken dyker upp när man
+  zoomat in (`CLOSE` i globewindow.js, klassen `far`). Rutan med rikets resurser syns alltid. Högst två resurser i bredd på en boning. Handelns märke har en rad per resurs med egen
+  pil, först det ena hållet och sedan det andra; röd eller blek rad gäller bara den resursen. Att även märkena göms utzoomat är Claudes tolkning, godkänd i provbilden.
