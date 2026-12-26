@@ -52,6 +52,25 @@ const icon = kind => { const s = el("span", `ico ${kind}`); s.innerHTML = ICONS[
 // "12 [ax]" – ett tal med sin symbol
 const amount = (kind, n) => { const s = el("span", "amount"); s.append(icon(kind), el("b", "", num(n))); return s; };
 
+// Vad en byggnad eller ett projekt ger, med siffror och symboler i stället för ord: "+2 [hammare]" (Gustafs önskemål 2026-12-26).
+// Det som inte är mat, produktion eller forskning står kvar som text.
+const GAIN_NAMES = { food: "mat", production: "produktion", research: "forskning" };
+function gains(info, text = "", cls = "") {
+  const s = el("span", `cw-gain ${cls}`.trim()), kinds = Object.keys(GAIN_NAMES).filter(k => info?.[k]);
+  if (!kinds.length) { s.textContent = text; return s; }
+  for (const k of kinds) {
+    const a = el("span", "amount"), pic = icon(k);
+    a.title = `+${num(info[k])} ${GAIN_NAMES[k]} per runda`;
+    a.setAttribute("role", "img");
+    a.setAttribute("aria-label", a.title);
+    a.append(el("b", "", `+${num(info[k])}`), pic);
+    s.append(a);
+  }
+  // det övriga ur den korta texten (buildingShort): "större matförråd"
+  const rest = text.split(" & ").filter(t => t && !/per runda/i.test(t)).join(" & ");
+  if (rest) s.append(el("span", "", `& ${rest}`));
+  return s;
+}
 /**
  * @param {HTMLElement} root  fönstrets element
  * @param {object} o  { city, map, units, speed, techs, color, myTurn, tab, renameForm, onTab, onClose, onBuild, onRename,
@@ -399,7 +418,9 @@ export function renderCityWindow(root, o) {
     if (city.build && isProject(city.build)) {
       // projekt (Gustafs önskemål 2026-12-13): pågår tills man byter
       const info = buildInfo(city.build);
-      now.append(el("b", "", `Projekt: ${info.name.toLowerCase()}`), el("div", "cw-muted", `${info.about}, pågår tills du byter`));
+      const line = el("div", "cw-muted");
+      line.append(gains(info), " · pågår tills du byter");
+      now.append(el("b", "", `Projekt: ${info.name.toLowerCase()}`), line);
       if (myTurn) {
         const stop = el("button", "cw-stop", "Avbryt projektet");
         stop.type = "button";
@@ -455,7 +476,7 @@ export function renderCityWindow(root, o) {
         row.disabled = !myTurn || !!lack || waits || full;
         const name = el("span", "cw-name"), building = REPAIRS[type]?.repairs ?? (BUILDINGS[type] ? type : null);
         name.append(el("span", "", info.name));
-        if (building && !REPAIRS[type]) name.append(el("small", "", buildingShort(building, o, city.owner)));   // vad byggnaden ger (Gustafs önskemål 2026-12-23)
+        if (building && !REPAIRS[type]) { const small = el("small"); small.append(gains(BUILDINGS[building], buildingShort(building, o, city.owner))); name.append(small); }   // vad byggnaden ger (Gustafs önskemål 2026-12-23)
         else if (UNIT_TYPES[type]?.short) name.append(el("small", "", UNIT_TYPES[type].short));   // vad enheten är till för (Gustafs önskemål 2026-12-25)
         // resursen bygget tar i anspråk kan ta bort dess bonus
         const after = bonusResources(world, { ...withoutBuildClaim(city), ...(info.needs ? { buildClaim: info.needs } : {}) }, techs);
@@ -518,7 +539,7 @@ export function renderCityWindow(root, o) {
       row.type = "button";
       row.disabled = !myTurn;
       const meta = el("span", "cw-meta");
-      meta.append(el("span", "cw-muted", info.about));
+      meta.append(gains(info, "", "cw-muted"));
       row.append(el("span", "cw-name", info.name), meta);
       row.addEventListener("click", () => { if (city.build !== type) o.onBuild(type); });
       projects.append(row);
@@ -672,7 +693,7 @@ export function renderCityWindow(root, o) {
         const dot = el("span", "infodot", "i");   // hela raden är knappen
         dot.setAttribute("aria-hidden", "true");
         name.append(dot, pic, BUILDINGS[b]?.name ?? b);
-        item.append(name, el("span", `cw-right ${l ? "cw-lack" : "cw-muted"}`, l ? `rivs om ${l.lost} ${l.lost === 1 ? "runda" : "rundor"}` : buildingShort(b, o, city.owner)));
+        item.append(name, l ? el("span", "cw-right cw-lack", `rivs om ${l.lost} ${l.lost === 1 ? "runda" : "rundor"}`) : gains(BUILDINGS[b], buildingShort(b, o, city.owner), "cw-right cw-muted"));
         item.addEventListener("click", e => { e.stopPropagation(); o.onInfo?.(item, buildingText(b, city, o)); });
         list.append(item);
       }

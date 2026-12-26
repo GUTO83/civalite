@@ -202,7 +202,6 @@
   .unitpanel .k-work { --kind: #5c9a45; --kind2: #386627; }
   .unitpanel .k-raze { --kind: #dc6a3c; --kind2: #97401b; }
   .unitpanel .k-wait { --kind: #8b8f93; --kind2: #5b5f63; }
-  .unitpanel .k-gone { --kind: #d8706a; --kind2: #4a1717; }
   .unitpanel button.sym > svg { width: 32px; height: 32px; display: block; overflow: visible; }
   .unitpanel button.sym > i { font: 25px/34px system-ui, sans-serif; }
   .unitpanel button.sym > small { font-size: 10.5px; font-weight: 600; line-height: 1.12; letter-spacing: -.01em; max-width: 100%; hyphens: manual; overflow-wrap: anywhere; }
@@ -212,7 +211,7 @@
   .unitpanel button.sym.busy > svg { animation: symbusy .9s ease-in-out infinite; }
   @keyframes symbusy { 50% { opacity: .35; } }
   @media (prefers-reduced-motion: reduce) { .unitpanel button.sym.busy > svg { animation: none; opacity: .5; } }
-  .unitpanel .act button.sym.skull { color: #ffe3e0; background: #7a2a2a; border-width: 1.5px; }   /* upplös enheten */
+  .unitpanel .act button.sym.skull { color: var(--muted); background: transparent; border: 1.5px solid rgba(241, 193, 91, .7); box-shadow: none; }   /* upplös enheten: nedtonad, rutans egen bakgrund (Gustafs önskemål 2026-12-26) */
   .infopop .infotitle { display: block; margin-bottom: 2px; color: #fff; }
   .unitpanel button.secondary.on { background: var(--gold); color: #1d1a12; border-color: var(--gold); }
   .unitpanel form.rename { display: flex; gap: 6px; align-items: center; margin-bottom: 4px; }
@@ -448,6 +447,12 @@
   .cw-box.info { width: min(420px, 100%); }
   .cw-box.info .cw-body { gap: 8px; font-size: 15px; color: var(--ink); }
   .cw-box.info .hint { font-size: 14px; color: var(--muted); }
+  .cw-gain { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0 8px; }
+  .cw-right.cw-gain { justify-content: flex-end; }
+  .cw-building .cw-claim { white-space: nowrap; flex: none; }
+  .cw-building .cw-claim-icon { flex: none; }
+  .cw-gain .amount { display: inline-flex; align-items: center; gap: 2px; }
+  .cw-gain .ico { width: 17px; height: 17px; }
   .ico { display: inline-grid; width: 20px; height: 20px; flex: none; }
   .ico svg { width: 100%; height: 100%; }
   .ico.food { color: #f3c24f; }
@@ -878,7 +883,7 @@
 </script>
 </head>
 <body>
-<div class="version" id="version">v0.927</div>
+<div class="version" id="version">v0.928</div>
 <section id="start" class="sea">
   <div class="start-inner">
     <img class="art" src="logga.webp" width="1320" height="1200" alt="Civalites logga: ett gyllene evighetstecken framför ett jordklot med skog, berg, städer, en kogg och en rymdfärja">

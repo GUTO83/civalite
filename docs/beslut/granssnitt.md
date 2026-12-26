@@ -381,3 +381,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   (`rim` i actionicons.js). Kantens färg säger sorten (`ACTION_KINDS`): blå försvar, guld uppgradera, grön bygga och utvinna, orange förstöra, grå vänta och övrigt; Upplös är mörkröd.
   "Testar" färgad kant. Infosymbolerna på knapparna är borta: håll inne knappen 0,4 s för förklaringen (`holdForInfo`), och en grå knapp visar varför den inte går. Bortvalt: ord bredvid
   symbolen, lista med förklaring, guldfylld huvudknapp, blågrå eller svart botten. Inte valda för kategorin: hela knappen tonad, färgat fält bakom ordet eller symbolen.
+- v0.928 (Gustaf 2026-12-26, ja efter provbild): det byggnader och projekt ger i mat, produktion och forskning visas med siffra och symbol ("+2 [hammare]", `gains` i citywindow.js) i Översikt,
+  bygglistan och projekten, utan "per runda". Annat (murar, barack, större matförråd) har kvar texten. Upplös har rutans egen bakgrund med tunn guldkant och dämpad text, inte mörkröd (ändrar v0.927).
