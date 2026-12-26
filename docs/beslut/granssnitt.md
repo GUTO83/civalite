@@ -388,3 +388,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - v0.930 (Gustaf 2026-12-26): när ett bygge blivit klart glider kartan till boningen när turen börjar, och en ruta strax ovanför den säger "Aten har byggt klart!" och vad (händelsen `built` i replay.js, bara till ägaren).
   Flera boningar kommer en i taget. `showNotice` har `focus`: boningen kameran ska till när rutan visas, och `above` för rutan ovanför; även "växer" och "Hamnen är klar" har `focus`, så att kameran är rätt när de kommer sist i kön.
   Gäller enheter, byggnader och lagade murar, inte projekt eller arbetarens byggen.
+- v0.931 (Gustaf 2026-12-26, vald efter provbild): överlåtelsens knapp visar två hus med en pil i en båge från det ena till det andra, och bara ordet "Överlåt". Ett tryck frågar vart (Claudes förslag, inte
+  uttryckligen besvarat): Ja/Nej, eller en knapp per boning om det finns flera (`choices` i `showNotice`). Bortvalt: rak pil mellan husen, från litet till stort hus.

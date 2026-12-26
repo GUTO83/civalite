@@ -480,19 +480,27 @@ function showNextNotice() {
   let buttons = proposal ? answerButtons(proposal, () => { notices.shift(); showNextNotice(); }) : [ok];
   if (confirm) {
     // confirm: funktion (Ja/Nej) eller { yes, no, yesText, noText } med egna knapptexter och en åtgärd för Nej
-    const c = typeof confirm === "function" ? { yes: confirm } : confirm;
+    // eller { choices: [[text, åtgärd], …] }: en knapp per val, och Avbryt
+    const c = typeof confirm === "function" ? { yes: confirm } : confirm.choices ? { noText: "Avbryt" } : confirm;
     const yes = Object.assign(document.createElement("button"), { type: "button", textContent: c.yesText ?? "Ja" });
     const no = Object.assign(document.createElement("button"), { type: "button", className: "secondary", textContent: c.noText ?? "Nej" });
     yes.addEventListener("click", () => { notices.shift(); showNextNotice(); c.yes(); });
     no.addEventListener("click", () => { notices.shift(); showNextNotice(); c.no?.(); });
     buttons = [yes, no];
+    if (confirm.choices) buttons = [...confirm.choices.map(([label, run]) => {
+      const b = Object.assign(document.createElement("button"), { type: "button", className: "primary", textContent: label });
+      b.addEventListener("click", () => { notices.shift(); showNextNotice(); run(); });
+      return b;
+    }), no];
   }
-  body.append(text, buttonRow(...buttons));
+  const row = buttonRow(...buttons);
+  if (confirm?.choices) row.classList.add("choices");   // en kolumn, så att långa namn får plats
+  body.append(text, row);
   box.append(body);
   win.replaceChildren(box);
   win.hidden = false;
   focusNotice();
-  (confirm ? buttons[1] : buttons[0]).focus();   // vid Ja/Nej ligger fokus på Nej
+  (confirm ? buttons.at(-1) : buttons[0]).focus();   // vid Ja/Nej ligger fokus på Nej
 }
 // Före turslut (main.js): måste en gränsruta väljas startas valläget i stället, och då ger den true
 export function mustExpand() {
@@ -1909,18 +1917,22 @@ function transferControls(unit) {
   const out = [];
   // överlåta till en annan egen boning vars gräns enheten står inom (Gustafs beslut 2026-12-04; alla enheter och tar draget 2026-12-05)
   const targets = myTurn() ? transferTargets({ map: pv.map, cities: pv.cities, units: pv.units, rulesVersion: pv.rulesVersion }, unit) : [];
-  for (const c of targets) {
-    const btn = symBtn("overlat", `Överlåt till ${c.name}`, false, `Till ${c.name}`);
-    btn.addEventListener("click", () => {
-      if (!actions || replaying || walking) return;
-      btn.disabled = true;
-      btn.classList.add("busy");
-      actions.onTransfer(unit.id, c.id);
-    });
-    out.push(withInfo(btn, isWorker(unit)
-      ? `Arbetaren hör sedan hemma i ${c.name}: resurser den utvinner går dit, även ett påbörjat arbete. Tar arbetarens drag den här turen.`
-      : `${unitName(unit) ?? "Enheten"} hör sedan hemma i ${c.name}. Tar enhetens drag den här turen.`));
-  }
+  if (!targets.length) return out;
+  // en knapp, "Överlåt"; en fråga säger vilken boning det gäller, och låter spelaren välja om det finns flera (Gustafs önskemål 2026-12-26)
+  const btn = symBtn("overlat", targets.length === 1 ? `Överlåt till ${targets[0].name}` : "Överlåt till en annan boning", false, "Överlåt");
+  const give = c => {
+    if (!actions || replaying || walking) return;
+    btn.disabled = true;
+    btn.classList.add("busy");
+    actions.onTransfer(unit.id, c.id);
+  };
+  const cost = isWorker(unit) ? "Resurser den utvinner går sedan dit, även ett påbörjat arbete. Tar arbetarens drag den här turen." : "Tar enhetens drag den här turen.";
+  btn.addEventListener("click", () => {
+    if (!actions || replaying || walking) return;
+    if (targets.length === 1) showNotice(`Överlåta ${theUnit(unit)} till ${targets[0].name}?`, cost, null, null, () => give(targets[0]));
+    else showNotice(`Vilken boning ska ${theUnit(unit)} överlåtas till?`, cost, null, null, { choices: targets.map(c => [c.name, () => give(c)]) });
+  });
+  out.push(withInfo(btn, `${theUnitCap(unit)} hör sedan hemma i ${targets.length === 1 ? targets[0].name : "boningen du väljer"}. ${cost}`));
   return out;
 }
 function workerControls(unit) {

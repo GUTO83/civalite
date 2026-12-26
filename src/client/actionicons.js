@@ -27,6 +27,7 @@ const ARROW = 'fill="none" stroke="#8fd16b" stroke-width="5"';
 const TIP = 'fill="#8fd16b"';
 const CROSS = 'fill="none" stroke="#ff6a5c" stroke-width="7"';
 const thick = (style, w) => style.replace(/stroke-width="[^"]*"/, `stroke-width="${w}"`);
+const hut = x => `<path ${WOOD} d="M${x - 7.4} 31.5V43H${x + 7.4}V31.5Z"/><path ${ROOF} d="M${x} 22L${x + 10.5} 32.5H${x - 10.5}Z"/><path ${DARK} d="M${x - 2.3} 43V36.200h4.600V43Z"/>`;   // litet hus med mitten i x
 export const ACTION_ICONS = {
   trabro: SVG(`<path ${RAIL} d="M7 25v-9"/><path ${RAIL} d="M15.5 19.5v-9"/><path ${RAIL} d="M24 17.5v-9"/><path ${RAIL} d="M32.5 19.5v-9"/><path ${RAIL} d="M41 25v-9"/><path ${RAIL} d="M4 18Q24 3 44 18"/><path ${WOOD} d="M2 25Q24 11 46 25V32Q24 18 2 32Z"/><path ${LINE} d="M13 20.500v6.500M20.500 18.300v6.500M27.500 18.300v6.500M35 20.500v6.500"/><path ${WATER} d="M3 37q5.250-4 10.500 0t10.500 0t10.500 0t10.500 0"/><path ${WATER} d="M3 43q5.250-4 10.500 0t10.500 0t10.500 0t10.500 0"/>`),   // Bygg träbro & brygga
   stenbro: SVG(`<path ${STONE} d="M2 13H46V34H37A13 13 0 0 0 11 34H2Z"/><path ${LINE} d="M2 19H46M12 13v6M24 13v6M36 13v6M7 19v7M41 19v7M2 26h11M35 26h11M18 19l1.500 4M30 19l-1.500 4"/><path ${WATER} d="M3 39q5.250-4 10.500 0t10.500 0t10.500 0t10.500 0"/><path ${WATER} d="M3 45q5.250-4 10.500 0t10.500 0t10.500 0t10.500 0"/>`),   // Bygg stenbro & brygga
@@ -40,7 +41,7 @@ export const ACTION_ICONS = {
   reparera: SVG(`<path ${thick(SHAFT, 6)} d="M10 42L28 20"/><path ${METAL} d="M17 11L25 4Q36 6 42 16L45 19L39 25L35 22L31 25Z"/>`),   // Reparera fästningen
   forstor: SVG(`<path ${WOOD} d="M19 26H29L26 46H22Z"/><path ${FLAME} d="M24 1C27 8 35 12 35 20.500A11 10 0 0 1 13 20.500C13 16 16 14 17 9C20 11 21 12 21.500 14C24 10 25 6 24 1Z"/><path ${GLOW} d="M24 14C26 18 29 19 29 23A5 4.500 0 0 1 19 23C19 20 23 18 24 14Z"/>`),   // Förstör (utvinning, bro, fästning, hamn)
   boning: SVG(`<path ${WOOD} d="M9 23H39V43H9Z"/><path ${ROOF} d="M24 4L46 25H2Z"/><path ${LINE} d="M13 20L22 11M22 23L28 13M35 23L30 15"/><path ${DARK} d="M19 43V33a5 5 0 0 1 10 0V43Z"/>`),   // Anlägg boning
-  overlat: SVG(`<path ${ROOF} d="M31 12L47 27H15Z"/><path ${WOOD} d="M19 26H43V43H19Z"/><path ${DARK} d="M28 43V35h6v8Z"/><path ${ARROW} d="M3 25V14Q3 8 9 8H16"/><path ${TIP} d="M15 1L25 8L15 15Z"/>`),   // Överlåt till en annan boning
+  overlat: SVG(`${hut(10.5)}${hut(37.5)}<path ${thick(ARROW, 4.6)} d="M10.5 14.5Q22 1 32 9.5"/><path ${TIP} d="M35.5 4.5L38 16.5L27 13.5Z"/>`),   // Överlåt till en annan boning: från det ena huset till det andra
   avbryt: SVG(`<path ${CROSS} d="M10 10L38 38M38 10L10 38"/>`),   // Avbryt arbetet
 };
 // Sorts handling, ger knappens kant sin färg (Gustafs val 2026-12-26): def försvar, up uppgradera, work bygga och utvinna, raze förstöra, wait vänta och övrigt
