@@ -1462,6 +1462,7 @@ function drawHud() {
     if (now > all) line.title = "Ett extra steg längs floden eller vägen är inräknat.";
     kids.push(line);
   }
+  kids.push(...claimControls(unit));   // resursen den håller, med Återkalla, under rörelsepoängen (Gustafs önskemål 2026-12-26; förut längst ned)
   const home = pv.cities.find(c => c.id === (unit.work?.city ?? unit.home));
   if (home) {
     // sist på namnraden, längst till höger och i mindre stil (Gustafs val 2026-12-26)
@@ -1487,7 +1488,6 @@ function drawHud() {
   kids.push(...transferControls(unit));
   if (myTurn() && unit.owner === seat && acts && !unitBusy(unit)) kids.push(skipButton(unit));
   if (myTurn() && unit.owner === seat) kids.push(disbandButton(unit));
-  kids.push(...claimControls(unit));   // resurser och Återkalla längst ned (Gustafs önskemål 2026-12-21)
   details.push(...panelHints.map(t => Object.assign(document.createElement("span"), { className: "hint", textContent: t })));
   showInfoWindow(title.textContent, details, "unit:" + unit.id);
   panel.replaceChildren(...groupButtons(kids));

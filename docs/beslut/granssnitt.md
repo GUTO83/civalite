@@ -393,3 +393,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - v0.932 (Gustaf 2026-12-26): lägre inforuta för enheter. "Förskansad +25 % försvar", "Förskansar sig" och "Vilar" står på samma rad som var enheten står; resten av förklaringen finns i den stora rutan.
   Resursen enheten håller ("Flintyxan håller 1 flinta") står utan vilken boning den kommer från, med en liten Återkalla på samma rad. Infosymbolen på den är borta: håll inne för förklaringen. Lika för broar och fästningar.
   Mobilen på höjden: kamerareglagen är kortare (108 i stället för 150 punkter var) och ligger strax under reglaget för mat/produktion, inte mitt på skärmen.
+- v0.933 (Gustaf 2026-12-26): i enhetens inforuta mer luft under namnet, och raden om resursen enheten håller ligger under rörelsepoängen (ändrar 2026-12-21, då den låg längst ned), med en mindre Återkalla.
