@@ -231,4 +231,5 @@ kan vara borttagna ur koden.
   113: krigaren till fots får +50 % mot spjutmän i anfall och försvar (Gustafs beslut 2026-12-26; version 112: +25 %)
   114: långsammare tillväxt: nästa storlek kostar 15 + 6(n−1) + 2(n−1)² mat, och invånare från den fjärde och uppåt äter 3 mat i stället
       för 2 (growthNeeded och peopleEat i cities.js; Gustafs beslut 2026-12-26; version 113: 15 + 6(n−1), och 2 mat för alla)
+  115: en skillnad i styrka märks tydligare i skadan: 3 × förhållandet^0,75 i stället för roten (DAMAGE_POWER i combat.js; Gustafs beslut 2026-12-26)
 ```

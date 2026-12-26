@@ -11,7 +11,8 @@
 //  113: krigaren till fots får +50 % mot spjutmän (112: +25 %; bonuses i units.js; Gustafs beslut 2026-12-26)
 //  114: långsammare tillväxt: varje ny storlek kostar allt mer mat (growthNeeded), och invånare från den fjärde och uppåt äter 3 mat
 //      i stället för 2 (peopleEat i cities.js; Gustafs beslut 2026-12-26)
-export const RULES_VERSION = 114;
+//  115: en skillnad i styrka märks tydligare i skadan (DAMAGE_POWER i combat.js; Gustafs beslut 2026-12-26)
+export const RULES_VERSION = 115;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const UNIT_SIGHT = 2;   // pjäser (Gustafs beslut 2026-12-18); boningar ser fortfarande SIGHT

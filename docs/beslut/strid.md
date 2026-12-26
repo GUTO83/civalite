@@ -282,3 +282,8 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs beslut 2026-12-26 (v0.916, regelversion 113): krigaren till fots får +50 % mot spjutmän (förut +25 %). Hans tanke med spjutmannen: stark mot ryttare, svag
   mot krigare till fots. Simulerade dueller en mot en på fält i tidiga antiken, så ofta vinner spjutmannen: mot krigare 50 → 24 %, mot ryttare 95 % som förut.
   Hopliten (7) hamnar under en krigare med koppar (7,5). Inte vald: spjutmannen 4 i styrka och +100 % mot häst (svagare även mot bågskyttar och murar).
+- Gustafs beslut 2026-12-26 (v0.951, regelversion 115): en skillnad i styrka märks tydligare i skadan. Väntad skada är 3 × styrkeförhållandet upphöjt till 0,75 (förut 0,5, alltså
+  roten; `DAMAGE_POWER` i combat.js), även mot murar och fästningar. Slumpen är som förut. Orsak: två spjutmän gav 3 och tog 4 mot en krigare med koppar i skog (WR75, runda 68).
+  Inte valt: exponenten 1, eller halverad slump. Simulerade dueller i tidiga antiken, 114 → 115: spjutman mot krigare 26 → 13 %, spjutman mot ryttare 93 → 99 %, krigare med koppar
+  mot krigare 80 → 89 %, anfall mot likadan enhet i skog 30 → 14 %. Bieffekt: bågskytten blir mycket svagare, även med två fria skott först (mot spjutman 88 → 30 %, mot krigare
+  99 → 84 %). Prov: tests/skada.mjs.
