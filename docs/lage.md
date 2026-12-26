@@ -1,13 +1,14 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-25, main på v0.914, regelversion 112. Pågående spel (UXAQ, RMNZ, WDSP) är på 111 (Gustaf 2026-12-25; inget av dem hade hamnar, så inget ändrades). Tidigare: WDSP på 107 (lyft från 97 i runda 46, senast från 103 i runda 57, Gustaf 2026-12-25), RMNZ på 107 (lyft från 97 i runda 7) och UXAQ på 107 (lyft från 92 i runda 59, båda Gustaf 2026-12-25); KBDT raderat samma dag. TPQR raderat 2026-12-22 och 2FPR
+Senast: 2026-12-25, main på v0.915, regelversion 112. Pågående spel (UXAQ, RMNZ, WDSP) lyfta till 112 (Gustaf 2026-12-26); förut till 111 (Gustaf 2026-12-25; inget av dem hade hamnar, så inget ändrades). Tidigare: WDSP på 107 (lyft från 97 i runda 46, senast från 103 i runda 57, Gustaf 2026-12-25), RMNZ på 107 (lyft från 97 i runda 7) och UXAQ på 107 (lyft från 92 i runda 59, båda Gustaf 2026-12-25); KBDT raderat samma dag. TPQR raderat 2026-12-22 och 2FPR
 2026-12-21 (Gustafs beslut).
 
 ## Börja här (överlämnat 2026-12-25)
 Läs bara det här avsnittet; resten av filen är historik, sök i den (grep) vid behov. All kod ligger på main. Inget är påbörjat eller halvfärdigt.
 
 **Enklare resursanspråk** (v0.914, regelversion 112, Gustaf 2026-12-25): klart, se enheter.md. Resursen till utrustning, broar och fästningar tas från boningen på platsen
-eller en med förbindelse dit; enheten måste stå inom en egen gräns. Inte sett i spelet. Pågående spel är inte lyfta: fråga Gustaf.
+eller en med förbindelse dit; enheten måste stå inom en egen gräns. Inte sett i spelet. UXAQ (runda 59), RMNZ (runda 7) och WDSP (runda 79) lyfta till 112 2026-12-26: bara `rulesVersion` ändrades, efter
+jämförelse på kopior (samma vy, samma fem rundor, ingen enhet eller arbetare förlorade en möjlighet där den stod).
 
 **Städning av koden** (påbörjad 2026-12-25; Gustaf vill ha regler i tabeller och moduler, inte hårdkodat). Ett steg i taget, en version per steg:
 1. Klart i v0.910: koden för regelversion 1–110 är borttagen, 111 är grunden (docs/beslut/regelversioner.md). `rulesAtLeast`, `rules` (enheter, byggnader, civunits.js) och
