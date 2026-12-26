@@ -3,7 +3,7 @@
 // foten, kläderna och flaggorna.
 import * as THREE from "three";
 import { unitLook, settlementLook, peopleLook } from "./looks.js";
-import { COLORS, material, PIECE_STENCIL } from "./palette.js";
+import { COLORS, material, PIECE_STENCIL, MAX_FRAME } from "./palette.js";
 import { horseModel, HORSE_TOP } from "./resources.js";
 import { groundPlate, plateColor, TOWN_R } from "./ground.js";
 import { RESOURCES } from "../../shared/resources.js";
@@ -279,11 +279,13 @@ export function setAfloat(model, afloat, ms = 0) {
   seatInCanoe(model, afloat);
   const show = afloat ? boat : foot, hide = afloat ? foot : boat;
   if (!ms) { show.visible = true; show.scale.setScalar(1); hide.visible = false; return; }
-  const t0 = performance.now();
+  let last = performance.now(), gone = 0;
   show.visible = true;
   show.scale.setScalar(0.01);
   const step = now => {
-    const k = Math.min(1, (now - t0) / ms), e = 1 - (1 - k) ** 3;
+    gone += Math.min(MAX_FRAME, Math.max(0, now - last));
+    last = now;
+    const k = Math.min(1, gone / ms), e = 1 - (1 - k) ** 3;
     show.scale.setScalar(Math.max(0.01, e * (1 + 0.15 * Math.sin(k * Math.PI))));   // växer fram med en liten guppning
     hide.scale.setScalar(Math.max(0.01, 1 - e));
     if (k < 1) requestAnimationFrame(step);

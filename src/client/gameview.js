@@ -15,7 +15,7 @@ import { setStanding, makeUnit, unitSize, setAfloat, putAboard, makeDust, addTor
 import { makeTileMark, makeLandingArrow, makeFootRing, pulseFootRing, makeTileGlow, makeMoveGlow, pulseMoveGlow } from "./render/markers.js";
 import { buildBorders, disposeBorders } from "./render/borders.js";
 import { setLoop, playOnce, updateMotions } from "./render/motions.js";
-import { sleep, glide, stepTo, lunge, shoot, growIn, point, tween } from "./render/animate.js";
+import { sleep, glide, stepTo, lunge, shoot, growIn, point, tween, resize } from "./render/animate.js";
 import { extractableTiles, reachableTiles, movesLeft, maxMoves, moveStatus, newUnit, UNIT_TYPES, tileYields, tileMoveCost, hasRiver, hasFreshWater,
   foundCityProblem, cityYields, cityTerritory, borderOwners, citySize, CITY_NAME_MAX, buildTurnsLeft, buildWaitsFor, buildWaitsForRoom, speedFactor,
   improveProblem, IMPROVE_ROUNDS, researchPerRound, researchTurnsLeft, maxHp, unitHp, isFortified, isResting, onlyRests, fortifyProblem, fortifiesAtOnce, canAct, FORTIFY_BONUS, EQUIPMENT, equipTech, equipProblem, resourceSource, rulesAtLeast, transferTargets, unitStrength, unitRangedStrength, resourcesOnTile,
@@ -923,9 +923,11 @@ function buildChosen(c, type, go) {
 // (Gustafs önskemål 2026-12-18), sedan 10 % mindre, 1,08 (Gustafs önskemål 2026-12-20).
 // Nu 1,2 av den mindre storleken på land (LAND_SIZE): i kanot, eka och flotte är enheten lika stor som förut (Gustafs beslut 2026-12-22). Skeppens storlek: GALLEY_SCALE i models.js.
 const AFLOAT_SCALE = 1.2;
-function afloatSize(model, water) {
+// token: under ett steg ändras storleken mjukt i stället för med ett hopp (v0.943)
+function afloatSize(model, water, token = null) {
   if (model.userData.naval) return;
-  model.scale.setScalar(unitSize(model) * (water ? AFLOAT_SCALE : 1));
+  const size = unitSize(model) * (water ? AFLOAT_SCALE : 1);
+  if (token) resize(model, size, token); else model.scale.setScalar(size);
 }
 // Stjärnan på skylten. Andras säte: bara det servern säger – reglernas reserv (äldsta boningen) gissade fel när man inte sett
 // alla den andras boningar (rättat 2026-12-20)
@@ -3283,13 +3285,14 @@ async function walkOwn(unitId, path) {
   const token = {};
   walking = { pending: null };
   loosen(model);
-  model.scale.setScalar(unitSize(model));   // full storlek om den delade ruta
+  if (model.userData.cargo) model.scale.setScalar(unitSize(model));   // från däcket
+  else afloatSize(model, onWater(path[0]));   // full storlek om den delade ruta
   for (let n = 1; n < path.length; n++) {
     const step = path[n], float = onWater(path[n - 1]) && onWater(step);   // vatten till vatten: flyter
     const ship = n === path.length - 1 && !onWater(path[n - 1]) ? boardingShip(unitId, step) : null;
     if (ship) { await jumpAboard(model, ship, token); break; }   // går ombord: hoppar upp på däck i stället för att ro ut
     setAfloat(model, onWater(step), 450);   // ut på vattnet: sockeln blir en båt (och tillbaka i land)
-    afloatSize(model, onWater(step));
+    afloatSize(model, onWater(step), token);
     await stepTo(model, nearX(standPoint(step), model.position.x), token, null, { float });
   }
   headings.set(headingKey(unitId), model.rotation.y);   // står kvar vänd åt det hållet den gick
@@ -3443,7 +3446,7 @@ async function playReplay() {
         await sleep(300, token);
       } else {
         setAfloat(model, onWater(step), 450);
-        afloatSize(model, onWater(step));
+        afloatSize(model, onWater(step), token);
         await stepTo(model, nearX(to.clone(), model.position.x), token, followCam, { float: !!prevStep && onWater(prevStep) && onWater(step) });
         headings.set(headingKey(ev.unit.id), model.rotation.y);
       }

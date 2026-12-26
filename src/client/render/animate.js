@@ -3,6 +3,7 @@
 // wake avslutar en pågående väntan direkt. Spelvyn (gameview.js) bestämmer vad som animeras.
 import * as THREE from "three";
 import { playOnce } from "./motions.js";
+import { MAX_FRAME } from "./palette.js";
 
 export const smooth = k => k * k * (3 - 2 * k);
 
@@ -12,14 +13,17 @@ export const sleep = (ms, token = {}) => new Promise(res => {
   token.wake = () => { clearTimeout(t); res(); };
 });
 
-// Kör onFrame(k) varje bildruta med k från 0 till 1 under ms millisekunder
+// Kör onFrame(k) varje bildruta med k från 0 till 1 under ms millisekunder. En bildruta räknas som högst MAX_FRAME ms: tar en bild
+// lång tid (skuggorna ritas om när en enhet börjar gå) fortsätter rörelsen där den var i stället för att hoppa fram (v0.943)
 export function tween(ms, onFrame, token = {}) {
   return new Promise(res => {
-    const t0 = performance.now();
+    let last = performance.now(), gone = 0;
     token.wake = res;
     const step = now => {
       if (token.stopped) return res();
-      const k = Math.min(1, (now - t0) / ms);
+      gone += Math.min(MAX_FRAME, Math.max(0, now - last));
+      last = now;
+      const k = Math.min(1, gone / ms);
       onFrame(k);
       if (k < 1) requestAnimationFrame(step); else res();
     };
@@ -58,6 +62,13 @@ export async function stepTo(model, to, token, follow = null, { float = false } 
   if (float) return glide(model, from, to, FLOAT_MS, token, { follow });
   playOnce(model, "walk", STEP_MS);   // benen (modellfiler); hoppet fram är detsamma för alla
   return glide(model, from, to, STEP_MS, token, { hop: STEP_HOP, follow });
+}
+
+// Ändra storleken mjukt, medan modellen rör sig (egen väntan, så att den inte tar över token.wake)
+export function resize(model, size, token = {}, ms = STEP_MS) {
+  const from = model.scale.x;
+  if (Math.abs(size - from) < 1e-3) return Promise.resolve();
+  return tween(ms, k => model.scale.setScalar(from + (size - from) * smooth(k)), { get stopped() { return token.stopped; } });
 }
 
 // Anfall: ett utfall en bit mot målet, snabbt fram och lugnt tillbaka

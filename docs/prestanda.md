@@ -108,3 +108,14 @@ Kvar om det ännu hackar: träden och gränslinjerna i block, eller skuggornas u
 ## Kärror och båtar, 2026-12-26 (v0.934)
 Varje sort är en form i ett anrop (InstancedMesh) hur många de än är, och de kastar ingen riktig skugga (då måste skuggorna ritas om i varje bild). Huvudlös Chrome, två färder: ritanropen 216 → 219,
 trianglarna 170 900 → 171 500, uträkningen cirka 0,003 ms per bild. Inte mätt på en iPhone.
+
+## Hackigt steg mellan land och kanot, 2026-12-26 (v0.943)
+Gustaf: krigaren som går ut i en kanot hackar. Spelat upp i huvudlös Chrome (stor karta med allt upptäckt, processorn bromsad 4 gånger, grafiken räknad av processorn), inte på en
+iPhone. v0.926 gav samma hack som v0.942, så kärrorna och båtarna var inte orsaken.
+1. **Animationen hoppade fram.** Skuggorna ritas om i den första bilden, och den långa bilden åt upp tiden: kanoten var färdigvuxen direkt, och ibland hela steget borta. En bildruta räknas nu
+   som högst 50 ms (`MAX_FRAME` i palette.js, `tween` och `setAfloat`).
+2. **Storleken hoppade** 1,17 → 1,4 redan på land. Nu mjukt under steget (`resize` i animate.js).
+3. **Dunklet** räknades om för hela kartan efter varje drag, cirka 450 ms. Nu bara rutor som ändrats (`setFog`); färgerna jämförda med en full omräkning, inga skillnader. Uppehållet när steget är
+   klart: cirka 600 → 140–310 ms.
+
+Kvar: upptäcker steget nya rutor byggs hela kartan om (cirka 1,2 s i samma prov) när enheten har kommit fram, och skuggornas omritning när den börjar gå.

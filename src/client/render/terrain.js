@@ -1412,29 +1412,39 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
 
   // Dunkel: rutor man har utforskat men inte ser just nu (visible = Set med rutindex som syns)
   // mörkläggs i en sval ton. Anropas varje gång spelarens vy ändras.
-  let fogVisible = null;
+  // Bara rutor vars dunkel har ändrats räknas om (v0.943); före det räknades hela kartan om vid varje drag.
+  let fogVisible = null, fogDark = null;
   function setFog(visible) {
     fogVisible = visible;
     // Upptäckt is är alltid ljus: ingen kan gå där, och den hänger ihop med isen bortom kartans kant (Gustafs önskemål 2026-12-23)
     const dim = t => t >= 0 && visible && !visible.has(t) && map.terrain[t] !== "ice";
+    const before = fogDark, now = fogDark = Uint8Array.from(map.terrain, (_, t) => (dim(t) ? 1 : 0));
+    const changed = t => !before || (t >= 0 && before[t] !== now[t]);   // första gången: allt
+    if (before && now.every((d, t) => d === before[t])) return;
     const c = new THREE.Color();
     group.children.forEach(o => {
       if (o.isInstancedMesh && o.userData.tiles && o.material !== MAT.cloud) {
+        let any = false;
         o.userData.tiles.forEach((t, k) => {
+          if (!changed(t)) return;
+          any = true;
           c.set(o.userData.colors[k]);
           if (dim(t)) greyedUnder(c, o.material.color);
           o.setColorAt(k, c);
         });
-        if (o.instanceColor) o.instanceColor.needsUpdate = true;
+        if (any && o.instanceColor) o.instanceColor.needsUpdate = true;
       } else if (o.userData.vertexTiles) {
         const col = o.geometry.attributes.color, base = o.userData.baseColors;
+        let any = false;
         o.userData.vertexTiles.forEach((t, v) => {
+          if (!changed(t)) return;
+          any = true;
           if (base) c.setRGB(base[v * 3], base[v * 3 + 1], base[v * 3 + 2]); else c.setRGB(1, 1, 1);
           if (dim(t)) greyedUnder(c, o.material.color);
           col.setXYZ(v, c.r, c.g, c.b);
         });
-        col.needsUpdate = true;
-      } else if (o.userData.fogTile != null) {
+        if (any) col.needsUpdate = true;
+      } else if (o.userData.fogTile != null && changed(o.userData.fogTile)) {
         shadeModel(o, dim(o.userData.fogTile));
       }
     });

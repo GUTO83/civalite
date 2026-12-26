@@ -157,3 +157,6 @@ export const PIECE_STENCIL = { stencilWrite: true, stencilRef: 1, stencilFunc: T
 export function overlayMaterial(color, opacity, extra = {}) {
   return new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, ...extra });
 }
+
+// En bildruta räknas som högst så många millisekunder i animationerna (tween i animate.js, setAfloat i models.js)
+export const MAX_FRAME = 50;
