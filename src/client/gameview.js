@@ -1440,7 +1440,9 @@ function drawHud() {
   if (!unit && !replaying && selectedTile != null) { showTileInfo(panel, selectedTile); return; }
   if (!unit) { panel.hidden = true; return; }
   const title = document.createElement("b");
-  title.textContent = unitName(unit) ?? unit.type;
+  // färdig utrustning står i namnet: "Krigare med flintyxa och häst" (Gustafs önskemål 2026-12-26)
+  const worn = [["flintaxe", "flintyxa"], ["copper", "kopparrustning"], ["horse", "häst"]].filter(([g]) => unit.gear?.[g]?.ready).map(([, word]) => word);
+  title.textContent = (unitName(unit) ?? unit.type) + (worn.length ? ` med ${[worn.slice(0, -1).join(", "), worn.at(-1)].filter(Boolean).join(" och ")}` : "");
   // Lilla inforutan visar bara typen (och knapparna); resten i den centrerade rutan vid dubbelklick
   // (Gustafs beslut 2026-12-03)
   const details = unitInfoLines(unit, pv);   // egenskaper och vad enheten kan göra (Gustafs önskemål 2026-12-23)
@@ -1462,10 +1464,6 @@ function drawHud() {
   hideInfoPop();
   panelHints.length = 0;
   const kids = [title];
-  // vad enheten står på: "Står på fält med flod" (Gustafs önskemål 2026-12-23)
-  const under = tileIndex(unit.q, unit.r), ground = pv.map.terrain[under];
-  if (ground != null) kids.push(Object.assign(document.createElement("span"), { className: "standsline",
-    textContent: `Står ${["forest", "desert"].includes(ground) ? "i" : "på"} ${terrainWithFeatures(under).toLowerCase()}` }));
   // rörelsepoängen kvar / enhetens egna, med extrasteget vid flod och väg som en till i täljaren: grönt = inget använt, gult = delvis
   // använda, rött = slut (Gustafs önskemål 2026-12-23)
   if (unit.owner === shown.data.seat) {
@@ -1476,19 +1474,11 @@ function drawHud() {
     if (now > all) line.title = "Ett extra steg längs floden eller vägen är inräknat.";
     kids.push(line);
   }
-  kids.push(...claimControls(unit));   // resursen den håller, med Återkalla, under rörelsepoängen (Gustafs önskemål 2026-12-26; förut längst ned)
-  const home = pv.cities.find(c => c.id === (unit.work?.city ?? unit.home));
-  if (home) {
-    // sist på namnraden, längst till höger och i mindre stil (Gustafs val 2026-12-26)
-    const top = document.createElement("div"), row = document.createElement("span");
-    top.className = "titlerow";
-    row.className = "homeline";
-    row.append(home.name, infoDot(isWorker(unit) ? "Resurser arbetaren utvinner går dit."
-      : rulesAtLeast(pv, 112) ? "Enhetens hemboning: enheten räknas in i boningens högsta antal."
-      : "Enhetens hemboning. Resurser som enheten tar i anspråk (flinta till en flintyxa, hästar till en häst) räknas från den."));
-    top.append(title, row);
-    kids[0] = top;
-  }
+  // vad enheten står på: "Står på fält med flod" (Gustafs önskemål 2026-12-23)
+  const under = tileIndex(unit.q, unit.r), ground = pv.map.terrain[under];
+  if (ground != null) kids.push(Object.assign(document.createElement("span"), { className: "standsline",
+    textContent: `Står ${["forest", "desert"].includes(ground) ? "i" : "på"} ${terrainWithFeatures(under).toLowerCase()}` }));
+  kids.push(...claimControls(unit));   // resursen den håller, med Återkalla, under raderna om enheten (Gustafs önskemål 2026-12-26; förut längst ned)
   const acts = canAct(pv, unit);   // poäng kvar eller extrasteget längs flod/väg (Gustafs önskemål 2026-12-15)
   if (isSettler(unit) && myTurn() && acts) kids.push(...foundCityControls(unit));
   if (isWorker(unit)) kids.push(...workerControls(unit));
@@ -1502,6 +1492,16 @@ function drawHud() {
   kids.push(...transferControls(unit));
   if (myTurn() && unit.owner === seat && acts && !unitBusy(unit)) kids.push(skipButton(unit));
   if (myTurn() && unit.owner === seat) kids.push(disbandButton(unit));
+  // hemboningen underst till vänster (Gustafs önskemål 2026-12-26; förut sist på namnraden)
+  const home = pv.cities.find(c => c.id === (unit.work?.city ?? unit.home));
+  if (home) {
+    const row = document.createElement("span");
+    row.className = "homeline";
+    row.append(home.name, infoDot(isWorker(unit) ? "Resurser arbetaren utvinner går dit."
+      : rulesAtLeast(pv, 112) ? "Enhetens hemboning: enheten räknas in i boningens högsta antal."
+      : "Enhetens hemboning. Resurser som enheten tar i anspråk (flinta till en flintyxa, hästar till en häst) räknas från den."));
+    kids.push(row);
+  }
   details.push(...panelHints.map(t => Object.assign(document.createElement("span"), { className: "hint", textContent: t })));
   showInfoWindow(title.textContent, details, "unit:" + unit.id);
   panel.replaceChildren(...groupButtons(kids));

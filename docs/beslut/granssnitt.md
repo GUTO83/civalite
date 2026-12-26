@@ -394,3 +394,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   Resursen enheten håller ("Flintyxan håller 1 flinta") står utan vilken boning den kommer från, med en liten Återkalla på samma rad. Infosymbolen på den är borta: håll inne för förklaringen. Lika för broar och fästningar.
   Mobilen på höjden: kamerareglagen är kortare (108 i stället för 150 punkter var) och ligger strax under reglaget för mat/produktion, inte mitt på skärmen.
 - v0.933 (Gustaf 2026-12-26): i enhetens inforuta mer luft under namnet, och raden om resursen enheten håller ligger under rörelsepoängen (ändrar 2026-12-21, då den låg längst ned), med en mindre Återkalla.
+- v0.935 (Gustaf 2026-12-26), enhetens ruta: färdig utrustning står i namnet ("Krigare med flintyxa och häst"; kopparvapen kallas
+  kopparrustning). Ordningen är namn, rörelsepoäng, var enheten står, resursen med Återkalla (bara färgad text) och hemboningen
+  underst till vänster. Samma radavstånd överallt, även under namnet. Ersätter hemboningen på namnraden.

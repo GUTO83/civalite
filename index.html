@@ -165,8 +165,7 @@
   .unitpanel button { margin-top: 6px; justify-self: start; min-height: 44px; padding: 0 16px; border-radius: 10px; background: var(--gold); color: #1d1a12; }
   .unitpanel button:disabled { opacity: .45; cursor: not-allowed; }
   .unitpanel button.secondary { background: transparent; color: var(--gold); border: 1px solid rgba(241, 193, 91, .7); }
-  .unitpanel .titlerow { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }   /* luft under namnet (Gustafs önskemål 2026-12-26) */
-  .unitpanel .homeline { display: flex; align-items: center; gap: 8px; margin-left: auto; min-width: 0; color: var(--muted); }
+  .unitpanel .homeline { display: flex; align-items: center; gap: 8px; justify-self: start; margin-top: 8px; color: var(--muted); }   /* underst till vänster */
   /* knappar bredvid varandra så långt det går (Gustafs önskemål 2026-12-06) */
   .unitpanel .actrow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; }
   .unitpanel .actrow > button, .unitpanel .actrow > .act { margin-top: 0; }
@@ -749,11 +748,12 @@
     line-height: 1.25; justify-self: stretch; }
   .settings .cw-body button:not(.primary) { background: rgba(255, 255, 255, .06); color: #fff; border: 1px solid rgba(241, 193, 91, .6); }
   .settings .cw-body button:disabled { opacity: .75; }
-  /* resursen enheten håller, med en liten Återkalla på samma rad (Gustafs önskemål 2026-12-26) */
-  .claimrow { display: flex; align-items: center; gap: 10px; margin-top: 2px; }
-  .claimrow > span:first-child { flex: 0 1 auto; min-width: 0; line-height: 1.25; }
-  .unitpanel .claimrow .act { margin: 0; flex: none; }
-  .unitpanel .claimrow .act button.mini { min-height: 26px; padding: 0 9px; border-radius: 7px; font-size: 12.5px; position: relative;
+  /* resursen enheten håller, med Återkalla som färgad text på samma rad, så att radavståndet blir som ovan (Gustafs önskemål 2026-12-26) */
+  .claimrow { display: flex; align-items: baseline; gap: 12px; }
+  .claimrow > span:first-child { flex: 0 1 auto; min-width: 0; }
+  .unitpanel .claimrow .act { margin: 0; flex: none; display: flex; }
+  .unitpanel .claimrow .act button.mini { min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none;
+    color: var(--gold); font-size: 14px; font-weight: 600; line-height: inherit; position: relative;
     touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
   .unitpanel .claimrow .act button.mini::after { content: ""; position: absolute; inset: -9px -8px; }   /* större yta att träffa */
   /* teknologiträdet i forskningsfönstret (Gustafs önskemål 2026-12-13) */
@@ -898,7 +898,7 @@
 </script>
 </head>
 <body>
-<div class="version" id="version">v0.934</div>
+<div class="version" id="version">v0.935</div>
 <section id="start" class="sea">
   <div class="start-inner">
     <img class="art" src="logga.webp" width="1320" height="1200" alt="Civalites logga: ett gyllene evighetstecken framför ett jordklot med skog, berg, städer, en kogg och en rymdfärja">
