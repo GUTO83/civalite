@@ -1,16 +1,24 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-26, main på v0.940, regelversion 114. Pågående spel: UXAQ, RMNZ och WR75, alla på 114 (V2PP är en lobby). WDSP raderat 2026-12-26 (Gustafs beslut); det som står om WDSP nedan är historik. Förut till 111 (Gustaf 2026-12-25; inget av dem hade hamnar, så inget ändrades). Tidigare: WDSP på 107 (lyft från 97 i runda 46, senast från 103 i runda 57, Gustaf 2026-12-25), RMNZ på 107 (lyft från 97 i runda 7) och UXAQ på 107 (lyft från 92 i runda 59, båda Gustaf 2026-12-25); KBDT raderat samma dag. TPQR raderat 2026-12-22 och 2FPR
+Senast: 2026-12-26, main på v0.941, regelversion 114. Pågående spel: UXAQ, RMNZ och WR75, alla på 114 (V2PP är en lobby). WDSP raderat 2026-12-26 (Gustafs beslut); det som står om WDSP nedan är historik. Förut till 111 (Gustaf 2026-12-25; inget av dem hade hamnar, så inget ändrades). Tidigare: WDSP på 107 (lyft från 97 i runda 46, senast från 103 i runda 57, Gustaf 2026-12-25), RMNZ på 107 (lyft från 97 i runda 7) och UXAQ på 107 (lyft från 92 i runda 59, båda Gustaf 2026-12-25); KBDT raderat samma dag. TPQR raderat 2026-12-22 och 2FPR
 2026-12-21 (Gustafs beslut).
 
 ## Börja här (överlämnat 2026-12-26)
 Läs bara det här avsnittet; resten av filen är historik, sök i den (grep) vid behov. All kod ligger på main. Inget är påbörjat eller halvfärdigt.
 
-**Senaste chatten** (v0.924–0.940, 2026-12-26), allt klart (detaljer sist i granssnitt.md):
-- Boningen på namnraden i enhetens ruta, allt avmarkeras när rundan avslutas, ett tryck på en egen boning eller dess skylt öppnar fönstret.
-- Kärror och båtar mellan boningar med förbindelse (v0.934, grafik.md, sist): Gustaf ser rörelsen först i spelet. Fråga om fart, storlek och om det går mjukt på iPhone.
-- Ett färdigt bygge visas med en ruta ovanför boningen när turen börjar (v0.930): inte sett i ett riktigt spel, fråga om rutorna blir för många med flera boningar.
-- Enhetens knappar: ljusa, med ord, kontur och färgad kant efter sorts handling. Gustaf **testar**: fråga hur kanten känns och om det går att hålla inne knappen på iPhone (inte prövat där).
+**Senaste chatten** (v0.924–0.941, 2026-12-26), allt klart. Detaljer sist i granssnitt.md, grafik.md, enheter.md och forskning.md. Ingen regelversion höjdes.
+- **Sjöväg** (v0.938, enheter.md, sist): arbetaren anlägger den på sjö och kustvatten med Vägbygge på 2 rundor och står kvar; ger bara förbindelse och handel. Gäller alla spel.
+  Gustaf har bestämt att den inte går att förstöra. Prövad i tests/sjovag.mjs och på provbild, inte i ett riktigt spel: **fråga hur den fungerar**.
+  Känt: en flod som mynnar vid en sjöväg ger ingen förbindelse av sig själv (det krävs en boning eller väg vid stranden), datorspelarna bygger inga, och den ritas inte på jordgloben.
+- **Kärror och båtar** mellan boningar med förbindelse (v0.934, storlek och ny båt med råsegel i v0.940, `SIZE` och `SPEED` i render/traffic.js). Claude har bara sett stillbilder:
+  fråga om fart, om båten ser bra ut när den svänger och om kartan går mjukt på iPhone.
+- **Ringarna** för forskning och boningarnas bygge har en bit per runda och rundorna kvar i siffra (v0.937, v0.939; `ringBits`, `buildRounds` i gameview.js). Produktionsringen är
+  inte sedd på skärm av Claude: fråga om siffran syns och inte skymmer skylten.
+- **Enhetens ruta** (v0.935–0.936): utrustningen i namnet, sedan rörelsepoäng, var den står, resursen med Återkalla som färgad text, knapparna och hemboningen underst till vänster.
+- Knapparna i rutan är ljusa med ord, kontur och färgad kant efter sorts handling. Gustaf **testar**: fråga hur kanten känns och om det går att hålla inne knappen på iPhone.
+- Ett färdigt bygge visas med en ruta ovanför boningen när turen börjar (v0.930): fråga om rutorna blir för många med flera boningar.
+- Ett tryck på en egen boning eller dess skylt öppnar fönstret, och allt avmarkeras när rundan avslutas. Resurserna på jordgloben visas tidigare vid inzoomning.
+- Obesvarat: ska "Ja" och "OK" i rutorna få guldfylld knapp? I dag ser bara "Nej" ut som en knapp.
 
 **Chatten före den** (v0.919–0.922, 2026-12-26), allt klart:
 - Långsammare tillväxt (v0.919, regelversion 114, "vi testar"): nya storlekar kostar allt mer mat, och invånare från den fjärde äter 3 (boningar.md, sist; tests/tillvaxt.mjs).
