@@ -388,3 +388,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   båt med rundat skrov och råsegel som fylls av vind (snedsegel valdes bort).
 - Gustafs önskemål 2026-12-26 (v0.946, godkänt efter provbild): floden är lika bred genom en boning som utanför (ändrar v0.432; `CITY_RIVER_W` är borttagen). Slänterna har kvar byns trampade färg.
 - Gustafs önskemål 2026-12-26 (v0.948, godkänt efter provbild): en väg intill en sjöväg går fram till dess brygga, som vid en hamn (terrain.js, `roadGates`; sjövägarna ingår i `exploredKey`).
+- Gustafs önskemål 2026-12-26 (v0.950, godkänt efter provbild): sjövägen är ungefär lika smal som landsvägen och kröker sig som den, med tätare bojpar. Linjerna räknas i
+  `laneArms` (render/lanes.js), som båtarna också följer.

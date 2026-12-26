@@ -10,7 +10,7 @@ import { DIRS as HEX_DIRS } from "../shared/hex.js";
 import { createScene, startRenderer } from "./render/scene.js";
 import { buildTerrain, surfaceHeight } from "./render/terrain.js";
 import { createTraffic } from "./render/traffic.js";
-import { makeLane } from "./render/lanes.js";
+import { makeLane, laneArms } from "./render/lanes.js";
 import { setStanding, makeUnit, unitSize, setAfloat, putAboard, makeDust, addTorch, makeCityPiece, makePalisade, makeStoneWall, makeHarbor, makeHarborWreck, makePillageRuins, makeFlag, makeNamePlate, PLATE_OUT, addHealthBar, addCargoHealthBar, addWallBar, addStrengthBadge, addFortifyShield, animateShields, onModelsLoaded, makeArrow, PLAYER_COLORS } from "./render/models.js";
 import { makeTileMark, makeLandingArrow, makeFootRing, pulseFootRing, makeTileGlow, makeMoveGlow, pulseMoveGlow } from "./render/markers.js";
 import { buildBorders, disposeBorders } from "./render/borders.js";
@@ -866,11 +866,8 @@ function drawUnits(hidden = null, hiddenCities = null) {
 }
 
 function placeLane(i) {
-  const pv = shown.data.view, lanes = lanesOf(pv), { q, r } = shown.grid.coord(i), { x, z } = tilePos(q, r), towns = new Set(pv.cities.map(c => tileIndex(c.q, c.r)));
-  const arms = shown.grid.neighbors(i).filter(({ j }) => j !== undefined && (lanes[j] || pv.map.roads?.[j] || towns.has(j))).map(({ j, d }) => {
-    const [dq, dr] = HEX_DIRS[d], a = [Math.sqrt(3) * (dq + dr / 2), 1.5 * dr], l = Math.hypot(...a);
-    return { x: a[0] / l, z: a[1] / l, shore: !lanes[j] };
-  });
+  const pv = shown.data.view, { q, r } = shown.grid.coord(i), { x, z } = tilePos(q, r);
+  const arms = laneArms(pv, shown.grid, i);
   const lane = makeLane(arms, { jetty: !pv.map.harbors?.[i] });
   lane.position.set(x, shown.terrain.borderHeight(i, 0, 0) ?? 0.24, z);
   lane.userData.tileIndex = i;

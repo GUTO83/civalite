@@ -4,6 +4,7 @@
 // skuggorna ritas om i varje bild; i stället en mörk fläck under (docs/prestanda.md).
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { laneArms } from "./lanes.js";
 import { homeRoutes, alongRiver, hasRiver, roadsOf, lanesOf } from "../../shared/game.js";
 import { isSea } from "../../shared/terrain.js";
 import { material, tone, PIECE_STENCIL, COLORS } from "./palette.js";
@@ -119,9 +120,19 @@ function legsOf(route, { world, grid, terrain, seat, busy }) {
       let pts;
       if (kind === "sail") {   // havet: mjukt från kant till kant; vid land bara fram till rutans mitt på vattensidan
         if (!sea(i)) return;
-        pts = Array.from({ length: 13 }, (_, n) => { const t = n / 12, u = 1 - t; return [u * u * a[0] + t * t * b[0], u * u * a[1] + t * t * b[1]]; });
-        // på en sjöväg vänder båten vid bryggan, inte på stranden
-        if (lanesOf(world)[i]) pts = pts.filter(([x, z], n) => Math.hypot(x, z) < 0.6 || sea(route[n < 6 ? k - 1 : k + 1]));
+        const curve = (from, to) => Array.from({ length: 13 }, (_, n) => { const t = n / 12, u = 1 - t; return [u * u * from[0] + t * t * to[0], u * u * from[1] + t * t * to[1]]; });
+        if (!lanesOf(world)[i]) pts = curve(a, b);
+        else {   // på en sjöväg följer båten farleden och vänder vid bryggan, inte på stranden
+          const arms = laneArms(world, grid, i);
+          const half = (v, n) => {
+            const l = Math.hypot(...v);
+            if (!l) return [];
+            const arm = arms.find(m => (m.x * v[0] + m.z * v[1]) / l > 0.99), line = arm ? arm.line : curve([0, 0], v).slice(0, 7);
+            return sea(route[n]) ? line : line.filter(([x, z]) => Math.hypot(x, z) < 0.6);
+          };
+          const first = half(a, k - 1).reverse(), second = half(b, k + 1);
+          pts = first.concat(first.length ? second.slice(1) : second);
+        }
       } else pts = follow(own(kind), a, b);
       if (towns.has(i)) pts = pts.filter(p => Math.hypot(p[0], p[1]) >= TOWN_EDGE || (before && after && before === after));   // vänder vid boningens kant, men passerar genom den
       if (kind === "cart" && busy.has(i) && !hasRiver(map, i)) pts = pts.map(p => {   // rundar figuren som står på vägen
