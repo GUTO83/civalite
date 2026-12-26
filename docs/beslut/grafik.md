@@ -383,3 +383,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   uppspelningar, stilla vid minskad rörelse, går inte att trycka på. Ändra: `SPEED`, `SIZE`, `REST`. Bortvalt: handkärra, täckt vagn, flotte.
 - Gustafs val 2026-12-26 (v0.938, C av tre provbilder): sjövägen ritas som en ljus farled med rödvita bojar och en träbrygga där den når
   en väg eller boning i land (render/lanes.js). Seglet från traffic.js går längs den.
+- Gustafs val 2026-12-26 (v0.940, efter provbilder): oxen och vagnen knappt 20 % mindre (`SIZE.cart` 1,35 → 1,1; ännu mindre provades och
+  valdes bort). Roddbåten på floden är borta: samma segelbåt går på flod, sjöväg och mellan hamnar, lite mindre på floden så att den ryms. Ny
+  båt med rundat skrov och råsegel som fylls av vind (snedsegel valdes bort).

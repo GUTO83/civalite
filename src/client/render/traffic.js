@@ -1,5 +1,5 @@
-// Trafik mellan egna boningar som har förbindelse (Gustafs önskemål 2026-12-26, vald efter provbild): en oxkärra på vägen, en roddbåt på floden och ett segel
-// över havet mellan hamnar. En färd per boning, till nästa egna boning på vägen hem till sätet, fram och tillbaka. Bara att titta på: går inte att trycka på.
+// Trafik mellan egna boningar som har förbindelse (Gustafs önskemål 2026-12-26, vald efter provbild): en oxkärra på vägen och en segelbåt på
+// floden, sjövägen och mellan hamnar (samma båt, lite mindre på floden så att den ryms; Gustafs önskemål 2026-12-26). En färd per boning, till nästa egna boning på vägen hem till sätet, fram och tillbaka. Bara att titta på: går inte att trycka på.
 // Varje sort är en enda form som ritas i ett anrop hur många de än är (InstancedMesh), och de kastar ingen riktig skugga, för då måste
 // skuggorna ritas om i varje bild; i stället en mörk fläck under (docs/prestanda.md).
 import * as THREE from "three";
@@ -8,7 +8,7 @@ import { homeRoutes, alongRiver, hasRiver, roadsOf, lanesOf } from "../../shared
 import { isSea } from "../../shared/terrain.js";
 import { material, tone, PIECE_STENCIL, COLORS } from "./palette.js";
 
-const SPEED = 0.24, REST = 1.6, SIZE = { cart: 1.35, boat: 1.2, sail: 1.5 };   // rutor (världsmått) per sekund, vila i varje ände i sekunder
+const SPEED = 0.24, REST = 1.6, SIZE = { cart: 1.1, boat: 1.2, sail: 1.5 };   // rutor (världsmått) per sekund, vila i varje ände i sekunder
 // så långt från boningens mitt vänder den; så långt ut rundar kärran en figur på vägen; närmare än så göms båten, och kärran på en bro (där den inte kan runda)
 const TOWN_EDGE = 0.72, UNIT_R = 0.32, UNIT_HIDE = 0.34, CART_HIDE = 0.24;
 const DIM = 0.34, MOST = 24, KEEP = 0.035;
@@ -30,11 +30,28 @@ export function shape(build) {
   for (const g of parts) g.dispose();
   return out;
 }
-const hull = (len, wide, h) => {
-  const s = new THREE.Shape(), a = len / 2, b = wide / 2;
-  [[-a, 0], [-a * 0.6, b], [a * 0.6, b], [a, 0], [a * 0.6, -b], [-a * 0.6, -b]].forEach(([x, z], k) => (k ? s.lineTo(x, z) : s.moveTo(x, z)));
-  return new THREE.ExtrudeGeometry(s, { depth: h, bevelEnabled: false }).rotateX(Math.PI / 2).translate(0, h * 0.7, 0);
+// Trianglar i båda riktningarna (syns från båda sidor). tris: [[p, p, p], …] med p = [x, y, z]
+const skin = tris => {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(tris.flatMap(([a, b, c]) => [...a, ...b, ...c, ...a, ...c, ...b]), 3));
+  return g;
 };
+const quads = rows => skin(rows.slice(1).flatMap((row, k) => row.slice(1).flatMap((p, n) => [[rows[k][n], p, rows[k][n + 1]], [rows[k][n], row[n], p]])));
+// Skrovet: rundat, smalnar mot stävarna som höjer sig, med en ljus reling och ett däck
+const LONG = 0.14, STATIONS = [-1, -0.86, -0.6, -0.25, 0.15, 0.55, 0.84, 1];
+function hull(put) {
+  const wide = t => 0.052 * Math.pow(Math.max(0, 1 - Math.abs(t) ** 2.6), 0.75), rim = t => 0.036 + 0.05 * Math.abs(t) ** 2.8, keel = t => -0.012 + 0.05 * Math.abs(t) ** 3.4;
+  const at = (t, side, up) => [t * LONG, keel(t) + (rim(t) - keel(t)) * up, wide(t) * side];
+  put(quads(STATIONS.map(t => [at(t, -0.98, 0.62), at(t, -0.66, 0.16), at(t, 0, 0), at(t, 0.66, 0.16), at(t, 0.98, 0.62)])), "#7a4a26", 0, 0, 0);
+  for (const s of [-1, 1]) put(quads(STATIONS.map(t => [at(t, s * 0.98, 0.62), at(t, s, 1)])), "#a86f3a", 0, 0, 0);
+  for (const s of [-1, 1]) STATIONS.slice(1).forEach((t, k) => {   // relingen
+    const a = at(STATIONS[k], s, 1), b = at(t, s, 1), dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], flat = Math.hypot(dx, dz);
+    put(new THREE.BoxGeometry(Math.hypot(flat, dy) + 0.003, 0.008, 0.009).rotateZ(Math.atan2(dy, flat)), "#d3a263", (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, 0, -Math.atan2(dz, dx), 0);
+  });
+  put(quads(STATIONS.slice(1, -1).map(t => [[t * LONG, 0.022, -wide(t) * 0.94], [t * LONG, 0.022, wide(t) * 0.94]])), "#5d3a1e", 0, 0, 0);
+  for (const x of [-0.052, 0.062]) put(box(0.014, 0.008, 0.088), "#b98249", x, 0.034, 0);   // tofter
+  put(ico(0.021), SACK, -0.084, 0.037, 0.008); put(ico(0.018), SACK2, -0.078, 0.036, -0.018, 0.5); put(box(0.026, 0.024, 0.026), "#b98249", 0.088, 0.036, 0, 0, 0.4);
+}
 const SHAPES = {
   cart: () => shape(put => {
     for (const z of [-0.062, 0.062]) { put(cyl(0.052, 0.052, 0.014, 10), DARK, -0.09, 0.052, z, Math.PI / 2); put(cyl(0.031, 0.031, 0.017, 10), "#c08d55", -0.09, 0.052, z, Math.PI / 2); put(cyl(0.012, 0.012, 0.024, 6), DARK, -0.09, 0.052, z, Math.PI / 2); }
@@ -47,15 +64,14 @@ const SHAPES = {
     for (const s of [-1, 1]) { put(new THREE.ConeGeometry(0.007, 0.034, 5), "#efe6d0", 0.164, 0.12, s * 0.026, s * 0.7); for (const x of [0.048, 0.13]) put(box(0.015, 0.052, 0.015), "#6f4527", x, 0.026, s * 0.017); }
     put(box(0.012, 0.012, 0.09), DARK, 0.118, 0.112, 0);
   }),
-  boat: color => shape(put => {
-    put(hull(0.24, 0.088, 0.042), WOOD, 0, 0, 0); put(box(0.14, 0.006, 0.06), DARK, 0, 0.028, 0); put(box(0.038, 0.032, 0.042), SACK2, 0.045, 0.045, 0); put(ico(0.022), SACK, 0, 0.042, 0);
-    put(cyl(0.016, 0.03, 0.075, 6), color, -0.05, 0.062, 0); put(ico(0.02), "#d9a47a", -0.05, 0.114, 0); put(ico(0.021), "#3a2417", -0.054, 0.121, 0);
-    for (const s of [-1, 1]) put(cyl(0.004, 0.004, 0.12, 4), DARK, -0.03, 0.045, s * 0.068, s * 1.25, 0.3);
-  }),
   sail: color => shape(put => {
-    put(hull(0.27, 0.1, 0.05), WOOD, 0, 0, 0); put(box(0.16, 0.006, 0.07), DARK, 0, 0.034, 0); put(cyl(0.006, 0.007, 0.25, 5), DARK, 0.01, 0.15, 0); put(ico(0.026), SACK, -0.06, 0.05, 0);
-    const turn = -0.95, cx = Math.cos(turn) * 0.012 + 0.01, cz = -Math.sin(turn) * 0.012;
-    ["c", "#f3ead3", "c", "#f3ead3"].forEach((c, k) => put(box(0.008, 0.036, 0.15 - k * 0.006), c === "c" ? color : c, cx, 0.24 - k * 0.036, cz, 0, turn));
+    hull(put);
+    put(cyl(0.005, 0.007, 0.265, 6), DARK, 0.012, 0.15, 0);
+    // råseglet: ränder på höjden, buktar framåt av vinden; vridet så att det syns uppifrån åt alla håll
+    const turn = -0.75, H = 5, wind = (u, v) => [0.012 + 0.04 * Math.sin(Math.PI * Math.min(1, v * 1.05)) * (1 - 0.45 * (2 * u - 1) ** 2), 0.252 - v * 0.152, (u - 0.5) * (0.158 + 0.012 * v)];
+    for (let k = 0; k < 5; k++) put(quads(Array.from({ length: H + 1 }, (_, n) => [k / 5, (k + 0.5) / 5, (k + 1) / 5].map(u => wind(u, n / H)))).rotateY(turn), k % 2 ? "#f6eeda" : color, 0.012, 0, 0);
+    put(cyl(0.0048, 0.0048, 0.178, 5).rotateX(Math.PI / 2).rotateY(turn), DARK, 0.018, 0.254, 0);
+    put(skin([[[0, 0, 0], [0, 0.026, 0], [-0.052, 0.013, 0.006]]]), color, 0.012, 0.264, 0);   // vimpel
   }),
 };
 
@@ -202,7 +218,7 @@ export function createTraffic(still = false) {
   }
   function update(dt, t) {
     if (!group.visible || !trips.length) { for (const mesh of [...Object.values(meshes), shade]) mesh.count = 0; return; }
-    const n = { cart: 0, boat: 0, sail: 0 };
+    const n = { cart: 0, sail: 0 };
     let shades = 0;
     for (const trip of trips) {
       const s = trip.state;
@@ -227,9 +243,9 @@ export function createTraffic(still = false) {
       for (const p of busySpots) { let ux = Math.abs(p.x - at.x); if (wrap) ux = Math.min(ux, wrap - ux); const r = Math.hypot(ux, p.z - at.z); if (r < room) big *= Math.max(0.001, 1 - (room - r) / 0.12); }
       if (kind === "cart") at.y += s.rest > 0 || still ? 0 : Math.abs(Math.sin(t * 7 + Number(trip.id))) * 0.004;
       else at.y += Math.sin(t * 1.7 + Number(trip.id)) * 0.004;
-      const mesh = meshes[kind], roll = kind === "cart" ? 0 : Math.sin(t * 1.3 + Number(trip.id)) * 0.05;
-      mesh.setMatrixAt(n[kind], m.compose(at, q.setFromEuler(e.set(roll, s.turn, kind === "sail" ? 0 : s.tilt)), size.setScalar(Math.max(0.001, big))));
-      mesh.setColorAt(n[kind]++, tint.setScalar(seen.has(tile) ? 1 : DIM));   // i dunkel som rutan
+      const form = kind === "cart" ? "cart" : "sail", mesh = meshes[form], roll = kind === "cart" ? 0 : Math.sin(t * 1.3 + Number(trip.id)) * 0.05;
+      mesh.setMatrixAt(n[form], m.compose(at, q.setFromEuler(e.set(roll, s.turn, kind === "sail" ? 0 : s.tilt)), size.setScalar(Math.max(0.001, big))));
+      mesh.setColorAt(n[form]++, tint.setScalar(seen.has(tile) ? 1 : DIM));   // i dunkel som rutan
       if (kind === "cart" && big > 0.2) { at.y += 0.004; shade.setMatrixAt(shades++, m.compose(at, q, size.set(0.2 * big, 1, 0.085 * big))); }
     }
     for (const [kind, mesh] of Object.entries(meshes)) { mesh.count = n[kind]; mesh.visible = n[kind] > 0; mesh.instanceMatrix.needsUpdate = true; mesh.instanceColor.needsUpdate = true; }
