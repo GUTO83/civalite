@@ -386,3 +386,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs val 2026-12-26 (v0.940, efter provbilder): oxen och vagnen knappt 20 % mindre (`SIZE.cart` 1,35 → 1,1; ännu mindre provades och
   valdes bort). Roddbåten på floden är borta: samma segelbåt går på flod, sjöväg och mellan hamnar, lite mindre på floden så att den ryms. Ny
   båt med rundat skrov och råsegel som fylls av vind (snedsegel valdes bort).
+- Gustafs önskemål 2026-12-26 (v0.946, godkänt efter provbild): floden är lika bred genom en boning som utanför (ändrar v0.432; `CITY_RIVER_W` är borttagen). Slänterna har kvar byns trampade färg.

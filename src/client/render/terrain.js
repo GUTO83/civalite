@@ -288,7 +288,6 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
   // Floden på en ruta: mjuka kurvor från en punkt nära mitten ut till mitten av kanten mot varje
   // riktning den går. Kurvan går in vinkelrätt mot kanten, så att den möter grannrutans flod jämnt.
   const RIVER_W = 0.2;
-  const CITY_RIVER_W = 0.12;   // genom en boning: flodens bredd
   // Floden ligger nedsänkt i en fåra (Gustafs önskemål 2026-12-15): vattenytan i samma höjd som sjöar och kustvatten, så att
   // floden möter dem jämnt där den mynnar. Fåran är CH_DEPTH djup, med botten ut till CH_BED från mittlinjen och slänter upp
   // till markens höjd vid CH_TOP. Vattenbandet (RIVER_WATER_W) är bredare än floden och slutar under slänterna, så att
@@ -297,9 +296,6 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
   const WATER_LEVEL = WATER_TOP + 0.004, CH_DEPTH = 0.07, CH_BED = 0.07, CH_TOP = 0.2, RIVER_WATER_W = 0.26;
   const FLOOR_TOP = LAND_TOP - CH_DEPTH - 0.015, RIVER_DETAIL = 18;
   const BANK_RGB = new THREE.Color(tone(T.riverBank)).toArray(), TRAMPLED_RGB = new THREE.Color(tone(COLORS.city.trampled)).toArray();
-  // genom en boning är floden smalare och vidgas till vanlig bredd ut mot kanten (t = 0..1 längs linjen från mitten)
-  const cityEdge = t => Math.max(0, Math.min(1, (t - 0.6) / 0.4));
-  const cityWidth = t => CITY_RIVER_W + (RIVER_W - CITY_RIVER_W) * cityEdge(t);
   const edgeMid = d => { const w = toWorld(DIRS[d][0], DIRS[d][1]); return [w.x / 2, w.z / 2]; };
   let riverPts = [];   // punkter längs flodens mitt på rutan (lokala koordinater), för att hålla dekor borta
   const nearRiver = (x, z) => riverPts.some(([px, pz]) => Math.hypot(x - px, z - pz) < RIVER_W / 2 + 0.1);
@@ -529,14 +525,13 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
     }
     return best;
   };
-  // Avståndet till floden i förhållande till dess bredd (smalare genom en boning)
+  // Avståndet till flodens mittlinje
   const riverGap = (i, lx, lz) => {
-    const inCity = cityTiles.has(i);
     let best = Infinity;
     for (const pts of riverLines.get(i) ?? []) for (let k = 0; k < pts.length - 1; k++) {
       const [ax, az] = pts[k], [bx, bz] = pts[k + 1], dx = bx - ax, dz = bz - az;
       const u = Math.max(0, Math.min(1, ((lx - ax) * dx + (lz - az) * dz) / (dx * dx + dz * dz || 1)));
-      best = Math.min(best, Math.hypot(lx - ax - dx * u, lz - az - dz * u) / (inCity ? cityWidth((k + u) / (pts.length - 1)) / RIVER_W : 1));
+      best = Math.min(best, Math.hypot(lx - ax - dx * u, lz - az - dz * u));
     }
     return best;
   };
@@ -708,10 +703,10 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
   // taggig kant längs vattnet (Gustafs önskemål 2026-12-23). Bara nära floden, så att plattans mjuka kant inte ritas dubbelt
   const townAt = (i, lx, lz) => (cityTiles.has(i) && riverLines.has(i) ? townCover(lx, lz) * (1 - smooth(0.2, 0.3, distToLines(riverLines.get(i), lx, lz))) : 0);
   const townColor = (i, lx, lz, rgb) => { const w = townAt(i, lx, lz); return w ? rgb.map((c, k) => c + (TRAMPLED_RGB[k] - c) * w) : rgb; };
-  // fåran är smalare genom en boning och behöver en finare delning
+  // finare delning genom en boning, så att kanten mot den trampade marken blir jämn
   const riverDetail = i => RIVER_DETAIL * (cityTiles.has(i) ? 3 : 1);
   // Kullens yta
-  // med flod dubbelt så fint, så att ravinens väggar inte blir taggiga; i en boning tre gånger: fåran är smalare där, och en grov
+  // med flod dubbelt så fint, så att ravinens väggar inte blir taggiga; i en boning tre gånger: en grov
   // yta skulle sticka upp genom vattnet (2026-12-19)
   const addHill = (i, cx, cz) => addSurface(i, cx, cz, hillDetail(i) * (riverLines.has(i) ? (cityTiles.has(i) ? 3 : 2) : 1), (lx, lz) => {
     const m = hillMask(i, lx, lz), h = hillSurface(i, cx, cz, lx, lz), n = hillNoise(cx + lx, cz + lz);
@@ -1045,12 +1040,9 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
         const rim = lines[0].findIndex(([px, pz]) => Math.hypot(px - mid[0], pz - mid[1]) > RIVER_W * 0.82);
         for (let k = 0; k < rim; k++) ys[k] = ys[rim];
       }
-      // genom en boning (Gustafs önskemål 2026-12-14): smalare flod med en strand i byns trampade färg på båda sidor;
-      // ut mot kanten vidgas floden till vanlig bredd och stranden smalnar av, så att floden möter grannrutan som vanligt
-      // (v0.452: stranden är fårans slänter i byns färg)
-      const inCity = cityTiles.has(i);
+      // lika bred genom en boning (Gustafs önskemål 2026-12-26), med fårans slänter i byns trampade färg
       for (const [n, pts] of lines.entries()) {
-        addRibbon(x, z, pts, inCity ? t => cityWidth(t) * RIVER_WATER_W / RIVER_W : () => RIVER_WATER_W, dirsAt[n], springs.get(i)?.ys);
+        addRibbon(x, z, pts, () => RIVER_WATER_W, dirsAt[n], springs.get(i)?.ys);
         riverPts.push(...pts);
       }
       // skum där floden kommer ned från kullen, och där den rinner ut i hav eller sjö (Gustafs önskemål 2026-12-23)
