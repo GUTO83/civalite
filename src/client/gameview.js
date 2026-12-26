@@ -1324,7 +1324,6 @@ function drawHud() {
   // Jordgloben: bara på kartor som går runt jorden
   const round = !!view.wrapWidth;
   $("globeBtn").hidden = game.status !== "active" || !!replaying || !round;
-  $("replayAgain").classList.toggle("beside", !$("globeBtn").hidden);
   if (globeOpen && round && !replaying) {
     openGlobe($("globeWindow"), { map: pv.map, visible: pv.visible, cities: pv.cities, units: globeUnits(pv), world: pv, colorOf, seat, trade: trading ? tradeOverview(pv, seat, pv.techs ?? []) : null, focus: view.controls.target, onPick: goFromGlobe, onCity: cityFromGlobe, onClose: closeGlobeWindow });
     view.setPaused(true);

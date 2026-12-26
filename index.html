@@ -618,11 +618,11 @@
   .gamemsg.info { background: rgba(17, 27, 38, .94); border: 1px solid var(--line); }   /* besked, inte fel */
   .replayagain { position: fixed; right: 12px; bottom: 12px; min-height: 44px; padding: 0 14px; border-radius: 10px; background: var(--panel);
     border: 1px solid var(--line); color: var(--ink); font-size: 14px; }
-  /* jordgloben i hörnet; "Förra rundan" ligger till vänster om den */
+  /* jordgloben i hörnet; när "Förra rundan" syns ligger den där och jordgloben ovanför */
   .globebtn { position: fixed; right: calc(12px + env(safe-area-inset-right)); bottom: max(calc(12px + env(safe-area-inset-bottom)), var(--over-panel, 0px));   /* --over-panel: ovanför enhetens ruta när den når dit (gameview.js) */ width: 74px; height: 74px; padding: 0; border: 0; border-radius: 50%; background: none; filter: drop-shadow(0 5px 7px rgba(6, 28, 46, .55)); }
   .globebtn canvas { display: block; width: 74px; height: 74px; }
   .globebtn[hidden] { display: none; }
-  #gameView .replayagain.beside { margin-right: calc(84px + env(safe-area-inset-right)); }
+  #gameView:has(.replayagain:not([hidden])) .globebtn { bottom: max(calc(64px + env(safe-area-inset-bottom)), var(--over-panel, 0px)); }
   #globeWindow { padding: 0; overflow: hidden; }
   #globeWindow .gw-box { position: fixed; inset: 0; overflow: hidden; background: none; }
   .gw-box::before { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 50% 50%, #2a5878 0%, #163450 38%, #0a1826 72%); transition: opacity .7s; }
@@ -677,7 +677,7 @@
     font-size: 15px; color: #fff; box-shadow: 0 12px 30px rgba(6, 28, 46, .3); }
   .replaybar button { min-height: 44px; padding: 0 16px; border-radius: 10px; background: var(--gold); color: #1d1a12; border: 0; font-weight: 600; white-space: nowrap; }
   @media (max-width: 600px) {
-    .replayagain { right: 8px; bottom: calc(10px + env(safe-area-inset-bottom)); }   /* längst ned till höger (Gustafs beslut 2026-12-04); inforutan läggs ovanpå när en figur är vald */
+    .replayagain { right: 8px; bottom: calc(10px + env(safe-area-inset-bottom)); }   /* längst ned till höger (Gustafs beslut 2026-12-04), ovanpå inforutorna (2026-12-26) */
     .replaybar { left: 8px; right: 8px; transform: none; max-width: none; justify-content: space-between; }
     .unitpanel { left: 8px; right: 8px; bottom: calc(24px + env(safe-area-inset-bottom)); max-width: none; }   /* längst ned (Gustafs beslut 2026-12-03), en bit upp från kanten (2026-12-14) */
   }
@@ -867,7 +867,7 @@
 </script>
 </head>
 <body>
-<div class="version" id="version">v0.921</div>
+<div class="version" id="version">v0.922</div>
 <section id="start" class="sea">
   <div class="start-inner">
     <img class="art" src="logga.webp" width="1320" height="1200" alt="Civalites logga: ett gyllene evighetstecken framför ett jordklot med skog, berg, städer, en kogg och en rymdfärja">

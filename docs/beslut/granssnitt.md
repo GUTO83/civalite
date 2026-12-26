@@ -370,3 +370,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - Gustafs önskemål 2026-12-26 (v0.918, ja efter provbild): Handel på jordgloben. Utzoomat står bara boningarnas namn; boningarnas resurser och handelns märken dyker upp när man
   zoomat in (`CLOSE` i globewindow.js, klassen `far`). Rutan med rikets resurser syns alltid. Högst två resurser i bredd på en boning. Handelns märke har en rad per resurs med egen
   pil, först det ena hållet och sedan det andra; röd eller blek rad gäller bara den resursen. Att även märkena göms utzoomat är Claudes tolkning, godkänd i provbilden.
+- Gustafs beslut 2026-12-26 (v0.922): "▶ Förra rundan" ligger längst ned till höger igen, inte till vänster om jordgloben. Jordgloben ligger ovanför knappen så länge den syns.
+  Knappen får ligga ovanpå inforutorna.
