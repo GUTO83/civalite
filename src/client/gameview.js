@@ -1439,12 +1439,15 @@ function drawHud() {
   }
   const home = pv.cities.find(c => c.id === (unit.work?.city ?? unit.home));
   if (home) {
-    const row = document.createElement("span");
+    // sist på namnraden, längst till höger och i mindre stil (Gustafs val 2026-12-26)
+    const top = document.createElement("div"), row = document.createElement("span");
+    top.className = "titlerow";
     row.className = "homeline";
     row.append(home.name, infoDot(isWorker(unit) ? "Resurser arbetaren utvinner går dit."
       : rulesAtLeast(pv, 112) ? "Enhetens hemboning: enheten räknas in i boningens högsta antal."
       : "Enhetens hemboning. Resurser som enheten tar i anspråk (flinta till en flintyxa, hästar till en häst) räknas från den."));
-    kids.push(row);
+    top.append(title, row);
+    kids[0] = top;
   }
   const acts = canAct(pv, unit);   // poäng kvar eller extrasteget längs flod/väg (Gustafs önskemål 2026-12-15)
   if (isSettler(unit) && myTurn() && acts) kids.push(...foundCityControls(unit));

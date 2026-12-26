@@ -372,3 +372,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   pil, först det ena hållet och sedan det andra; röd eller blek rad gäller bara den resursen. Att även märkena göms utzoomat är Claudes tolkning, godkänd i provbilden.
 - Gustafs beslut 2026-12-26 (v0.922): "▶ Förra rundan" ligger längst ned till höger igen, inte till vänster om jordgloben. Jordgloben ligger ovanför knappen så länge den syns.
   Knappen får ligga ovanpå inforutorna.
+
+- v0.924 (Gustaf 2026-12-26): enhetens boning står sist på namnraden i inforutan, längst till höger, i mindre och dämpad stil, med infosymbolen kvar. Vald efter provbild (B), så att rutan blir en rad lägre.
