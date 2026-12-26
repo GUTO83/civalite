@@ -1162,7 +1162,9 @@ function openDialog(seat) {
   // eget ensidigt val som gäller från nästa spelares tur (Gustafs beslut 2026-12-14)
   const pend = (pv.pendingDiplomacy ?? []).find(d => d.from === shown.data.seat && d.to === seat);
   if (pend) body.append(p(`${diplomacyChoice(pend.choice)?.name ?? pend.choice}: gäller från nästa spelares tur. Du ser den nya relationen när din nästa tur börjar.`));
-  const choices = diplomacyChoices(contact.relation, pv, shown.data.seat, seat).filter(c => !waiting.has(c.id));
+  // utan egen Pakter syns varken allians eller gemensamt krig (Gustafs önskemål 2026-12-26)
+  const noPacts = (contact.pactsMissing ?? []).includes(shown.data.seat);
+  const choices = diplomacyChoices(contact.relation, pv, shown.data.seat, seat).filter(c => !waiting.has(c.id) && !(noPacts && (c.alliance || c.joint)));
   if (!choices.length) body.append(p("Inga val just nu."));
   else if (!myTurn()) body.append(p("Du kan välja något när det är din tur."));
   else {
@@ -1170,7 +1172,7 @@ function openDialog(seat) {
     row.classList.add("choices");   // en kolumn med lika stora knappar (Gustafs önskemål 2026-12-12)
     body.append(row);
     for (const c of choices) {
-    const btn = Object.assign(document.createElement("button"), { type: "button", className: ["requestPeace", "makePeace", "compliment", "requestPassage", "requestAlliance"].includes(c.id) ? "primary peace" : ["declareWar", "requestWar", "insult", "endAlliance", "revokePassage", "endFriendship"].includes(c.id) ? "primary war" : "primary", textContent: c.name });   // grön
+    const btn = Object.assign(document.createElement("button"), { type: "button", className: ["requestPeace", "makePeace", "compliment", "requestPassage", "requestAlliance"].includes(c.id) ? "primary peace" : c.joint ? "primary joint" : ["declareWar", "insult", "endAlliance", "revokePassage", "endFriendship"].includes(c.id) ? "primary war" : "primary", textContent: c.name });   // grön
     btn.addEventListener("click", () => {
       if (!actions) return;
       if (c.joint) { chooseJointEnemy(row, seat, contact.jointTargets ?? []); return; }
@@ -1182,8 +1184,7 @@ function openDialog(seat) {
     });
     // utan Pakter: varken allians eller gemensamt krig; gemensamt krig kräver också någon att förklara krig
     const lack = c.alliance || c.joint ? contact.pactsMissing ?? [] : [];
-    const why = lack.length > 1 ? `Kräver teknologin Pakter, som varken du eller ${playerLabel(seat)} har forskat fram.`
-      : lack.length ? `Kräver att båda har teknologin Pakter. ${lack[0] === shown.data.seat ? "Du" : playerLabel(seat)} har inte forskat fram den än.`
+    const why = lack.length ? `Kräver att båda har teknologin Pakter. ${playerLabel(seat)} har inte forskat fram den än.`
       : c.joint && !contact.jointTargets?.length ? `Det finns ingen att förklara krig tillsammans. Ni måste båda ha mött den tredje spelaren, ingen av er får vara allierad med den och ${playerLabel(seat)} får inte redan vara i krig med den.` : "";
     if (why) { btn.disabled = true; row.append(withInfo(btn, why)); continue; }
     // allians som inte går: grå knapp som inte går att trycka på, och info-knappen säger varför (Gustafs önskemål 2026-12-11)

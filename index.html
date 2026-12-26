@@ -845,6 +845,9 @@
   /* röda knappar i diplomatin: Förklara krig och Förolämpning (Gustafs önskemål 2026-12-11) */
   .primary.war { background: #d9483b; color: #fff; box-shadow: 0 6px 0 #8f2a22, 0 12px 24px rgba(6, 28, 46, .35); }
   .primary.war:active { box-shadow: 0 2px 0 #8f2a22, 0 6px 14px rgba(6, 28, 46, .35); }
+  .primary.joint { background: #3a7bd5; color: #fff; box-shadow: 0 6px 0 #25528f, 0 12px 24px rgba(6, 28, 46, .35); }   /* krig tillsammans */
+  .primary.joint:active { box-shadow: 0 2px 0 #25528f, 0 6px 14px rgba(6, 28, 46, .35); }
+  .primary.joint:disabled { opacity: .6; cursor: not-allowed; transform: none; }
   @media (max-width: 720px) {
     /* Mobilen: hela startsidan rullar, så att hela listan med egna spel syns när man rullar ned
        (Gustafs önskemål 2026-12-09; förut rullade listan i en liten ruta). */
@@ -904,7 +907,7 @@
 </script>
 </head>
 <body>
-<div class="version" id="version">v0.941</div>
+<div class="version" id="version">v0.942</div>
 <section id="start" class="sea">
   <div class="start-inner">
     <img class="art" src="logga.webp" width="1320" height="1200" alt="Civalites logga: ett gyllene evighetstecken framför ett jordklot med skog, berg, städer, en kogg och en rymdfärja">
