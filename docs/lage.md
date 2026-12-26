@@ -1,16 +1,20 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-26, main på v0.922, regelversion 114. Pågående spel: UXAQ och RMNZ, båda på 114 (Gustaf 2026-12-26). WDSP raderat 2026-12-26 (Gustafs beslut); det som står om WDSP nedan är historik. Förut till 111 (Gustaf 2026-12-25; inget av dem hade hamnar, så inget ändrades). Tidigare: WDSP på 107 (lyft från 97 i runda 46, senast från 103 i runda 57, Gustaf 2026-12-25), RMNZ på 107 (lyft från 97 i runda 7) och UXAQ på 107 (lyft från 92 i runda 59, båda Gustaf 2026-12-25); KBDT raderat samma dag. TPQR raderat 2026-12-22 och 2FPR
+Senast: 2026-12-26, main på v0.923, regelversion 114. Pågående spel: UXAQ, RMNZ och WR75, alla på 114 (V2PP är en lobby). WDSP raderat 2026-12-26 (Gustafs beslut); det som står om WDSP nedan är historik. Förut till 111 (Gustaf 2026-12-25; inget av dem hade hamnar, så inget ändrades). Tidigare: WDSP på 107 (lyft från 97 i runda 46, senast från 103 i runda 57, Gustaf 2026-12-25), RMNZ på 107 (lyft från 97 i runda 7) och UXAQ på 107 (lyft från 92 i runda 59, båda Gustaf 2026-12-25); KBDT raderat samma dag. TPQR raderat 2026-12-22 och 2FPR
 2026-12-21 (Gustafs beslut).
 
-## Börja här (överlämnat 2026-12-25)
+## Börja här (överlämnat 2026-12-26)
 Läs bara det här avsnittet; resten av filen är historik, sök i den (grep) vid behov. All kod ligger på main. Inget är påbörjat eller halvfärdigt.
 
-**Långsammare tillväxt** (v0.919, regelversion 114, Gustaf 2026-12-26: "vi testar"): nya storlekar kostar allt mer mat, och invånare från den fjärde äter 3 (boningar.md, sist).
-UXAQ (runda 59) och RMNZ (runda 7) lyfta: ingen boning får underskott, de växer bara långsammare. Fråga hur det känns. Är det för hårt mot stora boningar: höj `BIG_SIZE`
-eller mildra kurvan i `growthNeeded`. I WDSP (raderat) fick boningar på storlek 7–9 underskott.
-
-**Ingen flagga på boningarna** (v0.920, Gustaf 2026-12-26): klart, se grafik.md, sist. Flaggorna vid förädlade rutor och hamnar är kvar; erbjudet att ta bort dem, obesvarat.
+**Senaste chatten** (v0.919–0.922, 2026-12-26), allt klart:
+- Långsammare tillväxt (v0.919, regelversion 114, "vi testar"): nya storlekar kostar allt mer mat, och invånare från den fjärde äter 3 (boningar.md, sist; tests/tillvaxt.mjs).
+  UXAQ (runda 59) och RMNZ (runda 7) lyftes utan att någon boning fick underskott; WR75 är nytt och började på 114. **Fråga hur det känns.** För hårt mot stora boningar:
+  höj `BIG_SIZE` eller mildra kurvan i `growthNeeded` (ny regelversion). På en kopia av WDSP fick boningar på storlek 7–9 underskott.
+- Ingen flagga på boningarna (v0.920, ja efter provbild; grafik.md, sist). Flaggorna vid förädlade rutor och hamnar är kvar; erbjudet att ta bort dem, obesvarat.
+- "Förra rundan" ligger längst ned till höger med jordgloben ovanför (v0.922, granssnitt.md, sist). Inte sett på skärm av Claude. Knappen kan täcka en symbol i enhetens ruta när
+  en enhet är markerad; erbjudet att dölja den då, obesvarat.
+- WDSP raderades efter Gustafs ja (raden i `games`; spelare, händelser och påminnelser följer med av sig själva).
+- Provbilder av spelvyn utan inloggning: `showGame` räcker, men ta bort `hidden` på `#gameView` och ge spelarna färger som hex (`color: "#3a7bd5"`), annars blir bilden tom eller gränserna svarta.
 
 **Enklare resursanspråk** (v0.914, regelversion 112, Gustaf 2026-12-25): klart, se enheter.md. Resursen till utrustning, broar och fästningar tas från boningen på platsen
 eller en med förbindelse dit; enheten måste stå inom en egen gräns. Inte sett i spelet. UXAQ (runda 59), RMNZ (runda 7) och WDSP (runda 79) lyfta till 112 2026-12-26: bara `rulesVersion` ändrades, efter
@@ -50,7 +54,7 @@ Fråga hur striderna känns.
   111; inget av dem hade hamnar, så regeln är inte prövad i ett riktigt spel. WDSP har spelats vidare efter lyftet (runda 79).
 
 **Hopliten** (v0.901, regelversion 110, Gustaf 2026-12-25): klar, se strid.md och grafik.md, tests/hoplit.mjs. Vald efter provbild, inte kommenterad i spelet.
-- Inget pågående spel har Grekland sedan WDSP raderades. Alla spel lyfta till 110. Bara WDSP hade Grekland (plats 0): två spjutmän utan koppar i runda 66, så inget ändrades vid lyftet.
+- WR75 har Grekland (plats 0). Alla spel lyfta till 110. Bara WDSP hade Grekland (plats 0): två spjutmän utan koppar i runda 66, så inget ändrades vid lyftet.
 - Civilisationernas egna enheter är en tabell sedan v0.902 (src/shared/civunits.js, strid.md): ny enhet = en rad, en figur i `BUILDERS` (models.js) och en ny regelversion. Välj figuren efter provbild.
 
 **Chatten före den** (v0.891–0.900, 2026-12-25)
