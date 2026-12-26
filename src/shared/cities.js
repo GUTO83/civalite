@@ -2,7 +2,7 @@
 import { gridOf } from "./grid.js";
 import { resourceInfo } from "./resources.js";
 import { fights, UNIT_TYPES } from "./units.js";
-import { round1 } from "./rules.js";
+import { round1, rulesAtLeast } from "./rules.js";
 import { BUILDINGS, PROJECTS } from "./buildings.js";
 import { hasFreshWater, tileYields } from "./tiles.js";
 import { citySize, cityTiles } from "./territory.js";
@@ -95,12 +95,17 @@ export function enemyOccupied(world, owner) {
 }
 
 // ---- Mat och tillväxt ----
-// Invånarna äter FOOD_PER_SIZE mat per storlek och runda (som i Civ). Överskottet samlas i
+// Invånarna äter mat varje runda (peopleEat). Överskottet samlas i
 // city.food tills det når growthNeeded(storlek); då växer boningen med 1 och det som blir över
 // sparas. Vid underskott minskar det samlade, och när det tar slut krymper boningen med 1 per
 // runda (aldrig under 1) tills maten räcker.
-export const FOOD_PER_SIZE = 2;
-export const growthNeeded = size => 15 + 6 * (size - 1);   // som i Civ 5: 15, 21, 27 …
+// world i funktionerna nedan: spelet eller spelarens vy, för regelversionen (utan world: de nuvarande reglerna)
+const slowGrowth = world => !world || rulesAtLeast(world, 114);
+// Invånarna upp till storlek BIG_SIZE äter FOOD_PER_SIZE var, de därutöver FOOD_PER_BIG (Gustafs beslut 2026-12-26)
+export const FOOD_PER_SIZE = 2, FOOD_PER_BIG = 3, BIG_SIZE = 3;
+export const peopleEat = (size, world = null) => size * FOOD_PER_SIZE + (slowGrowth(world) ? Math.max(0, size - BIG_SIZE) * (FOOD_PER_BIG - FOOD_PER_SIZE) : 0);
+// 15, 23, 35, 51, 71 … (före regelversion 114 som i Civ 5: 15, 21, 27 …)
+export const growthNeeded = (size, world = null) => 15 + 6 * (size - 1) + (slowGrowth(world) ? 2 * (size - 1) ** 2 : 0);
 // matförrådet (Gustafs önskemål 2026-12-10): högst 10 mat, samma för alla boningar
 export const STORE_MAX = 10, STORE_BIG = 20;
 // hur mycket boningens förråd rymmer (Större förråd: STORE_BIG)
@@ -108,12 +113,13 @@ export const storeMax = city => (city.buildings?.includes("granary") ? STORE_BIG
 // En runda med matförråd: överskott fyller förrådet först och resten går till tillväxten; underskott
 // tas ur förrådet. Räcker förrådet inte blir boningen svältande (starving): första gången bara varning, är den redan
 // svältande krymper boningen 1 (aldrig under 1). Ger de nya fälten.
-export function feedCity(city, surplus) {
+export function feedCity(city, surplus, world = null) {
   let store = Math.min(city.store ?? 0, storeMax(city)), food = city.food ?? 0, size = citySize(city);   // rivet förråd: överskjutande försvinner
   if (surplus >= 0) {
     const fill = Math.min(Math.max(0, storeMax(city) - store), surplus);
     store = round1(store + fill); food = round1(food + surplus - fill);
-    if (food >= growthNeeded(size)) { food = round1(food - growthNeeded(size)); size++; }
+    const need = growthNeeded(size, world);
+    if (food >= need) { food = round1(food - need); size++; }
     return { size, food, store, starving: false };
   }
   const take = Math.min(store, -surplus);
@@ -135,20 +141,20 @@ export function unitRoomProblem(world, city) {
 // Står det pågående bygget av en enhet still för att boningen är full?
 export const buildWaitsForRoom = (world, city) => !!UNIT_TYPES[city.build] && !!unitRoomProblem(world, city);
 // loose: byråkratin (looseCities), som räknas in i det som äts
-export function cityFood(map, city, speed = 1, resources = null, blocked = null, loose = 0) {
+export function cityFood(map, city, speed = 1, resources = null, blocked = null, loose = 0, world = null) {
   const produced = cityYields(map, city, speed, resources, blocked).food;
-  const base = citySize(city) * FOOD_PER_SIZE, bureaucracy = bureaucracyCost(produced - base, loose, BUREAUCRACY_FOOD_FLOOR);
+  const base = peopleEat(citySize(city), world), bureaucracy = bureaucracyCost(produced - base, loose, BUREAUCRACY_FOOD_FLOOR);
   const eaten = base + bureaucracy;
   return { produced, eaten, surplus: produced - eaten, ...(bureaucracy ? { bureaucracy } : {}) };
 }
 
 // Hur det går för boningen: { kind: "grow" | "draw" | "starve" | "still", rounds } – rounds är antalet
 // rundor tills den växer, förrådet är slut eller boningen krymper (null om den står still)
-export function growthOutlook(map, city, speed = 1, resources = null, blocked = null, loose = 0) {
-  const { surplus } = cityFood(map, city, speed, resources, blocked, loose);
+export function growthOutlook(map, city, speed = 1, resources = null, blocked = null, loose = 0, world = null) {
+  const { surplus } = cityFood(map, city, speed, resources, blocked, loose, world);
   const food = city.food ?? 0, size = citySize(city), store = city.store ?? 0;
   // förrådet fylls först och tas av vid brist; sedan en varningstur, sedan minskar storleken
-  if (surplus > 0) return { kind: "grow", rounds: Math.max(1, Math.ceil((Math.max(0, storeMax(city) - store) + growthNeeded(size) - food) / surplus)) };
+  if (surplus > 0) return { kind: "grow", rounds: Math.max(1, Math.ceil((Math.max(0, storeMax(city) - store) + growthNeeded(size, world) - food) / surplus)) };
   if (surplus === 0 || size <= 1) return { kind: "still", rounds: null };
   const covered = Math.floor(store / -surplus);   // rundor förrådet räcker
   return covered > 0 ? { kind: "draw", rounds: covered } : { kind: "starve", rounds: city.starving ? 1 : 2 };

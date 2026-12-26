@@ -6,7 +6,7 @@
 //   Resurser:   vad boningen har
 //   Handel:     resurser till och från andra egna boningar
 // Fönstret ritas om från grunden varje gång (render); gameview.js håller reda på läget.
-import { buildCost, unitName, cityAfterSwitch, cityTrades, tradableResources, tradeProblem, endTradeProblem, maxUnits, cityUnits, unitRoomProblem, buildingUnits, buildWaitsForRoom, buildIcon, onlyRests, unitHp, maxHp, cityResearch, PROJECTS, cityHarbor, BRIDGE_KINDS, BUILDABLE, BUILDINGS, BUILDING_LIST, PROJECT_LIST, isProject, buildInfo, cityClaims, EQUIPMENT, UNIT_TYPES, buildProblem, cityYields, cityFood, citySize, buildTurnsLeft, cityTiles, FOOD_PER_SIZE, isCapital,
+import { buildCost, unitName, cityAfterSwitch, cityTrades, tradableResources, tradeProblem, endTradeProblem, maxUnits, cityUnits, unitRoomProblem, buildingUnits, buildWaitsForRoom, buildIcon, onlyRests, unitHp, maxHp, cityResearch, PROJECTS, cityHarbor, BRIDGE_KINDS, BUILDABLE, BUILDINGS, BUILDING_LIST, PROJECT_LIST, isProject, buildInfo, cityClaims, EQUIPMENT, UNIT_TYPES, buildProblem, cityYields, cityFood, citySize, buildTurnsLeft, cityTiles, FOOD_PER_SIZE, FOOD_PER_BIG, BIG_SIZE, peopleEat, isCapital,
   growthNeeded, growthOutlook, shrinkRounds, storeMax, buildExists, cityResourceBalance, bonusResources, buildResourceProblem, buildWaitsFor, resourceEffects, withoutBuildClaim, REPAIRS, wallWaits, WALL_WAIT, repairLeft, repairOf, wallOf, wallHp, wallMax, wallStrength, BUREAUCRACY, BUREAUCRACY_FLOOR, BUREAUCRACY_OUTPUT, BUREAUCRACY_FOOD_FLOOR, STORE_MAX, STORE_BIG, foodSources, productionSources } from "../shared/game.js";
 import { resourceInfo } from "../shared/resources.js";
 import { buildingShort } from "./unitinfo.js";
@@ -533,7 +533,7 @@ export function renderCityWindow(root, o) {
     // Översikt, och Mat med förråd och tillväxt (Gustafs önskemål 2026-12-21: Mat egen flik; i Översikt bara stapeln)
     const full = tab === "food";
     // Mat: hela stapeln är det som produceras, den röda delen det som äts, resten överskottet
-    const food = cityFood(map, city, speed, res, o.blocked, loose);
+    const food = cityFood(map, city, speed, res, o.blocked, loose, o);
     // I Översikt: med muspekaren över en rad lyser symbolen för dess flik och ett klick öppnar den (Gustafs önskemål 2026-12-23)
     const hint = (id, cls) => {
       const row = el("div", cls), light = on => tabs.querySelector(`[data-tab=${id}]`)?.classList.toggle("lit", on);
@@ -570,7 +570,7 @@ export function renderCityWindow(root, o) {
       eatenText.append(dot);
     }
     // i Översikt: när boningen växer eller minskar, med förrådet inräknat (Gustafs önskemål 2026-12-23); i Mat står det för sig
-    const next = food.surplus < 0 ? shrinkRounds(city, food.surplus) : food.surplus > 0 ? growthOutlook(map, city, speed, res, o.blocked, loose).rounds : null;
+    const next = food.surplus < 0 ? shrinkRounds(city, food.surplus) : food.surplus > 0 ? growthOutlook(map, city, speed, res, o.blocked, loose, o).rounds : null;
     const left = el("span", food.surplus < 0 ? "cw-lack" : "cw-surplus", food.surplus < 0 ? `−${num(-food.surplus)} underskott` : `+${num(food.surplus)} överskott`);
     legend.append(eatenText, left);
     if (!full && next != null) {
@@ -578,8 +578,8 @@ export function renderCityWindow(root, o) {
       left.append(el("small", "", `${food.surplus < 0 ? "Minskar" : "Växer"} om ${next} ${next === 1 ? "runda" : "rundor"}`));
     }
     // Tillväxt: överskottet samlas tills det når gränsen för nästa storlek, när förrådet är fullt
-    const size = citySize(city), need = growthNeeded(size), stored = city.food ?? 0;
-    const out = growthOutlook(map, city, speed, res, o.blocked, loose);
+    const size = citySize(city), need = growthNeeded(size, o), stored = city.food ?? 0;
+    const out = growthOutlook(map, city, speed, res, o.blocked, loose, o);
     const growRow = el("div", "cw-row");
     growRow.append(el("span", "", `Tillväxt till storlek ${size + 1}`), el("span", "cw-muted", `${num(stored)} av ${need}`));
     const growBar = el("div", "cw-bar grow");
@@ -722,8 +722,8 @@ function buildingText(b, city, o) {
 
 // Texten i konsumtionens infosymbol: vad som äter boningens mat och vad man kan göra åt det
 function consumptionText(city, o, bureaucracy = 0) {
-  const size = citySize(city);
-  const lines = ["Det här äter maten varje runda:", `• Invånarna: ${size * FOOD_PER_SIZE} (${FOOD_PER_SIZE} per storlek, storlek ${size})`];
+  const size = citySize(city), eaten = peopleEat(size, o);
+  const lines = ["Det här äter maten varje runda:", `• Invånarna: ${eaten} (${eaten > size * FOOD_PER_SIZE ? `${FOOD_PER_SIZE} var för de ${BIG_SIZE} första, ${FOOD_PER_BIG} var för resten` : `${FOOD_PER_SIZE} per storlek`}, storlek ${size})`];
   if (bureaucracy) lines.push(`• Byråkrati: ${num(bureaucracy)} (${looseNames(o)} saknar förbindelse med sätet)`);
   lines.push("", "Så kan du minska bristen:", ...(bureaucracy ? ["• Knyt samman boningarna med sätet med väg, flod eller hamnar."] : []),
     "• Utöka gränsen till rutor som ger mycket mat när boningen får utöka den.",

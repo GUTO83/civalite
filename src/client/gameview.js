@@ -1297,7 +1297,7 @@ function drawHud() {
   // brist på mat (Gustafs beslut 2026-12-06): består den krymper boningen
   for (const c of pv.cities.filter(c => c.owner === seat)) {
     const res = bonusResources({ map: pv.map, cities: pv.cities, units: pv.units, rulesVersion: pv.rulesVersion }, c, pv.techs ?? []);
-    const { surplus } = cityFood(pv.map, c, speed(), res, enemyTiles(), pv.loose?.length);
+    const { surplus } = cityFood(pv.map, c, speed(), res, enemyTiles(), pv.loose?.length, pv);
     // säg om förrådet räcker en tid (Gustafs önskemål 2026-12-10)
     const left = c.store != null ? Math.floor(c.store / -surplus) : 0;
     if (surplus < 0) warnings.push({ text: `${c.name} har brist på mat` + (left > 0 ? ` (förrådet räcker ${left === 1 ? "1 runda" : `${left} rundor`})` : ""), open: () => { openCityOverview(c); } });
@@ -2035,7 +2035,7 @@ function drawCityBadges() {
 // förrådet inte räckte), eller den svälter redan
 function starvingNow(pv, c) {
   const res = bonusResources({ map: pv.map, cities: pv.cities, units: pv.units, rulesVersion: pv.rulesVersion }, c, pv.techs ?? []);
-  const { surplus } = cityFood(pv.map, c, speed(), res, enemyTiles(), pv.loose?.length);
+  const { surplus } = cityFood(pv.map, c, speed(), res, enemyTiles(), pv.loose?.length, pv);
   return surplus < 0 || !!c.starving;
 }
 // mat (samma ax som ICONS.food i citywindow.js) med ett rött snedstreck över

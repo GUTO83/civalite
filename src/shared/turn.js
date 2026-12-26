@@ -83,7 +83,7 @@ function cityRound(t, c) {
   const res = bonusResources(state, c, playerTechs(state, p));   // vilt och vete ger mat
   const blocked = enemyOccupied(state, p);   // rutor där en fiende i krig står ger inget (Gustafs önskemål 2026-12-06)
   const y = cityYields(state.map, c, speedFactor(state.settings), res, blocked, loose);
-  const { surplus } = cityFood(state.map, c, speedFactor(state.settings), res, blocked, loose);
+  const { surplus } = cityFood(state.map, c, speedFactor(state.settings), res, blocked, loose, state);
   const fed = feedRound(t, c, surplus);
   // arbetet på muren står still en runda när den har anfallits (även en ny mur som ersätter den)
   const paused = wallWaits(c, c.build);
@@ -111,7 +111,7 @@ function feedRound({ state, next, log }, c, surplus) {
   // försvinner (en per tur, så länge bristen består); finns ingen sådan krymper boningen 1 (aldrig under 1). Claudes val:
   // förrådet av mat rörs inte den turen.
   const homed = next.units.filter(u => u.home === c.id && u.owner === c.owner);
-  const { shrank, starving, ...fed } = feedCity(c, surplus);
+  const { shrank, starving, ...fed } = feedCity(c, surplus, state);
   if (shrank) {
     // Gustafs beslut 2026-12-23: har den krympta boningen fler enheter än taket försvinner en slumpad.
     // Ett skepp med last lottas inte (Claudes val: annars blir lasten kvar ute på vattnet)

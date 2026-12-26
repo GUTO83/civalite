@@ -38,7 +38,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   området), överskottet sparas och spelaren väljer nytt. Nybyggare minskar inte storleken (än).
   Boningens egen ruta ger minst 1 produktion (`CITY_CENTER_MIN`, som i Civ).
 - Mat och tillväxt (Gustafs beslut): invånarna äter `FOOD_PER_SIZE` (2) mat per storlek och runda
-  (`cityFood`). Överskottet samlas i `city.food` tills det når `growthNeeded(storlek)` (15 + 6 per
+  (`cityFood`; ändrat i regelversion 114, sist i filen). Överskottet samlas i `city.food` tills det når `growthNeeded(storlek)` (15 + 6 per
   storlek, som Civ 5 – Claudes förslag); då växer boningen 1 och resten sparas (`growCity`). Vid
   underskott minskar det samlade; när det är slut krymper boningen 1 per runda (minst 1) tills maten
   räcker. Fönstret visar stapeln och "växer/krymper om N rundor" (`growthOutlook`).
@@ -288,3 +288,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   för att hamnen är borta förlorar allt (regelversion 76; bekräftat av Gustaf 2026-12-25: allt arbete ska försvinna om hamnen förstörs). Från regelversion 111 (v0.904, Gustaf
   2026-12-25) gäller det även det sparade arbetet på skepp (`withoutShipWork`, tests/hamn.mjs), när ägarens tur börjar; har boningen en annan hamn kvar ligger
   arbetet kvar, och andra byggens sparade arbete påverkas inte. Ingen ruta om det. Rättat i alla versioner: listans rundor räknade med produktion som ändå försvann vid bytet. Prov: tests/byte.mjs.
+- Gustafs beslut 2026-12-26 (v0.919, regelversion 114): boningarna växte för mycket sedan enheterna slutade kosta mat (regelversion 93). Nästa storlek kostar allt mer
+  mat: 15, 23, 35, 51, 71 … (`growthNeeded`; förut 15, 21, 27, 33, 39), och invånare från den fjärde och uppåt äter 3 mat i stället för 2 (`peopleEat`, `BIG_SIZE`).
+  Simulerat med tolv datorspelare i 100 rundor (första boningen, median): storlek 5 i runda 50 och 7 i runda 100, mot 7 och 9 förut; störst 8 mot 11; lika många
+  teknologier (21) i runda 100. Andra förslag: bara kostnaden (6 och 8), bara maten (6 och 7), 4 mat från den fjärde (5 och 6). Prov: tests/tillvaxt.mjs.
