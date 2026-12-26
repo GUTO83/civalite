@@ -243,9 +243,12 @@
     border-radius: 50%; background: var(--panel); border: 1px solid var(--line); color: #f3d9a8; pointer-events: auto; }
   .citybadge > svg { grid-area: 1 / 1; }
   .citybadge .ring { width: 40px; height: 40px; transform: rotate(-90deg); }
-  .citybadge .ring circle { fill: none; stroke-width: 3.5; }
-  .citybadge .ring .track { stroke: rgba(255, 255, 255, .14); }
-  .citybadge .ring .fill { stroke: #e8894c; stroke-linecap: round; }
+  .citybadge .ring circle { fill: none; stroke-width: 3.8; }
+  .citybadge .ring .track { stroke: rgba(255, 255, 255, .2); }
+  .citybadge .ring .fill { stroke: #e8894c; }
+  .citybadge .turnsleft { position: absolute; right: -6px; bottom: -6px; min-width: 19px; height: 19px; box-sizing: border-box; display: grid; place-items: center;
+    border-radius: 10px; background: #111b26; border: 2px solid #e8894c; color: #fff; font: 700 11px/1 system-ui, sans-serif; }
+  .citybadge .turnsleft:empty { display: none; }
   .citybadge.idle .ring { display: none; }
   .citybadge .icon { width: 20px; height: 20px; }
   .citybadge.idle { color: #e8894c; }
@@ -901,7 +904,7 @@
 </script>
 </head>
 <body>
-<div class="version" id="version">v0.938</div>
+<div class="version" id="version">v0.939</div>
 <section id="start" class="sea">
   <div class="start-inner">
     <img class="art" src="logga.webp" width="1320" height="1200" alt="Civalites logga: ett gyllene evighetstecken framför ett jordklot med skog, berg, städer, en kogg och en rymdfärja">

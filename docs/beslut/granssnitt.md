@@ -397,3 +397,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - v0.935 (Gustaf 2026-12-26), enhetens ruta: färdig utrustning står i namnet ("Krigare med flintyxa och häst"; koppar står
   som "kopparvapen", som i resten av spelet). Ordningen är namn, rörelsepoäng, var enheten står, resursen med Återkalla (bara färgad text) och hemboningen
   underst till vänster. Samma radavstånd överallt, även under namnet. Ersätter hemboningen på namnraden.
+- v0.939 (Gustaf 2026-12-26): boningarnas produktionsring på spelkartan har en bit per runda och rundorna kvar i siffra, som forskningsringen
+  (`ringBits`, `buildRounds`). Projekt: hel ring utan siffra. Väntar bygget på en resurs eller plats visas ingen siffra.

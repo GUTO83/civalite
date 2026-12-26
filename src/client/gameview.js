@@ -2097,14 +2097,31 @@ function openCityProduction(c, pan = false) {
   drawHud();
 }
 
-// Ringen runt forskningsknappen: total bitar, varav de done första är avklarade rundor
+// Ringen runt forskningsknappen och produktionsknapparna: total bitar, varav de done första är avklarade rundor
+function ringBits(total, done) {
+  const step = 100 / total, gap = total > 1 ? Math.min(3, 35 / total) : 0;
+  return Array.from({ length: total }, (_, i) => `<circle class="${i < done ? "fill" : "track"}" cx="24" cy="24" r="21" pathLength="100"`
+    + ` stroke-dasharray="${step - gap} ${100 - step + gap}" stroke-dashoffset="${-(i * step + gap / 2)}"/>`).join("");
+}
 function drawResearchRing(total, done) {
   const ring = $("researchRing"), key = `${done}/${total}`;
   if (ring.dataset.key === key) return;
   ring.dataset.key = key;
-  const step = 100 / total, gap = total > 1 ? Math.min(3, 35 / total) : 0;
-  ring.innerHTML = Array.from({ length: total }, (_, i) => `<circle class="${i < done ? "fill" : "track"}" cx="24" cy="24" r="21" pathLength="100"`
-    + ` stroke-dasharray="${step - gap} ${100 - step + gap}" stroke-dashoffset="${-(i * step + gap / 2)}"/>`).join("");
+  ring.innerHTML = ringBits(total, done);
+}
+// Boningens bygge i rundor med dagens produktion: { total, done, left }. left null: inget att räkna ned (projekt, ingen produktion, eller
+// bygget väntar på en resurs eller plats)
+function buildRounds(pv, c) {
+  if (buildInfo(c.build)?.project) return { total: 1, done: 1, left: null };
+  const resources = bonusResources({ map: pv.map, cities: pv.cities, units: pv.units, rulesVersion: pv.rulesVersion }, c, pv.techs ?? []);
+  const n = buildTurnsLeft(pv.map, c, speed(), enemyTiles(), resources, pv.loose?.length);
+  if (n == null) return { total: 1, done: 0, left: null };
+  let total;
+  if (REPAIRS[c.build]) { const part = wallHp(c) / wallMax(c); total = part < 1 ? Math.ceil(n / (1 - part)) : n; }
+  else total = Math.ceil((buildCost(c.build) || 1) / cityYields(pv.map, c, speed(), resources, enemyTiles(), pv.loose?.length).production);
+  total = Math.max(n, total || n);
+  const waits = buildWaitsFor({ map: pv.map, units: pv.units, cities: pv.cities }, c, pv.techs ?? []) || buildWaitsForRoom(pv, c);
+  return { total, done: total - n, left: waits ? null : n };
 }
 
 // Produktionsknappar: en rund knapp ovanför varje egen boning. Hammare och rött utropstecken när
@@ -2119,10 +2136,10 @@ function drawCityBadges() {
     const b = document.createElement("button");
     b.type = "button";
     b.className = "citybadge" + (c.build ? " building" : " idle");
-    const cost = c.build ? buildCost(c.build) || 1 : 1;
-    const done = c.build ? (buildInfo(c.build)?.project ? 1 : REPAIRS[c.build] ? wallHp(c) / wallMax(c) : Math.min(1, (c.production ?? 0) / cost)) : 0;   // projekt: hel ring
-    b.innerHTML = `<svg class="ring" viewBox="0 0 48 48" aria-hidden="true"><circle class="track" cx="24" cy="24" r="21"/>`
-      + `<circle class="fill" cx="24" cy="24" r="21" pathLength="100" stroke-dasharray="100" stroke-dashoffset="${100 - done * 100}"/></svg>`
+    // ringen: en bit per runda, och rundorna kvar i siffra, som forskningen (Gustafs önskemål 2026-12-26)
+    const rounds = c.build ? buildRounds(pv, c) : null;
+    b.innerHTML = `<svg class="ring" viewBox="0 0 48 48" aria-hidden="true">${rounds ? ringBits(rounds.total, rounds.done) : ""}</svg>`
+      + `<span class="turnsleft" aria-hidden="true">${rounds?.left ?? ""}</span>`
       + `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${c.build ? buildIcon(c.build, pv.eras?.[c.owner]) : HAMMER_ICON}</svg>`
       + `<span class="alertdot" aria-hidden="true">!</span>`;
     b.title = c.build ? `${c.name} ${REPAIRS[c.build]?.doing.toLowerCase() ?? `bygger ${buildInfo(c.build).name.toLowerCase()}`} – ${buildStatus(c).split(", ")[1]}` : `${c.name} producerar inget`;
