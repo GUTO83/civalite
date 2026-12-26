@@ -28,4 +28,12 @@ assert.ok(looks[1].toDefender < looks[0].toDefender && looks[1].toAttacker > loo
 // murar följer samma regel
 const wall = w => { const s = { ...flat, ...w, units: [u(1, "archer", 0, beside)], cities: [{ id: 900, owner: 1, name: "Mål", q, r, size: 3, buildings: ["stonewall"], territory: [at] }] }, p = predictWall(s, s.units[0], q, r); return expectedDamage(p.attacker.strength, p.defender.strength, s).toDefender; };
 assert.ok(wall(now) < wall(old));
+// regelversion 116: skotten räknas med roten igen, i rutan, i anfallet och mot murar; närstrid är som i 115
+{
+  near(expectedDamage(2, 4, { rulesVersion: 116 }, true).toDefender, 3 * Math.sqrt(0.5)); near(expectedDamage(2, 4, now, true).toDefender, 3 * 0.5 ** 0.75); near(expectedDamage(8, 4, { rulesVersion: 116 }).toDefender, 3 * 2 ** 0.75);
+  const shot = v => { const s = { ...flat, rulesVersion: v, units: [u(1, "archer", 0, beside), u(2, "warrior", 1, at)] }, p = predictAttack(s, s.units[0], q, r, true), N = 4000; let sum = 0;
+    for (let k = 0; k < N; k++) sum += applyAttack({ ...s, combats: k * 7 }, 0, 1, q, r, true).event.payload.toDefender;
+    assert.ok(p.ranged); near(sum / N, p.expected.toDefender, 0.08); return p.expected.toDefender; };
+  near(shot(116), shot(114)); assert.ok(shot(115) < shot(116));
+}
 console.log({ bad: 0 });

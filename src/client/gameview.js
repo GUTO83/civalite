@@ -2070,7 +2070,7 @@ function buildStatus(city) {
   if (!city.build) return "bygger inget";
   if (buildInfo(city.build)?.project) return `projekt: ${buildInfo(city.build).name.toLowerCase()}, pågår tills du byter`;
   const pv = shown.data.view;
-  const n = buildTurnsLeft(pv.map, city, speed(), enemyTiles(), bonusResources({ map: pv.map, cities: pv.cities, units: pv.units, rulesVersion: pv.rulesVersion }, city, pv.techs ?? []), pv.loose?.length);
+  const n = buildTurnsLeft(pv.map, city, speed(), enemyTiles(), bonusResources({ map: pv.map, cities: pv.cities, units: pv.units, rulesVersion: pv.rulesVersion }, city, pv.techs ?? []), pv.loose?.length, pv);
   const waitsFor = buildWaitsFor({ map: pv.map, units: pv.units, cities: pv.cities }, city, pv.techs ?? []);
   const when = waitsFor ? `väntar på 1 ${(resourceInfo(waitsFor)?.name ?? waitsFor).toLowerCase()}` : buildWaitsForRoom(pv, city) ? "väntar på plats" : n == null ? "ingen produktion" : n === 1 ? "klar när din nästa tur börjar" : `klar om ${n} rundor`;
   return `${REPAIRS[city.build]?.doing.toLowerCase() ?? `bygger ${(buildInfo(city.build)?.name ?? city.build).toLowerCase()}`}, ${when}`;
@@ -2110,11 +2110,11 @@ function drawResearchRing(total, done) {
 function buildRounds(pv, c) {
   if (buildInfo(c.build)?.project) return { total: 1, done: 1, left: null };
   const resources = bonusResources({ map: pv.map, cities: pv.cities, units: pv.units, rulesVersion: pv.rulesVersion }, c, pv.techs ?? []);
-  const n = buildTurnsLeft(pv.map, c, speed(), enemyTiles(), resources, pv.loose?.length);
+  const n = buildTurnsLeft(pv.map, c, speed(), enemyTiles(), resources, pv.loose?.length, pv);
   if (n == null) return { total: 1, done: 0, left: null };
   let total;
   if (REPAIRS[c.build]) { const part = wallHp(c) / wallMax(c); total = part < 1 ? Math.ceil(n / (1 - part)) : n; }
-  else total = Math.ceil((buildCost(c.build) || 1) / cityYields(pv.map, c, speed(), resources, enemyTiles(), pv.loose?.length).production);
+  else total = Math.ceil((buildCost(c.build, pv) || 1) / cityYields(pv.map, c, speed(), resources, enemyTiles(), pv.loose?.length).production);
   total = Math.max(n, total || n);
   const waits = buildWaitsFor({ map: pv.map, units: pv.units, cities: pv.cities }, c, pv.techs ?? []) || buildWaitsForRoom(pv, c);
   return { total, done: total - n, left: waits ? null : n };

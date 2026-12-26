@@ -138,11 +138,11 @@ function buildWaits({ state, next, p, log }, c, city, paused) {
   return { lacks, crowded };
 }
 // Bygget blir klart om det är betalt och inget står i vägen. Ger boningen
-function buildDone({ next, p, log }, city, { paused, lacks, crowded }) {
-  const cost = city.build && !isProject(city.build) ? buildCost(city.build) : null, paid = cost != null && city.production >= cost && !lacks;
+function buildDone({ state, next, p, log }, city, { paused, lacks, crowded }) {
+  const cost = city.build && !isProject(city.build) ? buildCost(city.build, state) : null, paid = cost != null && city.production >= cost && !lacks;
   if (REPAIRS[city.build]) {   // muren lagad: full hälsa igen
     const { repairs } = REPAIRS[city.build];
-    if (!paused) city = repairWall(city);
+    if (!paused) city = repairWall(city, state);
     if (!city.build) log.built.push({ cityId: city.id, building: repairs, repaired: true });
   } else if (paused) {   // muren som ersätter den anfallna blir inte klar den här rundan
   } else if (paid && BUILDINGS[city.build]) {   // byggnaden står i boningen

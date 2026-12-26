@@ -428,7 +428,7 @@ export function renderCityWindow(root, o) {
         now.append(stop);
       }
     } else if (city.build) {
-      const cost = buildCost(city.build);
+      const cost = buildCost(city.build, o);
       const steps = REPAIRS[city.build];   // muren lagas drag för drag: visa dess hälsa
       // saknas resursen blir bygget inte klart: säg det i stället för att visa rundor (Gustafs beslut 2026-12-22)
       const waitsFor = buildWaitsFor({ map, units: o.units ?? [], cities: o.cities }, city, o.techs ?? []);
@@ -436,13 +436,13 @@ export function renderCityWindow(root, o) {
       const resName = waitsFor ? (resourceInfo(waitsFor)?.name ?? waitsFor).toLowerCase() : "";
       const top = el("div", "cw-row");
       top.append(el("b", "", REPAIRS[city.build]?.doing ?? `Bygger ${buildInfo(city.build).name.toLowerCase()}`),
-        waitsFor ? el("span", "cw-lack", `Väntar på 1 ${resName}`) : noRoom ? el("span", "cw-lack", "Väntar på plats") : watch(buildTurnsLeft(map, city, speed, o.blocked, res, loose)));
+        waitsFor ? el("span", "cw-lack", `Väntar på 1 ${resName}`) : noRoom ? el("span", "cw-lack", "Väntar på plats") : watch(buildTurnsLeft(map, city, speed, o.blocked, res, loose, o)));
       const bar = el("div", "cw-bar");
       const fill = el("i");
       fill.style.width = `${Math.min(100, (steps ? wallHp(city) / wallMax(city) : stock / cost) * 100)}%`;
       bar.append(fill);
       const nums = el("div", "cw-row cw-muted");
-      nums.append(steps ? el("span", "", `Hälsa ${wallHp(city)} av ${wallMax(city)} · ${num(repairLeft(city))} produktion kvar`) : amount("production", `${num(Math.min(stock, cost))} av ${cost}`), el("span", "", `+${num(y.production)} per runda`));
+      nums.append(steps ? el("span", "", `Hälsa ${wallHp(city)} av ${wallMax(city)} · ${num(repairLeft(city, o))} produktion kvar`) : amount("production", `${num(Math.min(stock, cost))} av ${cost}`), el("span", "", `+${num(y.production)} per runda`));
       now.append(top, bar, nums);
       if (waitsFor) now.append(el("div", "cw-hint", `Boningen har inte längre någon ledig resurs av den sort bygget kräver (${resName}). Bygget blir klart först när den får 1 ${resName} igen; produktionen sparas.`));
       if (noRoom) now.append(el("div", "cw-hint", `${unitRoomProblem(o, city)}. Bygget blir klart först när det finns plats; produktionen sparas.`));
@@ -481,7 +481,7 @@ export function renderCityWindow(root, o) {
         // resursen bygget tar i anspråk kan ta bort dess bonus
         const after = bonusResources(world, { ...withoutBuildClaim(city), ...(info.needs ? { buildClaim: info.needs } : {}) }, techs);
         const then = cityAfterSwitch(city, type);   // produktionen som bygget får om man väljer det
-        const turns = buildTurnsLeft(map, then, speed, o.blocked, after, loose);
+        const turns = buildTurnsLeft(map, then, speed, o.blocked, after, loose, o);
         const meta = el("span", "cw-meta");
         const needs = info.needs;
         // rundor som ett fickur (Gustafs beslut 2026-12-03); kostnaden i produktion visas inte, den syns i tiden (Gustafs önskemål 2026-12-25)

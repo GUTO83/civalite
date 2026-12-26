@@ -39,7 +39,7 @@ for (let seed = 1; seed < 120 && cases < 3; seed++) {
   if (forest === undefined) { cases--; continue; }
   st = { ...st, improvements: { ...(st.improvements ?? {}), [forest]: "wood" }, improvedFor: { ...(st.improvedFor ?? {}), [forest]: city.id } };
   st = setCityBuild(st, 0, city.id, "galley").state;
-  st = { ...st, cities: st.cities.map(c => (c.id === city.id ? { ...c, production: 40 } : c)) };
+  st = { ...st, cities: st.cities.map(c => (c.id === city.id ? { ...c, production: 60 } : c)) };
   // galären har 15 i hälsa, även i andras vy och när den läker (Gustafs beslut 2026-12-22)
   {
     const s = endTurn(endTurn(st, 0).state, 1).state, ship = s.units.find(u => u.type === "galley" && u.owner === 0);

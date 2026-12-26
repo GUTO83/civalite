@@ -12,7 +12,9 @@
 //  114: långsammare tillväxt: varje ny storlek kostar allt mer mat (growthNeeded), och invånare från den fjärde och uppåt äter 3 mat
 //      i stället för 2 (peopleEat i cities.js; Gustafs beslut 2026-12-26)
 //  115: en skillnad i styrka märks tydligare i skadan (DAMAGE_POWER i combat.js; Gustafs beslut 2026-12-26)
-export const RULES_VERSION = 115;
+//  116: det som kräver en teknologi från tidiga antiken är dyrare (costWas i units.js och buildings.js),
+//      och skott räknas som före 115 (expectedDamage; Gustafs beslut 2026-12-26)
+export const RULES_VERSION = 116;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const UNIT_SIGHT = 2;   // pjäser (Gustafs beslut 2026-12-18); boningar ser fortfarande SIGHT

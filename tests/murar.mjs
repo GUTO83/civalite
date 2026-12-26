@@ -191,8 +191,8 @@ for (const [wall, start] of [["palisade", 0], ["palisade", 4], ["stonewall", 3]]
   for (const build of ["repair_palisade", "stonewall"]) assert.throws(set(standing, build), /nyss anfallits/);
   for (const build of ["repair_palisade", "stonewall"]) assert.doesNotThrow(set({ ...at(), currentSeat: 1 }, build));
   // ett pågående murbygge står still en runda, även om det redan är betalt, och blir sedan klart
-  const going = next(hit(at({ build: "stonewall", buildClaim: "stone", production: 39 })).state);
-  assert.deepEqual([c(going).build, c(going).production, c(going).buildings], ["stonewall", 39, ["palisade"]]);
+  const going = next(hit(at({ build: "stonewall", buildClaim: "stone", production: 59 })).state);
+  assert.deepEqual([c(going).build, c(going).production, c(going).buildings], ["stonewall", 59, ["palisade"]]);
   assert.deepEqual([c(next(next(going))).build, c(next(next(going))).buildings], [null, ["stonewall"]]);
 }
 // (Gustafs beslut 2026-12-21): utan mur går det inte heller att börja bygga en efter ett anfall

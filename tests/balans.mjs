@@ -18,10 +18,10 @@ const near = (a, b, tol = 1e-9) => assert.ok(Math.abs(a - b) < tol, `${a} ${b}`)
 
 // styrka och kostnad
 const st = type => { const s = game(type, "warrior"); return [unitStrength(s.units[0], s), UNIT_TYPES[type].rangedStrength ? unitRangedStrength(s.units[0], s) : null, buildCost(type)]; };
-assert.deepEqual([st("spearman"), st("archer")], [[5, null, 24], [2, 2, 28]]);
-// spjutmannen blir klar på 24
+assert.deepEqual([st("spearman"), st("archer")], [[5, null, 30], [2, 2, 28]]);
+// spjutmannen blir klar på 30 (regelversion 116; före den 24, tests/priser.mjs)
 {
-  const town = o => ({ id: 900 + o, owner: o, name: "B", ...grid.coord(grid.index(3 + o * 9, 3)), size: 1, food: 0, production: o ? 0 : 23, build: o ? null : "spearman", territory: [grid.index(3 + o * 9, 3)] });
+  const town = o => ({ id: 900 + o, owner: o, name: "B", ...grid.coord(grid.index(3 + o * 9, 3)), size: 1, food: 0, production: o ? 0 : 29, build: o ? null : "spearman", territory: [grid.index(3 + o * 9, 3)] });
   let s = { ...flat, units: [], cities: [town(0), town(1)] };
   assert.equal(buildTurnsLeft(s.map, s.cities[0], 1, null, null), 1);
   s = endTurn(endTurn(s, 0).state, 1).state;

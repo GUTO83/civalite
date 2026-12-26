@@ -53,7 +53,7 @@ export const UNIT_TYPES = {
       <path d="M3 12h17.5M20.5 12l-3.2-2.6M20.5 12l-3.2 2.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>` },   // pilbåge
   // Spjutman (Gustafs beslut 2026-12-16): kräver Bronssmide, +50 % mot enheter till häst, kan inte sitta på häst (EQUIPMENT.horse.units).
   // Styrka 5 och kostnad 24: Gustafs beslut 2026-12-25, efter simulering.
-  spearman: { name: "Spjutman", the: "spjutmannen", short: "Närstrid, anti-kavalleri", moves: 2, civilian: false, cost: 24, maxHp: 10, strength: 5, requires: "bronzeworking",
+  spearman: { name: "Spjutman", the: "spjutmannen", short: "Närstrid, anti-kavalleri", moves: 2, civilian: false, cost: 30, costWas: { before: 116, cost: 24 }, maxHp: 10, strength: 5, requires: "bronzeworking",
     canoe: true, guard: 3, weapon: "spear",
     bonuses: [{ name: "Mot häst", value: 0.5, vs: { gear: "horse" }, info: "i strid mot enheter till häst" }],
     icon: `<path d="M4 20L18 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
@@ -61,14 +61,14 @@ export const UNIT_TYPES = {
   // Galär (Gustafs beslut 2026-12-16): kräver Segling och en hamn i boningen, byggs i hamnen. Går bara på vatten (även
   // hav), strider, och bär en enhet (cargo 1: enheten står på däck, unit.aboard = galärens id).
   // needs: 1 trä i anspråk (Gustafs beslut 2026-12-16); saknas träet är galären ändå kvar
-  galley: { name: "Galär", short: "Sjöstrid & havstransport", moves: 3, civilian: false, cost: 40, maxHp: 15, strength: 4, requires: "sailing", naval: true, cargo: 1, needs: "wood",
+  galley: { name: "Galär", short: "Sjöstrid & havstransport", moves: 3, civilian: false, cost: 60, costWas: { before: 116, cost: 40 }, maxHp: 15, strength: 4, requires: "sailing", naval: true, cargo: 1, needs: "wood",
     icon: `<path d="M2.5 14.5h19l-2.5 4h-14z" fill="currentColor"/><path d="M12 3v11" stroke="currentColor" stroke-width="1.6"/>
       <path d="M7 5h10l-1.5 7.5h-7z" fill="currentColor" opacity=".8"/>` },   // skepp med segel
   // Murbräcka (Gustafs beslut 2026-12-25): anfaller bara murar, från rutan bredvid, och gör dubbel skada på dem
   // (siege: styrkan och faktorn mot muren, wallFight i combat.js). En försvarare innanför slår tillbaka som mot andra, men skadas inte.
   // Kräver Belägring men ingen resurs (Gustafs beslut 2026-12-25). Civil som arbetare och bosättare (Gustafs beslut 2026-12-25): delar ruta med en stridande enhet,
   // och förstörs om den anfalls utan försvarare. Claudes val: styrka 2 (bara för svaret den får), hälsa 15, kostnad 40; inte i kanot.
-  ram: { name: "Murbräcka", short: "Anfaller murar & fästningar", moves: 2, civilian: true, cost: 40, maxHp: 15, strength: 2, siege: { strength: 4, factor: 2 }, requires: "siege",
+  ram: { name: "Murbräcka", short: "Anfaller murar & fästningar", moves: 2, civilian: true, cost: 60, costWas: { before: 116, cost: 40 }, maxHp: 15, strength: 2, siege: { strength: 4, factor: 2 }, requires: "siege",
     icon: `<path d="M12 2.500L21.500 9H2.500z" fill="currentColor"/><path d="M5.500 9v9M18.500 9v9" stroke="currentColor" stroke-width="1.700"/><path d="M9 9v4M15 9v4" stroke="currentColor" stroke-width="1"/><path d="M4.500 13.700H21" stroke="currentColor" stroke-width="2.800"/><path d="M5 11.700v4L.8 14.900v-2.400z" fill="currentColor"/><path d="M3.500 18h17" stroke="currentColor" stroke-width="1.800" stroke-linecap="round"/><circle cx="7" cy="20.2" r="2.4" fill="currentColor"/><circle cx="7" cy="20.2" r="0.77" fill="rgba(17,27,38,.85)"/><circle cx="17" cy="20.2" r="2.4" fill="currentColor"/><circle cx="17" cy="20.2" r="0.77" fill="rgba(17,27,38,.85)"/>` },
   worker: { name: "Arbetare", short: "Bygger, utvinner resurser", moves: 2, civilian: true, cost: 30, works: true, raft: true,
     icon: `<path d="M12 9v12.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>

@@ -136,10 +136,12 @@ export const OPEN_GROUND = ["field", "tundra", "desert"], HORSE_OPEN = 0.25;
 export const horseOpen = (u, map, battleTile) =>
   (!(u?.aboard != null && isRanged(u)) && u?.gear?.horse?.ready && OPEN_GROUND.includes(map.terrain[battleTile]) ? HORSE_OPEN : 0);
 // Väntad skada (utan slump): { toDefender, toAttacker }. Styrkeförhållandet upphöjt till DAMAGE_POWER, så att en skillnad i styrka märks
-// tydligare i skadan (regelversion 115, Gustafs beslut 2026-12-26; före den 0,5, alltså roten). Utan world gäller de nuvarande reglerna.
+// tydligare i skadan (regelversion 115, Gustafs beslut 2026-12-26; före den 0,5, alltså roten). Skott (shot) räknas med
+// roten även från regelversion 116 (Gustafs beslut 2026-12-26: bågskytten skulle inte bli svagare). Utan world gäller de nuvarande reglerna.
 export const DAMAGE_POWER = 0.75;
-export function expectedDamage(attStrength, defStrength, world = null) {
-  const r = (attStrength / Math.max(0.01, defStrength)) ** (!world || rulesAtLeast(world, 115) ? DAMAGE_POWER : 0.5);
+export function expectedDamage(attStrength, defStrength, world = null, shot = false) {
+  const from = v => !world || rulesAtLeast(world, v), steep = from(115) && !(shot && from(116));
+  const r = (attStrength / Math.max(0.01, defStrength)) ** (steep ? DAMAGE_POWER : 0.5);
   return { toDefender: BASE_DAMAGE * r, toAttacker: BASE_DAMAGE / r };
 }
 
@@ -175,7 +177,7 @@ export function predictAttack(world, unit, q, r, shoot = false) {
   };
   const battleTile = grid.index(military.q, military.r);   // striden står på försvararens ruta
   const attacker = side(fighter, false, military), defender = side(military, true, fighter);
-  const expected = expectedDamage(attacker.strength, defender.strength, world);
+  const expected = expectedDamage(attacker.strength, defender.strength, world, ranged);
   const unharmed = ranged || shipUnharmed(world, unit, military), siege = !!siegeOf(unit);   // murbräckan skadar inte försvararen
   if (unharmed) expected.toAttacker = 0;
   const none = [{ damage: 0, p: 1 }];
@@ -223,7 +225,7 @@ function wallFight(world, unit, city) {
   const siege = siegeOf(unit);   // murbräckan: egen styrka mot muren och dubbel skada
   const attack = combatStrength(shooter ?? landerAt(world, unit, city.q, city.r) ?? unit, world.map, false, null, null, false, world) * (siege ? siege.strength / unitStrength(unit, world) : 1);
   const strength = wallStrength(world, city) * (1 + bonuses.reduce((s, b) => s + b.value, 0));
-  return { bonuses, attack, strength, expected: expectedDamage(attack, strength, world).toDefender * (siege?.factor ?? 1) };
+  return { bonuses, attack, strength, expected: expectedDamage(attack, strength, world, !!shooter).toDefender * (siege?.factor ?? 1) };
 }
 // Siffrorna till anfallsrutan när muren är målet
 export function predictWall(world, attackingUnit, q, r) {
@@ -351,7 +353,7 @@ export function applyAttack(state, seat, unitId, q, r, shoot = false) {
   if (military) {
     const at = grid.index(military.q, military.r);
     const exp = expectedDamage(combatStrength(fighter, state.map, false, null, null, false, state) * (1 + foeBonus(fighter, military, state) + horseOpen(fighter, state.map, at)),
-      combatStrength(military, state.map, true, state.cities, state.forts, ranged, state) * (1 + foeBonus(military, fighter, state) + horseOpen(military, state.map, at)), state);
+      combatStrength(military, state.map, true, state.cities, state.forts, ranged, state) * (1 + foeBonus(military, fighter, state) + horseOpen(military, state.map, at)), state, ranged);
     toDefender = siegeOf(unit) ? 0 : strike(exp.toDefender);
     toAttacker = ranged || shipUnharmed(state, unit, military) ? 0 : strike(exp.toAttacker);   // den som skjuter (och skeppet mot en båt) skadas inte
     defHp -= toDefender;

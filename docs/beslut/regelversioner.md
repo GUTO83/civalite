@@ -232,4 +232,6 @@ kan vara borttagna ur koden.
   114: långsammare tillväxt: nästa storlek kostar 15 + 6(n−1) + 2(n−1)² mat, och invånare från den fjärde och uppåt äter 3 mat i stället
       för 2 (growthNeeded och peopleEat i cities.js; Gustafs beslut 2026-12-26; version 113: 15 + 6(n−1), och 2 mat för alla)
   115: en skillnad i styrka märks tydligare i skadan: 3 × förhållandet^0,75 i stället för roten (DAMAGE_POWER i combat.js; Gustafs beslut 2026-12-26)
+  116: dyrare tidig antik: spjutman 30 (24), galär, murbräcka, ringmur, barack och bibliotek 60 (40), costWas i units.js och buildings.js; skott räknas
+      med roten som före 115 (expectedDamage; Gustafs beslut 2026-12-26)
 ```

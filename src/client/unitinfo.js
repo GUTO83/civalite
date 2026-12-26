@@ -1,6 +1,6 @@
 // Fakta om en enhet eller byggnad i rutan vid dubbelklick på kartan och vid infosymbolen i boningens fönster (Gustafs önskemål 2026-12-23): dess egenskaper, och vad en sådan enhet kan göra.
 // Inget om turen just nu: rörelsepoängen som är kvar står i den lilla inforutan. Texterna ska följa reglerna i src/shared/.
-import { ownKind, ownUnitFor, UNIT_TYPES, EQUIPMENT, FORTIFY_BONUS, UNIT_SIGHT, CITY_MIN_DIST, IMPROVE_ROUNDS, ROAD_ROUNDS, isRanged, maxHp, unitHp, maxMoves,
+import { buildCost, ownKind, ownUnitFor, UNIT_TYPES, EQUIPMENT, FORTIFY_BONUS, UNIT_SIGHT, CITY_MIN_DIST, IMPROVE_ROUNDS, ROAD_ROUNDS, isRanged, maxHp, unitHp, maxMoves,
   unitStrength, unitRangedStrength, BUILDINGS, WALLS, STORE_MAX, STORE_BIG, wallMax, wallStrength } from "../shared/game.js";
 import { resourceInfo } from "../shared/resources.js";
 import { CIV_UNITS } from "../shared/civunits.js";
@@ -52,7 +52,7 @@ export const unitAbilities = type => ABILITIES[type] ?? (UNIT_TYPES[type]?.civil
 
 // Byggnaderna. pv: spelarens vy; owner: vems boning (murens styrka beror på eran)
 export function buildingStats(type, pv, owner) {
-  const b = BUILDINGS[type], out = [["Kostnad", `${b.cost} produktion`]];
+  const b = BUILDINGS[type], out = [["Kostnad", `${buildCost(type, pv)} produktion`]];
   if (WALLS.includes(type)) { const own = { owner, buildings: [type] }; out.push(["Hälsa", wallMax(own)], ["Styrka", wallStrength(pv, own)]); }
   if (b.production) out.push(["Produktion", `+${b.production} per runda`]);
   if (b.food) out.push(["Mat", `+${b.food} per runda`]);

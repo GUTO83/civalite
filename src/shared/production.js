@@ -61,9 +61,9 @@ export function setCityBuild(state, seat, cityId, build) {
 
 // Hur många gånger ägaren ska avsluta sin tur innan bygget är klart (1 = när turen avslutas
 // nu), eller null om boningen inte bygger något eller aldrig blir klar (ingen produktion).
-export function buildTurnsLeft(map, city, speed = 1, blocked = null, resources = null, loose = 0) {
+export function buildTurnsLeft(map, city, speed = 1, blocked = null, resources = null, loose = 0, world = null) {   // world: för kostnaden i spelets regelversion
   if (!city.build || isProject(city.build)) return null;   // ett projekt blir aldrig klart
-  const missing = REPAIRS[city.build] ? repairLeft(city) : buildCost(city.build) - (city.production ?? 0);
+  const missing = REPAIRS[city.build] ? repairLeft(city, world) : buildCost(city.build, world) - (city.production ?? 0);
   const per = cityYields(map, city, speed, resources, blocked, loose).production;
   const wait = wallWaits(city, city.build) ? 1 : 0;   // reparationen står still en runda efter ett anfall
   if (missing <= per) return 1 + wait;

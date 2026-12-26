@@ -27,18 +27,18 @@ export const BUILDINGS = {
   // Stenmur (Gustafs beslut 2026-12-18): +50 % i försvar som pallisaden, kräver Stenhuggning och tar 1 sten
   // i anspråk. Murarna ersätter varandra (WALLS): byggs stenmuren där det står en pallisad rivs pallisaden när stenmuren
   // är klar, och tvärtom. Kostnaden är Claudes förslag.
-  stonewall: { name: "Ringmur", cost: 40, hp: 20, strength: 4,   // hette Stenmur till 2026-12-19 (Gustafs beslut)
+  stonewall: { name: "Ringmur", cost: 60, costWas: { before: 116, cost: 40 }, hp: 20, strength: 4,   // hette Stenmur till 2026-12-19 (Gustafs beslut)
     needs: "stone", requires: "masonry",
     icon: `<path d="M3 21V9h3V6h3v3h2V6h2v3h2V6h3v3h3v12z" fill="currentColor"/>
       <path d="M3 13.5h18M3 17.5h18M8 13.5v4M16 13.5v4M12 17.5v3.5M12 9.5v4" stroke="rgba(17,27,38,.7)" stroke-width="1.2"/>` },   // murkrön
   // Barack (Gustafs beslut 2026-12-25): boningen håller units enheter till (maxUnits). Kräver Mönstring men ingen resurs.
   // Kostnaden 40 är Claudes förslag, som ringmuren.
-  barracks: { name: "Barack", cost: 40, units: 1, requires: "muster",
+  barracks: { name: "Barack", cost: 60, costWas: { before: 116, cost: 40 }, units: 1, requires: "muster",
     icon: `<path d="M1.500 10.500L12 1.500l10.500 9V22.500h-21z" fill="currentColor"/>
       <g stroke="#111b26" stroke-linecap="round" fill="none"><path d="M7.200 10.200l8.600 8.600M16.800 10.200l-8.600 8.600" stroke-width="2"/><path d="M6.900 15.700l3.200 3.200M17.100 15.700l-3.200 3.200" stroke-width="1.500"/></g>` },   // hus med korsade svärd (Gustafs val 2026-12-25)
   // Bibliotek (Gustafs beslut 2026-12-25): research forskning per runda till ägaren (inte gånger hastigheten, som redskapsbodens
   // produktion). Kräver Skrift men ingen resurs. Kostnad 40, som baracken.
-  library: { name: "Bibliotek", cost: 40, research: 2, requires: "writing",
+  library: { name: "Bibliotek", cost: 60, costWas: { before: 116, cost: 40 }, research: 2, requires: "writing",
     icon: `<path d="M1.500 10.500L12 1.500l10.500 9V22.500h-21z" fill="currentColor"/>
       <path d="M12 11.800C10.300 10.400 7.800 10.200 5.600 10.700v8c2.200-.5 4.700-.3 6.400 1.100 1.700-1.400 4.200-1.600 6.400-1.100v-8c-2.200-.5-4.700-.3-6.400 1.100z" fill="#111b26"/><path d="M12 12v7.500" stroke="currentColor" stroke-width="1"/>` },   // hus med bok (Gustafs val 2026-12-25)
 };
@@ -65,15 +65,15 @@ export function wallStrength(world, city) {
 }
 // Reparation: som att bygga muren på nytt, samma kostnad oavsett skadan, men utan ny resurs (Gustafs beslut 2026-12-19)
 export const REPAIRS = Object.fromEntries(WALLS.map(b => [`repair_${b}`, { name: `Reparera ${BUILDINGS[b].name.toLowerCase()}`,
-  doing: `Reparerar ${BUILDINGS[b].name.toLowerCase()}`, cost: BUILDINGS[b].cost, repairs: b, icon: BUILDINGS[b].icon }]));
+  doing: `Reparerar ${BUILDINGS[b].name.toLowerCase()}`, cost: BUILDINGS[b].cost, costWas: BUILDINGS[b].costWas, repairs: b, icon: BUILDINGS[b].icon }]));
 // Reparationen som boningens mur behöver, eller null
 export const repairOf = city => (wallOf(city) && wallHp(city) < wallMax(city) ? `repair_${wallOf(city)}` : null);
 // Gustafs beslut 2026-12-19: muren lagas drag för drag. Produktionen blir hel hälsa, och det som inte räcker till en
 // hälsa till ligger kvar i city.production. repairLeft: produktionen som återstår tills muren är hel.
-const wallPointCost = city => BUILDINGS[wallOf(city)].cost / wallMax(city);   // produktion per hälsa
-export const repairLeft = city => (wallOf(city) ? Math.max(0, round1((wallMax(city) - wallHp(city)) * wallPointCost(city) - (city.production ?? 0))) : 0);
-export function repairWall(city) {
-  const each = wallPointCost(city), stock = city.production ?? 0;
+const wallPointCost = (city, world) => buildCost(wallOf(city), world) / wallMax(city);   // produktion per hälsa
+export const repairLeft = (city, world = null) => (wallOf(city) ? Math.max(0, round1((wallMax(city) - wallHp(city)) * wallPointCost(city, world) - (city.production ?? 0))) : 0);
+export function repairWall(city, world = null) {
+  const each = wallPointCost(city, world), stock = city.production ?? 0;
   const gain = Math.min(wallMax(city) - wallHp(city), Math.floor(stock / each + 1e-9)), hp = wallHp(city) + gain;
   if (hp < wallMax(city)) return { ...city, wallHp: hp, production: round1(stock - gain * each) };
   const { wallHp: _hp, ...whole } = city;
@@ -104,7 +104,11 @@ export const buildIcon = (type, era = null) => {
   return (era && era !== "stone" ? info?.iconAncient : null) ?? info?.icon ?? "";
 };
 export const buildInfo = type => UNIT_TYPES[type] ?? BUILDINGS[type] ?? PROJECTS[type] ?? REPAIRS[type];
-export const buildCost = type => buildInfo(type)?.cost;
+// Kostnaden i produktion. world: spelet eller vyn; i spel före regelversionen costWas.before gäller den gamla kostnaden (utan world den nuvarande)
+export const buildCost = (type, world = null) => {
+  const info = buildInfo(type), was = info?.costWas;
+  return was && world && !rulesAtLeast(world, was.before) ? was.cost : info?.cost;
+};
 // Teknologin som krävs för att bygga typen, eller null
 export const buildRequires = type => buildInfo(type)?.requires ?? null;
 export const buildProblem = (type, techs = [], world = null) => {

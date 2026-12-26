@@ -287,3 +287,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   Inte valt: exponenten 1, eller halverad slump. Simulerade dueller i tidiga antiken, 114 → 115: spjutman mot krigare 26 → 13 %, spjutman mot ryttare 93 → 99 %, krigare med koppar
   mot krigare 80 → 89 %, anfall mot likadan enhet i skog 30 → 14 %. Bieffekt: bågskytten blir mycket svagare, även med två fria skott först (mot spjutman 88 → 30 %, mot krigare
   99 → 84 %). Prov: tests/skada.mjs.
+- Gustafs beslut 2026-12-26 (v0.952, regelversion 116): skott räknas med roten igen, som före 115 (`shot` i `expectedDamage`), även mot murar, så att bågskytten inte blir svagare
+  av den brantare skadan. Skottets styrka är kvar på 2; att höja den till 3 föreslogs och drogs tillbaka, eftersom det hade tagit tillbaka sänkningen i 107. Vinst efter två fria skott,
+  114 / 115 / 116: mot krigare 99 / 84 / 92 %, krigare med koppar 85 / 28 / 53 %, spjutman 88 / 30 / 54 %, ryttare 87 / 31 / 49 %. Prov: tests/skada.mjs.
