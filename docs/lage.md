@@ -1,13 +1,14 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-26, main på v0.933, regelversion 114. Pågående spel: UXAQ, RMNZ och WR75, alla på 114 (V2PP är en lobby). WDSP raderat 2026-12-26 (Gustafs beslut); det som står om WDSP nedan är historik. Förut till 111 (Gustaf 2026-12-25; inget av dem hade hamnar, så inget ändrades). Tidigare: WDSP på 107 (lyft från 97 i runda 46, senast från 103 i runda 57, Gustaf 2026-12-25), RMNZ på 107 (lyft från 97 i runda 7) och UXAQ på 107 (lyft från 92 i runda 59, båda Gustaf 2026-12-25); KBDT raderat samma dag. TPQR raderat 2026-12-22 och 2FPR
+Senast: 2026-12-26, main på v0.934, regelversion 114. Pågående spel: UXAQ, RMNZ och WR75, alla på 114 (V2PP är en lobby). WDSP raderat 2026-12-26 (Gustafs beslut); det som står om WDSP nedan är historik. Förut till 111 (Gustaf 2026-12-25; inget av dem hade hamnar, så inget ändrades). Tidigare: WDSP på 107 (lyft från 97 i runda 46, senast från 103 i runda 57, Gustaf 2026-12-25), RMNZ på 107 (lyft från 97 i runda 7) och UXAQ på 107 (lyft från 92 i runda 59, båda Gustaf 2026-12-25); KBDT raderat samma dag. TPQR raderat 2026-12-22 och 2FPR
 2026-12-21 (Gustafs beslut).
 
 ## Börja här (överlämnat 2026-12-26)
 Läs bara det här avsnittet; resten av filen är historik, sök i den (grep) vid behov. All kod ligger på main. Inget är påbörjat eller halvfärdigt.
 
-**Senaste chatten** (v0.924–0.933, 2026-12-26), allt klart (detaljer sist i granssnitt.md):
+**Senaste chatten** (v0.924–0.934, 2026-12-26), allt klart (detaljer sist i granssnitt.md):
 - Boningen på namnraden i enhetens ruta, allt avmarkeras när rundan avslutas, ett tryck på en egen boning eller dess skylt öppnar fönstret.
+- Kärror och båtar mellan boningar med förbindelse (v0.934, grafik.md, sist): Gustaf ser rörelsen först i spelet. Fråga om fart, storlek och om det går mjukt på iPhone.
 - Ett färdigt bygge visas med en ruta ovanför boningen när turen börjar (v0.930): inte sett i ett riktigt spel, fråga om rutorna blir för många med flera boningar.
 - Enhetens knappar: ljusa, med ord, kontur och färgad kant efter sorts handling. Gustaf **testar**: fråga hur kanten känns och om det går att hålla inne knappen på iPhone (inte prövat där).
 

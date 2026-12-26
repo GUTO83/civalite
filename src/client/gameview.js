@@ -9,6 +9,7 @@ import * as THREE from "three";
 import { DIRS as HEX_DIRS } from "../shared/hex.js";
 import { createScene, startRenderer } from "./render/scene.js";
 import { buildTerrain, surfaceHeight } from "./render/terrain.js";
+import { createTraffic } from "./render/traffic.js";
 import { setStanding, makeUnit, unitSize, setAfloat, putAboard, makeDust, addTorch, makeCityPiece, makePalisade, makeStoneWall, makeHarbor, makeHarborWreck, makePillageRuins, makeFlag, makeNamePlate, PLATE_OUT, addHealthBar, addCargoHealthBar, addWallBar, addStrengthBadge, addFortifyShield, animateShields, onModelsLoaded, makeArrow, PLAYER_COLORS } from "./render/models.js";
 import { makeTileMark, makeLandingArrow, makeFootRing, pulseFootRing, makeTileGlow, makeMoveGlow, pulseMoveGlow } from "./render/markers.js";
 import { buildBorders, disposeBorders } from "./render/borders.js";
@@ -552,6 +553,7 @@ export function showGame(data, { keepCamera = false } = {}) {
     view.onFrame((dt, t) => {
       if (shown?.terrain) view.facePoles(shown.terrain);
       if (shown?.data && !$("globeBtn").hidden) drawMiniGlobe($("miniGlobe"), { renderer, map: shown.data.view.map, visible: shown.data.view.visible, cities: shown.data.view.cities, colorOf }, mapSpot());
+      traffic?.update(dt, t);
       placeNamePlates();
       placeCityBadges();
       syncCamDials();
@@ -674,6 +676,7 @@ const wallThe = w => `${wallNameOf(w).toLowerCase()}en${w.fort != null ? "" : ` 
 const cityAt = (q, r) => shown.data.view.cities.find(c => tileIndex(c.q, c.r) === tileIndex(q, r));
 
 // Boningen med namnskylten under sig (pjäsen byggs i render/models.js)
+let traffic = null;   // kärrorna och båtarna mellan boningarna (render/traffic.js)
 const plateRoots = new Set();   // boningar vars namnskyltar följer kameran
 function placeSettlement(c) {
   // pallisaden ritas runt boningen och följer kullens yta (Gustafs beslut 2026-12-05)
@@ -693,6 +696,16 @@ function placeSettlement(c) {
   return root;
 }
 
+// Kärror och båtar mellan egna boningar med förbindelse (render/traffic.js, Gustafs önskemål 2026-12-26); inte under uppspelningen.
+// Bara utsmyckning: går något fel ritas de inte, men spelet fungerar
+function drawTraffic() {
+  const { view: pv, seat } = shown.data;
+  if (!traffic) { traffic = createTraffic(matchMedia("(prefers-reduced-motion: reduce)").matches); view.scene.add(traffic.group); }
+  try {
+    traffic.setRoutes({ world: pv, seat, grid: shown.grid, terrain: shown.terrain, color: colorOf(seat), units: pv.units.filter(u => u.aboard == null) });
+    traffic.setHidden(!!replaying);
+  } catch (e) { traffic.setHidden(true); console.warn("trafiken ritades inte:", e); }
+}
 // Gränsen runt boningarnas områden (byggs i render/borders.js)
 function drawBorders(hiddenCities = null) {
   const { view: pv } = shown.data;
@@ -846,6 +859,7 @@ function drawUnits(hidden = null, hiddenCities = null) {
   }
   view.scene.add(pieces);
   shown.pieces = pieces;
+  drawTraffic();
   // skuggorna ritas om bara när det som står fast har ändrats (terrängen: fitToMap)
   const fixed = JSON.stringify([shown.code, pv.cities.filter(c => !hiddenCities?.has(c.id)).map(c => [c.id, citySize(c), c.buildings, wallHp(c) === 0, pv.eras?.[c.owner]]),
     pv.ruins, pv.map.forts, pv.map.wrecks, pv.map.improvements,

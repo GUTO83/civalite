@@ -175,6 +175,22 @@ try {
         dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
         must($("cityWindow").hidden, "Esc stängde inte boningens fönster");
       });
+      // kärrorna mellan boningar med förbindelse (v0.934): en färd när vägen är hel, ingen när den är bruten, och spelvyn ritar dem utan fel
+      const Tr = await import("/src/client/render/traffic.js"), { gridOf } = await import("/src/shared/grid.js");
+      attempt("kärrorna", () => {
+        const must = (c, why) => { if (!c) throw new Error(why); }, g = games[0], home = g.view.cities[0], grid = gridOf(g.view.map), start = grid.index(home.q, home.r);
+        const mid = [...grid.neighbors(start)][0].j, end = [...grid.neighbors(mid)].find(n => n.j !== start && ![...grid.neighbors(start)].some(k => k.j === n.j)).j;
+        const world = roads => ({ ...g.view, loose: roads ? [] : [777], units: [], map: { ...g.view.map, rivers: [], terrain: g.view.map.terrain.map((t, i) => ([start, mid, end].includes(i) ? "field" : t)), roads: roads ? { [mid]: true } : {} },
+          cities: [{ ...home, capital: true }, { ...home, id: 777, name: "Sparta", capital: false, ...grid.coord(end) }] });
+        const line = [[-0.8, 0, 0.3], [0, 0, 0.3], [0.8, 0, 0.3]], terrain = { roadLinesOf: () => [line, line.map(([x, z, y]) => [z, x, y])], riverLinesOf: () => [], borderHeight: () => null, landTop: 0.3, waterLevel: 0.24 };
+        const t = Tr.createTraffic(), draw = roads => { t.setRoutes({ world: world(roads), seat: 0, grid, terrain, color: "#2fa36b", units: [] }); for (let k = 0; k < 400; k++) t.update(0.1, k / 10); return t.trips.length; };
+        must(draw(true) === 1 && t.group.children.some(m => m.count === 1), "ingen kärra på en hel väg");
+        must(draw(false) === 0, "kärra utan förbindelse");
+        const warn = console.warn, said = [];
+        console.warn = (...a) => said.push(a.join(" "));
+        try { V.showGame({ ...g, view: world(true) }, { keepCamera: true }); V.showGame(g, { keepCamera: true }); } finally { console.warn = warn; }
+        must(!said.some(s => s.includes("trafiken")), said.join("; "));
+      });
       // norra och södra kanten: det tar stopp, men kamerans vinkel och avstånd ändras inte (Gustafs önskemål 2026-12-23)
       const { createScene } = await import("/src/client/render/scene.js"), T3 = await import("three");
       attempt("kartans kant", () => {
@@ -333,5 +349,5 @@ try {
   }
 } finally { await browser.close(); server.close(); }
 assert.deepEqual(problems, []);
-assert.equal(opened, 40);
+assert.equal(opened, 44);
 console.log("spel öppnade i webbläsaren:", opened);

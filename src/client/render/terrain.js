@@ -516,7 +516,7 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
   // kullen). riverLines: ruta -> flodens mittlinjer på rutan (lokala punkter, samma som vattenbandet). Inom VALLEY_IN från
   // mittlinjen ligger marken som på platt mark (fåran), sedan stiger väggen till full höjd vid VALLEY_OUT. Väggen lutar
   // mindre än kameran ser nedåt, så att vattnet inte skyms av den närmaste kanten; i en boning är ravinen därför lika bred.
-  const riverLines = new Map();
+  const riverLines = new Map(), roadLines = new Map();   // roadLines: ruta -> vägens mittlinjer [x, z, höjd], för kärrorna (traffic.js)
   const VALLEY_IN = 0.09, VALLEY_OUT = 0.35;
   // väggens höjd (0..1): rak upp till halvvägs, sedan rundad mot kullens ovansida
   const wall = t => (t <= 0 ? 0 : t >= 1 ? 1 : t < 0.5 ? t * 4 / 3 : 1 - (1 - t) ** 2 * 4 / 3);
@@ -1142,6 +1142,7 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
           bs.push(b);
         }
         const w1 = rnd() * 6, w2 = rnd() * 6;
+        if (!stubs.includes(pts)) { if (!roadLines.has(i)) roadLines.set(i, []); roadLines.get(i).push(pts.map(([px, pz], k) => [px, pz, ys[k]])); }
         addRoad(x, z, pts, ys, bs, { surf, ends: joints, deck: stoneBridge(i) ? STONE_BRIDGE_RGB : BRIDGE_RGB,
           width: s => 1 + Math.sin(Math.PI * s) ** 2 * (0.06 * Math.sin(s * 5 + w1) + 0.03 * Math.sin(s * 9 + w2)) });
         // i en boning inga räcken: de stack upp genom foten på figurer som står där (Gustafs önskemål 2026-12-15)
@@ -1486,6 +1487,10 @@ export function buildTerrain(map, { revealed = null, decoSalt = 1, cityTiles = n
       return best;
     },
     riverWidth: RIVER_W,
+    // Vägens och flodens mittlinjer på ruta i: [[x, z, höjd], …] från rutans mitt (kärrorna och båtarna, traffic.js)
+    roadLinesOf: i => roadLines.get(i) ?? [],
+    riverLinesOf: i => (riverLines.get(i) ?? []).map((pts, n) => pts.map(([px, pz], k) => [px, pz, (n === 0 && springs.get(i)?.ys?.[k]) || WATER_LEVEL])),
+    landTop: LAND_TOP, waterLevel: WATER_LEVEL,
     // flaggans plats vid en förädling på en kulle (x, z från rutans mitt, y = höjden), eller null
     campFlag: i => campTops.get(i) ?? null,
     // Fiskebåtens rand i ägarens färg, även i dunkel. Ger false om rutan inte har någon fiskebåt

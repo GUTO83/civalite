@@ -377,3 +377,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   civunits.js. De fasta delarna är sammanslagna: 35 delar mot 33 för spjutmannen med koppar.
 - Gustafs beslut 2026-12-26 (v0.920): flaggan på en stång i boningarna är borttagen, även den avbrända stången i utbrända boningar. Gränsen, listen på namnskylten och
   rutan med storleken visar vems boningen är. Flaggorna vid förädlade rutor (`makeFlag`) och på hamnarnas bryggor är kvar. Vald efter provbild.
+- v0.934 (Gustaf 2026-12-26, figurerna valda efter provbild, rörelsen ville han se i spelet i stället för i ett klipp): trafik mellan egna boningar med förbindelse (`render/traffic.js`). En färd per boning till nästa
+  egna boning på vägen till sätet (`homeRoutes`): oxkärra på väg, roddbåt på flod, segelbåt över havet mellan hamnar, med byte där vägen byter slag. Fram och tillbaka med en kort vila, vänder vid boningens kant.
+  Följer vägens och flodens egna mittlinjer (`roadLinesOf`, `riverLinesOf` i terrain.js). Kärran rundar figurer på vägen; på broar och floder göms den i stället under figuren. Mörk utanför synhåll, borta under
+  uppspelningar, stilla vid minskad rörelse, går inte att trycka på. Ändra: `SPEED`, `SIZE`, `REST`. Bortvalt: handkärra, täckt vagn, flotte.

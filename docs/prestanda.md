@@ -104,3 +104,7 @@ karta med allt upptäckt, 4 boningar), inte på en iPhone. Trianglarna är exakt
    terrain.js), så att bara det i bild ritas. Ritanropen 134 → 146. Nio vyer jämförda med v0.855: samma bild.
 
 Kvar om det ännu hackar: träden och gränslinjerna i block, eller skuggornas upplösning.
+
+## Kärror och båtar, 2026-12-26 (v0.934)
+Varje sort är en form i ett anrop (InstancedMesh) hur många de än är, och de kastar ingen riktig skugga (då måste skuggorna ritas om i varje bild). Huvudlös Chrome, två färder: ritanropen 216 → 219,
+trianglarna 170 900 → 171 500, uträkningen cirka 0,003 ms per bild. Inte mätt på en iPhone.
