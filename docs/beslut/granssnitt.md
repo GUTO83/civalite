@@ -385,3 +385,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   bygglistan och projekten, utan "per runda". Annat (murar, barack, större matförråd) har kvar texten. Upplös har rutans egen bakgrund med tunn guldkant och dämpad text, inte mörkröd (ändrar v0.927).
 - v0.929 (Gustaf 2026-12-26): jordglobens lägen heter Världen, Styre (förut Sammanknytning: hur sätet styr de andra boningarna) och Handel & Resurser (förut Handel). Boningarnas resurser och
   handelns märken syns redan vid 0,85 av hela klotets avstånd i stället för 0,6 (`CLOSE`). Bortvalda namn: Vägnät, Nätverk, Förbindelser, Riket, Kontroll, Makt, Välde.
+- v0.930 (Gustaf 2026-12-26): när ett bygge blivit klart glider kartan till boningen när turen börjar, och en ruta strax ovanför den säger "Aten har byggt klart!" och vad (händelsen `built` i replay.js, bara till ägaren).
+  Flera boningar kommer en i taget. `showNotice` har `focus`: boningen kameran ska till när rutan visas, och `above` för rutan ovanför; även "växer" och "Hamnen är klar" har `focus`, så att kameran är rätt när de kommer sist i kön.
+  Gäller enheter, byggnader och lagade murar, inte projekt eller arbetarens byggen.

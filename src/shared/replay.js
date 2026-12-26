@@ -11,6 +11,7 @@
 //    | { id, seat, type: "captured", name, choice }   (bara till den som förlorade boningen)
 //    | { id, seat, type: "resigned", kicked? }   (en spelare har gett upp eller kickats)
 //    | { id, seat, type: "improved", resource, city, tile }   (egen arbetare har förädlat klart en ruta)
+//    | { id, seat, type: "built", city, build, repaired? }   (eget bygge blev klart; build: enhetens eller byggnadens typ)
 //    | { id, seat, type: "desert", unit: { id, type, owner }, at, hp, max, sea?, cargo? }   (bara till ägaren: öknen, eller havet (sea), tog 1 i hälsa; hp 0 = död)
 //    | { id, seat, type: "stalled", name, build, resource? | attacked? | full? }   (eget bygge står still)
 //    | { id, seat, type: "pillaged", resource, at }   (bara till ägaren av den förstörda utvinningen; seat = den som förstörde)
@@ -46,6 +47,8 @@ export function replayFor(events, seat) {
     if (e.type === "end_turn") {
       const p = e.payload ?? {};
       if (p.nextSeat === seat) for (const x of p.improved ?? []) out.push({ id: e.id, seat: e.seat, type: "improved", resource: x.resource, city: x.city ?? null, tile: x.tile });
+      // ett bygge som blev klart: en ruta över boningen (Gustafs önskemål 2026-12-26)
+      if (p.nextSeat === seat) for (const x of p.built ?? []) out.push({ id: e.id, seat: e.seat, type: "built", city: x.cityId, build: x.building ?? x.type, ...(x.repaired ? { repaired: true } : {}) });
       // matbrist: en enhet försvann eller boningen krympte (Gustafs beslut 2026-12-06)
       // ett bygge som avbröts när förutsättningen försvann
       if (p.nextSeat === seat) for (const x of p.cancelled ?? []) out.push({ id: e.id, seat: e.seat, type: "cancelled", name: x.name, build: x.build, why: x.why, lost: !!x.lost });

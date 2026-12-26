@@ -25,6 +25,10 @@ const second = endTurn(endTurn(st, 0).state, 1);
 ok(!replayFor([{ id: 2, ...second.event }], 0).some(e => e.type === "stalled"), "beskedet kommer bara en gång");
 st = round({ ...second.state, units: second.state.units.filter(u => u.id !== 5000) });
 ok(cityUnits(st.units, c).length === 3 && st.cities[0].build == null && !st.cities[0].crowded, "klart när det finns plats");
+// ett bygge som blev klart: ägaren får veta det, inte den andra spelaren (v0.930)
+const doneTurn = endTurn(endTurn(filled(1, building), 0).state, 1).event, told = replayFor([{ id: 3, ...doneTurn }], 0).filter(e => e.type === "built");
+ok(told.length === 1 && told[0].city === c.id && told[0].build === "warrior", "ägaren får veta att bygget är klart");
+ok(!replayFor([{ id: 3, ...doneTurn, seat: 0, payload: { ...doneTurn.payload } }], 1).some(e => e.type === "built"), "andra får inte veta det");
 // svält: boningen krymper, och har den då fler enheter än taket försvinner en slumpad enhet (Gustafs beslut 2026-12-23)
 const hungry = { size: 3, store: 0, starving: true, territory: [gridOf(start.map).index(c.q, c.r)] };
 for (const [n, size, left] of [[7, 9, 6], [6, 9, 6], [6, 8, 6], [9, 8, 8], [5, 7, 5], [6, 7, 5]]) {

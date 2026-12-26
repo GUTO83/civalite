@@ -233,11 +233,13 @@ function promptExpand() {
     const i = pendingHarbor();
     if (i == null) return;
     startShore(i);
-    showNotice("Hamnen är klar! Klicka på en ruta för att välja var den ska ligga.");
+    showNotice("Hamnen är klar! Klicka på en ruta för att välja var den ska ligga.", "", null, null, null, { city: shown.grid.coord(i) });
+    focusNotice();   // visas en annan ruta först (ett färdigt bygge) hör kameran till den
     return;
   }
   startExpand(c);
-  showNotice(`${c.name} växer! Klicka på en ruta för att expandera gränsen.`);
+  showNotice(`${c.name} växer! Klicka på en ruta för att expandera gränsen.`, "", null, null, null, { city: c });
+  focusNotice();
 }
 // Vad spelaren redan fått visat delas mellan enheterna (Gustafs önskemål 2026-12-19): servern minns det per spelare. Webbläsarens
 // eget minne fylls på från servern när spelet hämtas, och det som visas här skickas dit (samlat, en gång per nyhet).
@@ -390,6 +392,11 @@ function announceDiplomacy() {
       showNotice(`Utvinningen av ${res} är klar${city ? ` åt ${city.name}` : ""}.`);
       continue;
     }
+    if (e.type === "built") {   // bygget klart: kameran till boningen och rutan ovanför den (Gustafs önskemål 2026-12-26)
+      const city = shown.data.view.cities.find(c => c.id === e.city && c.owner === shown.data.seat);
+      if (city) showNotice(`${city.name} har ${e.repaired ? "reparerat" : "byggt"} klart!`, buildInfo(e.build)?.name ?? "", null, null, null, { city, above: true });
+      continue;
+    }
     // anfallen eller intrång (Gustafs önskemål 2026-12-12): civilisationen, spelaren inom parentes
     if (e.type === "attacked" || e.type === "intruded") {
       const civ = civName(shown.data.view.civs?.[e.seat]), name = shown.data.game.players.find(p => p.seat === e.seat)?.name;
@@ -438,17 +445,25 @@ function announceDiplomacy() {
 }
 // Ruta mitt på skärmen med en text och OK (växande boning, färdig teknologi); flera visas efter varandra
 const notices = [];
-// onOk: körs när rutan stängs med OK. confirm: Ja/Nej i stället för OK; confirm körs vid Ja
-function showNotice(title, more = "", proposal = null, onOk = null, confirm = null) {
-  notices.push([title, more, proposal, onOk, confirm]);
+// onOk: körs när rutan stängs med OK. confirm: Ja/Nej i stället för OK; confirm körs vid Ja. focus: { city, above } – kameran glider till
+// boningen (något med q och r) när rutan visas; above: rutan ligger ovanför den i stället för mitt på skärmen
+function showNotice(title, more = "", proposal = null, onOk = null, confirm = null, focus = null) {
+  notices.push([title, more, proposal, onOk, confirm, focus]);
   if (notices.length === 1 && !overlayOpen()) showNextNotice();
 }
 // Samma fönster används av inställningarna, varningen och valet ta över/rasera. Är en sådan ruta öppen väntar rutorna i
 // kön, och när den stängs visas kön igen – så att en begäran aldrig försvinner (Gustafs önskemål 2026-12-12).
 const overlayOpen = () => { const win = $("expandNotice"); return !win.hidden && !win.querySelector("[data-notice]"); };
+function focusNotice() {
+  const city = notices[0]?.[5]?.city;
+  if (!city || !view || overlayOpen()) return;
+  const p = tilePos(city.q, city.r);
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) view.panTo(p.x, p.z); else view.travel(p.x, p.z);
+}
 function closeOverlay() { $("expandNotice").hidden = true; if (notices.length) showNextNotice(); }
 function showNextNotice() {
   const win = $("expandNotice");
+  win.classList.toggle("above", !!notices[0]?.[5]?.above);
   if (!notices.length) { win.hidden = true; return; }
   const [title, more, proposal, onOk, confirm] = notices[0];
   const box = document.createElement("div");
@@ -476,6 +491,7 @@ function showNextNotice() {
   box.append(body);
   win.replaceChildren(box);
   win.hidden = false;
+  focusNotice();
   (confirm ? buttons[1] : buttons[0]).focus();   // vid Ja/Nej ligger fokus på Nej
 }
 // Före turslut (main.js): måste en gränsruta väljas startas valläget i stället, och då ger den true
@@ -511,7 +527,7 @@ export async function prepareView() {
 export function showGame(data, { keepCamera = false } = {}) {
   if (walking) { walking.pending = [data, { keepCamera }]; return; }   // visas när enheten gått klart
   // diplomati spelas inte upp utan visas som rutor när turen börjar (Gustafs beslut 2026-12-04)
-  const note = e => ["diplomacy", "captured", "pillaged", "razing", "resigned", "improved", "starved", "cancelled", "stalled", "attacked", "intruded"].includes(e.type);   // förlorad boning och förstörd förädling visas också som ruta
+  const note = e => ["diplomacy", "captured", "pillaged", "razing", "resigned", "improved", "built", "starved", "cancelled", "stalled", "attacked", "intruded"].includes(e.type);   // förlorad boning och förstörd förädling visas också som ruta
   if (data.replay?.some(note)) data = { ...data, diplomacy: data.replay.filter(note), replay: data.replay.filter(e => !note(e)) };
   const { game, seat, view: pv } = data;
   // boningar heter städer när ägaren är i tidiga antiken eller senare (words.js)

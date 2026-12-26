@@ -396,6 +396,9 @@
   /* på mobilen: rutan ryms i den synliga delen av skärmen (dvh, inte Safaris 100vh) och går att rulla upp och ned (Gustafs önskemål 2026-12-06) */
   .citywin { overflow-y: auto; overscroll-behavior: contain; padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom)); }
   .citywin[hidden] { display: none; }
+  /* rutan strax ovanför boningen mitt på skärmen, och kartan nästan ljus (Gustafs önskemål 2026-12-26). Låg skärm: överst */
+  #expandNotice.above { place-items: end center; padding-bottom: calc(50vh + 105px); background: rgba(6, 14, 22, .12); }
+  @media (max-height: 560px) { #expandNotice.above { place-items: start center; padding-bottom: 12px; } }
   /* boningens fönster alltid överst, och växer nedåt med innehållet (Gustafs önskemål 2026-12-23) */
   #cityWindow { align-items: start; }
   .cw-box { width: min(520px, 100%); max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y; background: rgba(17, 27, 38, .96); border: 1px solid var(--line);
@@ -883,7 +886,7 @@
 </script>
 </head>
 <body>
-<div class="version" id="version">v0.929</div>
+<div class="version" id="version">v0.930</div>
 <section id="start" class="sea">
   <div class="start-inner">
     <img class="art" src="logga.webp" width="1320" height="1200" alt="Civalites logga: ett gyllene evighetstecken framför ett jordklot med skog, berg, städer, en kogg och en rymdfärja">
