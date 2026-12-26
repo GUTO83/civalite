@@ -715,7 +715,7 @@ const looseNames = o => {
   return names.length > 1 ? `${names.slice(0, -1).join(", ")} och ${names.at(-1)}` : names[0] ?? "";
 };
 // Vad en enhet håller på med, och var den är, i listan över boningens enheter
-const unitDoing = u => (u.work ? (u.work.road ? (u.work.bridge ? "Bygger bro" : "Bygger väg") : u.work.fort ? "Bygger fästning" : u.work.repair ? "Reparerar fästning" : u.work.harbor ? "Bygger hamn"
+const unitDoing = u => (u.work ? (u.work.road ? (u.work.bridge ? "Bygger bro" : "Bygger väg") : u.work.lane ? "Anlägger sjöväg" : u.work.fort ? "Bygger fästning" : u.work.repair ? "Reparerar fästning" : u.work.harbor ? "Bygger hamn"
   : u.work.resource ? `Utvinner ${(resourceInfo(u.work.resource)?.name ?? u.work.resource).toLowerCase()}` : "Arbetar")
   : u.raze ? "Förstör" : u.fortify && onlyRests(u) ? "Vilar" : u.fortify === "done" ? "Förskansad" : u.fortify === "pending" ? "Förskansar sig" : u.aboard != null ? "Ombord på ett skepp" : "");
 const unitWhere = (grid, city, u) => { const d = grid.dist(city, u); return d === 0 ? "I boningen" : `${d} ${d === 1 ? "ruta" : "rutor"} bort`; };
@@ -725,6 +725,7 @@ const bureaucracyText = o => [
   `Varje boning som inte är sammanknuten med ditt säte ger −${BUREAUCRACY} mat, −${BUREAUCRACY_OUTPUT} produktion och −${BUREAUCRACY_OUTPUT} forskning per runda i alla dina boningar. Avdraget tar aldrig en boning under ${BUREAUCRACY_FOOD_FLOOR} i matöverskott eller ${BUREAUCRACY_FLOOR} i produktion och forskning.`,
   "", "Så knyter du samman en boning med sätet:", "• Bygg väg hela vägen mellan dem, gärna via andra egna boningar.",
   "• Eller använd floden: båda ligger vid samma flod, eller har väg till en bro över den.",
+  "• Eller anlägg sjöväg på sjö och kustvatten, från en boning eller väg vid stranden till en annan.",
   "• Eller över vattnet: en egen hamn i varje ände. Ligger boningen inte intill hamnen behövs väg från boningen till rutan som bryggan går ut från."].join("\n");
 
 // Vad en byggnad gör, i den lilla rutan när man trycker på den (Gustafs önskemål 2026-12-21)

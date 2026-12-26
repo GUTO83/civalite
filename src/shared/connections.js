@@ -4,7 +4,7 @@ import { isSea } from "./terrain.js";
 import { round1 } from "./rules.js";
 import { alongRiver, hasRiver } from "./tiles.js";
 import { isCapital } from "./territory.js";
-import { roadsOf, harborsOf, harborOwner, harborShore } from "./structures.js";
+import { roadsOf, lanesOf, harborsOf, harborOwner, harborShore } from "./structures.js";
 
 // ---- Byråkrati och sammanknutna boningar (Gustafs beslut 2026-12-19) ----
 // Varje boning som inte är sammanknuten med ägarens säte ger BUREAUCRACY i avdrag på matöverskott, produktion och
@@ -23,9 +23,10 @@ export const bureaucracyCost = (amount, loose = 0, floor = BUREAUCRACY_FLOOR, pe
 // Gustafs beslut 2026-12-20: även över vattnet, mellan egna hamnar som en galär kan gå emellan. Till hamnen kommer man
 // från en egen boning intill den, eller på väg till rutan som bryggan går ut från (harborShore). Claudes val: bara egna hamnar räknas, och
 // främmande skepp bryter inte förbindelsen.
+// Gustafs beslut 2026-12-26: även längs sjövägar (lanes), från ruta till ruta, och i land till en egen boning eller en väg intill. Allas räknas, som vägarna.
 // start: boningen man räknar från (sätet om inget anges)
 export function connectedTiles(state, seat, start = null) {
-  const grid = gridOf(state.map), roads = roadsOf(state);
+  const grid = gridOf(state.map), roads = roadsOf(state), lanes = lanesOf(state);
   const own = state.cities.filter(c => c.owner === seat), capital = start ?? own.find(c => isCapital(state.cities, c));
   if (!capital) return new Set();
   const tileOf = c => grid.index(c.q, c.r);
@@ -51,41 +52,50 @@ export function connectedTiles(state, seat, start = null) {
     }
     for (const { j, d } of grid.neighbors(i)) {
       if (j === undefined || seen.has(j)) continue;
-      if (!(roadLike(i) && roadLike(j)) && !(alongRiver(state.map, i, d) && hasRiver(state.map, j))) continue;
+      const byLane = (lanes[i] || lanes[j]) && (lanes[i] || roadLike(i)) && (lanes[j] || roadLike(j));
+      if (!byLane && !(roadLike(i) && roadLike(j)) && !(alongRiver(state.map, i, d) && hasRiver(state.map, j))) continue;
       add(j);
     }
   }
   return seen;
 }
 // Vägen hem till sätet från varje sammanknuten boning, ruta för ruta: { boningens id: [boningens ruta … sätets ruta] }. Den kortaste, med samma
-// regler som connectedTiles (väg, flod, och över vattnet mellan egna hamnar). Till linjerna på jordgloben (Gustafs val 2026-12-24). I vyn
+// regler som connectedTiles (väg, flod, sjöväg, och över vattnet mellan egna hamnar). Till linjerna på jordgloben (Gustafs val 2026-12-24). I vyn
 // kan vägen gå genom outforskat: då hoppar listan över gluggen där den är som smalast (world.loose säger vilka som saknar förbindelse).
 // goal: en annan egen boning att räkna vägarna till (handelns linjer)
 export function homeRoutes(world, seat, goal = null) {
-  const { map } = world, grid = gridOf(map), roads = roadsOf(world), own = world.cities.filter(c => c.owner === seat), capital = goal ?? own.find(c => isCapital(world.cities, c)), out = {};
+  const { map } = world, grid = gridOf(map), roads = roadsOf(world), lanes = lanesOf(world), N = map.terrain.length, own = world.cities.filter(c => c.owner === seat), capital = goal ?? own.find(c => isCapital(world.cities, c)), out = {};
   if (!capital) return out;
   const tileOf = c => grid.index(c.q, c.r), ownTiles = new Set(own.map(tileOf)), foreign = new Set(world.cities.filter(c => c.owner !== seat).map(tileOf));
   const roadLike = i => ownTiles.has(i) || (!!roads[i] && !foreign.has(i)), sea = i => isSea(map.terrain[i]);
   const quays = new Map(Object.keys(harborsOf(world)).map(Number).filter(i => harborOwner(world, i) === seat)
     .map(i => [i, new Set([...grid.neighbors(i).map(({ j }) => j).filter(j => ownTiles.has(j)), harborShore(world, i)].filter(j => j != null && roadLike(j)))]));
-  const step = (i, j, d) => (sea(i) ? sea(j) || !!quays.get(i)?.has(j) : sea(j) ? !!quays.get(j)?.has(i)
-    : (roadLike(i) && roadLike(j)) || (alongRiver(map, i, d) && hasRiver(map, j)));
+  // Vattenrutor finns i två slag: i på en sjöväg och i + N på väg mellan hamnar, så att man inte byter mellan dem ute på vattnet
+  const next = function* (i) {
+    for (const { j, d } of grid.neighbors(i % N)) {
+      if (j === undefined) continue;
+      if (i >= N) { if (sea(j)) yield j + N; else if (quays.get(i - N)?.has(j)) yield j; }
+      else if (sea(i)) { if (sea(j) ? lanes[j] : roadLike(j)) yield j; }
+      else if (sea(j)) { if (lanes[j] && roadLike(i)) yield j; if (quays.get(j)?.has(i)) yield j + N; }
+      else if ((roadLike(i) && roadLike(j)) || (alongRiver(map, i, d) && hasRiver(map, j))) yield j;
+    }
+  };
   const spread = start => {   // ruta -> rutan före, på vägen från start
     const back = new Map([[start, null]]);
-    for (const i of back.keys()) for (const { j, d } of grid.neighbors(i)) if (j !== undefined && !back.has(j) && step(i, j, d)) back.set(j, i);
+    for (const i of back.keys()) for (const j of next(i)) if (!back.has(j)) back.set(j, i);
     return back;
   };
-  const trail = (back, i) => { const list = []; for (; i != null; i = back.get(i)) list.push(i); return list; };
+  const trail = (back, i) => { const list = []; for (; i != null; i = back.get(i)) list.push(i % N); return list; };
   const home = spread(tileOf(capital)), wrap = grid.wrapWidth || 0, place = i => { const c = grid.coord(i); return grid.pos(c.q, c.r); };
   for (const c of own) {
     if (c === capital) continue;
     const start = tileOf(c);
     if (home.has(start)) { out[c.id] = trail(home, start); continue; }
     if (goal ? !world.links || world.links[c.id] !== world.links[goal.id] : !world.loose || world.loose.includes(c.id)) continue;
-    const near = spread(start), ends = [...home.keys()].filter(i => !sea(i)).map(i => [i, place(i)]);
+    const near = spread(start), ends = [...home.keys()].filter(i => i < N && !sea(i)).map(i => [i, place(i)]);
     let best = null;
     for (const a of near.keys()) {
-      if (sea(a)) continue;
+      if (a >= N || sea(a)) continue;
       const p = place(a);
       for (const [b, q] of ends) { let dx = p.x - q.x; if (wrap) dx -= wrap * Math.round(dx / wrap); const far = Math.hypot(dx, p.z - q.z); if (!best || far < best.far) best = { a, b, far }; }
     }

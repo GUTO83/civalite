@@ -31,7 +31,7 @@ const bonusLines = info => (info.bonuses ?? []).map(b => `Får +${Math.round(b.v
 const ABILITIES = {
   settler: [`Anlägger en ny boning och förbrukas då. Det måste vara minst ${CITY_MIN_DIST - 1} rutor emellan boningarna.`, CIVIL],
   worker: [`Utvinner resurser åt sin hemboning på ${IMPROVE_ROUNDS} rundor och förbrukas då. Varje resurs kräver sin teknologi.`,
-    `Bygger vägar på ${ROAD_ROUNDS} rundor med Vägbygge.`, "Bygger också broar, fästningar och hamnar när du har teknologierna.",
+    `Bygger vägar på ${ROAD_ROUNDS} rundor med Vägbygge, och sjövägar på sjö och kustvatten.`, "Bygger också broar, fästningar och hamnar när du har teknologierna.",
     "Kan reparera en skadad egen fästning och förbrukas inte av det.",
     "Med Fiske kan arbetaren ta sig ut på kustvatten och sjöar.", CIVIL],
   warrior: [MELEE, ...bonusLines(UNIT_TYPES.warrior), ...LAND_FIGHTER,

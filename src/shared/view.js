@@ -53,6 +53,7 @@ export function playerView(state, seat) {
         .map(i => [i, improvementOwner(state, Number(i))]).filter(([, o]) => o != null && o !== seat)),
       // vägar på utforskade rutor (vem som byggt dem syns inte)
       roads: Object.fromEntries(Object.entries(state.roads ?? {}).filter(([i]) => explored.has(Number(i)))),
+      lanes: Object.fromEntries(Object.entries(state.lanes ?? {}).filter(([i]) => explored.has(Number(i)))),   // sjövägar, som vägarna
       // ruiner efter förstörda förädlingar på utforskade rutor
       pillaged: Object.fromEntries(Object.entries(state.pillaged ?? {}).filter(([i]) => explored.has(Number(i)))),
       // lämningar efter förstörda fästningar och broar på utforskade rutor

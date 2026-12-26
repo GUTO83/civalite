@@ -174,7 +174,7 @@ function buildDone({ next, p, log }, city, { paused, lacks, crowded }) {
 function workersRound(t) {
   const { state, next, seat, p } = t, copy = key => ({ ...(state[key] ?? {}) });
   const on = { improvements: copy("improvements"), improvedFor: copy("improvedFor"), roads: copy("roads"), forts: copy("forts"),   // det som står på rutorna
-    bridges: copy("bridges"), harbors: copy("harbors"), wrecks: copy("wrecks") };
+    bridges: copy("bridges"), harbors: copy("harbors"), wrecks: copy("wrecks"), lanes: copy("lanes") };
   // turen efter ett anfall mot fästningen är slut för ägaren: sedan går den att reparera, om den inte anfalls igen (som muren)
   for (const [i, f] of Object.entries(on.forts)) if (f.hit && f.owner === seat) { const { hit, ...rest } = f; on.forts[i] = rest; }
   next.units = next.units.map(u => {
@@ -191,6 +191,7 @@ function workersRound(t) {
   if (Object.keys(on.forts).length) next.forts = on.forts;
   if (state.wrecks) next.wrecks = on.wrecks;
   if (Object.keys(on.harbors).length) next.harbors = on.harbors;
+  if (Object.keys(on.lanes).length) next.lanes = on.lanes;
   if (Object.keys(on.bridges).length) next.bridges = on.bridges;
 }
 // Fästningen lagas ett steg; arbetaren står kvar
@@ -216,6 +217,7 @@ function workDone({ next, log }, on, u) {
     on.bridges[tile] = { owner: u.owner, city, ...stone };
     return null;   // Gustafs önskemål 2026-12-13: bron förbrukar arbetaren
   }
+  if (work.lane) { on.lanes[tile] = 1; return rest; }   // sjöväg: arbetaren står kvar, som efter en väg
   if (work.harbor) {
     // bryggan läggs mot egen mark; finns flera rutor väljer spelaren (pick)
     const shores = [...harborShores(next, tile, u.owner)];

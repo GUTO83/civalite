@@ -5,7 +5,7 @@ import { isWorker, isSettler } from "./units.js";
 import { wallHp, wallMax } from "./buildings.js";
 import { hasRiver, tileMoveCost } from "./tiles.js";
 import { cityTerritory } from "./territory.js";
-import { BRIDGE_KINDS, bridgesOf, hasRoad, bridgeKind, fortWall, fortsOf, repairRounds, FORT_KINDS, fortKind, FORT_ROUNDS, harborsOf, cityHarbor } from "./structures.js";
+import { BRIDGE_KINDS, bridgesOf, hasRoad, lanesOf, bridgeKind, fortWall, fortsOf, repairRounds, FORT_KINDS, fortKind, FORT_ROUNDS, harborsOf, cityHarbor } from "./structures.js";
 import { canAct, awake, unitHomeCity } from "./unitstate.js";
 import { resourcesOnTile } from "./cityresources.js";
 import { resourceSource, lacksResource } from "./claims.js";
@@ -255,4 +255,29 @@ export function startHarbor(state, seat, unitId) {
   const city = state.cities.find(c => cityTerritory(state.map, c).includes(tile)).id;
   const units = state.units.map(u => (u.id === unitId ? { ...awake(u), mp: 0, riverStep: true, work: { tile, harbor: true, left: HARBOR_ROUNDS, city } } : u));
   return { state: { ...state, units }, event: { type: "harbor_start", seat, payload: { unitId, tile } } };
+}
+
+// ---- Sjöväg (Gustafs beslut 2026-12-26) ----
+// Som en väg fast på vattnet: en arbetare i båt på sjö eller kustvatten anlägger den på sin ruta med Vägbygge, på ROAD_ROUNDS rundor, och står
+// kvar. Får ligga var som helst, även utanför egna gränser. state.lanes: { rutindex: 1 }. Vad som hänger ihop: connections.js.
+export function laneProblem(world, unit, techs = []) {
+  if (!isWorker(unit)) return onlyWorker("anlägga sjövägar");
+  const i = gridOf(world.map).index(unit.q, unit.r);
+  if (!["lake", "coast"].includes(world.map.terrain[i])) return "En sjöväg anläggs på sjö eller kustvatten";
+  if (!techs.includes(ROAD_TECH)) return `Kräver ${TECHS[ROAD_TECH].name}`;
+  if (unit.aboard != null) return "Arbetaren är ombord på ett skepp";
+  if (lanesOf(world)[i]) return "Rutan har redan en sjöväg";
+  if (unit.work?.lane && unit.work.tile === i) return "Arbetaren bygger redan här";
+  if (!canAct(world, unit)) return "Arbetaren har inga förflyttningspoäng kvar";
+  return null;
+}
+export function startLane(state, seat, unitId) {
+  if (state.currentSeat !== seat) throw new Error("Det är inte din tur");
+  const unit = state.units.find(u => u.id === unitId);
+  if (!unit || unit.owner !== seat) throw new Error("Det är inte din enhet");
+  const problem = laneProblem(state, unit, playerTechs(state, seat));
+  if (problem) throw new Error(problem);
+  const tile = gridOf(state.map).index(unit.q, unit.r);
+  const units = state.units.map(u => (u.id === unitId ? { ...awake(u), mp: 0, riverStep: true, work: { tile, lane: true, left: ROAD_ROUNDS } } : u));
+  return { state: { ...state, units }, event: { type: "lane_start", seat, payload: { unitId, tile } } };
 }

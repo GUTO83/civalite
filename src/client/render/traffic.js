@@ -4,7 +4,7 @@
 // skuggorna ritas om i varje bild; i stället en mörk fläck under (docs/prestanda.md).
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { homeRoutes, alongRiver, hasRiver, roadsOf } from "../../shared/game.js";
+import { homeRoutes, alongRiver, hasRiver, roadsOf, lanesOf } from "../../shared/game.js";
 import { isSea } from "../../shared/terrain.js";
 import { material, tone, PIECE_STENCIL, COLORS } from "./palette.js";
 
@@ -16,7 +16,7 @@ const DIM = 0.34, MOST = 24, KEEP = 0.035;
 // ---- Formerna, längs +x ----
 const box = (w, h, d) => new THREE.BoxGeometry(w, h, d), cyl = (a, b, h, n = 8) => new THREE.CylinderGeometry(a, b, h, n), ico = r => new THREE.IcosahedronGeometry(r, 0);
 const WOOD = "#9a6433", DARK = "#6b4322", SACK = "#d9c08a", SACK2 = "#c7a76b", OX = "#8a5a36";
-function shape(build) {
+export function shape(build) {
   const parts = [], m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
   build((geo, color, x, y, z, rx = 0, ry = 0, rz = 0) => {
     const g = (geo.index ? geo.toNonIndexed() : geo).applyMatrix4(m.compose(new THREE.Vector3(x, y, z), q.setFromEuler(e.set(rx, ry, rz)), new THREE.Vector3(1, 1, 1)));
@@ -104,6 +104,8 @@ function legsOf(route, { world, grid, terrain, seat, busy }) {
       if (kind === "sail") {   // havet: mjukt från kant till kant; vid land bara fram till rutans mitt på vattensidan
         if (!sea(i)) return;
         pts = Array.from({ length: 13 }, (_, n) => { const t = n / 12, u = 1 - t; return [u * u * a[0] + t * t * b[0], u * u * a[1] + t * t * b[1]]; });
+        // på en sjöväg vänder båten vid bryggan, inte på stranden
+        if (lanesOf(world)[i]) pts = pts.filter(([x, z], n) => Math.hypot(x, z) < 0.6 || sea(route[n < 6 ? k - 1 : k + 1]));
       } else pts = follow(own(kind), a, b);
       if (towns.has(i)) pts = pts.filter(p => Math.hypot(p[0], p[1]) >= TOWN_EDGE || (before && after && before === after));   // vänder vid boningens kant, men passerar genom den
       if (kind === "cart" && busy.has(i) && !hasRiver(map, i)) pts = pts.map(p => {   // rundar figuren som står på vägen

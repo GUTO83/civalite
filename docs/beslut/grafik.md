@@ -381,3 +381,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   egna boning på vägen till sätet (`homeRoutes`): oxkärra på väg, roddbåt på flod, segelbåt över havet mellan hamnar, med byte där vägen byter slag. Fram och tillbaka med en kort vila, vänder vid boningens kant.
   Följer vägens och flodens egna mittlinjer (`roadLinesOf`, `riverLinesOf` i terrain.js). Kärran rundar figurer på vägen; på broar och floder göms den i stället under figuren. Mörk utanför synhåll, borta under
   uppspelningar, stilla vid minskad rörelse, går inte att trycka på. Ändra: `SPEED`, `SIZE`, `REST`. Bortvalt: handkärra, täckt vagn, flotte.
+- Gustafs val 2026-12-26 (v0.938, C av tre provbilder): sjövägen ritas som en ljus farled med rödvita bojar och en träbrygga där den når
+  en väg eller boning i land (render/lanes.js). Seglet från traffic.js går längs den.

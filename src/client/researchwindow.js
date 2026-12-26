@@ -38,7 +38,7 @@ const NODE_W = 150, NODE_H = 56, GAP_X = 42, GAP_Y = 12, ERA_GAP = 70, HEAD_H = 
 // Kort om vad en teknologi i en senare era ger, på dess ruta i trädet i stället för "Kräver …" (Gustafs önskemål 2026-12-21).
 // Får plats på en rad; annars unlocksText.
 const SHORT = { horsearchery: "Beridna bågskyttar", bronzeworking: "Koppar, spjutman", masonry: "Sten, ringmur", sailing: "Galär",
-  canoebuilding: "Kustvatten, sjöar", bridgebuilding: "Broar över floder", roadbuilding: "Vägar", horseriding: "Häst till krigare", flintknapping: "Flinta, flintyxa", pacts: "Allianser, krig ihop" };
+  canoebuilding: "Kustvatten, sjöar", bridgebuilding: "Broar över floder", roadbuilding: "Vägar, sjövägar", horseriding: "Häst till krigare", flintknapping: "Flinta, flintyxa", pacts: "Allianser, krig ihop" };
 const shortText = (t, rules) => SHORT[t] || unlocksText(t, rules);
 
 function techTree(o) {

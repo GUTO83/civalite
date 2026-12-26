@@ -37,6 +37,7 @@ export const ACTION_ICONS = {
   vila: SVG(`<path ${MOON} d="M27 5A20 20 0 1 0 43 33A17 17 0 0 1 27 5Z"/><path ${SLEEP} d="M31 17h9L32 27h9"/>`),   // Vila
   over: SVG(`<path ${ARROW} d="M6 32C8 10 32 6 38 26"/><path ${TIP} d="M46 22L39.500 37L28.500 25.500Z"/><circle ${TIP} cx="22" cy="36" r="5"/>`),   // Stå över
   forskansa: SVG(`<path ${SHIELD} d="M24 3L42 9V23C42 34 34 41 24 45C14 41 6 34 6 23V9Z"/><path ${thick(LINE, 2.500)} d="M24 9L36.500 13.200V23C36.500 31 31 36 24 39.200C17 36 11.500 31 11.500 23V13.200Z"/>`),   // Förskansa
+  sjovag: SVG(`<path fill="#d8452f" stroke="#5c1f12" stroke-width="1.3" d="M24 9L33 31H15Z"/><circle fill="#fff6e0" stroke="#5c1f12" stroke-width="1.3" cx="24" cy="8" r="4"/><path ${WOOD} d="M12 31H36L33 37H15Z"/><path ${WATER} d="M3 41q5.250-4 10.500 0t10.500 0t10.500 0t10.500 0"/>`),   // Anlägg sjöväg
   hamn: SVG(`<circle ${ANCHOR} cx="24" cy="8.500" r="4.500"/><path ${ANCHOR} d="M24 13V43M14 20H34M6 28C7 38 15 43 24 43C33 43 41 38 42 28"/><path ${METAL} d="M2 33L6 23L13 31ZM46 33L42 23L35 31Z"/>`),   // Bygg hamn
   reparera: SVG(`<path ${thick(SHAFT, 6)} d="M10 42L28 20"/><path ${METAL} d="M17 11L25 4Q36 6 42 16L45 19L39 25L35 22L31 25Z"/>`),   // Reparera fästningen
   forstor: SVG(`<path ${WOOD} d="M19 26H29L26 46H22Z"/><path ${FLAME} d="M24 1C27 8 35 12 35 20.500A11 10 0 0 1 13 20.500C13 16 16 14 17 9C20 11 21 12 21.500 14C24 10 25 6 24 1Z"/><path ${GLOW} d="M24 14C26 18 29 19 29 23A5 4.500 0 0 1 19 23C19 20 23 18 24 14Z"/>`),   // Förstör (utvinning, bro, fästning, hamn)

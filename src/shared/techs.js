@@ -98,7 +98,7 @@ export const TECHS = {
       <path d="M12 2.5l-1.5 9 5 10" stroke="#000" stroke-opacity=".35" stroke-width="1.1" fill="none"/>` },   // kantig flintskärva, samma form som resursen flinta (Gustafs önskemål 2026-12-13)
   // Vägar (Gustafs beslut; kostnaderna Claudes förslag): arbetare bygger vägar, som tar stopp vid
   // floder; med Brobygge kan de bygga en bro över floden så att vägen fortsätter (workers.js, roadProblem)
-  roadbuilding: { era: "stone", name: "Vägbygge", cost: 24, requires: ["earlytools"], effect: "arbetare kan bygga vägar",
+  roadbuilding: { era: "stone", name: "Vägbygge", cost: 24, requires: ["earlytools"], effect: "arbetare kan bygga vägar, och sjövägar på sjö och kustvatten",
     icon: `<path d="M9 2.5L5 21.5M15 2.5l4 19" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
       <path d="M12 3.5v3M12 10.5v3M12 17.5v3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>` },   // väg
   bridgebuilding: { era: "stone", name: "Brobygge", cost: 55, requires: ["roadbuilding", "woodworking"], effect: "broar och bryggor, så att enheter inte stannar vid floder",

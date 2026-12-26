@@ -228,3 +228,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   Claudes val: finns resursen i flera boningar tas den i den på platsen, sedan den närmaste; bygger arbetaren utanför de egna gränserna räknas det från den närmaste
   egna boningen; bryts förbindelsen efteråt behålls det som är byggt. Oförändrat: allt håller 1 var tills det återkallas eller försvinner, och byggnader och
   galärer tar från den egna boningen. `resourceSource` i claims.js, tests/resurskalla.mjs.
+- Gustafs beslut 2026-12-26 (v0.938): sjöväg. En arbetare på sjö eller kustvatten anlägger den med Vägbygge på 2 rundor och står kvar
+  (`laneProblem`, `startLane`, serveråtgärd `build_lane`; `state.lanes`). Den ger bara förbindelse och handel (connections.js), ingen förflyttning.
+  Gäller alla spel utan ny regelversion, eftersom den bara är ett nytt val. Går inte att förstöra (ingen sådan regel har beslutats).
+  Gustaf avbröt först en idé om en brygga på sjö som förbrukar arbetaren.

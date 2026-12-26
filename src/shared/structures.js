@@ -7,6 +7,8 @@ import { cityTerritory } from "./territory.js";
 
 export const ROAD_MOVE = RIVER_MOVE;   // väg till väg: som ett fält, som längs floden (Gustafs beslut 2026-12-05)
 export const roadsOf = world => world.roads ?? world.map.roads ?? {};
+// Sjövägar (Gustafs beslut 2026-12-26): vägar på sjö och kustvatten, { rutindex: 1 } (map.lanes i vyn). Ger bara förbindelse och handel, ingen förflyttning
+export const lanesOf = world => world.lanes ?? world.map?.lanes ?? {};
 // En bro kräver 1 ledigt trä, precis som träfästningen (Gustafs beslut 2026-12-06; från vilken boning: resourceSource i claims.js): det tas i
 // anspråk när bygget börjar och hålls sedan av bron (state.bridges { rutindex: { owner, city } }, map.bridges i vyn,
 // city bara för egna). Återkallas anspråket försvinner bron efter nedräkningen. Broar byggda före detta håller inget.

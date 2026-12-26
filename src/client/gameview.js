@@ -10,6 +10,7 @@ import { DIRS as HEX_DIRS } from "../shared/hex.js";
 import { createScene, startRenderer } from "./render/scene.js";
 import { buildTerrain, surfaceHeight } from "./render/terrain.js";
 import { createTraffic } from "./render/traffic.js";
+import { makeLane } from "./render/lanes.js";
 import { setStanding, makeUnit, unitSize, setAfloat, putAboard, makeDust, addTorch, makeCityPiece, makePalisade, makeStoneWall, makeHarbor, makeHarborWreck, makePillageRuins, makeFlag, makeNamePlate, PLATE_OUT, addHealthBar, addCargoHealthBar, addWallBar, addStrengthBadge, addFortifyShield, animateShields, onModelsLoaded, makeArrow, PLAYER_COLORS } from "./render/models.js";
 import { makeTileMark, makeLandingArrow, makeFootRing, pulseFootRing, makeTileGlow, makeMoveGlow, pulseMoveGlow } from "./render/markers.js";
 import { buildBorders, disposeBorders } from "./render/borders.js";
@@ -18,7 +19,7 @@ import { sleep, glide, stepTo, lunge, shoot, growIn, point, tween } from "./rend
 import { extractableTiles, reachableTiles, movesLeft, maxMoves, moveStatus, newUnit, UNIT_TYPES, tileYields, tileMoveCost, hasRiver, hasFreshWater,
   foundCityProblem, cityYields, cityTerritory, borderOwners, citySize, CITY_NAME_MAX, buildTurnsLeft, buildWaitsFor, buildWaitsForRoom, speedFactor,
   improveProblem, IMPROVE_ROUNDS, researchPerRound, researchTurnsLeft, maxHp, unitHp, isFortified, isResting, onlyRests, fortifyProblem, fortifiesAtOnce, canAct, FORTIFY_BONUS, EQUIPMENT, equipTech, equipProblem, resourceSource, rulesAtLeast, transferTargets, unitStrength, unitRangedStrength, resourcesOnTile,
-  buildCost, isWorker, isSettler, isSiege, desertHurts, seaHurts, DESERT_DAMAGE, keptAfterSwitch, fights, buildExists, theUnit as theUnitIn, theUnitCap as theUnitCapIn, unitName as unitNameIn, ownKind, ownUnitFor, wallOf, wallHp, wallMax, wallStrength, BUILDINGS as WALL_INFO, REPAIRS, freshWaterFood, BUREAUCRACY, BUREAUCRACY_OUTPUT, roadProblem, hasRoad, unitBusy, enemyZocTiles, ROAD_ROUNDS, BUILDABLE, buildIcon, buildRequires, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, buildInfo, fortProblem, FORT_ROUNDS, destroyProblem, razeRelationRisks, improvementOwner, moveRelationRisks, attackRelationRisks, pillageProblem, pillageRelationRisks, isRanged, RELATIONS, RELATION_NAMES, REPUTATIONS, REPUTATION_WHY, diplomacyChoices, diplomacyChoice, diplomacyDelayed, hasPassage, enemyOccupied, isCapital, foundRelationRisks, expandRelationRisks, improvementCity, bonusResources, cityFood, harborProblem, HARBOR_ROUNDS, harborShore, harborShores, harborOwner, replacedWall, BUILDINGS, FORT_KINDS, fortKind, fortWall, repairProblem, repairRounds, BRIDGE_KINDS, bridgeKind } from "../shared/game.js";
+  buildCost, isWorker, isSettler, isSiege, desertHurts, seaHurts, DESERT_DAMAGE, keptAfterSwitch, fights, buildExists, theUnit as theUnitIn, theUnitCap as theUnitCapIn, unitName as unitNameIn, ownKind, ownUnitFor, wallOf, wallHp, wallMax, wallStrength, BUILDINGS as WALL_INFO, REPAIRS, freshWaterFood, BUREAUCRACY, BUREAUCRACY_OUTPUT, roadProblem, laneProblem, lanesOf, hasRoad, unitBusy, enemyZocTiles, ROAD_ROUNDS, BUILDABLE, buildIcon, buildRequires, borderCandidates, ROAD_TECH, BRIDGE_NEEDED, buildInfo, fortProblem, FORT_ROUNDS, destroyProblem, razeRelationRisks, improvementOwner, moveRelationRisks, attackRelationRisks, pillageProblem, pillageRelationRisks, isRanged, RELATIONS, RELATION_NAMES, REPUTATIONS, REPUTATION_WHY, diplomacyChoices, diplomacyChoice, diplomacyDelayed, hasPassage, enemyOccupied, isCapital, foundRelationRisks, expandRelationRisks, improvementCity, bonusResources, cityFood, harborProblem, HARBOR_ROUNDS, harborShore, harborShores, harborOwner, replacedWall, BUILDINGS, FORT_KINDS, fortKind, fortWall, repairProblem, repairRounds, BRIDGE_KINDS, bridgeKind } from "../shared/game.js";
 import { attackTargets, predictAttack, predictWall, shooterAt, landerAt, deckArcher, deckFighter, deckChoice, DECK_ATTACK } from "../shared/combat.js";
 import { renderAttackWindow, renderWallAttack } from "./attackwindow.js";
 import { terrainInfo, FEATURES, isSea } from "../shared/terrain.js";
@@ -783,6 +784,8 @@ function drawUnits(hidden = null, hiddenCities = null) {
     wreck.traverse(o => { o.userData.tileIndex = i; });
     pieces.add(wreck);
   }
+  // sjövägar: ljus farled med bojar, och en brygga där den når en väg eller boning i land (Gustafs val C 2026-12-26)
+  for (const k of Object.keys(lanesOf(pv))) pieces.add(placeLane(Number(k)));
   // hamnar: en träbrygga ut från stranden (Gustafs beslut 2026-12-16)
   // syns först när ägaren valt vilken landruta den ligger mot (Gustafs önskemål 2026-12-20)
   for (const k of Object.keys(pv.map.harbors ?? {}).filter(k => !pv.map.harbors[k].pick)) {
@@ -867,6 +870,18 @@ function drawUnits(hidden = null, hiddenCities = null) {
   if (fixed !== shown.fixedKey) { shown.fixedKey = fixed; view.shadowsChanged(); }
 }
 
+function placeLane(i) {
+  const pv = shown.data.view, lanes = lanesOf(pv), { q, r } = shown.grid.coord(i), { x, z } = tilePos(q, r), towns = new Set(pv.cities.map(c => tileIndex(c.q, c.r)));
+  const arms = shown.grid.neighbors(i).filter(({ j }) => j !== undefined && (lanes[j] || pv.map.roads?.[j] || towns.has(j))).map(({ j, d }) => {
+    const [dq, dr] = HEX_DIRS[d], a = [Math.sqrt(3) * (dq + dr / 2), 1.5 * dr], l = Math.hypot(...a);
+    return { x: a[0] / l, z: a[1] / l, shore: !lanes[j] };
+  });
+  const lane = makeLane(arms, { jetty: !pv.map.harbors?.[i] });
+  lane.position.set(x, shown.terrain.borderHeight(i, 0, 0) ?? 0.24, z);
+  lane.userData.tileIndex = i;
+  lane.traverse(o => { o.userData.tileIndex = i; });
+  return lane;
+}
 // Sidorna (0–5, som i makePalisade) där en väg går ut ur rutan: mot grannar med väg, och från en vägruta även
 // mot en boning. Sida k ligger i riktningen 120° + 60°·k.
 function roadGates(i) {
@@ -1827,6 +1842,7 @@ function roadControls(unit) {
   if (!(pv.techs ?? []).includes(ROAD_TECH)) return [];
   const world = { map: pv.map, cities: pv.cities, units: pv.units.filter(u => u.owner === unit.owner), links: pv.links, rulesVersion: pv.rulesVersion };   // enheterna: bron kräver ledig resurs
   const i = tileIndex(unit.q, unit.r), river = hasRiver(pv.map, i);
+  if (["water", "coast", "lake"].includes(pv.map.terrain[i])) return [];   // på vatten finns sjövägen i stället
   const hidden = ["Rutan har redan en väg", "Rutan har redan en bro", ...Object.values(BRIDGE_KINDS).map(k => `Rutan har redan en ${k.name.toLowerCase()}`), "Boningen räknas redan som väg",
     "Arbetaren bygger redan här", "Stenbro finns inte i det här spelet", "En stenbro byggs över en flod", "Kräver Stenhuggning", "Bron är någon annans"];
   // på en flodruta: träbro och stenbro; annars väg. En bro av det andra slaget ersätts, med en fråga först
@@ -1850,6 +1866,19 @@ function roadControls(unit) {
     return [withInfo(btn, problem ?? (river ? `Tar ${ROAD_ROUNDS} rundor och 1 ${res} från ${resourceSource(world, unit, info.resource, pv.techs).city?.name} (hålls av bron); arbetaren förbrukas. Bron räknas som väg, så vägen kan fortsätta på andra sidan.${here ? ` ${here.def} som står här rivs när den nya är klar.` : ""}`
       : `Tar ${ROAD_ROUNDS} rundor; längs vägen kostar ett steg som ett fält oavsett terräng, och ${theUnit(unit)} får ett steg till (som längs floden).`))];
   });
+}
+// Sjöväg: knapp för arbetaren på sjö och kustvatten, med Vägbygge (Gustafs beslut 2026-12-26)
+function laneControls(unit) {
+  const { view: pv } = shown.data, problem = laneProblem(pv, unit, pv.techs ?? []);
+  if (problem) return [];   // går det inte beror det på rutan, teknologin eller poängen, och då finns inget att visa
+  const btn = symBtn("sjovag", "Anlägg sjöväg", false, "Sjöväg");
+  btn.addEventListener("click", () => {
+    if (!actions || replaying || walking) return;
+    btn.disabled = true;
+    btn.classList.add("busy");
+    actions.onBuildLane(unit.id);
+  });
+  return [withInfo(btn, `Tar ${ROAD_ROUNDS} rundor, och arbetaren står kvar. Sjövägar på rutor intill varandra hänger ihop, och ger förbindelse och handel mellan boningar och vägar vid stranden. De påverkar inte förflyttning.`)];
 }
 // Förstöra bron, fästningen eller hamnen som figuren står på (bara stridande figurer, allas; Gustafs beslut 2026-12-05, 2026-12-13 och
 // 2026-12-16). Texterna per slag: knappen, vad som försvinner och slutet om relationen
@@ -1963,12 +1992,13 @@ function workerControls(unit) {
   if (unit.work) {
     const when = unit.work.left === 1 ? "klar när din nästa tur börjar" : `klar om ${unit.work.left} rundor`;
     const what = unit.work.road ? (hasRiver(pv.map, unit.work.tile) ? `Bygger ${BRIDGE_KINDS[bridgeKind(unit.work)].name.toLowerCase()}` : "Bygger väg")
+      : unit.work.lane ? "Anlägger sjöväg"
       : unit.work.fort ? (unit.work.kind === "stone" ? "Bygger stenfästning" : "Bygger träfästning")
       : unit.work.repair ? "Reparerar fästningen"
       : unit.work.harbor ? "Bygger hamn"   // förut kraschade texten (ingen resurs) – rött fel 2026-12-17
       : `Utvinner ${(resourceInfo(unit.work.resource)?.name ?? unit.work.resource).toLowerCase()}`;
     panelHints.push(`${what}: ${when}`);
-    panelHints.push(unit.work.road ? "Går arbetaren härifrån avbryts arbetet."
+    panelHints.push(unit.work.road || unit.work.lane ? "Går arbetaren härifrån avbryts arbetet."
       : unit.work.fort ? "När fästningen är klar är arbetaren förbrukad. Går den härifrån avbryts arbetet och trät blir ledigt igen."
       : unit.work.repair ? "Arbetaren förbrukas inte. Går den härifrån avbryts arbetet, men det som lagats finns kvar."
       : unit.work.harbor ? "När hamnen är klar är arbetaren förbrukad. Går den härifrån avbryts arbetet."
@@ -1992,6 +2022,7 @@ function workerControls(unit) {
   }
   if (!myTurn() || !canAct(pv, unit)) return out;
   out.push(...roadControls(unit));
+  out.push(...laneControls(unit));
   out.push(...repairControls(unit));
   out.push(...fortControls(unit));
   out.push(...harborControls(unit));
@@ -2557,7 +2588,7 @@ function playerLabel(owner) {
 // Terrängen en enhet står på: "Fält", "Fält med väg", "Fält med flod och träbro"
 function terrainWithFeatures(i) {
   const { view: pv } = shown.data, river = hasRiver(pv.map, i), { q, r } = shown.grid.coord(i);
-  const road = !cityAt(q, r) && hasRoad(pv, i) ? (river ? BRIDGE_KINDS[bridgeKind(pv.map.bridges?.[i])].name.replace(" & brygga", "").toLowerCase() : "väg") : null;
+  const road = !cityAt(q, r) && hasRoad(pv, i) ? (river ? BRIDGE_KINDS[bridgeKind(pv.map.bridges?.[i])].name.replace(" & brygga", "").toLowerCase() : "väg") : lanesOf(pv)[i] ? "sjöväg" : null;
   const features = [river ? "flod" : null, road].filter(Boolean);
   return terrainInfo(pv.map.terrain[i]).name + (features.length ? ` med ${features.join(" och ")}` : "");
 }
@@ -2608,7 +2639,7 @@ function showTileInfo(panel, i) {
   if (wreck?.harbor != null && !pv.map.harbors?.[i]) titleRes.push("Förstörd hamn");
   // anlagd väg i rubriken: "Skog med väg · Vilt", över en flod "Fält med flod och bro" (Gustafs önskemål 2026-12-19)
   const bridgeName = BRIDGE_KINDS[bridgeKind(pv.map.bridges?.[i])].name.toLowerCase();
-  const features = [river ? "flod" : null, !city && hasRoad(pv, i) ? (river ? bridgeName : "väg") : wreck?.bridge ? `förstörd ${BRIDGE_KINDS[wreck.bridge]?.name.toLowerCase() ?? "bro"}` : null].filter(Boolean);
+  const features = [river ? "flod" : null, !city && hasRoad(pv, i) ? (river ? bridgeName : "väg") : lanesOf(pv)[i] ? "sjöväg" : wreck?.bridge ? `förstörd ${BRIDGE_KINDS[wreck.bridge]?.name.toLowerCase() ?? "bro"}` : null].filter(Boolean);
   const title = Object.assign(document.createElement(city ? "span" : "b"),
     { textContent: terrainInfo(t).name + (features.length ? ` med ${features.join(" och ")}` : "") + (titleRes.length ? ` · ${titleRes.join(", ")}` : "") });
   kids.push(title);
@@ -2639,6 +2670,7 @@ function showTileInfo(panel, i) {
   const cost = tileMoveCost(pv.map, i);
   kids.push(line(cost == null ? "Går inte att gå på" : `Rörelsekostnad ${cost}`));
   if (hasRoad(pv, i)) kids.push(line(river ? `${BRIDGE_KINDS[bridgeKind(pv.map.bridges?.[i])].name}: räknas som väg; längs vägen kostar ett steg som ett fält, plus ett steg till` : "Väg: längs vägen kostar ett steg som ett fält, plus ett steg till", "hint"));
+  if (lanesOf(pv)[i]) kids.push(line("Sjöväg: ger förbindelse och handel mellan boningar och vägar vid stranden", "hint"));
   if (seaHurts(pv, i)) kids.push(line(`En galär som ligger här när turen avslutas förlorar ${DESERT_DAMAGE} i hälsa och läker inte. Vilar den inom egen gräns får den i stället tillbaka 1.`, "hint"));
   if (desertHurts(pv, i)) kids.push(line(`En enhet med hälsa som står här när turen avslutas förlorar ${DESERT_DAMAGE} i hälsa och läker inte. Förskansad inom egen gräns får den i stället tillbaka 1.`, "hint"));
   if (river) kids.push(line("Längs floden går det som på ett vanligt fält", "hint"));
@@ -2976,7 +3008,7 @@ function giveOrder(tile) {
   const units = shown.data.view.units;
   const busy = [units.find(u => u.id === unitId), target.swap ? units.find(u => u.id === target.swap.id) : null].filter(u => u?.work);
   if (busy.length) {
-    const what = u => u.work.fort ? (u.work.kind === "stone" ? "bygger en stenfästning" : "bygger en träfästning") : u.work.repair ? "reparerar fästningen" : u.work.harbor ? "bygger en hamn" : u.work.road ? (hasRiver(shown.data.view.map, u.work.tile) ? `bygger en ${BRIDGE_KINDS[bridgeKind(u.work)].name.toLowerCase()}` : "bygger en väg")
+    const what = u => u.work.fort ? (u.work.kind === "stone" ? "bygger en stenfästning" : "bygger en träfästning") : u.work.repair ? "reparerar fästningen" : u.work.harbor ? "bygger en hamn" : u.work.road ? (hasRiver(shown.data.view.map, u.work.tile) ? `bygger en ${BRIDGE_KINDS[bridgeKind(u.work)].name.toLowerCase()}` : "bygger en väg") : u.work.lane ? "anlägger en sjöväg"
       : `utvinner ${(resourceInfo(u.work.resource)?.name ?? u.work.resource ?? "").toLowerCase()}`;
     const left = u => u.work.left === 1 ? "1 runda kvar" : `${u.work.left} rundor kvar`;
     const lines = busy.map(u => `${unitName(u) ?? "Arbetaren"} ${what(u)} (${left(u)}).`).join(" ");
