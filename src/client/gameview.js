@@ -3012,6 +3012,14 @@ function onOrder(tile) {
   if (askLanding(tile) || giveOrder(tile)) { renamingId = null; cityPanelId = null; alertOpen = false; }
 }
 // Vänsterklick eller tryck. orders: tryck på en markerad eller röd ruta ger order (finger);
+// Rundan avslutas: avmarkera det som är markerat och stäng det som hör till (Gustafs önskemål 2026-12-26)
+export function clearSelection() {
+  if (!shown) return;
+  selectedId = selectedTile = cityPanelId = renamingId = pendingAttack = shoringHarbor = null;
+  alertOpen = false;
+  drawSelection();
+  drawHud();
+}
 // med mus ger bara högerklick order. hitUnitId: figuren man träffade (null = marken eller en boning).
 function onTile(tile, { orders = true, hitUnitId = null } = {}) {
   if (!shown || replaying || walking) return;

@@ -374,3 +374,4 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
   Knappen får ligga ovanpå inforutorna.
 
 - v0.924 (Gustaf 2026-12-26): enhetens boning står sist på namnraden i inforutan, längst till höger, i mindre och dämpad stil, med infosymbolen kvar. Vald efter provbild (B), så att rutan blir en rad lägre.
+- v0.925 (Gustaf 2026-12-26): när rundan avslutas avmarkeras allt som är markerat (enhet, ruta, boning) och inforutan stängs. Stoppas trycket för att något återstår att göra markeras det som förut.
