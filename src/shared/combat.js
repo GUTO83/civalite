@@ -415,8 +415,9 @@ export function applyAttack(state, seat, unitId, q, r, shoot = false) {
   const victim = unitOwner ?? wall?.owner;
   const inside = borderOwners(state).get(to) === victim;
   // anfall mot en allierads enhet ger ryktet Förrädare (Gustafs önskemål 2026-12-25); en tom mur eller fästning räknas inte (Claudes val)
-  if (unitOwner != null && relationBetween(state, seat, unitOwner) === "allied") next = addReputation(next, seat, "traitor");
-  const after = victim == null ? next : worsenRelation(next, seat, victim, inside ? "war" : "hostile");
+  const betrayed = unitOwner != null && relationBetween(state, seat, unitOwner) === "allied";
+  if (betrayed) next = addReputation(next, seat, "traitor");
+  const after = victim == null ? next : worsenRelation(next, seat, victim, inside ? "war" : "hostile", { betrayed });
   return {
     state: after,
     event: { type: "attack", seat, payload: {

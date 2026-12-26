@@ -57,7 +57,7 @@ for (let g = 0; g < 40 && fights < 10; g++) {
   // rykte (Gustafs önskemål 2026-12-25): Förrädare bara efter anfall mot en allierads enhet, en gång, synligt för den som har mött anfallaren
   const fame = (s, seat = 1) => playerView(s, seat).contacts.find(c => c.seat === 0)?.reputation;
   ok(!fame(a1), "inget rykte efter anfall mot en neutral");
-  ok(!fame(applyAttack({ ...st, relations: { "0-1": "friendly" } }, 0, 1, foe.q, foe.r).state), "inget rykte efter anfall mot en vänlig");
+  ok(fame(applyAttack({ ...st, relations: { "0-1": "friendly" } }, 0, 1, foe.q, foe.r).state)?.join() === "falseFriend", "falsk vän efter anfall mot en vänlig");
   {
     const t = applyAttack({ ...st, relations: { "0-1": "allied" } }, 0, 1, foe.q, foe.r).state;
     ok(fame(t)?.join() === "traitor" && !t.reputation[1], `förrädare efter anfall mot en allierad`);
@@ -326,6 +326,17 @@ if (fights < 5) { bad++; console.log("för få fall för anfall och intrång"); 
     const news = (e, seat) => replayFor([{ id: 7, seat: 1, type: e.type, payload: e.payload }], seat).filter(x => x.type === "diplomacy");
     ok(news(yes.event, 0)[0]?.answer === "accepted" && news(yes.event, 0)[0].third === 2, "besked till den som frågade");
     ok(news(yes.event, 2)[0]?.choice === "jointWar" && news(yes.event, 2)[0].with === 0 && !news(no.event, 2).length && !news(yes.event, 3).length, "besked till den tredje");
+  }
+  // Falsk vän (Gustafs önskemål 2026-12-26): ett vänskapsband bryts till fientlig eller krig, men inte genom anfallet som ger Förrädare
+  {
+    const who = s => JSON.stringify(s.reputation ?? {}), both = '{"0":["falseFriend"]}';
+    for (const from of ["friendly", "allied"]) for (const to of ["hostile", "war"])
+      ok(who(worsenRelation(g(undefined, { relations: { "0-1": from } }), 0, 1, to)) === both, `falsk vän: ${from} till ${to}`);
+    ok(who(worsenRelation(g(undefined, { relations: {} }), 0, 1, "war")) === "{}", "ingen titel mot en neutral");
+    ok(who(worsenRelation(g(), 0, 1, "war", { betrayed: true })) === "{}", "inte både Förrädare och Falsk vän");
+    // gemensamt krig mot den som den ena är vän med: bara den får titeln
+    const asked = ask(g(undefined, { relations: { "0-1": "friendly", "0-2": "friendly" } }));
+    ok(who(answer(asked, true).state) === both && who(answer(asked, false).state) === "{}", "falsk vän vid gemensamt krig mot en vän");
   }
   // vilka man kan välja
   const targets = (rels, more = {}) => jointTargets(g(undefined, { relations: { "0-1": "friendly", ...rels }, ...more }), 0, 1).join();

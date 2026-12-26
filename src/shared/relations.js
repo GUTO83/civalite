@@ -50,9 +50,11 @@ export function attackRelationRisks(world, seat, q, r, current) {
 }
 // Rykte (Gustafs önskemål 2026-12-25): titlar som en civilisation får av det den gör och som alla som har mött den ser i dialogen.
 // state.reputation = { plats: [id, …] }, varje titel en gång. Påverkar inga regler, så alla spel har det (ingen ny regelversion).
-//   traitor   har anfallit en enhet som tillhör en allierad (applyAttack i combat.js)
-export const REPUTATIONS = { traitor: "Förrädare" };
-export const REPUTATION_WHY = { traitor: "Angrep en allierad." };   // bakom titelns infosymbol
+//   traitor      har anfallit en enhet som tillhör en allierad (applyAttack i combat.js)
+//   falseFriend  har gjort något annat som tar en vänlig eller allierad till fientlig eller krig (Gustafs önskemål 2026-12-26):
+//                worsenRelation och gemensamt krig
+export const REPUTATIONS = { traitor: "Förrädare", falseFriend: "Falsk vän" };
+export const REPUTATION_WHY = { traitor: "Angrep en allierad.", falseFriend: "Vände sig mot en vän." };   // bakom titelns infosymbol
 export const reputationOf = (state, seat) => state.reputation?.[seat] ?? [];
 export const addReputation = (state, seat, id) => (reputationOf(state, seat).includes(id) ? state
   : { ...state, reputation: { ...(state.reputation ?? {}), [seat]: [...reputationOf(state, seat), id] } });
@@ -60,7 +62,8 @@ export const addReputation = (state, seat, id) => (reputationOf(state, seat).inc
 // Försämrar relationen mellan a och b till rel om den är bättre än så (blir aldrig bättre härav); de har då
 // också träffats. Gustafs beslut 2026-12-04: anfall utanför den anfallnas gränser → fientlig; att gå in
 // på en annan spelares område eller anfalla inom dennes gränser → krig.
-export function worsenRelation(state, a, b, rel) {
+// a är den som gör något. betrayed: det har redan gett ryktet Förrädare, så det ger inte också Falsk vän.
+export function worsenRelation(state, a, b, rel, { betrayed = false } = {}) {
   if (a === b || a == null || b == null) return state;
   const cur = relationBetween(state, a, b);
   const met = Array.from({ length: state.settings.players }, (_, s) => [...(state.met?.[s] ?? [])]);
@@ -69,8 +72,10 @@ export function worsenRelation(state, a, b, rel) {
   const next = { ...state, met: met.map(m => m.sort((x, y) => x - y)) };
   if (RELATIONS.indexOf(rel) >= RELATIONS.indexOf(cur)) return next;
   const out = dropPassage({ ...next, relations: { ...(state.relations ?? {}), [pairKey(a, b)]: rel } }, a, b, rel);
-  return rel === "war" ? addCalls(out, a, b) : out;
+  const named = !betrayed && turnsOnFriend(cur, rel) ? addReputation(out, a, "falseFriend") : out;
+  return rel === "war" ? addCalls(named, a, b) : named;
 }
+const turnsOnFriend = (from, to) => ["friendly", "allied"].includes(from) && ["hostile", "war"].includes(to);
 // Allianskallelse (Gustafs önskemål 2026-12-11, ersätter att kriget spreds av sig självt): hamnar a och b i krig får a:s
 // allierade (och b:s) en fråga när deras tur börjar – hedra alliansen och förklara krig mot den andra sidan, eller avstå.
 // state.calls = [{ id, to, ally, enemy }]. Frågan gäller bara så länge to och ally är allierade, ally och enemy är i krig
@@ -286,6 +291,7 @@ function respondJointWar(state, seat, p, accept) {
   let next = { ...state, proposals: openProposals(state).filter(x => x.id !== p.id) };
   if (accept) {
     const joining = [p.from, p.to].filter(s => relationBetween(state, s, p.third) !== "war");
+    for (const s of joining) if (turnsOnFriend(relationBetween(state, s, p.third), "war")) next = addReputation(next, s, "falseFriend");
     for (const s of joining) next = dropPassage({ ...next, relations: { ...(next.relations ?? {}), [pairKey(s, p.third)]: "war" } }, s, p.third, "war");
     for (const s of joining) next = addCalls(next, s, p.third);
   }
