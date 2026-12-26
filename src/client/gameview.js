@@ -48,7 +48,8 @@ let selectedId = null;     // vald egen enhet
 let selectedTile = null;   // vald ruta (rutinfo), när ingen enhet är vald
 let foundingAt = null;     // ruta där spelaren just anlägger en boning: visa den när servern svarat
 let renamingId = null;     // egen boning vars namn spelaren håller på att ändra
-let cityPanelId = null;    // egen boning vars fönster är öppet (dubbelklick på boningen)
+let cityPanelId = null;    // egen boning vars fönster är öppet (ett tryck på boningen)
+let cityOpenedAt = -1e9;   // när fönstret öppnades med ett tryck på kartan
 let cityTab = "overview";  // fliken i boningens fönster: "overview", "food", "units", "production", "research", "resources" eller "trade"
 let cityMin = null;        // minimerat boningsfönster: { code, id }, bara översta raden syns (Gustafs önskemål 2026-12-23)
 let researchOpen = false;  // forskningsfönstret är öppet
@@ -2424,13 +2425,16 @@ function drawCityMin() {
 function closeCityWindow() {
   cityPanelId = null;
   renamingId = null;
+  // boningen avmarkeras, annars kommer lilla inforutan fram när fönstret stängs (Gustafs önskemål 2026-12-26)
+  if (selectedTile != null) { const { q, r } = shown.grid.coord(selectedTile); if (cityAt(q, r)?.owner === shown.data.seat) { selectedTile = null; drawSelection(); } }
   drawHud();
 }
 // Esc eller ett tryck utanför fönstret stänger det
 closeOnBackdrop("cityWindow", closeCityWindow);
 // Samma efterklick kan träffa en rad i det nyss öppnade fönstret och byta flik: bara klick vars tryck började i fönstret räknas,
 // så att dubbelklick på en boning alltid visar Översikt (Gustafs önskemål 2026-12-25). detail 0: tangentbordet
-$("cityWindow").addEventListener("click", e => { if (e.detail && !$("cityWindow").contains(pressedOn)) e.stopPropagation(); }, true);
+// Ett tryck räcker för att öppna fönstret: den som ändå trycker två gånger ska inte stänga det eller träffa en rad (2026-12-26)
+$("cityWindow").addEventListener("click", e => { if (e.detail && (!$("cityWindow").contains(pressedOn) || performance.now() - cityOpenedAt < 450)) e.stopPropagation(); }, true);
 addEventListener("keydown", e => { if (e.key === "Escape" && cityPanelId != null && !$("cityWindow").hidden && $("infoWindow").hidden) closeCityWindow();   // en faktaruta ovanpå stängs först
 });
 
@@ -2488,7 +2492,7 @@ function showTileInfo(panel, i) {
     kids.push(Object.assign(document.createElement("b"), { textContent: city.name }));
     if (own) {
       kids.push(line(`Boning · storlek ${citySize(city)} · ${buildStatus(city)}`));
-      kids.push(line("Dubbelklicka på boningen för produktion och namn.", "hint"));
+      kids.push(line("Tryck på boningen för produktion och namn.", "hint"));
     } else {
       kids.push(line(`${placeText("Boning", city.owner)}, ${playerLabel(city.owner)} · storlek ${citySize(city)}`));
     }
@@ -2736,6 +2740,7 @@ function setupPicking() {
     const hitIndex = unitHit?.object.userData.tileIndex;
     if (hitIndex != null) tile = { ...shown.grid.coord(hitIndex), index: hitIndex };
     let hitUnitId = unitHit?.object.userData.unitId ?? null;
+    const plate = !!unitHit && unitHit.object.parent?.userData.plate === unitHit.object;   // boningens namnskylt
     if (right) return onOrder(tile);   // högerklick: order
     // två tryck i snabb följd på samma ruta, eller nästan samma ställe på skärmen (ett finger träffar lätt grannrutan,
     // och kartan kan ha glidit lite): dubbelklick på den första rutan. Med finger får trycken komma lite glesare.
@@ -2744,15 +2749,17 @@ function setupPicking() {
     const double = tile && lastTap && now - lastTap.t < (mouse ? 400 : 500) && (lastTap.tile?.index === tile.index || near);
     if (double && lastTap.tile) { tile = lastTap.tile; if (lastTap.hitUnitId != null) hitUnitId = lastTap.hitUnitId; }
     lastTap = double ? null : { tile, hitUnitId, t: now, x: e.clientX, y: e.clientY };
-    if (double) onDoubleTile(tile, { orders: !mouse, hitUnitId }); else onTile(tile, { orders: !mouse, hitUnitId });
+    if (double) onDoubleTile(tile, { orders: !mouse, hitUnitId }); else onTile(tile, { orders: !mouse, hitUnitId, plate });
   });
 }
 
-// Dubbelklick på en egen bonings ruta (inte på en enhet där) öppnar boningens fönster; ett klick markerar den bara
+// Ett tryck på en egen bonings ruta (inte på en enhet där) eller på dess namnskylt öppnar boningens fönster (Gustafs önskemål 2026-12-26)
 function openCityTile(tile, city) {
   selectedId = null;
   selectedTile = tile.index;
+  pendingAttack = null;
   cityPanelId = city.id;
+  cityOpenedAt = performance.now();
   cityTab = "overview";
   researchOpen = globeOpen = false;
   renamingId = null;
@@ -3020,8 +3027,8 @@ export function clearSelection() {
   drawSelection();
   drawHud();
 }
-// med mus ger bara högerklick order. hitUnitId: figuren man träffade (null = marken eller en boning).
-function onTile(tile, { orders = true, hitUnitId = null } = {}) {
+// med mus ger bara högerklick order. plate: man träffade boningens namnskylt. hitUnitId: figuren man träffade (null = marken eller en boning).
+function onTile(tile, { orders = true, hitUnitId = null, plate = false } = {}) {
   if (!shown || replaying || walking) return;
   if (pickExpand(tile)) return;
   const { seat, view: pv } = shown.data;
@@ -3029,6 +3036,9 @@ function onTile(tile, { orders = true, hitUnitId = null } = {}) {
   cityPanelId = null;
   alertOpen = false;
   if (!tile) { selectedId = null; selectedTile = null; pendingAttack = null; drawSelection(); drawHud(); return; }
+  // egen boning: namnskylten öppnar alltid fönstret, marken på rutan om trycket inte blev en order (Gustafs önskemål 2026-12-26)
+  const town = cityAt(tile.q, tile.r), ownTown = town?.owner === seat ? town : null;
+  if (ownTown && plate) { openCityTile(tile, ownTown); return; }
   // Träffade man en egen figur blir det ingen order: man växlar till den (Gustafs önskemål 2026-12-06).
   // Vill man gå till dess ruta trycker man på marken runt figuren.
   const mine = pv.units.filter(u => u.owner === seat && u.q === tile.q && u.r === tile.r);
@@ -3061,6 +3071,9 @@ function onTile(tile, { orders = true, hitUnitId = null } = {}) {
   if (hitMine) {
     selectedId = selectedId === hitUnitId ? null : hitUnitId;
     selectedTile = null;
+  } else if (ownTown) {
+    openCityTile(tile, ownTown);
+    return;
   } else {
     // marken (även runt en figur), en boning eller en annans figur: visa rutinfo (ett nytt tryck
     // på samma ruta stänger den)

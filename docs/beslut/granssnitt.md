@@ -375,3 +375,5 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 
 - v0.924 (Gustaf 2026-12-26): enhetens boning står sist på namnraden i inforutan, längst till höger, i mindre och dämpad stil, med infosymbolen kvar. Vald efter provbild (B), så att rutan blir en rad lägre.
 - v0.925 (Gustaf 2026-12-26): när rundan avslutas avmarkeras allt som är markerat (enhet, ruta, boning) och inforutan stängs. Stoppas trycket för att något återstår att göra markeras det som förut.
+- v0.926 (Gustaf 2026-12-26, ändrar v0.658): ett tryck på en egen boning, på marken i rutan eller på namnskylten, öppnar boningens fönster i stället för lilla inforutan. En figur i boningen väljs som förut, och är en
+  enhet markerad som kan gå dit blir trycket på marken en order; skylten öppnar alltid. När fönstret stängs avmarkeras boningen. Andras boningar visar inforutan. Ett snabbt andra tryck (450 ms) gör inget i fönstret.

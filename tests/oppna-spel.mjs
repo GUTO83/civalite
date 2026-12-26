@@ -98,6 +98,25 @@ try {
         document.querySelector("#dialogWindow .cw-close").click();
         V.showGame(g, { keepCamera: true });
       });
+      // ett tryck på namnskylten eller på marken i en egen boning öppnar fönstret, och inforutan kommer inte fram när det stängs (v0.926)
+      const tapping = async () => {
+        const must = (c, why) => { if (!c) throw new Error(why); }, $ = id => document.getElementById(id), wait = ms => new Promise(r => setTimeout(r, ms));
+        const canvas = document.querySelector("#gameView canvas"), st = games[0].view;
+        V.showGame({ ...games[0], view: { ...st, units: st.units.filter(u => u.owner !== 0) } }, { keepCamera: false });
+        $("gameView").hidden = false;
+        await wait(1500);
+        const b = document.querySelector(".citybadge").getBoundingClientRect();
+        const tap = (x, y) => { for (const type of ["pointerdown", "pointerup"]) canvas.dispatchEvent(new PointerEvent(type, { clientX: x, clientY: y, button: 0, pointerId: 1, pointerType: "touch", bubbles: true })); };
+        for (const [what, x, y] of [["namnskylten", b.left - 14, b.top + b.height / 2], ["marken", b.left - 40, b.top - 60]]) {
+          tap(x, y);
+          must(!$("cityWindow").hidden, `${what} öppnade inte fönstret`);
+          document.querySelector("#cityWindow .cw-close:not(.cw-min)").click();
+          must($("cityWindow").hidden && $("unitPanel").hidden, `${what}: inforutan syns efter stängning`);
+          await wait(600);
+        }
+        V.showGame(games[0]);
+      };
+      try { await tapping(); } catch (e) { errors.push(`tryck på boningen: ${e.message}`); }
       // boningens fönster: flikarna, och infosymbolerna i Produktion som öppnar en faktaruta (Gustafs önskemål 2026-12-23)
       attempt("boningens fönster", () => {
         const must = (c, why) => { if (!c) throw new Error(why); }, $ = id => document.getElementById(id);
