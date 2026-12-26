@@ -1,7 +1,13 @@
-// Symboler på knapparna i enhetens ruta (Gustafs val 2026-12-25, efter provbild: färgade på mörkt), 48×48
+// Symboler på knapparna i enhetens ruta (Gustafs val 2026-12-26, efter provbild: ljusa knappar som pergament), 48×48
 import { UNIT_TYPES } from "../shared/units.js";
 import { RESOURCE_ICONS } from "./resourceicons.js";
-const SVG = body => `<svg viewBox="0 0 48 48" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${body}</svg>`;
+// En mörk kontur runt hela symbolen, så att även det ljusa syns mot den ljusa knappen: samma former ritade bredare och mörka underst. w: hur mycket bredare
+const rim = (body, w) => body.replace(/<(path|ellipse|rect|circle)\b([^>]*?)\/?>/g, (_, tag, a) => {
+  const own = /stroke="(?!none)/.test(a) ? Number(/stroke-width="([\d.]+)"/.exec(a)?.[1] ?? 1) : 0;
+  return `<${tag}${a.replace(/\sstroke(-width)?="[^"]*"/g, "").replace(/fill="(?!none)[^"]*"/, 'fill="#2b2118"')} stroke="#2b2118" stroke-width="${own + w}"/>`;
+});
+const RIM = 2.6;
+const SVG = (body, under = rim(body, RIM)) => `<svg viewBox="0 0 48 48" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${under}${body}</svg>`;
 const WOOD = 'fill="#b97b42" stroke="#4a2c12" stroke-width="1.2"';
 const RAIL = 'fill="none" stroke="#c58a4e" stroke-width="2.6"';
 const SHAFT = 'fill="none" stroke="#b97b42" stroke-width="5"';
@@ -37,10 +43,15 @@ export const ACTION_ICONS = {
   overlat: SVG(`<path ${ROOF} d="M31 12L47 27H15Z"/><path ${WOOD} d="M19 26H43V43H19Z"/><path ${DARK} d="M28 43V35h6v8Z"/><path ${ARROW} d="M3 25V14Q3 8 9 8H16"/><path ${TIP} d="M15 1L25 8L15 15Z"/>`),   // Överlåt till en annan boning
   avbryt: SVG(`<path ${CROSS} d="M10 10L38 38M38 10L10 38"/>`),   // Avbryt arbetet
 };
+// Sorts handling, ger knappens kant sin färg (Gustafs val 2026-12-26): def försvar, up uppgradera, work bygga och utvinna, raze förstöra, wait vänta och övrigt
+export const ACTION_KINDS = { forskansa: "def", forstor: "raze", over: "wait", vila: "wait", overlat: "wait", avbryt: "wait" };   // resten: work
 const small = (r, at) => (RESOURCE_ICONS[r] ?? "").replace("<svg ", `<svg ${at} `);
 // Utvinn: resursens egen symbol med en hacka
 const PICK = `<g transform="translate(24 22.7) scale(.892) translate(-14 -14)"><g transform="translate(31 31) rotate(8)"><path ${SHAFT} d="M-10 13L6-7"/><path ${METAL} d="M-6-12Q8-13 15 4Q6-5-6-12Z"/></g></g>`;
-export const improveIcon = r => SVG(small(r, 'x="-2" y="-1" width="40" height="40"') + PICK);
+export const improveIcon = r => {
+  const at = small(r, 'x="-2" y="-1" width="40" height="40"');   // ritad i 24×24, så konturen är smalare där
+  return SVG(at.replace(/>/, ' overflow="visible">') + PICK, rim(at, RIM * 0.6).replace(/>/, ' overflow="visible">') + rim(PICK, RIM));
+};
 // Uppgradera en enhet: det den får, med dubbla vinklar uppåt i guld (Gustafs val 2026-12-25, efter provbild)
 const EDGE = 'stroke="#4d2410" stroke-width="1.3"', COPPER = `fill="#d98a4a" ${EDGE}`, SHINE = 'fill="none" stroke="#f8cfa0" stroke-width="1.8"', POLE = 'fill="none" stroke="#a8713c"';
 const UPGRADE = `<path fill="none" stroke="#16222e" stroke-width="8" d="M30 34L38.500 25.500L47 34M30 44L38.500 35.500L47 44"/><path fill="none" stroke="#ffd45e" stroke-width="4.200" d="M30 34L38.500 25.500L47 34M30 44L38.500 35.500L47 44"/>`;

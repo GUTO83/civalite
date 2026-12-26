@@ -4,7 +4,7 @@
 import { notifyControl } from "./notify.js";
 import { shortTurnTime, formatTurnTime, turnSeconds, mergeSeen } from "../shared/players.js";
 import { RESOURCE_ICONS } from "./resourceicons.js";
-import { ACTION_ICONS, improveIcon, equipIcon } from "./actionicons.js";
+import { ACTION_ICONS, ACTION_KINDS, improveIcon, equipIcon } from "./actionicons.js";
 import * as THREE from "three";
 import { DIRS as HEX_DIRS } from "../shared/hex.js";
 import { createScene, startRenderer } from "./render/scene.js";
@@ -1526,9 +1526,8 @@ function skipButton(unit) {
 // Dödskalle som upplöser enheten, efter en fråga med Ja och Nej (Gustafs önskemål 2026-12-06)
 function disbandButton(unit) {
   const name = unitName(unit) ?? "Enheten";
-  const btn = Object.assign(document.createElement("button"), { type: "button", className: "secondary skull", textContent: "💀",
-    title: "Upplös enheten" });
-  btn.setAttribute("aria-label", `Upplös ${name.toLowerCase()}`);
+  const btn = symBtn('<i aria-hidden="true">💀</i>', `Upplös ${name.toLowerCase()}`, false, "Upplös", "gone");
+  btn.classList.add("skull");
   btn.addEventListener("click", () => {
     if (!actions || replaying || walking) return;
     const lost = unit.work ? " Arbetet den håller på med går förlorat." : "";
@@ -1539,7 +1538,7 @@ function disbandButton(unit) {
       actions.onDisband(unit.id);
     });
   });
-  return btn;
+  return withInfo(btn, "Enheten försvinner för gott. Du får frågan en gång till innan den upplöses.");
 }
 // Infosymbol: ett litet i som ger en liten ruta med förklaringen när man trycker på det
 const panelHints = [];   // förklaringar som saknar knapp; visas i den stora rutan vid dubbelklick
@@ -1564,6 +1563,7 @@ function infoDot(text) {
   return b;
 }
 // En knapp med infosymbolen uppe i högra hörnet. Har knappen en symbol i stället för text börjar rutan med vad den gör.
+// Enhetens knappar har ett ord i stället för infosymbol: håll inne knappen för förklaringen, och en grå knapp säger varför den inte går (2026-12-26).
 function withInfo(btn, text) {
   const wrap = document.createElement("span");
   wrap.className = "act";
@@ -1572,12 +1572,37 @@ function withInfo(btn, text) {
     body.append(Object.assign(document.createElement("b"), { className: "infotitle", textContent: btn.title }), text);
     text = body;
   }
+  if (btn.classList.contains("sym")) { wrap.classList.add("symact"); wrap.append(btn); holdForInfo(wrap, btn, text); return wrap; }
   wrap.append(btn, infoDot(text));
   return wrap;
 }
 // En knapp med en symbol (actionicons.js) i enhetens ruta (Gustafs önskemål 2026-12-25); texten finns som title och för skärmläsare
-function symBtn(icon, label, disabled = false) {
-  const btn = Object.assign(document.createElement("button"), { type: "button", className: "sym", title: label, disabled, innerHTML: ACTION_ICONS[icon] ?? icon });
+function holdForInfo(wrap, btn, text) {
+  let timer = null, held = false, from = null;
+  const stop = () => { clearTimeout(timer); timer = null; };
+  btn.addEventListener("pointerdown", e => {
+    held = false;
+    from = [e.clientX, e.clientY];
+    stop();
+    timer = setTimeout(() => { held = true; if (infoPopFor !== btn) toggleInfoPop(btn, text); }, 420);
+  });
+  btn.addEventListener("pointermove", e => { if (from && Math.hypot(e.clientX - from[0], e.clientY - from[1]) > 12) stop(); });
+  for (const type of ["pointerup", "pointercancel", "pointerleave"]) btn.addEventListener(type, stop);
+  // klicket efter ett långt tryck gör inget, och en grå knapp visar bara förklaringen
+  wrap.addEventListener("click", e => {
+    const off = btn.classList.contains("off");
+    if (!held && !off) return;
+    e.stopPropagation();
+    e.preventDefault();
+    if (!held) toggleInfoPop(btn, text);
+    held = false;
+  }, true);
+}
+// short: ordet under symbolen (annars hela namnet). kind: sorts handling, färgen på kanten (ACTION_KINDS)
+function symBtn(icon, label, disabled = false, short = label, kind = ACTION_KINDS[icon] ?? "work") {
+  const btn = Object.assign(document.createElement("button"), { type: "button", className: `sym k-${kind}${disabled ? " off" : ""}`, title: label, innerHTML: ACTION_ICONS[icon] ?? icon });
+  btn.append(Object.assign(document.createElement("small"), { textContent: short }));
+  if (disabled) btn.setAttribute("aria-disabled", "true");
   btn.setAttribute("aria-label", label);
   return btn;
 }
@@ -1692,7 +1717,7 @@ function pillageControls(unit) {
   if (unit.raze) return [span(`${unit.raze.kind === "bridge" ? "Förstör bron" : unit.raze.kind === "fort" ? "Förstör träfästningen" : unit.raze.kind === "harbor" ? "Förstör hamnen" : "Förstör utvinningen"} – klart när din nästa tur börjar. Anfalls ${theUnit(unit)} innan dess avbryts det.`)];
   if (!myTurn() || pillageProblem(pv, unit)) return [];
   const res = pv.map.improvements?.[tileIndex(unit.q, unit.r)];
-  const btn = symBtn("forstor", "Förstör utvinningen");
+  const btn = symBtn("forstor", "Förstör utvinningen", false, "Förstör");
   btn.addEventListener("click", () => {
     if (!actions || replaying || walking) return;
     const go = () => {
@@ -1737,7 +1762,7 @@ function equipControls(unit) {
     if (!myTurn() || !techs.includes(equipTech(g, unit.type))) continue;   // knappen syns först med teknologin
     if (!resourceVisible(e.resource, techs)) continue;   // resursen borta (flinta i tidiga antiken): ingen knapp (2026-12-17)
     const problem = equipProblem(world, unit, g, techs), from = resourceSource(world, unit, e.resource, techs).city;
-    const btn = symBtn(equipIcon(g, unit.type), `Utrusta: ${e.name.toLowerCase()}`, !!problem);
+    const btn = symBtn(equipIcon(g, unit.type), `Utrusta: ${e.name.toLowerCase()}`, !!problem, e.name.replace("vapen", "\u00advapen"), "up");
     btn.addEventListener("click", () => {
       if (!actions || replaying || walking || problem) return;
       btn.disabled = true;
@@ -1768,7 +1793,7 @@ function roadControls(unit) {
     if (problem === BRIDGE_NEEDED) { if (kind === "wood") panelHints.push(`Vägen tar stopp vid floden. ${BRIDGE_NEEDED}.`); return []; }
     const info = BRIDGE_KINDS[kind], res = (resourceInfo(info.resource)?.name ?? info.resource).toLowerCase();
     const label = river ? `Bygg ${info.name.toLowerCase()}` : "Bygg väg";
-    const btn = symBtn(river ? (kind === "stone" ? "stenbro" : "trabro") : "vag", label, !!problem);
+    const btn = symBtn(river ? (kind === "stone" ? "stenbro" : "trabro") : "vag", label, !!problem, river ? (kind === "stone" ? "Stenbro" : "Träbro") : label);
     const go = () => { btn.disabled = true; btn.classList.add("busy"); actions.onBuildRoad(unit.id, kind); };
     btn.addEventListener("click", () => {
       if (!actions || replaying || walking) return;
@@ -1795,7 +1820,7 @@ function destroyControls(unit) {
   const { view: pv } = shown.data;
   if (!myTurn()) return [];
   return Object.keys(DESTROY_TEXTS).filter(kind => !destroyProblem({ map: pv.map, cities: pv.cities }, unit, kind)).map(kind => {
-    const text = DESTROY_TEXTS[kind]((pv.map.forts ?? {})[tileIndex(unit.q, unit.r)]), btn = symBtn("forstor", text.label);
+    const text = DESTROY_TEXTS[kind]((pv.map.forts ?? {})[tileIndex(unit.q, unit.r)]), btn = symBtn("forstor", text.label, false, "Förstör");
     btn.addEventListener("click", () => {
       if (!actions || replaying || walking) return;
       const go = () => { btn.disabled = true; btn.classList.add("busy"); actions.onDestroy(unit.id, kind); };
@@ -1819,7 +1844,7 @@ function fortControls(unit) {
     if (["Arbetaren bygger redan här", `Rutan har redan en ${name}`, "Inte på en boning", `Det går inte att bygga en ${name} här`,
       `${info.name} finns inte i det här spelet`, `Bara en arbetare kan bygga en ${name}`].includes(problem)
       || (info.requires && problem === `Kräver ${TECHS[info.requires]?.name ?? info.requires}`)) return [];
-    const btn = symBtn(kind === "stone" ? "stenfast" : "trafast", `Bygg ${name}`, !!problem);
+    const btn = symBtn(kind === "stone" ? "stenfast" : "trafast", `Bygg ${name}`, !!problem, info.name.replace("fästning", "\u00adfästning"));
     const go = () => { btn.disabled = true; btn.classList.add("busy"); actions.onBuildFort(unit.id, kind); };
     btn.addEventListener("click", () => {
       if (!actions || replaying || walking) return;
@@ -1838,7 +1863,7 @@ function repairControls(unit) {
   const { view: pv } = shown.data, i = tileIndex(unit.q, unit.r), wall = fortWall(pv, i);
   if (!wall || wall.owner !== unit.owner || wallHp(wall) >= wallMax(wall)) return [];
   const problem = repairProblem(pv, unit), n = repairRounds(wall);
-  const btn = symBtn("reparera", "Reparera fästningen", !!problem);
+  const btn = symBtn("reparera", "Reparera fästningen", !!problem, "Reparera");
   btn.addEventListener("click", () => {
     if (!actions || replaying || walking) return;
     btn.disabled = true;
@@ -1869,8 +1894,7 @@ function transferControls(unit) {
   // överlåta till en annan egen boning vars gräns enheten står inom (Gustafs beslut 2026-12-04; alla enheter och tar draget 2026-12-05)
   const targets = myTurn() ? transferTargets({ map: pv.map, cities: pv.cities, units: pv.units, rulesVersion: pv.rulesVersion }, unit) : [];
   for (const c of targets) {
-    const btn = symBtn("overlat", `Överlåt till ${c.name}`);
-    if (targets.length > 1) btn.append(Object.assign(document.createElement("small"), { textContent: c.name }));   // flera att välja på: namnet också
+    const btn = symBtn("overlat", `Överlåt till ${c.name}`, false, `Till ${c.name}`);
     btn.addEventListener("click", () => {
       if (!actions || replaying || walking) return;
       btn.disabled = true;
@@ -1903,7 +1927,7 @@ function workerControls(unit) {
     // medan arbetaren arbetar: inga andra knappar, bara vad den gör och Avbryt arbetet (Gustafs önskemål 2026-12-06)
     out.push(Object.assign(document.createElement("span"), { textContent: `${what} – ${when}.` }));
     if (myTurn()) {
-      const btn = symBtn("avbryt", "Avbryt arbetet");
+      const btn = symBtn("avbryt", "Avbryt arbetet", false, "Avbryt");
       btn.addEventListener("click", () => {
         if (!actions || replaying || walking) return;
         showNotice("Avbryta arbetet?", `${what} (${when}). ${unit.work.repair ? "Det som lagats finns kvar." : "Avbryter du går arbetet förlorat."} Vill du avbryta?`, null, null, () => {

@@ -71,6 +71,7 @@ try {
       if (first === "stor") games.reverse();
       const errors = [];
       let opened = 0;
+      const later = async (what, run) => { try { await run(); opened++; } catch (e) { errors.push(`${what}: ${e.message}`); } };
       const attempt = (what, run) => { try { run(); opened++; } catch (e) { errors.push(`${what}: ${e.message}`); } };
       attempt("första spelet", () => V.showGame(games[0]));
       attempt("samma spel igen", () => V.showGame(games[0], { keepCamera: true }));
@@ -118,7 +119,7 @@ try {
       };
       try { await tapping(); } catch (e) { errors.push(`tryck på boningen: ${e.message}`); }
       // boningens fönster: flikarna, och infosymbolerna i Produktion som öppnar en faktaruta (Gustafs önskemål 2026-12-23)
-      attempt("boningens fönster", () => {
+      await later("boningens fönster", async () => {
         const must = (c, why) => { if (!c) throw new Error(why); }, $ = id => document.getElementById(id);
         document.querySelector(".citybadge").click();
         must(!$("cityWindow").hidden, "fönstret öppnades inte");
@@ -153,12 +154,17 @@ try {
         document.querySelectorAll("#cityWindow .cw-tabs button")[2].click();
         document.querySelector("#cityWindow .cw-unit").click();
         must($("cityWindow").hidden && !$("cityMin").hidden && !$("unitPanel").hidden, "fönstret minimerades inte när enheten visades");
-        // enhetens knappar har symboler i stället för text (Gustafs önskemål 2026-12-25), och infosymbolens ruta säger vad knappen gör
+        // enhetens knappar har en symbol och ett ord (Gustafs val 2026-12-26); håller man inne knappen kommer förklaringen, och klicket efteråt gör inget
         const syms = [...document.querySelectorAll("#unitPanel .act button.sym")];
-        must(syms.length && syms.every(b => b.querySelector("svg") && !b.textContent && b.title), `knappar utan symbol eller namn (${syms.length})`);
-        syms[0].nextElementSibling.click();
+        must(syms.length && syms.every(b => b.querySelector("svg, i") && b.querySelector("small")?.textContent && b.title), `knappar utan symbol eller ord (${syms.length})`);
+        syms[0].dispatchEvent(new PointerEvent("pointerdown", { clientX: 5, clientY: 5, bubbles: true }));
+        const until = performance.now() + 5000;
+        while ($("infoPop").hidden && performance.now() < until) await new Promise(r => setTimeout(r, 50));
+        syms[0].click();
         must(!$("infoPop").hidden && $("infoPop").querySelector(".infotitle").textContent === syms[0].title, "rutan säger inte vad knappen gör");
-        syms[0].nextElementSibling.click();
+        must(syms[0].isConnected && !syms[0].disabled, "klicket efter ett långt tryck utförde handlingen");
+        document.body.click();
+        must($("infoPop").hidden, "förklaringen stängdes inte");
         document.querySelector("#cityMin .cw-min").click();
         must(!$("cityWindow").hidden && $("cityMin").hidden && document.querySelector("#cityWindow .cw-unit"), "raden öppnade inte fönstret igen");
         document.querySelector("#cityWindow .cw-min").click();

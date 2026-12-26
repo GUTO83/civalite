@@ -377,3 +377,7 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - v0.925 (Gustaf 2026-12-26): när rundan avslutas avmarkeras allt som är markerat (enhet, ruta, boning) och inforutan stängs. Stoppas trycket för att något återstår att göra markeras det som förut.
 - v0.926 (Gustaf 2026-12-26, ändrar v0.658): ett tryck på en egen boning, på marken i rutan eller på namnskylten, öppnar boningens fönster i stället för lilla inforutan. En figur i boningen väljs som förut, och är en
   enhet markerad som kan gå dit blir trycket på marken en order; skylten öppnar alltid. När fönstret stängs avmarkeras boningen. Andras boningar visar inforutan. Ett snabbt andra tryck (450 ms) gör inget i fönstret.
+- v0.927 (Gustaf 2026-12-26, efter tre provbilder; ändrar v0.907): knapparna i enhetens ruta är ljusa som pergament med ett ord under symbolen, och symbolerna har en mörk kontur
+  (`rim` i actionicons.js). Kantens färg säger sorten (`ACTION_KINDS`): blå försvar, guld uppgradera, grön bygga och utvinna, orange förstöra, grå vänta och övrigt; Upplös är mörkröd.
+  "Testar" färgad kant. Infosymbolerna på knapparna är borta: håll inne knappen 0,4 s för förklaringen (`holdForInfo`), och en grå knapp visar varför den inte går. Bortvalt: ord bredvid
+  symbolen, lista med förklaring, guldfylld huvudknapp, blågrå eller svart botten. Inte valda för kategorin: hela knappen tonad, färgat fält bakom ordet eller symbolen.
