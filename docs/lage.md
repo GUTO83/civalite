@@ -1,12 +1,23 @@
 # Läge (uppdateras vid överlämning mellan sessioner)
 
-Senast: 2026-12-26, main på v0.941, regelversion 114. Pågående spel: UXAQ, RMNZ och WR75, alla på 114 (V2PP är en lobby). WDSP raderat 2026-12-26 (Gustafs beslut); det som står om WDSP nedan är historik. Förut till 111 (Gustaf 2026-12-25; inget av dem hade hamnar, så inget ändrades). Tidigare: WDSP på 107 (lyft från 97 i runda 46, senast från 103 i runda 57, Gustaf 2026-12-25), RMNZ på 107 (lyft från 97 i runda 7) och UXAQ på 107 (lyft från 92 i runda 59, båda Gustaf 2026-12-25); KBDT raderat samma dag. TPQR raderat 2026-12-22 och 2FPR
+Senast: 2026-12-26, main på v0.949, regelversion 114. Pågående spel: UXAQ, RMNZ och WR75, alla på 114 (V2PP är en lobby). WDSP raderat 2026-12-26 (Gustafs beslut); det som står om WDSP nedan är historik. Förut till 111 (Gustaf 2026-12-25; inget av dem hade hamnar, så inget ändrades). Tidigare: WDSP på 107 (lyft från 97 i runda 46, senast från 103 i runda 57, Gustaf 2026-12-25), RMNZ på 107 (lyft från 97 i runda 7) och UXAQ på 107 (lyft från 92 i runda 59, båda Gustaf 2026-12-25); KBDT raderat samma dag. TPQR raderat 2026-12-22 och 2FPR
 2026-12-21 (Gustafs beslut).
 
 ## Börja här (överlämnat 2026-12-26)
 Läs bara det här avsnittet; resten av filen är historik, sök i den (grep) vid behov. All kod ligger på main. Inget är påbörjat eller halvfärdigt.
 
-**Senaste chatten** (v0.924–0.941, 2026-12-26), allt klart. Detaljer sist i granssnitt.md, grafik.md, enheter.md och forskning.md. Ingen regelversion höjdes.
+**Senaste chatten** (v0.942–0.949, 2026-12-26), allt klart. Ingen regelversion höjdes. Alla pågående spel var redan på 114 (kontrollerat i databasen).
+- v0.942: utan egen Pakter syns varken "Begär allians" eller "Förklara krig tillsammans"; den senare är blå (granssnitt.md).
+- v0.943: mjukare steg mellan land och kanot (prestanda.md). Gustaf skulle testa, inget svar än: **fråga hur det känns på iPhone**. Kvar: upptäcker steget nya rutor byggs hela
+  kartan om (cirka 1,2 s i provet). Claude föreslog att bara bygga om ändrade rutor; större arbete, obesvarat.
+- v0.944: bara en ruta när en teknologi är färdigforskad (den man trycker bort). Inte sett på skärm.
+- v0.945: uppspelningens ruta längst ned igen; jordgloben och "Förra rundan" är dolda under uppspelningen (granssnitt.md).
+- v0.946: floden lika bred genom boningar (grafik.md, godkänt efter provbild).
+- v0.947: ryktet Falsk vän (spel.md). Claudes val, inte kommenterade: en hedrad allianskallelse mot en vän räknas; infotexten "Vände sig mot en vän."
+- v0.948: vägar går fram till bryggan vid en sjöväg intill (grafik.md, godkänt efter provbild).
+- Gustaf bad om förslag på en snyggare diplomativy, såg provbilden (relationen under namnet, linje "Fientligt" mellan knapparna) och sa "skippa det": ta inte upp det.
+
+**Chatten före den** (v0.924–0.941, 2026-12-26). Detaljer sist i granssnitt.md, grafik.md, enheter.md och forskning.md.
 - **Sjöväg** (v0.938, enheter.md, sist): arbetaren anlägger den på sjö och kustvatten med Vägbygge på 2 rundor och står kvar; ger bara förbindelse och handel. Gäller alla spel.
   Gustaf har bestämt att den inte går att förstöra. Prövad i tests/sjovag.mjs och på provbild, inte i ett riktigt spel: **fråga hur den fungerar**.
   Känt: en flod som mynnar vid en sjöväg ger ingen förbindelse av sig själv (det krävs en boning eller väg vid stranden), datorspelarna bygger inga, och den ritas inte på jordgloben.
@@ -20,7 +31,7 @@ Läs bara det här avsnittet; resten av filen är historik, sök i den (grep) vi
 - Ett tryck på en egen boning eller dess skylt öppnar fönstret, och allt avmarkeras när rundan avslutas. Resurserna på jordgloben visas tidigare vid inzoomning.
 - Obesvarat: ska "Ja" och "OK" i rutorna få guldfylld knapp? I dag ser bara "Nej" ut som en knapp.
 
-**Chatten före den** (v0.919–0.922, 2026-12-26), allt klart:
+**Dessförinnan** (v0.919–0.922, 2026-12-26):
 - Långsammare tillväxt (v0.919, regelversion 114, "vi testar"): nya storlekar kostar allt mer mat, och invånare från den fjärde äter 3 (boningar.md, sist; tests/tillvaxt.mjs).
   UXAQ (runda 59) och RMNZ (runda 7) lyftes utan att någon boning fick underskott; WR75 är nytt och började på 114. **Fråga hur det känns.** För hårt mot stora boningar:
   höj `BIG_SIZE` eller mildra kurvan i `growthNeeded` (ny regelversion). På en kopia av WDSP fick boningar på storlek 7–9 underskott.
