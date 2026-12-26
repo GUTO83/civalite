@@ -8,7 +8,8 @@
 //      vad version 1–111 innebar står i docs/beslut/regelversioner.md
 //  112: utrustning, broar och fästningar tar sin resurs från boningen på platsen eller en boning med förbindelse dit, inte bara från
 //      hemboningen; en enhet utrustas inom vilken egen gräns som helst (resourceSource i claims.js; Gustafs beslut 2026-12-25)
-export const RULES_VERSION = 112;
+//  113: krigaren till fots får +50 % mot spjutmän (112: +25 %; bonuses i units.js; Gustafs beslut 2026-12-26)
+export const RULES_VERSION = 113;
 export const rulesAtLeast = (state, v) => (state?.rulesVersion ?? 1) >= v;
 export const SIGHT = 3;   // hur många rutor pjäser och boningar ser åt alla håll
 export const UNIT_SIGHT = 2;   // pjäser (Gustafs beslut 2026-12-18); boningar ser fortfarande SIGHT

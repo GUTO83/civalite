@@ -228,4 +228,5 @@ kan vara borttagna ur koden.
   112: utrustning, broar och fästningar tar resursen från boningen på platsen eller en boning med förbindelse dit, och en enhet utrustas
       inom vilken egen gräns som helst (resourceSource i claims.js; Gustafs beslut 2026-12-25; version 111: bara hemboningen, och bara
       inom dess gräns)
+  113: krigaren till fots får +50 % mot spjutmän i anfall och försvar (Gustafs beslut 2026-12-26; version 112: +25 %)
 ```

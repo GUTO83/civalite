@@ -8,6 +8,7 @@
 import { ownKind, eventUnit, theUnitCap, reachableTiles, UNIT_TYPES, unitStrength, unitRangedStrength, movesLeft, maxHp, unitHp, visibleTiles, isFortified, FORTIFY_BONUS, isRanged, facingAngle, borderOwners, worsenRelation, addReputation, relationBetween, wallStands, fortWall, wallOf, wallHp, wallMax, wallStrength } from "./game.js";
 import { CIV_UNITS } from "./civunits.js";
 import { gridOf } from "./grid.js";
+import { rulesAtLeast } from "./rules.js";
 import { terrainInfo, FEATURES } from "./terrain.js";
 import { makeRng } from "./rng.js";
 
@@ -127,7 +128,7 @@ export function damageOdds(expected, min = 0) {
 // Enhetens bonusar mot just den fienden, i anfall och försvar: bonuses i units.js, och i civunits.js för en egen enhet. [{ name, value }]
 export const foeBonuses = (u, foe, world = null) => [...(UNIT_TYPES[u?.type]?.bonuses ?? []), ...(CIV_UNITS[ownKind(u, world)]?.bonuses ?? [])]
   .filter(({ vs, onFoot }) => foe && !(onFoot && u.gear?.horse?.ready) && (!vs.type || foe.type === vs.type) && (!vs.gear || foe.gear?.[vs.gear]?.ready))
-  .map(({ name, value }) => ({ name, value }));
+  .map(({ name, value, was }) => ({ name, value: was && world && !rulesAtLeast(world, was.before) ? was.value : value }));
 const foeBonus = (u, foe, world) => foeBonuses(u, foe, world).reduce((sum, b) => sum + b.value, 0);
 // Gustafs beslut 2026-12-16: en enhet till häst får +25 % när striden står på öppen mark (fält, tundra,
 // öken) – rutan där försvararen står, både för en ryttare som försvarar sig där och en som anfaller dit. Floden spelar ingen roll.

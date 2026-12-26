@@ -1,4 +1,4 @@
-// Krigaren får +25 % mot spjutmän (Gustafs beslut 2026-12-25): i alla strider, men bara till fots
+// Krigaren får +50 % mot spjutmän (Gustafs beslut 2026-12-26; före regelversion 113: +25 %): i alla strider, men bara till fots
 import assert from "node:assert/strict";
 import { createGame, UNIT_TYPES } from "../src/shared/game.js";
 import { applyAttack, predictAttack } from "../src/shared/combat.js";
@@ -15,9 +15,19 @@ const names = side => side.bonuses.map(b => `${b.name} ${b.value}`), near = (a, 
 
 // i anfall och i försvar
 const now = look("warrior", "spearman"), back = look("spearman", "warrior");
-near(now.attacker.strength, now.attacker.base * 1.25);
-near(back.defender.strength, back.defender.base * 1.25);
-assert.deepEqual([names(now.attacker), names(now.defender), names(back.attacker), names(back.defender)], [["Mot spjutman 0.25"], [], [], ["Mot spjutman 0.25"]]);
+near(now.attacker.strength, now.attacker.base * 1.5);
+near(back.defender.strength, back.defender.base * 1.5);
+assert.deepEqual([names(now.attacker), names(now.defender), names(back.attacker), names(back.defender)], [["Mot spjutman 0.5"], [], [], ["Mot spjutman 0.5"]]);
+// regelversion 112: +25 %, i beskedet och i anfallet
+{
+  const old = { ...game("warrior", "spearman"), rulesVersion: 112 }, p = predictAttack(old, old.units[0], q, r);
+  near(p.attacker.strength, p.attacker.base * 1.25);
+  assert.deepEqual(names(p.attacker), ["Mot spjutman 0.25"]);
+  let sum = 0;
+  for (let k = 0; k < 2000; k++) sum += applyAttack({ ...old, combats: k * 7 }, 0, 1, q, r).event.payload.toDefender;
+  near(sum / 2000, p.expected.toDefender, 0.1);
+}
+assert.ok(unitAbilities("warrior").some(t => t.startsWith("Får +50 % i strid mot spjutmän")));
 // bara krigaren och bara mot spjutmän
 for (const [a, d] of [["warrior", "warrior"], ["spearman", "spearman"], ["warrior", "archer"]]) for (const side of ["attacker", "defender"]) assert.deepEqual(names(look(a, d)[side]), []);
 // till häst: ingen bonus mot spjutmannen, som har sin mot häst

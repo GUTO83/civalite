@@ -15,7 +15,7 @@
 //   maxHp, strength hälsa och styrka i strid (bara enheter som kan strida)
 //   ancientStrength styrka till när ägaren är i tidiga antiken eller senare (inte skotten)
 //   rangedStrength  styrkan när den skjuter; range: hur långt (2, men bara 1 om något som skymmer sikten står emellan)
-//   bonuses         bonusar mot vissa fiender, i anfall och försvar: [{ name, value, vs, onFoot, info }]. vs: { type } (fiendens typ) och/eller
+//   bonuses         bonusar mot vissa fiender, i anfall och försvar: [{ name, value, was, vs, onFoot, info }]; was: { before, value } = värdet i spel före den regelversionen. vs: { type } (fiendens typ) och/eller
 //                   { gear } (fienden har den utrustningen); onFoot: inte när den själv sitter på häst; name: raden i anfallsrutan; info: texten i enhetens ruta
 //   siege           slår bara på murar: { strength, factor } mot muren
 //   naval, cargo    skepp, och hur många enheter det bär
@@ -32,8 +32,8 @@ export const UNIT_TYPES = {
       <circle cx="6" cy="17.5" r="2.3" fill="currentColor"/><circle cx="13.5" cy="17.5" r="2.3" fill="currentColor"/>
       <path d="M16 12.5h4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>` },   // vagn
   warrior: { name: "Krigare", short: "Närstrid", moves: 2, civilian: false, cost: 20, maxHp: 10, strength: 3, ancientStrength: 1, canoe: true, guard: 1,
-    // Gustafs beslut 2026-12-25
-    bonuses: [{ name: "Mot spjutman", value: 0.25, vs: { type: "spearman" }, onFoot: true, info: "i strid mot spjutmän, till fots" }],
+    // Gustafs beslut 2026-12-26: +50 % (förut 25), så att spjutmannen är svag mot krigare till fots men stark mot ryttare
+    bonuses: [{ name: "Mot spjutman", value: 0.5, was: { before: 113, value: 0.25 }, vs: { type: "spearman" }, onFoot: true, info: "i strid mot spjutmän, till fots" }],
     // som det krigaren håller i (Gustafs önskemål 2026-12-19): en knölig träklubba som blir tjockare uppåt, från tidiga antiken svärdet
     icon: `<g transform="translate(12 12) rotate(38)"><path d="M-1.4 11.2L-3.6-7.4C-4-13.2 4-13.2 3.6-7.4L1.4 11.2C1.2 12.6-1.2 12.6-1.4 11.2z" fill="currentColor"/>
       <g fill="#8a5a34"><circle cx="-2.9" cy="-7.2" r="1.5"/><circle cx="2.8" cy="-4.6" r="1.5"/><circle cx="-2.1" cy="-1.8" r="1.3"/><circle cx=".6" cy="-9.2" r="1.2"/></g></g>`,

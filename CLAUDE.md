@@ -50,4 +50,4 @@ Struktur, terräng, driftsättning i detalj och nästa steg: README.md (läs bar
 ## Beslut (docs/beslut/ – läs bara filen för området; nya beslut skrivs där)
 spel (server, lobby, start, civilisationer, uppspelning, hastighet) · karta · boningar (gränser,
 mat, produktion) · enheter (förflyttning, arbetare, vägar) · strid · forskning · grafik ·
-granssnitt (kamera, klick, knappar) · regelversioner (historik 1–112)
+granssnitt (kamera, klick, knappar) · regelversioner (historik 1–113)

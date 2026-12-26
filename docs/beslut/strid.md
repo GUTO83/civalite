@@ -279,3 +279,6 @@ Beslut hittills (flyttade ordagrant från CLAUDE.md 2026-12-03). Nya beslut skri
 - **Enheternas tabell** (Gustafs önskemål 2026-12-25, v0.911): enheterna ligger i src/shared/units.js och koden frågar efter fält, aldrig efter en viss typ. Bonusar mot vissa
   fiender är `bonuses` (`foeBonuses` i combat.js ersätter `antiHorse` och `antiSpear`), även för civilisationernas egna enheter. Fälten beskrivs överst i units.js. En ny
   enhet är en rad där, dess plats i `BUILDABLE`, en figur och en ny regelversion. tests/enheter.mjs provar en påhittad enhet och stoppar villkor på en viss typ. Inga ändrade regler.
+- Gustafs beslut 2026-12-26 (v0.916, regelversion 113): krigaren till fots får +50 % mot spjutmän (förut +25 %). Hans tanke med spjutmannen: stark mot ryttare, svag
+  mot krigare till fots. Simulerade dueller en mot en på fält i tidiga antiken, så ofta vinner spjutmannen: mot krigare 50 → 24 %, mot ryttare 95 % som förut.
+  Hopliten (7) hamnar under en krigare med koppar (7,5). Inte vald: spjutmannen 4 i styrka och +100 % mot häst (svagare även mot bågskyttar och murar).
