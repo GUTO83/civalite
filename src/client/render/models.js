@@ -1532,11 +1532,11 @@ function makeRampart(corner, gate, ground, burnt = false) {
   return m;
 }
 
-// Boning: några runda hyddor med halmtak runt en eldstad, och en stång med flagga i
-// spelarens färg. Står på y = 0; mitten lämnas fri så att en enhet kan stå där.
+// Boning: några runda hyddor med halmtak runt en eldstad. Står på y = 0; mitten lämnas fri så att en enhet kan stå där.
+// Ingen flagga (Gustafs beslut 2026-12-26): gränsen och namnskylten visar vems den är.
 // Boningen (Gustafs önskemål 2026-12-11): hyddor runt en eldstad mitt i byn. Fler hyddor ju större boningen är (size 1: 3,
 // sedan en till per storlek, högst 8), blandat rundhyddor med takskägg och långhus med sadeltak. Detaljer: stigar från
-// eldstaden till dörrarna, rök från elden, brunn, vedtrave, torkställning med en hud, ett staketstycke och flaggstången.
+// eldstaden till dörrarna, rök från elden, brunn, vedtrave, torkställning med en hud och ett staketstycke.
 // ground(x, z): markens höjd i boningens egna koordinater (kullar); allt står på marken där det står, och hyddorna har en
 // låg stengrund som går ned till marken i sluttningen.
 const RIVER_CLEAR = 0.15;   // fri bredd från flodens mitt (floden är 0,2 bred)
@@ -1557,7 +1557,7 @@ const LIME = [0xefe6d2, 0xe4d6ba, 0xf3ede1], TILES = [0xb75a3c, 0xa64e33, 0xc26a
 let templeRoofGeo = null;
 // Utbränd boning (Gustafs önskemål 2026-12-21): en raserad boning ritas som den såg ut, men husen är utbrända ruiner: taken har
 // brunnit ned (förkolnade takstolar och en nedfallen takås), väggarna är lägre, ojämna och svarta av sot, elden i eldstaden är
-// släckt och flaggan borta.
+// släckt.
 const CHARRED = new THREE.Color(0x231d19), SOOT = new THREE.Color(0x3d3630);
 const charred = (c, k = 0.8) => new THREE.Color(c).lerp(CHARRED, k).getHex();   // bränt trä, halm, lera
 const sooty = (c, k = 0.45) => new THREE.Color(c).lerp(SOOT, k).getHex();      // sten och kalk med sot
@@ -1753,17 +1753,6 @@ export function makeSettlement(color, ground = null, size = 1, river = null, sty
     }
     const [x, z] = polar(4.86, 0.84);
     if (!ruined) g.add(part(box(0.012, 0.01, 0.34), WOOD, x, at(x, z) + 0.07, z, 0, -4.86, 0)); }
-  // flaggstång (på torr mark om en flod rinner genom byn)
-  const fa = [5.85, 5.45, 0.15, 1.3, 2.1, 3.6].find(a => !wet(...polar(a, 0.72), 0.1)) ?? 5.85;
-  const [px, pz] = polar(fa, 0.72), py = at(px, pz);
-  if (ruined) {   // flaggstången avbränd, flaggan borta
-    g.add(part(cyl(0.01, 0.012, 0.14, 4), WOODEN, px, py + 0.09, pz));
-    return g;
-  }
-  g.add(part(cyl(0.01, 0.012, 0.6, 4), WOOD, px, py + 0.32, pz));
-  const flag = part(box(0.18, 0.1, 0.01), color, px + 0.09, py + 0.56, pz);
-  g.add(flag);
-  g.userData.flag = flag;
   return g;
 }
 
